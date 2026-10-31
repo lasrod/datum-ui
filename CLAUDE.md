@@ -39,6 +39,12 @@ use.
   review loop in the `datum-contract` skill: a report alone does not finish the work.
 - Keep each fix in its layer: workbench chrome, shared component, product composition or
   demonstration data. Fixture values are not design rules or product requirements.
+- A design direction the contract does not settle is chosen by the owner, from screenshots of
+  expert-proposed options grounded in best practice (the `datum-contract` skill).
+- This repository holds UI elements and tests them. No simulation or domain logic: demonstration
+  data stays plain, and a control with nothing behind it says why.
+- Run heavy work one at a time. Several agents with browsers and builds have made this machine
+  unresponsive.
 - Delegate to the `datum-ui-experts` agents where they fit:
   - designing a workflow: `ui-interaction-designer`
   - building a component: `ui-component-engineer`

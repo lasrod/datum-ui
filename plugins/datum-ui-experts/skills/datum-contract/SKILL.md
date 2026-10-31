@@ -60,6 +60,17 @@ Read the reference that matches the task:
 15. **Telemetry takes the room it is given.** Plots fill what headers and axes leave, down to a
     stated minimum. Never hard-code a plot height in a dock.
 
+## How a design direction is chosen
+
+A direction the contract does not settle is the product owner's to choose, from screenshots:
+
+1. An expert names the decision and proposes two to four options, each with its best-practice
+   basis, what it risks, and how it would be applied. The current state is one of them.
+2. The options are captured from the running UI as temporary overrides: same state and size, side
+   by side, in both themes where it matters, at real size. Nothing changes in the repository yet.
+3. The owner sees the options and one recommendation, with what each costs.
+4. After a pick, implement it, record it in `docs/decisions/`, and check what the capture could hide.
+
 ## How UI work is finished
 
 UI work is one loop, and a review report alone does not finish it:
