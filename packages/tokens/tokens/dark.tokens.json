@@ -1,0 +1,100 @@
+{
+  "$description": "Datum draft v0.2.0 dark semantic theme. Each semantic role is a separate alias even when values currently coincide.",
+  "$type": "color",
+  "surface": {
+    "canvas": {
+      "$value": "{palette.dark.canvas}"
+    },
+    "panel": {
+      "$value": "{palette.dark.panel}"
+    },
+    "raised": {
+      "$value": "{palette.dark.raised}"
+    },
+    "hover": {
+      "$value": "{palette.dark.hover}",
+      "$description": "Pointer hover on an interactive surface. Never the only cue for state."
+    },
+    "pressed": {
+      "$value": "{palette.dark.pressed}",
+      "$description": "Active (pointer-down) state of an interactive surface."
+    }
+  },
+  "text": {
+    "primary": {
+      "$value": "{palette.dark.text-primary}"
+    },
+    "secondary": {
+      "$value": "{palette.dark.text-secondary}"
+    },
+    "link": {
+      "$value": "{palette.dark.accent}"
+    },
+    "disabled": {
+      "$value": "{palette.dark.text-disabled}",
+      "$description": "Inactive controls only. Exempt from WCAG 1.4.3 by definition; never use for readable content."
+    }
+  },
+  "line": {
+    "divider": {
+      "$value": "{palette.dark.separator}",
+      "$description": "Decorative grouping only; not the sole visible boundary of an interactive control."
+    },
+    "control": {
+      "$value": "{palette.dark.control-border}"
+    }
+  },
+  "action": {
+    "primary": {
+      "$value": "{palette.dark.accent}"
+    },
+    "primary-text": {
+      "$value": "{palette.dark.canvas}"
+    }
+  },
+  "brand": {
+    "mark": {
+      "$value": "{palette.dark.accent}",
+      "$description": "Brand identity is distinct from action, focus, selection, status, and data roles."
+    }
+  },
+  "selection": {
+    "surface": {
+      "$value": "{palette.dark.selected}"
+    },
+    "indicator": {
+      "$value": "{palette.dark.accent}"
+    },
+    "text": {
+      "$value": "{palette.dark.text-primary}"
+    }
+  },
+  "focus": {
+    "ring": {
+      "$value": "{palette.dark.accent}",
+      "$description": "Use with visible focus geometry and suitable adjacent surfaces; this token alone does not implement keyboard focus."
+    }
+  },
+  "status": {
+    "success": {
+      "$value": "{palette.dark.success}"
+    },
+    "warning": {
+      "$value": "{palette.dark.warning}"
+    },
+    "error": {
+      "$value": "{palette.dark.error}"
+    },
+    "info": {
+      "$value": "{palette.dark.info}"
+    }
+  },
+  "data": {
+    "series-1": {
+      "$value": "{palette.dark.accent}"
+    },
+    "series-2": {
+      "$value": "{palette.dark.info}"
+    }
+  }
+}

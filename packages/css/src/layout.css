@@ -1,0 +1,301 @@
+/* Structure: toolbar, panel (dock), section, property grid, status bar, status text.
+ *
+ * Structural pieces are continuous: radius 0, one shared 1px rule between
+ * neighbours, never a doubled border (DESIGN-SPEC §2). They are docked, not
+ * floating cards.
+ */
+@layer datum.components {
+  /* --- Toolbar --------------------------------------------------------------
+   *   <div class="datum-toolbar" role="toolbar" aria-label="Scenario">
+   *     <div class="datum-toolbar-group">…buttons…</div>
+   *     <div class="datum-toolbar-spacer"></div>
+   *     <div class="datum-toolbar-group">…</div>
+   *   </div>
+   * Groups are separated by a divider; one Tab stop for the whole toolbar with
+   * arrow-key movement (WAI-ARIA toolbar) is supplied by the React component.
+   */
+  .datum-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-4);
+    min-block-size: calc(var(--datum-control-height) + 2 * var(--datum-space-4));
+    padding-inline: var(--datum-space-4);
+    background: var(--datum-surface-panel);
+    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .datum-toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-4);
+    flex: none;
+  }
+
+  .datum-toolbar-group + .datum-toolbar-group {
+    padding-inline-start: var(--datum-space-4);
+    border-inline-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .datum-toolbar-spacer {
+    flex: 1 1 auto;
+  }
+
+  .datum-toolbar-label {
+    padding-inline: var(--datum-space-4);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    white-space: nowrap;
+  }
+
+  /* --- Panel (dock) ---------------------------------------------------------
+   *   <section class="datum-panel" aria-labelledby="insp-title">
+   *     <header class="datum-panel-header">
+   *       <h2 id="insp-title" class="datum-panel-title">Inspector</h2>
+   *       <div class="datum-panel-actions">…</div>
+   *     </header>
+   *     <div class="datum-panel-body">…</div>
+   *   </section>
+   */
+  .datum-panel {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .datum-panel-header {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+    flex: none;
+    min-block-size: calc(var(--datum-control-height) + var(--datum-space-4));
+    padding-inline: var(--datum-space-12) var(--datum-space-4);
+    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .datum-panel-title {
+    flex: 1 1 auto;
+    margin: 0;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--datum-type-control-size);
+    line-height: var(--datum-type-control-line-height);
+    font-weight: var(--datum-font-weight-medium);
+  }
+
+  .datum-panel-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-4);
+    flex: none;
+  }
+
+  .datum-panel-body {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: auto;
+  }
+
+  /* --- Section (collapsible group inside a panel) ---------------------------
+   *   <details class="datum-section" open>
+   *     <summary class="datum-section-header">Lane</summary>
+   *     <div class="datum-section-body">…</div>
+   *   </details>
+   * Native <details>: keyboard and AT disclosure come from the browser.
+   */
+  .datum-section {
+    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .datum-section-header {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+    min-block-size: var(--datum-control-height);
+    padding-inline: var(--datum-space-12);
+    color: var(--datum-text-primary);
+    font-weight: var(--datum-font-weight-medium);
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .datum-section-header::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Disclosure chevron: drawn, not an icon font, so it inherits colour and forced colours. */
+  .datum-section-header::before {
+    content: "";
+    flex: none;
+    inline-size: 6px;
+    block-size: 6px;
+    margin-inline: 3px;
+    border-inline-end: 1.5px solid currentColor;
+    border-block-end: 1.5px solid currentColor;
+    rotate: -45deg;
+    transition: rotate var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-section[open] > .datum-section-header::before {
+    rotate: 45deg;
+  }
+
+  .datum-section-header:hover {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-section-header:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .datum-section-body {
+    padding: var(--datum-space-4) var(--datum-space-12) var(--datum-space-12);
+  }
+
+  /* --- Property grid --------------------------------------------------------
+   * Label | value | unit columns shared by every row in the grid, so values and
+   * units line up down the panel (DESIGN-SPEC §3, "stable value/unit columns").
+   *
+   *   <dl class="datum-property-grid">
+   *     <div class="datum-property-row">
+   *       <dt>Speed</dt><dd class="datum-num">42.0</dd><dd class="datum-unit">km/h</dd>
+   *     </div>
+   *   </dl>
+   * Editable rows put a .datum-input-group (or other control) in the value cell
+   * and leave the unit cell empty; the group carries its own unit.
+   */
+  .datum-property-grid {
+    display: grid;
+    grid-template-columns: minmax(6rem, 2fr) minmax(min-content, 3fr) minmax(3ch, max-content);
+    column-gap: var(--datum-space-8);
+    row-gap: var(--datum-row-gap);
+    align-items: center;
+    margin: 0;
+  }
+
+  .datum-property-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    min-block-size: calc(var(--datum-control-height) - var(--datum-space-8));
+  }
+
+  .datum-property-row > :is(dt, .datum-property-label) {
+    margin: 0;
+    color: var(--datum-text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .datum-property-row > :is(dd, .datum-property-value) {
+    margin: 0;
+    min-inline-size: 0;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* A control in the value cell spans value + unit columns; the control carries its own unit. */
+  .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented) {
+    grid-column: 2 / -1;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .datum-unit {
+    margin: 0;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+  }
+
+  /* Missing value: an explicit em dash keeps the column and reads as "no value". */
+  .datum-property-row > dd[data-empty]::before {
+    content: "—";
+    color: var(--datum-text-secondary);
+  }
+
+  /* --- Status bar & status text --------------------------------------------- */
+  .datum-statusbar {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-16);
+    min-block-size: 24px;
+    padding-inline: var(--datum-space-8);
+    background: var(--datum-surface-panel);
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .datum-statusbar-spacer {
+    flex: 1 1 auto;
+  }
+
+  /* Status is never colour alone: a shape glyph plus text. Brand accent is never "healthy". */
+  .datum-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--datum-space-4);
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-status::before {
+    content: "";
+    flex: none;
+    inline-size: 8px;
+    block-size: 8px;
+    background: currentColor;
+  }
+
+  .datum-status[data-tone="success"] {
+    color: var(--datum-status-success);
+  }
+
+  .datum-status[data-tone="success"]::before {
+    border-radius: 50%;
+  }
+
+  .datum-status[data-tone="warning"] {
+    color: var(--datum-status-warning);
+  }
+
+  .datum-status[data-tone="warning"]::before {
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+
+  .datum-status[data-tone="error"] {
+    color: var(--datum-status-error);
+  }
+
+  .datum-status[data-tone="error"]::before {
+    rotate: 45deg;
+    scale: 0.85;
+  }
+
+  .datum-status[data-tone="info"] {
+    color: var(--datum-status-info);
+  }
+
+  .datum-status[data-tone="info"]::before {
+    border-radius: 1px;
+    inline-size: 3px;
+    block-size: 10px;
+  }
+
+  @media (forced-colors: active) {
+    .datum-status::before {
+      background: CanvasText;
+    }
+  }
+}

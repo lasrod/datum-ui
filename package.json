@@ -1,0 +1,25 @@
+{
+  "name": "datum-ui",
+  "private": true,
+  "description": "DATUM: shared design language, tokens, components and UI expert agents for Simulation Studio and sibling products.",
+  "type": "module",
+  "packageManager": "pnpm@10.12.4",
+  "scripts": {
+    "tokens": "python packages/tokens/scripts/build.py",
+    "tokens:check": "python packages/tokens/scripts/build.py --check",
+    "css:bundle": "node packages/css/scripts/bundle.mjs",
+    "css:check": "node packages/css/scripts/bundle.mjs --check",
+    "plugin:sync": "node scripts/sync-plugin-reference.mjs",
+    "plugin:check": "node scripts/sync-plugin-reference.mjs --check",
+    "dev": "pnpm --filter @datum-ui/workbench dev",
+    "build": "pnpm --filter @datum-ui/workbench build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "check": "pnpm tokens:check && pnpm css:check && pnpm plugin:check && pnpm typecheck && pnpm test"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

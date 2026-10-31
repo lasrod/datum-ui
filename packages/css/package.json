@@ -1,0 +1,20 @@
+{
+  "name": "@datum-ui/css",
+  "version": "0.2.0",
+  "private": true,
+  "description": "DATUM component styles as plain, layered CSS. Works with or without a framework.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.css",
+    "./bundle.css": "./dist/datum-ui.css",
+    "./src/*": "./src/*"
+  },
+  "files": ["src", "dist"],
+  "dependencies": {
+    "@datum-ui/tokens": "workspace:*"
+  },
+  "scripts": {
+    "build": "node scripts/bundle.mjs",
+    "test": "node scripts/bundle.mjs --check"
+  }
+}

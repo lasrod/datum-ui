@@ -1,0 +1,98 @@
+<!-- Copied from datum-ui/docs by scripts/sync-plugin-reference.mjs. Edit the original. -->
+
+# Integrating DATUM into a product
+
+DATUM is meant for Simulation Studio, the Simulation Studio geodata viewer, the Structured
+Translation Lab, and later a web version of Assurance Forge. Their technology differs. This
+document records what each one can use, and the limits that places on DATUM itself.
+
+## What each product can consume
+
+Surveyed 30 October 2026 from the repositories under `C:\development`.
+
+| Product | UI technology today | Can use | Cannot use |
+| --- | --- | --- | --- |
+| **Simulation Studio** (`simulation-studio/apps/web`) | React 19, Vite 6, Zustand, plain CSS per feature (`shell/tokens.css` + ~5,200 lines of feature CSS), Babylon.js viewport, Ladle stories | tokens (CSS + TS), `@datum-ui/css`, `@datum-ui/react` | — |
+| **Geodata viewer** (`simulation-studio-geodata/src/simstudio_geodata/publish/viewer.{html,js}`) | One static HTML page plus ~15,000 lines of vanilla JS, emitted by a Python pipeline; no bundler, no framework | tokens CSS, `@datum-ui/css` via the single bundled file `packages/css/dist/datum-ui.css`, TS tokens as resolved values | `@datum-ui/react` (no React, no build step) |
+| **Structured Translation Lab** (`structured-translation-lab/apps/web`) | Next.js 15, React 19, a single `globals.css` | tokens, `@datum-ui/css`, `@datum-ui/react` (needs `transpilePackages`) | — |
+| **Assurance Forge, desktop** (`assurance-forge`) | C++ with Dear ImGui 1.92.9 (docking), via hello_imgui | `packages/tokens/dist/datum_imgui.h`: colours, radii, borders, padding | Every CSS or React layer |
+| **Assurance Forge, web** (future) | Not yet decided; React would match the others | everything | — |
+
+## What this means for DATUM — the limitations we accept
+
+1. **The CSS is the product; React is a convenience.** Every component has to work as plain
+   HTML plus `@datum-ui/css`, because the geodata viewer has no framework. The React package
+   adds markup, ARIA and keyboard behaviour only, never a design decision that the CSS cannot
+   express. Behaviour the vanilla viewer needs (roving focus, for example) has to be written
+   once more there, or provided later as small framework-free helpers.
+2. **No runtime CSS-in-JS and no utility-class framework.** Neither works in a static page
+   or in ImGui. Tokens are CSS custom properties, also generated as a TS module and a C++
+   header from the same source.
+3. **React 19 is the floor** for `@datum-ui/react`, because all three React consumers are
+   already on it.
+4. **WebGL and canvas surfaces** (the Babylon viewport, map renderers) read resolved colours
+   from `@datum-ui/tokens`, not from CSS. They must re-read on a theme change.
+5. **ImGui gets a style, not components.** `datum_imgui.h` maps semantic roles onto
+   `ImGuiStyle`. ImGui has no focus-visible/hover distinction, per-control radius, logical
+   properties or forced-colours mode. Assurance Forge desktop will feel related, not
+   identical. That is accepted; the web version is where full DATUM applies.
+6. **Headless behaviour library: deferred.** Simple controls use native elements. A
+   library is needed when menus, comboboxes, popovers and dialogs arrive. See
+   `decisions/0003-headless-library-deferred.md`. Whatever is chosen will be React-only, so
+   the vanilla viewer will need its own overlay behaviour.
+
+## How to adopt, step by step
+
+These steps apply to any web product.
+
+1. **Depend on the packages.** In the pnpm workspace era, add them by path:
+   `"@datum-ui/css": "link:../../../datum-ui/packages/css"` (and likewise tokens and react).
+   Publishing to a registry comes later (backlog).
+2. **Fix the cascade before importing anything.** DATUM's styles sit in
+   `@layer datum.tokens, datum.base, datum.components`. CSS outside any layer beats every
+   layer, regardless of specificity. A product's global element rules, such as Simulation
+   Studio's `button { … }` in `shell/tokens.css`, would therefore override DATUM buttons.
+   Move those legacy rules into a layer declared *first*:
+
+   ```css
+   /* app entry CSS, before anything else */
+   @layer legacy, datum.tokens, datum.base, datum.components, app;
+   @import "./shell/tokens.css" layer(legacy);
+   @import "@datum-ui/css";
+   ```
+
+   Feature CSS that targets its own classes can stay unlayered at first. It only conflicts
+   where it styles the same elements as a DATUM component.
+3. **Enable one region.** Put `data-datum` (or `<DatumRoot>`) on the region being migrated,
+   with `data-datum-theme` and `data-datum-density`. Nothing outside it changes.
+4. **Alias legacy variables.** Inside the region, point the product's old variables at DATUM
+   roles in one block (`--panel: var(--datum-surface-panel)` and so on). Untouched feature
+   CSS then follows the new palette.
+5. **Replace markup component by component.** Keep `data-testid`, agent/MCP bridge hooks
+   and the selectors that tests rely on.
+6. **Verify.** Run the product's own suites, take before/after screenshots in both themes,
+   and do a keyboard pass. The `datum-ui-experts:ui-integration-engineer` agent follows
+   exactly this recipe.
+
+### Geodata viewer specifics
+
+Copy or serve `packages/css/dist/datum-ui.css` beside `viewer.html` and add
+`<link rel="stylesheet" href="datum-ui.css">`. Put `data-datum` on the overlay containers,
+not the map canvas. Overlays over map imagery must use opaque surfaces: contrast has only
+been measured against DATUM surfaces. `packages/css/examples/vanilla.html` shows the markup.
+
+### Next.js specifics
+
+Add `transpilePackages: ['@datum-ui/react', '@datum-ui/tokens']` to `next.config.mjs`.
+Import `@datum-ui/css` from the root layout, after the layer declaration.
+
+### ImGui specifics
+
+```cpp
+#include "datum_imgui.h"
+datum::ApplyImGuiStyle(ImGui::GetStyle(), dark ? datum::Theme::Dark : datum::Theme::Light);
+```
+
+Load IBM Plex Sans (and Plex Sans JP for Japanese) through ImGui's font atlas. The header
+does not handle fonts. The header was compile-checked with clang++ against Assurance
+Forge's `imgui.h` (1.92.9b); it has not yet been reviewed in the running app.

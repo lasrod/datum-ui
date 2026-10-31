@@ -1,0 +1,33 @@
+# DATUM UI — working rules
+
+This repository designs and proves UI for several products. Read `README.md` for the
+layout, `docs/design-spec.md` for the design intent, `docs/component-contract.md` for the
+rules every component meets, and `docs/integration.md` for what each consuming product can
+use.
+
+## Commands
+
+- `pnpm dev`: workbench on http://localhost:5180
+- `pnpm tokens`: rebuild tokens after editing `packages/tokens/tokens/*.json`
+- `pnpm css:bundle`: rebuild `packages/css/dist/datum-ui.css` after editing CSS
+- `pnpm plugin:sync`: copy `docs/` into the agents' plugin after editing docs
+- `pnpm check`: everything CI would check. Run it before saying work is done.
+- `node apps/workbench/scripts/shoot.mjs --out <dir> …`: screenshots plus axe. Needs the
+  dev server running.
+
+## Rules
+
+- Generated files are committed and never edited by hand: `packages/tokens/dist/*`,
+  `packages/css/dist/*`, and `plugins/datum-ui-experts/skills/datum-contract/reference/*`.
+- Every component works as plain HTML plus `@datum-ui/css`, because the geodata viewer has
+  no framework. React adds behaviour only.
+- Use semantic tokens only. Add no new colour, radius, spacing value or interaction pattern
+  without a recorded reason in `docs/decisions/`.
+- Every component appears in a state matrix on the Components page and in at least one
+  composition or screen.
+- Look at the rendered result in both themes, at compact and touch density, and with
+  Japanese and long copy before calling UI work finished. Report what you checked.
+- Delegate to the `datum-ui-experts` agents where they fit:
+  - designing a workflow: `ui-interaction-designer`
+  - building a component: `ui-component-engineer`
+  - reviewing: `ui-design-reviewer` and `ui-accessibility-auditor`

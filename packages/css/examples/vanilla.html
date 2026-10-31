@@ -1,0 +1,62 @@
+<!doctype html>
+<!--
+  DATUM without a framework or a bundler — the geodata viewer's situation.
+  Open this file directly in a browser (file://). Only dist/datum-ui.css is needed.
+  Composite keyboard behaviour (toolbar/tab roving) is not included here; native
+  controls (buttons, radios, checkboxes, details) work as-is.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DATUM — vanilla HTML</title>
+  <link rel="stylesheet" href="../dist/datum-ui.css">
+  <style>
+    body { margin: 0; height: 100vh; background: #555; font-family: sans-serif; }
+    .map { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #3a4a3a 0 20px, #445444 20px 40px); }
+    .overlay { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; inline-size: 15rem;
+      border: 1px solid var(--datum-line-divider); border-radius: var(--datum-radius-overlay); }
+  </style>
+</head>
+<body>
+  <div class="map" role="img" aria-label="Map"></div>
+
+  <section class="overlay datum-panel" data-datum data-datum-theme="dark" data-datum-density="compact" aria-labelledby="layers-title">
+    <header class="datum-panel-header">
+      <h2 id="layers-title" class="datum-panel-title">Layers</h2>
+      <div class="datum-panel-actions">
+        <button class="datum-button" data-variant="ghost" aria-pressed="true">Pin</button>
+      </div>
+    </header>
+    <div class="datum-panel-body" style="padding: 4px 12px 12px">
+      <div style="display: grid">
+        <label class="datum-checkbox"><input type="checkbox" checked><span>Terrain</span></label>
+        <label class="datum-checkbox"><input type="checkbox" checked><span>Buildings</span></label>
+        <label class="datum-checkbox"><input type="checkbox"><span>Night lights</span></label>
+      </div>
+
+      <fieldset class="datum-segmented-group" style="margin-block: 8px">
+        <legend class="datum-field-label">Quality</legend>
+        <div class="datum-segmented">
+          <label><input type="radio" name="q" value="balanced" checked><span>Balanced</span></label>
+          <label><input type="radio" name="q" value="high"><span>High</span></label>
+          <label><input type="radio" name="q" value="ultra"><span>Ultra</span></label>
+        </div>
+      </fieldset>
+
+      <dl class="datum-property-grid">
+        <div class="datum-property-row"><dt>Lat</dt><dd>35.659 482</dd><dd class="datum-unit">°N</dd></div>
+        <div class="datum-property-row"><dt>Lon</dt><dd>139.700 554</dd><dd class="datum-unit">°E</dd></div>
+        <div class="datum-property-row"><dt>Ground</dt><dd data-empty><span class="datum-visually-hidden">No value</span></dd><dd class="datum-unit">m</dd></div>
+      </dl>
+
+      <div class="datum-field" style="margin-block-start: 8px">
+        <label class="datum-field-label" for="alt">Camera altitude</label>
+        <div class="datum-input-group">
+          <input id="alt" class="datum-input" data-numeric inputmode="decimal" value="1240" aria-describedby="alt-unit">
+          <span id="alt-unit" class="datum-input-unit">m</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

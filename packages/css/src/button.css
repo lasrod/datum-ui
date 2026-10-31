@@ -1,0 +1,151 @@
+/* Button
+ *
+ *   <button class="datum-button">Label</button>
+ *   <button class="datum-button" data-variant="primary">Run</button>
+ *   <button class="datum-button" data-variant="ghost" data-icon-only aria-label="Recenter">…svg…</button>
+ *   <button class="datum-button" aria-pressed="true">Snap</button>      toggle
+ *   <button class="datum-button" data-loading aria-busy="true">Save</button>
+ *
+ * Variants: secondary (default), primary (one main action per region), ghost
+ * (toolbars, dense rows), danger (destructive: outlined error text; the status
+ * colours are not validated as fills — VALIDATION.md).
+ *
+ * Disabled: prefer aria-disabled="true" over [disabled] when the control must
+ * stay focusable to explain why it is unavailable.
+ */
+@layer datum.components {
+  .datum-button {
+    --_bg: var(--datum-surface-raised);
+    --_fg: var(--datum-text-primary);
+    --_border: var(--datum-line-control);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--datum-space-8);
+    min-block-size: var(--datum-control-height);
+    min-inline-size: var(--datum-control-height);
+    padding-inline: var(--datum-control-pad-inline);
+    padding-block: 0;
+    border: var(--datum-stroke-structural) solid var(--_border);
+    border-radius: var(--datum-radius-control);
+    background: var(--_bg);
+    color: var(--_fg);
+    font: inherit;
+    font-weight: var(--datum-font-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard),
+      border-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-button > svg {
+    flex: none;
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-icon-size-small);
+  }
+
+  .datum-button:hover {
+    --_bg: var(--datum-surface-hover);
+  }
+
+  .datum-button:active {
+    --_bg: var(--datum-surface-pressed);
+  }
+
+  .datum-button:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: var(--datum-optical-offset-2);
+  }
+
+  /* Toggle: the selected treatment (surface + indicator edge), not the action fill. */
+  .datum-button[aria-pressed="true"] {
+    --_bg: var(--datum-selection-surface);
+    --_fg: var(--datum-selection-text);
+    box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
+  }
+
+  .datum-button[data-variant="primary"] {
+    --_bg: var(--datum-action-primary);
+    --_fg: var(--datum-action-primary-text);
+    --_border: var(--datum-action-primary);
+  }
+
+  .datum-button[data-variant="primary"]:hover {
+    --_bg: color-mix(in srgb, var(--datum-action-primary) 88%, var(--datum-text-primary));
+  }
+
+  .datum-button[data-variant="primary"]:active {
+    --_bg: color-mix(in srgb, var(--datum-action-primary) 78%, var(--datum-text-primary));
+  }
+
+  .datum-button[data-variant="ghost"] {
+    --_bg: transparent;
+    --_border: transparent;
+  }
+
+  .datum-button[data-variant="ghost"]:hover {
+    --_bg: var(--datum-surface-hover);
+  }
+
+  .datum-button[data-variant="ghost"]:active {
+    --_bg: var(--datum-surface-pressed);
+  }
+
+  .datum-button[data-variant="ghost"][aria-pressed="true"] {
+    --_bg: var(--datum-selection-surface);
+  }
+
+  .datum-button[data-variant="danger"] {
+    --_fg: var(--datum-status-error);
+    --_border: var(--datum-status-error);
+  }
+
+  .datum-button[data-icon-only] {
+    padding-inline: 0;
+    inline-size: var(--datum-control-height);
+  }
+
+  .datum-button:disabled,
+  .datum-button[aria-disabled="true"] {
+    --_bg: var(--datum-surface-panel);
+    --_fg: var(--datum-text-disabled);
+    --_border: var(--datum-line-divider);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .datum-button[data-loading] {
+    cursor: progress;
+  }
+
+  .datum-button[data-loading]::after {
+    content: "";
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-icon-size-small);
+    border: var(--datum-stroke-active) solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: datum-spin 800ms linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .datum-button[data-loading]::after {
+      animation-duration: 2400ms;
+    }
+  }
+
+  @keyframes datum-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .datum-button[aria-pressed="true"] {
+      outline: var(--datum-stroke-active) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-stroke-active));
+    }
+  }
+}

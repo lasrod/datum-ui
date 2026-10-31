@@ -1,0 +1,100 @@
+{
+  "$description": "Datum draft v0.2.0 light semantic theme. Each semantic role is a separate alias even when values currently coincide.",
+  "$type": "color",
+  "surface": {
+    "canvas": {
+      "$value": "{palette.light.canvas}"
+    },
+    "panel": {
+      "$value": "{palette.light.panel}"
+    },
+    "raised": {
+      "$value": "{palette.light.raised}"
+    },
+    "hover": {
+      "$value": "{palette.light.hover}",
+      "$description": "Pointer hover on an interactive surface. Never the only cue for state."
+    },
+    "pressed": {
+      "$value": "{palette.light.pressed}",
+      "$description": "Active (pointer-down) state of an interactive surface."
+    }
+  },
+  "text": {
+    "primary": {
+      "$value": "{palette.light.text-primary}"
+    },
+    "secondary": {
+      "$value": "{palette.light.text-secondary}"
+    },
+    "link": {
+      "$value": "{palette.light.accent}"
+    },
+    "disabled": {
+      "$value": "{palette.light.text-disabled}",
+      "$description": "Inactive controls only. Exempt from WCAG 1.4.3 by definition; never use for readable content."
+    }
+  },
+  "line": {
+    "divider": {
+      "$value": "{palette.light.separator}",
+      "$description": "Decorative grouping only; not the sole visible boundary of an interactive control."
+    },
+    "control": {
+      "$value": "{palette.light.control-border}"
+    }
+  },
+  "action": {
+    "primary": {
+      "$value": "{palette.light.accent}"
+    },
+    "primary-text": {
+      "$value": "{palette.light.panel}"
+    }
+  },
+  "brand": {
+    "mark": {
+      "$value": "{palette.light.accent}",
+      "$description": "Brand identity is distinct from action, focus, selection, status, and data roles."
+    }
+  },
+  "selection": {
+    "surface": {
+      "$value": "{palette.light.selected}"
+    },
+    "indicator": {
+      "$value": "{palette.light.accent}"
+    },
+    "text": {
+      "$value": "{palette.light.text-primary}"
+    }
+  },
+  "focus": {
+    "ring": {
+      "$value": "{palette.light.accent}",
+      "$description": "Use with visible focus geometry and suitable adjacent surfaces; this token alone does not implement keyboard focus."
+    }
+  },
+  "status": {
+    "success": {
+      "$value": "{palette.light.success}"
+    },
+    "warning": {
+      "$value": "{palette.light.warning}"
+    },
+    "error": {
+      "$value": "{palette.light.error}"
+    },
+    "info": {
+      "$value": "{palette.light.info}"
+    }
+  },
+  "data": {
+    "series-1": {
+      "$value": "{palette.light.accent}"
+    },
+    "series-2": {
+      "$value": "{palette.light.info}"
+    }
+  }
+}

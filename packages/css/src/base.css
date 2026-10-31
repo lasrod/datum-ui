@@ -1,0 +1,99 @@
+/* DATUM base: density, typography defaults, motion and forced-colors policy.
+ *
+ * Everything here applies inside a [data-datum] root and nowhere else, so DATUM
+ * can be introduced one region of an existing product at a time.
+ *
+ * Density is a minimum size, not a fixed height (DESIGN-SPEC §2): text and
+ * localization may still grow a control.
+ */
+@layer datum.base {
+  :where([data-datum]) {
+    --datum-control-height: var(--datum-control-min-height-comfortable);
+    --datum-control-pad-inline: var(--datum-space-12);
+    --datum-row-gap: var(--datum-space-8);
+    --datum-focus-width: var(--datum-stroke-active);
+
+    font-family: var(--datum-font-family-ui);
+    font-size: var(--datum-type-control-size);
+    line-height: var(--datum-type-control-line-height);
+    font-weight: var(--datum-font-weight-regular);
+    color: var(--datum-text-primary);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :where([data-datum-density="compact"]) {
+    --datum-control-height: var(--datum-control-min-height-compact);
+    --datum-control-pad-inline: var(--datum-space-8);
+    --datum-row-gap: var(--datum-space-4);
+  }
+
+  :where([data-datum-density="comfortable"]) {
+    --datum-control-height: var(--datum-control-min-height-comfortable);
+    --datum-control-pad-inline: var(--datum-space-12);
+    --datum-row-gap: var(--datum-space-8);
+  }
+
+  :where([data-datum-density="touch"]) {
+    --datum-control-height: var(--datum-control-min-height-touch);
+    --datum-control-pad-inline: var(--datum-space-16);
+    --datum-row-gap: var(--datum-space-12);
+  }
+
+  :where([data-datum]) :where(*, *::before, *::after) {
+    box-sizing: border-box;
+  }
+
+  /* Motion explains a state change; with reduced motion it is removed, not slowed. */
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-datum]) {
+      --datum-motion-duration-quick: 0ms;
+      --datum-motion-duration-standard: 0ms;
+      --datum-motion-duration-layout: 0ms;
+    }
+  }
+
+  /* Full application frame: one continuous canvas, no page scroll. */
+  :where(.datum-app) {
+    display: grid;
+    block-size: 100%;
+    background: var(--datum-surface-canvas);
+    color: var(--datum-text-primary);
+    overflow: hidden;
+  }
+
+  :where(.datum-visually-hidden) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Quantities: aligned digits without making labels monospaced (DESIGN-SPEC §3). */
+  :where(.datum-num) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :where(.datum-mono) {
+    font-family: var(--datum-font-family-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :where(.datum-meta) {
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    color: var(--datum-text-secondary);
+  }
+
+  :where(.datum-heading) {
+    margin: 0;
+    font-size: var(--datum-type-heading-size);
+    line-height: var(--datum-type-heading-line-height);
+    font-weight: var(--datum-font-weight-medium);
+  }
+}

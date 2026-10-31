@@ -1,0 +1,16 @@
+/* DATUM components — framework-agnostic CSS.
+ *
+ * Layer order: tokens < base < components. Unlayered consumer CSS beats every
+ * layer, so a product migrating to DATUM must put its legacy *element* rules
+ * (e.g. a global `button {}`) into an earlier layer, or they will override
+ * DATUM components. See docs/integration.md.
+ */
+@layer datum.tokens, datum.base, datum.components;
+
+@import "@datum-ui/tokens/datum.css" layer(datum.tokens);
+@import "./base.css";
+@import "./button.css";
+@import "./field.css";
+@import "./selection.css";
+@import "./layout.css";
+@import "./list.css";

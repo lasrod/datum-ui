@@ -1,0 +1,14 @@
+{
+  "name": "datum-ui",
+  "description": "DATUM UI design system: reusable UI expert agents for Simulation Studio and sibling products.",
+  "owner": {
+    "name": "Jesper Brännström"
+  },
+  "plugins": [
+    {
+      "name": "datum-ui-experts",
+      "source": "./plugins/datum-ui-experts",
+      "description": "UI expert subagents (design review, accessibility, component engineering, integration, interaction design) plus the DATUM design contract."
+    }
+  ]
+}

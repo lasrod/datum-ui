@@ -1,0 +1,383 @@
+/* Workbench chrome. Not part of DATUM; kept in its own layer above components. */
+@layer workbench {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    overflow: hidden;
+  }
+
+  .wb {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'bar bar' 'nav main';
+  }
+
+  .wb-bar {
+    grid-area: bar;
+  }
+
+  .wb-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+    padding-inline: var(--datum-space-8);
+    font-weight: var(--datum-font-weight-medium);
+    letter-spacing: 0.08em;
+  }
+
+  .wb-brand-mark {
+    inline-size: 12px;
+    block-size: 12px;
+    border: var(--datum-stroke-active) solid var(--datum-brand-mark);
+    border-block-start-color: transparent;
+    border-inline-end-color: transparent;
+  }
+
+  .wb-nav {
+    grid-area: nav;
+    display: flex;
+    flex-direction: column;
+    background: var(--datum-surface-panel);
+    border-inline-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    overflow: auto;
+  }
+
+  .wb-nav-note {
+    margin: auto 0 0;
+    padding: var(--datum-space-12);
+  }
+
+  .wb-main {
+    grid-area: main;
+    min-block-size: 0;
+    overflow: auto;
+  }
+
+  .wb-compare {
+    display: grid;
+    min-block-size: 100%;
+  }
+
+  .wb-compare[data-count='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wb-stage {
+    min-inline-size: 0;
+    background: var(--datum-surface-canvas);
+    color: var(--datum-text-primary);
+  }
+
+  .wb-compare[data-count='2'] > .wb-stage + .wb-stage {
+    border-inline-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .wb-main[data-full-bleed] .wb-compare,
+  .wb-main[data-full-bleed] .wb-stage {
+    block-size: 100%;
+    overflow: hidden;
+  }
+
+  /* --- Page furniture ------------------------------------------------------ */
+  .wb-page {
+    display: grid;
+    gap: var(--datum-space-32);
+    padding: var(--datum-space-24) var(--datum-space-24) var(--datum-space-64);
+    max-inline-size: 80rem;
+  }
+
+  .wb-page > header {
+    display: grid;
+    gap: var(--datum-space-4);
+  }
+
+  .wb-page > header p {
+    margin: 0;
+    max-inline-size: 60ch;
+    color: var(--datum-text-secondary);
+  }
+
+  .wb-block {
+    display: grid;
+    gap: var(--datum-space-12);
+  }
+
+  .wb-block > h2 {
+    margin: 0;
+    font-size: var(--datum-type-control-size);
+    font-weight: var(--datum-font-weight-medium);
+  }
+
+  .wb-block > p {
+    margin: 0;
+    max-inline-size: 70ch;
+    color: var(--datum-text-secondary);
+  }
+
+  .wb-surface {
+    background: var(--datum-surface-panel);
+    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  /* State matrix: rows of variants × columns of states. */
+  .wb-matrix {
+    display: grid;
+    grid-template-columns: 8rem repeat(var(--cols), minmax(max-content, 1fr));
+    align-items: center;
+    gap: var(--datum-space-12) var(--datum-space-16);
+    padding: var(--datum-space-16);
+    overflow-x: auto;
+  }
+
+  .wb-matrix-head {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+  }
+
+  .wb-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-12);
+    padding: var(--datum-space-16);
+  }
+
+  .wb-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: var(--datum-space-16);
+  }
+
+  .wb-swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 0;
+  }
+
+  .wb-swatch {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    align-items: center;
+    gap: var(--datum-space-12);
+    padding: var(--datum-space-8) var(--datum-space-12);
+    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .wb-swatch-chip {
+    block-size: 2rem;
+    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .wb-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wb-table :is(th, td) {
+    padding: var(--datum-space-4) var(--datum-space-12);
+    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    text-align: start;
+  }
+
+  .wb-table th {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    font-weight: var(--datum-font-weight-medium);
+  }
+
+  .wb-table td.wb-num {
+    text-align: end;
+  }
+
+  .wb-space-bar {
+    block-size: 12px;
+    background: var(--datum-selection-indicator);
+  }
+
+  .wb-note {
+    margin: 0;
+    padding: var(--datum-space-8) var(--datum-space-12);
+    border-inline-start: var(--datum-stroke-active) solid var(--datum-status-info);
+    background: var(--datum-surface-panel);
+    color: var(--datum-text-secondary);
+    max-inline-size: 75ch;
+  }
+}
+
+/* --- Screen mock-ups ------------------------------------------------------- */
+@layer workbench {
+  /* Placeholder icons: Lucide drawn at 1.5 on its 24 grid (≈1px at 16px). */
+  [data-datum] svg.lucide {
+    stroke-width: 1.5;
+  }
+
+  /* Simulation Studio: one frame, shared 1px rules, docked tools. */
+  .scr-studio {
+    display: grid;
+    block-size: 100%;
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr) minmax(18rem, 22rem);
+    grid-template-rows: auto minmax(0, 1fr) minmax(8rem, 12rem) auto;
+    grid-template-areas:
+      'project project project'
+      'outliner viewport inspector'
+      'outliner bottom inspector'
+      'status status status';
+  }
+
+  .scr-studio-project { grid-area: project; }
+  .scr-studio-outliner { grid-area: outliner; border-inline-end: 1px solid var(--datum-line-divider); }
+  .scr-studio-inspector { grid-area: inspector; display: grid; min-block-size: 0; border-inline-start: 1px solid var(--datum-line-divider); }
+  .scr-studio-status { grid-area: status; }
+
+  .scr-studio-viewport {
+    grid-area: viewport;
+    position: relative;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  .scr-studio-bottom {
+    grid-area: bottom;
+    min-block-size: 0;
+    overflow: auto;
+    background: var(--datum-surface-panel);
+    border-block-start: 1px solid var(--datum-line-divider);
+  }
+
+  /* Viewport docks: anchored to an edge of the viewport, not floating freely. */
+  .scr-dock-top-end {
+    position: absolute;
+    inset-block-start: var(--datum-space-8);
+    inset-inline-end: var(--datum-space-8);
+    padding: var(--datum-space-4);
+    background: var(--datum-surface-panel);
+    border: 1px solid var(--datum-line-divider);
+    border-radius: var(--datum-radius-overlay);
+  }
+
+  .scr-dock-bottom {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+  }
+
+  .scr-dock-bottom > .datum-toolbar {
+    border-block-start: 1px solid var(--datum-line-divider);
+    border-block-end: 0;
+  }
+
+  /* Geodata viewer: full-bleed map, opaque overlays. */
+  .scr-geo {
+    display: grid;
+    block-size: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .scr-geo-map {
+    position: relative;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  .scr-overlay {
+    position: absolute;
+    background: var(--datum-surface-panel);
+    border: 1px solid var(--datum-line-divider);
+    border-radius: var(--datum-radius-overlay);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+  }
+
+  .scr-geo-search {
+    inset-block-start: var(--datum-space-12);
+    inset-inline-start: var(--datum-space-12);
+    display: flex;
+    gap: var(--datum-space-4);
+    padding: var(--datum-space-4);
+    inline-size: min(22rem, calc(100% - 2 * var(--datum-space-12)));
+  }
+
+  .scr-geo-search > .datum-field { flex: 1; }
+
+  .scr-geo-layers {
+    inset-block-start: var(--datum-space-12);
+    inset-inline-end: var(--datum-space-12);
+    inline-size: 15rem;
+    overflow: hidden;
+  }
+
+  .scr-geo-readout {
+    inset-block-end: var(--datum-space-12);
+    inset-inline-start: var(--datum-space-12);
+    inline-size: 15rem;
+    padding: var(--datum-space-8) var(--datum-space-12);
+  }
+
+  .scr-geo-tools {
+    inset-block-end: var(--datum-space-12);
+    inset-inline-end: var(--datum-space-12);
+    display: flex;
+    flex-direction: column;
+    padding: var(--datum-space-4);
+    gap: var(--datum-space-4);
+  }
+
+  /* Translation tool: reading layout, prose size in the document column. */
+  .scr-tl {
+    display: grid;
+    block-size: 100%;
+    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr) minmax(14rem, 18rem);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'bar bar bar' 'files doc glossary' 'status status status';
+  }
+
+  .scr-tl-bar { grid-area: bar; }
+  .scr-tl-files { grid-area: files; border-inline-end: 1px solid var(--datum-line-divider); }
+  .scr-tl-glossary { grid-area: glossary; border-inline-start: 1px solid var(--datum-line-divider); }
+  .scr-tl-status { grid-area: status; }
+
+  .scr-tl-doc {
+    grid-area: doc;
+    overflow: auto;
+    padding: var(--datum-space-16) var(--datum-space-24);
+  }
+
+  .scr-tl-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--datum-type-prose-size);
+    line-height: var(--datum-type-prose-line-height);
+  }
+
+  .scr-tl-table th {
+    padding: var(--datum-space-8);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    font-weight: var(--datum-font-weight-medium);
+    text-align: start;
+    border-block-end: 1px solid var(--datum-line-divider);
+  }
+
+  .scr-tl-table td {
+    padding: var(--datum-space-12) var(--datum-space-8);
+    vertical-align: top;
+    border-block-end: 1px solid var(--datum-line-divider);
+  }
+
+  .scr-tl-table td:nth-child(2),
+  .scr-tl-table td:nth-child(3) {
+    inline-size: 42%;
+  }
+
+  .scr-tl-target {
+    resize: vertical;
+    padding-block: var(--datum-space-4);
+    font-size: inherit;
+    line-height: inherit;
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+apps/*/dist/
+*.tsbuildinfo
+.DS_Store
+test-results/
+playwright-report/
+# Generated token output IS committed (packages/tokens/dist, packages/css/dist):
+# consumers that cannot run the build (ImGui, the geodata viewer) read it directly.

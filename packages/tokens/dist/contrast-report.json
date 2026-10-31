@@ -1,0 +1,1162 @@
+{
+  "system": "Datum",
+  "version": "0.2.0",
+  "status": "draft",
+  "method": "WCAG relative luminance and contrast ratio; opaque exact 8-bit sRGB; unrounded ratios used for pass/fail",
+  "scope": "Only the explicitly listed foreground/background pairs and uses. No complete component, state, interaction, or WCAG conformance claim.",
+  "source_sha256": {
+    "base": "9d26007a98945350aa88afdda5f0d4120386e496604007f24d2d10c169cc3fbd",
+    "light": "5992196082d82d6870bd07098d733c5cd5187ada537fb68d507c8f891bb343ad",
+    "dark": "595a4c77a89cc48e7ddd67c8ad8460956e25c5405fb6557fa6b5f8a1a1480dd4"
+  },
+  "base_token_count": 76,
+  "semantic_token_count_per_theme": 24,
+  "themes": {
+    "light": [
+      {
+        "foreground": "text.primary",
+        "background": "surface.canvas",
+        "foreground_hex": "#202725",
+        "background_hex": "#F3F3EC",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 13.670385,
+        "passes": true
+      },
+      {
+        "foreground": "text.primary",
+        "background": "surface.panel",
+        "foreground_hex": "#202725",
+        "background_hex": "#FAFAF6",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 14.560883,
+        "passes": true
+      },
+      {
+        "foreground": "text.primary",
+        "background": "surface.raised",
+        "foreground_hex": "#202725",
+        "background_hex": "#E8EBE1",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 12.625171,
+        "passes": true
+      },
+      {
+        "foreground": "text.primary",
+        "background": "selection.surface",
+        "foreground_hex": "#202725",
+        "background_hex": "#E2EBCB",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 12.318787,
+        "passes": true
+      },
+      {
+        "foreground": "text.primary",
+        "background": "surface.hover",
+        "foreground_hex": "#202725",
+        "background_hex": "#EEF0E7",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 13.243036,
+        "passes": true
+      },
+      {
+        "foreground": "text.primary",
+        "background": "surface.pressed",
+        "foreground_hex": "#202725",
+        "background_hex": "#E1E5D8",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 11.898982,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
+        "background": "surface.canvas",
+        "foreground_hex": "#536159",
+        "background_hex": "#F3F3EC",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.848169,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
+        "background": "surface.panel",
+        "foreground_hex": "#536159",
+        "background_hex": "#FAFAF6",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.229123,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
+        "background": "surface.raised",
+        "foreground_hex": "#536159",
+        "background_hex": "#E8EBE1",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.401028,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
+        "background": "selection.surface",
+        "foreground_hex": "#536159",
+        "background_hex": "#E2EBCB",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.269958,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
+        "background": "surface.hover",
+        "foreground_hex": "#536159",
+        "background_hex": "#EEF0E7",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.66535,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
+        "background": "surface.pressed",
+        "foreground_hex": "#536159",
+        "background_hex": "#E1E5D8",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.090366,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "surface.canvas",
+        "foreground_hex": "#435B16",
+        "background_hex": "#F3F3EC",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.860069,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "surface.panel",
+        "foreground_hex": "#435B16",
+        "background_hex": "#FAFAF6",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.306938,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "surface.raised",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E8EBE1",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.335559,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "selection.surface",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E2EBCB",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.18181,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "surface.hover",
+        "foreground_hex": "#435B16",
+        "background_hex": "#EEF0E7",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.645616,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "surface.pressed",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E1E5D8",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.971143,
+        "passes": true
+      },
+      {
+        "foreground": "action.primary-text",
+        "background": "action.primary",
+        "foreground_hex": "#FAFAF6",
+        "background_hex": "#435B16",
+        "intended_use": "ordinary button text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.306938,
+        "passes": true
+      },
+      {
+        "foreground": "selection.text",
+        "background": "selection.surface",
+        "foreground_hex": "#202725",
+        "background_hex": "#E2EBCB",
+        "intended_use": "ordinary selected text",
+        "required_ratio": 4.5,
+        "measured_ratio": 12.318787,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "surface.canvas",
+        "foreground_hex": "#778477",
+        "background_hex": "#F3F3EC",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 3.521105,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "surface.panel",
+        "foreground_hex": "#778477",
+        "background_hex": "#FAFAF6",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 3.750472,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "surface.raised",
+        "foreground_hex": "#778477",
+        "background_hex": "#E8EBE1",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 3.251887,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "selection.surface",
+        "foreground_hex": "#778477",
+        "background_hex": "#E2EBCB",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 3.172971,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "surface.hover",
+        "foreground_hex": "#778477",
+        "background_hex": "#EEF0E7",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 3.411031,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "surface.pressed",
+        "foreground_hex": "#778477",
+        "background_hex": "#E1E5D8",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 3.064841,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "surface.canvas",
+        "foreground_hex": "#435B16",
+        "background_hex": "#F3F3EC",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 6.860069,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "surface.panel",
+        "foreground_hex": "#435B16",
+        "background_hex": "#FAFAF6",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 7.306938,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "surface.raised",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E8EBE1",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 6.335559,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "selection.surface",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E2EBCB",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 6.18181,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "surface.hover",
+        "foreground_hex": "#435B16",
+        "background_hex": "#EEF0E7",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 6.645616,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "surface.pressed",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E1E5D8",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 5.971143,
+        "passes": true
+      },
+      {
+        "foreground": "selection.indicator",
+        "background": "selection.surface",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E2EBCB",
+        "intended_use": "selected-state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 6.18181,
+        "passes": true
+      },
+      {
+        "foreground": "status.success",
+        "background": "surface.canvas",
+        "foreground_hex": "#25633D",
+        "background_hex": "#F3F3EC",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.429134,
+        "passes": true
+      },
+      {
+        "foreground": "status.success",
+        "background": "surface.panel",
+        "foreground_hex": "#25633D",
+        "background_hex": "#FAFAF6",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.847932,
+        "passes": true
+      },
+      {
+        "foreground": "status.success",
+        "background": "surface.raised",
+        "foreground_hex": "#25633D",
+        "background_hex": "#E8EBE1",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.937574,
+        "passes": true
+      },
+      {
+        "foreground": "status.success",
+        "background": "selection.surface",
+        "foreground_hex": "#25633D",
+        "background_hex": "#E2EBCB",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.793482,
+        "passes": true
+      },
+      {
+        "foreground": "status.success",
+        "background": "surface.hover",
+        "foreground_hex": "#25633D",
+        "background_hex": "#EEF0E7",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.228153,
+        "passes": true
+      },
+      {
+        "foreground": "status.success",
+        "background": "surface.pressed",
+        "foreground_hex": "#25633D",
+        "background_hex": "#E1E5D8",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.596049,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
+        "background": "surface.canvas",
+        "foreground_hex": "#79500A",
+        "background_hex": "#F3F3EC",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.355291,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
+        "background": "surface.panel",
+        "foreground_hex": "#79500A",
+        "background_hex": "#FAFAF6",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.769278,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
+        "background": "surface.raised",
+        "foreground_hex": "#79500A",
+        "background_hex": "#E8EBE1",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.869376,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
+        "background": "selection.surface",
+        "foreground_hex": "#79500A",
+        "background_hex": "#E2EBCB",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.72694,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
+        "background": "surface.hover",
+        "foreground_hex": "#79500A",
+        "background_hex": "#EEF0E7",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.156618,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
+        "background": "surface.pressed",
+        "foreground_hex": "#79500A",
+        "background_hex": "#E1E5D8",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.531774,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
+        "background": "surface.canvas",
+        "foreground_hex": "#AD3328",
+        "background_hex": "#F3F3EC",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.742851,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
+        "background": "surface.panel",
+        "foreground_hex": "#AD3328",
+        "background_hex": "#FAFAF6",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.116944,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
+        "background": "surface.raised",
+        "foreground_hex": "#AD3328",
+        "background_hex": "#E8EBE1",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.303763,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
+        "background": "selection.surface",
+        "foreground_hex": "#AD3328",
+        "background_hex": "#E2EBCB",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.175053,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
+        "background": "surface.hover",
+        "foreground_hex": "#AD3328",
+        "background_hex": "#EEF0E7",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.563324,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
+        "background": "surface.pressed",
+        "foreground_hex": "#AD3328",
+        "background_hex": "#E1E5D8",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 4.998695,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "surface.canvas",
+        "foreground_hex": "#285B85",
+        "background_hex": "#F3F3EC",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.441079,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "surface.panel",
+        "foreground_hex": "#285B85",
+        "background_hex": "#FAFAF6",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.860655,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "surface.raised",
+        "foreground_hex": "#285B85",
+        "background_hex": "#E8EBE1",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.948605,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "selection.surface",
+        "foreground_hex": "#285B85",
+        "background_hex": "#E2EBCB",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.804246,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "surface.hover",
+        "foreground_hex": "#285B85",
+        "background_hex": "#EEF0E7",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.239724,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "surface.pressed",
+        "foreground_hex": "#285B85",
+        "background_hex": "#E1E5D8",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.606446,
+        "passes": true
+      }
+    ],
+    "dark": [
+      {
+        "foreground": "text.primary",
+        "background": "surface.canvas",
+        "foreground_hex": "#F0F1EB",
+        "background_hex": "#151819",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 15.712363,
+        "passes": true
+      },
+      {
+        "foreground": "text.primary",
+        "background": "surface.panel",
+        "foreground_hex": "#F0F1EB",
+        "background_hex": "#1C2021",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 14.466084,
+        "passes": true
+      },
+      {
+        "foreground": "text.primary",
+        "background": "surface.raised",
+        "foreground_hex": "#F0F1EB",
+        "background_hex": "#252A2B",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 12.796006,
+        "passes": true
+      },
+      {
+        "foreground": "text.primary",
+        "background": "selection.surface",
+        "foreground_hex": "#F0F1EB",
+        "background_hex": "#303A22",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 10.539816,
+        "passes": true
+      },
+      {
+        "foreground": "text.primary",
+        "background": "surface.hover",
+        "foreground_hex": "#F0F1EB",
+        "background_hex": "#2A3031",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 11.808283,
+        "passes": true
+      },
+      {
+        "foreground": "text.primary",
+        "background": "surface.pressed",
+        "foreground_hex": "#F0F1EB",
+        "background_hex": "#313839",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 10.531724,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
+        "background": "surface.canvas",
+        "foreground_hex": "#B8BFBA",
+        "background_hex": "#151819",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 9.51865,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
+        "background": "surface.panel",
+        "foreground_hex": "#B8BFBA",
+        "background_hex": "#1C2021",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 8.763647,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
+        "background": "surface.raised",
+        "foreground_hex": "#B8BFBA",
+        "background_hex": "#252A2B",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.751903,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
+        "background": "selection.surface",
+        "foreground_hex": "#B8BFBA",
+        "background_hex": "#303A22",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.385088,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
+        "background": "surface.hover",
+        "foreground_hex": "#B8BFBA",
+        "background_hex": "#2A3031",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.153534,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
+        "background": "surface.pressed",
+        "foreground_hex": "#B8BFBA",
+        "background_hex": "#313839",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.380186,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "surface.canvas",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#151819",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 13.25168,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "surface.panel",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#1C2021",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 12.200578,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "surface.raised",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#252A2B",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 10.792048,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "selection.surface",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#303A22",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 8.889196,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "surface.hover",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#2A3031",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 9.95901,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "surface.pressed",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#313839",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 8.882371,
+        "passes": true
+      },
+      {
+        "foreground": "action.primary-text",
+        "background": "action.primary",
+        "foreground_hex": "#151819",
+        "background_hex": "#D0E88A",
+        "intended_use": "ordinary button text",
+        "required_ratio": 4.5,
+        "measured_ratio": 13.25168,
+        "passes": true
+      },
+      {
+        "foreground": "selection.text",
+        "background": "selection.surface",
+        "foreground_hex": "#F0F1EB",
+        "background_hex": "#303A22",
+        "intended_use": "ordinary selected text",
+        "required_ratio": 4.5,
+        "measured_ratio": 10.539816,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "surface.canvas",
+        "foreground_hex": "#7A8580",
+        "background_hex": "#151819",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 4.669673,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "surface.panel",
+        "foreground_hex": "#7A8580",
+        "background_hex": "#1C2021",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 4.299282,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "surface.raised",
+        "foreground_hex": "#7A8580",
+        "background_hex": "#252A2B",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 3.802939,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "selection.surface",
+        "foreground_hex": "#7A8580",
+        "background_hex": "#303A22",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 3.132406,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "surface.hover",
+        "foreground_hex": "#7A8580",
+        "background_hex": "#2A3031",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 3.509391,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "surface.pressed",
+        "foreground_hex": "#7A8580",
+        "background_hex": "#313839",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 3.130001,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "surface.canvas",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#151819",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 13.25168,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "surface.panel",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#1C2021",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 12.200578,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "surface.raised",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#252A2B",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 10.792048,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "selection.surface",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#303A22",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 8.889196,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "surface.hover",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#2A3031",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 9.95901,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "surface.pressed",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#313839",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 8.882371,
+        "passes": true
+      },
+      {
+        "foreground": "selection.indicator",
+        "background": "selection.surface",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#303A22",
+        "intended_use": "selected-state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 8.889196,
+        "passes": true
+      },
+      {
+        "foreground": "status.success",
+        "background": "surface.canvas",
+        "foreground_hex": "#A7D7B5",
+        "background_hex": "#151819",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 11.074935,
+        "passes": true
+      },
+      {
+        "foreground": "status.success",
+        "background": "surface.panel",
+        "foreground_hex": "#A7D7B5",
+        "background_hex": "#1C2021",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 10.196489,
+        "passes": true
+      },
+      {
+        "foreground": "status.success",
+        "background": "surface.raised",
+        "foreground_hex": "#A7D7B5",
+        "background_hex": "#252A2B",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 9.019327,
+        "passes": true
+      },
+      {
+        "foreground": "status.success",
+        "background": "selection.surface",
+        "foreground_hex": "#A7D7B5",
+        "background_hex": "#303A22",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.42904,
+        "passes": true
+      },
+      {
+        "foreground": "status.success",
+        "background": "surface.hover",
+        "foreground_hex": "#A7D7B5",
+        "background_hex": "#2A3031",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 8.323125,
+        "passes": true
+      },
+      {
+        "foreground": "status.success",
+        "background": "surface.pressed",
+        "foreground_hex": "#A7D7B5",
+        "background_hex": "#313839",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.423337,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
+        "background": "surface.canvas",
+        "foreground_hex": "#F4C56D",
+        "background_hex": "#151819",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 11.094851,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
+        "background": "surface.panel",
+        "foreground_hex": "#F4C56D",
+        "background_hex": "#1C2021",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 10.214826,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
+        "background": "surface.raised",
+        "foreground_hex": "#F4C56D",
+        "background_hex": "#252A2B",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 9.035546,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
+        "background": "selection.surface",
+        "foreground_hex": "#F4C56D",
+        "background_hex": "#303A22",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.4424,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
+        "background": "surface.hover",
+        "foreground_hex": "#F4C56D",
+        "background_hex": "#2A3031",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 8.338093,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
+        "background": "surface.pressed",
+        "foreground_hex": "#F4C56D",
+        "background_hex": "#313839",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.436686,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
+        "background": "surface.canvas",
+        "foreground_hex": "#FFA394",
+        "background_hex": "#151819",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 9.279887,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
+        "background": "surface.panel",
+        "foreground_hex": "#FFA394",
+        "background_hex": "#1C2021",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 8.543822,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
+        "background": "surface.raised",
+        "foreground_hex": "#FFA394",
+        "background_hex": "#252A2B",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.557456,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
+        "background": "selection.surface",
+        "foreground_hex": "#FFA394",
+        "background_hex": "#303A22",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.224927,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
+        "background": "surface.hover",
+        "foreground_hex": "#FFA394",
+        "background_hex": "#2A3031",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.974096,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
+        "background": "surface.pressed",
+        "foreground_hex": "#FFA394",
+        "background_hex": "#313839",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.220147,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "surface.canvas",
+        "foreground_hex": "#A9CBE8",
+        "background_hex": "#151819",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 10.534472,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "surface.panel",
+        "foreground_hex": "#A9CBE8",
+        "background_hex": "#1C2021",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 9.698895,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "surface.raised",
+        "foreground_hex": "#A9CBE8",
+        "background_hex": "#252A2B",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 8.579179,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "selection.surface",
+        "foreground_hex": "#A9CBE8",
+        "background_hex": "#303A22",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.066499,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "surface.hover",
+        "foreground_hex": "#A9CBE8",
+        "background_hex": "#2A3031",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.916952,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "surface.pressed",
+        "foreground_hex": "#A9CBE8",
+        "background_hex": "#313839",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.061074,
+        "passes": true
+      }
+    ]
+  },
+  "pair_count": 114,
+  "all_specified_pairs_pass": true
+}

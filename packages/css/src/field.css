@@ -1,0 +1,208 @@
+/* Field, input, quantity input, checkbox
+ *
+ *   <div class="datum-field">
+ *     <label class="datum-field-label" for="w">Lane width</label>
+ *     <div class="datum-input-group">
+ *       <input id="w" class="datum-input" data-numeric inputmode="decimal" value="3.50">
+ *       <span class="datum-input-unit">m</span>
+ *     </div>
+ *     <p class="datum-field-message">Between 2.50 and 5.00 m</p>
+ *   </div>
+ *
+ * Invalid: aria-invalid="true" on the input, plus a message with data-tone="error"
+ * referenced by aria-describedby. The message carries a text prefix so the state
+ * never depends on colour alone.
+ */
+@layer datum.components {
+  .datum-field {
+    display: grid;
+    gap: var(--datum-space-4);
+    min-inline-size: 0;
+  }
+
+  .datum-field-label {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    font-weight: var(--datum-font-weight-medium);
+  }
+
+  .datum-field-message {
+    margin: 0;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  .datum-field-message[data-tone="error"] {
+    color: var(--datum-status-error);
+  }
+
+  .datum-field-message[data-tone="warning"] {
+    color: var(--datum-status-warning);
+  }
+
+  /* The input group owns the boundary so that a unit suffix shares it. */
+  .datum-input-group {
+    display: flex;
+    align-items: stretch;
+    min-block-size: var(--datum-control-height);
+    min-inline-size: 0;
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-control);
+    background: var(--datum-surface-canvas);
+    transition: border-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-input-group:hover {
+    border-color: var(--datum-text-secondary);
+  }
+
+  .datum-input-group:focus-within {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-stroke-structural));
+  }
+
+  .datum-input-group:has(.datum-input[aria-invalid="true"]) {
+    border-color: var(--datum-status-error);
+  }
+
+  .datum-input-group:has(.datum-input:disabled) {
+    border-color: var(--datum-line-divider);
+    background: var(--datum-surface-panel);
+  }
+
+  .datum-input {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    inline-size: 100%;
+    padding-inline: var(--datum-space-8);
+    padding-block: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--datum-text-primary);
+    font: inherit;
+    outline: none;
+  }
+
+  /* A standalone input (no group) carries its own boundary. */
+  .datum-input:not(.datum-input-group > *) {
+    min-block-size: var(--datum-control-height);
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-control);
+    background: var(--datum-surface-canvas);
+  }
+
+  .datum-input:not(.datum-input-group > *):focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-stroke-structural));
+  }
+
+  .datum-input::placeholder {
+    color: var(--datum-text-secondary);
+    opacity: 1;
+  }
+
+  .datum-input:disabled {
+    color: var(--datum-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .datum-input[readonly] {
+    color: var(--datum-text-secondary);
+  }
+
+  /* Comparable numbers right-align with tabular digits (DESIGN-SPEC §3). */
+  .datum-input[data-numeric] {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .datum-input-unit {
+    display: flex;
+    align-items: center;
+    flex: none;
+    min-inline-size: 3ch;
+    padding-inline: var(--datum-space-4) var(--datum-space-8);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    user-select: none;
+  }
+
+  /* Checkbox: native input, so keyboard, form and AT semantics are untouched. */
+  .datum-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+    min-block-size: var(--datum-control-height);
+    cursor: pointer;
+  }
+
+  .datum-checkbox > input {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    flex: none;
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-icon-size-small);
+    margin: 0;
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-control);
+    background: var(--datum-surface-canvas);
+    cursor: inherit;
+  }
+
+  .datum-checkbox > input::before {
+    content: "";
+    inline-size: 10px;
+    block-size: 10px;
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    background: var(--datum-action-primary-text);
+    scale: 0;
+  }
+
+  .datum-checkbox > input:checked {
+    border-color: var(--datum-action-primary);
+    background: var(--datum-action-primary);
+  }
+
+  .datum-checkbox > input:checked::before {
+    scale: 1;
+  }
+
+  .datum-checkbox > input:indeterminate {
+    border-color: var(--datum-action-primary);
+    background: var(--datum-action-primary);
+  }
+
+  .datum-checkbox > input:indeterminate::before {
+    clip-path: inset(40% 10%);
+    scale: 1;
+  }
+
+  .datum-checkbox > input:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: var(--datum-optical-offset-2);
+  }
+
+  .datum-checkbox:has(> input:disabled) {
+    color: var(--datum-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .datum-checkbox > input:disabled {
+    border-color: var(--datum-line-divider);
+    background: var(--datum-surface-panel);
+  }
+
+  .datum-checkbox > input:disabled::before {
+    background: var(--datum-text-disabled);
+  }
+
+  @media (forced-colors: active) {
+    .datum-checkbox > input::before {
+      background: CanvasText;
+    }
+  }
+}
