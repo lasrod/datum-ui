@@ -156,6 +156,24 @@ Why nothing caught it:
 What changed: the rule (0007), one control per cell in forced states, a `--crop`/`--scale` option in
 `shoot.mjs`, and a requirement that state matrices are judged at real size, with real focus.
 
+## Overlays and panels
+
+The same two reviewers then reviewed the menus, dialogs and resizable panels, this time reading
+2px states at real size. That pass found what earlier ones could not:
+
+| Found by | Finding | Outcome |
+| --- | --- | --- |
+| Audit | On short stages the dock splitter reported a false size, and could get stuck | Fixed: every region is observed, and the value stays in range |
+| Audit | A small dock left the inspector 0px tall in the narrow tier | Fixed: an 18rem floor, and content height on short stages |
+| Audit | A window resize destroyed an open delete dialog | Fixed: the question lives above the tier split |
+| Audit | Tooltip wrappers undid the toolbar's first Tab stop | Fixed: the toolbar remembers real focus |
+| Audit | Three presets do not replace dragging (WCAG 2.5.7) | Fixed: Panel sizes steppers |
+| Review | "Largest viewport" broke the inspector and telemetry | Fixed: it is now Viewport only, and narrow panels stack label over value |
+| Review | Menu hover was nearly invisible on `surface.raised` | Fixed: overlays use `surface.panel` |
+| Review | Focused invalid fields lost their error boundary | Fixed |
+| Review | Hover states were dropped from the matrix by a selector bug in `forcedStates.ts` | Fixed |
+| Implementer, at 3× | The close preview rendered solid in every check | Fixed: another defect only looking could find |
+
 ## Not verified
 
 - No screen reader was run. Announcements are inferred from the accessibility tree and DOM

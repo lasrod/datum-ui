@@ -135,6 +135,7 @@
     flex: 1 1 auto;
     min-block-size: 0;
     overflow: auto;
+    container-type: inline-size;
   }
 
   .datum-panel-footer {
@@ -269,6 +270,21 @@
     display: none;
   }
 
+  /* A narrow panel stacks label over value, so controls keep their width. */
+  @container (max-width: 19.5rem) {
+    .datum-property-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(3ch, max-content);
+    }
+
+    .datum-property-row > :is(dt, .datum-property-label) {
+      grid-column: 1 / -1;
+    }
+
+    .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented) {
+      grid-column: 1 / -1;
+    }
+  }
+
   /* A control in the value cell spans value + unit columns; the control carries its own unit. */
   .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented) {
     grid-column: 2 / -1;
@@ -322,6 +338,12 @@
     cursor: pointer;
   }
 
+  /* It opens something, so it says so at rest: an underline, like a reference link. */
+  .datum-statusbar-button > * {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   .datum-statusbar-button:hover {
     background: var(--datum-surface-hover);
   }
@@ -329,6 +351,10 @@
   .datum-statusbar-button:focus-visible {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .datum-statusbar-button[data-quiet-focus]:focus-visible {
+    outline: none;
   }
 
   /* Status is never colour alone: a shape glyph plus text. Brand accent is never "healthy". */

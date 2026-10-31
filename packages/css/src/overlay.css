@@ -1,8 +1,9 @@
 /* Overlays: menu, tooltip, popover, dialog.
  *
- * Everything floating shares one surface: raised, with a line.control boundary and
- * the overlay radius, so it separates from any surface under it. There is no shadow:
- * DATUM has no shadow role, and the boundary already does the work.
+ * Everything floating shares one surface: panel, with a line.control boundary and the
+ * overlay radius. The boundary separates it from any surface under it, so there is no
+ * shadow, and panel keeps hover visible on the items in both themes. DATUM has no
+ * shadow role.
  *
  * Overlays leave the themed tree when they are rendered in a portal, so each one
  * carries data-datum, data-datum-theme, data-datum-density and lang itself (the
@@ -38,7 +39,7 @@
   .datum-dialog {
     border: var(--datum-stroke-structural) solid var(--datum-line-control);
     border-radius: var(--datum-radius-overlay);
-    background: var(--datum-surface-raised);
+    background: var(--datum-surface-panel);
     color: var(--datum-text-primary);
   }
 
@@ -115,6 +116,13 @@
     overflow-wrap: anywhere;
     word-break: normal;
     line-break: strict;
+  }
+
+  .datum-menu-item-note {
+    display: block;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
   }
 
   .datum-menu-shortcut {
@@ -227,6 +235,8 @@
   .datum-dialog-scrim {
     position: fixed;
     inset: 0;
+    /* Above a frame's own layers, such as a splitter's grip. */
+    z-index: 100;
     display: grid;
     place-items: center;
     padding: var(--datum-space-24);
@@ -249,7 +259,8 @@
     }
 
     .datum-dialog-scrim {
-      background: transparent;
+      forced-color-adjust: none;
+      background: color-mix(in srgb, Canvas 72%, transparent);
     }
   }
 }

@@ -283,7 +283,7 @@
   }
 
   .wb-menu-states {
-    grid-template-columns: 6rem repeat(4, minmax(10rem, 1fr));
+    grid-template-columns: 6rem repeat(5, minmax(9rem, 1fr));
   }
 
   .wb-split-demo {
@@ -317,7 +317,7 @@
   }
 
   .wb-split-states {
-    grid-template-columns: repeat(3, minmax(8rem, 1fr));
+    grid-template-columns: repeat(5, minmax(6rem, 1fr));
   }
 
   .wb-split-cell {
@@ -477,6 +477,17 @@
     grid-area: dock;
   }
 
+  .scr-size-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+  }
+
+  .scr-size-stepper > output {
+    min-inline-size: 4rem;
+    text-align: center;
+  }
+
   .scr-findings {
     display: grid;
     gap: var(--datum-space-4);
@@ -499,7 +510,7 @@
   }
 
   .scr-studio[data-tier='narrow'][data-dock][data-dock-sized] {
-    grid-template-rows: max-content minmax(13rem, 1fr) max-content min(var(--scr-dock-size), max(9rem, 100cqb - 18rem)) max-content;
+    grid-template-rows: max-content minmax(13rem, 1fr) max-content max(18rem, min(var(--scr-dock-size), 100cqb - 18rem)) max-content;
   }
 
   .scr-studio-project { grid-area: project; }
@@ -540,7 +551,10 @@
     translate: 0 -100%;
   }
 
+  /* The seam's hit area straddles the rule, so both sides leave it clear of controls:
+   * at touch density the area is 24px, and a control keeps its full height. */
   .scr-studio-strip > .datum-toolbar {
+    padding-block-end: max(var(--datum-space-4), calc(var(--datum-splitter-hit) / 2));
     border-block-start: 1px solid var(--datum-line-divider);
     border-block-end: 0;
   }
@@ -550,6 +564,7 @@
     grid-area: dock;
     block-size: min(var(--scr-dock), 28cqb);
     min-block-size: 0;
+    padding-block-start: calc(var(--datum-splitter-hit) / 2);
     overflow: hidden;
     background: var(--datum-surface-panel);
     border-block-start: 1px solid var(--datum-line-divider);
@@ -567,9 +582,15 @@
 
   /* Short and narrow: the stage scrolls, so the dock takes its content's height rather
    * than being a small scroller inside a scroller. */
-  @container (block-size < 34rem) {
-    .scr-studio[data-tier='narrow'][data-dock] {
+  @container (block-size < 40rem) {
+    .scr-studio[data-tier='narrow'][data-dock],
+    .scr-studio[data-tier='narrow'][data-dock][data-dock-sized] {
       grid-template-rows: max-content minmax(13rem, 1fr) max-content max-content max-content;
+    }
+
+    /* The dock takes its content's height here, so there is nothing to resize. */
+    .scr-studio[data-tier='narrow'] .scr-split-dock {
+      display: none;
     }
 
     .scr-studio[data-tier='narrow'] .scr-studio-dock {
@@ -639,7 +660,7 @@
 
   /* Takes the row beside the commit actions, and wraps above them when it must. */
   .scr-footer-note {
-    flex: 1 1 8rem;
+    flex: 1 1 4rem;
     margin: 0;
   }
 

@@ -15,9 +15,10 @@ where hand-rolled focus and dismissal go wrong, which is why React Aria Componen
    `MenuSection`, `MenuSeparator`), `Tooltip`, `Popover`, `Dialog`. Every element takes a `datum-*`
    class, and states come from `:hover`, `:focus-visible` and ARIA attributes, so the CSS works on
    hand-written HTML. React Aria's `data-*` state hooks are not used.
-2. **One overlay surface:** `surface.raised`, a `line.control` boundary, the overlay radius. No
+2. **One overlay surface:** `surface.panel`, a `line.control` boundary, the overlay radius. No
    shadow: there is no shadow role, and an earlier review removed a literal shadow for that
-   reason. The boundary separates the overlay from any surface. No new token.
+   reason. The boundary separates the overlay from any surface. No new token. It began on
+   `surface.raised`, but item hover was nearly invisible there (1.08:1 in dark, 1.05:1 in light).
 3. **Overlays carry their root with them.** A portal leaves the themed tree, so an overlay opened
    from the light half of a comparison would come out in the wrong theme. `DatumRoot` publishes its
    theme, density, language and direction, and each overlay repeats them as attributes. Portalling

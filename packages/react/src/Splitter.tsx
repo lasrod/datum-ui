@@ -1,5 +1,6 @@
 import { useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { cx, isRtl } from './internal';
+import { Tooltip } from './Overlay';
 
 type SplitterProps = {
   /** Names the panel it resizes, e.g. "Resize outliner". */
@@ -19,6 +20,8 @@ type SplitterProps = {
   onReset?: () => void;
   /** The id of the panel it resizes. */
   controls?: string;
+  /** How to use it, shown on hover and focus. Localise it. */
+  hint?: string;
   className?: string;
 };
 
@@ -33,12 +36,13 @@ const COLLAPSE_PAST = 3;
  * keys resize, Shift takes bigger steps, Home and End go to the limits, and Enter
  * closes the panel. Sizes are in rem, so they follow the text size.
  */
-export function Splitter({ label, orientation, value, min, max, grow = 'forward', onChange, onCollapse, onReset, controls, className }: SplitterProps) {
+export function Splitter({ label, orientation, value, min, max, grow = 'forward', onChange, onCollapse, onReset, controls, hint, className }: SplitterProps) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ from: number; size: number; rem: number; sign: number; reached: number } | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [closing, setClosing] = useState(false);
   const vertical = orientation === 'vertical';
-  const clamp = (next: number) => Math.min(max, Math.max(min, next));
+  const clamp = (next: number) => Math.max(min, Math.min(max, next));
 
   // Which way enlarges the panel on screen, after any right-to-left mirroring.
   const direction = () => (grow === 'forward' ? 1 : -1) * (vertical && isRtl(ref.current) ? -1 : 1);
@@ -61,6 +65,7 @@ export function Splitter({ label, orientation, value, min, max, grow = 'forward'
     if (!state) return;
     const travelled = ((vertical ? event.clientX : event.clientY) - state.from) / state.rem;
     state.reached = state.size + travelled * state.sign;
+    setClosing(!!onCollapse && state.reached < min - COLLAPSE_PAST);
     onChange(clamp(state.reached));
   };
 
@@ -68,6 +73,7 @@ export function Splitter({ label, orientation, value, min, max, grow = 'forward'
     const state = drag.current;
     drag.current = null;
     setDragging(false);
+    setClosing(false);
     if (state && state.reached < min - COLLAPSE_PAST) onCollapse?.();
   };
 
@@ -89,20 +95,23 @@ export function Splitter({ label, orientation, value, min, max, grow = 'forward'
     onChange(clamp(next));
   };
 
-  return (
+  const shown = clamp(value);
+  const line = (
     <div
       ref={ref}
       role="separator"
       tabIndex={0}
       aria-label={label}
       aria-orientation={orientation}
-      aria-valuenow={Math.round(value)}
+      aria-valuenow={Math.round(shown)}
       aria-valuemin={Math.round(min)}
-      aria-valuemax={Math.round(max)}
+      aria-valuemax={Math.round(Math.max(min, max))}
+      aria-valuetext={`${Math.round(shown)} rem`}
       aria-controls={controls}
       className={cx('datum-splitter', className)}
       data-orientation={orientation}
       data-dragging={dragging ? '' : undefined}
+      data-closing={closing ? '' : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
@@ -111,6 +120,7 @@ export function Splitter({ label, orientation, value, min, max, grow = 'forward'
       onKeyDown={onKeyDown}
     />
   );
+  return hint ? <Tooltip text={hint}>{line}</Tooltip> : line;
 }
 
 type RailProps = ComponentPropsWithRef<'div'> & {

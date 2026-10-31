@@ -386,6 +386,11 @@
     --_bg: var(--datum-surface-hover);
   }
 
+  /* The surfaces alone are too close to read as a change; the boundary carries it. */
+  .datum-button:where(:not([data-variant])):hover {
+    --_border: var(--datum-text-secondary);
+  }
+
   .datum-button:active {
     --_bg: var(--datum-surface-pressed);
   }
@@ -408,11 +413,11 @@
   }
 
   .datum-button[data-variant="primary"]:hover {
-    --_bg: color-mix(in srgb, var(--datum-action-primary) 88%, var(--datum-text-primary));
+    --_bg: color-mix(in srgb, var(--datum-action-primary) 72%, var(--datum-text-primary));
   }
 
   .datum-button[data-variant="primary"]:active {
-    --_bg: color-mix(in srgb, var(--datum-action-primary) 78%, var(--datum-text-primary));
+    --_bg: color-mix(in srgb, var(--datum-action-primary) 56%, var(--datum-text-primary));
   }
 
   .datum-button[data-variant="ghost"] {
@@ -449,6 +454,16 @@
     --_border: var(--datum-line-divider);
     box-shadow: none;
     cursor: not-allowed;
+  }
+
+  /* An unavailable toggle that is on still says so, in the disabled colour. */
+  .datum-button[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]) {
+    box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
+  }
+
+  /* A focus ring returned after a pointer closed an overlay (Overlay.tsx). */
+  .datum-button[data-quiet-focus]:focus-visible {
+    outline: none;
   }
 
   /* An unavailable ghost stays borderless: it is quieter than an available one, not louder. */
@@ -572,6 +587,11 @@
     border-color: var(--datum-status-error);
   }
 
+  /* The ring moves outside, so a focused invalid field keeps its error boundary. */
+  .datum-input-group:has(.datum-input[aria-invalid="true"]):focus-within {
+    outline-offset: var(--datum-optical-offset-1);
+  }
+
   .datum-input-group:has(.datum-input:disabled) {
     border-color: var(--datum-line-divider);
     background: var(--datum-surface-panel);
@@ -684,6 +704,10 @@
   .datum-checkbox > input:indeterminate::before {
     clip-path: inset(40% 10%);
     scale: 1;
+  }
+
+  .datum-checkbox:hover > input:not(:disabled, :checked, :indeterminate) {
+    border-color: var(--datum-text-primary);
   }
 
   .datum-checkbox > input:focus-visible {
@@ -1073,6 +1097,7 @@
     flex: 1 1 auto;
     min-block-size: 0;
     overflow: auto;
+    container-type: inline-size;
   }
 
   .datum-panel-footer {
@@ -1207,6 +1232,21 @@
     display: none;
   }
 
+  /* A narrow panel stacks label over value, so controls keep their width. */
+  @container (max-width: 19.5rem) {
+    .datum-property-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(3ch, max-content);
+    }
+
+    .datum-property-row > :is(dt, .datum-property-label) {
+      grid-column: 1 / -1;
+    }
+
+    .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented) {
+      grid-column: 1 / -1;
+    }
+  }
+
   /* A control in the value cell spans value + unit columns; the control carries its own unit. */
   .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented) {
     grid-column: 2 / -1;
@@ -1260,6 +1300,12 @@
     cursor: pointer;
   }
 
+  /* It opens something, so it says so at rest: an underline, like a reference link. */
+  .datum-statusbar-button > * {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   .datum-statusbar-button:hover {
     background: var(--datum-surface-hover);
   }
@@ -1267,6 +1313,10 @@
   .datum-statusbar-button:focus-visible {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .datum-statusbar-button[data-quiet-focus]:focus-visible {
+    outline: none;
   }
 
   /* Status is never colour alone: a shape glyph plus text. Brand accent is never "healthy". */
@@ -1413,6 +1463,10 @@
     color: var(--datum-text-disabled);
   }
 
+  .datum-list-item[aria-disabled="true"] > .datum-list-item-meta {
+    color: inherit;
+  }
+
   @media (forced-colors: active) {
     .datum-list-item[aria-selected="true"] {
       outline: var(--datum-stroke-active) solid Highlight;
@@ -1427,9 +1481,10 @@
 }
 /* Overlays: menu, tooltip, popover, dialog.
  *
- * Everything floating shares one surface: raised, with a line.control boundary and
- * the overlay radius, so it separates from any surface under it. There is no shadow:
- * DATUM has no shadow role, and the boundary already does the work.
+ * Everything floating shares one surface: panel, with a line.control boundary and the
+ * overlay radius. The boundary separates it from any surface under it, so there is no
+ * shadow, and panel keeps hover visible on the items in both themes. DATUM has no
+ * shadow role.
  *
  * Overlays leave the themed tree when they are rendered in a portal, so each one
  * carries data-datum, data-datum-theme, data-datum-density and lang itself (the
@@ -1465,7 +1520,7 @@
   .datum-dialog {
     border: var(--datum-stroke-structural) solid var(--datum-line-control);
     border-radius: var(--datum-radius-overlay);
-    background: var(--datum-surface-raised);
+    background: var(--datum-surface-panel);
     color: var(--datum-text-primary);
   }
 
@@ -1542,6 +1597,13 @@
     overflow-wrap: anywhere;
     word-break: normal;
     line-break: strict;
+  }
+
+  .datum-menu-item-note {
+    display: block;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
   }
 
   .datum-menu-shortcut {
@@ -1654,6 +1716,8 @@
   .datum-dialog-scrim {
     position: fixed;
     inset: 0;
+    /* Above a frame's own layers, such as a splitter's grip. */
+    z-index: 100;
     display: grid;
     place-items: center;
     padding: var(--datum-space-24);
@@ -1676,7 +1740,8 @@
     }
 
     .datum-dialog-scrim {
-      background: transparent;
+      forced-color-adjust: none;
+      background: color-mix(in srgb, Canvas 72%, transparent);
     }
   }
 }
@@ -1768,6 +1833,15 @@
     background: var(--datum-focus-ring);
   }
 
+  /* Past the point where letting go closes the panel: the result is shown first. */
+  .datum-splitter[data-orientation="vertical"][data-closing]::before {
+    background: repeating-linear-gradient(to bottom, var(--datum-focus-ring) 0 6px, transparent 6px 12px);
+  }
+
+  .datum-splitter[data-orientation="horizontal"][data-closing]::before {
+    background: repeating-linear-gradient(to right, var(--datum-focus-ring) 0 6px, transparent 6px 12px);
+  }
+
   .datum-splitter:focus-visible {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: calc(-1 * var(--datum-focus-width));
@@ -1812,6 +1886,13 @@
   @media (forced-colors: active) {
     .datum-splitter::after {
       background: CanvasText;
+    }
+
+    .datum-splitter:hover::before,
+    .datum-splitter:active::before,
+    .datum-splitter[data-dragging]::before,
+    .datum-splitter[data-dragging]::after {
+      background: Highlight;
     }
   }
 }

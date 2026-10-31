@@ -115,6 +115,18 @@ describe('Toolbar', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
   });
 
+  it('is not fooled by a tooltip wrapper giving a later button tabindex="0"', async () => {
+    const user = userEvent.setup();
+    render(
+      <Toolbar label="Playback">
+        <Button>Play</Button>
+        <Tooltip text="Restart"><Button>Restart</Button></Tooltip>
+      </Toolbar>,
+    );
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Play' })).toHaveFocus();
+  });
+
   it('returns to the last focused button, including one reached by pointer', async () => {
     const user = userEvent.setup();
     render(
@@ -320,6 +332,14 @@ describe('Splitter', () => {
     await user.tab();
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '15');
+  });
+
+  it('never reports a value outside its limits', () => {
+    render(<Splitter label="Resize dock" orientation="horizontal" value={8} min={9} max={8} onChange={() => {}} />);
+    const splitter = screen.getByRole('separator');
+    expect(Number(splitter.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(Number(splitter.getAttribute('aria-valuemin')));
+    expect(Number(splitter.getAttribute('aria-valuemax'))).toBeGreaterThanOrEqual(Number(splitter.getAttribute('aria-valuemin')));
+    expect(splitter).toHaveAttribute('aria-valuetext', '9 rem');
   });
 
   it('closes the panel with Enter', async () => {

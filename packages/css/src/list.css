@@ -85,6 +85,10 @@
     color: var(--datum-text-disabled);
   }
 
+  .datum-list-item[aria-disabled="true"] > .datum-list-item-meta {
+    color: inherit;
+  }
+
   @media (forced-colors: active) {
     .datum-list-item[aria-selected="true"] {
       outline: var(--datum-stroke-active) solid Highlight;

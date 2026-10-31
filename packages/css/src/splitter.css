@@ -86,6 +86,15 @@
     background: var(--datum-focus-ring);
   }
 
+  /* Past the point where letting go closes the panel: the result is shown first. */
+  .datum-splitter[data-orientation="vertical"][data-closing]::before {
+    background: repeating-linear-gradient(to bottom, var(--datum-focus-ring) 0 6px, transparent 6px 12px);
+  }
+
+  .datum-splitter[data-orientation="horizontal"][data-closing]::before {
+    background: repeating-linear-gradient(to right, var(--datum-focus-ring) 0 6px, transparent 6px 12px);
+  }
+
   .datum-splitter:focus-visible {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: calc(-1 * var(--datum-focus-width));
@@ -130,6 +139,13 @@
   @media (forced-colors: active) {
     .datum-splitter::after {
       background: CanvasText;
+    }
+
+    .datum-splitter:hover::before,
+    .datum-splitter:active::before,
+    .datum-splitter[data-dragging]::before,
+    .datum-splitter[data-dragging]::after {
+      background: Highlight;
     }
   }
 }

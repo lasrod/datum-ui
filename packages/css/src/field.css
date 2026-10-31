@@ -67,6 +67,11 @@
     border-color: var(--datum-status-error);
   }
 
+  /* The ring moves outside, so a focused invalid field keeps its error boundary. */
+  .datum-input-group:has(.datum-input[aria-invalid="true"]):focus-within {
+    outline-offset: var(--datum-optical-offset-1);
+  }
+
   .datum-input-group:has(.datum-input:disabled) {
     border-color: var(--datum-line-divider);
     background: var(--datum-surface-panel);
@@ -179,6 +184,10 @@
   .datum-checkbox > input:indeterminate::before {
     clip-path: inset(40% 10%);
     scale: 1;
+  }
+
+  .datum-checkbox:hover > input:not(:disabled, :checked, :indeterminate) {
+    border-color: var(--datum-text-primary);
   }
 
   .datum-checkbox > input:focus-visible {

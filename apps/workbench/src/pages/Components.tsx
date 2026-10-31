@@ -289,20 +289,24 @@ export function ComponentsPage() {
       </Block>
 
       <Block title="Selection and focus" note="Only one thing has focus at a time, so each cell here shows one control in one state. The ring stays on the outline and the active edge doubles inside it, so a focused selection is one clean rectangle that still reads as selected. Compare the cells at real size.">
-        <div className="wb-surface wb-matrix wb-states" style={{ ['--cols' as string]: 3 }}>
+        <div className="wb-surface wb-matrix wb-states" style={{ ['--cols' as string]: 4 }}>
           <span />
+          <span className="wb-matrix-head">hover</span>
           <span className="wb-matrix-head">selected</span>
           <span className="wb-matrix-head">focused</span>
           <span className="wb-matrix-head">selected + focused</span>
           <span className="wb-matrix-head">list</span>
+          <div data-force="hover"><ListBox label="Hover" value={null} onChange={() => {}} items={[{ value: 'a', label: 'Ego vehicle', meta: 'Vehicle' }]} /></div>
           <ListBox label="Selected" value="a" onChange={() => {}} items={[{ value: 'a', label: 'Ego vehicle', meta: 'Vehicle' }]} />
           <div data-force="focus"><ListBox label="Focused" value={null} onChange={() => {}} items={[{ value: 'a', label: 'Ego vehicle', meta: 'Vehicle' }]} /></div>
           <div data-force="focus"><ListBox label="Selected and focused" value="a" onChange={() => {}} items={[{ value: 'a', label: 'Ego vehicle', meta: 'Vehicle' }]} /></div>
           <span className="wb-matrix-head">tab</span>
+          <div className="datum-tabs" role="tablist" aria-label="Hover" data-force="hover"><button type="button" role="tab" className="datum-tab" aria-selected="false">Telemetry</button></div>
           <div className="datum-tabs" role="tablist" aria-label="Selected"><button type="button" role="tab" className="datum-tab" aria-selected="true">Telemetry</button></div>
           <div className="datum-tabs" role="tablist" aria-label="Focused" data-force="focus"><button type="button" role="tab" className="datum-tab" aria-selected="false">Telemetry</button></div>
           <div className="datum-tabs" role="tablist" aria-label="Selected and focused" data-force="focus"><button type="button" role="tab" className="datum-tab" aria-selected="true">Telemetry</button></div>
           <span className="wb-matrix-head">segment</span>
+          <div data-force="hover"><SegmentedControl legend="Hover" value="b" onChange={() => {}} options={[{ value: 'a', label: 'Scenario' }]} /></div>
           <div><SegmentedControl legend="Selected" value="a" onChange={() => {}} options={[{ value: 'a', label: 'Scenario' }]} /></div>
           <div data-force="focus"><SegmentedControl legend="Focused" value="b" onChange={() => {}} options={[{ value: 'a', label: 'Scenario' }]} /></div>
           <div data-force="focus"><SegmentedControl legend="Selected and focused" value="a" onChange={() => {}} options={[{ value: 'a', label: 'Scenario' }]} /></div>
@@ -396,30 +400,35 @@ export function ComponentsPage() {
 
       <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: raised, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, so labels still align. Arrow keys and typeahead move; Escape closes and returns focus to the trigger.">
         <div className="wb-surface"><MenuDemo /></div>
-        <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 4 }}>
+        <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
           <span />
           <span className="wb-matrix-head">default</span>
           <span className="wb-matrix-head">hover</span>
+          <span className="wb-matrix-head">pressed</span>
           <span className="wb-matrix-head">focus</span>
           <span className="wb-matrix-head">disabled</span>
           <span className="wb-matrix-head">item</span>
           <StaticMenu><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
           <StaticMenu force="hover"><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
+          <StaticMenu force="hover active"><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
           <StaticMenu force="focus"><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
           <StaticMenu><StaticItem shortcut="Ctrl+D" disabled>Duplicate</StaticItem></StaticMenu>
           <span className="wb-matrix-head">checked</span>
           <StaticMenu><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
           <StaticMenu force="hover"><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
+          <StaticMenu force="hover active"><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
           <StaticMenu force="focus"><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
           <StaticMenu><StaticItem role="menuitemcheckbox" checked disabled>Outliner</StaticItem></StaticMenu>
           <span className="wb-matrix-head">radio</span>
           <StaticMenu><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
           <StaticMenu force="hover"><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
+          <StaticMenu force="hover active"><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
           <StaticMenu force="focus"><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
           <StaticMenu><StaticItem role="menuitemradio" checked disabled>Default sizes</StaticItem></StaticMenu>
           <span className="wb-matrix-head">danger</span>
           <StaticMenu><StaticItem danger>Delete…</StaticItem></StaticMenu>
           <StaticMenu force="hover"><StaticItem danger>Delete…</StaticItem></StaticMenu>
+          <StaticMenu force="hover active"><StaticItem danger>Delete…</StaticItem></StaticMenu>
           <StaticMenu force="focus"><StaticItem danger>Delete…</StaticItem></StaticMenu>
           <StaticMenu><StaticItem danger disabled>Delete…</StaticItem></StaticMenu>
         </div>
@@ -462,16 +471,22 @@ export function ComponentsPage() {
 
       <Block title="Splitter and rail" note="A panel's seam keeps its one rule. The splitter adds a hit area and an always-visible grip, so resizing is not found by hovering. A closed panel leaves a rail at the same edge, and all of it opens the panel again.">
         <div className="wb-surface"><SplitterDemo /></div>
-        <div className="wb-surface wb-matrix wb-split-states" style={{ ['--cols' as string]: 3 }}>
+        <div className="wb-surface wb-matrix wb-split-states" style={{ ['--cols' as string]: 5 }}>
           <span className="wb-matrix-head">default</span>
           <span className="wb-matrix-head">hover</span>
           <span className="wb-matrix-head">focus</span>
+          <span className="wb-matrix-head">dragging</span>
+          <span className="wb-matrix-head">letting go closes</span>
           <div className="wb-split-cell"><Splitter label="Default" orientation="vertical" value={1} min={0} max={2} onChange={() => {}} /></div>
           <div className="wb-split-cell" data-force="hover"><Splitter label="Hover" orientation="vertical" value={1} min={0} max={2} onChange={() => {}} /></div>
           <div className="wb-split-cell" data-force="focus"><Splitter label="Focus" orientation="vertical" value={1} min={0} max={2} onChange={() => {}} /></div>
+          <div className="wb-split-cell"><div className="datum-splitter" data-orientation="vertical" data-dragging="" /></div>
+          <div className="wb-split-cell"><div className="datum-splitter" data-orientation="vertical" data-dragging="" data-closing="" /></div>
           <div className="wb-split-cell"><Splitter label="Default horizontal" orientation="horizontal" value={1} min={0} max={2} onChange={() => {}} /></div>
           <div className="wb-split-cell" data-force="hover"><Splitter label="Hover horizontal" orientation="horizontal" value={1} min={0} max={2} onChange={() => {}} /></div>
           <div className="wb-split-cell" data-force="focus"><Splitter label="Focus horizontal" orientation="horizontal" value={1} min={0} max={2} onChange={() => {}} /></div>
+          <div className="wb-split-cell"><div className="datum-splitter" data-orientation="horizontal" data-dragging="" /></div>
+          <div className="wb-split-cell"><div className="datum-splitter" data-orientation="horizontal" data-dragging="" data-closing="" /></div>
         </div>
         <div className="wb-surface wb-row wb-rails">
           <Rail label="Vertical rail"><Button variant="ghost" icon={<PanelLeftOpen />} aria-expanded={false}>Outliner</Button></Rail>

@@ -20,15 +20,22 @@ trace of where it had been or what it held.
 3. **A `Rail` is what stays.** A closed side panel leaves a strip at the same edge with its name
    turned, and all of its height opens it again. A closed bottom dock keeps a button per view, so
    Diagnostics (2) stays readable, and any view is one click away.
-4. **A View menu** lists the panels and three layouts. It is the route with no dragging (WCAG
-   2.5.7), and the equivalent control for the 8px compact hit area (WCAG 2.5.8). Touch density has
-   24px. It replaces the three icon toggles.
+4. **A View menu** replaces the three icon toggles. It lists the panels, and three layouts as
+   commands: Default layout, Viewport only and Largest panels. Layouts began as radio items, but
+   nothing keeps a layout selected once a panel changes, and Default did nothing when marked.
+   Panel sizes… opens − and + steppers: an audit found fixed presets are not equivalent to
+   dragging (WCAG 2.5.7). The steppers are also the equivalent control for the 8px compact hit
+   area (WCAG 2.5.8). Touch density has 24px, kept clear of neighbouring controls.
 5. **Panels ask, the grid decides.** A requested size is a grid track's maximum, so the viewport
    keeps its minimum (36rem × 13rem, 24rem wide at the medium tier) whatever was asked for. A
    narrower window takes the room back, and returns it when it widens. Sizes are in rem, so they
    follow the text size.
 6. **The splitter reports what was measured, not what was requested,** so `aria-valuenow` is true
-   after the grid has limited a panel.
+   after the grid has limited a panel. Each region is observed, not only the frame: a region can
+   change size while the frame does not, and the first version reported false sizes that way.
+7. **Narrow, the dock holds the inspector,** so it has an 18rem floor. On a stage under 40rem tall
+   it takes its content's height and the stage scrolls, and there is no splitter to offer.
+8. **A dragged-past close is previewed:** the seam turns dashed before letting go closes the panel.
 
 ## Why not
 

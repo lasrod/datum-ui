@@ -148,7 +148,8 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 
 ## Overlays
 
-- One surface: `surface.raised`, a `line.control` boundary, the overlay radius, no shadow.
+- One surface: `surface.panel`, a `line.control` boundary, the overlay radius, no shadow. The
+  boundary separates it, and panel keeps item hover visible in both themes.
 - Overlays in a portal carry the root's theme, density and language with them
   (`useOverlayRoot`); otherwise one opened from the light half of a comparison is dark.
 - Choose by what the user must do. A **tooltip** names or explains, in plain text, and holds
@@ -170,12 +171,19 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   it leaves at the same edge. All three work without a pointer drag.
 - A closed panel leaves its name: a vertical rail turns its label, and a closed dock keeps a
   button per view, so its counts stay visible and any view is one click away.
-- Offer a route that needs no dragging (WCAG 2.5.7): the Splitter's keyboard route does not count
-  for a pointer user, so give sizes in a menu or similar. At compact density the 8px hit area
-  relies on the same control as its equivalent (WCAG 2.5.8); touch density is 24px.
+- Offer a route that needs no dragging (WCAG 2.5.7). The Splitter's keys do not count for a pointer
+  user, and fixed presets are not equivalent to choosing a size: use steppers, as the Studio's
+  Panel sizes dialog does. The same control is the equivalent for the 8px hit area at compact
+  density (WCAG 2.5.8). Touch density is 24px.
+- A seam's hit area must not take any of a neighbouring control: both sides keep it clear.
+- A gesture with a threshold previews its result: past the point where letting go closes the
+  panel, the seam shows it. Say how a splitter works in its `hint`.
+- A menu of only disabled items leaves focus nowhere. Make the trigger unavailable, and say why.
 - Panels ask for a size; the grid decides. The main surface keeps its minimum whatever was asked
   for, so a smaller window takes the room back from the panels, and gives it back when it grows.
 - Opening or closing a panel moves focus to the control that replaced the one pressed.
+- State that must outlive a layout change, such as an open confirmation, lives above the tier
+  split, so resizing a window never closes a question.
 
 ## Quantities
 

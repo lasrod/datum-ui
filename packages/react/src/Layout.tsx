@@ -25,15 +25,16 @@ type ToolbarProps = ComponentPropsWithRef<'div'> & {
  */
 export function Toolbar({ label, className, children, onKeyDown, onFocus, ...rest }: ToolbarProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const lastFocused = useRef<HTMLElement | null>(null);
 
   // Keep exactly one button tabbable: the one last focused, else the first available.
-  // This reads the attribute, not `tabIndex`: that property is 0 on every plain
-  // button, and a button enabled after mount has no attribute yet.
+  // This remembers the focus itself: an attribute cannot say, because a wrapper such
+  // as a tooltip may put tabindex="0" on any button.
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
     const items = [...root.querySelectorAll<HTMLElement>(TOOLBAR_ITEMS)];
-    const stop = items.find((item) => item.getAttribute('tabindex') === '0')
+    const stop = items.find((item) => item === lastFocused.current)
       ?? items.find((item) => item.getAttribute('aria-disabled') !== 'true')
       ?? items[0];
     items.forEach((item) => (item.tabIndex = item === stop ? 0 : -1));
@@ -44,6 +45,7 @@ export function Toolbar({ label, className, children, onKeyDown, onFocus, ...res
     const root = ref.current;
     const target = event.target as HTMLElement;
     if (!root || !target.matches(TOOLBAR_ITEMS)) return;
+    lastFocused.current = target;
     root.querySelectorAll<HTMLElement>(TOOLBAR_ITEMS).forEach((item) => (item.tabIndex = item === target ? 0 : -1));
   };
 

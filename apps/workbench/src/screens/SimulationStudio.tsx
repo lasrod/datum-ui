@@ -4,11 +4,13 @@ import {
   ChevronUp,
   FolderOpen,
   Layers,
+  Minus,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
   PanelsTopLeft,
+  Plus,
   Redo2,
   Route,
   Save,
@@ -17,10 +19,13 @@ import {
 } from 'lucide-react';
 import {
   Button,
+  Dialog,
   Menu,
   MenuItem,
   MenuSection,
   MenuSeparator,
+  PropertyGrid,
+  PropertyRow,
   Rail,
   SegmentedControl,
   Splitter,
@@ -59,12 +64,15 @@ const MEDIUM_REM = 44;
 
 type DockView = 'inspector' | 'outliner' | 'telemetry' | 'diagnostics' | 'events' | 'timeline';
 type SideView = 'inspector' | 'outliner';
-type LayoutPreset = 'default' | 'viewport' | 'panels';
 
 /** Panel limits in rem. Their maximums are whatever leaves the viewport its minimum. */
 const OUTLINER_MIN = 11;
 const INSPECTOR_MIN = 17;
 const DOCK_MIN = 9;
+/** Narrow, the dock holds the inspector: below this it could not show a field. */
+const NARROW_DOCK_MIN = 18;
+/** rem per press of a size stepper. */
+const SIZE_STEP = 2;
 const VIEWPORT_MIN_WIDTH = 36;
 const VIEWPORT_MIN_HEIGHT = 13;
 
@@ -75,11 +83,8 @@ interface PanelSizes {
   dock: number | null;
 }
 
-const PRESETS: Record<LayoutPreset, PanelSizes> = {
-  default: { outliner: null, inspector: null, dock: null },
-  viewport: { outliner: OUTLINER_MIN, inspector: INSPECTOR_MIN, dock: DOCK_MIN },
-  panels: { outliner: 22, inspector: 30, dock: 22 },
-};
+const DEFAULT_SIZES: PanelSizes = { outliner: null, inspector: null, dock: null };
+const LARGE_SIZES: PanelSizes = { outliner: 22, inspector: 30, dock: 22 };
 
 const MEASURED = {
   outliner: '.scr-studio-outliner',
@@ -112,6 +117,21 @@ export function SimulationStudioScreen({ fixture = 'reference' }: { fixture?: Fi
   );
 }
 
+/** Sizes a panel with single clicks: the route that needs no dragging (WCAG 2.5.7). */
+function SizeRow({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (value: number) => void }) {
+  const c = useCopy();
+  const step = (by: number) => onChange(Math.max(min, Math.min(max, value + by)));
+  return (
+    <PropertyRow label={label}>
+      <span className="scr-size-stepper">
+        <Button iconOnly icon={<Minus />} aria-label={c.smaller(label)} unavailable={value <= min} onClick={() => step(-SIZE_STEP)} />
+        <output className="datum-num">{Math.round(value)} rem</output>
+        <Button iconOnly icon={<Plus />} aria-label={c.larger(label)} unavailable={value >= max} onClick={() => step(SIZE_STEP)} />
+      </span>
+    </PropertyRow>
+  );
+}
+
 function StudioFrame() {
   const c = useCopy();
   const { state, dispatch } = useStudio();
@@ -119,12 +139,12 @@ function StudioFrame() {
   const [outlinerOpen, setOutlinerOpen] = useState(true);
   const [sideOpen, setSideOpen] = useState(true);
   const [dockOpen, setDockOpen] = useState(true);
-  const [sizes, setSizes] = useState<PanelSizes>(PRESETS.default);
-  const [preset, setPreset] = useState<LayoutPreset | null>('default');
+  const [sizes, setSizes] = useState<PanelSizes>(DEFAULT_SIZES);
+  const [sizingOpen, setSizingOpen] = useState(false);
   // Until someone picks a view, each tier opens on what it can least do without.
   const [dockChoice, setDockChoice] = useState<DockView | null>(state.fixture === 'stress' ? 'diagnostics' : null);
   const [sideView, setSideView] = useState<SideView>('inspector');
-  const measured = useRegionSizes(ref, MEASURED);
+  const measured = useRegionSizes(ref, MEASURED, `${tier}:${outlinerOpen}:${sideOpen}:${dockOpen}`);
 
   // Opening or closing a panel removes the button that was pressed, so focus moves to
   // the button that replaced it. An object, because the same target can repeat.
@@ -143,16 +163,18 @@ function StudioFrame() {
   const closeDock = () => { setDockOpen(false); focusNext('[data-rail-open="dock"]'); };
   const showDiagnostics = () => openDock('diagnostics');
 
-  const resize = (panel: keyof PanelSizes, value: number | null) => {
+  const resize = (panel: keyof PanelSizes, value: number | null) =>
     setSizes((current) => ({ ...current, [panel]: value }));
-    setPreset(null);
-  };
-  const applyPreset = (name: LayoutPreset) => {
-    setSizes(PRESETS[name]);
-    setPreset(name);
+  const openAll = (next: PanelSizes) => {
+    setSizes(next);
     setOutlinerOpen(true);
     setSideOpen(true);
     setDockOpen(true);
+  };
+  const viewportOnly = () => {
+    setOutlinerOpen(false);
+    setSideOpen(false);
+    setDockOpen(false);
   };
 
   const edited = editedObjects(state).length;
@@ -191,6 +213,7 @@ function StudioFrame() {
   // Each panel may grow only by what the viewport can give up.
   const spareWidth = Math.max(0, measured.viewportWidth - (tier === 'wide' ? VIEWPORT_MIN_WIDTH : 24));
   const spareHeight = Math.max(0, measured.viewportHeight - VIEWPORT_MIN_HEIGHT);
+  const dockMin = narrow ? NARROW_DOCK_MIN : DOCK_MIN;
   const frameStyle = useMemo(() => ({
     '--scr-outliner-size': sizes.outliner === null ? undefined : `${sizes.outliner}rem`,
     '--scr-inspector-size': sizes.inspector === null ? undefined : `${sizes.inspector}rem`,
@@ -199,7 +222,7 @@ function StudioFrame() {
 
   const panelKeys = [
     ...(tier === 'wide' ? [{ id: 'outliner', label: c.outliner, open: outlinerOpen, toggle: () => setOutlinerOpen(!outlinerOpen) }] : []),
-    ...(narrow ? [] : [{ id: 'side', label: c.inspector, open: sideOpen, toggle: () => setSideOpen(!sideOpen) }]),
+    ...(narrow ? [] : [{ id: 'side', label: tier === 'wide' ? c.inspector : c.sideDock, open: sideOpen, toggle: () => setSideOpen(!sideOpen) }]),
     { id: 'dock', label: c.bottomDock, open: dockOpen, toggle: () => setDockOpen(!dockOpen) },
   ];
 
@@ -243,11 +266,11 @@ function StudioFrame() {
               {panelKeys.map((panel) => <MenuItem key={panel.id} id={panel.id}>{panel.label}</MenuItem>)}
             </MenuSection>
             <MenuSeparator />
-            <MenuSection title={c.layout} selection="single" selected={preset ? [preset] : []}
-              onSelectionChange={(next) => { if (next[0]) applyPreset(next[0] as LayoutPreset); }}>
-              <MenuItem id="default">{c.layouts.default}</MenuItem>
-              <MenuItem id="viewport">{c.layouts.viewport}</MenuItem>
-              <MenuItem id="panels">{c.layouts.panels}</MenuItem>
+            <MenuSection title={c.layout}>
+              <MenuItem id="default" onAction={() => openAll(DEFAULT_SIZES)}>{c.layouts.default}</MenuItem>
+              <MenuItem id="viewport" onAction={viewportOnly}>{c.layouts.viewport}</MenuItem>
+              <MenuItem id="panels" onAction={() => openAll(LARGE_SIZES)}>{c.layouts.panels}</MenuItem>
+              <MenuItem id="sizes" onAction={() => setSizingOpen(true)}>{c.panelSizes}</MenuItem>
             </MenuSection>
           </Menu>
         </ToolbarGroup>
@@ -258,7 +281,7 @@ function StudioFrame() {
           <>
             <Outliner id="scr-outliner" className="scr-studio-outliner" actions={closeButton('outliner', c.outliner, closeOutliner, <PanelLeftClose />)} />
             <Splitter className="scr-split-outliner" label={c.resizePanel(c.outliner)} orientation="vertical" controls="scr-outliner"
-              value={measured.outliner} min={OUTLINER_MIN} max={measured.outliner + spareWidth}
+              hint={c.splitterHint} value={measured.outliner} min={Math.min(OUTLINER_MIN, measured.outliner)} max={measured.outliner + spareWidth}
               onChange={(value) => resize('outliner', value)} onCollapse={closeOutliner} onReset={() => resize('outliner', null)} />
           </>
         ) : (
@@ -278,6 +301,9 @@ function StudioFrame() {
       {!narrow ? (
         sideOpen ? (
           <>
+            <Splitter className="scr-split-inspector" label={c.resizePanel(c.inspector)} orientation="vertical" grow="backward" controls="scr-side"
+              hint={c.splitterHint} value={measured.inspector} min={Math.min(INSPECTOR_MIN, measured.inspector)} max={measured.inspector + spareWidth}
+              onChange={(value) => resize('inspector', value)} onCollapse={closeSide} onReset={() => resize('inspector', null)} />
             {tier === 'wide' ? (
               <Inspector id="scr-side" className="scr-studio-inspector" onShowDiagnostics={showDiagnostics}
                 actions={closeButton('side', c.inspector, closeSide, <PanelRightClose />)} />
@@ -291,9 +317,6 @@ function StudioFrame() {
                   ]} />
               </div>
             )}
-            <Splitter className="scr-split-inspector" label={c.resizePanel(c.inspector)} orientation="vertical" grow="backward" controls="scr-side"
-              value={measured.inspector} min={INSPECTOR_MIN} max={measured.inspector + spareWidth}
-              onChange={(value) => resize('inspector', value)} onCollapse={closeSide} onReset={() => resize('inspector', null)} />
           </>
         ) : (
           <Rail label={c.panels} className="scr-rail-inspector">
@@ -305,6 +328,9 @@ function StudioFrame() {
 
       {dockOpen ? (
         <>
+          <Splitter className="scr-split-dock" label={c.resizePanel(c.dock)} orientation="horizontal" grow="backward" controls="scr-dock"
+            hint={c.splitterHint} value={measured.dock} min={Math.min(dockMin, measured.dock)} max={measured.dock + spareHeight}
+            onChange={(value) => resize('dock', value)} onCollapse={closeDock} onReset={() => resize('dock', null)} />
           <div id="scr-dock" className="scr-studio-dock">
             <Tabs label={c.bottomDock} className="scr-tabs-fill" value={activeDock} onChange={setDockChoice} items={items}
               actions={(
@@ -313,9 +339,6 @@ function StudioFrame() {
                 </Tooltip>
               )} />
           </div>
-          <Splitter className="scr-split-dock" label={c.resizePanel(c.dock)} orientation="horizontal" grow="backward" controls="scr-dock"
-            value={measured.dock} min={DOCK_MIN} max={measured.dock + spareHeight}
-            onChange={(value) => resize('dock', value)} onCollapse={closeDock} onReset={() => resize('dock', null)} />
         </>
       ) : (
         <Rail label={c.bottomDock} orientation="horizontal" className="scr-rail-dock">
@@ -337,6 +360,20 @@ function StudioFrame() {
         <span>© PLATEAU, GSI</span>
       </StatusBar>
       <SceneAnnouncer />
+
+      <Dialog title={c.panelSizesTitle} open={sizingOpen} onOpenChange={setSizingOpen} actions={(close) => <Button variant="primary" onClick={close}>{c.done}</Button>}>
+        <PropertyGrid>
+          {tier === 'wide' && outlinerOpen ? (
+            <SizeRow label={c.outliner} value={measured.outliner} min={OUTLINER_MIN} max={measured.outliner + spareWidth} onChange={(value) => resize('outliner', value)} />
+          ) : null}
+          {!narrow && sideOpen ? (
+            <SizeRow label={c.inspector} value={measured.inspector} min={INSPECTOR_MIN} max={measured.inspector + spareWidth} onChange={(value) => resize('inspector', value)} />
+          ) : null}
+          {dockOpen ? (
+            <SizeRow label={c.bottomDock} value={measured.dock} min={dockMin} max={measured.dock + spareHeight} onChange={(value) => resize('dock', value)} />
+          ) : null}
+        </PropertyGrid>
+      </Dialog>
     </div>
   );
 }

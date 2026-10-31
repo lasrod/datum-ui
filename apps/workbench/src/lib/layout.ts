@@ -11,7 +11,10 @@ export interface RegionSizes {
 }
 
 /** Where focus goes when a tier change removes it, in order: the subject, then a view. */
-const FOCUS_ORDER = ['[data-tier-focus]', '[role="tab"][aria-selected="true"]', '.datum-input', '.datum-list-item[tabindex="0"]'];
+const FOCUS_ORDER = ['[data-tier-focus]', '[role="tab"][aria-selected="true"]', '.datum-input', '.datum-list-item[tabindex="0"]', '[data-rail-open]', '.datum-button[tabindex="0"]'];
+
+/** Focus in an overlay counts as inside: an overlay is portalled out of the specimen. */
+const OVERLAYS = '.datum-popover, .datum-dialog-scrim';
 
 /**
  * A specimen's layout tier, from the width it actually has: a comparison column
@@ -35,7 +38,8 @@ export function useTier<E extends HTMLElement>(wideRem: number, mediumRem: numbe
     const measure = () => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const width = element.getBoundingClientRect().width / rem;
-      hadFocus.current = element.contains(document.activeElement);
+      const active = document.activeElement;
+      hadFocus.current = element.contains(active) || !!active?.closest(OVERLAYS);
       if (width > 0) setTier(width >= wideRem ? 'wide' : width >= mediumRem ? 'medium' : 'narrow');
     };
     measure();
@@ -62,7 +66,7 @@ export function useTier<E extends HTMLElement>(wideRem: number, mediumRem: numbe
  * What each region of a frame actually measures, in rem, read from the regions rather
  * than from what was asked for: the grid may have given a panel less.
  */
-export function useRegionSizes(root: RefObject<HTMLElement | null>, selectors: Record<keyof RegionSizes, string>) {
+export function useRegionSizes(root: RefObject<HTMLElement | null>, selectors: Record<keyof RegionSizes, string>, layoutKey: string) {
   const [sizes, setSizes] = useState<RegionSizes>({ outliner: 0, inspector: 0, dock: 0, viewportWidth: 0, viewportHeight: 0 });
   useLayoutEffect(() => {
     const element = root.current;
@@ -80,11 +84,15 @@ export function useRegionSizes(root: RefObject<HTMLElement | null>, selectors: R
       });
     };
     measure();
+    // Each region, not just the frame: when the stage scrolls, a region can change size
+    // while the frame does not. The key re-subscribes when regions mount or unmount.
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    const viewport = element.querySelector(selectors.viewportWidth);
-    if (viewport) observer.observe(viewport);
+    for (const selector of Object.values(selectors)) {
+      const region = element.querySelector(selector);
+      if (region) observer.observe(region);
+    }
     return () => observer.disconnect();
-  }, [root, selectors]);
+  }, [root, selectors, layoutKey]);
   return sizes;
 }

@@ -110,6 +110,32 @@ describe('panels', () => {
   });
 });
 
+describe('panel sizes without dragging', () => {
+  it('offers steppers from the View menu', async () => {
+    const user = userEvent.setup();
+    render(<SimulationStudioScreen />);
+    await user.click(screen.getByRole('button', { name: 'View' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Panel sizes…' }));
+    expect(screen.getByRole('dialog', { name: 'Panel sizes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Make Outliner larger' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Make Inspector smaller' })).toBeInTheDocument();
+  });
+
+  it('closes everything with Viewport only, and Default layout brings it back', async () => {
+    const user = userEvent.setup();
+    render(<SimulationStudioScreen />);
+    await user.click(screen.getByRole('button', { name: 'View' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Viewport only' }));
+    expect(screen.queryByRole('listbox', { name: 'Outliner' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tablist', { name: 'Bottom dock' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'View' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Default layout' }));
+    expect(screen.getByRole('listbox', { name: 'Outliner' })).toBeInTheDocument();
+    expect(screen.getByRole('tablist', { name: 'Bottom dock' })).toBeInTheDocument();
+  });
+});
+
 describe('deleting from the inspector', () => {
   async function askToDelete(user: ReturnType<typeof userEvent.setup>) {
     await user.click(option(/^Target 2/));
@@ -121,7 +147,8 @@ describe('deleting from the inspector', () => {
     const user = userEvent.setup();
     render(<SimulationStudioScreen />);
     await askToDelete(user);
-    expect(screen.getByRole('alertdialog', { name: 'Delete Target 2?' })).toBeInTheDocument();
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete Target 2?' });
+    expect(dialog).toHaveAccessibleDescription(/removed from the scene/);
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(option(/^Target 2/)).toBeInTheDocument();
@@ -138,11 +165,22 @@ describe('deleting from the inspector', () => {
     expect(option(/^Target 2/)).toBeInTheDocument();
   });
 
-  it('says so when an object cannot be deleted', async () => {
+  it('keeps a reason readable when only Delete is out of reach', async () => {
     const user = userEvent.setup();
     render(<SimulationStudioScreen />);
+    await user.click(option(/^Target 1/));
+    await user.click(screen.getByRole('radio', { name: 'Scenario' }));
+    const field = screen.getByRole('textbox', { name: 's' });
+    await user.clear(field);
+    await user.type(field, '1250');
     await user.click(screen.getByRole('button', { name: 'Object actions' }));
-    expect(screen.getByRole('menuitem', { name: 'Cannot be deleted here' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menuitem', { name: /Delete…/ })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('Cannot be deleted here')).toBeInTheDocument();
+  });
+
+  it('does not open a menu of nothing: the button is unavailable instead', () => {
+    render(<SimulationStudioScreen />);
+    expect(screen.getByRole('button', { name: 'Object actions' })).toHaveAttribute('aria-disabled', 'true');
   });
 });
 

@@ -293,9 +293,96 @@ for (const [name, viewport] of [['512 × 384', { width: 512, height: 384 }], ['3
   check('dock: a rail button opens that view', (await page.getByRole('tab', { name: /^Diagnostics/ }).getAttribute('aria-selected')) === 'true');
 
   await page.getByRole('button', { name: 'View' }).click();
-  await page.getByRole('menuitemradio', { name: 'Largest viewport' }).click();
+  await page.getByRole('menuitem', { name: 'Panel sizes…' }).click();
   await page.waitForTimeout(200);
-  check('view menu: a layout needs no dragging', (await width('.scr-studio-outliner')) === 176, `${await width('.scr-studio-outliner')}`);
+  const sized = await width('.scr-studio-outliner');
+  await page.getByRole('button', { name: 'Make Outliner larger' }).click();
+  await page.waitForTimeout(150);
+  check('panel sizes: a single click resizes, with no dragging', (await width('.scr-studio-outliner')) > sized, `${sized} -> ${await width('.scr-studio-outliner')}`);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.waitForTimeout(150);
+
+  await page.getByRole('button', { name: 'View' }).click();
+  await page.waitForTimeout(100);
+  await page.getByRole('menuitem', { name: 'Viewport only' }).click();
+  await page.waitForTimeout(250);
+  check('viewport only: every panel leaves a rail', (await page.locator('.datum-rail').count()) === 3);
+  check('a menu used by mouse leaves no keyboard ring on its trigger', await page.evaluate(() => {
+    const el = document.activeElement;
+    return getComputedStyle(el).outlineStyle === 'none' || !el.matches(':focus-visible');
+  }), await active(page));
+  await page.context().close();
+}
+
+// --- The dock splitter on short stages, where it used to report a false size --------------
+for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['320 × 568', { width: 320, height: 568 }], ['800 × 500', { width: 800, height: 500 }], ['1024 × 768', { width: 1024, height: 768 }]]) {
+  const page = await open(hash({ view: 'specimen' }), { viewport });
+  const splitter = page.getByRole('separator', { name: 'Resize bottom dock' });
+  if (await splitter.isVisible()) {
+    await splitter.focus();
+    await page.keyboard.press('Home');
+    await page.waitForTimeout(200);
+    const [now, min, max] = await Promise.all(['valuenow', 'valuemin', 'valuemax'].map((a) => splitter.getAttribute(`aria-${a}`).then(Number)));
+    const actual = (await box(page, '.scr-studio-dock')).height / 16;
+    check(`${name}: the dock splitter tells the truth, and stays in range`, min <= now && now <= max && Math.abs(actual - now) <= 1, `${now} [${min}-${max}], actual ${actual.toFixed(1)}`);
+  } else {
+    check(`${name}: nothing to resize, so no splitter`, true);
+  }
+  const body = await page.evaluate(() => {
+    const panel = document.querySelector('.scr-studio .datum-panel-body');
+    return panel ? panel.getBoundingClientRect().height : 999;
+  });
+  check(`${name}: the inspector keeps a usable height`, body >= 120, `${Math.round(body)}px`);
+  await page.context().close();
+}
+
+// --- A resize never destroys a pending decision --------------------------------------------
+{
+  const page = await open(studio);
+  await page.getByRole('option', { name: /^Target 2/ }).click();
+  await page.getByRole('button', { name: 'Object actions' }).click();
+  await page.getByRole('menuitem', { name: 'Delete…' }).click();
+  await page.waitForTimeout(200);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.waitForTimeout(300);
+  check('tier change: an open dialog survives', (await page.getByRole('alertdialog').count()) === 1);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  check('tier change: closing it does not lose focus', await page.evaluate(() => document.activeElement !== document.body), await active(page));
+  await page.context().close();
+}
+
+{
+  const page = await open(studio);
+  await page.getByRole('button', { name: 'View' }).click();
+  await page.getByRole('menuitem', { name: 'Viewport only' }).click();
+  await page.waitForTimeout(200);
+  await page.locator('[data-rail-open="outliner"]').focus();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.waitForTimeout(300);
+  check('tier change: with every panel closed, focus still lands somewhere', await page.evaluate(() => document.activeElement !== document.body), await active(page));
+  await page.context().close();
+}
+
+{
+  const page = await open(studio);
+  const strip = page.locator('.scr-studio-strip .datum-button:not(:disabled)');
+  const stops = await strip.evaluateAll((items) => items.filter((b) => b.tabIndex === 0).map((b) => b.textContent || b.getAttribute('aria-label')));
+  check('playback: the tab stop is the first button, not a tooltip wrapper', stops.length === 1 && stops[0] === 'Play', stops.join(', '));
+  const bar = page.locator('.scr-studio-project .datum-button:not(:disabled)');
+  const barStops = await bar.evaluateAll((items) => items.filter((b) => b.tabIndex === 0).map((b) => b.textContent || b.getAttribute('aria-label')));
+  check('project bar: the tab stop is the first available button', barStops.length === 1 && barStops[0] === 'View', barStops.join(', '));
+  await page.context().close();
+}
+
+{
+  // At touch density the seam's hit area must not take any of a neighbouring control.
+  const page = await open(hash({ density: 'touch' }));
+  const stolen = await page.evaluate(() => [...document.querySelectorAll('.scr-studio-dock [role="tab"], .scr-studio-strip .datum-button')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return [r.top + 1, r.bottom - 1].some((y) => document.elementFromPoint(r.x + r.width / 2, y)?.closest('.datum-splitter'));
+  }).length);
+  check('touch: splitter hit areas leave controls their full height', stolen === 0, `${stolen} overlapped`);
   await page.context().close();
 }
 

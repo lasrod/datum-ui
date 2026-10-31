@@ -19,6 +19,7 @@ import {
   Section,
   SegmentedControl,
   Status,
+  Tooltip,
   type Tone,
 } from '@datum-ui/react';
 import { useCopy, type Copy } from './copy';
@@ -65,6 +66,8 @@ interface Studio {
   /** Call before an action that removes the focused control: focus goes to the subject. */
   focusSubjectNext: () => void;
   takeFocusRequest: () => boolean;
+  /** Asks before deleting. Held here, so a layout change cannot close the question. */
+  confirmDelete: (id: ObjectId) => void;
 }
 
 const StudioContext = createContext<Studio | null>(null);
@@ -72,9 +75,11 @@ const StudioContext = createContext<Studio | null>(null);
 export function StudioProvider({ fixture = 'reference', children }: { fixture?: Fixture; children: ReactNode }) {
   const [state, dispatch] = useReducer(studioReducer, fixture, initialState);
   const focusRequest = useRef(false);
+  const [deleting, setDeleting] = useState<ObjectId | null>(null);
   const value = useMemo(() => ({
     state,
     dispatch,
+    confirmDelete: setDeleting,
     focusSubjectNext: () => { focusRequest.current = true; },
     takeFocusRequest: () => {
       const requested = focusRequest.current;
@@ -82,7 +87,40 @@ export function StudioProvider({ fixture = 'reference', children }: { fixture?: 
       return requested;
     },
   }), [state]);
-  return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;
+  return (
+    <StudioContext.Provider value={value}>
+      {children}
+      <DeleteDialog id={deleting} onClose={() => setDeleting(null)} />
+    </StudioContext.Provider>
+  );
+}
+
+function DeleteDialog({ id, onClose }: { id: ObjectId | null; onClose: () => void }) {
+  const c = useCopy();
+  const { state, dispatch, focusSubjectNext } = useStudio();
+  const name = id ? objectName(c, state, id) : '';
+  const close = () => {
+    onClose();
+    // If a layout change replaced the trigger, there is nothing for focus to return to.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (document.activeElement === document.body) document.querySelector<HTMLElement>('[data-tier-focus]')?.focus();
+    }));
+  };
+  return (
+    <Dialog role="alertdialog" title={c.deleteTitle(name)} open={id !== null} onOpenChange={(open) => { if (!open) close(); }}
+      actions={() => (
+        <>
+          <Button autoFocus onClick={close}>{c.cancel}</Button>
+          <Button variant="danger" onClick={() => {
+            focusSubjectNext();
+            if (id) dispatch({ type: 'remove', id });
+            close();
+          }}>{c.deleteConfirm}</Button>
+        </>
+      )}>
+      <p>{c.deleteBody}</p>
+    </Dialog>
+  );
 }
 
 export function useStudio() {
@@ -284,33 +322,24 @@ function ObjectFindings({ object, onShow }: { object: SceneObject; onShow?: () =
 /** Commands on the selected object. Deleting asks first, and can be undone. */
 function ObjectMenu({ object }: { object: SceneObject }) {
   const c = useCopy();
-  const { state, dispatch, focusSubjectNext } = useStudio();
-  const [confirming, setConfirming] = useState(false);
-  const name = objectName(c, state, object.id);
+  const { state, dispatch, confirmDelete } = useStudio();
+  const revertable = canRevert(state, object.id);
+  // A menu of nothing but disabled items leaves focus nowhere; the button says why instead.
+  if (!revertable && !object.deletable) {
+    return (
+      <Tooltip text={c.noObjectActions}>
+        <Button variant="ghost" iconOnly icon={<Ellipsis />} aria-label={c.objectActions} unavailable />
+      </Tooltip>
+    );
+  }
   return (
-    <>
-      <Menu label={c.objectActions} tooltip={c.objectActions} placement="bottom end"
-        trigger={<Button variant="ghost" iconOnly icon={<Ellipsis />} aria-label={c.objectActions} />}>
-        <MenuItem id="revert" icon={<Undo2 />} disabled={!canRevert(state, object.id)} onAction={() => dispatch({ type: 'revert', id: object.id })}>{c.revertChanges}</MenuItem>
-        <MenuSeparator />
-        <MenuItem id="delete" icon={<Trash2 />} danger disabled={!object.deletable} textValue={c.deleteObject} onAction={() => setConfirming(true)}>
-          {object.deletable ? c.deleteObject : c.deleteProtected}
-        </MenuItem>
-      </Menu>
-      <Dialog role="alertdialog" title={c.deleteTitle(name)} open={confirming} onOpenChange={setConfirming}
-        actions={(close) => (
-          <>
-            <Button autoFocus onClick={close}>{c.cancel}</Button>
-            <Button variant="danger" onClick={() => {
-              focusSubjectNext();
-              dispatch({ type: 'remove', id: object.id });
-              close();
-            }}>{c.deleteConfirm}</Button>
-          </>
-        )}>
-        <p>{c.deleteBody}</p>
-      </Dialog>
-    </>
+    <Menu label={c.objectActions} tooltip={c.objectActions} placement="bottom end"
+      trigger={<Button variant="ghost" iconOnly icon={<Ellipsis />} aria-label={c.objectActions} />}>
+      <MenuItem id="revert" icon={<Undo2 />} disabled={!revertable} onAction={() => dispatch({ type: 'revert', id: object.id })}>{c.revertChanges}</MenuItem>
+      <MenuSeparator />
+      <MenuItem id="delete" icon={<Trash2 />} danger disabled={!object.deletable} note={object.deletable ? undefined : c.deleteProtected}
+        textValue={c.deleteObject} onAction={() => confirmDelete(object.id)}>{c.deleteObject}</MenuItem>
+    </Menu>
   );
 }
 
