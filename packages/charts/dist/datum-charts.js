@@ -319,11 +319,6 @@ function createTimeSeriesChart(plot, initial) {
     const tStep = timeStep(span, Math.max(2, Math.floor((x1 - x0) / 72)));
     const timeTicks = [];
     for (let i = Math.ceil(t0 / tStep); i * tStep <= t1; i++) timeTicks.push(i * tStep);
-    for (const t of timeTicks) {
-      const x = crisp(xOf(t));
-      g.moveTo(x, y0);
-      g.lineTo(x, y1);
-    }
     g.stroke();
     if (d0 < 0 && d1 > 0) {
       g.strokeStyle = style.axis;

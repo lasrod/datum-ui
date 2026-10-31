@@ -1,6 +1,6 @@
 /* Segmented selector and tabs — the selection family.
  *
- * Both mark the selected item the same way: a 2px indicator on the block-end
+ * Both mark the selected item the same way: a 1px indicator on the block-end
  * edge + selected text. That edge is the "active-edge marker" (DESIGN-SPEC §2)
  * and stays on the same logical edge across the family. These are settings and
  * views, so they do not take selection.surface: that fill is kept for the object
@@ -87,7 +87,7 @@
     min-block-size: calc(var(--datum-control-height) - 2 * var(--datum-stroke-structural));
     padding-inline: var(--datum-control-pad-inline);
     color: var(--datum-text-secondary);
-    font-weight: var(--datum-font-weight-medium);
+    font-weight: var(--datum-font-weight-regular);
     white-space: nowrap;
     transition: background-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
   }
@@ -196,7 +196,7 @@
     background: transparent;
     color: var(--datum-text-secondary);
     font: inherit;
-    font-weight: var(--datum-font-weight-medium);
+    font-weight: var(--datum-font-weight-regular);
     white-space: nowrap;
     cursor: pointer;
   }

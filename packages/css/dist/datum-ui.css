@@ -368,7 +368,7 @@
     background: var(--_bg);
     color: var(--_fg);
     font: inherit;
-    font-weight: var(--datum-font-weight-medium);
+    font-weight: var(--datum-font-weight-regular);
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
@@ -406,7 +406,9 @@
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
   }
 
+  /* The one action that leads keeps its weight (decisions/0016). */
   .datum-button[data-variant="primary"] {
+    font-weight: var(--datum-font-weight-medium);
     --_bg: var(--datum-action-primary);
     --_fg: var(--datum-action-primary-text);
     --_border: var(--datum-action-primary);
@@ -961,7 +963,7 @@
 }
 /* Segmented selector and tabs — the selection family.
  *
- * Both mark the selected item the same way: a 2px indicator on the block-end
+ * Both mark the selected item the same way: a 1px indicator on the block-end
  * edge + selected text. That edge is the "active-edge marker" (DESIGN-SPEC §2)
  * and stays on the same logical edge across the family. These are settings and
  * views, so they do not take selection.surface: that fill is kept for the object
@@ -1048,7 +1050,7 @@
     min-block-size: calc(var(--datum-control-height) - 2 * var(--datum-stroke-structural));
     padding-inline: var(--datum-control-pad-inline);
     color: var(--datum-text-secondary);
-    font-weight: var(--datum-font-weight-medium);
+    font-weight: var(--datum-font-weight-regular);
     white-space: nowrap;
     transition: background-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
   }
@@ -1157,7 +1159,7 @@
     background: transparent;
     color: var(--datum-text-secondary);
     font: inherit;
-    font-weight: var(--datum-font-weight-medium);
+    font-weight: var(--datum-font-weight-regular);
     white-space: nowrap;
     cursor: pointer;
   }
@@ -1440,8 +1442,8 @@
     inline-size: 6px;
     block-size: 6px;
     margin-inline: 3px;
-    border-inline-end: 1.5px solid currentColor;
-    border-block-end: 1.5px solid currentColor;
+    border-inline-end: var(--datum-stroke-active) solid currentColor;
+    border-block-end: var(--datum-stroke-active) solid currentColor;
     rotate: -45deg;
     transition: rotate var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
   }
@@ -2379,8 +2381,8 @@
  * Every chart has the same two header lines, so neighbouring plots start level and
  * no header needs a table of its own:
  *
- *   Velocity  km/h                      ─ 42.3      quantity, unit, main reading
- *   ─ Ego   ─ Target 1  46.0   ┄ Road limit  50     series and references
+ *   Velocity  km/h                      ● 42.3      quantity, unit, main reading
+ *   ● Ego   ◆ Target 1  46.0   ┄ Road limit  50     series and references
  *
  *   <figure class="datum-chart">
  *     <figcaption class="datum-chart-header">
@@ -2490,7 +2492,7 @@
   :is(.datum-chart-item, .datum-chart-reading)[data-series="2"] { --datum-chart-series: var(--datum-data-series-2); }
   :is(.datum-chart-item, .datum-chart-reading)[data-series="3"] { --datum-chart-series: var(--datum-data-series-3); }
 
-  /* Line key: mirrors the line mark, not a filled box. */
+  /* A line key, as a reference uses. */
   .datum-chart-key {
     flex: none;
     align-self: center;
@@ -2499,22 +2501,22 @@
     background: var(--datum-chart-series, var(--datum-text-secondary));
   }
 
-  /* Beside a number a short line reads as a minus sign, so there the key is the plot's
-   * own end dot. Line keys stay where a name separates them from any number. */
+  /* A series key is the plot's own end mark. A short line beside a number reads as a minus
+   * sign, and a thin one shows too little colour to tell series apart (decisions/0016). */
   .datum-chart-reading .datum-chart-key,
-  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series] .datum-chart-key {
+  .datum-chart-legend .datum-chart-item[data-series] .datum-chart-key {
     inline-size: var(--datum-space-8);
     block-size: var(--datum-space-8);
     border-radius: 50%;
   }
 
   /* The same shapes as the plot's end marks: circle, diamond, square. */
-  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series="2"] .datum-chart-key {
+  .datum-chart-legend .datum-chart-item[data-series="2"] .datum-chart-key {
     border-radius: 0;
     rotate: 45deg;
   }
 
-  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series="3"] .datum-chart-key {
+  .datum-chart-legend .datum-chart-item[data-series="3"] .datum-chart-key {
     border-radius: 0;
   }
 
@@ -2735,8 +2737,8 @@
       background: repeating-linear-gradient(to right, CanvasText 0 2px, transparent 2px 5px);
     }
 
-    /* Colour cannot tell two dots apart, so a compact series keeps its dashed key. */
-    .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series] .datum-chart-key {
+    /* Colour cannot tell marks apart here, so a series keeps its dashed key. */
+    .datum-chart-legend .datum-chart-item[data-series] .datum-chart-key {
       inline-size: 18px;
       block-size: var(--datum-stroke-active);
       border-radius: 0;

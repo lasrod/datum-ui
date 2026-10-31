@@ -218,8 +218,8 @@
     inline-size: 6px;
     block-size: 6px;
     margin-inline: 3px;
-    border-inline-end: 1.5px solid currentColor;
-    border-block-end: 1.5px solid currentColor;
+    border-inline-end: var(--datum-stroke-active) solid currentColor;
+    border-block-end: var(--datum-stroke-active) solid currentColor;
     rotate: -45deg;
     transition: rotate var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
   }

@@ -77,12 +77,24 @@ Defects as they were: [the enlarged dock](quantity-telemetry/12-telemetry-enlarg
 
 The working demonstrations are on the Compositions page: Quantity group, and Telemetry at dock sizes.
 
-## Line weights
+## Design direction
 
-After the reviews, the owner compared four line weights in both themes, from captures, and chose the
-thin option: 1px active marks, a 2px focus ring, and 1.25px chart lines
-([0014](../decisions/0014-line-weights.md)). That capture had hidden a defect: a doubled 1px edge sat
-under the ring, so a focused selection lost its edge. The inner edge is now 3px.
+After the reviews the owner chose four directions from rendered options, proposed by the design
+expert with sources and captured as temporary overrides. Side-by-side sheets hid the two subtle
+ones, so those were flipped on the same pixels at a monitor.
+
+| Decision | Chosen | Record |
+| --- | --- | --- |
+| Line weight | 1px marks, 2px focus ring, 1.25px chart lines | [0014](../decisions/0014-line-weights.md) |
+| Control boxes | Open fields, a fill and a bottom line; segments unboxed | [0015](../decisions/0015-open-fields.md) |
+| Label weight | Regular, with medium kept for headings and readings | [0016](../decisions/0016-quiet-labels-and-grid.md) |
+| Chart grid | Horizontal rules only | [0016](../decisions/0016-quiet-labels-and-grid.md) |
+
+The accent stays on selected settings: 0015 closed that decision, because a neutral edge would be hard
+to tell from a field's bottom line. Captures can hide things. The line-weight capture hid a focused
+selection losing its edge, so its inner edge is 3px, and thin line keys hid series colour, so a key is
+now the plot's end mark. These changes came after the design review and the audit, which have not
+looked at them.
 
 ## Pilot in Simulation Studio
 

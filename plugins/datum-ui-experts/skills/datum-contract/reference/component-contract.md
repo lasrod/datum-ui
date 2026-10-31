@@ -81,6 +81,8 @@ shows several focused rows at once, which cannot happen and hides the real state
   dock's commit actions, and none where no action leads. Judge it by the group, not by a
   fixed region count. Playback is not a commit, so a playback strip beside an editor has no
   primary button. An unavailable primary loses its fill.
+- **Weight ranks.** Control labels are regular. Medium is for headings, the subject, main readings and
+  the primary action. Selection never uses weight: it would move neighbouring labels.
 - **Hierarchy inside a panel:** title, then section heading, then label and value. A title
   that names an object uses `.datum-panel-subject` with the kind in `.datum-panel-meta`.
   Section headings are metadata size, medium weight, `text.primary`: smaller than a label,
@@ -299,15 +301,16 @@ on `createQuantityController`.
 - Marks only on the canvas; title, unit, legend, values and reference labels are HTML. Series lines
   are 1.25px (`decisions/0014-line-weights.md`).
 - At most three series per plot, from `data.series-1..3`. Values and names use text colours;
-  the series colour sits on the line key beside them.
+  the series colour sits on the key beside them.
 - Different units are different charts (small multiples sharing a time window), never a
   second y-axis. A `ChartGroup` shares the inspection cursor.
 - Every chart has the same two header lines: quantity, unit and main reading, then series and
   references. The main reading is one step stronger, with its series key beside it, and its width
   is reserved.
-- A key beside a number must not read as part of it: a short line reads as a minus sign. Beside a
-  number the key is the plot's end mark, and line keys stay beside names. End marks differ by shape
-  as well as colour: circle, diamond, square.
+- A series key is the plot's end mark: circle, diamond or square, so it differs by shape as well as
+  colour. A line key beside a number reads as a minus sign. A reference keeps its dash.
+- Horizontal rules only. A shared cursor aligns moments across plots
+  (`decisions/0016-quiet-labels-and-grid.md`).
 - Plots start level in a row, however a legend wraps. Axes line up.
 - With `fill`, tabs, headers, the time context and axes take what they need, and plots take the
   rest, down to a minimum of 3.5rem, which is two value ticks and the time labels. Enlarging a region

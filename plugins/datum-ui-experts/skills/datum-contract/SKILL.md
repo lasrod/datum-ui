@@ -101,7 +101,7 @@ serious/critical axe violations. It does not judge anything visual: read the ima
 separate `--out` per width or query, because file names do not include them.
 
 A full-page image of a tall page reaches you scaled down, and focus rings and active edges are
-2px. Judge state, focus and selection from a crop at real size or larger
+1px or 2px. Judge state, focus and selection from a crop at real size or larger
 (`--crop '.wb-states' --scale 3`), and with real keyboard focus as well as forced states. A
 check that reads a computed value proves the value, not the look. A page read at reduced scale
 has not been inspected at that level: say so in the report.

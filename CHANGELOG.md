@@ -28,6 +28,8 @@ A release candidate for review. Packages are versioned local tarballs in `releas
 - `formatNumber` moved to `@datum-ui/quantity`. `@datum-ui/charts` still re-exports it.
 - Single-line fields are open, a raised fill with a bottom line, and segmented controls lose their
   outer box. The full box returns on hover, pending, invalid and disabled.
+- Control labels are regular, and medium is kept for headings, readings and the primary action.
+- Charts draw horizontal rules only, and a series key is the plot's end mark.
 - `stroke.active` is 1px, and a new `stroke.focus` holds the 2px focus ring. Chart lines are 1.25px.
   A consumer using `--datum-stroke-active` for a focus outline should use `--datum-focus-width`.
 

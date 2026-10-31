@@ -8,8 +8,8 @@
  * Every chart has the same two header lines, so neighbouring plots start level and
  * no header needs a table of its own:
  *
- *   Velocity  km/h                      ─ 42.3      quantity, unit, main reading
- *   ─ Ego   ─ Target 1  46.0   ┄ Road limit  50     series and references
+ *   Velocity  km/h                      ● 42.3      quantity, unit, main reading
+ *   ● Ego   ◆ Target 1  46.0   ┄ Road limit  50     series and references
  *
  *   <figure class="datum-chart">
  *     <figcaption class="datum-chart-header">
@@ -119,7 +119,7 @@
   :is(.datum-chart-item, .datum-chart-reading)[data-series="2"] { --datum-chart-series: var(--datum-data-series-2); }
   :is(.datum-chart-item, .datum-chart-reading)[data-series="3"] { --datum-chart-series: var(--datum-data-series-3); }
 
-  /* Line key: mirrors the line mark, not a filled box. */
+  /* A line key, as a reference uses. */
   .datum-chart-key {
     flex: none;
     align-self: center;
@@ -128,22 +128,22 @@
     background: var(--datum-chart-series, var(--datum-text-secondary));
   }
 
-  /* Beside a number a short line reads as a minus sign, so there the key is the plot's
-   * own end dot. Line keys stay where a name separates them from any number. */
+  /* A series key is the plot's own end mark. A short line beside a number reads as a minus
+   * sign, and a thin one shows too little colour to tell series apart (decisions/0016). */
   .datum-chart-reading .datum-chart-key,
-  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series] .datum-chart-key {
+  .datum-chart-legend .datum-chart-item[data-series] .datum-chart-key {
     inline-size: var(--datum-space-8);
     block-size: var(--datum-space-8);
     border-radius: 50%;
   }
 
   /* The same shapes as the plot's end marks: circle, diamond, square. */
-  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series="2"] .datum-chart-key {
+  .datum-chart-legend .datum-chart-item[data-series="2"] .datum-chart-key {
     border-radius: 0;
     rotate: 45deg;
   }
 
-  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series="3"] .datum-chart-key {
+  .datum-chart-legend .datum-chart-item[data-series="3"] .datum-chart-key {
     border-radius: 0;
   }
 
@@ -364,8 +364,8 @@
       background: repeating-linear-gradient(to right, CanvasText 0 2px, transparent 2px 5px);
     }
 
-    /* Colour cannot tell two dots apart, so a compact series keeps its dashed key. */
-    .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series] .datum-chart-key {
+    /* Colour cannot tell marks apart here, so a series keeps its dashed key. */
+    .datum-chart-legend .datum-chart-item[data-series] .datum-chart-key {
       inline-size: 18px;
       block-size: var(--datum-stroke-active);
       border-radius: 0;

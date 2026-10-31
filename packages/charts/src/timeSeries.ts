@@ -377,7 +377,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     const yOf = (v: number) => y1 - ((v - d0) / (d1 - d0 || 1)) * (y1 - y0);
     const crisp = (n: number) => Math.round(n) + 0.5;
 
-    // Grid: horizontal at value ticks, vertical at time ticks. Solid hairlines.
+    // Grid: horizontal rules at value ticks only (docs/decisions/0016). Solid hairlines.
     g.lineWidth = 1;
     g.strokeStyle = style.grid;
     g.beginPath();
@@ -385,7 +385,6 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     const tStep = timeStep(span, Math.max(2, Math.floor((x1 - x0) / 72)));
     const timeTicks: number[] = [];
     for (let i = Math.ceil(t0 / tStep); i * tStep <= t1; i++) timeTicks.push(i * tStep);
-    for (const t of timeTicks) { const x = crisp(xOf(t)); g.moveTo(x, y0); g.lineTo(x, y1); }
     g.stroke();
 
     // Zero baseline, when it is inside the domain.
