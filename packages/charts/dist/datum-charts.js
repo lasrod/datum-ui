@@ -354,6 +354,13 @@ function createTimeSeriesChart(plot, initial) {
     g.strokeStyle = style.text;
     for (const ref of options.references ?? []) {
       const y = crisp(yOf(ref.value));
+      g.setLineDash([]);
+      g.strokeStyle = style.surface;
+      g.beginPath();
+      g.moveTo(x0, y);
+      g.lineTo(x1, y);
+      g.stroke();
+      g.strokeStyle = style.text;
       g.setLineDash(REFERENCE_DASH[ref.kind ?? "reference"]);
       g.beginPath();
       g.moveTo(x0, y);

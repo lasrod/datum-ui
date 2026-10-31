@@ -213,5 +213,19 @@
     .datum-quantity[data-editable]:focus-within {
       outline-color: Highlight;
     }
+
+    /* A transparent border is painted here, which is what keeps an open field a
+     * control. A read-only value must not get one too. */
+    .datum-quantity:not([data-editable]) {
+      border-color: Canvas;
+    }
+
+    .datum-quantity-input:disabled {
+      color: GrayText;
+    }
+
+    .datum-quantity:has(.datum-quantity-input:disabled) {
+      border-color: GrayText;
+    }
   }
 }

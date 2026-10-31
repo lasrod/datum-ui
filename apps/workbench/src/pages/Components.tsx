@@ -251,7 +251,7 @@ export function ComponentsPage() {
         />
       </Block>
 
-      <Block title="Quantity" note="A value and its unit, read-only or editable, on one geometry: the value's end and the unit's start are the same in every state, and neither focus, pending nor invalid moves a digit. At rest a field reads exactly like a read-only value. Arrow keys step, Shift ten times, Alt a tenth; Escape returns to the text at focus. A draft has a dashed boundary until it is applied.">
+      <Block title="Quantity" note="A value and its unit, read-only or editable, on one geometry: the value's end and the unit's start are the same in every state, and neither focus, pending nor invalid moves a digit. At rest a field's text reads exactly like a read-only value. Arrow keys step, Shift ten times, Alt a tenth; Escape returns to the text at focus. A draft has a dashed boundary until it is applied.">
         <Matrix
           cols={['default', 'hover', 'focus', 'disabled']}
           rows={[
@@ -346,7 +346,7 @@ export function ComponentsPage() {
         </div>
       </Block>
 
-      <Block title="Selection and focus" note="Only one thing has focus at a time, so each cell here shows one control in one state. The ring stays on the outline and the active edge doubles inside it, so a focused selection is one clean rectangle that still reads as selected. Compare the cells at real size.">
+      <Block title="Selection and focus" note="Only one thing has focus at a time, so each cell here shows one control in one state. The ring stays on the outline and the active edge shows just inside it, so a focused selection is one clean rectangle that still reads as selected. Compare the cells at real size.">
         <div className="wb-surface wb-matrix wb-states" style={{ ['--cols' as string]: 4 }}>
           <span />
           <span className="wb-matrix-head">hover</span>
@@ -420,7 +420,7 @@ export function ComponentsPage() {
         </div>
       </Block>
 
-      <Block title="Time-series chart" note="Live telemetry plots: thin lines, hairline grid, an end dot on the latest value. Values sit in the header in text colours; the series colour is only on the line key. At most three series per plot. The plot is a slider over time: focus it and use the arrow keys, Home and End to inspect; Escape leaves.">
+      <Block title="Time-series chart" note="Live telemetry plots: thin lines, hairline grid, an end mark on the latest value. Values sit in the header in text colours; the series colour is only on the key. At most three series per plot. The plot is a slider over time: focus it and use the arrow keys, Home and End to inspect; Escape leaves.">
         <div className="wb-surface wb-examples">
           <Example caption="two series + reference">
             <TimeSeriesChart {...chart} title="Velocity" unit="km/h" series={speedSeries} initialSamples={recorded} references={[{ value: 60, label: 'Speed limit', kind: 'limit', displayValue: '60' }, { value: 50, label: 'Set speed', kind: 'target', displayValue: '50' }]} />
@@ -461,7 +461,7 @@ export function ComponentsPage() {
         </div>
       </Block>
 
-      <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: raised, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, so labels still align. Arrow keys and typeahead move; Escape closes and returns focus to the trigger.">
+      <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, so labels still align. Arrow keys and typeahead move; Escape closes and returns focus to the trigger.">
         <div className="wb-surface"><MenuDemo /></div>
         <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
           <span />

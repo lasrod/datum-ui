@@ -41,11 +41,11 @@ of whether camera, Recenter and scale should do something is answered by saying 
 | Value ends in the inspector, spread | 18.63px | 0 |
 | Unit starts in the inspector, spread | 18.63px | 0 |
 | Read-only against editable value end | 1.7px apart | 0 |
-| Plot height, default dock | 72px | 98px |
-| Plot height, dock enlarged by about 200px | 72px | 302px |
+| Plot height, default dock | 72px | 90px |
+| Plot height, dock enlarged by about 200px | 72px | 294px |
 | Tallest header against neighbours | 64 / 20 / 20px | 56 / 56 / 56px, level |
-| Plots at 1024×768 | Time axis below the fold | Three in a row, 78px, axes visible |
-| Plots at 1280×640 | Time axis below the fold | Three in a row, 77px, one-line headers |
+| Plots at 1024×768 | Time axis below the fold | Three in a row, 70px, axes visible |
+| Plots at 1280×640 | Time axis below the fold | Three in a row, 70px, one-line headers |
 | Seeking back | Plot restarts from one sample | History kept |
 | Viewport | 848×660 | 848×628 |
 
@@ -93,8 +93,10 @@ ones, so those were flipped on the same pixels at a monitor.
 The accent stays on selected settings: 0015 closed that decision, because a neutral edge would be hard
 to tell from a field's bottom line. Captures can hide things. The line-weight capture hid a focused
 selection losing its edge, so its inner edge is 3px, and thin line keys hid series colour, so a key is
-now the plot's end mark. These changes came after the design review and the audit, which have not
-looked at them.
+now the plot's end mark. A final review then covered all of this. It found no blockers, and measured the
+choices on real surfaces: a field's line is 3.80:1 dark and 3.25:1 light, focus is clear on every
+control, and axe finds nothing. It found that a focused plot's ring cut through the legend, a
+regression from this work, and seven smaller items, all fixed, with the stale text it listed.
 
 ## Pilot in Simulation Studio
 
@@ -190,7 +192,7 @@ exact commit of a pack.
 
 - `pnpm check`: passes: 197 unit tests (quantity 88, charts 8, React 53, workbench 48), with
   tokens, CSS, charts, quantity and plugin outputs current.
-- `node apps/workbench/scripts/interact.mjs`: 207 of 207, in Chromium.
+- `node apps/workbench/scripts/interact.mjs`: 209 of 209, in Chromium.
 - `node apps/workbench/scripts/vanilla.mjs`: all pass, on the page with no framework or bundler.
 - `apps/workbench`, `playwright test`: 26 of 26, 27 images, repeated five times.
 - `pnpm release:verify`: all pass: pnpm with Vite and strict TypeScript, npm with Next.js 15 and a

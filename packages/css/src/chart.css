@@ -3,7 +3,7 @@
  * The plot is a <canvas> drawn by @datum-ui/charts; everything a person reads
  * (title, unit, series names, values, cursor time) is HTML, so it wraps,
  * translates and reaches assistive technology. Values are text tokens, never
- * the series colour: the colour lives on the line key beside them.
+ * the series colour: the colour lives on the key beside them.
  *
  * Every chart has the same two header lines, so neighbouring plots start level and
  * no header needs a table of its own:
@@ -178,6 +178,8 @@
   /* One line: quantity, unit, keys and values. The names stay for assistive technology. */
   .datum-chart[data-compact] > .datum-chart-header {
     flex-wrap: nowrap;
+    /* Not baseline: a visible legend item would move its title off its neighbours'. */
+    align-items: center;
   }
 
   .datum-chart[data-compact] .datum-chart-reading {
@@ -340,7 +342,8 @@
     grid-row: span 2;
     grid-template-rows: subgrid;
     block-size: auto;
-    gap: 0;
+    /* Take the row's gap: a subgrid's own would remove the room for the ring. */
+    gap: normal;
   }
 
   .datum-chart-group[data-fill] > .datum-chart-row {

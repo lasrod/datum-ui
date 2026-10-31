@@ -901,6 +901,25 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.context().close();
 }
 
+// --- The final review: a focused plot's ring stays clear of the legend ------------------------
+{
+  const page = await open(studio);
+  const gap = await page.evaluate(() => {
+    const chart = document.querySelector('.scr-studio-dock .datum-chart');
+    return chart.querySelector('.datum-chart-plot').getBoundingClientRect().top - chart.querySelector('.datum-chart-header').getBoundingClientRect().bottom;
+  });
+  check('charts: a plot sits clear of its legend, with room for the ring', gap >= 4, `${gap}px`);
+  await page.context().close();
+}
+
+{
+  const page = await open(studio, { forcedColors: 'active' });
+  const read = await page.locator('.scr-studio-inspector .datum-property-row > .datum-quantity').first().evaluate((el) => getComputedStyle(el).borderTopColor);
+  const canvas = await page.evaluate(() => getComputedStyle(document.querySelector('.scr-studio')).backgroundColor);
+  check('forced colours: a read-only value is not boxed like a field', read === canvas, `${read} on ${canvas}`);
+  await page.context().close();
+}
+
 // --- Line weights: thin marks, and a focus ring that stays strong ---------------------------------
 {
   const page = await open(studio);

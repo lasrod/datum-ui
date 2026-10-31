@@ -137,7 +137,7 @@ interface Style {
 
 const MAX_SERIES = 3;
 const LINE = 1.25; // a series, thinner than a 2px rule and still clear where two cross
-const DOT = 4; // end and cursor dots: 8px across
+const DOT = 4; // end and cursor marks: about 8px across
 const RING = 2; // surface ring around dots
 // In forced-colours mode every line is CanvasText, so dash patterns carry identity.
 // The legend keys in chart.css draw the same patterns.
@@ -429,6 +429,13 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     g.strokeStyle = style.text;
     for (const ref of options.references ?? []) {
       const y = crisp(yOf(ref.value));
+      // A reference can lie on a value rule, which would fill its gaps and hide the dash.
+      g.setLineDash([]);
+      g.strokeStyle = style.surface;
+      g.beginPath();
+      g.moveTo(x0, y); g.lineTo(x1, y);
+      g.stroke();
+      g.strokeStyle = style.text;
       g.setLineDash(REFERENCE_DASH[ref.kind ?? 'reference']);
       g.beginPath();
       g.moveTo(x0, y); g.lineTo(x1, y);
@@ -464,7 +471,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     });
     g.setLineDash([]);
 
-    // Latest value: an end dot with a surface ring.
+    // Latest value: an end mark with a surface ring.
     const lastIndex = times.length - 1;
     values.forEach((series, s) => {
       const v = series[lastIndex];

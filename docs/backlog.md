@@ -37,11 +37,8 @@ Known gaps, found while building v0.2. Highest value first.
   collisions); right-to-left time axis if a consumer needs it (`decisions/0006`).
 
 ## Known defects
-- **Wrapped segmented row:** when a segmented selector wraps, the second row has no rule
-  separating it from the first.
 - **Primary pressed state:** it looks almost the same as hover (`color-mix` derived); it
   should get its own token or a clearer step.
-- **Field hover:** the hover border change is subtle in the light theme.
 
 - **Long names in a list row:** a name wraps, but the kind and state stay beside it, so a very
   long name in the stress fixture wraps into a narrow column.

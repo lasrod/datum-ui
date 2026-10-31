@@ -29,5 +29,6 @@ and the chart lattice, so the grid competed with what it supports.
 ## Consequences
 
 - A selected tab is quiet: a 1px line and brighter text. The owner judged it on a monitor.
-- In forced colours a series key is still a dash pattern, because colour cannot tell marks apart.
+- In forced colours a legend key is still a dash pattern, because colour cannot tell marks apart.
+  The key beside a reading stays a dot, because only the first series has one.
 - Reading a time off a plot now relies on the cursor. Not tested with users.

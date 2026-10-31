@@ -223,8 +223,8 @@ converts. Display precision is fixed per measurement and is display only. A valu
 - Do not put `container-type` on an element that must be a subgrid: containment disables it.
 
 **Presentation.** Display uses U+2212 for minus and thin-space digit groups, and never shows −0.000.
-Wrapping quantities wrap their display rounding: 359.96 at one decimal is 0.0. A field at rest
-reads exactly like a read-only value, and opens as plain ASCII with every stored digit, so nothing
+Wrapping quantities wrap their display rounding: 359.96 at one decimal is 0.0. A field's text at
+rest reads exactly like a read-only value, and opens as plain ASCII with every stored digit, so nothing
 is hidden from an edit. Live values are not `aria-live` per frame.
 
 **Parsing.** One grammar for every locale; locale changes copy, never parsing. The point is the only

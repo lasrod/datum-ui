@@ -34,7 +34,7 @@ function walk(list: CSSRuleList, insert: (index: number, text: string) => void) 
         const body = rule.style.cssText;
         try {
           // :not() must come before a pseudo-element, or the whole selector is invalid.
-          const marked = selector.split(',').map((part) => part.replace(/(::[\w-]+)?\s*$/, `:not([${MARK}-never])$1`)).join(',');
+          const marked = selector.split(',').map((part) => part.replace(/(::[\w-]+)?\s*$/, `:where(:not([${MARK}-never]))$1`)).join(',');
           insert(i + 1, `${marked} { ${body} }`);
         } catch {
           // A selector the engine rejects after rewriting is skipped, not fatal.

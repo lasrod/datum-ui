@@ -24,7 +24,6 @@
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
     line-height: var(--datum-type-metadata-line-height);
-    font-weight: var(--datum-font-weight-medium);
   }
 
   .datum-field-message {
@@ -98,8 +97,21 @@
     outline: none;
   }
 
-  /* A standalone input (no group) carries its own boundary. */
-  .datum-input:not(.datum-input-group > *) {
+  /* A standalone input (no group) is open too. */
+  input.datum-input:not(.datum-input-group > *) {
+    min-block-size: var(--datum-control-height);
+    border: var(--datum-stroke-structural) solid transparent;
+    border-block-end-color: var(--datum-line-control);
+    border-radius: var(--datum-radius-control);
+    background: var(--datum-surface-raised);
+  }
+
+  input.datum-input:not(.datum-input-group > *):hover {
+    border-color: var(--datum-text-secondary);
+  }
+
+  /* A text area keeps its box: one line at the bottom does not describe a tall block. */
+  textarea.datum-input {
     min-block-size: var(--datum-control-height);
     border: var(--datum-stroke-structural) solid var(--datum-line-control);
     border-radius: var(--datum-radius-control);
@@ -219,6 +231,15 @@
   @media (forced-colors: active) {
     .datum-checkbox > input::before {
       background: CanvasText;
+    }
+
+    .datum-input:disabled,
+    .datum-checkbox:has(> input:disabled) {
+      color: GrayText;
+    }
+
+    .datum-input-group:has(.datum-input:disabled) {
+      border-color: GrayText;
     }
   }
 }

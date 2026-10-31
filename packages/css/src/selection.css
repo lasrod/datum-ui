@@ -138,7 +138,7 @@
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
   }
 
-  /* Focused, it doubles inside the ring, as any selected segment does. */
+  /* Focused, it shows just inside the ring, as any selected segment does. */
   .datum-segmented > label[data-unavailable] > input:checked:focus-visible + span {
     box-shadow: inset 0 calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 var(--datum-text-disabled);
   }
