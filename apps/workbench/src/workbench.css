@@ -403,8 +403,9 @@
     /* Wide enough for a three-way segmented control beside a label, at every density:
      * at 20rem the Controller's segments wrap. */
     --scr-inspector: minmax(17rem, var(--scr-inspector-size, calc(15rem + 3 * var(--datum-control-height))));
-    /* Tall enough for the tab list and one row of charts at any density. */
-    --scr-dock: calc(8rem + 2 * var(--datum-control-height));
+    /* Tall enough for the tab list and one row of charts at any density, with plots
+     * that can show a scale: the charts take whatever this leaves. */
+    --scr-dock: calc(10rem + 2 * var(--datum-control-height));
     display: grid;
     block-size: 100%;
     background: var(--datum-surface-panel);
@@ -551,6 +552,53 @@
     translate: 0 -100%;
   }
 
+  /* The plan's reference block. Each fact in it is backed by the plan's one scale. */
+  .scr-viewport-key {
+    position: absolute;
+    inset-block-end: var(--datum-space-8);
+    inset-inline-start: var(--datum-space-8);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--datum-space-12);
+    max-inline-size: calc(100% - 2 * var(--datum-space-8));
+    padding: var(--datum-space-4) var(--datum-space-8);
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-overlay);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  .scr-viewport-north {
+    color: var(--datum-text-primary);
+    white-space: nowrap;
+  }
+
+  .scr-viewport-bar {
+    box-sizing: content-box;
+    border-block-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
+    border-inline: var(--datum-stroke-structural) solid var(--datum-text-secondary);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .scr-viewport-station,
+  .scr-viewport-start {
+    position: absolute;
+    padding-inline: var(--datum-space-4);
+    background: var(--datum-surface-panel);
+    color: var(--datum-text-secondary);
+    border-radius: var(--datum-radius-control);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    pointer-events: none;
+  }
+
+  .scr-viewport-start {
+    translate: 0 -50%;
+  }
+
   /* The seam's hit area straddles the rule, so both sides leave it clear of controls:
    * at touch density the area is 24px, and a control keeps its full height. */
   .scr-studio-strip > .datum-toolbar {
@@ -573,7 +621,7 @@
   /* A size someone chose may pass the default's share of the height, and gives way
    * again when the stage gets too short for it. */
   .scr-studio[data-dock-sized] .scr-studio-dock {
-    block-size: min(var(--scr-dock-size), max(9rem, 100cqb - 18rem));
+    block-size: min(var(--scr-dock-size), max(10rem, 100cqb - 18rem));
   }
 
   .scr-studio[data-tier='narrow'] .scr-studio-dock {
@@ -606,31 +654,28 @@
     }
   }
 
+  /* The telemetry region: charts fill it, and it scrolls only below their minimums. */
   .scr-studio-charts {
-    padding: var(--datum-space-8) var(--datum-space-12);
+    block-size: 100%;
+    padding: var(--datum-space-4) var(--datum-space-12) var(--datum-space-8);
   }
 
   .scr-section-note {
     margin: 0;
   }
 
-  /* A reference to another object: a link in the value column, flush with it. The
-   * colour stays the text's, because the accent already means selected here, and the
-   * underline carries the affordance. The row keeps the height of its neighbours. */
-  .scr-ref-button,
+  /* What a section's numbers are, above them. */
+  .scr-section-lead {
+    margin: 0 0 var(--datum-space-8);
+  }
+
+  /* A cell's link to an object or a moment. */
   .scr-cell-button {
     font-weight: var(--datum-font-weight-regular);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
 
-  .scr-ref-button {
-    /* A dense row, so the list's row height: 48px at touch. */
-    min-block-size: var(--datum-list-row-height);
-    margin-inline-end: calc(-1 * var(--datum-control-pad-inline));
-  }
-
-  .scr-ref-button.datum-mono,
   .scr-cell-button.datum-mono {
     font-family: var(--datum-font-family-mono);
   }
@@ -656,12 +701,6 @@
     justify-content: space-between;
     gap: 0 var(--datum-space-8);
     padding: var(--datum-space-4) var(--datum-space-12);
-  }
-
-  /* Takes the row beside the commit actions, and wraps above them when it must. */
-  .scr-footer-note {
-    flex: 1 1 4rem;
-    margin: 0;
   }
 
   /* A findings or events list. No data table component yet (backlog); this is a
@@ -805,8 +844,12 @@
   .scr-geo-readout {
     inset-block-end: var(--datum-space-12);
     inset-inline-start: var(--datum-space-12);
-    inline-size: 15rem;
-    padding: var(--datum-space-8) var(--datum-space-12);
+    inline-size: 20rem;
+    overflow: hidden;
+  }
+
+  .scr-geo-readout-body {
+    padding: 0 var(--datum-space-12) var(--datum-space-8);
   }
 
   .scr-geo-tools {

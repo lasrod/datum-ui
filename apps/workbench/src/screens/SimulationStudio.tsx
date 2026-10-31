@@ -39,7 +39,7 @@ import {
 } from '@datum-ui/react';
 import { useCopy } from '../lib/copy';
 import { useRegionSizes, useTier } from '../lib/layout';
-import { CameraControls, PlaybackStrip, SimProvider, TelemetryCharts } from '../lib/parts';
+import { PlaybackStrip, SimProvider, TelemetryCharts } from '../lib/parts';
 import {
   DiagnosticsTable,
   EventsTable,
@@ -51,11 +51,12 @@ import {
   OutlinerPreferences,
   SceneAnnouncer,
   SceneStatus,
+  StudioCameraControls,
   StudioProvider,
   StudioViewport,
   useStudio,
 } from '../lib/studio';
-import { editedObjects, numberOf, type Fixture, type Mode } from '../lib/studioModel';
+import { editedObjects, type Fixture, type Mode } from '../lib/studioModel';
 
 /** Room for both docks beside a viewport that is still the main surface. */
 const WIDE_REM = 70;
@@ -68,7 +69,8 @@ type SideView = 'inspector' | 'outliner';
 /** Panel limits in rem. Their maximums are whatever leaves the viewport its minimum. */
 const OUTLINER_MIN = 11;
 const INSPECTOR_MIN = 17;
-const DOCK_MIN = 9;
+/** Tabs, one line of time context, one-line headers, and plots at their minimum. */
+const DOCK_MIN = 10;
 /** Narrow, the dock holds the inspector: below this it could not show a field. */
 const NARROW_DOCK_MIN = 18;
 /** rem per press of a size stepper. */
@@ -191,7 +193,7 @@ function StudioFrame() {
   // Telemetry stays on the run's ego vehicle whatever is selected; the tab says so.
   const telemetry = (
     <div className="scr-studio-charts">
-      <TelemetryCharts layout={narrow ? 'stack' : 'row'} height="4.5rem" limit={numberOf(state, 'road', 'speedLimit')} />
+      <TelemetryCharts layout="auto" fill scene={state.scene} revision={state.revision} />
     </div>
   );
   const diagnosticsLabel = findings ? `${c.diagnostics} (${findings})` : c.diagnostics;
@@ -293,7 +295,7 @@ function StudioFrame() {
 
       <section className="scr-studio-viewport" aria-label={c.viewport}>
         <StudioViewport />
-        <div className="scr-dock-top-end"><CameraControls /></div>
+        <div className="scr-dock-top-end"><StudioCameraControls /></div>
       </section>
 
       <div className="scr-studio-strip"><PlaybackStrip /></div>

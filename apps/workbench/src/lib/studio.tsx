@@ -1,13 +1,13 @@
 // The Simulation Studio specimen's parts. All of them read one state (studioModel),
 // so selecting or editing in one place shows everywhere. Built only from
 // @datum-ui/react; the layout around them belongs to the screen.
-import { createContext, useContext, useEffect, useId, useMemo, useReducer, useRef, useState, type Dispatch, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type ReactNode } from 'react';
 import { Box, Car, Ellipsis, PersonStanding, Route, Trash2, Undo2, Waypoints } from 'lucide-react';
 import {
   Button,
   Checkbox,
+  CommitBar,
   Dialog,
-  Field,
   ListBox,
   Menu,
   MenuItem,
@@ -16,23 +16,27 @@ import {
   Popover,
   PropertyGrid,
   PropertyRow,
+  QuantityField,
+  QuantityRow,
+  ReferenceLink,
   Section,
   SegmentedControl,
   Status,
+  Subject,
   Tooltip,
   type Tone,
 } from '@datum-ui/react';
 import { useCopy, type Copy } from './copy';
-import { fmt, formatClock, useSim } from './parts';
+import { CameraControls, fmt, formatClock, useSim, type CameraMode } from './parts';
 import {
   canApply,
   canRevert,
   committedValue,
   countOf,
   diagnostics,
+  draftOf,
   EVENTS,
   FIELDS,
-  fieldProblem,
   fieldText,
   initialState,
   invalidFields,
@@ -42,6 +46,7 @@ import {
   objectOf,
   OBJECTS,
   pendingFields,
+  selected,
   studioReducer,
   visibleObjects,
   type Action,
@@ -54,11 +59,11 @@ import {
   type Mode,
   type ObjectId,
   type ObjectKind,
-  type Problem,
   type SceneObject,
   type StudioState,
 } from './studioModel';
-import { Viewport, type RoadEntity } from './Viewport';
+import { laneOf, roadPoint, runState } from './studioRun';
+import { Viewport, type PlanCamera, type RoadEntity } from './Viewport';
 
 interface Studio {
   state: StudioState;
@@ -68,6 +73,9 @@ interface Studio {
   takeFocusRequest: () => boolean;
   /** Asks before deleting. Held here, so a layout change cannot close the question. */
   confirmDelete: (id: ObjectId) => void;
+  /** Independent of selection, mode and clock, like they are of each other. */
+  camera: { mode: CameraMode; held: PlanCamera | null };
+  setCamera: (camera: { mode: CameraMode; held: PlanCamera | null }) => void;
 }
 
 const StudioContext = createContext<Studio | null>(null);
@@ -76,9 +84,12 @@ export function StudioProvider({ fixture = 'reference', children }: { fixture?: 
   const [state, dispatch] = useReducer(studioReducer, fixture, initialState);
   const focusRequest = useRef(false);
   const [deleting, setDeleting] = useState<ObjectId | null>(null);
+  const [camera, setCamera] = useState<Studio['camera']>({ mode: 'chase', held: null });
   const value = useMemo(() => ({
     state,
     dispatch,
+    camera,
+    setCamera,
     confirmDelete: setDeleting,
     focusSubjectNext: () => { focusRequest.current = true; },
     takeFocusRequest: () => {
@@ -86,7 +97,7 @@ export function StudioProvider({ fixture = 'reference', children }: { fixture?: 
       focusRequest.current = false;
       return requested;
     },
-  }), [state]);
+  }), [state, camera]);
   return (
     <StudioContext.Provider value={value}>
       {children}
@@ -148,7 +159,7 @@ export function OutlinerBody() {
   const c = useCopy();
   const { state, dispatch } = useStudio();
   return (
-    <ListBox label={c.outliner} value={state.selection} onChange={(id) => dispatch({ type: 'select', id })}
+    <ListBox label={c.outliner} value={selected(state)} onChange={(id) => dispatch({ type: 'select', id })}
       items={visibleObjects(state).map((object) => ({
         value: object.id,
         label: objectName(c, state, object.id),
@@ -184,19 +195,13 @@ export function Outliner({ className, actions, id }: { className?: string; actio
 
 /* --- Inspector -------------------------------------------------------------- */
 
-const problemText = (c: Copy, problem: Problem) => {
-  if (problem.code === 'number') return c.problemNumber;
-  const { limits, unit, decimals } = problem;
-  return problem.code === 'min' ? c.problemMin(limits.min, unit, decimals) : c.problemMax(limits.max, unit, decimals);
-};
-
 const fieldLabel = (c: Copy, field: FieldId) => ({
-  s: 's', t: 't', heading: c.heading, targetSpeed: c.targetSpeed, walkSpeed: c.walkSpeed,
+  s: c.sAlong, t: c.tLateral, heading: c.heading, setSpeed: c.setSpeed, walkSpeed: c.walkSpeed,
   controller: c.controller, laneWidth: c.laneWidth, speedLimit: c.speedLimitLabel,
 })[field];
 
 const groupLabel = (c: Copy, group: Group) => ({
-  position: c.position, behaviour: c.behaviour, geometry: c.geometry, rules: c.rules,
+  position: c.startPosition, behaviour: c.behaviour, geometry: c.geometry, rules: c.rules,
 })[group];
 
 /** One field of the selected object: editable in its own mode, read-only in any other. */
@@ -219,40 +224,65 @@ function FieldRow({ object, field }: { object: SceneObject; field: FieldId }) {
     );
   }
 
-  if (!editable) {
-    return <PropertyRow label={label} value={fmt(Number(committedValue(state, object.id, field)), spec.decimals)} unit={spec.unit} />;
-  }
-  const text = fieldText(state, object.id, field);
-  const problem = fieldProblem(spec, text);
+  const stored = committedValue(state, object.id, field) as number;
+  if (!editable) return <QuantityRow label={label} def={spec.def} value={stored} missingLabel={c.noValue} />;
   // The limit is shown where it applies, and named as fixture data.
-  const limited = field === 'laneWidth' || field === 'speedLimit';
+  const fixtureRange = field === 'laneWidth' || field === 'speedLimit';
+  const related = field === 'setSpeed' ? c.roadLimit(fmt(numberOf(state, 'road', 'speedLimit'), 0)) : undefined;
   return (
     <PropertyRow label={label}>
-      <Field label={label} hideLabel unit={spec.unit} numeric value={text} errorLabel={c.error}
-        error={problem ? problemText(c, problem) : undefined}
-        hint={limited ? c.fixtureLimit(spec.limits.min, spec.limits.max, spec.unit, spec.decimals) : undefined}
-        onChange={(event) => edit(event.target.value)} />
+      <QuantityField label={label} hideLabel def={spec.def} value={stored} draft={draftOf(state, object.id, field)}
+        onDraftChange={(text) => dispatch({ type: 'edit', id: object.id, field, text })}
+        onEnter={() => dispatch({ type: 'apply', id: object.id })}
+        errorLabel={c.error} pendingLabel={c.notApplied} describeProblem={c.problems}
+        hint={fixtureRange ? c.fixtureLimit(spec.def.min!, spec.def.max!, spec.def.unit, spec.def.displayDecimals) : related} />
     </PropertyRow>
   );
 }
 
 /** Where an object sits: references to the objects that own that data. */
-function PlacementRows() {
+function PlacementRows({ object }: { object: SceneObject }) {
   const c = useCopy();
-  const { dispatch, focusSubjectNext } = useStudio();
+  const { state, dispatch, focusSubjectNext } = useStudio();
   const open = (id: ObjectId) => {
     focusSubjectNext();
     dispatch({ type: 'select', id });
   };
+  const lane = laneOf(numberOf(state, object.id, 't'), numberOf(state, 'lane', 'laneWidth'));
   return (
     <>
-      <PropertyRow label={c.roadRef}>
-        <Button variant="ghost" className="scr-ref-button datum-mono" aria-label={c.openRoad} onClick={() => open('road')}>road_0412</Button>
-      </PropertyRow>
-      <PropertyRow label={c.lane}>
-        <Button variant="ghost" className="scr-ref-button" aria-label={c.openLane} onClick={() => open('lane')}>−1</Button>
-      </PropertyRow>
+      <PropertyRow label={c.roadRef} value={<ReferenceLink mono aria-label={c.openRoad} onClick={() => open('road')}>road_0412</ReferenceLink>} />
+      {lane === '-1' ? (
+        <PropertyRow label={c.lane} value={<ReferenceLink aria-label={c.openLane} onClick={() => open('lane')}>−1</ReferenceLink>} />
+      ) : (
+        <PropertyRow label={c.lane} value={lane ?? c.offRoad} />
+      )}
     </>
+  );
+}
+
+/** What the run says about this object at the clock, on the same columns as its start. */
+function ObservedRows({ object }: { object: SceneObject }) {
+  const c = useCopy();
+  const { state } = useStudio();
+  const { t } = useSim(false);
+  const observed = runState(state.scene, object.id, t);
+  if (!observed) return null;
+  const lane = laneOf(observed.t, numberOf(state, 'lane', 'laneWidth'));
+  const def = (field: 's' | 't' | 'heading') => {
+    const spec = FIELDS[field];
+    return spec.type === 'number' ? spec.def : { unit: '', displayDecimals: 0 };
+  };
+  return (
+    <Section title={c.observed}>
+      <PropertyGrid>
+        <QuantityRow label={c.sAlong} def={def('s')} value={observed.s} />
+        <QuantityRow label={c.tLateral} def={def('t')} value={observed.t} />
+        <QuantityRow label={c.observedSpeed} def={{ unit: 'km/h', displayDecimals: 1 }} value={observed.speed} />
+        {object.fields.includes('heading') ? <QuantityRow label={c.heading} def={def('heading')} value={observed.heading} /> : null}
+        <PropertyRow label={c.lane} value={lane ? lane.replace('-', '−') : c.offRoad} />
+      </PropertyGrid>
+    </Section>
   );
 }
 
@@ -264,8 +294,9 @@ function ObjectSections({ object }: { object: SceneObject }) {
     <>
       {groups.map((group) => (
         <Section key={group} title={groupLabel(c, group)}>
+          {group === 'position' ? <p className="datum-meta scr-section-lead">{c.frameNote}</p> : null}
           <PropertyGrid>
-            {group === 'position' && (object.kind === 'vehicle' || object.kind === 'person') ? <PlacementRows /> : null}
+            {group === 'position' && (object.kind === 'vehicle' || object.kind === 'person') ? <PlacementRows object={object} /> : null}
             {group === 'geometry' ? (
               <>
                 <PropertyRow label={c.laneType} value={c.laneTypeDriving} />
@@ -279,6 +310,7 @@ function ObjectSections({ object }: { object: SceneObject }) {
           </PropertyGrid>
         </Section>
       ))}
+      <ObservedRows object={object} />
       <Section key={object.id} title={events.length ? `${c.events} (${events.length})` : c.events} defaultOpen={false}>
         {events.length ? <EventRows events={events} /> : <p className="datum-meta scr-section-note">{c.noEvents}</p>}
       </Section>
@@ -290,17 +322,13 @@ function ObjectSections({ object }: { object: SceneObject }) {
 function InspectorActions({ object }: { object: SceneObject }) {
   const c = useCopy();
   const { state, dispatch } = useStudio();
-  const noteId = useId();
   const id = object.id;
   const pending = pendingFields(state, id).length;
   const invalid = invalidFields(state, id).length;
-  const message = invalid ? c.fixFirst(invalid) : pending ? c.pendingCount(pending) : state.applied === id ? c.appliedNote : c.noChanges;
+  const note = invalid ? c.fixFirst(invalid) : pending ? c.pendingCount(pending) : state.applied === id ? c.appliedNote : c.noChanges;
   return (
-    <>
-      <p id={noteId} role="status" className="datum-meta scr-footer-note">{message}</p>
-      <Button aria-describedby={noteId} unavailable={!canRevert(state, id)} onClick={() => dispatch({ type: 'revert', id })}>{c.reset}</Button>
-      <Button aria-describedby={noteId} variant="primary" unavailable={!canApply(state, id)} onClick={() => dispatch({ type: 'apply', id })}>{c.apply}</Button>
-    </>
+    <CommitBar note={note} applyLabel={c.apply} revertLabel={c.reset} canApply={canApply(state, id)} canRevert={canRevert(state, id)}
+      onApply={() => dispatch({ type: 'apply', id })} onRevert={() => dispatch({ type: 'revert', id })} />
   );
 }
 
@@ -347,7 +375,8 @@ function ObjectMenu({ object }: { object: SceneObject }) {
 export function Inspector({ className, onShowDiagnostics, actions, id }: { className?: string; onShowDiagnostics?: () => void; actions?: ReactNode; id?: string }) {
   const c = useCopy();
   const { state, dispatch, focusSubjectNext, takeFocusRequest } = useStudio();
-  const object = state.selection ? objectOf(state.selection) : null;
+  const active = selected(state);
+  const object = active ? objectOf(active) : null;
   const subject = useRef<HTMLSpanElement>(null);
 
   // A reference or a mode switch replaces the button that was pressed.
@@ -357,18 +386,17 @@ export function Inspector({ className, onShowDiagnostics, actions, id }: { class
 
   if (!object) {
     return (
-      <Panel id={id} title={<span ref={subject} tabIndex={-1} data-tier-focus="" className="datum-panel-subject">{c.noSelection}</span>} className={className} actions={actions}>
+      <Panel id={id} title={<Subject ref={subject} name={c.noSelection} />} className={className} actions={actions}>
         <p className="datum-meta scr-note">{c.noSelectionHint}</p>
       </Panel>
     );
   }
 
   const editable = isEditable(state, object.id);
-  const apply = () => dispatch({ type: 'apply', id: object.id });
   return (
     <Panel id={id} className={className} level={2} aria-labelledby={undefined} aria-label={`${c.inspector}: ${objectName(c, state, object.id)}`}
       actions={<><ObjectMenu object={object} />{actions}</>}
-      title={<><span ref={subject} tabIndex={-1} data-tier-focus="" className="datum-panel-subject">{objectName(c, state, object.id)}</span><span className="datum-panel-meta">{c.kinds[object.kind]}</span></>}
+      title={<Subject ref={subject} name={objectName(c, state, object.id)} kind={c.kinds[object.kind]} />}
       footer={editable ? <InspectorActions object={object} /> : undefined}>
       {editable ? null : (
         <div className="scr-notice">
@@ -377,10 +405,7 @@ export function Inspector({ className, onShowDiagnostics, actions, id }: { class
         </div>
       )}
       <ObjectFindings object={object} onShow={onShowDiagnostics} />
-      {/* Enter commits, as Apply does; the model ignores it while a field is invalid. */}
-      <div onKeyDown={(event) => { if (event.key === 'Enter' && (event.target as HTMLElement).matches('.datum-input')) apply(); }}>
-        <ObjectSections object={object} />
-      </div>
+      <ObjectSections object={object} />
     </Panel>
   );
 }
@@ -407,7 +432,7 @@ export function DiagnosticsTable() {
         {findings.map((finding, i) => {
           const { object } = finding;
           return (
-            <tr key={i} aria-current={object && object === state.selection ? 'true' : undefined}>
+            <tr key={i} aria-current={object && object === selected(state) ? 'true' : undefined}>
               <td><Status tone={TONE[finding.level]}>{c.levels[finding.level]}</Status></td>
               <td className="datum-mono">
                 {object ? (
@@ -435,7 +460,7 @@ function EventRows({ events }: { events: typeof EVENTS }) {
         {events.map((event) => {
           const time = formatClock(event.t);
           return (
-            <tr key={`${event.t}-${event.object}`} aria-current={event.object === state.selection ? 'true' : undefined}>
+            <tr key={`${event.t}-${event.object}`} aria-current={event.object === selected(state) ? 'true' : undefined}>
               <td className="datum-mono">
                 <Button variant="ghost" className="scr-cell-button datum-mono" aria-label={c.seekTo(time)} onClick={() => seek(event.t)}>{time}</Button>
               </td>
@@ -497,7 +522,8 @@ export function SceneAnnouncer() {
   const c = useCopy();
   const { state } = useStudio();
   const findings = diagnostics(state);
-  const object = state.selection ? objectOf(state.selection) : null;
+  const active = selected(state);
+  const object = active ? objectOf(active) : null;
   const readOnly = object && !isEditable(state, object.id) ? c.readOnlyIn(modeLabel(c, state.mode)) : null;
   // A second Undo reads the same: the space toggles, so the text still changes.
   const notice = state.notice ? `${c.notices[state.notice]}${state.past.length % 2 ? '\u00a0' : ''}` : '';
@@ -514,59 +540,102 @@ export const findingCount = (state: StudioState) => diagnostics(state).length;
 
 /* --- Viewport ----------------------------------------------------------------- */
 
-const MIN_S = 1120;
-const MAX_S = 1340;
-
 const TONES: Partial<Record<ObjectId, RoadEntity['tone']>> = { ego: 'data.series-1', t1: 'data.series-2' };
 
-// Road objects are not entities on the road; the rest take their place from the scene.
+// Road objects are not entities on the road; the rest take their place from the run.
 const ON_ROAD = OBJECTS.filter((object) => object.kind !== 'road' && object.kind !== 'lane');
 
-/** Representative traffic for the busy fixture, never selectable. */
-const TRAFFIC: readonly RoadEntity[] = [
-  { id: 'a', along: 0.1, offset: -1.75, shape: 'vehicle', tone: 'text.secondary' },
-  { id: 'b', along: 0.26, offset: 1.75, shape: 'vehicle', tone: 'text.secondary' },
-  { id: 'c', along: 0.34, offset: -1.75, shape: 'vehicle', tone: 'text.secondary' },
-  { id: 'd', along: 0.52, offset: 1.75, shape: 'vehicle', tone: 'text.secondary' },
-  { id: 'e', along: 0.62, offset: 1.75, shape: 'vehicle', tone: 'text.secondary' },
-  { id: 'f', along: 0.88, offset: -1.75, shape: 'vehicle', tone: 'text.secondary' },
-  { id: 'g', along: 0.71, offset: 5.2, shape: 'person', tone: 'text.secondary' },
-  { id: 'h', along: 0.74, offset: 5.4, shape: 'person', tone: 'text.secondary' },
-  { id: 'i', along: 0.45, offset: -5.2, shape: 'person', tone: 'text.secondary' },
+const SHAPES: Partial<Record<ObjectKind, RoadEntity['shape']>> = { person: 'person', prop: 'prop', vehicle: 'vehicle' };
+
+/** Representative traffic for the busy fixture, placed around ego. Never selectable. */
+const TRAFFIC: ReadonlyArray<{ id: string; ahead: number; t: number; shape: RoadEntity['shape'] }> = [
+  { id: 'a', ahead: -60, t: -1.75, shape: 'vehicle' },
+  { id: 'b', ahead: -34, t: 1.75, shape: 'vehicle' },
+  { id: 'c', ahead: -22, t: -1.75, shape: 'vehicle' },
+  { id: 'd', ahead: 6, t: 1.75, shape: 'vehicle' },
+  { id: 'e', ahead: 28, t: 1.75, shape: 'vehicle' },
+  { id: 'f', ahead: 62, t: -1.75, shape: 'vehicle' },
+  { id: 'g', ahead: 36, t: 5.2, shape: 'person' },
+  { id: 'h', ahead: 41, t: 5.4, shape: 'person' },
+  { id: 'i', ahead: -8, t: -5.2, shape: 'person' },
 ];
 
-/** The viewport draws the committed scene: an unapplied draft has not happened. */
+/** Who a camera follows or centres on: the selected object, else ego. */
+function focusPoint(state: StudioState, time: number) {
+  const active = selected(state);
+  return (active && runState(state.scene, active, time)?.point) || runState(state.scene, 'ego', time)!.point;
+}
+
+/** Chase holds ego left of centre, so more of the road ahead is in view. */
+const CHASE_ANCHOR = 0.38;
+
+/** Camera modes and Recenter, on the specimen's one camera state. */
+export function StudioCameraControls() {
+  const c = useCopy();
+  const { state, camera, setCamera } = useStudio();
+  const { t } = useSim(false);
+  const egoName = objectName(c, state, 'ego');
+  const active = selected(state);
+  const onRoad = active && runState(state.scene, active, t);
+  const subjectName = active && onRoad ? objectName(c, state, active) : egoName;
+  const chasing = camera.mode === 'chase';
+  return (
+    <CameraControls mode={camera.mode}
+      onModeChange={(mode) => setCamera({
+        mode,
+        // Entering Free keeps the current view; it only stops following.
+        held: mode === 'free' ? { point: runState(state.scene, 'ego', t)!.point, anchor: CHASE_ANCHOR } : null,
+      })}
+      recenterLabel={c.recenterOn(chasing ? egoName : subjectName)}
+      recenterReason={chasing ? c.alreadyCentred(egoName) : undefined}
+      onRecenter={() => setCamera({ mode: 'free', held: { point: focusPoint(state, t), anchor: 0.5 } })} />
+  );
+}
+
+/**
+ * The plan at the simulation clock. It draws the committed scene's run: an unapplied
+ * draft has not happened. Inspecting a chart moves neither the clock nor the plan.
+ */
 export function StudioViewport() {
   const c = useCopy();
-  const { state } = useStudio();
+  const { state, camera } = useStudio();
   const { t } = useSim(false);
-  const selection = state.selection;
-  const entities = useMemo(() => {
-    const placed = visibleObjectsOnRoad(state).map((object): RoadEntity => ({
-      id: object.id,
-      along: (numberOf(state, object.id, 's') - MIN_S) / (MAX_S - MIN_S),
-      offset: numberOf(state, object.id, 't'),
-      shape: object.kind === 'person' ? 'person' : object.kind === 'prop' ? 'prop' : 'vehicle',
-      tone: TONES[object.id] ?? 'text.secondary',
-      selected: object.id === selection,
-      ghost: object.hidden,
+  const active = selected(state);
+  const scene = useMemo(() => {
+    const ego = runState(state.scene, 'ego', t)!;
+    const placed = visibleObjectsOnRoad(state).map((object): RoadEntity => {
+      const run = runState(state.scene, object.id, t)!;
+      return {
+        id: object.id,
+        point: run.point,
+        heading: run.heading,
+        shape: SHAPES[object.kind] ?? 'prop',
+        tone: TONES[object.id] ?? 'text.secondary',
+        selected: object.id === active,
+        ghost: object.hidden,
+      };
+    });
+    const traffic = TRAFFIC.map(({ id, ahead, t: lateral, shape }): RoadEntity => ({
+      id, shape, heading: lateral > 0 ? 267.5 : 87.5, tone: 'text.secondary', point: roadPoint(ego.s + ahead, lateral),
     }));
-    return state.fixture === 'stress' ? [...TRAFFIC, ...placed] : placed;
-  }, [state, selection]);
-  const name = selection ? objectName(c, state, selection) : c.nothing;
+    const start = active ? runState(state.scene, active, 0) : null;
+    return {
+      laneWidth: numberOf(state, 'lane', 'laneWidth'),
+      entities: state.fixture === 'stress' ? [...traffic, ...placed] : placed,
+      camera: camera.held ?? { point: ego.point, anchor: CHASE_ANCHOR },
+      highlight: active === 'road' ? 'road' as const : active === 'lane' ? 'lane' as const : undefined,
+      start: start?.point,
+      busy: state.fixture === 'stress',
+      tag: active ? objectName(c, state, active) : undefined,
+    };
+  }, [state, t, camera, active, c]);
+  const name = active ? objectName(c, state, active) : c.nothing;
+  const cameraName = camera.mode === 'chase' ? c.chase : camera.mode === 'cockpit' ? c.cockpit : c.free;
   return (
-    <Viewport kind="road" label={c.viewportLabel(name)}
-      scene={{
-        laneWidth: numberOf(state, 'lane', 'laneWidth'),
-        entities,
-        highlight: selection === 'road' ? 'road' : selection === 'lane' ? 'lane' : undefined,
-        travelled: t,
-        busy: state.fixture === 'stress',
-        tag: selection ? name : undefined,
-      }} />
+    <Viewport kind="road" label={c.viewportLabel(cameraName, name)} scene={scene}
+      copy={{ north: c.north, northShort: c.northShort, note: c.planNote, start: c.startMark }} />
   );
 }
 
 const visibleObjectsOnRoad = (state: StudioState) =>
   ON_ROAD.filter((object) => !isRemoved(state, object.id) && (state.showHidden || !object.hidden));
-

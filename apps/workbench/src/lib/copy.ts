@@ -1,11 +1,12 @@
 import { createContext, useContext } from 'react';
+import { formatNumber, type QuantityProblem } from '@datum-ui/quantity';
 
 // Copy for the mock screens in English and Japanese, so layouts are checked
 // against both scripts — DESIGN-SPEC §3.
 export type Locale = 'en' | 'ja';
 
-// A number for read-only copy: real minus sign, the field's fixed decimals.
-const num = (value: number, decimals = 0) => `${value < 0 ? '−' : ''}${Math.abs(value).toFixed(decimals)}`;
+// A number for read-only copy: the one display format, shared with every quantity.
+const num = (value: number, decimals = 0) => formatNumber(value, decimals);
 
 const en = {
   project: 'Shibuya crossing study',
@@ -17,24 +18,39 @@ const en = {
   restartScenario: 'Restart scenario',
   simTime: 'Simulation time',
   envTime: 'Environment time',
-  speed: 'Speed',
+  speed: 'Playback speed',
   camera: 'Camera',
   chase: 'Chase',
   cockpit: 'Cockpit',
   free: 'Free',
   recenter: 'Recenter',
+  recenterOn: (name: string) => `Recenter on ${name}`,
+  alreadyCentred: (name: string) => `Already centred on ${name}`,
+  cockpitUnavailable: 'Cockpit needs the 3D view. This is a plan schematic.',
+  planNote: 'Plan schematic · illustrative run',
+  north: 'North',
+  northShort: 'N',
+  startMark: 'Start',
   outliner: 'Outliner',
   inspector: 'Inspector',
   properties: 'Properties',
-  behaviour: 'Behaviour',
+  behaviour: 'Requested behaviour',
+  startPosition: 'Start position',
+  observed: 'Observed at simulation time',
+  frameNote: 's and t are metres in the road_0412 frame; t is positive left of the reference line. Heading is clockwise from north.',
+  sAlong: 's along road',
+  tLateral: 't lateral',
+  observedSpeed: 'Speed',
+  offRoad: 'Off road',
   ego: 'Ego vehicle',
   position: 'Position',
   lane: 'Lane',
   laneWidth: 'Lane width',
   heading: 'Heading',
-  velocity: 'Velocity',
+  velocity: 'Speed',
   acceleration: 'Acceleration',
-  targetSpeed: 'Target speed',
+  setSpeed: 'Set speed',
+  roadLimit: (limit: string) => `Road limit ${limit} km/h`,
   controller: 'Controller',
   diagnostics: 'Diagnostics',
   events: 'Events',
@@ -48,6 +64,7 @@ const en = {
   landCover: 'Land cover',
   nightLights: 'Night lights',
   searchPlace: 'Search place',
+  markedArea: 'Shibuya station area',
   measure: 'Measure',
   source: 'Source',
   target: 'Target',
@@ -72,7 +89,7 @@ const en = {
   saved: 'Saved',
   unsaved: 'Unsaved changes',
   viewport: 'Viewport',
-  viewportLabel: (selection: string) => `Road network viewport. Selected: ${selection}.`,
+  viewportLabel: (camera: string, selection: string) => `Plan view. Camera ${camera}. Selected: ${selection}.`,
   nothing: 'nothing',
   panels: 'Panels',
   showPanel: (name: string) => `Show ${name}`,
@@ -106,22 +123,35 @@ const en = {
   controllers: { default: 'Default', external: 'External', none: 'None' },
   readOnlyIn: (mode: string) => `Read-only in ${mode} mode.`,
   switchTo: (mode: string) => `Switch to ${mode}`,
-  pendingCount: (n: number) => (n === 1 ? '1 change to apply' : `${n} changes to apply`),
-  fixFirst: (n: number) => (n === 1 ? 'Correct 1 field to apply' : `Correct ${n} fields to apply`),
+  pendingCount: (n: number) => (n === 1 ? '1 change to apply. It changes the run from its start.' : `${n} changes to apply. They change the run from its start.`),
+  fixFirst: (n: number) => (n === 1 ? 'Finish or correct 1 field to apply' : `Finish or correct ${n} fields to apply`),
+  notApplied: 'Not applied',
+  mixed: 'Mixed',
+  unavailable: 'Unavailable',
+  noValue: 'No value',
+  problems: (p: QuantityProblem): string => {
+    switch (p.code) {
+      case 'required': return 'Enter a value.';
+      case 'number': return 'Enter a number, such as 12.5.';
+      case 'comma': return 'Use a point for decimals, not a comma.';
+      case 'precision': return 'Enter at most 15 significant digits.';
+      case 'unit': return `Enter this value in ${p.unit}.`;
+      case 'min': return `Enter ${num(p.min, p.decimals)} ${p.unit} or more.`;
+      case 'max': return `Enter ${num(p.max, p.decimals)} ${p.unit} or less.`;
+      case 'range': return `Enter ${num(p.min, p.decimals)} ${p.unit} or more, and below ${num(p.max, p.decimals)} ${p.unit}.`;
+    }
+  },
   noChanges: 'No changes',
-  appliedNote: 'Applied. Undo is in the project bar.',
+  appliedNote: 'Applied to the run. Undo is in the project bar.',
   fixtureLimit: (min: number, max: number, unit: string, decimals: number) =>
     `Fixture range ${num(min, decimals)} to ${num(max, decimals)} ${unit}`,
-  problemNumber: 'Enter a number.',
-  problemMin: (min: number, unit: string, decimals: number) => `Enter ${num(min, decimals)} ${unit} or more.`,
-  problemMax: (max: number, unit: string, decimals: number) => `Enter ${num(max, decimals)} ${unit} or less.`,
   level: 'Level',
   where: 'Where',
   message: 'Message',
   levels: { error: 'Error', warning: 'Warning', info: 'Info' },
   findings: {
     laneNarrow: (width: number, advisory: number) => `Lane width ${num(width, 2)} m is below the fixture's advisory ${num(advisory, 2)} m.`,
-    overLimit: (speed: number, limit: number) => `Target speed ${num(speed)} km/h is above the road limit of ${num(limit)} km/h.`,
+    overLimit: (speed: number, limit: number) => `Set speed ${num(speed)} km/h is above the road limit of ${num(limit)} km/h.`,
     noSuccessor: 'Connecting road has no successor.',
     buildingsLoaded: 'Buildings loaded for 4 of 4 tiles.',
     signalUnbound: 'Signal is not bound to a controller.',
@@ -136,7 +166,7 @@ const en = {
   nothingToUndo: 'Nothing to undo',
   nothingToRedo: 'Nothing to redo',
   nothingToSave: 'Nothing to save',
-  notices: { saved: 'Saved.', undone: 'Undone.', redone: 'Redone.', removed: 'Deleted. Undo is in the project bar.' },
+  notices: { saved: 'Saved.', undone: 'Undone. Run restored.', redone: 'Redone. Run updated.', removed: 'Deleted. Undo is in the project bar.' },
   view: 'View',
   layout: 'Layout',
   layouts: { default: 'Default layout', viewport: 'Viewport only', panels: 'Largest panels' },
@@ -168,7 +198,7 @@ const en = {
   event: 'Event',
   seekTo: (time: string) => `Go to ${time}`,
   eventNames: {
-    brake: 'Brakes for the lead vehicle', cutIn: 'Cuts in ahead of ego', cross: 'Starts crossing', signal: 'Passes the signal stop line',
+    brake: 'Brakes for the lead vehicle', leadSlows: 'Slows ahead of ego', cross: 'Starts crossing', signal: 'Passes the signal stop line',
   },
   noEvents: 'No events on this object.',
   noTimeline: 'The timeline is not part of this specimen.',
@@ -176,7 +206,10 @@ const en = {
   telemetry: 'Telemetry',
   target1: 'Target 1',
   speedLimit: 'Limit',
-  lateralOffset: 'Lateral offset',
+  egoSetSpeed: 'Set speed',
+  egoShort: 'Ego',
+  inspecting: 'Inspecting',
+  lateralOffset: 'Lateral offset t',
   waitingForData: 'Waiting for data',
   starting: 'Starting Simulation Studio',
   startFailed: 'Simulation Studio could not start',
@@ -236,10 +269,24 @@ const ja: Copy = {
   cockpit: '運転席',
   free: '自由',
   recenter: '中心に戻す',
+  recenterOn: (name: string) => `${name}を中心に表示`,
+  alreadyCentred: (name: string) => `${name}を中心に表示しています`,
+  cockpitUnavailable: '運転席視点には 3D ビューが必要です。この画面は平面図です。',
+  planNote: '平面模式図・説明用の走行データ',
+  north: '北',
+  northShort: '北',
+  startMark: '開始位置',
   outliner: 'アウトライナー',
   inspector: 'インスペクター',
   properties: 'プロパティ',
-  behaviour: '挙動',
+  behaviour: '要求する挙動',
+  startPosition: '開始位置',
+  observed: 'シミュレーション時間の観測値',
+  frameNote: 's と t は road_0412 の座標系のメートル値で、t は基準線の左側が正です。方位は北から時計回りです。',
+  sAlong: 's 道路方向',
+  tLateral: 't 横方向',
+  observedSpeed: '速度',
+  offRoad: '車線外',
   ego: '自車両',
   position: '位置',
   lane: '車線',
@@ -247,7 +294,8 @@ const ja: Copy = {
   heading: '方位',
   velocity: '速度',
   acceleration: '加速度',
-  targetSpeed: '目標速度',
+  setSpeed: '目標速度',
+  roadLimit: (limit: string) => `道路の制限 ${limit} km/h`,
   controller: 'コントローラー',
   diagnostics: '診断',
   events: 'イベント',
@@ -261,6 +309,7 @@ const ja: Copy = {
   landCover: '土地被覆',
   nightLights: '夜間光',
   searchPlace: '場所を検索',
+  markedArea: '渋谷駅周辺',
   measure: '計測',
   source: '原文',
   target: '訳文',
@@ -285,7 +334,7 @@ const ja: Copy = {
   saved: '保存済み',
   unsaved: '未保存の変更あり',
   viewport: 'ビューポート',
-  viewportLabel: (selection: string) => `道路ネットワークのビューポート。選択中: ${selection}。`,
+  viewportLabel: (camera: string, selection: string) => `平面図。カメラ ${camera}。選択中: ${selection}。`,
   nothing: 'なし',
   panels: 'パネル',
   showPanel: (name: string) => `${name}を表示`,
@@ -319,15 +368,28 @@ const ja: Copy = {
   controllers: { default: '既定', external: '外部', none: 'なし' },
   readOnlyIn: (mode: string) => `${mode}モードでは読み取り専用です。`,
   switchTo: (mode: string) => `${mode}に切り替え`,
-  pendingCount: (n: number) => `適用する変更 ${n} 件`,
-  fixFirst: (n: number) => `適用するには ${n} 件の項目を修正してください`,
+  pendingCount: (n: number) => `適用する変更 ${n} 件。走行の開始時点から反映されます。`,
+  fixFirst: (n: number) => `適用するには ${n} 件の項目を完了または修正してください`,
+  notApplied: '未適用',
+  mixed: '混在',
+  unavailable: '取得不可',
+  noValue: '値なし',
+  problems: (p: QuantityProblem): string => {
+    switch (p.code) {
+      case 'required': return '値を入力してください。';
+      case 'number': return '12.5 のように数値を入力してください。';
+      case 'comma': return '小数点には「.」を使ってください。コンマは使えません。';
+      case 'precision': return '有効数字 15 桁以内で入力してください。';
+      case 'unit': return `${p.unit} で入力してください。`;
+      case 'min': return `${num(p.min, p.decimals)} ${p.unit} 以上を入力してください。`;
+      case 'max': return `${num(p.max, p.decimals)} ${p.unit} 以下を入力してください。`;
+      case 'range': return `${num(p.min, p.decimals)} ${p.unit} 以上 ${num(p.max, p.decimals)} ${p.unit} 未満を入力してください。`;
+    }
+  },
   noChanges: '変更なし',
-  appliedNote: '適用しました。元に戻すにはプロジェクトバーを使います。',
+  appliedNote: '走行結果に反映しました。元に戻す操作はプロジェクトバーにあります。',
   fixtureLimit: (min: number, max: number, unit: string, decimals: number) =>
     `フィクスチャの範囲 ${num(min, decimals)}〜${num(max, decimals)} ${unit}`,
-  problemNumber: '数値を入力してください。',
-  problemMin: (min: number, unit: string, decimals: number) => `${num(min, decimals)} ${unit} 以上を入力してください。`,
-  problemMax: (max: number, unit: string, decimals: number) => `${num(max, decimals)} ${unit} 以下を入力してください。`,
   level: 'レベル',
   where: '場所',
   message: 'メッセージ',
@@ -349,7 +411,7 @@ const ja: Copy = {
   nothingToUndo: '元に戻す操作はありません',
   nothingToRedo: 'やり直す操作はありません',
   nothingToSave: '保存する変更はありません',
-  notices: { saved: '保存しました。', undone: '元に戻しました。', redone: 'やり直しました。', removed: '削除しました。元に戻すにはプロジェクトバーを使います。' },
+  notices: { saved: '保存しました。', undone: '元に戻しました。走行結果も戻りました。', redone: 'やり直しました。走行結果を更新しました。', removed: '削除しました。元に戻すにはプロジェクトバーを使います。' },
   view: '表示',
   layout: 'レイアウト',
   layouts: { default: '標準レイアウト', viewport: 'ビューポートのみ', panels: 'パネルを最大に' },
@@ -381,7 +443,7 @@ const ja: Copy = {
   event: 'イベント',
   seekTo: (time: string) => `${time} に移動`,
   eventNames: {
-    brake: '先行車に対して減速', cutIn: '自車の前に割り込み', cross: '横断を開始', signal: '信号の停止線を通過',
+    brake: '先行車に対して減速', leadSlows: '自車両の前方で減速', cross: '横断を開始', signal: '信号の停止線を通過',
   },
   noEvents: 'このオブジェクトのイベントはありません。',
   noTimeline: 'タイムラインはこの見本に含まれていません。',
@@ -389,7 +451,10 @@ const ja: Copy = {
   telemetry: 'テレメトリー',
   target1: 'ターゲット 1',
   speedLimit: '制限',
-  lateralOffset: '横方向オフセット',
+  egoSetSpeed: '目標',
+  egoShort: '自車両',
+  inspecting: '確認中',
+  lateralOffset: '横方向オフセット t',
   waitingForData: 'データを待っています',
   starting: 'Simulation Studio を起動しています',
   startFailed: 'Simulation Studio を起動できませんでした',

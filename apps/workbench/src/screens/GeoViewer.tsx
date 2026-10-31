@@ -1,18 +1,29 @@
 import { useState } from 'react';
 import { Minus, Plus, Ruler, Search } from 'lucide-react';
-import { Button, Checkbox, Field, Panel, ProgressBar, PropertyGrid, PropertyRow, SegmentedControl, StatusBar, StatusBarSpacer } from '@datum-ui/react';
+import { Button, Checkbox, Field, Panel, ProgressBar, PropertyGrid, PropertyRow, QuantityField, QuantityRow, SegmentedControl, StatusBar, StatusBarSpacer, Subject, type QuantityDef } from '@datum-ui/react';
 import { useCopy } from '../lib/copy';
 import { Viewport } from '../lib/Viewport';
+
+/** Fixture values: the point the map is centred on, and its camera. */
+const LAT: QuantityDef = { unit: '°N', displayDecimals: 6, step: 0.0001 };
+const LON: QuantityDef = { unit: '°E', displayDecimals: 6, step: 0.0001 };
+const GROUND: QuantityDef = { unit: 'm', displayDecimals: 0, step: 1 };
+const ALTITUDE: QuantityDef = { unit: 'm', displayDecimals: 0, min: 120, max: 900000, step: 10 };
 
 /**
  * Full-bleed map with overlays. The rule that differs from the studio: overlay
  * panels sit on map imagery whose colours are unknown, so they are opaque
  * raised surfaces (overlay radius), never translucent — contrast is only
  * measured against DATUM surfaces.
+ *
+ * The readout uses the Studio's patterns on a different task: a subject, read-only
+ * quantities on shared columns, and an editable one. A camera is not a document, so
+ * nothing is pending here: the altitude commits at once.
  */
 export function GeoViewerScreen() {
   const c = useCopy();
   const [quality, setQuality] = useState<'balanced' | 'high' | 'ultra'>('balanced');
+  const [altitude, setAltitude] = useState(1240);
   return (
     <div className="scr-geo">
       <div className="scr-geo-map">
@@ -37,14 +48,19 @@ export function GeoViewerScreen() {
           </div>
         </Panel>
 
-        <div className="scr-overlay scr-geo-readout">
-          <PropertyGrid>
-            <PropertyRow label={c.lat} value="35.659 482" unit="°N" />
-            <PropertyRow label={c.lon} value="139.700 554" unit="°E" />
-            <PropertyRow label={c.alt} value="1 240" unit="m" />
-            <PropertyRow label={c.ground} unit="m" />
-          </PropertyGrid>
-        </div>
+        <Panel title={<Subject name={c.markedArea} kind={c.area} />} level={2} className="scr-overlay scr-geo-readout">
+          <div className="scr-geo-readout-body">
+            <PropertyGrid>
+              <QuantityRow label={c.lat} def={LAT} value={35.659482} />
+              <QuantityRow label={c.lon} def={LON} value={139.700554} />
+              <QuantityRow label={c.ground} def={GROUND} value={null} missingLabel={c.noValue} />
+              <PropertyRow label={c.alt}>
+                <QuantityField label={c.alt} hideLabel def={ALTITUDE} value={altitude} onCommit={(next) => { if (next !== null) setAltitude(next); }}
+                  errorLabel={c.error} describeProblem={c.problems} />
+              </PropertyRow>
+            </PropertyGrid>
+          </div>
+        </Panel>
 
         <div className="scr-overlay scr-geo-tools" role="group" aria-label={c.mapTools}>
           <Button variant="ghost" iconOnly icon={<Plus />} aria-label={c.zoomIn} />

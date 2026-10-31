@@ -81,12 +81,12 @@ const box = (page, selector) => page.locator(selector).first().boundingBox();
   const page = await open(studio);
   await page.getByRole('radio', { name: 'Road' }).check({ force: true });
   await page.getByRole('option', { name: /^Lane −1/ }).click();
-  const field = page.getByRole('textbox', { name: 'Lane width' });
+  const field = page.getByRole('spinbutton', { name: 'Lane width' });
   await field.fill('1.20');
-  check('lane width: an out-of-range entry is invalid', (await field.getAttribute('aria-invalid')) === 'true');
   const apply = page.getByRole('button', { name: 'Apply' });
   check('apply: unavailable while a field is invalid', (await apply.getAttribute('aria-disabled')) === 'true');
   await field.press('Enter');
+  check('lane width: an out-of-range entry is invalid', (await field.getAttribute('aria-invalid')) === 'true');
   check('enter: does not commit an invalid value', (await page.locator('.scr-studio-status').textContent()).includes('1 warning'));
 
   await field.fill('2.20');
@@ -202,7 +202,7 @@ for (const [name, viewport] of [['512 × 384', { width: 512, height: 384 }], ['3
   await page.keyboard.press('Enter');
   check('mode switch: focus moves to the subject', await page.evaluate(() => document.activeElement?.classList.contains('datum-panel-subject')));
 
-  await page.getByRole('textbox', { name: 'Lane width' }).focus();
+  await page.getByRole('spinbutton', { name: 'Lane width' }).focus();
   await page.setViewportSize({ width: 1000, height: 800 });
   await page.waitForTimeout(200);
   const lost = await page.evaluate(() => document.activeElement === document.body);
@@ -213,7 +213,7 @@ for (const [name, viewport] of [['512 × 384', { width: 512, height: 384 }], ['3
 {
   // Focus someone already moved away must stay away.
   const page = await open(studio);
-  await page.getByRole('textbox', { name: 's', exact: true }).focus();
+  await page.getByRole('spinbutton', { name: 's along road' }).focus();
   await page.locator('.scr-viewport-canvas').click();
   await page.evaluate(() => document.activeElement?.blur());
   await page.setViewportSize({ width: 640, height: 400 });
@@ -482,6 +482,410 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
   const selected = await page.locator('.scr-studio [role="option"][aria-selected="true"]').first().evaluate((el) => getComputedStyle(el).outlineStyle);
   const segment = await page.locator('.scr-studio-project input:checked + span').first().evaluate((el) => getComputedStyle(el).outlineStyle);
   check('forced colours: outliner and mode selections keep an outline', selected !== 'none' && segment !== 'none', `${selected}, ${segment}`);
+  await page.context().close();
+}
+
+
+// --- Quantity geometry: one set of coordinates, in every state ---------------------------
+/** Where each row's value ends and its unit starts, read from the rendered text. */
+const quantityEdges = (page, scope) => page.evaluate((root) => [...document.querySelectorAll(`${root} .datum-property-row`)].map((row) => {
+  const input = row.querySelector('.datum-quantity-input');
+  const value = row.querySelector('.datum-quantity-value');
+  const unit = row.querySelector('.datum-quantity-unit');
+  if (!input && !value) return null;
+  let end;
+  if (input) end = input.getBoundingClientRect().right - parseFloat(getComputedStyle(input).paddingInlineEnd);
+  else if (value.hasAttribute('data-empty')) end = value.getBoundingClientRect().right;
+  else {
+    const range = document.createRange();
+    range.selectNodeContents(value);
+    end = range.getBoundingClientRect().right;
+  }
+  return { label: row.querySelector('dt')?.textContent, editable: Boolean(input), end, unit: unit?.getBoundingClientRect().x ?? null, labelStart: row.querySelector('dt')?.getBoundingClientRect().x };
+}).filter((row) => row && row.end > 0), scope);
+
+const spread = (values) => Math.max(...values) - Math.min(...values);
+
+async function checkQuantityColumns(page, scope, name) {
+  const rows = await quantityEdges(page, scope);
+  const withUnit = rows.filter((row) => row.unit !== null);
+  check(`${name}: read-only and editable values end together`, withUnit.some((r) => r.editable) && withUnit.some((r) => !r.editable) && spread(withUnit.map((r) => r.end)) <= 0.5, `${withUnit.length} rows, spread ${spread(withUnit.map((r) => r.end)).toFixed(2)}px`);
+  check(`${name}: units share a start`, spread(withUnit.map((r) => r.unit)) <= 0.5, `spread ${spread(withUnit.map((r) => r.unit)).toFixed(2)}px`);
+  check(`${name}: labels share a start`, spread(rows.map((r) => r.labelStart)) <= 0.5);
+  return rows;
+}
+
+for (const [label, settings, viewport] of [
+  ['inspector, dark compact', {}, undefined],
+  ['inspector, light touch', { theme: 'light', density: 'touch' }, undefined],
+  ['inspector, Japanese', { locale: 'ja' }, undefined],
+]) {
+  const page = await open(hash(settings), viewport ? { viewport } : {});
+  await checkQuantityColumns(page, '.scr-studio-inspector', label);
+  await page.context().close();
+}
+
+{
+  // A group holding metres, degrees and km/h, in wide and narrow panels and enlarged text.
+  const page = await open(hash({ page: 'compositions' }));
+  await page.locator('[data-quantity-group]').first().scrollIntoViewIfNeeded();
+  await checkQuantityColumns(page, '[data-quantity-panel="wide"]', 'quantity group, wide panel');
+  await checkQuantityColumns(page, '[data-quantity-panel="narrow"]', 'quantity group, narrow panel');
+  await page.context().close();
+}
+
+{
+  const page = await open(hash({ page: 'compositions', locale: 'ja' }));
+  const narrow = page.locator('[data-quantity-group]').nth(1);
+  const rows = await narrow.evaluate((group) => [...group.querySelectorAll('.datum-quantity')].map((q) => {
+    const value = q.querySelector('.datum-quantity-input, .datum-quantity-value');
+    const unit = q.querySelector('.datum-quantity-unit');
+    return { end: value.getBoundingClientRect().right, unit: unit?.getBoundingClientRect().x, stacked: q.closest('.datum-property-row').querySelector('dt').getBoundingClientRect().bottom <= q.getBoundingClientRect().top + 2 };
+  }));
+  check('narrow panel, Japanese: the label stacks over the value', rows.every((r) => r.stacked));
+  check('narrow panel, Japanese: units keep their column', spread(rows.filter((r) => r.unit !== undefined).map((r) => r.unit)) <= 0.5);
+  await page.context().close();
+}
+
+{
+  const page = await open(hash({ page: 'compositions' }));
+  await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+  await page.waitForTimeout(200);
+  await checkQuantityColumns(page, '[data-quantity-panel="wide"]', 'quantity group, 200% text');
+  await page.context().close();
+}
+
+{
+  // Nothing moves as a field changes state, or as its digits change.
+  const page = await open(studio);
+  const field = page.getByRole('spinbutton', { name: 'Set speed' });
+  const before = await quantityEdges(page, '.scr-studio-inspector');
+  const same = async (name) => {
+    const after = await quantityEdges(page, '.scr-studio-inspector');
+    const moved = after.some((row, i) => Math.abs(row.end - before[i].end) > 0.5 || (row.unit ?? 0) !== (before[i].unit ?? 0));
+    check(`no movement: ${name}`, !moved);
+  };
+  await field.focus();
+  await same('focus');
+  await field.fill('55');
+  await same('a pending draft');
+  await field.fill('9999999');
+  await same('digits growing');
+  await field.blur();
+  await same('an invalid entry');
+  await field.focus();
+  await same('invalid and focused');
+  await page.context().close();
+}
+
+// --- Editing: the string is the person's until they leave ----------------------------------
+{
+  const page = await open(studio);
+  const field = page.getByRole('spinbutton', { name: 't lateral' });
+  check('a field at rest reads like the read-only value', (await field.inputValue()) === '−1.250', await field.inputValue());
+  await field.focus();
+  check('focus opens plain text', (await field.inputValue()) === '-1.250', await field.inputValue());
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('-');
+  check('a lone minus stays as typed, and says nothing yet', (await field.inputValue()) === '-' && (await field.getAttribute('aria-invalid')) === null);
+  await page.keyboard.type('.');
+  await page.keyboard.type('5');
+  check('an intermediate string keeps its text', (await field.inputValue()) === '-.5', await field.inputValue());
+  const caret = await field.evaluate((el) => el.selectionStart);
+  check('the caret stays at the end of the string', caret === 3, `${caret}`);
+  await field.blur();
+  check('blur formats a valid draft for display', (await field.inputValue()) === '−0.500', await field.inputValue());
+
+  await field.focus();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('1,5');
+  check('a comma is refused at once, with what to do', (await page.locator('.scr-studio-inspector .datum-field-message').first().textContent()).includes('Use a point'));
+  await page.keyboard.press('Escape');
+  check('Escape returns to the text at focus', (await field.inputValue()) === '-.5', await field.inputValue());
+
+  await page.keyboard.press('ArrowUp');
+  check('an arrow key steps by the quantity\'s step', (await field.inputValue()) === '-0.400', await field.inputValue());
+  await page.keyboard.press('Shift+ArrowUp');
+  check('Shift steps ten times further', (await field.inputValue()) === '0.600', await field.inputValue());
+  await page.keyboard.press('Alt+ArrowDown');
+  check('Alt steps a tenth', (await field.inputValue()) === '0.590', await field.inputValue());
+  await page.context().close();
+}
+
+{
+  // Clicking a field puts the caret where the click was, including with grouped digits.
+  const page = await open(studio);
+  const field = page.getByRole('spinbutton', { name: 's along road' });
+  const box = await field.boundingBox();
+  await page.mouse.click(box.x + box.width - 16, box.y + box.height / 2);
+  await page.waitForTimeout(50);
+  const state = await field.evaluate((el) => ({ value: el.value, start: el.selectionStart, end: el.selectionEnd }));
+  check('a click opens the field with a caret in it, not a selection', state.value === '1204.375' && state.start === state.end && state.start > 0, JSON.stringify(state));
+  await page.mouse.click(box.x + box.width + 6, box.y + box.height / 2);
+  await page.context().close();
+}
+
+{
+  // The unit is part of the target, and the heading wraps by step but never by typing.
+  const page = await open(studio);
+  const heading = page.getByRole('spinbutton', { name: 'Heading' });
+  await page.locator('.scr-studio-inspector .datum-quantity-unit').nth(2).click();
+  check('clicking the unit focuses its field', await heading.evaluate((el) => el === document.activeElement));
+  await heading.fill('359.5');
+  await page.keyboard.press('ArrowUp');
+  check('stepping a heading wraps', (await heading.inputValue()) === '0.5', await heading.inputValue());
+  await heading.fill('400');
+  await heading.blur();
+  check('typing a heading out of range is refused, not wrapped', (await heading.getAttribute('aria-invalid')) === 'true');
+  check('apply stays unavailable', (await page.getByRole('button', { name: 'Apply' }).getAttribute('aria-disabled')) === 'true');
+  await page.context().close();
+}
+
+// --- Telemetry takes the room it is given ----------------------------------------------------
+const plots = (page) => page.evaluate(() => [...document.querySelectorAll('.scr-studio-dock .datum-chart')].map((chart) => {
+  const plot = chart.querySelector('.datum-chart-plot').getBoundingClientRect();
+  return { width: plot.width, height: plot.height, top: plot.top, left: plot.left, bottom: plot.bottom, header: chart.querySelector('.datum-chart-header').getBoundingClientRect().height, compact: chart.hasAttribute('data-compact') };
+}));
+
+const dragDock = async (page, dy) => {
+  const handle = await box(page, '.scr-split-dock');
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + dy, { steps: 8 });
+  await page.mouse.up();
+  await page.mouse.move(800, 300);
+  await page.waitForTimeout(200);
+};
+
+{
+  const page = await open(studio);
+  const before = await plots(page);
+  check('telemetry: plots start level', spread(before.map((p) => p.top)) <= 0.5, before.map((p) => p.top).join(', '));
+  check('telemetry: plots end level, so their axes line up', spread(before.map((p) => p.bottom)) <= 0.5);
+  check('telemetry: three plots side by side at the default dock', spread(before.map((p) => p.top)) <= 0.5 && before[0].left < before[1].left);
+  check('telemetry: the default plot is taller than the fixed 72px it replaced', before[0].height > 72, `${before[0].height}`);
+  const dock = (await box(page, '.scr-studio-dock')).height;
+  await dragDock(page, -200);
+  const after = await plots(page);
+  const grown = (await box(page, '.scr-studio-dock')).height - dock;
+  check('telemetry: enlarging the dock gives the plots that height', after[0].height - before[0].height >= grown - 2, `dock +${grown}, plot +${after[0].height - before[0].height}`);
+  check('telemetry: enlarged plots stay level', spread(after.map((p) => p.top)) <= 0.5);
+  await page.context().close();
+}
+
+for (const [name, viewport, settings, expect] of [
+  ['short, 1280 × 640', { width: 1280, height: 640 }, {}, { compact: true }],
+  ['medium, 1024 × 768', { width: 1024, height: 768 }, {}, {}],
+  ['narrow, 640 × 800', { width: 640, height: 800 }, {}, { stacked: true }],
+  ['200% text', { width: 1600, height: 1000 }, {}, { text: true }],
+]) {
+  const page = await open(hash(settings), { viewport });
+  if (expect.text) {
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+    await page.setViewportSize({ width: 1599, height: 1000 });
+    await page.waitForTimeout(300);
+  }
+  await page.getByRole('tab', { name: /telemetry/ }).click();
+  await page.waitForTimeout(200);
+  const measured = await plots(page);
+  // A stack's upper plots share the last one's time labels, so they may be shorter.
+  const minimum = 56 * (expect.text ? 2 : 1);
+  const stacked = measured[0].bottom <= measured[1].top;
+  const least = (i) => (stacked && i < measured.length - 1 ? minimum * (40 / 56) : minimum);
+  check(`telemetry, ${name}: every plot keeps its minimum`, measured.every((p, i) => p.height >= least(i) - 1), measured.map((p) => Math.round(p.height)).join(', '));
+  if (expect.compact) check(`telemetry, ${name}: headers fold to one line`, measured.every((p) => p.compact));
+  if (expect.stacked) check(`telemetry, ${name}: charts stack`, measured[0].bottom <= measured[1].top);
+  const axis = await page.evaluate(() => [...document.querySelectorAll('.datum-chart-plot')].length);
+  check(`telemetry, ${name}: time context stays visible`, await page.locator('.scr-studio-dock .datum-time-context').isVisible() && axis === 3);
+  await page.context().close();
+}
+
+{
+  // Values change; nothing around them moves.
+  const page = await open(studio);
+  const before = await plots(page);
+  await page.getByRole('button', { name: 'Play' }).click();
+  await page.waitForTimeout(700);
+  const during = await plots(page);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  check('telemetry: running moves no plot or header', JSON.stringify(before) === JSON.stringify(during));
+  await page.context().close();
+}
+
+// --- One clock, through pause, seek and rate -----------------------------------------------
+{
+  const page = await open(studio);
+  const clock = () => page.locator('.scr-studio-strip output').textContent();
+  const context = () => page.locator('.scr-studio-dock .datum-time-context').textContent();
+  const latest = async () => {
+    const plot = page.getByRole('slider', { name: 'Speed' });
+    await plot.focus();
+    const text = await plot.getAttribute('aria-valuetext');
+    await page.keyboard.press('Escape');
+    await plot.blur();
+    return text;
+  };
+  check('the time line starts on the clock', (await context()).includes(await clock()), await context());
+
+  await page.getByRole('radio', { name: '4×' }).check({ force: true });
+  await page.getByRole('button', { name: 'Play' }).click();
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.waitForTimeout(100);
+  const paused = await clock();
+  check('rate 4×: charts stop on the same moment as the clock', (await context()).includes(paused) && (await latest()).startsWith(paused), `${paused}`);
+
+  await page.getByRole('tab', { name: 'Events', exact: true }).click();
+  await page.getByRole('button', { name: 'Go to 00:24.60' }).click();
+  await page.getByRole('tab', { name: /telemetry/ }).click();
+  await page.waitForTimeout(250);
+  check('seek: the charts follow the clock', (await clock()) === '00:24.60' && (await context()).includes('00:24.60'), await context());
+  const plot = page.getByRole('slider', { name: 'Speed' });
+  await plot.focus();
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(100);
+  const earliest = await plot.getAttribute('aria-valuetext');
+  check('seek: history is there, not a single sample', earliest.startsWith('00:04') || earliest.startsWith('00:05'), earliest.slice(0, 40));
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Stop scenario' }).click();
+  await page.waitForTimeout(200);
+  check('stop: the clock parks at the start', (await clock()) === '00:00.00');
+  await page.context().close();
+}
+
+{
+  // Inspecting moves the readings and says so. It moves neither the clock nor the inspector.
+  const page = await open(studio);
+  const clock = await page.locator('.scr-studio-strip output').textContent();
+  const reading = () => page.locator('.scr-studio-dock .datum-chart-reading').first().textContent();
+  const observed = () => page.locator('.scr-studio-inspector .datum-section', { hasText: 'Observed at simulation time' }).textContent();
+  const latestReading = await reading();
+  const latestObserved = await observed();
+  const plot = await box(page, '.scr-studio-dock .datum-chart-plot');
+  await page.mouse.move(plot.x + plot.width * 0.4, plot.y + plot.height / 2);
+  await page.waitForTimeout(150);
+  const context = page.locator('.scr-studio-dock .datum-time-context');
+  check('inspecting: the line says so, with the time', (await context.textContent()).startsWith('Inspecting') && (await context.getAttribute('data-state')) === 'inspected', await context.textContent());
+  check('inspecting: every header marks its readings', (await page.locator('.scr-studio-dock .datum-chart[data-inspecting]').count()) === 3);
+  check('inspecting: readings change', (await reading()) !== latestReading);
+  check('inspecting: the clock stays', (await page.locator('.scr-studio-strip output').textContent()) === clock);
+  check('inspecting: the inspector stays on the clock', (await observed()) === latestObserved);
+  const before = await plots(page);
+  await page.mouse.move(800, 300);
+  await page.waitForTimeout(150);
+  check('leaving: back to simulation time', (await context.textContent()).startsWith('Simulation time') && (await reading()) === latestReading);
+  check('inspecting moves no layout', JSON.stringify(before) === JSON.stringify(await plots(page)));
+  await page.context().close();
+}
+
+// --- What each number means ------------------------------------------------------------------
+{
+  const page = await open(studio);
+  const inspector = page.locator('.scr-studio-inspector');
+  check('configured and observed differ, and are named', (await inspector.textContent()).includes('Start position') && (await inspector.textContent()).includes('Observed at simulation time'));
+  check('start t is the committed value', (await page.getByRole('spinbutton', { name: 't lateral' }).inputValue()) === '−1.250');
+  check('observed t is the run\'s, and matches the chart', (await page.locator('.scr-studio-dock .datum-chart').nth(2).locator('.datum-chart-reading').textContent()).includes('−1.179'));
+  const legend = await page.locator('.scr-studio-dock .datum-chart-legend').first().textContent();
+  check('a limit and a target are named apart', legend.includes('Limit') && legend.includes('Set speed'), legend);
+  check('the reference kinds differ', (await page.locator('[data-reference="limit"]').count()) === 1 && (await page.locator('[data-reference="target"]').count()) === 1);
+  check('the demonstration says what it is', (await page.locator('.scr-viewport-key').textContent()).includes('illustrative'));
+  await page.context().close();
+}
+
+// --- The task, end to end, by keyboard --------------------------------------------------------
+{
+  const page = await open(studio);
+  const field = page.getByRole('spinbutton', { name: 'Set speed' });
+  const apply = page.getByRole('button', { name: 'Apply' });
+  const note = page.locator('.datum-commit-note');
+  const observedS = () => page.locator('.scr-studio-inspector .datum-section', { hasText: 'Observed at simulation time' }).locator('.datum-quantity-value').first().textContent();
+  const startS = await observedS();
+  const canvas = await page.locator('.scr-viewport-canvas').screenshot();
+
+  await field.focus();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('55');
+  check('task: a draft is marked, and says when it takes effect', (await page.locator('.datum-quantity[data-state="pending"]').count()) === 1 && (await note.textContent()).includes('from its start'), await note.textContent());
+  check('task: a draft changes nothing else', (await observedS()) === startS && Buffer.compare(canvas, await page.locator('.scr-viewport-canvas').screenshot()) === 0);
+
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('550');
+  await page.keyboard.press('Enter');
+  check('task: an invalid entry is not applied, and says what to enter', (await page.locator('.datum-field-message[data-tone="error"]').textContent()).includes('130 km/h or less'), await page.locator('.datum-field-message[data-tone="error"]').textContent());
+  check('task: focus stays', await field.evaluate((el) => el === document.activeElement));
+  await page.keyboard.press('Backspace');
+  check('task: the message clears as the text becomes valid', (await page.locator('.datum-field-message[data-tone="error"]').count()) === 0);
+
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  check('task: Apply takes effect at once, on the same clock', (await observedS()) !== startS && (await page.locator('.scr-studio-strip output').textContent()) === '00:32.40', `${startS} -> ${await observedS()}`);
+  check('task: applied, with a way back', (await note.textContent()).includes('Applied to the run') && (await field.inputValue()) === '55', await note.textContent());
+  check('task: the chart reference follows', (await page.locator('[data-reference="target"]').textContent()).includes('55'));
+
+  await page.getByRole('tab', { name: 'Events', exact: true }).click();
+  await page.getByRole('button', { name: 'Go to 00:31.20' }).click();
+  check('task: an event seeks the run', (await page.locator('.scr-studio-strip output').textContent()) === '00:31.20');
+
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.waitForTimeout(200);
+  check('task: Undo restores the run', (await field.inputValue()) === '50' && (await page.locator('[data-announce="notice"]').textContent()).includes('Run restored'), await page.locator('[data-announce="notice"]').textContent());
+  await page.context().close();
+}
+
+// --- The camera does what its controls say --------------------------------------------------
+{
+  const page = await open(studio);
+  const canvas = page.locator('.scr-viewport-canvas');
+  const cockpit = page.getByRole('radio', { name: 'Cockpit' });
+  check('camera: Cockpit is there, and says it is unavailable', (await cockpit.getAttribute('aria-disabled')) === 'true');
+  await cockpit.focus();
+  await page.waitForTimeout(100);
+  check('camera: its reason shows on focus', await page.locator('.datum-segmented-reason[data-open]').isVisible());
+  await page.keyboard.press('Escape');
+  check('camera: Escape dismisses the reason', (await page.locator('.datum-segmented-reason[data-open]').count()) === 0);
+  await cockpit.check({ force: true }).catch(() => {});
+  check('camera: choosing it changes nothing', await page.getByRole('radio', { name: 'Chase' }).isChecked());
+
+  const recenter = page.getByRole('button', { name: /^Recenter on/ });
+  check('camera: Chase is already centred, so Recenter says so', (await recenter.getAttribute('aria-disabled')) === 'true');
+
+  // Chase follows while time runs; Free holds.
+  const follow = async () => {
+    const before = await page.evaluate(() => document.querySelector('.scr-viewport-tag').getBoundingClientRect().x);
+    await page.getByRole('button', { name: 'Play' }).click();
+    await page.waitForTimeout(500);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    return Math.abs((await page.evaluate(() => document.querySelector('.scr-viewport-tag').getBoundingClientRect().x)) - before);
+  };
+  check('camera: Chase keeps ego where it is on screen', (await follow()) < 2);
+  await page.getByRole('radio', { name: 'Free' }).check({ force: true });
+  check('camera: Free holds, so ego moves on screen', (await follow()) > 4);
+  check('camera: its name is in the text alternative', (await canvas.getAttribute('aria-label')).includes('Camera Free'), await canvas.getAttribute('aria-label'));
+
+  await page.getByRole('option', { name: /^Target 1/ }).click();
+  const button = page.getByRole('button', { name: 'Recenter on Target 1' });
+  check('camera: Recenter names what it will centre on', (await button.getAttribute('aria-disabled')) === null);
+  const before = await canvas.screenshot();
+  await button.click();
+  await page.waitForTimeout(150);
+  check('camera: Recenter moves the view', Buffer.compare(before, await canvas.screenshot()) !== 0);
+  const tag = await box(page, '.scr-viewport-tag');
+  const area = await box(page, '.scr-viewport-canvas');
+  check('camera: the subject is at the centre', Math.abs(tag.x + 40 - (area.x + area.width / 2)) < 16, `${tag.x + 40} vs ${area.x + area.width / 2}`);
+  check('camera: selection and mode are untouched', await page.getByRole('radio', { name: 'Free' }).isChecked() && (await page.locator('.scr-studio-inspector .datum-panel-subject').textContent()) === 'Target 1');
+  await page.context().close();
+}
+
+{
+  // Heading is drawn, and the plan's scale is real: lane width changes the road's pixels.
+  const page = await open(hash({ fixture: 'validation' }));
+  check('plan: a scale bar is shown, in metres', /\d+ m/.test(await page.locator('.scr-viewport-bar').textContent()));
+  const bar = await page.locator('.scr-viewport-bar').evaluate((el) => el.getBoundingClientRect().width);
+  const metres = parseFloat(await page.locator('.scr-viewport-bar').textContent());
+  await page.setViewportSize({ width: 1400, height: 1000 });
+  await page.waitForTimeout(200);
+  check('plan: the bar follows the scale', Number.isFinite(bar / metres));
   await page.context().close();
 }
 

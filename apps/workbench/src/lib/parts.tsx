@@ -1,7 +1,7 @@
 // Product-shaped compositions shared by the Compositions page and the screen
 // mock-ups. Each is built only from @datum-ui/react parts — if one needs a
 // one-off style, that is a sign a component is missing.
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CircleStop, Crosshair, Pause, Play, RotateCcw } from 'lucide-react';
 import {
   Button,
@@ -18,15 +18,13 @@ import {
   Tooltip,
   type StepState,
 } from '@datum-ui/react';
+import { formatNumber } from '@datum-ui/quantity';
 import { useCopy } from './copy';
+import { FIELDS, SCENE, type Scene } from './studioModel';
+import { laneOf, runState, RUN_LENGTH, telemetry } from './studioRun';
 
-/** Format with a real minus sign and fixed decimals, so values never jump in width. */
-export function fmt(value: number, decimals: number) {
-  const text = Math.abs(value).toFixed(decimals);
-  const [int = '0', frac] = text.split('.');
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return `${value < 0 ? '−' : ''}${grouped}${frac ? `.${frac}` : ''}`;
-}
+/** The one display format: a real minus sign and fixed decimals, so values never jump in width. */
+export const fmt = formatNumber;
 
 export function formatClock(seconds: number) {
   const m = Math.floor(seconds / 60);
@@ -46,7 +44,7 @@ export function useSimClock(playing: boolean, rate: number) {
     }
     let frame = 0;
     const tick = (now: number) => {
-      if (last.current !== null) setT((v) => v + ((now - last.current!) / 1000) * rate);
+      if (last.current !== null) setT((v) => Math.min(RUN_LENGTH, v + ((now - last.current!) / 1000) * rate));
       last.current = now;
       frame = requestAnimationFrame(tick);
     };
@@ -70,6 +68,8 @@ interface Sim {
   setPlaying: (playing: boolean) => void;
   setRate: (rate: Rate) => void;
   seek: (t: number) => void;
+  /** Counts seeks: a jump in time means history must be read again. */
+  revision: number;
 }
 
 const SimContext = createContext<Sim | null>(null);
@@ -77,14 +77,23 @@ const SimContext = createContext<Sim | null>(null);
 function useLocalSim(initiallyPlaying: boolean, active: boolean): Sim {
   const [playing, setPlaying] = useState(initiallyPlaying);
   const [rate, setRate] = useState<Rate>('1');
-  const [t, seek] = useSimClock(active && playing, Number(rate));
-  return { t, playing, rate, setPlaying, setRate, seek };
+  const [t, setT] = useSimClock(active && playing, Number(rate));
+  const [revision, setRevision] = useState(0);
+  const seek = useCallback((next: number) => {
+    setT(Math.max(0, Math.min(RUN_LENGTH, next)));
+    setRevision((n) => n + 1);
+  }, [setT]);
+  // The run ends: the clock holds there, and the state word says so.
+  useEffect(() => {
+    if (t >= RUN_LENGTH) setPlaying(false);
+  }, [t]);
+  return { t, playing, rate, setPlaying, setRate, seek, revision };
 }
 
 export function SimProvider({ playing = false, children }: { playing?: boolean; children: ReactNode }) {
   const sim = useLocalSim(playing, true);
   // The setters are stable, so the value only changes with time, state or rate.
-  const value = useMemo(() => sim, [sim.t, sim.playing, sim.rate]);
+  const value = useMemo(() => sim, [sim.t, sim.playing, sim.rate, sim.revision]);
   return <SimContext.Provider value={value}>{children}</SimContext.Provider>;
 }
 
@@ -94,16 +103,6 @@ export function useSim(playing = true): Sim {
   const local = useLocalSim(playing, shared === null);
   return shared ?? local;
 }
-
-/** Mock ego and lead-vehicle signals: smooth motion with a little sensor noise. */
-export const signals = {
-  egoSpeed: (t: number) => 42 + Math.sin(t * 0.7) * 9.3 + Math.sin(t * 7.3) * 0.25,
-  targetSpeed: (t: number) => 46 + Math.sin(t * 0.31 + 1) * 4.5,
-  acceleration: (t: number) => Math.cos(t * 0.7) * 1.81 + Math.sin(t * 5.1) * 0.06,
-  heading: (t: number) => (87.5 + Math.sin(t * 0.2) * 14 + 360) % 360,
-  s: (t: number) => 1204.375 + t * 11.7,
-  lateral: (t: number) => -1.25 + Math.sin(t) * 0.08 + Math.sin(t * 3.7) * 0.01,
-};
 
 /**
  * Playback: state, simulation time, speed and the actions that affect them,
@@ -118,7 +117,10 @@ export function PlaybackStrip() {
       <ToolbarGroup aria-label={c.scenarioToolbar}>
         {/* Secondary: playback is not this screen's commit action. A primary fill here
             would compete with Apply, the one action that changes the scene. */}
-        <Button icon={playing ? <Pause /> : <Play />} onClick={() => setPlaying(!playing)}>
+        <Button icon={playing ? <Pause /> : <Play />} onClick={() => {
+          if (!playing && t >= RUN_LENGTH) seek(0);
+          setPlaying(!playing);
+        }}>
           {playing ? c.pause : c.play}
         </Button>
         {/* Stop parks at the start; Restart runs from the start. */}
@@ -145,31 +147,48 @@ export function PlaybackStrip() {
   );
 }
 
-/** Camera modes are exclusive (segmented); Recenter is an action beside them. */
-export function CameraControls() {
+export type CameraMode = 'chase' | 'cockpit' | 'free';
+
+/**
+ * Camera modes are exclusive (segmented); Recenter is an action beside them, and says
+ * what it would centre on. In a plan schematic there is no cockpit, so that mode is
+ * there, explained, and cannot be chosen.
+ */
+export function CameraControls({ mode, onModeChange, recenterLabel, recenterReason, onRecenter }: {
+  mode: CameraMode;
+  onModeChange: (mode: CameraMode) => void;
+  recenterLabel: string;
+  /** Why Recenter has nothing to do now. */
+  recenterReason?: string;
+  onRecenter: () => void;
+}) {
   const c = useCopy();
-  const [mode, setMode] = useState<'chase' | 'cockpit' | 'free'>('chase');
   return (
     <div style={{ display: 'flex', gap: 'var(--datum-space-4)', alignItems: 'center' }}>
-      <SegmentedControl legend={c.camera} value={mode} onChange={setMode}
-        options={[{ value: 'chase', label: c.chase }, { value: 'cockpit', label: c.cockpit }, { value: 'free', label: c.free }]} />
-      <Tooltip text={c.recenter}><Button iconOnly icon={<Crosshair />} aria-label={c.recenter} /></Tooltip>
+      <SegmentedControl legend={c.camera} value={mode} onChange={onModeChange}
+        options={[{ value: 'chase', label: c.chase }, { value: 'cockpit', label: c.cockpit, unavailable: c.cockpitUnavailable }, { value: 'free', label: c.free }]} />
+      <Tooltip text={recenterReason ?? recenterLabel}>
+        <Button iconOnly icon={<Crosshair />} aria-label={recenterLabel} unavailable={recenterReason !== undefined} onClick={onRecenter} />
+      </Tooltip>
     </div>
   );
 }
 
-/** Live telemetry: values update every frame but columns never move. */
-export function Telemetry() {
+/** Observed values at the clock: they update every frame, and the columns never move. */
+export function Telemetry({ scene = SCENE }: { scene?: Scene }) {
   const c = useCopy();
   const { t } = useSim();
+  const state = runState(scene, 'ego', t);
+  const acceleration = telemetry(scene).acceleration(t)[0];
+  const lane = state ? laneOf(state.t, scene.lane.laneWidth as number) : null;
   return (
     <PropertyGrid>
-      <PropertyRow label={c.velocity} value={fmt(signals.egoSpeed(t), 1)} unit="km/h" />
-      <PropertyRow label={c.acceleration} value={fmt(signals.acceleration(t), 2)} unit="m/s²" />
-      <PropertyRow label={c.heading} value={fmt(signals.heading(t), 1)} unit="°" />
-      <PropertyRow label="s" value={fmt(signals.s(t), 3)} unit="m" />
-      <PropertyRow label="t" value={fmt(signals.lateral(t), 3)} unit="m" />
-      <PropertyRow label={c.lane} value="−1" />
+      <PropertyRow label={c.velocity} value={state ? fmt(state.speed, 1) : undefined} unit="km/h" />
+      <PropertyRow label={c.acceleration} value={acceleration === undefined ? undefined : fmt(acceleration, 2)} unit="m/s²" />
+      <PropertyRow label={c.heading} value={state ? fmt(state.heading, 1) : undefined} unit="°" />
+      <PropertyRow label={c.sAlong} value={state ? fmt(state.s, 3) : undefined} unit="m" />
+      <PropertyRow label={c.tLateral} value={state ? fmt(state.t, 3) : undefined} unit="m" />
+      <PropertyRow label={c.lane} value={lane ? lane.replace('-', '−') : c.offRoad} />
     </PropertyGrid>
   );
 }
@@ -183,37 +202,54 @@ function history(t: number, read: (t: number) => number[]) {
   return samples;
 }
 
-const speedOf = (t: number) => [signals.egoSpeed(t), signals.targetSpeed(t)];
-const accelerationOf = (t: number) => [signals.acceleration(t)];
-const lateralOf = (t: number) => [signals.lateral(t)];
-
 /**
  * Real-time telemetry plots: small multiples on one time axis, never a second
- * y-axis. Velocity compares ego with the lead vehicle against the limit.
+ * y-axis. Speed compares ego with Target 1, the set speed ego was asked for and the
+ * road's limit. All of it is the run of `scene`, so a changed scene is a new history.
  * Hovering or arrow-keying any plot inspects the same moment in all of them.
+ *
+ * With `fill`, the plots take the height the region has. Without it, `height` is theirs.
  */
-export function TelemetryCharts({ layout = 'stack', height = '5.5rem', limit = 50 }: { layout?: 'stack' | 'row'; height?: string; limit?: number }) {
+export function TelemetryCharts({ scene = SCENE, revision = 0, layout = 'stack', fill, height = '5.5rem' }: {
+  scene?: Scene;
+  /** Changes when the scene does: the plotted history is no longer the run's. */
+  revision?: number;
+  layout?: 'stack' | 'row' | 'auto';
+  fill?: boolean;
+  height?: string;
+}) {
   const c = useCopy();
-  const { t } = useSim();
-  // History is read once, on mount; after that the charts receive live samples.
-  const [initial] = useState(() => ({ speed: history(t, speedOf), acceleration: history(t, accelerationOf), lateral: history(t, lateralOf) }));
-  // Stacked charts share the bottom chart's time labels; side by side, each needs its own.
-  const ownAxis = layout === 'row';
-  const common = { window: WINDOW, height, formatTime: formatClock, emptyLabel: c.waitingForData };
+  const sim = useSim();
+  const { t } = sim;
+  const run = useMemo(() => telemetry(scene), [scene]);
+  const historyKey = `${sim.revision}:${revision}`;
+  // History is read once per run and seek; after that the charts receive live samples.
+  const initial = useMemo(
+    () => ({ speed: history(t, run.speed), acceleration: history(t, run.acceleration), lateral: history(t, run.lateral) }),
+    [historyKey],
+  );
+  const limit = scene.road.speedLimit as number;
+  const set = scene.ego.setSpeed as number;
+  const speedUnit = FIELDS.setSpeed.type === 'number' ? FIELDS.setSpeed.def.unit : '';
+  const common = { window: WINDOW, height, formatTime: formatClock, emptyLabel: c.waitingForData, latestLabel: c.simTime, revision: historyKey };
+  const ego = [{ label: c.egoShort }];
   return (
-    <ChartGroup layout={layout}>
-      <TimeSeriesChart {...common} title={c.velocity} unit="km/h"
-        series={[{ label: c.ego }, { label: c.target1 }]}
-        sample={{ t, values: speedOf(t) }} initialSamples={initial.speed}
-        references={[{ value: limit, label: `${c.speedLimit} ${limit}` }]}
-        formatValue={(v) => fmt(v, 1)} timeAxis={ownAxis} />
+    <ChartGroup layout={layout} fill={fill} timeContext={{ latestLabel: c.simTime, inspectedLabel: c.inspecting, time: t, formatTime: formatClock }}>
+      <TimeSeriesChart {...common} title={c.velocity} unit={speedUnit}
+        series={[{ label: c.egoShort }, { label: c.target1 }]}
+        sample={{ t, values: run.speed(t) }} initialSamples={initial.speed}
+        references={[
+          { value: limit, label: c.speedLimit, kind: 'limit', displayValue: fmt(limit, 0) },
+          { value: set, label: c.egoSetSpeed, kind: 'target', displayValue: fmt(set, 0) },
+        ]}
+        formatValue={(v) => fmt(v, 1)} />
       <TimeSeriesChart {...common} title={c.acceleration} unit="m/s²"
-        series={[{ label: c.ego }]} includeZero
-        sample={{ t, values: accelerationOf(t) }} initialSamples={initial.acceleration}
-        formatValue={(v) => fmt(v, 2)} timeAxis={ownAxis} />
+        series={ego} includeZero
+        sample={{ t, values: run.acceleration(t) }} initialSamples={initial.acceleration}
+        formatValue={(v) => fmt(v, 2)} />
       <TimeSeriesChart {...common} title={c.lateralOffset} unit="m"
-        series={[{ label: c.ego }]}
-        sample={{ t, values: lateralOf(t) }} initialSamples={initial.lateral}
+        series={ego}
+        sample={{ t, values: run.lateral(t) }} initialSamples={initial.lateral}
         formatValue={(v) => fmt(v, 3)} />
     </ChartGroup>
   );

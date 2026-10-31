@@ -11,7 +11,7 @@ export interface RegionSizes {
 }
 
 /** Where focus goes when a tier change removes it, in order: the subject, then a view. */
-const FOCUS_ORDER = ['[data-tier-focus]', '[role="tab"][aria-selected="true"]', '.datum-input', '.datum-list-item[tabindex="0"]', '[data-rail-open]', '.datum-button[tabindex="0"]'];
+const FOCUS_ORDER = ['[data-tier-focus]', '[role="tab"][aria-selected="true"]', '.datum-quantity-input', '.datum-input', '.datum-list-item[tabindex="0"]', '[data-rail-open]', '.datum-button[tabindex="0"]'];
 
 /** Focus in an overlay counts as inside: an overlay is portalled out of the specimen. */
 const OVERLAYS = '.datum-popover, .datum-dialog-scrim';
