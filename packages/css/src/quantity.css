@@ -113,8 +113,11 @@
   .datum-quantity[data-editable] {
     align-items: center;
     min-block-size: var(--datum-control-height);
-    border-color: var(--datum-line-control);
-    background: var(--datum-surface-canvas);
+    /* Open: a raised fill and a bottom line. The other sides stay transparent, so the box
+     * can return on hover, pending and invalid without moving a digit (decisions/0015). */
+    border-color: transparent;
+    border-block-end-color: var(--datum-line-control);
+    background: var(--datum-surface-raised);
     transition: border-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
   }
 

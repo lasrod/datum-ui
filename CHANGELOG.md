@@ -26,6 +26,8 @@ A release candidate for review. Packages are versioned local tarballs in `releas
 - `PropertyRow` puts its value and unit on the grid's tracks, so they line up with `QuantityField`.
 - Packages export `pkg/` when packed. Inside the workspace they still export source.
 - `formatNumber` moved to `@datum-ui/quantity`. `@datum-ui/charts` still re-exports it.
+- Single-line fields are open, a raised fill with a bottom line, and segmented controls lose their
+  outer box. The full box returns on hover, pending, invalid and disabled.
 - `stroke.active` is 1px, and a new `stroke.focus` holds the 2px focus ring. Chart lines are 1.25px.
   A consumer using `--datum-stroke-active` for a focus outline should use `--datum-focus-width`.
 

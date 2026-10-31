@@ -100,8 +100,11 @@ shows several focused rows at once, which cannot happen and hides the real state
   where a rule adds no information. A later sibling owns a repeating rule (`label + label`,
   `.datum-section + .datum-section`). Toolbar groups are separated by space, and panel
   headers have no rule.
-- Control boundaries (`line.control`) are not separators, and are not thinned out to reduce
-  density: a control must stay recognisable.
+- Control boundaries (`line.control`) are not separators. A control must stay recognisable, and the
+  form that does so varies: a button or checkbox keeps its box; a single-line field is a raised fill
+  with a bottom line, and its full box returns on hover, pending, invalid and disabled; a segmented
+  control has dividers and no outer box; a multi-line text area keeps its box
+  (`decisions/0015-open-fields.md`). A field's line must meet 3:1 on the surface it sits on.
 - Frame inset: every region starts and ends its content 12px from the frame (`space.12`):
   toolbar, tabs (by their text), panel header, section, list, footer and status bar. This is
   the shared datum line; do not give one region its own.

@@ -32,7 +32,8 @@ Read the reference that matches the task:
    inline-start for lists) + selected text. The object being worked on (a list) also takes
    `selection.surface`; settings and views do not, so they stay secondary to it. Focus, hover,
    selection and disabled are four different looks, and a focused selection keeps its edge.
-4. **`line.divider` is decorative.** A control's boundary uses `line.control` (3:1).
+4. **`line.divider` is decorative.** A control's boundary uses `line.control` (3:1). A single-line
+   field shows it as a bottom line, and its full box returns on hover, pending and invalid.
 5. **Status is never colour alone**: shape + text. The brand accent never means "healthy".
 6. **Quantities are one thing, read-only or editable.** Use `.datum-quantity`, `QuantityField`
    and `QuantityRow`. In a group, labels share a start, values an end and units a column, and no

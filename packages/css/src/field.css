@@ -53,9 +53,11 @@
     align-items: stretch;
     min-block-size: var(--datum-control-height);
     min-inline-size: 0;
-    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    /* Open, like a quantity field (decisions/0015). */
+    border: var(--datum-stroke-structural) solid transparent;
+    border-block-end-color: var(--datum-line-control);
     border-radius: var(--datum-radius-control);
-    background: var(--datum-surface-canvas);
+    background: var(--datum-surface-raised);
     transition: border-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
   }
 

@@ -56,7 +56,7 @@ An accent identifies interactive emphasis. Selection uses a stable marker plus s
 
 Persistent selection stays recognizable without every selected group shouting at once. The object being worked on takes the full treatment: selected surface, edge, and text. A setting or a view, such as a mode, tab, or toggle, takes the edge and text only, because a screen has one object but many settings. Keyboard focus is geometry, not more colour: on a selected item the ring stays on the outline and the active edge shows just inside it, so the two read as one clean rectangle, still marked as selected.
 
-Subtle separators may be quiet, but boundaries needed to recognize a control require a stronger role. Measure contrast on actual adjacent surfaces. A list of passing swatches does not prove that a composed application is accessible.
+Subtle separators may be quiet, but boundaries needed to recognize a control require a stronger role. That boundary need not be a box: a field can be a fill with a bottom line at the required contrast. Measure contrast on actual adjacent surfaces. A list of passing swatches does not prove that a composed application is accessible.
 
 ## 5. Apply it to Simulation Studio
 

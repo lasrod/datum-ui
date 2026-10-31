@@ -53,9 +53,9 @@
     margin: 0;
     padding: 0;
     min-inline-size: 0;
-    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    /* No outer box: the dividers and the selected segment describe it (decisions/0015). */
+    border: var(--datum-stroke-structural) solid transparent;
     border-radius: var(--datum-radius-control);
-    background: var(--datum-surface-canvas);
   }
 
   .datum-segmented > label {
