@@ -19,4 +19,8 @@ export {
   type Tone,
 } from './Layout';
 export { ListBox, type ListItem } from './List';
+export { ProgressBar, type ProgressBarProps } from './Progress';
+export { Steps, type StepsProps, type StepState } from './Steps';
+export { ChartGroup, TimeSeriesChart, type ChartGroupProps, type TimeSeriesChartProps } from './Chart';
+export type { Cursor as ChartCursor } from '@datum-ui/charts';
 export { nextIndex } from './internal';

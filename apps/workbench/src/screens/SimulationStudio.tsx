@@ -13,77 +13,81 @@ import {
   ToolbarSpacer,
 } from '@datum-ui/react';
 import { useCopy } from '../lib/copy';
-import { CameraControls, Inspector, PlaybackStrip } from '../lib/parts';
+import { CameraControls, Inspector, PlaybackStrip, SimProvider, TelemetryCharts } from '../lib/parts';
 import { Viewport } from '../lib/Viewport';
 
 /**
  * One frame (DESIGN-SPEC §5): global project bar, local scenario toolbar,
  * dominant viewport, consistent docks. Nothing floats unanchored — the camera
- * and playback controls dock to the viewport's edges.
+ * and playback controls dock to the viewport's edges. One simulation clock
+ * drives the playback strip, the inspector's telemetry and the charts.
  */
 export function SimulationStudioScreen() {
   const c = useCopy();
   const [entity, setEntity] = useState<string | null>('ego');
   return (
-    <div className="scr-studio">
-      <Toolbar label="Project" className="scr-studio-project">
-        <ToolbarGroup>
-          <span className="datum-toolbar-label">Simulation Studio</span>
-          <span>{c.project}</span>
-        </ToolbarGroup>
-        <ToolbarGroup>
-          <Button variant="ghost" iconOnly icon={<FolderOpen />} aria-label="Open" />
-          <Button variant="ghost" iconOnly icon={<Save />} aria-label={c.save} />
-        </ToolbarGroup>
-        <ToolbarGroup>
-          <Button variant="ghost" iconOnly icon={<Undo2 />} aria-label="Undo" />
-          <Button variant="ghost" iconOnly icon={<Redo2 />} aria-label="Redo" />
-        </ToolbarGroup>
-        <ToolbarSpacer />
-        <ToolbarGroup>
-          <Button variant="ghost" icon={<Route />} pressed>Road</Button>
-          <Button variant="ghost" icon={<TrafficCone />}>{c.scenario}</Button>
-          <Button variant="ghost" icon={<Layers />}>Area</Button>
-        </ToolbarGroup>
-      </Toolbar>
+    <SimProvider>
+      <div className="scr-studio">
+        <Toolbar label="Project" className="scr-studio-project">
+          <ToolbarGroup>
+            <span className="datum-toolbar-label">Simulation Studio</span>
+            <span>{c.project}</span>
+          </ToolbarGroup>
+          <ToolbarGroup>
+            <Button variant="ghost" iconOnly icon={<FolderOpen />} aria-label="Open" />
+            <Button variant="ghost" iconOnly icon={<Save />} aria-label={c.save} />
+          </ToolbarGroup>
+          <ToolbarGroup>
+            <Button variant="ghost" iconOnly icon={<Undo2 />} aria-label="Undo" />
+            <Button variant="ghost" iconOnly icon={<Redo2 />} aria-label="Redo" />
+          </ToolbarGroup>
+          <ToolbarSpacer />
+          <ToolbarGroup>
+            <Button variant="ghost" icon={<Route />} pressed>Road</Button>
+            <Button variant="ghost" icon={<TrafficCone />}>{c.scenario}</Button>
+            <Button variant="ghost" icon={<Layers />}>Area</Button>
+          </ToolbarGroup>
+        </Toolbar>
 
-      <Panel title={c.outliner} className="scr-studio-outliner">
-        <ListBox label={c.outliner} value={entity} onChange={setEntity}
-          items={[
-            { value: 'ego', label: c.ego, icon: <Car />, meta: 'vehicle' },
-            { value: 't1', label: 'Target 1', icon: <Car />, meta: 'vehicle' },
-            { value: 't2', label: 'Target 2', icon: <Car />, meta: 'vehicle' },
-            { value: 'p3', label: 'Pedestrian 3', icon: <PersonStanding />, meta: 'person' },
-            { value: 'b1', label: 'Bus stop', icon: <Box />, meta: 'prop' },
-          ]} />
-      </Panel>
+        <Panel title={c.outliner} className="scr-studio-outliner">
+          <ListBox label={c.outliner} value={entity} onChange={setEntity}
+            items={[
+              { value: 'ego', label: c.ego, icon: <Car />, meta: 'vehicle' },
+              { value: 't1', label: 'Target 1', icon: <Car />, meta: 'vehicle' },
+              { value: 't2', label: 'Target 2', icon: <Car />, meta: 'vehicle' },
+              { value: 'p3', label: 'Pedestrian 3', icon: <PersonStanding />, meta: 'person' },
+              { value: 'b1', label: 'Bus stop', icon: <Box />, meta: 'prop' },
+            ]} />
+        </Panel>
 
-      <section className="scr-studio-viewport" aria-label="Viewport">
-        <Viewport kind="road" label="Road network viewport" />
-        <div className="scr-dock-top-end"><CameraControls /></div>
-        <div className="scr-dock-bottom"><PlaybackStrip /></div>
-      </section>
+        <section className="scr-studio-viewport" aria-label="Viewport">
+          <Viewport kind="road" label="Road network viewport" />
+          <div className="scr-dock-top-end"><CameraControls /></div>
+          <div className="scr-dock-bottom"><PlaybackStrip /></div>
+        </section>
 
-      <div className="scr-studio-inspector"><Inspector /></div>
+        <div className="scr-studio-inspector"><Inspector /></div>
 
-      <div className="scr-studio-bottom">
-        <Tabs label="Bottom dock"
-          items={[
-            { value: 'diag', label: c.diagnostics, panel: <DiagnosticsTable /> },
-            { value: 'events', label: c.events, panel: <p className="datum-meta" style={{ padding: 12 }}>—</p> },
-            { value: 'timeline', label: c.timeline, panel: <p className="datum-meta" style={{ padding: 12 }}>—</p> },
-          ]} />
+        <div className="scr-studio-bottom">
+          <Tabs label="Bottom dock"
+            items={[
+              { value: 'telemetry', label: c.telemetry, panel: <div className="scr-studio-charts"><TelemetryCharts layout="row" height="5rem" /></div> },
+              { value: 'diag', label: c.diagnostics, panel: <DiagnosticsTable /> },
+              { value: 'events', label: c.events, panel: <p className="datum-meta" style={{ padding: 12 }}>—</p> },
+              { value: 'timeline', label: c.timeline, panel: <p className="datum-meta" style={{ padding: 12 }}>—</p> },
+            ]} />
+        </div>
+
+        <StatusBar className="scr-studio-status">
+          <Status tone="success">{c.connected}</Status>
+          <Status tone="success">{c.validated}</Status>
+          <Status tone="warning">{c.warnings}</Status>
+          <StatusBarSpacer />
+          <span className="datum-mono">35.659482, 139.700554</span>
+          <span>© PLATEAU, GSI</span>
+        </StatusBar>
       </div>
-
-      <StatusBar className="scr-studio-status">
-        <Status tone="success">{c.connected}</Status>
-        <Status tone="success">{c.validated}</Status>
-        <Status tone="warning">{c.warnings}</Status>
-        <StatusBarSpacer />
-        <span className="datum-mono">35.659482, 139.700554</span>
-        <span>© PLATEAU, GSI</span>
-      </StatusBar>
-    </div>
+    </SimProvider>
   );
 }
 

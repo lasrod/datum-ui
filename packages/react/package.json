@@ -2,20 +2,24 @@
   "name": "@datum-ui/react",
   "version": "0.2.0",
   "private": true,
-  "description": "React 19 components for DATUM. Thin: markup, ARIA and keyboard behaviour over @datum-ui/css.",
+  "description": "React 19 components for DATUM. Thin: markup, ARIA and keyboard behaviour over @datum-ui/css, with React Aria Components for complex widgets.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
-  "files": ["src"],
+  "files": [
+    "src"
+  ],
   "sideEffects": false,
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@datum-ui/charts": "workspace:*",
     "@datum-ui/css": "workspace:*",
-    "@datum-ui/tokens": "workspace:*"
+    "@datum-ui/tokens": "workspace:*",
+    "react-aria-components": "^1.22.1"
   },
   "peerDependencies": {
     "react": "^19.0.0",

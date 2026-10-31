@@ -1,0 +1,205 @@
+/* Time-series chart frame — telemetry and other live signals.
+ *
+ * The plot is a <canvas> drawn by @datum-ui/charts; everything a person reads
+ * (title, unit, series names, values, cursor time) is HTML, so it wraps,
+ * translates and reaches assistive technology. Values are text tokens, never
+ * the series colour: the colour lives on the line key beside them.
+ *
+ *   <figure class="datum-chart">
+ *     <figcaption class="datum-chart-header">
+ *       <span class="datum-chart-title">Velocity</span>
+ *       <span class="datum-chart-unit">km/h</span>
+ *       <span class="datum-chart-readout">
+ *         <span class="datum-chart-item" data-series="1">
+ *           <span class="datum-chart-key"></span><span class="datum-chart-name">Ego</span>
+ *           <span class="datum-chart-value">45.2</span>
+ *         </span>
+ *       </span>
+ *     </figcaption>
+ *     <div class="datum-chart-plot" style="--datum-chart-height: 6rem"></div>
+ *   </figure>
+ *
+ * One series: omit the key and name — the title already says what is plotted.
+ * A reference line is a legend item with data-reference and no value.
+ * At most three series per plot (docs/decisions/0005); more become small multiples.
+ */
+@layer datum.components {
+  .datum-chart {
+    display: grid;
+    gap: var(--datum-space-4);
+    margin: 0;
+    min-inline-size: 0;
+    container-type: inline-size;
+  }
+
+  .datum-chart-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--datum-space-4) var(--datum-space-12);
+    min-inline-size: 0;
+  }
+
+  .datum-chart-title {
+    font-weight: var(--datum-font-weight-medium);
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  .datum-chart-unit {
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    color: var(--datum-text-secondary);
+    white-space: nowrap;
+  }
+
+  .datum-chart-readout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--datum-space-4) var(--datum-space-12);
+    margin-inline-start: auto;
+  }
+
+  .datum-chart-item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--datum-space-4);
+    white-space: nowrap;
+  }
+
+  .datum-chart-item[data-series="1"] { --datum-chart-series: var(--datum-data-series-1); }
+  .datum-chart-item[data-series="2"] { --datum-chart-series: var(--datum-data-series-2); }
+  .datum-chart-item[data-series="3"] { --datum-chart-series: var(--datum-data-series-3); }
+
+  /* Line key: mirrors the 2px line mark, not a filled box. */
+  .datum-chart-key {
+    align-self: center;
+    inline-size: var(--datum-space-12);
+    block-size: var(--datum-stroke-active);
+    background: var(--datum-chart-series, var(--datum-text-secondary));
+  }
+
+  /* A reference line (a limit, a target) in the legend: the same dashed hairline. */
+  .datum-chart-item[data-reference] .datum-chart-key {
+    block-size: var(--datum-stroke-structural);
+    background: repeating-linear-gradient(to right, var(--datum-text-secondary) 0 4px, transparent 4px 7px);
+  }
+
+  .datum-chart-name {
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-chart-value {
+    /* Live values reserve their width so the header never jumps. */
+    min-inline-size: var(--datum-chart-value-width, 6ch);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .datum-chart-plot {
+    position: relative;
+    block-size: var(--datum-chart-height, 6rem);
+    min-inline-size: 0;
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+
+  .datum-chart-plot > canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* A chart stands alone, so its focus ring sits outside, clear of the tick labels. */
+  .datum-chart-plot:focus-visible {
+    outline: var(--datum-stroke-active) solid var(--datum-focus-ring);
+    outline-offset: var(--datum-stroke-active);
+  }
+
+  .datum-chart-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--datum-space-8);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    color: var(--datum-text-secondary);
+    text-align: center;
+  }
+
+  /* Too narrow for one line: several series become a table, key | name | value,
+   * so the values share a right-aligned column instead of following their names. */
+  @container (max-width: 30rem) {
+    .datum-chart-readout:has(> .datum-chart-item ~ .datum-chart-item) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0 var(--datum-space-4);
+      flex-basis: 100%;
+      margin-inline-start: 0;
+    }
+
+    .datum-chart-readout:has(> .datum-chart-item ~ .datum-chart-item) > .datum-chart-item {
+      display: contents;
+    }
+
+    .datum-chart-readout .datum-chart-key { grid-column: 1; }
+
+    .datum-chart-readout .datum-chart-name {
+      grid-column: 2;
+      white-space: normal;
+    }
+
+    .datum-chart-readout .datum-chart-value { grid-column: 3; }
+  }
+
+  /* Several charts sharing one time axis (small multiples). */
+  .datum-chart-stack {
+    display: grid;
+    gap: var(--datum-space-12);
+    min-inline-size: 0;
+  }
+
+  .datum-chart-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--datum-space-16);
+    min-inline-size: 0;
+  }
+
+  /* Side by side, headers wrap to different heights; keep the plots level so
+   * their time axes line up. */
+  .datum-chart-row > .datum-chart {
+    grid-template-rows: auto 1fr;
+  }
+
+  .datum-chart-row > .datum-chart > .datum-chart-plot {
+    align-self: end;
+  }
+
+  @media (forced-colors: active) {
+    /* Colour is gone, so the keys draw the same dash patterns as the lines:
+     * FORCED_DASH in packages/charts/src/timeSeries.ts. */
+    .datum-chart-key {
+      forced-color-adjust: none;
+      inline-size: 18px;
+      background: CanvasText;
+    }
+
+    .datum-chart-item[data-series="2"] .datum-chart-key {
+      background: repeating-linear-gradient(to right, CanvasText 0 10px, transparent 10px 13px, CanvasText 13px 15px, transparent 15px 18px);
+    }
+
+    .datum-chart-item[data-series="3"] .datum-chart-key {
+      background: repeating-linear-gradient(to right, CanvasText 0 2px, transparent 2px 5px);
+    }
+
+    .datum-chart-item[data-reference] .datum-chart-key {
+      background: repeating-linear-gradient(to right, CanvasText 0 4px, transparent 4px 7px);
+    }
+  }
+}

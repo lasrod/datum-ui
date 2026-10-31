@@ -15,15 +15,17 @@ import { FoundationsPage } from './pages/Foundations';
 import { ComponentsPage } from './pages/Components';
 import { CompositionsPage } from './pages/Compositions';
 import { SimulationStudioScreen } from './screens/SimulationStudio';
+import { StudioStartupScreen } from './screens/StudioStartup';
 import { GeoViewerScreen } from './screens/GeoViewer';
 import { TranslationScreen } from './screens/Translation';
 
-type PageId = 'foundations' | 'components' | 'compositions' | 'screen-studio' | 'screen-geo' | 'screen-translation';
+type PageId = 'foundations' | 'components' | 'compositions' | 'screen-startup' | 'screen-studio' | 'screen-geo' | 'screen-translation';
 
 const PAGES: ReadonlyArray<{ value: PageId; label: string; meta: string; render: () => ReactNode; fullBleed?: boolean }> = [
   { value: 'foundations', label: 'Foundations', meta: 'tokens', render: () => <FoundationsPage /> },
   { value: 'components', label: 'Components', meta: 'states', render: () => <ComponentsPage /> },
   { value: 'compositions', label: 'Compositions', meta: 'together', render: () => <CompositionsPage /> },
+  { value: 'screen-startup', label: 'Studio startup', meta: 'screen', render: () => <StudioStartupScreen />, fullBleed: true },
   { value: 'screen-studio', label: 'Simulation Studio', meta: 'screen', render: () => <SimulationStudioScreen />, fullBleed: true },
   { value: 'screen-geo', label: 'Geodata viewer', meta: 'screen', render: () => <GeoViewerScreen />, fullBleed: true },
   { value: 'screen-translation', label: 'Translation tool', meta: 'screen', render: () => <TranslationScreen />, fullBleed: true },
@@ -55,7 +57,7 @@ export function App() {
   const [page, setPage] = useHashState<PageId>('page', 'components', PAGES.map((p) => p.value));
   const [theme, setTheme] = useHashState<ThemeMode>('theme', 'dark', ['dark', 'light', 'both']);
   const [density, setDensity] = useHashState<Density>('density', 'compact', ['compact', 'comfortable', 'touch']);
-  const [locale, setLocale] = useHashState<Locale>('locale', 'en', ['en', 'ja', 'long']);
+  const [locale, setLocale] = useHashState<Locale>('locale', 'en', ['en', 'ja']);
   const current = PAGES.find((p) => p.value === page) ?? PAGES[0]!;
 
   useEffect(() => {
@@ -87,7 +89,7 @@ export function App() {
         <ToolbarGroup>
           <span className="datum-toolbar-label" aria-hidden="true">Copy</span>
           <SegmentedControl legend="Copy language" value={locale} onChange={setLocale}
-            options={[{ value: 'en', label: 'EN' }, { value: 'ja', label: '日本語' }, { value: 'long', label: 'Long' }]} />
+            options={[{ value: 'en', label: 'EN' }, { value: 'ja', label: '日本語' }]} />
         </ToolbarGroup>
       </Toolbar>
       <nav className="wb-nav" aria-label="Workbench pages">

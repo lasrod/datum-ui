@@ -31,7 +31,7 @@ These provide accessible keyboard and ARIA behaviour without styles, for later o
 
 Sources: comparison articles by Untitled UI (a vendor that sells a React Aria product,
 so read with care), DesignRevision and PkgPulse (2026). Verify coverage on each project's
-own site before deciding — see `decisions/0003-headless-library-deferred.md`.
+own site before deciding — see `decisions/0003-headless-library.md`.
 
 ## Component workshop tools
 

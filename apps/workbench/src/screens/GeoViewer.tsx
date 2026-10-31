@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Minus, Plus, Ruler, Search } from 'lucide-react';
-import { Button, Checkbox, Field, Panel, PropertyGrid, PropertyRow, SegmentedControl, Status, StatusBar, StatusBarSpacer } from '@datum-ui/react';
+import { Button, Checkbox, Field, Panel, ProgressBar, PropertyGrid, PropertyRow, SegmentedControl, StatusBar, StatusBarSpacer } from '@datum-ui/react';
 import { useCopy } from '../lib/copy';
 import { Viewport } from '../lib/Viewport';
 
@@ -53,7 +53,7 @@ export function GeoViewerScreen() {
         </div>
       </div>
       <StatusBar>
-        <Status tone="info">Tiles 182 / 240</Status>
+        <ProgressBar inline label={c.tiles} value={182} maxValue={240} valueLabel={c.tilesOf(182, 240)} />
         <StatusBarSpacer />
         <span>JST 14:20 · season 10-30</span>
         <span>© GSI Japan, PLATEAU, JAXA</span>

@@ -10,6 +10,7 @@ use.
 - `pnpm dev`: workbench on http://localhost:5180
 - `pnpm tokens`: rebuild tokens after editing `packages/tokens/tokens/*.json`
 - `pnpm css:bundle`: rebuild `packages/css/dist/datum-ui.css` after editing CSS
+- `pnpm charts:bundle`: rebuild `packages/charts/dist/datum-charts.js` after editing `packages/charts/src`
 - `pnpm plugin:sync`: copy `docs/` into the agents' plugin after editing docs
 - `pnpm check`: everything CI would check. Run it before saying work is done.
 - `node apps/workbench/scripts/shoot.mjs --out <dir> …`: screenshots plus axe. Needs the
@@ -18,15 +19,15 @@ use.
 ## Rules
 
 - Generated files are committed and never edited by hand: `packages/tokens/dist/*`,
-  `packages/css/dist/*`, and `plugins/datum-ui-experts/skills/datum-contract/reference/*`.
+  `packages/css/dist/*`, `packages/charts/dist/*`, and `plugins/datum-ui-experts/skills/datum-contract/reference/*`.
 - Every component works as plain HTML plus `@datum-ui/css`, because the geodata viewer has
   no framework. React adds behaviour only.
 - Use semantic tokens only. Add no new colour, radius, spacing value or interaction pattern
   without a recorded reason in `docs/decisions/`.
 - Every component appears in a state matrix on the Components page and in at least one
   composition or screen.
-- Look at the rendered result in both themes, at compact and touch density, and with
-  Japanese and long copy before calling UI work finished. Report what you checked.
+- Look at the rendered result in both themes, at compact and touch density, in English and
+  Japanese, and at a narrow width before calling UI work finished. Report what you checked.
 - Delegate to the `datum-ui-experts` agents where they fit:
   - designing a workflow: `ui-interaction-designer`
   - building a component: `ui-component-engineer`

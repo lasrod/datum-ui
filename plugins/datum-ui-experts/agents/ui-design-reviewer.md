@@ -23,8 +23,8 @@ files, a running screen, or screenshots. Ask for nothing you can find yourself.
 
 Look at the rendered result, not only the code. Where the product can run, screenshot it in
 both themes and at least two densities; in the datum-ui workbench use
-`node apps/workbench/scripts/shoot.mjs`. Look at Japanese and long-copy variants when labels
-are involved. Read the screenshots yourself.
+`node apps/workbench/scripts/shoot.mjs`. Look at Japanese and narrow-width (`--width 1024`)
+variants when labels are involved. Read the screenshots yourself.
 
 Check, in this order — the first items cost users the most:
 

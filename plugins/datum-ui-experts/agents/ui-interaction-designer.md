@@ -34,7 +34,7 @@ list the user's actual tasks, their frequency, and what state they must keep in 
    `apps/workbench/src` using only `@datum-ui/react` parts. If you need a one-off style or a
    component that does not exist, that is a finding: specify the missing component (job,
    pattern, states) rather than faking it.
-5. **Stress it.** Japanese and long copy, compact and touch density, both themes, narrow
+5. **Stress it.** English and Japanese copy, compact and touch density, both themes, narrow
    widths, empty/loading/error/huge-data states, keyboard-only use.
 
 ## Deliver

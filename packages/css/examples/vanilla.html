@@ -1,9 +1,13 @@
 <!doctype html>
 <!--
   DATUM without a framework or a bundler — the geodata viewer's situation.
-  Open this file directly in a browser (file://). Only dist/datum-ui.css is needed.
+  The styles need only dist/datum-ui.css and work from file://. The chart is an
+  ES module (packages/charts/dist/datum-charts.js), and browsers do not load
+  modules from file://, so serve the packages folder for that part:
+    python -m http.server -d packages 8000  →  http://localhost:8000/css/examples/vanilla.html
   Composite keyboard behaviour (toolbar/tab roving) is not included here; native
-  controls (buttons, radios, checkboxes, details) work as-is.
+  controls (buttons, radios, checkboxes, details) work as-is, and the chart
+  brings its own.
 -->
 <html lang="en">
 <head>
@@ -15,6 +19,8 @@
     .map { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #3a4a3a 0 20px, #445444 20px 40px); }
     .overlay { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; inline-size: 15rem;
       border: 1px solid var(--datum-line-divider); border-radius: var(--datum-radius-overlay); }
+    .overlay.bottom { inset-block-start: auto; inset-block-end: 12px; inset-inline: 12px auto; inline-size: 24rem; padding: 12px;
+      display: grid; gap: 12px; background: var(--datum-surface-panel); }
   </style>
 </head>
 <body>
@@ -58,5 +64,49 @@
       </div>
     </div>
   </section>
+
+  <section class="overlay bottom" data-datum data-datum-theme="dark" data-datum-density="compact" aria-label="Viewer performance">
+    <div class="datum-progress" data-inline role="progressbar" aria-labelledby="tiles-label"
+         aria-valuemin="0" aria-valuemax="240" aria-valuenow="182" aria-valuetext="182 of 240">
+      <span class="datum-progress-label" id="tiles-label">Tiles</span>
+      <span class="datum-progress-value">182 of 240</span>
+      <span class="datum-progress-track"><span class="datum-progress-fill" style="--datum-progress: 75.8%"></span></span>
+    </div>
+
+    <figure class="datum-chart">
+      <figcaption class="datum-chart-header">
+        <span class="datum-chart-title">Frame time</span>
+        <span class="datum-chart-unit">ms</span>
+        <span class="datum-chart-readout">
+          <span class="datum-chart-item" data-series="1"><span class="datum-chart-value" id="frame-value">—</span></span>
+          <span class="datum-chart-item" data-reference><span class="datum-chart-key" aria-hidden="true"></span><span class="datum-chart-name">60 fps budget</span></span>
+        </span>
+      </figcaption>
+      <div class="datum-chart-plot" id="frame-plot" style="--datum-chart-height: 5rem"></div>
+    </figure>
+  </section>
+
+  <script type="module">
+    import { createTimeSeriesChart, formatNumber } from '../../charts/dist/datum-charts.js';
+
+    const chart = createTimeSeriesChart(document.getElementById('frame-plot'), {
+      label: 'Frame time', unit: 'ms', series: [{ label: 'Frame time' }], window: 10, includeZero: true,
+      references: [{ value: 16.7, label: '60 fps budget' }],
+      formatValue: (v) => formatNumber(v, 1),
+      // While someone inspects, the header shows the value under the cursor.
+      onInspect: (inspection) => { inspected = inspection; },
+    });
+    const value = document.getElementById('frame-value');
+    let inspected = null;
+    let last = performance.now();
+    const start = last;
+    requestAnimationFrame(function tick(now) {
+      const ms = now - last;
+      last = now;
+      chart.push((now - start) / 1000, [ms]);
+      value.textContent = formatNumber(inspected ? inspected.values[0] : ms, 1);
+      requestAnimationFrame(tick);
+    });
+  </script>
 </body>
 </html>

@@ -9,6 +9,7 @@
     "tokens:check": "python packages/tokens/scripts/build.py --check",
     "css:bundle": "node packages/css/scripts/bundle.mjs",
     "css:check": "node packages/css/scripts/bundle.mjs --check",
+    "charts:bundle": "pnpm --filter @datum-ui/charts build",
     "plugin:sync": "node scripts/sync-plugin-reference.mjs",
     "plugin:check": "node scripts/sync-plugin-reference.mjs --check",
     "dev": "pnpm --filter @datum-ui/workbench dev",

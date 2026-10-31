@@ -184,6 +184,42 @@
           ],
           "alpha": 1
         }
+      },
+      "series-1": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2235294117647059,
+            0.5294117647058824,
+            0.8980392156862745
+          ],
+          "alpha": 1
+        },
+        "$description": "Data series 1 (blue). Validated as a set of three for all-pairs CVD separation; see docs/decisions/0005."
+      },
+      "series-2": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8509803921568627,
+            0.34901960784313724,
+            0.14901960784313725
+          ],
+          "alpha": 1
+        },
+        "$description": "Data series 2 (orange). Validated as a set of three for all-pairs CVD separation; see docs/decisions/0005."
+      },
+      "series-3": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.09803921568627451,
+            0.6196078431372549,
+            0.4392156862745098
+          ],
+          "alpha": 1
+        },
+        "$description": "Data series 3 (aqua). Validated as a set of three for all-pairs CVD separation; see docs/decisions/0005."
       }
     },
     "light": {
@@ -362,6 +398,42 @@
           ],
           "alpha": 1
         }
+      },
+      "series-1": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.16470588235294117,
+            0.47058823529411764,
+            0.8392156862745098
+          ],
+          "alpha": 1
+        },
+        "$description": "Data series 1 (blue). Validated as a set of three for all-pairs CVD separation; see docs/decisions/0005."
+      },
+      "series-2": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7686274509803922,
+            0.3176470588235294,
+            0.12156862745098039
+          ],
+          "alpha": 1
+        },
+        "$description": "Data series 2 (orange). Validated as a set of three for all-pairs CVD separation; see docs/decisions/0005."
+      },
+      "series-3": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0784313725490196,
+            0.5294117647058824,
+            0.3686274509803922
+          ],
+          "alpha": 1
+        },
+        "$description": "Data series 3 (aqua). Validated as a set of three for all-pairs CVD separation; see docs/decisions/0005."
       }
     }
   },

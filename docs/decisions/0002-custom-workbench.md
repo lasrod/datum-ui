@@ -5,7 +5,7 @@
 ## Context
 
 The goal is to see components *together*: state matrices in both themes side by side,
-three densities, Japanese and long copy, and full product screens. Storybook 10 has the
+three densities, English and Japanese copy, and full product screens. Storybook 10 has the
 largest ecosystem; Ladle is fast and already used in Simulation Studio.
 
 ## Decision

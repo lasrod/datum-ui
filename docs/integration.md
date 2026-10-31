@@ -10,9 +10,9 @@ Surveyed 30 October 2026 from the repositories under `C:\development`.
 
 | Product | UI technology today | Can use | Cannot use |
 | --- | --- | --- | --- |
-| **Simulation Studio** (`simulation-studio/apps/web`) | React 19, Vite 6, Zustand, plain CSS per feature (`shell/tokens.css` + ~5,200 lines of feature CSS), Babylon.js viewport, Ladle stories | tokens (CSS + TS), `@datum-ui/css`, `@datum-ui/react` | — |
-| **Geodata viewer** (`simulation-studio-geodata/src/simstudio_geodata/publish/viewer.{html,js}`) | One static HTML page plus ~15,000 lines of vanilla JS, emitted by a Python pipeline; no bundler, no framework | tokens CSS, `@datum-ui/css` via the single bundled file `packages/css/dist/datum-ui.css`, TS tokens as resolved values | `@datum-ui/react` (no React, no build step) |
-| **Structured Translation Lab** (`structured-translation-lab/apps/web`) | Next.js 15, React 19, a single `globals.css` | tokens, `@datum-ui/css`, `@datum-ui/react` (needs `transpilePackages`) | — |
+| **Simulation Studio** (`simulation-studio/apps/web`) | React 19, Vite 6, Zustand, plain CSS per feature (`shell/tokens.css` + ~5,200 lines of feature CSS), Babylon.js viewport, Ladle stories | tokens (CSS + TS), `@datum-ui/css`, `@datum-ui/charts`, `@datum-ui/react` | — |
+| **Geodata viewer** (`simulation-studio-geodata/src/simstudio_geodata/publish/viewer.{html,js}`) | One static HTML page plus ~15,000 lines of vanilla JS, emitted by a Python pipeline; no bundler, no framework | tokens CSS, `@datum-ui/css` via the single bundled file `packages/css/dist/datum-ui.css`, charts via the ES module `packages/charts/dist/datum-charts.js`, TS tokens as resolved values | `@datum-ui/react` (no React, no build step) |
+| **Structured Translation Lab** (`structured-translation-lab/apps/web`) | Next.js 15, React 19, a single `globals.css` | tokens, `@datum-ui/css`, `@datum-ui/charts`, `@datum-ui/react` (needs `transpilePackages`, and client components) | — |
 | **Assurance Forge, desktop** (`assurance-forge`) | C++ with Dear ImGui 1.92.9 (docking), via hello_imgui | `packages/tokens/dist/datum_imgui.h`: colours, radii, borders, padding | Every CSS or React layer |
 | **Assurance Forge, web** (future) | Not yet decided; React would match the others | everything | — |
 
@@ -34,10 +34,13 @@ Surveyed 30 October 2026 from the repositories under `C:\development`.
    `ImGuiStyle`. ImGui has no focus-visible/hover distinction, per-control radius, logical
    properties or forced-colours mode. Assurance Forge desktop will feel related, not
    identical. That is accepted; the web version is where full DATUM applies.
-6. **Headless behaviour library: deferred.** Simple controls use native elements. A
-   library is needed when menus, comboboxes, popovers and dialogs arrive. See
-   `decisions/0003-headless-library-deferred.md`. Whatever is chosen will be React-only, so
-   the vanilla viewer will need its own overlay behaviour.
+6. **Headless behaviour library: React Aria Components**, inside `@datum-ui/react` only
+   (`decisions/0003-headless-library.md`). Simple controls stay native elements. It is
+   React-only, so the vanilla viewer will need its own overlay behaviour.
+7. **Charts are framework-free.** `@datum-ui/charts` draws live time series on canvas and
+   reads its colours from the DATUM custom properties, so every web product, including the
+   vanilla viewer, gets the same plots (`decisions/0006-time-series-charts.md`). ImGui
+   keeps its own `PlotLines`, coloured from the header.
 
 ## How to adopt, step by step
 
@@ -79,10 +82,17 @@ Copy or serve `packages/css/dist/datum-ui.css` beside `viewer.html` and add
 not the map canvas. Overlays over map imagery must use opaque surfaces: contrast has only
 been measured against DATUM surfaces. `packages/css/examples/vanilla.html` shows the markup.
 
+For live plots, import `createTimeSeriesChart` from `datum-charts.js` (served next to the
+page) and give it a `.datum-chart-plot` element inside a `.datum-chart` frame. The same
+example shows a frame-time chart; it must be served over http, because browsers do not load
+ES modules from `file://`.
+
 ### Next.js specifics
 
-Add `transpilePackages: ['@datum-ui/react', '@datum-ui/tokens']` to `next.config.mjs`.
-Import `@datum-ui/css` from the root layout, after the layer declaration.
+Add `transpilePackages: ['@datum-ui/react', '@datum-ui/charts', '@datum-ui/tokens']` to
+`next.config.mjs`. Import `@datum-ui/css` from the root layout, after the layer declaration.
+`@datum-ui/react` has no `"use client"` directive yet, so use its components from client
+components.
 
 ### ImGui specifics
 

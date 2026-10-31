@@ -47,6 +47,6 @@ density, how states are expressed.
 
 `pnpm tokens && pnpm css:bundle && pnpm check` passes; you have screenshotted the new
 component with `node apps/workbench/scripts/shoot.mjs --pages components --themes dark,light`
-at compact and touch density and in `--locale ja` and `--locale long`, and looked at the
+at compact and touch density and in `--locale ja` and at `--width 1024`, and looked at the
 images yourself. Report what you built, the states covered, what you verified and how, and
 anything left open (add it to `docs/backlog.md`).

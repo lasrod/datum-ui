@@ -91,10 +91,24 @@
   },
   "data": {
     "series-1": {
-      "$value": "{palette.dark.accent}"
+      "$value": "{palette.dark.series-1}",
+      "$description": "Chart marks only (lines, dots, fills); never text. At most three series per plot; a fourth folds into small multiples. Distinct from brand, focus, selection and status roles."
     },
     "series-2": {
-      "$value": "{palette.dark.info}"
+      "$value": "{palette.dark.series-2}"
+    },
+    "series-3": {
+      "$value": "{palette.dark.series-3}"
+    }
+  },
+  "progress": {
+    "fill": {
+      "$value": "{palette.dark.accent}",
+      "$description": "Completed portion of a progress bar."
+    },
+    "track": {
+      "$value": "{palette.dark.pressed}",
+      "$description": "Full extent of a progress bar. Decorative: the value is always also given as text."
     }
   }
 }

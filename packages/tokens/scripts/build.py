@@ -219,6 +219,14 @@ def check_pairs(resolved):
     pairs.append(("selection.indicator", "selection.surface", 3.0, "selected-state indicator"))
     for foreground in ("status.success", "status.warning", "status.error", "status.info"):
         pairs.extend((foreground, background, 4.5, "ordinary status text") for background in surfaces)
+    # Chart marks sit on the structural surfaces (and hover, under a docked chart's cursor).
+    # Separation between series is checked by the CVD validator; see docs/decisions/0005.
+    chart_surfaces = ("surface.canvas", "surface.panel", "surface.raised", "surface.hover")
+    for foreground in ("data.series-1", "data.series-2", "data.series-3"):
+        pairs.extend((foreground, background, 3.0, "data mark") for background in chart_surfaces)
+    for fill in ("progress.fill", "status.error"):
+        pairs.append((fill, "progress.track", 3.0, "progress fill on its track"))
+    pairs.extend(("progress.fill", background, 3.0, "progress fill") for background in chart_surfaces)
     records = []
     for foreground, background, minimum, use in pairs:
         for path in (foreground, background):

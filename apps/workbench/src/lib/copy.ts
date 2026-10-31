@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react';
 
-// Copy for the mock screens in three registers, so layouts can be checked
-// against Japanese and against long (≈ +60%) translations — DESIGN-SPEC §3.
-export type Locale = 'en' | 'ja' | 'long';
+// Copy for the mock screens in English and Japanese, so layouts are checked
+// against both scripts — DESIGN-SPEC §3.
+export type Locale = 'en' | 'ja';
 
 const en = {
   project: 'Shibuya crossing study',
@@ -60,6 +60,26 @@ const en = {
   reset: 'Reset',
   showHidden: 'Show hidden entities',
   error: 'Error',
+  telemetry: 'Telemetry',
+  target1: 'Target 1',
+  speedLimit: 'Limit',
+  lateralOffset: 'Lateral offset',
+  waitingForData: 'Waiting for data',
+  starting: 'Starting Simulation Studio',
+  startFailed: 'Simulation Studio could not start',
+  notRun: 'Not run',
+  stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
+  steps: ['Loading workspace', 'Connecting to runtime', 'Loading road network', 'Building ground mesh', 'Compiling shaders'],
+  done: 'Done',
+  inProgress: 'In progress',
+  waiting: 'Waiting',
+  failed: 'Failed',
+  loading: 'Loading',
+  retry: 'Retry',
+  openLog: 'Open log',
+  runtimeFailed: 'Runtime did not answer on port 7400 within 10 s.',
+  tiles: 'Tiles',
+  tilesOf: (n: number, total: number) => `${n} of ${total}`,
 };
 
 export type Copy = typeof en;
@@ -73,7 +93,7 @@ const ja: Copy = {
   restartScenario: 'シナリオを再開始',
   simTime: 'シミュレーション時間',
   envTime: '環境時刻',
-  speed: '速度',
+  speed: '再生速度',
   camera: 'カメラ',
   chase: '追従',
   cockpit: '運転席',
@@ -120,14 +140,29 @@ const ja: Copy = {
   reset: 'リセット',
   showHidden: '非表示のエンティティを表示',
   error: 'エラー',
+  telemetry: 'テレメトリー',
+  target1: 'ターゲット 1',
+  speedLimit: '制限',
+  lateralOffset: '横方向オフセット',
+  waitingForData: 'データを待っています',
+  starting: 'Simulation Studio を起動しています',
+  startFailed: 'Simulation Studio を起動できませんでした',
+  notRun: '未実行',
+  stepOf: (n: number, total: number) => `ステップ ${n} / ${total}`,
+  steps: ['ワークスペースを読み込み中', 'ランタイムに接続中', '道路ネットワークを読み込み中', '地面メッシュを生成中', 'シェーダーをコンパイル中'],
+  done: '完了',
+  inProgress: '処理中',
+  waiting: '待機中',
+  failed: '失敗',
+  loading: '読み込み中',
+  retry: '再試行',
+  openLog: 'ログを開く',
+  runtimeFailed: 'ランタイムがポート 7400 で 10 秒以内に応答しませんでした。',
+  tiles: 'タイル',
+  tilesOf: (n: number, total: number) => `${n} / ${total}`,
 };
 
-// Pseudo-localisation: lengthen every label to expose truncation and fixed widths.
-const long = Object.fromEntries(
-  Object.entries(en).map(([key, value]) => [key, `${value} ${'·'.repeat(Math.ceil(value.length * 0.3))}ÅÉÎ`]),
-) as Copy;
-
-export const COPY: Record<Locale, Copy> = { en, ja, long };
+export const COPY: Record<Locale, Copy> = { en, ja };
 
 export const CopyContext = createContext<Copy>(en);
 export const useCopy = () => useContext(CopyContext);

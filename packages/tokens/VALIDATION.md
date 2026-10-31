@@ -9,6 +9,16 @@
 > contrast-checked: inactive controls are exempt under WCAG 1.4.3. Added Japanese font
 > fallbacks, and the generated outputs `tokens.ts` and `datum_imgui.h`. The figures below
 > are the original v0.1.0 record and remain valid for the pairs they list.
+>
+> **Chart and progress roles (31 Oct 2026).** Added `data.series-1..3` with their own
+> palette colours, and `progress.fill` / `progress.track`, which alias existing palette
+> values (`docs/decisions/0005-data-series-palette.md`). The build now covers 82 foundation
+> tokens, 27 semantic tokens per theme, and **150 contrast pairs, all passing**. The new
+> pairs are each series and the progress fill at 3:1 against canvas, panel, raised and
+> hover, and the progress fill and error fill against the track. The tightest new pair is
+> dark `data.series-2` on `surface.hover`, at 3.45:1. Separation between series (colour
+> vision deficiency and normal vision, every pair) was checked with the dataviz palette
+> validator, not by this build.
 
 This starter contains token sources, generated CSS custom properties, and a
 small deterministic Python generator. It is not a complete component library.
@@ -92,8 +102,10 @@ sole boundary of a control. Use `line.control` when the boundary is required to
 recognize an interactive element. A token name does not itself determine which
 accessibility criterion applies to a particular use.
 
-Data-series colors have not been validated for charts. They still require
-appropriate contrast in context, distinguishable marks, and non-color cues.
+Data-series colors are validated for charts as a set of three (decision 0005): each at
+3:1 against the chart surfaces here, and as distinguishable pairs by the dataviz
+validator. Charts must still label every series in text and never use a series color
+for text.
 The status colors were validated for text on the listed surfaces; they have not
 been approved as filled buttons with arbitrary text colors.
 

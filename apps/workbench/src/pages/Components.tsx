@@ -5,13 +5,18 @@ import {
   Checkbox,
   Field,
   ListBox,
+  ProgressBar,
   PropertyGrid,
   PropertyRow,
   SegmentedControl,
   Status,
+  Steps,
   Tabs,
+  TimeSeriesChart,
   type ButtonVariant,
+  type ChartCursor,
 } from '@datum-ui/react';
+import { fmt, formatClock, signals } from '../lib/parts';
 
 const STATES = ['default', 'hover', 'pressed', 'focus', 'disabled'] as const;
 type State = (typeof STATES)[number];
@@ -55,6 +60,31 @@ function Block({ title, children, note }: { title: string; children: ReactNode; 
       {children}
     </section>
   );
+}
+
+function Example({ caption, children, force }: { caption: string; children: ReactNode; force?: string }) {
+  return (
+    <div className="wb-example" data-force={force}>
+      <span className="wb-matrix-head">{caption}</span>
+      {children}
+    </div>
+  );
+}
+
+// A recorded, paused 20 s window, so the chart states are still enough to compare.
+const recorded = Array.from({ length: 601 }, (_, i) => {
+  const t = 4 + i / 30;
+  return { t, values: [signals.egoSpeed(t), signals.targetSpeed(t)] };
+});
+const recordedAcceleration = recorded.map(({ t }) => ({ t, values: [signals.acceleration(t)] }));
+const speedSeries = [{ label: 'Ego' }, { label: 'Target 1' }];
+const chart = { window: 20, height: '5rem', formatTime: (t: number) => formatClock(t) };
+const PINNED: ChartCursor = { at: 'window', fraction: 0.62 };
+
+/** Shows the cursor at rest, and still answers the keyboard and pointer. */
+function InspectingChart({ children }: { children: (cursor: ChartCursor, onChange: (c: ChartCursor | null) => void) => ReactNode }) {
+  const [cursor, setCursor] = useState<ChartCursor>(PINNED);
+  return <>{children(cursor, (next) => setCursor(next ?? PINNED))}</>;
 }
 
 export function ComponentsPage() {
@@ -166,6 +196,66 @@ export function ComponentsPage() {
           <Status tone="warning">2 warnings</Status>
           <Status tone="error">Runtime disconnected</Status>
           <Status tone="info">Tiles loading</Status>
+        </div>
+      </Block>
+
+      <Block title="Progress bar" note="The value is always text as well as a fill, so the track can stay quiet. Indeterminate travels (it stops with reduced motion) and still says what it is doing. Failed keeps the bar where it stopped, in the error colour, with a text-prefixed reason.">
+        <div className="wb-surface wb-examples">
+          <Example caption="started"><ProgressBar label="Loading road network" value={0} detail="Step 1 of 5 · road_0412.xodr" /></Example>
+          <Example caption="partway"><ProgressBar label="Loading road network" value={45} detail="Step 3 of 5 · road_0412.xodr" /></Example>
+          <Example caption="complete"><ProgressBar label="Loading road network" value={100} detail="Done" /></Example>
+          <Example caption="steps as value"><ProgressBar label="Importing scenario" value={2} maxValue={5} valueLabel="2 of 5" /></Example>
+          <Example caption="indeterminate"><ProgressBar label="Connecting to runtime" indeterminate detail="Waiting for port 7400" /></Example>
+          <Example caption="failed"><ProgressBar label="Connecting to runtime" value={28} tone="error" detail="Error: Runtime did not answer within 10 s." /></Example>
+          <Example caption="inline (status bar)"><ProgressBar inline label="Tiles" value={182} maxValue={240} valueLabel="182 of 240" /></Example>
+          <Example caption="inline indeterminate"><ProgressBar inline label="Tiles" indeterminate /></Example>
+        </div>
+      </Block>
+
+      <Block title="Steps" note="Stages of a long operation, each with its state as shape plus word. The current or failed step carries aria-current. Step names may wrap; state words do not.">
+        <div className="wb-surface wb-examples">
+          <Example caption="running">
+            <Steps aria-label="Import" steps={[
+              { label: 'Read file', state: 'done' },
+              { label: 'Validate geometry against OpenDRIVE 1.8', state: 'current' },
+              { label: 'Write map', state: 'waiting' },
+            ]} />
+          </Example>
+          <Example caption="failed">
+            <Steps aria-label="Import" steps={[
+              { label: 'Read file', state: 'done' },
+              { label: 'Validate geometry against OpenDRIVE 1.8', state: 'failed' },
+              { label: 'Write map', state: 'skipped' },
+            ]} />
+          </Example>
+          <Example caption="complete">
+            <Steps aria-label="Import" steps={[
+              { label: 'Read file', state: 'done' },
+              { label: 'Validate geometry against OpenDRIVE 1.8', state: 'done' },
+              { label: 'Write map', state: 'done' },
+            ]} />
+          </Example>
+        </div>
+      </Block>
+
+      <Block title="Time-series chart" note="Live telemetry plots: 2px lines, hairline grid, an end dot on the latest value. Values sit in the header in text colours; the series colour is only on the line key. At most three series per plot. The plot is a slider over time: focus it and use the arrow keys, Home and End to inspect; Escape leaves.">
+        <div className="wb-surface wb-examples">
+          <Example caption="two series + reference">
+            <TimeSeriesChart {...chart} title="Velocity" unit="km/h" series={speedSeries} initialSamples={recorded} references={[{ value: 50, label: 'Limit 50' }]} />
+          </Example>
+          <Example caption="inspecting (cursor)">
+            <InspectingChart>
+              {(cursor, onChange) => (
+                <TimeSeriesChart {...chart} title="Velocity" unit="km/h" series={speedSeries} initialSamples={recorded} references={[{ value: 50, label: 'Limit 50' }]} cursor={cursor} onCursorChange={onChange} />
+              )}
+            </InspectingChart>
+          </Example>
+          <Example caption="one series, zero line" force="focus">
+            <TimeSeriesChart {...chart} title="Acceleration" unit="m/s²" series={[{ label: 'Ego' }]} initialSamples={recordedAcceleration} includeZero formatValue={(v) => fmt(v, 2)} />
+          </Example>
+          <Example caption="empty">
+            <TimeSeriesChart {...chart} title="Lateral offset" unit="m" series={[{ label: 'Ego' }]} />
+          </Example>
         </div>
       </Block>
 

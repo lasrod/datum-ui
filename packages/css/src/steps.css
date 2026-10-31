@@ -1,0 +1,52 @@
+/* Steps — the stages of a long operation and the state of each (startup,
+ * import, export). Not interactive: a list, not a wizard.
+ *
+ *   <ol class="datum-steps">
+ *     <li class="datum-step" data-state="done">
+ *       <span class="datum-step-name">Loading workspace</span>
+ *       <span class="datum-status" data-tone="success">Done</span>
+ *     </li>
+ *     <li class="datum-step" data-state="current" aria-current="step">…</li>
+ *   </ol>
+ *
+ * The state is a word with a status shape, never colour alone. The step name
+ * takes the room and may wrap; the state word never does, and the state words
+ * share a column so their shapes line up.
+ *
+ * role="list" is deliberate: Safari drops list semantics with list-style: none.
+ */
+@layer datum.components {
+  .datum-steps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: var(--datum-space-12);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .datum-step {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    padding-block: var(--datum-space-4);
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-step[data-state="current"],
+  .datum-step[data-state="failed"] {
+    color: var(--datum-text-primary);
+  }
+
+  .datum-step-name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  .datum-step > .datum-status {
+    white-space: nowrap;
+  }
+}

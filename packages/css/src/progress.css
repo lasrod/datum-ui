@@ -1,0 +1,137 @@
+/* Progress bar — how far a long operation has got.
+ *
+ *   <div class="datum-progress" role="progressbar" aria-labelledby="p-label"
+ *        aria-valuenow="45" aria-valuemin="0" aria-valuemax="100" aria-valuetext="45%">
+ *     <span class="datum-progress-label" id="p-label">Loading road network</span>
+ *     <span class="datum-progress-value">45%</span>
+ *     <span class="datum-progress-track"><span class="datum-progress-fill" style="--datum-progress: 45%"></span></span>
+ *     <span class="datum-progress-detail">Step 2 of 5</span>
+ *   </div>
+ *
+ * Indeterminate: omit aria-valuenow, add data-indeterminate, keep a text value
+ * ("Loading") so the state is never motion alone. Failed: data-tone="error" and a
+ * detail line that starts with a text prefix. Inline (status bars, table cells):
+ * data-inline puts label, track and value on one row.
+ *
+ * The value is always text as well as a fill: the track is decorative.
+ */
+@layer datum.components {
+  .datum-progress {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'label value'
+      'track track'
+      'detail detail';
+    align-items: baseline;
+    gap: var(--datum-space-4) var(--datum-space-8);
+    min-inline-size: 0;
+  }
+
+  .datum-progress-label {
+    grid-area: label;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  .datum-progress-value {
+    grid-area: value;
+    /* Reserve room for "100%" so the label does not shift as the value grows. */
+    min-inline-size: 4ch;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    color: var(--datum-text-secondary);
+    white-space: nowrap;
+  }
+
+  .datum-progress-track {
+    grid-area: track;
+    display: block;
+    position: relative;
+    block-size: var(--datum-space-4);
+    overflow: hidden;
+    background: var(--datum-progress-track);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .datum-progress-fill {
+    display: block;
+    block-size: 100%;
+    inline-size: var(--datum-progress, 0%);
+    background: var(--datum-progress-fill);
+    transition: inline-size var(--datum-motion-duration-standard) var(--datum-motion-ease-standard);
+  }
+
+  .datum-progress-detail {
+    grid-area: detail;
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    color: var(--datum-text-secondary);
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  .datum-progress[data-tone="error"] .datum-progress-fill {
+    background: var(--datum-status-error);
+  }
+
+  .datum-progress[data-tone="error"] .datum-progress-detail {
+    color: var(--datum-status-error);
+  }
+
+  /* Indeterminate: a third of the track travels along it. margin-inline-start is
+   * logical, so the travel mirrors in right-to-left layouts. */
+  .datum-progress[data-indeterminate] .datum-progress-fill {
+    inline-size: 33%;
+    animation: datum-progress-travel 1600ms var(--datum-motion-ease-standard) infinite;
+    transition: none;
+  }
+
+  /* Reduced motion stops the travel. A bar can run for a long time beside other
+   * work (WCAG 2.2.2), and the text already says it is busy. The even, dimmed
+   * fill cannot be mistaken for a value. */
+  @media (prefers-reduced-motion: reduce) {
+    .datum-progress[data-indeterminate] .datum-progress-fill {
+      inline-size: 100%;
+      opacity: 0.4;
+      animation: none;
+    }
+  }
+
+  @keyframes datum-progress-travel {
+    from {
+      margin-inline-start: -33%;
+    }
+    to {
+      margin-inline-start: 100%;
+    }
+  }
+
+  .datum-progress[data-inline] {
+    grid-template-columns: auto minmax(4rem, 8rem) auto;
+    grid-template-areas: 'label track value';
+    justify-content: start;
+    align-items: center;
+  }
+
+  .datum-progress[data-inline] .datum-progress-detail {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    .datum-progress-track {
+      forced-color-adjust: none;
+      background: Canvas;
+      outline: 1px solid CanvasText;
+    }
+
+    .datum-progress-fill,
+    .datum-progress[data-tone="error"] .datum-progress-fill {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
+  }
+}
