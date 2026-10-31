@@ -114,20 +114,6 @@ describe('editing', () => {
     expect(typed.scene.ego.s).toBe(1204.1234567);
   });
 
-  it('counts each change to the scene, because the run must be read again', () => {
-    const applied = run(road(), editLane('3.2'), { type: 'apply', id: 'lane' });
-    expect(applied.revision).toBe(1);
-    expect(run(applied, { type: 'undo' }).revision).toBe(2);
-    expect(run(applied, { type: 'undo' }, { type: 'redo' }).revision).toBe(3);
-    expect(run(road(), editLane('3.2')).revision).toBe(0);
-  });
-
-  it('drops a draft that an undo makes equal to the scene', () => {
-    const applied = run(road(), editLane('3.2'), { type: 'apply', id: 'lane' }, editLane('3.5'));
-    expect(pendingFields(applied, 'lane')).toEqual(['laneWidth']);
-    expect(pendingFields(run(applied, { type: 'undo' }), 'lane')).toEqual([]);
-  });
-
   it('discards drafts on Revert without touching the scene', () => {
     const state = run(road(), editLane('3.20'), { type: 'revert', id: 'lane' });
     expect(fieldText(state, 'lane', 'laneWidth')).toBe('3.5');

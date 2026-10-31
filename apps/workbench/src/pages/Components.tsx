@@ -41,10 +41,7 @@ import {
   type QuantityDef,
 } from '@datum-ui/react';
 import { fmt, formatClock } from '../lib/parts';
-import { SCENE } from '../lib/studioModel';
-import { telemetry } from '../lib/studioRun';
-
-const signals = telemetry(SCENE);
+import { recording } from '../lib/recording';
 
 const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2, max: 5, step: 0.1 };
 const OFFSET: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
@@ -107,9 +104,9 @@ function Example({ caption, children, force }: { caption: string; children: Reac
 // A recorded, paused 20 s window, so the chart states are still enough to compare.
 const recorded = Array.from({ length: 601 }, (_, i) => {
   const t = 4 + i / 30;
-  return { t, values: signals.speed(t) };
+  return { t, values: [recording.egoSpeed(t), recording.target1Speed(t)] };
 });
-const recordedAcceleration = recorded.map(({ t }) => ({ t, values: signals.acceleration(t) }));
+const recordedAcceleration = recorded.map(({ t }) => ({ t, values: [recording.acceleration(t)] }));
 const speedSeries = [{ label: 'Ego' }, { label: 'Target 1' }];
 const chart = { window: 20, height: '5rem', formatTime: (t: number) => formatClock(t) };
 const PINNED: ChartCursor = { at: 'window', fraction: 0.62 };

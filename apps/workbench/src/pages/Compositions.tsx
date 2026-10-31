@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { PropertyGrid, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@datum-ui/react';
 import { useCopy } from '../lib/copy';
-import { CameraControls, PlaybackStrip, SimProvider, StartupPanel, Telemetry, TelemetryCharts, type CameraMode } from '../lib/parts';
+import { CameraControls, PlaybackStrip, SimProvider, StartupPanel, Telemetry, TelemetryCharts } from '../lib/parts';
 import { Inspector, StudioProvider } from '../lib/studio';
 
 const METRES: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
@@ -42,13 +42,6 @@ function QuantityGroup() {
   );
 }
 
-/** The live camera behaviour needs a scene; here the control stands alone. */
-function CameraSpecimen() {
-  const c = useCopy();
-  const [mode, setMode] = useState<CameraMode>('chase');
-  return <CameraControls mode={mode} onModeChange={setMode} recenterLabel={c.recenter} recenterReason={mode === 'chase' ? c.alreadyCentred(c.ego) : undefined} onRecenter={() => {}} />;
-}
-
 /** A dock at a size: the charts take what is left after tabs, headers and the time line. */
 function TelemetryDock({ width, height }: { width: string; height: string }) {
   return (
@@ -69,6 +62,7 @@ function Block({ title, note, children }: { title: string; note: ReactNode; chil
 }
 
 export function CompositionsPage() {
+  const c = useCopy();
   return (
     <div className="wb-page">
       <header>
@@ -83,8 +77,8 @@ export function CompositionsPage() {
         <div className="wb-surface"><PlaybackStrip /></div>
       </Block>
 
-      <Block title="Camera modes + Recenter" note="Chase / Cockpit / Free are exclusive modes; Recenter is an action that sits alongside them, not inside the group.">
-        <div className="wb-surface wb-row"><CameraSpecimen /></div>
+      <Block title="Camera modes + Recenter" note="Chase / Cockpit / Free are exclusive modes; Recenter is an action that sits alongside them, not inside the group. The second copy shows the controls with no camera behind them: they stay, and say why.">
+        <div className="wb-surface wb-row"><CameraControls /><CameraControls unavailable={c.cameraUnavailable} /></div>
       </Block>
 
       <Block title="Quantity group" note="Metres, degrees and km/h in one group: positive, negative, zero and missing, read-only and editable, pending and invalid. Labels share a start, values an end, and units a column sized for the group. The second copy is a narrow panel, where the label stacks over the value and those relationships hold. Edit any field: nothing around it moves.">

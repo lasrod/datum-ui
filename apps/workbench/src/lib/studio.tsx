@@ -27,7 +27,7 @@ import {
   type Tone,
 } from '@datum-ui/react';
 import { useCopy, type Copy } from './copy';
-import { CameraControls, fmt, formatClock, useSim, type CameraMode } from './parts';
+import { fmt, formatClock, useSim } from './parts';
 import {
   canApply,
   canRevert,
@@ -42,6 +42,7 @@ import {
   invalidFields,
   isEditable,
   isRemoved,
+  LANES,
   numberOf,
   objectOf,
   OBJECTS,
@@ -62,8 +63,8 @@ import {
   type SceneObject,
   type StudioState,
 } from './studioModel';
-import { laneOf, roadPoint, runState } from './studioRun';
-import { Viewport, type PlanCamera, type RoadEntity } from './Viewport';
+import { recording } from './recording';
+import { Viewport, type RoadEntity } from './Viewport';
 
 interface Studio {
   state: StudioState;
@@ -73,9 +74,6 @@ interface Studio {
   takeFocusRequest: () => boolean;
   /** Asks before deleting. Held here, so a layout change cannot close the question. */
   confirmDelete: (id: ObjectId) => void;
-  /** Independent of selection, mode and clock, like they are of each other. */
-  camera: { mode: CameraMode; held: PlanCamera | null };
-  setCamera: (camera: { mode: CameraMode; held: PlanCamera | null }) => void;
 }
 
 const StudioContext = createContext<Studio | null>(null);
@@ -84,12 +82,9 @@ export function StudioProvider({ fixture = 'reference', children }: { fixture?: 
   const [state, dispatch] = useReducer(studioReducer, fixture, initialState);
   const focusRequest = useRef(false);
   const [deleting, setDeleting] = useState<ObjectId | null>(null);
-  const [camera, setCamera] = useState<Studio['camera']>({ mode: 'chase', held: null });
   const value = useMemo(() => ({
     state,
     dispatch,
-    camera,
-    setCamera,
     confirmDelete: setDeleting,
     focusSubjectNext: () => { focusRequest.current = true; },
     takeFocusRequest: () => {
@@ -97,7 +92,7 @@ export function StudioProvider({ fixture = 'reference', children }: { fixture?: 
       focusRequest.current = false;
       return requested;
     },
-  }), [state, camera]);
+  }), [state]);
   return (
     <StudioContext.Provider value={value}>
       {children}
@@ -243,12 +238,12 @@ function FieldRow({ object, field }: { object: SceneObject; field: FieldId }) {
 /** Where an object sits: references to the objects that own that data. */
 function PlacementRows({ object }: { object: SceneObject }) {
   const c = useCopy();
-  const { state, dispatch, focusSubjectNext } = useStudio();
+  const { dispatch, focusSubjectNext } = useStudio();
   const open = (id: ObjectId) => {
     focusSubjectNext();
     dispatch({ type: 'select', id });
   };
-  const lane = laneOf(numberOf(state, object.id, 't'), numberOf(state, 'lane', 'laneWidth'));
+  const lane = LANES[object.id];
   return (
     <>
       <PropertyRow label={c.roadRef} value={<ReferenceLink mono aria-label={c.openRoad} onClick={() => open('road')}>road_0412</ReferenceLink>} />
@@ -261,27 +256,25 @@ function PlacementRows({ object }: { object: SceneObject }) {
   );
 }
 
-/** What the run says about this object at the clock, on the same columns as its start. */
+/** The recording at the clock, on the same columns as the start values. It holds ego only. */
 function ObservedRows({ object }: { object: SceneObject }) {
   const c = useCopy();
   const { state } = useStudio();
   const { t } = useSim(false);
-  const observed = runState(state.scene, object.id, t);
-  if (!observed) return null;
-  const lane = laneOf(observed.t, numberOf(state, 'lane', 'laneWidth'));
-  const def = (field: 's' | 't' | 'heading') => {
+  const quantity = (field: 's' | 't' | 'heading') => {
     const spec = FIELDS[field];
     return spec.type === 'number' ? spec.def : { unit: '', displayDecimals: 0 };
   };
   return (
     <Section title={c.observed}>
-      <PropertyGrid>
-        <QuantityRow label={c.sAlong} def={def('s')} value={observed.s} />
-        <QuantityRow label={c.tLateral} def={def('t')} value={observed.t} />
-        <QuantityRow label={c.observedSpeed} def={{ unit: 'km/h', displayDecimals: 1 }} value={observed.speed} />
-        {object.fields.includes('heading') ? <QuantityRow label={c.heading} def={def('heading')} value={observed.heading} /> : null}
-        <PropertyRow label={c.lane} value={lane ? lane.replace('-', '−') : c.offRoad} />
-      </PropertyGrid>
+      {object.id === 'ego' ? (
+        <PropertyGrid>
+          <QuantityRow label={c.sAlong} def={quantity('s')} value={recording.s(t)} />
+          <QuantityRow label={c.tLateral} def={quantity('t')} value={recording.lateral(t)} />
+          <QuantityRow label={c.observedSpeed} def={{ unit: 'km/h', displayDecimals: 1 }} value={recording.egoSpeed(t)} />
+          <QuantityRow label={c.heading} def={quantity('heading')} value={recording.heading(t)} />
+        </PropertyGrid>
+      ) : <p className="datum-meta scr-section-note">{c.recordingOf(objectName(c, state, 'ego'))}</p>}
     </Section>
   );
 }
@@ -540,100 +533,55 @@ export const findingCount = (state: StudioState) => diagnostics(state).length;
 
 /* --- Viewport ----------------------------------------------------------------- */
 
+const MIN_S = 1120;
+const MAX_S = 1340;
+
 const TONES: Partial<Record<ObjectId, RoadEntity['tone']>> = { ego: 'data.series-1', t1: 'data.series-2' };
 
-// Road objects are not entities on the road; the rest take their place from the run.
+// Road objects are not entities on the road; the rest take their place from the scene.
 const ON_ROAD = OBJECTS.filter((object) => object.kind !== 'road' && object.kind !== 'lane');
 
-const SHAPES: Partial<Record<ObjectKind, RoadEntity['shape']>> = { person: 'person', prop: 'prop', vehicle: 'vehicle' };
-
-/** Representative traffic for the busy fixture, placed around ego. Never selectable. */
-const TRAFFIC: ReadonlyArray<{ id: string; ahead: number; t: number; shape: RoadEntity['shape'] }> = [
-  { id: 'a', ahead: -60, t: -1.75, shape: 'vehicle' },
-  { id: 'b', ahead: -34, t: 1.75, shape: 'vehicle' },
-  { id: 'c', ahead: -22, t: -1.75, shape: 'vehicle' },
-  { id: 'd', ahead: 6, t: 1.75, shape: 'vehicle' },
-  { id: 'e', ahead: 28, t: 1.75, shape: 'vehicle' },
-  { id: 'f', ahead: 62, t: -1.75, shape: 'vehicle' },
-  { id: 'g', ahead: 36, t: 5.2, shape: 'person' },
-  { id: 'h', ahead: 41, t: 5.4, shape: 'person' },
-  { id: 'i', ahead: -8, t: -5.2, shape: 'person' },
+/** Representative traffic for the busy fixture, never selectable. */
+const TRAFFIC: readonly RoadEntity[] = [
+  { id: 'a', along: 0.1, offset: -1.75, heading: 87.5, shape: 'vehicle', tone: 'text.secondary' },
+  { id: 'b', along: 0.26, offset: 1.75, heading: 267.5, shape: 'vehicle', tone: 'text.secondary' },
+  { id: 'c', along: 0.34, offset: -1.75, heading: 87.5, shape: 'vehicle', tone: 'text.secondary' },
+  { id: 'd', along: 0.52, offset: 1.75, heading: 267.5, shape: 'vehicle', tone: 'text.secondary' },
+  { id: 'e', along: 0.62, offset: 1.75, heading: 267.5, shape: 'vehicle', tone: 'text.secondary' },
+  { id: 'f', along: 0.88, offset: -1.75, heading: 87.5, shape: 'vehicle', tone: 'text.secondary' },
+  { id: 'g', along: 0.71, offset: 5.2, heading: 0, shape: 'person', tone: 'text.secondary' },
+  { id: 'h', along: 0.74, offset: 5.4, heading: 0, shape: 'person', tone: 'text.secondary' },
+  { id: 'i', along: 0.45, offset: -5.2, heading: 0, shape: 'person', tone: 'text.secondary' },
 ];
 
-/** Who a camera follows or centres on: the selected object, else ego. */
-function focusPoint(state: StudioState, time: number) {
-  const active = selected(state);
-  return (active && runState(state.scene, active, time)?.point) || runState(state.scene, 'ego', time)!.point;
-}
-
-/** Chase holds ego left of centre, so more of the road ahead is in view. */
-const CHASE_ANCHOR = 0.38;
-
-/** Camera modes and Recenter, on the specimen's one camera state. */
-export function StudioCameraControls() {
-  const c = useCopy();
-  const { state, camera, setCamera } = useStudio();
-  const { t } = useSim(false);
-  const egoName = objectName(c, state, 'ego');
-  const active = selected(state);
-  const onRoad = active && runState(state.scene, active, t);
-  const subjectName = active && onRoad ? objectName(c, state, active) : egoName;
-  const chasing = camera.mode === 'chase';
-  return (
-    <CameraControls mode={camera.mode}
-      onModeChange={(mode) => setCamera({
-        mode,
-        // Entering Free keeps the current view; it only stops following.
-        held: mode === 'free' ? { point: runState(state.scene, 'ego', t)!.point, anchor: CHASE_ANCHOR } : null,
-      })}
-      recenterLabel={c.recenterOn(chasing ? egoName : subjectName)}
-      recenterReason={chasing ? c.alreadyCentred(egoName) : undefined}
-      onRecenter={() => setCamera({ mode: 'free', held: { point: focusPoint(state, t), anchor: 0.5 } })} />
-  );
-}
-
-/**
- * The plan at the simulation clock. It draws the committed scene's run: an unapplied
- * draft has not happened. Inspecting a chart moves neither the clock nor the plan.
- */
+/** The viewport draws the committed scene: an unapplied draft has not happened. */
 export function StudioViewport() {
   const c = useCopy();
-  const { state, camera } = useStudio();
-  const { t } = useSim(false);
+  const { state } = useStudio();
   const active = selected(state);
-  const scene = useMemo(() => {
-    const ego = runState(state.scene, 'ego', t)!;
-    const placed = visibleObjectsOnRoad(state).map((object): RoadEntity => {
-      const run = runState(state.scene, object.id, t)!;
-      return {
-        id: object.id,
-        point: run.point,
-        heading: run.heading,
-        shape: SHAPES[object.kind] ?? 'prop',
-        tone: TONES[object.id] ?? 'text.secondary',
-        selected: object.id === active,
-        ghost: object.hidden,
-      };
-    });
-    const traffic = TRAFFIC.map(({ id, ahead, t: lateral, shape }): RoadEntity => ({
-      id, shape, heading: lateral > 0 ? 267.5 : 87.5, tone: 'text.secondary', point: roadPoint(ego.s + ahead, lateral),
+  const entities = useMemo(() => {
+    const placed = visibleObjectsOnRoad(state).map((object): RoadEntity => ({
+      id: object.id,
+      along: (numberOf(state, object.id, 's') - MIN_S) / (MAX_S - MIN_S),
+      offset: numberOf(state, object.id, 't'),
+      heading: (committedValue(state, object.id, 'heading') as number | undefined) ?? 0,
+      shape: object.kind === 'person' ? 'person' : object.kind === 'prop' ? 'prop' : 'vehicle',
+      tone: TONES[object.id] ?? 'text.secondary',
+      selected: object.id === active,
+      ghost: object.hidden,
     }));
-    const start = active ? runState(state.scene, active, 0) : null;
-    return {
-      laneWidth: numberOf(state, 'lane', 'laneWidth'),
-      entities: state.fixture === 'stress' ? [...traffic, ...placed] : placed,
-      camera: camera.held ?? { point: ego.point, anchor: CHASE_ANCHOR },
-      highlight: active === 'road' ? 'road' as const : active === 'lane' ? 'lane' as const : undefined,
-      start: start?.point,
-      busy: state.fixture === 'stress',
-      tag: active ? objectName(c, state, active) : undefined,
-    };
-  }, [state, t, camera, active, c]);
+    return state.fixture === 'stress' ? [...TRAFFIC, ...placed] : placed;
+  }, [state, active]);
   const name = active ? objectName(c, state, active) : c.nothing;
-  const cameraName = camera.mode === 'chase' ? c.chase : camera.mode === 'cockpit' ? c.cockpit : c.free;
   return (
-    <Viewport kind="road" label={c.viewportLabel(cameraName, name)} scene={scene}
-      copy={{ north: c.north, northShort: c.northShort, note: c.planNote, start: c.startMark }} />
+    <Viewport kind="road" label={c.viewportLabel(name)} note={c.schematicNote}
+      scene={{
+        laneWidth: numberOf(state, 'lane', 'laneWidth'),
+        entities,
+        highlight: active === 'road' ? 'road' : active === 'lane' ? 'lane' : undefined,
+        busy: state.fixture === 'stress',
+        tag: active ? name : undefined,
+      }} />
   );
 }
 

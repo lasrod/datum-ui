@@ -40,7 +40,7 @@ export type FieldSpec =
 const number = (id: FieldId, group: Group, def: QuantityDef): FieldSpec => ({ id, group, type: 'number', def });
 
 export const FIELDS: Record<FieldId, FieldSpec> = {
-  s: number('s', 'position', { unit: 'm', displayDecimals: 3, min: 1000, max: 1800, step: 1 }),
+  s: number('s', 'position', { unit: 'm', displayDecimals: 3, min: 1100, max: 1400, step: 1 }),
   t: number('t', 'position', { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 }),
   heading: number('heading', 'position', { unit: '°', displayDecimals: 1, min: 0, max: 360, wrap: true, step: 1 }),
   setSpeed: number('setSpeed', 'behaviour', { unit: 'km/h', displayDecimals: 0, min: 0, max: 130, step: 1 }),
@@ -90,11 +90,14 @@ export const SCENE: Scene = {
   t1: { s: 1262, t: -1.25, heading: 87.5, setSpeed: 46, controller: 'default' },
   t2: { s: 1171.5, t: 1.75, heading: 267.5, setSpeed: 42, controller: 'external' },
   parked: { s: 1236, t: 4.1, heading: 87.5, setSpeed: 0, controller: 'none' },
-  p3: { s: 1610, t: 5.2, walkSpeed: 4.8 },
+  p3: { s: 1290, t: 5.2, walkSpeed: 4.8 },
   road: { speedLimit: 60 },
   lane: { laneWidth: 3.5 },
-  bus: { s: 1590, t: 5.6, heading: 87.5 },
+  bus: { s: 1218, t: 5.6, heading: 87.5 },
 };
+
+/** Which lane each object sits in, as fixture data. Off the road's lanes if absent. */
+export const LANES: Partial<Record<ObjectId, '-1' | '+1'>> = { ego: '-1', t1: '-1', t2: '+1' };
 
 export type Drafts = Partial<Record<ObjectId, Partial<Record<FieldId, string>>>>;
 
@@ -121,8 +124,6 @@ export interface StudioState {
   applied: ObjectId | null;
   /** The last project-level result, for the live region. */
   notice: 'saved' | 'undone' | 'redone' | 'removed' | null;
-  /** Counts changes to the scene: the run, and so the charts, must be read again. */
-  revision: number;
 }
 
 /** The active member of the subject. */
@@ -131,7 +132,7 @@ export const selected = (state: StudioState) => state.subject.active;
 export function initialState(fixture: Fixture = 'reference'): StudioState {
   const base: StudioState = {
     fixture, mode: 'scenario', subject: subjectOf('ego'), showHidden: false, scene: SCENE, drafts: {},
-    past: [], future: [], saved: true, applied: null, notice: null, revision: 0,
+    past: [], future: [], saved: true, applied: null, notice: null,
   };
   if (fixture === 'validation') {
     // An entry the fixture's limits reject, in the object it belongs to.
@@ -263,16 +264,6 @@ function committedFrom(spec: FieldSpec, text: string): number | Controller {
   return parsed.value;
 }
 
-/** After an undo or redo a draft can match the scene again, and then nothing is pending. */
-function withoutSettled(drafts: Drafts, scene: Scene): Drafts {
-  const next: Drafts = {};
-  for (const [id, values] of Object.entries(drafts) as Array<[ObjectId, Partial<Record<FieldId, string>>]>) {
-    const kept = Object.fromEntries(Object.entries(values).filter(([field, text]) => !sameValue(FIELDS[field as FieldId], text, scene[id][field as FieldId])));
-    if (Object.keys(kept).length) next[id] = kept;
-  }
-  return next;
-}
-
 export function studioReducer(state: StudioState, action: Action): StudioState {
   switch (action.type) {
     case 'select':
@@ -307,7 +298,6 @@ export function studioReducer(state: StudioState, action: Action): StudioState {
         future: [],
         saved: false,
         applied: id,
-        revision: state.revision + 1,
       };
     }
     case 'revert':
@@ -325,18 +315,17 @@ export function studioReducer(state: StudioState, action: Action): StudioState {
         saved: false,
         applied: null,
         notice: 'removed',
-        revision: state.revision + 1,
       };
     }
     case 'undo': {
       const previous = state.past[state.past.length - 1];
       if (!previous) return state;
-      return { ...state, scene: previous, drafts: withoutSettled(state.drafts, previous), past: state.past.slice(0, -1), future: [state.scene, ...state.future], saved: false, applied: null, notice: 'undone', revision: state.revision + 1 };
+      return { ...state, scene: previous, past: state.past.slice(0, -1), future: [state.scene, ...state.future], saved: false, applied: null, notice: 'undone' };
     }
     case 'redo': {
       const [next, ...future] = state.future;
       if (!next) return state;
-      return { ...state, scene: next, drafts: withoutSettled(state.drafts, next), past: [...state.past, state.scene], future, saved: false, applied: null, notice: 'redone', revision: state.revision + 1 };
+      return { ...state, scene: next, past: [...state.past, state.scene], future, saved: false, applied: null, notice: 'redone' };
     }
     case 'save':
       return { ...state, saved: true, notice: 'saved' };

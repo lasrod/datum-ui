@@ -39,7 +39,7 @@ import {
 } from '@datum-ui/react';
 import { useCopy } from '../lib/copy';
 import { useRegionSizes, useTier } from '../lib/layout';
-import { PlaybackStrip, SimProvider, TelemetryCharts } from '../lib/parts';
+import { CameraControls, PlaybackStrip, SimProvider, TelemetryCharts } from '../lib/parts';
 import {
   DiagnosticsTable,
   EventsTable,
@@ -51,12 +51,11 @@ import {
   OutlinerPreferences,
   SceneAnnouncer,
   SceneStatus,
-  StudioCameraControls,
   StudioProvider,
   StudioViewport,
   useStudio,
 } from '../lib/studio';
-import { editedObjects, type Fixture, type Mode } from '../lib/studioModel';
+import { editedObjects, numberOf, type Fixture, type Mode } from '../lib/studioModel';
 
 /** Room for both docks beside a viewport that is still the main surface. */
 const WIDE_REM = 70;
@@ -193,7 +192,7 @@ function StudioFrame() {
   // Telemetry stays on the run's ego vehicle whatever is selected; the tab says so.
   const telemetry = (
     <div className="scr-studio-charts">
-      <TelemetryCharts layout="auto" fill scene={state.scene} revision={state.revision} />
+      <TelemetryCharts layout="auto" fill limit={numberOf(state, 'road', 'speedLimit')} setSpeed={numberOf(state, 'ego', 'setSpeed')} />
     </div>
   );
   const diagnosticsLabel = findings ? `${c.diagnostics} (${findings})` : c.diagnostics;
@@ -295,7 +294,7 @@ function StudioFrame() {
 
       <section className="scr-studio-viewport" aria-label={c.viewport}>
         <StudioViewport />
-        <div className="scr-dock-top-end"><StudioCameraControls /></div>
+        <div className="scr-dock-top-end"><CameraControls unavailable={c.cameraUnavailable} /></div>
       </section>
 
       <div className="scr-studio-strip"><PlaybackStrip /></div>

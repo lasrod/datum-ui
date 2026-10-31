@@ -20,8 +20,7 @@ import {
 } from '@datum-ui/react';
 import { formatNumber } from '@datum-ui/quantity';
 import { useCopy } from './copy';
-import { FIELDS, SCENE, type Scene } from './studioModel';
-import { laneOf, runState, RUN_LENGTH, telemetry } from './studioRun';
+import { recording } from './recording';
 
 /** The one display format: a real minus sign and fixed decimals, so values never jump in width. */
 export const fmt = formatNumber;
@@ -44,7 +43,7 @@ export function useSimClock(playing: boolean, rate: number) {
     }
     let frame = 0;
     const tick = (now: number) => {
-      if (last.current !== null) setT((v) => Math.min(RUN_LENGTH, v + ((now - last.current!) / 1000) * rate));
+      if (last.current !== null) setT((v) => v + ((now - last.current!) / 1000) * rate);
       last.current = now;
       frame = requestAnimationFrame(tick);
     };
@@ -80,13 +79,9 @@ function useLocalSim(initiallyPlaying: boolean, active: boolean): Sim {
   const [t, setT] = useSimClock(active && playing, Number(rate));
   const [revision, setRevision] = useState(0);
   const seek = useCallback((next: number) => {
-    setT(Math.max(0, Math.min(RUN_LENGTH, next)));
+    setT(next);
     setRevision((n) => n + 1);
   }, [setT]);
-  // The run ends: the clock holds there, and the state word says so.
-  useEffect(() => {
-    if (t >= RUN_LENGTH) setPlaying(false);
-  }, [t]);
   return { t, playing, rate, setPlaying, setRate, seek, revision };
 }
 
@@ -117,10 +112,7 @@ export function PlaybackStrip() {
       <ToolbarGroup aria-label={c.scenarioToolbar}>
         {/* Secondary: playback is not this screen's commit action. A primary fill here
             would compete with Apply, the one action that changes the scene. */}
-        <Button icon={playing ? <Pause /> : <Play />} onClick={() => {
-          if (!playing && t >= RUN_LENGTH) seek(0);
-          setPlaying(!playing);
-        }}>
+        <Button icon={playing ? <Pause /> : <Play />} onClick={() => setPlaying(!playing)}>
           {playing ? c.pause : c.play}
         </Button>
         {/* Stop parks at the start; Restart runs from the start. */}
@@ -147,48 +139,34 @@ export function PlaybackStrip() {
   );
 }
 
-export type CameraMode = 'chase' | 'cockpit' | 'free';
-
 /**
- * Camera modes are exclusive (segmented); Recenter is an action beside them, and says
- * what it would centre on. In a plan schematic there is no cockpit, so that mode is
- * there, explained, and cannot be chosen.
+ * Camera modes are exclusive (segmented); Recenter is an action beside them. With
+ * `unavailable`, there is no camera to control, so the controls stay and say why.
  */
-export function CameraControls({ mode, onModeChange, recenterLabel, recenterReason, onRecenter }: {
-  mode: CameraMode;
-  onModeChange: (mode: CameraMode) => void;
-  recenterLabel: string;
-  /** Why Recenter has nothing to do now. */
-  recenterReason?: string;
-  onRecenter: () => void;
-}) {
+export function CameraControls({ unavailable }: { unavailable?: string }) {
   const c = useCopy();
+  const [mode, setMode] = useState<'chase' | 'cockpit' | 'free'>('chase');
   return (
     <div style={{ display: 'flex', gap: 'var(--datum-space-4)', alignItems: 'center' }}>
-      <SegmentedControl legend={c.camera} value={mode} onChange={onModeChange}
-        options={[{ value: 'chase', label: c.chase }, { value: 'cockpit', label: c.cockpit, unavailable: c.cockpitUnavailable }, { value: 'free', label: c.free }]} />
-      <Tooltip text={recenterReason ?? recenterLabel}>
-        <Button iconOnly icon={<Crosshair />} aria-label={recenterLabel} unavailable={recenterReason !== undefined} onClick={onRecenter} />
-      </Tooltip>
+      <SegmentedControl legend={c.camera} value={mode} onChange={setMode}
+        options={[{ value: 'chase', label: c.chase, unavailable }, { value: 'cockpit', label: c.cockpit, unavailable }, { value: 'free', label: c.free, unavailable }]} />
+      <Tooltip text={unavailable ?? c.recenter}><Button iconOnly icon={<Crosshair />} aria-label={c.recenter} unavailable={unavailable !== undefined} /></Tooltip>
     </div>
   );
 }
 
-/** Observed values at the clock: they update every frame, and the columns never move. */
-export function Telemetry({ scene = SCENE }: { scene?: Scene }) {
+/** Recorded values at the clock: they update every frame, and the columns never move. */
+export function Telemetry() {
   const c = useCopy();
   const { t } = useSim();
-  const state = runState(scene, 'ego', t);
-  const acceleration = telemetry(scene).acceleration(t)[0];
-  const lane = state ? laneOf(state.t, scene.lane.laneWidth as number) : null;
   return (
     <PropertyGrid>
-      <PropertyRow label={c.velocity} value={state ? fmt(state.speed, 1) : undefined} unit="km/h" />
-      <PropertyRow label={c.acceleration} value={acceleration === undefined ? undefined : fmt(acceleration, 2)} unit="m/s²" />
-      <PropertyRow label={c.heading} value={state ? fmt(state.heading, 1) : undefined} unit="°" />
-      <PropertyRow label={c.sAlong} value={state ? fmt(state.s, 3) : undefined} unit="m" />
-      <PropertyRow label={c.tLateral} value={state ? fmt(state.t, 3) : undefined} unit="m" />
-      <PropertyRow label={c.lane} value={lane ? lane.replace('-', '−') : c.offRoad} />
+      <PropertyRow label={c.velocity} value={fmt(recording.egoSpeed(t), 1)} unit="km/h" />
+      <PropertyRow label={c.acceleration} value={fmt(recording.acceleration(t), 2)} unit="m/s²" />
+      <PropertyRow label={c.heading} value={fmt(recording.heading(t), 1)} unit="°" />
+      <PropertyRow label={c.sAlong} value={fmt(recording.s(t), 3)} unit="m" />
+      <PropertyRow label={c.tLateral} value={fmt(recording.lateral(t), 3)} unit="m" />
+      <PropertyRow label={c.lane} value="−1" />
     </PropertyGrid>
   );
 }
@@ -202,18 +180,20 @@ function history(t: number, read: (t: number) => number[]) {
   return samples;
 }
 
+const speedOf = (t: number) => [recording.egoSpeed(t), recording.target1Speed(t)];
+const accelerationOf = (t: number) => [recording.acceleration(t)];
+const lateralOf = (t: number) => [recording.lateral(t)];
+
 /**
  * Real-time telemetry plots: small multiples on one time axis, never a second
  * y-axis. Speed compares ego with Target 1, the set speed ego was asked for and the
- * road's limit. All of it is the run of `scene`, so a changed scene is a new history.
- * Hovering or arrow-keying any plot inspects the same moment in all of them.
+ * road's limit. Hovering or arrow-keying any plot inspects the same moment in all of them.
  *
  * With `fill`, the plots take the height the region has. Without it, `height` is theirs.
  */
-export function TelemetryCharts({ scene = SCENE, revision = 0, layout = 'stack', fill, height = '5.5rem' }: {
-  scene?: Scene;
-  /** Changes when the scene does: the plotted history is no longer the run's. */
-  revision?: number;
+export function TelemetryCharts({ limit = 60, setSpeed = 50, layout = 'stack', fill, height = '5.5rem' }: {
+  limit?: number;
+  setSpeed?: number;
   layout?: 'stack' | 'row' | 'auto';
   fill?: boolean;
   height?: string;
@@ -221,35 +201,30 @@ export function TelemetryCharts({ scene = SCENE, revision = 0, layout = 'stack',
   const c = useCopy();
   const sim = useSim();
   const { t } = sim;
-  const run = useMemo(() => telemetry(scene), [scene]);
-  const historyKey = `${sim.revision}:${revision}`;
-  // History is read once per run and seek; after that the charts receive live samples.
+  // History is read once per seek; after that the charts receive live samples.
   const initial = useMemo(
-    () => ({ speed: history(t, run.speed), acceleration: history(t, run.acceleration), lateral: history(t, run.lateral) }),
-    [historyKey],
+    () => ({ speed: history(t, speedOf), acceleration: history(t, accelerationOf), lateral: history(t, lateralOf) }),
+    [sim.revision],
   );
-  const limit = scene.road.speedLimit as number;
-  const set = scene.ego.setSpeed as number;
-  const speedUnit = FIELDS.setSpeed.type === 'number' ? FIELDS.setSpeed.def.unit : '';
-  const common = { window: WINDOW, height, formatTime: formatClock, emptyLabel: c.waitingForData, latestLabel: c.simTime, revision: historyKey };
+  const common = { window: WINDOW, height, formatTime: formatClock, emptyLabel: c.waitingForData, latestLabel: c.simTime, revision: sim.revision };
   const ego = [{ label: c.egoShort }];
   return (
     <ChartGroup layout={layout} fill={fill} timeContext={{ latestLabel: c.simTime, inspectedLabel: c.inspecting, time: t, formatTime: formatClock }}>
-      <TimeSeriesChart {...common} title={c.velocity} unit={speedUnit}
+      <TimeSeriesChart {...common} title={c.velocity} unit="km/h"
         series={[{ label: c.egoShort }, { label: c.target1 }]}
-        sample={{ t, values: run.speed(t) }} initialSamples={initial.speed}
+        sample={{ t, values: speedOf(t) }} initialSamples={initial.speed}
         references={[
           { value: limit, label: c.speedLimit, kind: 'limit', displayValue: fmt(limit, 0) },
-          { value: set, label: c.egoSetSpeed, kind: 'target', displayValue: fmt(set, 0) },
+          { value: setSpeed, label: c.egoSetSpeed, kind: 'target', displayValue: fmt(setSpeed, 0) },
         ]}
         formatValue={(v) => fmt(v, 1)} />
       <TimeSeriesChart {...common} title={c.acceleration} unit="m/s²"
         series={ego} includeZero
-        sample={{ t, values: run.acceleration(t) }} initialSamples={initial.acceleration}
+        sample={{ t, values: accelerationOf(t) }} initialSamples={initial.acceleration}
         formatValue={(v) => fmt(v, 2)} />
       <TimeSeriesChart {...common} title={c.lateralOffset} unit="m"
         series={ego}
-        sample={{ t, values: run.lateral(t) }} initialSamples={initial.lateral}
+        sample={{ t, values: lateralOf(t) }} initialSamples={initial.lateral}
         formatValue={(v) => fmt(v, 3)} />
     </ChartGroup>
   );

@@ -552,51 +552,18 @@
     translate: 0 -100%;
   }
 
-  /* The plan's reference block. Each fact in it is backed by the plan's one scale. */
+  /* Says what the viewport is. Opaque: viewport imagery has unknown colours. */
   .scr-viewport-key {
     position: absolute;
     inset-block-end: var(--datum-space-8);
     inset-inline-start: var(--datum-space-8);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 var(--datum-space-12);
     max-inline-size: calc(100% - 2 * var(--datum-space-8));
-    padding: var(--datum-space-4) var(--datum-space-8);
+    padding-inline: var(--datum-space-8);
     background: var(--datum-surface-panel);
     border-radius: var(--datum-radius-overlay);
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
     line-height: var(--datum-type-metadata-line-height);
-  }
-
-  .scr-viewport-north {
-    color: var(--datum-text-primary);
-    white-space: nowrap;
-  }
-
-  .scr-viewport-bar {
-    box-sizing: content-box;
-    border-block-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
-    border-inline: var(--datum-stroke-structural) solid var(--datum-text-secondary);
-    text-align: center;
-    white-space: nowrap;
-  }
-
-  .scr-viewport-station,
-  .scr-viewport-start {
-    position: absolute;
-    padding-inline: var(--datum-space-4);
-    background: var(--datum-surface-panel);
-    color: var(--datum-text-secondary);
-    border-radius: var(--datum-radius-control);
-    font-size: var(--datum-type-metadata-size);
-    line-height: var(--datum-type-metadata-line-height);
-    pointer-events: none;
-  }
-
-  .scr-viewport-start {
-    translate: 0 -50%;
   }
 
   /* The seam's hit area straddles the rule, so both sides leave it clear of controls:

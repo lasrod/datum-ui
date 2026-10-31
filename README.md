@@ -46,8 +46,8 @@ the workbench chrome. Pages:
 - **Screens**: Simulation Studio, geodata viewer and Translation tool specimens built only
   from DATUM parts. Each responds to the width it has. The Studio and Translation specimens
   run on a small demonstration state, so selection, editing and validation work: its values
-  and limits are fixture data. The Studio's run is a pure function of its scene, and its viewport
-  is a calibrated plan schematic standing in for a renderer.
+  and limits are fixture data. Telemetry is mock data, and the Studio's viewport is a schematic
+  standing in for a renderer. This repository holds UI, not simulation logic.
 
 To screenshot pages and run axe-core with the dev server running:
 

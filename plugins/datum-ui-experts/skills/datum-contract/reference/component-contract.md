@@ -23,7 +23,7 @@ Every DATUM component meets these rules. The `ui-component-engineer` agent build
 | Workbench chrome | `App.tsx`, `workbench.css` `.wb-*` | Page list, theme, density, copy, fixture and specimen controls. Not product. It stays quieter than a specimen, and its look never sets a rule for one. |
 | Shared components | `packages/css`, `packages/react` | Controls and their states. A fix that any product would want goes here. |
 | Product composition | `screens/`, `workbench.css` `.scr-*` | How one product arranges those parts: regions, docks, tiers, what is open. |
-| Demonstration data | `lib/*Model.ts`, `lib/copy.ts` | Fixture values and limits. Never a design rule, and never a product requirement. |
+| Demonstration data | `lib/*Model.ts`, `lib/recording.ts`, `lib/copy.ts` | Fixture values, limits and mock signals. Never a design rule, and never a product requirement. Keep it plain data: this repository proves UI, and simulation or domain logic belongs in the products. |
 
 A composition's own grid, docking and tier CSS is legitimate and needs no new component.
 Overriding a shared control's look from a screen is not: fix the component, or add a

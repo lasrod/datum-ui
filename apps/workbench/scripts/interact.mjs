@@ -789,7 +789,7 @@ for (const [name, viewport, settings, expect] of [
   const legend = await page.locator('.scr-studio-dock .datum-chart-legend').first().textContent();
   check('a limit and a target are named apart', legend.includes('Limit') && legend.includes('Set speed'), legend);
   check('the reference kinds differ', (await page.locator('[data-reference="limit"]').count()) === 1 && (await page.locator('[data-reference="target"]').count()) === 1);
-  check('the demonstration says what it is', (await page.locator('.scr-viewport-key').textContent()).includes('illustrative'));
+  check('the schematic says what it is', (await page.locator('.scr-viewport-key').textContent()).includes('not to scale'));
   await page.context().close();
 }
 
@@ -797,17 +797,14 @@ for (const [name, viewport, settings, expect] of [
 {
   const page = await open(studio);
   const field = page.getByRole('spinbutton', { name: 'Set speed' });
-  const apply = page.getByRole('button', { name: 'Apply' });
   const note = page.locator('.datum-commit-note');
-  const observedS = () => page.locator('.scr-studio-inspector .datum-section', { hasText: 'Observed at simulation time' }).locator('.datum-quantity-value').first().textContent();
-  const startS = await observedS();
-  const canvas = await page.locator('.scr-viewport-canvas').screenshot();
+  const reference = () => page.locator('[data-reference="target"]').textContent();
 
   await field.focus();
   await page.keyboard.press('Control+A');
   await page.keyboard.type('55');
-  check('task: a draft is marked, and says when it takes effect', (await page.locator('.datum-quantity[data-state="pending"]').count()) === 1 && (await note.textContent()).includes('from its start'), await note.textContent());
-  check('task: a draft changes nothing else', (await observedS()) === startS && Buffer.compare(canvas, await page.locator('.scr-viewport-canvas').screenshot()) === 0);
+  check('task: a draft is marked, and says when it takes effect', (await page.locator('.datum-quantity[data-state="pending"]').count()) === 1 && (await note.textContent()).includes('next run'), await note.textContent());
+  check('task: a draft changes nothing else', (await reference()).includes('50'));
 
   await page.keyboard.press('Control+A');
   await page.keyboard.type('550');
@@ -818,74 +815,47 @@ for (const [name, viewport, settings, expect] of [
   check('task: the message clears as the text becomes valid', (await page.locator('.datum-field-message[data-tone="error"]').count()) === 0);
 
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(200);
-  check('task: Apply takes effect at once, on the same clock', (await observedS()) !== startS && (await page.locator('.scr-studio-strip output').textContent()) === '00:32.40', `${startS} -> ${await observedS()}`);
-  check('task: applied, with a way back', (await note.textContent()).includes('Applied to the run') && (await field.inputValue()) === '55', await note.textContent());
-  check('task: the chart reference follows', (await page.locator('[data-reference="target"]').textContent()).includes('55'));
+  await page.waitForTimeout(150);
+  check('task: applied, with a way back', (await note.textContent()).includes('Applied') && (await field.inputValue()) === '55', await note.textContent());
+  check('task: the chart reference follows the committed value', (await reference()).includes('55'));
 
   await page.getByRole('tab', { name: 'Events', exact: true }).click();
-  await page.getByRole('button', { name: 'Go to 00:31.20' }).click();
-  check('task: an event seeks the run', (await page.locator('.scr-studio-strip output').textContent()) === '00:31.20');
+  await page.getByRole('button', { name: 'Go to 00:12.00' }).click();
+  check('task: an event seeks the clock', (await page.locator('.scr-studio-strip output').textContent()) === '00:12.00');
 
   await page.getByRole('button', { name: 'Undo' }).click();
-  await page.waitForTimeout(200);
-  check('task: Undo restores the run', (await field.inputValue()) === '50' && (await page.locator('[data-announce="notice"]').textContent()).includes('Run restored'), await page.locator('[data-announce="notice"]').textContent());
+  await page.waitForTimeout(150);
+  check('task: Undo restores the value', (await field.inputValue()) === '50', await field.inputValue());
   await page.context().close();
 }
 
-// --- The camera does what its controls say --------------------------------------------------
+// --- Controls with nothing behind them stay, and say why ---------------------------------------
 {
   const page = await open(studio);
-  const canvas = page.locator('.scr-viewport-canvas');
   const cockpit = page.getByRole('radio', { name: 'Cockpit' });
-  check('camera: Cockpit is there, and says it is unavailable', (await cockpit.getAttribute('aria-disabled')) === 'true');
+  check('camera: its modes are there, and say they are unavailable', (await cockpit.getAttribute('aria-disabled')) === 'true');
   await cockpit.focus();
   await page.waitForTimeout(100);
-  check('camera: its reason shows on focus', await page.locator('.datum-segmented-reason[data-open]').isVisible());
+  check('camera: the reason shows on focus', await page.locator('.datum-segmented-reason[data-open]').isVisible());
   await page.keyboard.press('Escape');
   check('camera: Escape dismisses the reason', (await page.locator('.datum-segmented-reason[data-open]').count()) === 0);
   await cockpit.check({ force: true }).catch(() => {});
-  check('camera: choosing it changes nothing', await page.getByRole('radio', { name: 'Chase' }).isChecked());
-
-  const recenter = page.getByRole('button', { name: /^Recenter on/ });
-  check('camera: Chase is already centred, so Recenter says so', (await recenter.getAttribute('aria-disabled')) === 'true');
-
-  // Chase follows while time runs; Free holds.
-  const follow = async () => {
-    const before = await page.evaluate(() => document.querySelector('.scr-viewport-tag').getBoundingClientRect().x);
-    await page.getByRole('button', { name: 'Play' }).click();
-    await page.waitForTimeout(500);
-    await page.getByRole('button', { name: 'Pause' }).click();
-    return Math.abs((await page.evaluate(() => document.querySelector('.scr-viewport-tag').getBoundingClientRect().x)) - before);
-  };
-  check('camera: Chase keeps ego where it is on screen', (await follow()) < 2);
-  await page.getByRole('radio', { name: 'Free' }).check({ force: true });
-  check('camera: Free holds, so ego moves on screen', (await follow()) > 4);
-  check('camera: its name is in the text alternative', (await canvas.getAttribute('aria-label')).includes('Camera Free'), await canvas.getAttribute('aria-label'));
-
-  await page.getByRole('option', { name: /^Target 1/ }).click();
-  const button = page.getByRole('button', { name: 'Recenter on Target 1' });
-  check('camera: Recenter names what it will centre on', (await button.getAttribute('aria-disabled')) === null);
-  const before = await canvas.screenshot();
-  await button.click();
-  await page.waitForTimeout(150);
-  check('camera: Recenter moves the view', Buffer.compare(before, await canvas.screenshot()) !== 0);
-  const tag = await box(page, '.scr-viewport-tag');
-  const area = await box(page, '.scr-viewport-canvas');
-  check('camera: the subject is at the centre', Math.abs(tag.x + 40 - (area.x + area.width / 2)) < 16, `${tag.x + 40} vs ${area.x + area.width / 2}`);
-  check('camera: selection and mode are untouched', await page.getByRole('radio', { name: 'Free' }).isChecked() && (await page.locator('.scr-studio-inspector .datum-panel-subject').textContent()) === 'Target 1');
+  check('camera: choosing one changes nothing', await page.getByRole('radio', { name: 'Chase' }).isChecked());
+  check('camera: Recenter says it is unavailable', (await page.getByRole('button', { name: 'Recenter' }).getAttribute('aria-disabled')) === 'true');
   await page.context().close();
 }
 
 {
-  // Heading is drawn, and the plan's scale is real: lane width changes the road's pixels.
-  const page = await open(hash({ fixture: 'validation' }));
-  check('plan: a scale bar is shown, in metres', /\d+ m/.test(await page.locator('.scr-viewport-bar').textContent()));
-  const bar = await page.locator('.scr-viewport-bar').evaluate((el) => el.getBoundingClientRect().width);
-  const metres = parseFloat(await page.locator('.scr-viewport-bar').textContent());
-  await page.setViewportSize({ width: 1400, height: 1000 });
-  await page.waitForTimeout(200);
-  check('plan: the bar follows the scale', Number.isFinite(bar / metres));
+  // A heading is drawn: the schematic follows the committed value, not a draft.
+  const page = await open(studio);
+  const canvas = page.locator('.scr-viewport-canvas');
+  const before = await canvas.screenshot();
+  const heading = page.getByRole('spinbutton', { name: 'Heading' });
+  await heading.fill('267.5');
+  check('schematic: a draft is not drawn', Buffer.compare(before, await canvas.screenshot()) === 0);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  check('schematic: an applied heading is', Buffer.compare(before, await canvas.screenshot()) !== 0);
   await page.context().close();
 }
 

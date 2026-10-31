@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatNumber } from '@datum-ui/quantity';
 import { useThemeColors } from './theme';
-import { nearestStation, ROAD_LENGTH, roadPoint, SHOULDER, type PlanPoint } from './studioRun';
 
 type Colors = ReturnType<typeof useThemeColors>;
 type Size = { w: number; h: number };
 
-/** One thing on the plan. Its position comes from the run; identity comes from `tone`. */
+/** One thing on the road, in road coordinates. Identity comes from `tone`. */
 export interface RoadEntity {
   id: string;
-  point: PlanPoint;
+  /** Position along the visible road, 0 to 1. */
+  along: number;
+  /** Metres from the centre line; negative is the near side. */
+  offset: number;
   /** Compass degrees: the mark points where the object points. */
   heading: number;
   shape: 'vehicle' | 'person' | 'prop';
@@ -20,78 +21,49 @@ export interface RoadEntity {
   ghost?: boolean;
 }
 
-/** Where the plan is looking: a point, held at a fraction of the width from the start edge. */
-export interface PlanCamera {
-  point: PlanPoint;
-  anchor: number;
-}
-
 export interface RoadScene {
   laneWidth: number;
   entities: readonly RoadEntity[];
-  camera: PlanCamera;
   /** The road or one lane is the selection rather than an entity on it. */
   highlight?: 'road' | 'lane';
-  /** The selected object's start position, so the inspector's value can be found. */
-  start?: PlanPoint;
   /** Representative clutter (buildings, cross street, traffic) for judging balance. */
   busy?: boolean;
   /** Names the selection on the viewport itself. */
   tag?: string;
 }
 
-/** Copy for the plan's reference block. Copy is a prop: pass the translation. */
-export interface PlanCopy {
-  north: string;
-  northShort: string;
-  note: string;
-  start: string;
+const PX_PER_METRE = 14;
+
+/** The road's centre line: the same curve at every size, proportional to the canvas. */
+function centre(u: number, { w, h }: Size) {
+  const y0 = h * 0.55;
+  const v = 1 - u;
+  const p = [0, 0.35 * w, 0.65 * w, w];
+  const q = [y0, y0 - 50, y0 + 50, y0 + 10];
+  const at = (c: number[]) => v * v * v * c[0]! + 3 * v * v * u * c[1]! + 3 * v * u * u * c[2]! + u * u * u * c[3]!;
+  const slope = (c: number[]) => 3 * v * v * (c[1]! - c[0]!) + 6 * v * u * (c[2]! - c[1]!) + 3 * u * u * (c[3]! - c[2]!);
+  const dx = slope(p);
+  const dy = slope(q);
+  const length = Math.hypot(dx, dy) || 1;
+  return { x: at(p), y: at(q), angle: Math.atan2(dy, dx), nx: -dy / length, ny: dx / length };
 }
 
-/** Mark sizes in metres, and the least in pixels a mark can shrink to and still be read. */
-const FOOTPRINT = { vehicle: [4.6, 1.9, 20, 9], person: [0.8, 0.8, 7, 7], prop: [3, 1.5, 12, 6] } as const;
-
-/** One scale for x and y. It fits about 150 m, so ego and its lead stay in view. */
-const scaleFor = ({ w }: Size) => Math.max(3, Math.min(9, w / 150));
-
-function project(size: Size, camera: PlanCamera) {
-  const k = scaleFor(size);
-  const originX = size.w * camera.anchor;
-  const originY = size.h / 2;
-  return {
-    k,
-    toScreen: ({ x, y }: PlanPoint) => ({ x: originX + (x - camera.point.x) * k, y: originY - (y - camera.point.y) * k }),
-    toPlan: (sx: number, sy: number): PlanPoint => ({ x: camera.point.x + (sx - originX) / k, y: camera.point.y - (sy - originY) / k }),
-  };
-}
-
-/** The stretch of road worth drawing, in s. */
-function visibleRange(size: Size, camera: PlanCamera) {
-  const { k, toPlan } = project(size, camera);
-  const centre = nearestStation(toPlan(size.w / 2, size.h / 2));
-  const reach = (size.w + size.h) / k;
-  return [Math.max(0, centre - reach), Math.min(ROAD_LENGTH, centre + reach)] as const;
-}
-
-/** The longest 1, 2 or 5 × 10ⁿ metres that fits in `px` pixels. */
-function scaleBar(k: number, px: number) {
-  const power = 10 ** Math.floor(Math.log10(px / k));
-  const metres = [5, 2, 1].map((f) => f * power).find((m) => m * k <= px) ?? power;
-  return { metres, width: metres * k };
+/** Screen position of a point `offset` metres from the centre line. */
+function place(along: number, offset: number, size: Size) {
+  const c = centre(along, size);
+  return { x: c.x + c.nx * -offset * PX_PER_METRE, y: c.y + c.ny * -offset * PX_PER_METRE, angle: c.angle };
 }
 
 /**
- * Stand-in for a WebGL viewport (Babylon / map renderer), not a renderer: a plan view
- * of the run at the current time, enough to judge composition and show what is
- * selected. North is up, and road, grid and marks share one scale in metres, so the
- * scale bar and north arrow are true. Marks below a legible size become symbols: their
- * centre is calibrated, their size is not. It draws with the resolved values from
- * @datum-ui/tokens — the same path a real renderer uses, because a canvas cannot read
- * CSS custom properties.
+ * Stand-in for a WebGL viewport (Babylon / map renderer), not a renderer: a schematic
+ * of the committed start positions, not to scale, enough to judge composition and show
+ * what is selected. `note` says so on the viewport itself. It draws with the resolved
+ * values from @datum-ui/tokens — the same path a real renderer uses, because a
+ * canvas cannot read CSS custom properties.
  *
  * The backing store is sized for devicePixelRatio (DESIGN-SPEC §7).
  */
-export function Viewport({ kind, label, scene, copy }: { kind: 'road' | 'map'; label: string; scene?: RoadScene; copy?: PlanCopy }) {
+export function Viewport({ kind, label, scene, note }: { kind: 'road' | 'map'; label: string; scene?: RoadScene; note?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const colors = useThemeColors();
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
@@ -118,15 +90,11 @@ export function Viewport({ kind, label, scene, copy }: { kind: 'road' | 'map'; l
     const g = canvas.getContext('2d');
     if (!g) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (kind === 'road' && scene) drawRoad(g, size, colors, scene);
+    if (kind === 'road') drawRoad(g, size, colors, scene);
     else drawMap(g, size.w, size.h, colors);
   }, [kind, colors, size, scene]);
 
-  const plan = scene && size.w > 0 ? project(size, scene.camera) : null;
-  const tagged = scene?.tag && plan ? tagPosition(scene, size, plan) : null;
-  const bar = plan ? scaleBar(plan.k, 96) : null;
-  const start = scene?.start && plan ? plan.toScreen(scene.start) : null;
-  const startVisible = start && start.x > 24 && start.x < size.w - 64 && start.y > 16 && start.y < size.h - 16;
+  const tagged = scene?.tag ? tagPosition(scene, size) : null;
   return (
     <>
       <canvas ref={ref} role="img" aria-label={label} className="scr-viewport-canvas" />
@@ -136,97 +104,51 @@ export function Viewport({ kind, label, scene, copy }: { kind: 'road' | 'map'; l
           {scene.tag}
         </span>
       ) : null}
-      {copy && start && startVisible ? (
-        <span className="scr-viewport-start" aria-hidden="true" style={{ insetInlineStart: start.x + 8, insetBlockStart: start.y }}>{copy.start}</span>
-      ) : null}
-      {copy && scene && plan ? stations(scene, size, plan).map(({ s, x, y }) => (
-        <span key={s} className="scr-viewport-station datum-mono" aria-hidden="true" style={{ insetInlineStart: x, insetBlockStart: y }}>s {formatNumber(s, 0)}</span>
-      )) : null}
-      {copy && bar ? (
-        <div className="scr-viewport-key">
-          <span className="scr-viewport-north"><span aria-hidden="true">{copy.northShort} ↑</span><span className="datum-visually-hidden">{copy.north}</span></span>
-          <span className="scr-viewport-bar" style={{ inlineSize: bar.width }}>{formatNumber(bar.metres, 0)} m</span>
-          <span>{copy.note}</span>
-        </div>
-      ) : null}
+      {note ? <span className="scr-viewport-key">{note}</span> : null}
     </>
   );
 }
 
-/** Round stations on the road's far edge, while they are in view. */
-function stations(scene: RoadScene, size: Size, plan: ReturnType<typeof project>) {
-  const [from, to] = visibleRange(size, scene.camera);
-  const edge = scene.laneWidth + SHOULDER;
-  const found: Array<{ s: number; x: number; y: number }> = [];
-  for (let s = Math.ceil(from / 100) * 100; s <= to; s += 100) {
-    const { x, y } = plan.toScreen(roadPoint(s, edge));
-    if (x > 8 && x < size.w - 64 && y > 24 && y < size.h - 8) found.push({ s, x, y: y - 20 });
-  }
-  return found;
-}
-
-function tagPosition(scene: RoadScene, size: Size, plan: ReturnType<typeof project>) {
+function tagPosition(scene: RoadScene, size: Size) {
+  if (size.w === 0) return null;
   const entity = scene.entities.find((e) => e.selected);
-  const near = nearestStation(plan.toPlan(size.w / 2, size.h / 2));
-  const edge = scene.laneWidth + SHOULDER;
-  const at = plan.toScreen(entity ? entity.point : roadPoint(near, scene.highlight === 'lane' ? -scene.laneWidth / 2 : edge));
-  // A name pinned to the edge would claim a place: off the plan, it says nothing.
-  if (at.x < 0 || at.x > size.w || at.y < 0 || at.y > size.h) return null;
+  const at = entity ? place(entity.along, entity.offset, size) : place(0.5, 0, size);
   // Beside what it names: above an entity's bracket, on the lane, above the road's
   // edge. `above` hangs it from that line, so a wrapped name grows away from the mark.
   const onLane = !entity && scene.highlight === 'lane';
-  const lift = entity ? 20 : onLane ? -8 : 8;
+  const lift = entity ? 24 : onLane ? -8 : halfWidth(scene) + 8;
   return { x: Math.max(8, Math.min(at.x - 40, size.w - 200)), y: Math.max(8, at.y - lift), above: !onLane };
 }
 
-/** Traces the line `t` metres from the reference line, between two stations. */
-function followRoad(g: CanvasRenderingContext2D, plan: ReturnType<typeof project>, from: number, to: number, t: number, move = true) {
-  const stride = Math.max(2, 6 / plan.k);
-  if (move) g.beginPath();
-  for (let s = from, first = move; ; s += stride, first = false) {
-    const clamped = Math.min(s, to);
-    const { x, y } = plan.toScreen(roadPoint(clamped, t));
-    if (first) g.moveTo(x, y);
-    else g.lineTo(x, y);
-    if (clamped === to) break;
+const halfWidth = (scene: RoadScene) => scene.laneWidth * PX_PER_METRE * 1.75;
+
+/** Traces a path at a fixed offset from the centre line, past both canvas edges. */
+function followRoad(g: CanvasRenderingContext2D, size: Size, offsetPx: number) {
+  g.beginPath();
+  for (let i = -6; i <= 54; i++) {
+    const c = centre(i / 48, size);
+    if (i === -6) g.moveTo(c.x + c.nx * offsetPx, c.y + c.ny * offsetPx);
+    else g.lineTo(c.x + c.nx * offsetPx, c.y + c.ny * offsetPx);
   }
 }
 
-/** The band between two offsets from the reference line. */
-function fillBand(g: CanvasRenderingContext2D, plan: ReturnType<typeof project>, from: number, to: number, t0: number, t1: number) {
-  followRoad(g, plan, from, to, t0);
-  const stride = Math.max(2, 6 / plan.k);
-  for (let s = to; s >= from; s -= stride) {
-    const { x, y } = plan.toScreen(roadPoint(s, t1));
-    g.lineTo(x, y);
-  }
-  const { x, y } = plan.toScreen(roadPoint(from, t1));
-  g.lineTo(x, y);
-  g.closePath();
-  g.fill();
-}
-
-function drawGrid(g: CanvasRenderingContext2D, size: Size, c: Colors, plan: ReturnType<typeof project>) {
-  // The grid is reference geometry at a stated size: 10 m, with every fifth line at
-  // 50 m. It has to stay findable, and must never compete with the road.
-  const { w, h } = size;
-  const north = plan.toPlan(0, 0);
-  const south = plan.toPlan(w, h);
+function drawGrid(g: CanvasRenderingContext2D, { w, h }: Size, c: Colors) {
+  // The grid is reference geometry: it has to stay findable, and must never compete
+  // with the road. Minor lines sit well below the divider, every fifth one at it.
+  const cell = 48;
   g.strokeStyle = c['line.divider'];
   g.lineWidth = 1;
   const lines = (major: boolean) => {
     g.beginPath();
-    for (let x = Math.ceil(north.x / 10) * 10; x <= south.x; x += 10) {
-      if ((x % 50 === 0) !== major) continue;
-      const sx = Math.round(plan.toScreen({ x, y: 0 }).x) + 0.5;
-      g.moveTo(sx, 0);
-      g.lineTo(sx, h);
+    for (let i = 0; i * cell < w; i++) {
+      if ((i % 5 === 0) !== major) continue;
+      g.moveTo(i * cell + 0.5, 0);
+      g.lineTo(i * cell + 0.5, h);
     }
-    for (let y = Math.ceil(south.y / 10) * 10; y <= north.y; y += 10) {
-      if ((y % 50 === 0) !== major) continue;
-      const sy = Math.round(plan.toScreen({ x: 0, y }).y) + 0.5;
-      g.moveTo(0, sy);
-      g.lineTo(w, sy);
+    for (let i = 0; i * cell < h; i++) {
+      if ((i % 5 === 0) !== major) continue;
+      g.moveTo(0, i * cell + 0.5);
+      g.lineTo(w, i * cell + 0.5);
     }
     g.stroke();
   };
@@ -261,14 +183,12 @@ function drawClutter(g: CanvasRenderingContext2D, size: Size, c: Colors) {
   g.closePath(); g.fill();
 }
 
-function drawEntity(g: CanvasRenderingContext2D, e: RoadEntity, c: Colors, plan: ReturnType<typeof project>) {
-  const { x, y } = plan.toScreen(e.point);
-  const [metresLong, metresWide, minLong, minWide] = FOOTPRINT[e.shape];
-  const length = Math.max(metresLong * plan.k, minLong);
-  const width = Math.max(metresWide * plan.k, minWide);
+function drawEntity(g: CanvasRenderingContext2D, e: RoadEntity, size: Size, c: Colors) {
+  const { x, y } = place(e.along, e.offset, size);
+  const [length, width] = e.shape === 'vehicle' ? [36, 16] : e.shape === 'person' ? [8, 8] : [20, 10];
   g.save();
   g.translate(x, y);
-  // Compass heading: 90° is east, which is along +x on a north-up plan.
+  // Compass heading: 90° is east, which is right on the schematic.
   g.rotate(((e.heading - 90) * Math.PI) / 180);
   if (e.ghost) {
     g.strokeStyle = c[e.tone];
@@ -282,7 +202,7 @@ function drawEntity(g: CanvasRenderingContext2D, e: RoadEntity, c: Colors, plan:
     if (e.shape === 'vehicle') {
       // The nose, so a heading can be read from the mark.
       g.fillStyle = c['surface.canvas'];
-      g.fillRect(length / 2 - 4, -width / 2 + 2, 2, width - 4);
+      g.fillRect(length / 2 - 5, -width / 2 + 2, 2, width - 4);
     }
   }
   if (e.selected) {
@@ -306,87 +226,55 @@ function drawEntity(g: CanvasRenderingContext2D, e: RoadEntity, c: Colors, plan:
   g.restore();
 }
 
-function drawRoad(g: CanvasRenderingContext2D, size: Size, c: Colors, scene: RoadScene) {
+function drawRoad(g: CanvasRenderingContext2D, size: Size, c: Colors, scene: RoadScene = { laneWidth: 3.5, entities: [] }) {
   const { w, h } = size;
-  const plan = project(size, scene.camera);
   g.fillStyle = c['surface.canvas'];
   g.fillRect(0, 0, w, h);
-  drawGrid(g, size, c, plan);
+  drawGrid(g, size, c);
   if (scene.busy) drawClutter(g, size, c);
 
-  const [from, to] = visibleRange(size, scene.camera);
-  const lane = scene.laneWidth;
-  const edge = lane + SHOULDER;
-  g.fillStyle = c['surface.raised'];
-  fillBand(g, plan, from, to, -edge, edge);
+  const half = halfWidth(scene);
+  const lane = scene.laneWidth * PX_PER_METRE;
+  g.strokeStyle = c['surface.raised'];
+  g.lineWidth = half * 2;
+  g.lineCap = 'butt';
+  followRoad(g, size, 0);
+  g.stroke();
 
   if (scene.highlight === 'lane') {
-    // Lane −1: right of the reference line.
-    g.fillStyle = c['selection.surface'];
-    fillBand(g, plan, from, to, -lane, 0);
+    // Lane −1: the near side of the centre line.
+    g.strokeStyle = c['selection.surface'];
+    g.lineWidth = lane;
+    followRoad(g, size, lane / 2);
+    g.stroke();
   }
-
-  // Lane edges are quieter than the road's: they say where a lane is, not where it ends.
-  g.strokeStyle = c['line.divider'];
-  g.lineWidth = 1;
-  followRoad(g, plan, from, to, lane);
-  g.stroke();
-  followRoad(g, plan, from, to, -lane);
-  g.stroke();
 
   // Road edges carry the geometry; they read as the road, the grid as background.
   const selected = scene.highlight === 'road';
   g.strokeStyle = selected ? c['selection.indicator'] : c['line.control'];
   g.lineWidth = selected ? 2 : 1;
-  followRoad(g, plan, from, to, edge);
+  followRoad(g, size, half);
   g.stroke();
-  followRoad(g, plan, from, to, -edge);
+  followRoad(g, size, -half);
   g.stroke();
   if (scene.highlight === 'lane') {
     g.strokeStyle = c['selection.indicator'];
     g.lineWidth = 2;
-    followRoad(g, plan, from, to, 0);
+    followRoad(g, size, 0);
     g.stroke();
-    followRoad(g, plan, from, to, -lane);
+    followRoad(g, size, lane);
     g.stroke();
   }
 
-  // The reference line: dashes fixed to the road, 3 m in every 12 m, so they pass as
-  // the camera moves. Starting on a whole dash keeps them from crawling.
   g.strokeStyle = c['text.secondary'];
   g.lineWidth = 1;
-  g.setLineDash([3 * plan.k, 9 * plan.k]);
-  followRoad(g, plan, Math.floor(from / 12) * 12, to, 0);
+  g.setLineDash([14, 12]);
+  followRoad(g, size, 0);
   g.stroke();
   g.setLineDash([]);
 
-  // Stations: a short tick across the far edge, labelled in HTML.
-  g.strokeStyle = c['text.secondary'];
-  g.beginPath();
-  for (let s = Math.ceil(from / 100) * 100; s <= to; s += 100) {
-    const a = plan.toScreen(roadPoint(s, edge));
-    const b = plan.toScreen(roadPoint(s, edge + 2));
-    g.moveTo(a.x, a.y);
-    g.lineTo(b.x, b.y);
-  }
-  g.stroke();
-
-  if (scene.start) {
-    // Where the selected object was told to start: a ring, because a dash means hidden.
-    const { x, y } = plan.toScreen(scene.start);
-    g.strokeStyle = c['selection.indicator'];
-    g.lineWidth = 1;
-    g.beginPath();
-    g.arc(x, y, 4, 0, Math.PI * 2);
-    g.moveTo(x - 7, y);
-    g.lineTo(x + 7, y);
-    g.moveTo(x, y - 7);
-    g.lineTo(x, y + 7);
-    g.stroke();
-  }
-
   const order = [...scene.entities].sort((a, b) => Number(a.selected ?? false) - Number(b.selected ?? false));
-  for (const entity of order) drawEntity(g, entity, c, plan);
+  for (const entity of order) drawEntity(g, entity, size, c);
 }
 
 function drawMap(g: CanvasRenderingContext2D, w: number, h: number, c: Colors) {
