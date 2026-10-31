@@ -14,7 +14,9 @@ use.
 - `pnpm plugin:sync`: copy `docs/` into the agents' plugin after editing docs
 - `pnpm check`: everything CI would check. Run it before saying work is done.
 - `node apps/workbench/scripts/shoot.mjs --out <dir> …`: screenshots plus axe. Needs the
-  dev server running.
+  dev server running. Use a separate `--out` per width or `--query`.
+- `node apps/workbench/scripts/interact.mjs`: keyboard, selection, editing, playback and
+  layout checks in a real browser. Needs the dev server running.
 
 ## Rules
 
@@ -28,6 +30,10 @@ use.
   composition or screen.
 - Look at the rendered result in both themes, at compact and touch density, in English and
   Japanese, and at a narrow width before calling UI work finished. Report what you checked.
+- Judge the complete screen as well as its parts (`docs/design-spec.md` §8), and follow the
+  review loop in the `datum-contract` skill: a report alone does not finish the work.
+- Keep each fix in its layer: workbench chrome, shared component, product composition or
+  demonstration data. Fixture values are not design rules or product requirements.
 - Delegate to the `datum-ui-experts` agents where they fit:
   - designing a workflow: `ui-interaction-designer`
   - building a component: `ui-component-engineer`

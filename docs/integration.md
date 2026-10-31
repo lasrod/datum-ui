@@ -36,7 +36,9 @@ Surveyed 30 October 2026 from the repositories under `C:\development`.
    identical. That is accepted; the web version is where full DATUM applies.
 6. **Headless behaviour library: React Aria Components**, inside `@datum-ui/react` only
    (`decisions/0003-headless-library.md`). Simple controls stay native elements. It is
-   React-only, so the vanilla viewer will need its own overlay behaviour.
+   React-only. The vanilla viewer gets the same overlay styles through the native `popover`
+   attribute and `<dialog>`, which bring dismissal and focus return; menu arrow keys and splitter
+   dragging are its own to add.
 7. **Charts are framework-free.** `@datum-ui/charts` draws live time series on canvas and
    reads its colours from the DATUM custom properties, so every web product, including the
    vanilla viewer, gets the same plots (`decisions/0006-time-series-charts.md`). ImGui

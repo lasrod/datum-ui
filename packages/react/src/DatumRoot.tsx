@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ElementType } from 'react';
+import { createContext, useContext, useMemo, type ComponentPropsWithRef, type ElementType } from 'react';
 import { cx } from './internal';
 
 export type Theme = 'light' | 'dark';
@@ -12,6 +12,19 @@ type DatumRootProps<T extends ElementType> = {
   /** Render as the full application frame (canvas background, no page scroll). */
   app?: boolean;
 } & Omit<ComponentPropsWithRef<T>, 'as'>;
+
+type RootSettings = { theme?: Theme; density?: Density; lang?: string; dir?: string };
+
+const RootContext = createContext<RootSettings>({});
+
+/**
+ * The attributes an overlay needs. Overlays render in a portal, outside the root
+ * that would otherwise give them their theme, density and language.
+ */
+export function useOverlayRoot() {
+  const { theme, density, lang, dir } = useContext(RootContext);
+  return { 'data-datum': '', 'data-datum-theme': theme, 'data-datum-density': density, lang, dir };
+}
 
 /**
  * Activates DATUM tokens and base styles for a subtree. Roots can nest, so a
@@ -27,13 +40,21 @@ export function DatumRoot<T extends ElementType = 'div'>({
   ...rest
 }: DatumRootProps<T>) {
   const Component: ElementType = as ?? 'div';
+  const { lang, dir } = rest as { lang?: string; dir?: string };
+  const parent = useContext(RootContext);
+  const settings = useMemo(
+    () => ({ theme: theme ?? parent.theme, density: density ?? parent.density, lang: lang ?? parent.lang, dir: dir ?? parent.dir }),
+    [theme, density, lang, dir, parent],
+  );
   return (
-    <Component
-      data-datum=""
-      data-datum-theme={theme}
-      data-datum-density={density}
-      className={cx(app && 'datum-app', className)}
-      {...rest}
-    />
+    <RootContext.Provider value={settings}>
+      <Component
+        data-datum=""
+        data-datum-theme={theme}
+        data-datum-density={density}
+        className={cx(app && 'datum-app', className)}
+        {...rest}
+      />
+    </RootContext.Provider>
   );
 }

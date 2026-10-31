@@ -5,9 +5,9 @@
   ES module (packages/charts/dist/datum-charts.js), and browsers do not load
   modules from file://, so serve the packages folder for that part:
     python -m http.server -d packages 8000  →  http://localhost:8000/css/examples/vanilla.html
-  Composite keyboard behaviour (toolbar/tab roving) is not included here; native
-  controls (buttons, radios, checkboxes, details) work as-is, and the chart
-  brings its own.
+  Composite keyboard behaviour (toolbar/tab roving, menu arrow keys) is not included
+  here; native controls (buttons, radios, checkboxes, details, the popover attribute,
+  <dialog>) work as-is, and the chart brings its own.
 -->
 <html lang="en">
 <head>
@@ -30,8 +30,29 @@
     <header class="datum-panel-header">
       <h2 id="layers-title" class="datum-panel-title">Layers</h2>
       <div class="datum-panel-actions">
+        <button class="datum-button" data-variant="ghost" popovertarget="layers-menu">Options</button>
         <button class="datum-button" data-variant="ghost" aria-pressed="true">Pin</button>
       </div>
+      <!-- Native popover: Escape, click-away and focus return come from the browser. -->
+      <div class="datum-popover" popover id="layers-menu" data-kind="menu" style="position-area: bottom span-left; position: fixed; inset: 56px 12px auto auto">
+        <div class="datum-menu" role="menu" aria-label="Layer options">
+          <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0"><span class="datum-menu-item-label">Show labels</span></div>
+          <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span class="datum-menu-item-label">Show grid</span></div>
+          <hr class="datum-menu-separator">
+          <div class="datum-menu-item" role="menuitem" tabindex="-1" data-tone="error" onclick="document.getElementById('clear-dialog').showModal()"><span class="datum-menu-item-label">Clear layers…</span></div>
+        </div>
+      </div>
+      <!-- Native dialog: focus trapping, Escape and focus return come from the browser. -->
+      <dialog class="datum-dialog" id="clear-dialog" aria-labelledby="clear-title">
+        <form class="datum-dialog-content" method="dialog">
+          <h2 class="datum-dialog-title" id="clear-title">Clear all layers?</h2>
+          <div class="datum-dialog-body"><p>This turns off every layer in this view.</p></div>
+          <div class="datum-dialog-actions">
+            <button class="datum-button" autofocus>Cancel</button>
+            <button class="datum-button" data-variant="danger">Clear</button>
+          </div>
+        </form>
+      </dialog>
     </header>
     <div class="datum-panel-body" style="padding: 4px 12px 12px">
       <div style="display: grid">
@@ -79,6 +100,8 @@
         <span class="datum-chart-unit">ms</span>
         <span class="datum-chart-readout">
           <span class="datum-chart-item" data-series="1"><span class="datum-chart-value" id="frame-value">—</span></span>
+        </span>
+        <span class="datum-chart-references">
           <span class="datum-chart-item" data-reference><span class="datum-chart-key" aria-hidden="true"></span><span class="datum-chart-name">60 fps budget</span></span>
         </span>
       </figcaption>

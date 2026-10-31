@@ -18,7 +18,8 @@
 @layer datum.components {
   .datum-steps {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content;
+    /* Reserved, so the column stays put as the state words change. */
+    grid-template-columns: minmax(0, 1fr) minmax(6rem, max-content);
     column-gap: var(--datum-space-12);
     margin: 0;
     padding: 0;

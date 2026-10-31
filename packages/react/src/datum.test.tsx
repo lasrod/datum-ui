@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { Field, ListBox, SegmentedControl, Tabs, Toolbar, Button, PropertyGrid, PropertyRow, ProgressBar, Steps, TimeSeriesChart, ChartGroup, nextIndex } from './index';
+import { DatumRoot, Dialog, Field, ListBox, Menu, MenuItem, MenuSection, Popover, Rail, SegmentedControl, Splitter, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, ProgressBar, Steps, TimeSeriesChart, ChartGroup, nextIndex } from './index';
 
 describe('nextIndex', () => {
   it('wraps, skips disabled items and supports Home/End', () => {
@@ -84,6 +84,258 @@ describe('Toolbar', () => {
     expect(screen.getByRole('button', { name: 'Stop' })).toHaveFocus();
     await user.tab();
     expect(document.body).toHaveFocus();
+  });
+
+  it('is one tab stop from the start, before any arrow key', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Toolbar label="Playback">
+          <Button>Play</Button>
+          <Button>Stop</Button>
+        </Toolbar>
+        <Button>After</Button>
+      </>,
+    );
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Play' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+
+  it('starts on the first available button', async () => {
+    const user = userEvent.setup();
+    render(
+      <Toolbar label="Edit">
+        <Button unavailable>Undo</Button>
+        <Button>Save</Button>
+      </Toolbar>,
+    );
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+  });
+
+  it('returns to the last focused button, including one reached by pointer', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Toolbar label="Playback">
+          <Button>Play</Button>
+          <Button>Stop</Button>
+        </Toolbar>
+        <Button>After</Button>
+      </>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Stop' }));
+    await user.click(screen.getByRole('button', { name: 'After' }));
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Stop' })).toHaveFocus();
+  });
+
+  it('keeps one tab stop when a button is enabled after mount', async () => {
+    const user = userEvent.setup();
+    function Demo() {
+      const [ready, setReady] = useState(false);
+      return (
+        <>
+          <Toolbar label="Edit">
+            <Button onClick={() => setReady(true)}>Enable</Button>
+            <Button disabled={!ready}>Undo</Button>
+          </Toolbar>
+          <Button>After</Button>
+        </>
+      );
+    }
+    render(<Demo />);
+    await user.click(screen.getByRole('button', { name: 'Enable' }));
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+});
+
+describe('Menu', () => {
+  function Demo({ onAction }: { onAction?: (id: string) => void }) {
+    return (
+      <Menu label="View" onAction={onAction} trigger={<Button>View</Button>}>
+        <MenuItem id="one">One</MenuItem>
+        <MenuItem id="two" disabled>Two</MenuItem>
+        <MenuItem id="three">Three</MenuItem>
+      </Menu>
+    );
+  }
+
+  it('opens from the keyboard, skips disabled items and returns focus on Escape', async () => {
+    const user = userEvent.setup();
+    render(<Demo />);
+    const trigger = screen.getByRole('button', { name: 'View' });
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('menu', { name: 'View' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'One' })).toHaveFocus());
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Three' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('reports the chosen item and closes', async () => {
+    const user = userEvent.setup();
+    const chosen: string[] = [];
+    render(<Demo onAction={(id) => chosen.push(id)} />);
+    await user.click(screen.getByRole('button', { name: 'View' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Three' }));
+    expect(chosen).toEqual(['three']);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('exposes options as checkbox and radio items with their state', async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu label="Layout" trigger={<Button>Layout</Button>}>
+        <MenuSection title="Panels" selection="multiple" selected={['a']}><MenuItem id="a">A</MenuItem><MenuItem id="b">B</MenuItem></MenuSection>
+        <MenuSection title="Sizes" selection="single" selected={['c']}><MenuItem id="c">C</MenuItem></MenuSection>
+      </Menu>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Layout' }));
+    expect(screen.getByRole('menuitemcheckbox', { name: 'A' })).toBeChecked();
+    expect(screen.getByRole('menuitemcheckbox', { name: 'B' })).not.toBeChecked();
+    expect(screen.getByRole('menuitemradio', { name: 'C' })).toBeChecked();
+  });
+
+  it('carries the theme of the root that opened it into the portal', async () => {
+    const user = userEvent.setup();
+    render(
+      <DatumRoot theme="light" density="touch" lang="ja">
+        <Menu label="View" trigger={<Button>View</Button>}><MenuItem id="one">One</MenuItem></Menu>
+      </DatumRoot>,
+    );
+    await user.click(screen.getByRole('button', { name: 'View' }));
+    const surface = screen.getByRole('menu').closest('.datum-popover')!;
+    expect(surface).toHaveAttribute('data-datum-theme', 'light');
+    expect(surface).toHaveAttribute('data-datum-density', 'touch');
+    expect(surface).toHaveAttribute('lang', 'ja');
+  });
+});
+
+describe('Tooltip', () => {
+  it('appears on keyboard focus, describes the control, and Escape dismisses it', async () => {
+    const user = userEvent.setup();
+    render(<Tooltip text="Nothing to undo"><Button unavailable>Undo</Button></Tooltip>);
+    await user.tab();
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent('Nothing to undo');
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveAccessibleDescription('Nothing to undo');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+});
+
+describe('Popover', () => {
+  it('moves focus in, and Escape returns it to the trigger', async () => {
+    const user = userEvent.setup();
+    render(<Popover label="Details" trigger={<Button>Details</Button>}><Button>Inside</Button></Popover>);
+    const trigger = screen.getByRole('button', { name: 'Details' });
+    await user.click(trigger);
+    expect(screen.getByRole('dialog', { name: 'Details' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+});
+
+describe('Dialog', () => {
+  function Demo({ role }: { role?: 'dialog' | 'alertdialog' }) {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Button onClick={() => setOpen(true)}>Open</Button>
+        <Dialog role={role} title="Delete Target 2?" open={open} onOpenChange={setOpen}
+          actions={(close) => <><Button autoFocus onClick={close}>Cancel</Button><Button onClick={close}>Delete</Button></>}>
+          <p>Body</p>
+        </Dialog>
+      </>
+    );
+  }
+
+  it('is named by its title, starts on the safe choice and keeps focus inside', async () => {
+    const user = userEvent.setup();
+    render(<Demo role="alertdialog" />);
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    expect(screen.getByRole('alertdialog', { name: 'Delete Target 2?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  });
+
+  it('returns focus to what opened it', async () => {
+    const user = userEvent.setup();
+    render(<Demo />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await user.click(opener);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+});
+
+describe('Splitter', () => {
+  function Demo({ onCollapse, grow }: { onCollapse?: () => void; grow?: 'forward' | 'backward' }) {
+    const [size, setSize] = useState(14);
+    return <Splitter label="Resize outliner" orientation="vertical" grow={grow} value={size} min={10} max={20} onChange={setSize} onCollapse={onCollapse} />;
+  }
+
+  it('is a focusable separator that states its size and limits', () => {
+    render(<Demo />);
+    const splitter = screen.getByRole('separator', { name: 'Resize outliner' });
+    expect(splitter).toHaveAttribute('aria-orientation', 'vertical');
+    expect(splitter).toHaveAttribute('aria-valuenow', '14');
+    expect(splitter).toHaveAttribute('aria-valuemin', '10');
+    expect(splitter).toHaveAttribute('aria-valuemax', '20');
+  });
+
+  it('resizes with arrow keys, in bigger steps with Shift, within its limits', async () => {
+    const user = userEvent.setup();
+    render(<Demo />);
+    const splitter = screen.getByRole('separator');
+    await user.tab();
+    expect(splitter).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(splitter).toHaveAttribute('aria-valuenow', '15');
+    await user.keyboard('{Shift>}{ArrowLeft}{/Shift}');
+    expect(splitter).toHaveAttribute('aria-valuenow', '11');
+    await user.keyboard('{Home}');
+    expect(splitter).toHaveAttribute('aria-valuenow', '10');
+    await user.keyboard('{ArrowLeft}');
+    expect(splitter).toHaveAttribute('aria-valuenow', '10');
+    await user.keyboard('{End}');
+    expect(splitter).toHaveAttribute('aria-valuenow', '20');
+  });
+
+  it('follows the panel: on the far side of the line, the arrow towards it enlarges it', async () => {
+    const user = userEvent.setup();
+    render(<Demo grow="backward" />);
+    await user.tab();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '15');
+  });
+
+  it('closes the panel with Enter', async () => {
+    const user = userEvent.setup();
+    let closed = false;
+    render(<Demo onCollapse={() => { closed = true; }} />);
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(closed).toBe(true);
+  });
+});
+
+describe('Rail', () => {
+  it('is a named group', () => {
+    render(<Rail label="Closed panels"><Button>Outliner</Button></Rail>);
+    expect(screen.getByRole('group', { name: 'Closed panels' })).toBeInTheDocument();
   });
 });
 

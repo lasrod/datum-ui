@@ -2,23 +2,20 @@
 // mock-ups. Each is built only from @datum-ui/react parts — if one needs a
 // one-off style, that is a sign a component is missing.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Crosshair, Pause, Play, RotateCcw, Square } from 'lucide-react';
+import { CircleStop, Crosshair, Pause, Play, RotateCcw } from 'lucide-react';
 import {
   Button,
   ChartGroup,
-  Checkbox,
-  Field,
   Panel,
   ProgressBar,
   PropertyGrid,
   PropertyRow,
-  Section,
   SegmentedControl,
   Steps,
-  Tabs,
   TimeSeriesChart,
   Toolbar,
   ToolbarGroup,
+  Tooltip,
   type StepState,
 } from '@datum-ui/react';
 import { useCopy } from './copy';
@@ -115,16 +112,24 @@ export const signals = {
 export function PlaybackStrip() {
   const c = useCopy();
   const { t, playing, rate, setPlaying, setRate, seek } = useSim(false);
+  const state = playing ? c.running : t === 0 ? c.stopped : c.paused;
   return (
-    <Toolbar label={c.scenario}>
-      <ToolbarGroup aria-label={c.scenario}>
-        <Button variant={playing ? 'secondary' : 'primary'} icon={playing ? <Pause /> : <Play />} onClick={() => setPlaying(!playing)}>
+    <Toolbar label={c.scenarioToolbar}>
+      <ToolbarGroup aria-label={c.scenarioToolbar}>
+        {/* Secondary: playback is not this screen's commit action. A primary fill here
+            would compete with Apply, the one action that changes the scene. */}
+        <Button icon={playing ? <Pause /> : <Play />} onClick={() => setPlaying(!playing)}>
           {playing ? c.pause : c.play}
         </Button>
-        <Button variant="ghost" icon={<Square fill="currentColor" />} onClick={() => { setPlaying(false); seek(0); }}>{c.stopScenario}</Button>
-        <Button variant="ghost" iconOnly icon={<RotateCcw />} aria-label={c.restartScenario} title={c.restartScenario} onClick={() => seek(0)} />
+        {/* Stop parks at the start; Restart runs from the start. */}
+        <Button variant="ghost" icon={<CircleStop />} onClick={() => { setPlaying(false); seek(0); }}>{c.stopScenario}</Button>
+        <Tooltip text={c.restartScenario}>
+          <Button variant="ghost" iconOnly icon={<RotateCcw />} aria-label={c.restartScenario} onClick={() => { seek(0); setPlaying(true); }} />
+        </Tooltip>
       </ToolbarGroup>
       <ToolbarGroup>
+        {/* A word alone: the neutral status square would read as a stop symbol here. */}
+        <span className="scr-playback-state"><span className="datum-visually-hidden">{c.playback}: </span>{state}</span>
         <span className="datum-toolbar-label">{c.simTime}</span>
         {/* Fixed-width readout: tabular digits + reserved width, so it never jitters. */}
         <output className="datum-mono" aria-live="off" style={{ minInlineSize: '9ch', textAlign: 'end' }}>
@@ -148,7 +153,7 @@ export function CameraControls() {
     <div style={{ display: 'flex', gap: 'var(--datum-space-4)', alignItems: 'center' }}>
       <SegmentedControl legend={c.camera} value={mode} onChange={setMode}
         options={[{ value: 'chase', label: c.chase }, { value: 'cockpit', label: c.cockpit }, { value: 'free', label: c.free }]} />
-      <Button iconOnly icon={<Crosshair />} aria-label={c.recenter} title={c.recenter} />
+      <Tooltip text={c.recenter}><Button iconOnly icon={<Crosshair />} aria-label={c.recenter} /></Tooltip>
     </div>
   );
 }
@@ -187,7 +192,7 @@ const lateralOf = (t: number) => [signals.lateral(t)];
  * y-axis. Velocity compares ego with the lead vehicle against the limit.
  * Hovering or arrow-keying any plot inspects the same moment in all of them.
  */
-export function TelemetryCharts({ layout = 'stack', height = '5.5rem' }: { layout?: 'stack' | 'row'; height?: string }) {
+export function TelemetryCharts({ layout = 'stack', height = '5.5rem', limit = 50 }: { layout?: 'stack' | 'row'; height?: string; limit?: number }) {
   const c = useCopy();
   const { t } = useSim();
   // History is read once, on mount; after that the charts receive live samples.
@@ -200,7 +205,7 @@ export function TelemetryCharts({ layout = 'stack', height = '5.5rem' }: { layou
       <TimeSeriesChart {...common} title={c.velocity} unit="km/h"
         series={[{ label: c.ego }, { label: c.target1 }]}
         sample={{ t, values: speedOf(t) }} initialSamples={initial.speed}
-        references={[{ value: 50, label: `${c.speedLimit} 50` }]}
+        references={[{ value: limit, label: `${c.speedLimit} ${limit}` }]}
         formatValue={(v) => fmt(v, 1)} timeAxis={ownAxis} />
       <TimeSeriesChart {...common} title={c.acceleration} unit="m/s²"
         series={[{ label: c.ego }]} includeZero
@@ -257,7 +262,7 @@ export function StartupPanel({ failed = false }: { failed?: boolean }) {
 
   return (
     <Panel title="Simulation Studio" level={2}>
-      <div style={{ display: 'grid', gap: 'var(--datum-space-16)', padding: 'var(--datum-space-16)' }}>
+      <div style={{ display: 'grid', gap: 'var(--datum-space-16)', padding: 'var(--datum-space-4) var(--datum-space-12) var(--datum-space-12)' }}>
         <p className="datum-meta" style={{ margin: 0 }}>{c.project} · v0.9.2</p>
         {/* Whole 5% steps: a progress bar that changes many times a second makes NVDA beep. */}
         <ProgressBar label={failed ? c.startFailed : c.starting} value={Math.floor((reached / total) * 20) * 5}
@@ -275,57 +280,6 @@ export function StartupPanel({ failed = false }: { failed?: boolean }) {
         <p role="status" className="datum-visually-hidden">
           {failed ? `${c.startFailed}. ${step}: ${c.runtimeFailed}` : finished ? c.done : step}
         </p>
-      </div>
-    </Panel>
-  );
-}
-
-/** Inspector: tabs × collapsible sections × property rows × fields, in one docked panel. */
-export function Inspector() {
-  const c = useCopy();
-  const [controller, setController] = useState<'default' | 'external' | 'none'>('default');
-  return (
-    <Panel title={`${c.inspector} · ${c.ego}`} level={2} actions={<Button variant="ghost" iconOnly icon={<Crosshair />} aria-label={c.recenter} />}>
-      <Tabs label={c.inspector}
-        items={[
-          {
-            value: 'props', label: c.properties, panel: (
-              <>
-                <Section title={c.position}>
-                  <PropertyGrid>
-                    <PropertyRow label="Road" value="road_0412" mono />
-                    <PropertyRow label={c.lane} value="−1" />
-                    <PropertyRow label="s"><Field label="s" hideLabel unit="m" numeric defaultValue="1204.375" /></PropertyRow>
-                    <PropertyRow label="t"><Field label="t" hideLabel unit="m" numeric defaultValue="-1.250" /></PropertyRow>
-                    <PropertyRow label={c.heading}><Field label={c.heading} hideLabel unit="°" numeric defaultValue="87.5" /></PropertyRow>
-                  </PropertyGrid>
-                </Section>
-                <Section title={c.behaviour}>
-                  <PropertyGrid>
-                    <PropertyRow label={c.targetSpeed}>
-                      <Field label={c.targetSpeed} hideLabel unit="km/h" numeric defaultValue="50" />
-                    </PropertyRow>
-                    <PropertyRow label={c.laneWidth}>
-                      <Field label={c.laneWidth} hideLabel unit="m" numeric defaultValue="1.20" error="≥ 2.50 m" errorLabel={c.error} />
-                    </PropertyRow>
-                    <PropertyRow label={c.controller}>
-                      <SegmentedControl legend={c.controller} value={controller} onChange={setController}
-                        options={[{ value: 'default', label: 'Default' }, { value: 'external', label: 'External' }, { value: 'none', label: 'None' }]} />
-                    </PropertyRow>
-                  </PropertyGrid>
-                  <Checkbox label={c.showHidden} />
-                </Section>
-                <Section title={c.telemetry} defaultOpen={false}>
-                  <Telemetry />
-                </Section>
-              </>
-            ),
-          },
-          { value: 'events', label: c.events, panel: <p className="datum-meta" style={{ padding: 12, margin: 0 }}>No events bound to this entity.</p> },
-        ]} />
-      <div style={{ display: 'flex', gap: 'var(--datum-space-8)', justifyContent: 'flex-end', padding: 'var(--datum-space-12)' }}>
-        <Button>{c.reset}</Button>
-        <Button variant="primary">{c.apply}</Button>
       </div>
     </Panel>
   );

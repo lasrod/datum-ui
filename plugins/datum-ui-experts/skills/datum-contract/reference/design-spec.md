@@ -20,12 +20,14 @@ Use a **4px module** at the default text size, with an **8px cadence** for large
 | Structural radius | 0px for docks and continuous panels |
 | Control radius | 2px |
 | Overlay radius | 4px |
-| Borders | 1px structural/control rules; avoid doubled shared edges |
+| Borders | 1px structural and control rules. Where two neighbours need separating, one of them owns the rule; where space already separates them, there is no rule |
 | Active marker | 2px rule at the same logical edge within each component family |
 | Minimum control height | 32px compact, 40px standard, 48px touch |
 | Icons | One consistent construction grid and optical size per context |
 
-Let text and localization increase component height. Use minimum sizes, flexible layout, and logical properties. Keep headings, field labels, values, and panel separators on shared coordinates; do not force every glyph or fluid column onto an integer grid. Optical corrections are legitimate when documented.
+Let text and localization increase component height. Use minimum sizes, flexible layout, and logical properties. Keep headings, field labels, values, and panel separators on shared coordinates; do not force every glyph or fluid column onto an integer grid. Optical corrections are legitimate when documented: a value off the scale is a defect only if nothing says why it is there. Record the reason in a comment beside the value, or as a named token such as `optical.offset-2`.
+
+A rule is information. Separate major regions with one quiet rule, and let spacing separate what sits inside them. Reference geometry, such as a viewport grid, stays below everything drawn on it. Control boundaries are the exception: they are required wherever a control has to be recognised, however many there are.
 
 Choose layout breakpoints when content stops fitting, and record the observed reason. Dense engineering work can use compact controls; touch and general-purpose workflows need larger targets. Density changes space and minimum size, not the meaning or identity of controls.
 
@@ -51,11 +53,15 @@ Components consume semantic roles: canvas, panel, raised surface, primary/second
 
 An accent identifies interactive emphasis. Selection uses a stable marker plus shape/fill/text treatment; a main action may use a filled treatment. Warning, error, and success retain separate meanings. Brand accent never silently becomes “healthy.” Selected, focused, hovered, and disabled are distinct states.
 
+Persistent selection stays recognizable without every selected group shouting at once. The object being worked on takes the full treatment: selected surface, edge, and text. A setting or a view, such as a mode, tab, or toggle, takes the edge and text only, because a screen has one object but many settings. Keyboard focus is geometry, not more colour: on a selected item the ring stays on the outline and the active edge doubles inside it, so the two read as one clean rectangle, still marked as selected.
+
 Subtle separators may be quiet, but boundaries needed to recognize a control require a stronger role. Measure contrast on actual adjacent surfaces. A list of passing swatches does not prove that a composed application is accessible.
 
 ## 5. Apply it to Simulation Studio
 
 Give the application one frame: global project navigation, a local scenario toolbar, a dominant viewport, and consistent docks. Consolidate playback state, elapsed simulation time, speed, and associated events. Clearly distinguish simulation time from environmental time or lighting.
+
+The viewport is the work surface. It has a stated minimum area, and supporting panels are sized to their content; they resize, collapse, or move into tabs before the viewport drops below that minimum, without losing any function. People can resize and close docks themselves: closing should be one click from the panel, and reopening one click from the rail it leaves at the same edge. Editing mode and selection are independent: selection says what you are looking at and works in every mode, mode says what you can change. Road and lane geometry belongs to the road and lane objects. A vehicle shows a reference to them, and a vehicle-specific override, if one exists, says so in its label.
 
 Group Chase, Cockpit, and Free as mutually exclusive camera modes. Keep Recenter alongside them as an action. Place Stop and Restart near the state they affect, with explicit scope. The screenshot cannot establish whether the two Restart controls address the same subsystem, or whether Paused and Stop refer to scenario and ego control separately. Replace unanchored floating groups with consistent docking rules where their task permits it.
 
@@ -64,6 +70,8 @@ Rebuild Ego telemetry around aligned labels, values, and units. Give diagnostics
 ## 6. Interaction and cross-product identity
 
 Every component needs documented default, hover, focus-visible, pressed, disabled, and applicable selected/loading/error states. Preserve native semantics and keyboard behavior. Never make essential actions hover-only. Distinguish reversible navigation, committing an edit, and destructive actions through wording and interaction.
+
+State whether an edit is immediate or pending. A pending edit is a draft until it is committed. A problem with a draft belongs on its field, blocks the commit, and says what to enter. A problem with the committed state is a diagnostic, stays in the diagnostics view, and blocks nothing. Keep the two apart, and derive both from the data rather than writing them into a screen. Thresholds in a mock-up are fixture data, not product rules, unless a product requirement backs them.
 
 Use short, restrained transitions when they explain a state change. Avoid delayed feedback, decorative startup animation, and motion on every numeric update. Respect reduced-motion preferences.
 
@@ -85,9 +93,18 @@ Implement one real end-to-end workflow first. Compare task completion and discov
 
 Accept the pilot when controls align across states; labels survive realistic localization; quantities remain stable; keyboard and touch actions work; theme pairs pass the required checks; the viewport remains useful; and no essential information is lost at tested widths or zoom levels. Use visual regression checks for representative states, alongside functional and accessibility checks. Document remaining limitations before calling the system production-ready.
 
+Judge the complete screen, not only its parts. Components can each be correct and still compete. A screen is accepted on all four of these, in its normal reference state:
+
+- **Useful work-surface area.** The main surface is the largest region and meets its stated minimum, measured net of whatever covers it.
+- **Cumulative border density.** Rules mark major regions; no rule repeats what spacing or a neighbouring rule already says.
+- **Typography hierarchy.** At a glance: the subject, then the region titles, then sections, then labels and values. Size, weight, and colour agree on that order.
+- **Competing selected states.** One object reads as selected; settings stay secondary to it. There is at most one filled action in a task group, and none where no action leads.
+
+Two kinds of screen are not the same evidence. A **reference state** is the normal, internally consistent working screen: nothing is invalid by accident, and panels are open only as the task needs them. A **stress fixture** is deliberately overfull: every panel open, long names, invalid fields, busy content. Stress fixtures prove resilience, so they are judged on whether anything breaks, not on hierarchy. Never make a stressed screen the reference, and keep an error fixture out of the normal state.
+
 ## Policy for future coding agents
 
-Use existing semantic tokens and shared components first. Keep application behavior intact when changing appearance. Do not introduce new colors, radii, icons, spacing values, or interaction patterns without a documented need. Propose a reusable component when an exception repeats. Preserve keyboard behavior, accessible names, localization, and reduced-motion support. Verify the changed workflow in both themes and relevant densities. Report what was actually checked; do not equate a polished screenshot with validated usability or accessibility.
+Use existing semantic tokens and shared components first. Keep application behavior intact when changing appearance. Do not introduce new colors, radii, icons, spacing values, or interaction patterns without a documented need. Propose a reusable component when an exception repeats. Keep each fix in its layer: workbench chrome, shared component, product composition, or demonstration data. A composition's grid is ordinary layout CSS and needs no component; restyling a shared control from a screen is the thing to avoid. Preserve keyboard behavior, accessible names, localization, and reduced-motion support. Verify the changed workflow in both themes and relevant densities. Report what was actually checked; do not equate a polished screenshot with validated usability or accessibility.
 
 ## Primary references
 

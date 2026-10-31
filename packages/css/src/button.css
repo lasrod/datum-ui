@@ -6,8 +6,8 @@
  *   <button class="datum-button" aria-pressed="true">Snap</button>      toggle
  *   <button class="datum-button" data-loading aria-busy="true">Save</button>
  *
- * Variants: secondary (default), primary (one main action per region), ghost
- * (toolbars, dense rows), danger (destructive: outlined error text; the status
+ * Variants: secondary (default), primary (the main action of a task group, at
+ * most one, and none where no action leads), ghost (toolbars, dense rows), danger (destructive: outlined error text; the status
  * colours are not validated as fills — VALIDATION.md).
  *
  * Disabled: prefer aria-disabled="true" over [disabled] when the control must
@@ -59,9 +59,8 @@
     outline-offset: var(--datum-optical-offset-2);
   }
 
-  /* Toggle: the selected treatment (surface + indicator edge), not the action fill. */
+  /* Toggle: the selection family's edge and text (selection.css), not the action fill. */
   .datum-button[aria-pressed="true"] {
-    --_bg: var(--datum-selection-surface);
     --_fg: var(--datum-selection-text);
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
   }
@@ -94,7 +93,7 @@
   }
 
   .datum-button[data-variant="ghost"][aria-pressed="true"] {
-    --_bg: var(--datum-selection-surface);
+    --_bg: var(--datum-surface-raised);
   }
 
   .datum-button[data-variant="danger"] {
@@ -114,6 +113,13 @@
     --_border: var(--datum-line-divider);
     box-shadow: none;
     cursor: not-allowed;
+  }
+
+  /* An unavailable ghost stays borderless: it is quieter than an available one, not louder. */
+  .datum-button[data-variant="ghost"]:disabled,
+  .datum-button[data-variant="ghost"][aria-disabled="true"] {
+    --_bg: transparent;
+    --_border: transparent;
   }
 
   .datum-button[data-loading] {
@@ -146,6 +152,18 @@
     .datum-button[aria-pressed="true"] {
       outline: var(--datum-stroke-active) solid Highlight;
       outline-offset: calc(-1 * var(--datum-stroke-active));
+    }
+
+    .datum-button[aria-pressed="true"]:focus-visible {
+      outline: 4px double CanvasText;
+      outline-offset: 0;
+    }
+
+    /* Surfaces are gone, so an unavailable button says so with the system colour. */
+    .datum-button:disabled,
+    .datum-button[aria-disabled="true"] {
+      color: GrayText;
+      border-color: GrayText;
     }
   }
 }

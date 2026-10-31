@@ -28,8 +28,8 @@ Automated checks find a minority of issues. Use them first, then do the manual w
    rule, impact, node, count.
 2. **Keyboard, by actually pressing keys** with Playwright: Tab order matches visual order;
    every interactive thing is reachable and operable; composite widgets (toolbar, tabs,
-   listbox, radio group, tree) have one Tab stop and arrow-key movement per the APG; no
-   traps; Escape closes overlays and returns focus; focus is never lost to `<body>` after an
+   listbox, radio group, tree) have one Tab stop and arrow-key movement per the APG, from the
+   first Tab into them, before any arrow key has been used; no traps; Escape closes overlays and returns focus; focus is never lost to `<body>` after an
    action. Check RTL arrow mirroring where the pattern requires it.
 3. **Focus visibility** (2.4.7, 2.4.11, 2.4.13): ring visible on every surface it can land
    on, including the primary-action fill and canvas overlays; not obscured by sticky docks.
@@ -46,7 +46,13 @@ Automated checks find a minority of issues. Use them first, then do the manual w
 8. **Target size** (2.5.8): 24×24 minimum or a valid exception, per density.
 9. **Forced colours and reduced motion**: emulate both in Playwright (`forcedColors`,
    `reducedMotion`); selection and focus must survive forced colours.
-10. **Canvas and live data**: viewports and maps need a text alternative or an equivalent
+10. **Quieter styling.** When a change reduces visual weight, verify that usability survived:
+   every control boundary still meets 3:1 in context, selected states still have a non-colour
+   cue that is visible while focused, focus is visible on quieter surfaces, links are not
+   identified by colour alone, and unavailable controls still explain themselves. Check
+   selected-plus-focused directly, by pressing keys, and look at a crop of it at 3× scale. "Passes"
+   and "looks right" are separate findings: report a state that passes but looks broken.
+11. **Canvas and live data**: viewports and maps need a text alternative or an equivalent
    keyboard workflow for essential tasks; live regions must not flood a screen reader
    (telemetry should not be `aria-live` per frame).
 
@@ -56,4 +62,5 @@ Group findings by WCAG success criterion, worst first: criterion, severity (bloc
 serious / moderate / minor), where, reproduction (keys pressed, emulation used), evidence,
 and the fix. Then list **what you verified** and **what you could not** (no screen reader
 run, no real touch device, only Chromium, etc.). Never state or imply conformance; state the
-scope of what was tested.
+scope of what was tested. When asked to re-audit, repeat the steps that failed and mark each
+earlier finding fixed, partly fixed or open, with evidence.

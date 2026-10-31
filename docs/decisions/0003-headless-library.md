@@ -31,7 +31,7 @@ How it is used:
   props stay DATUM's (copy as props, DATUM state names) and the library can be replaced.
 - Simple controls stay native (`<button>`, radios, `<details>`, checkboxes). React Aria is
   for what native HTML does badly: overlays, combobox, number and date fields, sliders.
-- First use: `ProgressBar` (October 2026).
+- First use: `ProgressBar` (October 2026). Overlays followed (`0009-overlays.md`).
 
 ## Consequences
 

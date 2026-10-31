@@ -1,4 +1,7 @@
-/* Workbench chrome. Not part of DATUM; kept in its own layer above components. */
+/* Workbench chrome. Not part of DATUM; kept in its own layer above components.
+ *
+ * The chrome is a frame around a specimen, so it stays quieter than one: its
+ * selections use a neutral indicator, which leaves the accent to the product. */
 @layer workbench {
   html,
   body,
@@ -12,13 +15,72 @@
   }
 
   .wb {
-    grid-template-columns: 13rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'bar' 'main';
+  }
+
+  .wb[data-nav] {
+    grid-template-columns: 12rem minmax(0, 1fr);
     grid-template-areas: 'bar bar' 'nav main';
   }
 
+  .wb[data-view='specimen'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'bar' 'main';
+  }
+
+  .wb-bar,
+  .wb-nav {
+    --datum-selection-indicator: var(--datum-text-secondary);
+    --datum-selection-surface: var(--datum-surface-raised);
+  }
+
+  /* Smaller, and on the canvas: the product's own bar is the first toolbar you read. */
   .wb-bar {
     grid-area: bar;
+    background: var(--datum-surface-canvas);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  .wb-bar .datum-button {
+    --_fg: var(--datum-text-secondary);
+  }
+
+  .wb-nav {
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  /* Short of room the visible labels go first; the groups keep their names. */
+  @media (max-width: 75rem) {
+    .wb-hint {
+      display: none;
+    }
+  }
+
+  /* Specimen view: one thin strip, so the way back never covers the product. */
+  .wb-strip {
+    grid-area: bar;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--datum-space-16);
+    min-block-size: 24px;
+    padding-inline: var(--datum-space-8);
+    background: var(--datum-surface-canvas);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  .wb-strip a {
+    color: var(--datum-text-link);
+  }
+
+  .wb-strip a:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
   }
 
   .wb-brand {
@@ -47,40 +109,45 @@
     overflow: auto;
   }
 
-  .wb-nav-note {
-    margin: auto 0 0;
-    padding: var(--datum-space-12);
-  }
-
   .wb-main {
     grid-area: main;
     min-block-size: 0;
     overflow: auto;
   }
 
+  /* Compare themes side by side while each still gets a useful width, then stack.
+   * The gap is the one seam between the stages, in either arrangement. */
   .wb-compare {
+    --wb-compare-min: 36rem;
     display: grid;
+    gap: var(--datum-stroke-structural);
     min-block-size: 100%;
+    background: var(--datum-line-divider);
   }
 
   .wb-compare[data-count='2'] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--wb-compare-min)), 1fr));
   }
 
   .wb-stage {
+    position: relative;
     min-inline-size: 0;
     background: var(--datum-surface-canvas);
     color: var(--datum-text-primary);
   }
 
-  .wb-compare[data-count='2'] > .wb-stage + .wb-stage {
-    border-inline-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  /* A stage holding a specimen is exactly the visible height, so the product frame
+   * behaves as it would in a window. Stacked stages scroll in .wb-main. The stage
+   * scrolls too once the frame reaches its minimums, so nothing becomes unreachable. */
+  .wb-main[data-specimen] .wb-compare {
+    --wb-compare-min: 40rem;
+    block-size: 100%;
+    grid-auto-rows: var(--wb-stage-height, 100%);
   }
 
-  .wb-main[data-full-bleed] .wb-compare,
-  .wb-main[data-full-bleed] .wb-stage {
-    block-size: 100%;
-    overflow: hidden;
+  .wb-main[data-specimen] .wb-stage {
+    container-type: size;
+    overflow: auto;
   }
 
   /* --- Page furniture ------------------------------------------------------ */
@@ -210,6 +277,66 @@
     text-align: end;
   }
 
+  /* Overlays shown in place, in a matrix, rather than floating. */
+  .wb-static-overlay {
+    inline-size: min(24rem, 100%);
+  }
+
+  .wb-menu-states {
+    grid-template-columns: 6rem repeat(4, minmax(10rem, 1fr));
+  }
+
+  .wb-split-demo {
+    display: flex;
+    min-block-size: 10rem;
+  }
+
+  .wb-split-pane {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--datum-space-8);
+    flex: none;
+    padding: var(--datum-space-12);
+    border-inline-end: 1px solid var(--datum-line-divider);
+  }
+
+  .wb-split-demo > .datum-splitter {
+    margin-inline-start: calc(-0.5 * var(--datum-splitter-hit));
+    margin-inline-end: calc(-0.5 * var(--datum-splitter-hit));
+  }
+
+  .wb-split-rest {
+    flex: 1 1 0;
+    padding: var(--datum-space-12);
+  }
+
+  .wb-split-rest > .datum-meta {
+    display: block;
+    max-inline-size: 50ch;
+  }
+
+  .wb-split-states {
+    grid-template-columns: repeat(3, minmax(8rem, 1fr));
+  }
+
+  .wb-split-cell {
+    display: flex;
+    justify-content: center;
+    block-size: 4rem;
+    background: var(--datum-surface-canvas);
+  }
+
+  .wb-split-cell > .datum-splitter[data-orientation='horizontal'] {
+    flex: 1 1 auto;
+    align-self: center;
+  }
+
+  .wb-rails {
+    align-items: stretch;
+    min-block-size: 10rem;
+  }
+
   .wb-space-bar {
     block-size: 12px;
     background: var(--datum-selection-indicator);
@@ -217,11 +344,8 @@
 
   .wb-note {
     margin: 0;
-    padding: var(--datum-space-8) var(--datum-space-12);
-    border-inline-start: var(--datum-stroke-active) solid var(--datum-status-info);
-    background: var(--datum-surface-panel);
-    color: var(--datum-text-secondary);
     max-inline-size: 75ch;
+    color: var(--datum-text-secondary);
   }
 }
 
@@ -232,22 +356,156 @@
     stroke-width: 1.5;
   }
 
-  /* Simulation Studio: one frame, shared 1px rules, docked tools. */
+  /* Shared by the specimens: prose inside a dock, and the seam under a tab list. */
+  .scr-note {
+    margin: 0;
+    padding: var(--datum-space-12);
+  }
+
+  .scr-project-name {
+    padding-inline-end: var(--datum-space-4);
+    font-weight: var(--datum-font-weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  /* Tabs that fill their region: the list stays, the panel scrolls. */
+  .scr-tabs-fill {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+
+  .scr-tabs-fill > :is(.datum-tabs, .datum-tabs-bar) {
+    flex: none;
+  }
+
+  .scr-tabs-fill > .datum-tab-panel {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: auto;
+  }
+
+  .scr-studio-fill {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+
+  /* Simulation Studio. The viewport is the work surface: its column and row take
+   * what is left, and the docks are sized to their content. Its minimum is 36rem by
+   * 13rem at the wide tier, and the width it has by 13rem below that. The tier
+   * (screen file) changes the structure before it gets there. Bars are max-content:
+   * when they wrap they must grow, never slide under the viewport. */
   .scr-studio {
+    --scr-outliner: minmax(11rem, var(--scr-outliner-size, 14rem));
+    /* Wide enough for a three-way segmented control beside a label, at every density:
+     * at 20rem the Controller's segments wrap. */
+    --scr-inspector: minmax(17rem, var(--scr-inspector-size, calc(15rem + 3 * var(--datum-control-height))));
+    /* Tall enough for the tab list and one row of charts at any density. */
+    --scr-dock: calc(8rem + 2 * var(--datum-control-height));
     display: grid;
     block-size: 100%;
-    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr) minmax(18rem, 22rem);
-    grid-template-rows: auto minmax(0, 1fr) minmax(12rem, 15rem) auto;
+    background: var(--datum-surface-panel);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content minmax(13rem, 1fr) max-content max-content max-content;
+    grid-template-areas: 'project' 'viewport' 'strip' 'dock' 'status';
+  }
+
+  /* Panels ask for a size; a grid track's maximum gives it only while the viewport
+   * keeps its minimum, so a narrower window takes the room back. A closed panel's
+   * track is its rail. */
+  .scr-studio[data-tier='wide'] {
+    grid-template-columns: var(--scr-outliner) minmax(36rem, 1fr) var(--scr-inspector);
     grid-template-areas:
       'project project project'
       'outliner viewport inspector'
-      'outliner bottom inspector'
+      'outliner strip inspector'
+      'outliner dock inspector'
       'status status status';
+  }
+
+  .scr-studio[data-tier='medium'] {
+    grid-template-columns: minmax(24rem, 1fr) var(--scr-inspector);
+    grid-template-areas:
+      'project project'
+      'viewport inspector'
+      'strip inspector'
+      'dock inspector'
+      'status status';
+  }
+
+  .scr-studio[data-tier='wide']:not([data-outliner]) {
+    --scr-outliner: max-content;
+  }
+
+  .scr-studio:not([data-side]) {
+    --scr-inspector: max-content;
+  }
+
+  /* The splitters share a region's grid area, centred on the seam it owns. */
+  .scr-split-outliner {
+    grid-area: outliner;
+    justify-self: end;
+    margin-inline-end: calc(-0.5 * var(--datum-splitter-hit));
+  }
+
+  .scr-split-inspector {
+    grid-area: inspector;
+    justify-self: start;
+    margin-inline-start: calc(-0.5 * var(--datum-splitter-hit));
+  }
+
+  .scr-split-dock {
+    grid-area: dock;
+    align-self: start;
+    margin-block-start: calc(-0.5 * var(--datum-splitter-hit));
+  }
+
+  .scr-rail-outliner {
+    grid-area: outliner;
+    border-inline-end: 1px solid var(--datum-line-divider);
+  }
+
+  .scr-rail-inspector {
+    grid-area: inspector;
+    border-inline-start: 1px solid var(--datum-line-divider);
+  }
+
+  .scr-rail-dock {
+    grid-area: dock;
+  }
+
+  .scr-findings {
+    display: grid;
+    gap: var(--datum-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .scr-findings > li {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: var(--datum-space-8);
+  }
+
+  /* Narrow: one column, so the dock gets a share of the height, not a fixed size.
+   * It holds every view that had a place of its own at wider tiers. */
+  .scr-studio[data-tier='narrow'][data-dock] {
+    --scr-dock: auto;
+    grid-template-rows: max-content minmax(13rem, 1fr) max-content minmax(14rem, 1fr) max-content;
+  }
+
+  .scr-studio[data-tier='narrow'][data-dock][data-dock-sized] {
+    grid-template-rows: max-content minmax(13rem, 1fr) max-content min(var(--scr-dock-size), max(9rem, 100cqb - 18rem)) max-content;
   }
 
   .scr-studio-project { grid-area: project; }
   .scr-studio-outliner { grid-area: outliner; border-inline-end: 1px solid var(--datum-line-divider); }
-  .scr-studio-inspector { grid-area: inspector; display: grid; min-block-size: 0; border-inline-start: 1px solid var(--datum-line-divider); }
+  .scr-studio-inspector { grid-area: inspector; min-block-size: 0; border-inline-start: 1px solid var(--datum-line-divider); }
+  .scr-studio-strip { grid-area: strip; }
   .scr-studio-status { grid-area: status; }
 
   .scr-studio-viewport {
@@ -257,28 +515,181 @@
     overflow: hidden;
   }
 
-  .scr-studio-bottom {
-    grid-area: bottom;
+  .scr-viewport-canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* Names the selection on the surface. Opaque: viewport imagery has unknown colours. */
+  .scr-viewport-tag {
+    position: absolute;
+    inline-size: max-content;
+    max-inline-size: 12rem;
+    padding-inline: var(--datum-space-4);
+    background: var(--datum-surface-panel);
+    color: var(--datum-text-primary);
+    border-radius: var(--datum-radius-control);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+
+  .scr-viewport-tag[data-above] {
+    translate: 0 -100%;
+  }
+
+  .scr-studio-strip > .datum-toolbar {
+    border-block-start: 1px solid var(--datum-line-divider);
+    border-block-end: 0;
+  }
+
+  /* On a short stage the dock gives way too: its panel scrolls, its tabs stay. */
+  .scr-studio-dock {
+    grid-area: dock;
+    block-size: min(var(--scr-dock), 28cqb);
     min-block-size: 0;
-    overflow: auto;
+    overflow: hidden;
     background: var(--datum-surface-panel);
     border-block-start: 1px solid var(--datum-line-divider);
   }
 
+  /* A size someone chose may pass the default's share of the height, and gives way
+   * again when the stage gets too short for it. */
+  .scr-studio[data-dock-sized] .scr-studio-dock {
+    block-size: min(var(--scr-dock-size), max(9rem, 100cqb - 18rem));
+  }
+
+  .scr-studio[data-tier='narrow'] .scr-studio-dock {
+    block-size: auto;
+  }
+
+  /* Short and narrow: the stage scrolls, so the dock takes its content's height rather
+   * than being a small scroller inside a scroller. */
+  @container (block-size < 34rem) {
+    .scr-studio[data-tier='narrow'][data-dock] {
+      grid-template-rows: max-content minmax(13rem, 1fr) max-content max-content max-content;
+    }
+
+    .scr-studio[data-tier='narrow'] .scr-studio-dock {
+      overflow: visible;
+    }
+
+    .scr-studio[data-tier='narrow'] :is(.scr-tabs-fill, .scr-studio-fill) {
+      block-size: auto;
+    }
+
+    .scr-studio[data-tier='narrow'] :is(.datum-tab-panel, .datum-panel-body) {
+      overflow: visible;
+    }
+  }
+
   .scr-studio-charts {
-    padding: var(--datum-space-8) var(--datum-space-12) var(--datum-space-12);
+    padding: var(--datum-space-8) var(--datum-space-12);
+  }
+
+  .scr-section-note {
+    margin: 0;
+  }
+
+  /* A reference to another object: a link in the value column, flush with it. The
+   * colour stays the text's, because the accent already means selected here, and the
+   * underline carries the affordance. The row keeps the height of its neighbours. */
+  .scr-ref-button,
+  .scr-cell-button {
+    font-weight: var(--datum-font-weight-regular);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .scr-ref-button {
+    /* A dense row, so the list's row height: 48px at touch. */
+    min-block-size: var(--datum-list-row-height);
+    margin-inline-end: calc(-1 * var(--datum-control-pad-inline));
+  }
+
+  .scr-ref-button.datum-mono,
+  .scr-cell-button.datum-mono {
+    font-family: var(--datum-font-family-mono);
+  }
+
+  /* Reserved, so the clock beside it stays put as the word changes. */
+  .scr-playback-state {
+    min-inline-size: 3.5rem;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+  }
+
+  .scr-tab-footer {
+    margin-block-start: auto;
+    padding-inline: var(--datum-space-12);
+    border-block-start: 1px solid var(--datum-line-divider);
+  }
+
+  /* A note about the object as a whole, between its title and its properties. */
+  .scr-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--datum-space-8);
+    padding: var(--datum-space-4) var(--datum-space-12);
+  }
+
+  /* Takes the row beside the commit actions, and wraps above them when it must. */
+  .scr-footer-note {
+    flex: 1 1 8rem;
+    margin: 0;
+  }
+
+  /* A findings or events list. No data table component yet (backlog); this is a
+   * composition's layout, not a variant of a shared control. */
+  .scr-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scr-table :is(th, td) {
+    padding: 0 var(--datum-space-12);
+    text-align: start;
+    vertical-align: baseline;
+  }
+
+  /* A minimum in a table cell: every row keeps one height, with or without a button. */
+  .scr-table td {
+    block-size: var(--datum-control-height);
+    vertical-align: middle;
+  }
+
+  .scr-table th {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    font-weight: var(--datum-font-weight-medium);
+  }
+
+  /* The row about the selection: the list family's edge, and no fill. */
+  .scr-table tr[aria-current='true'] > :first-child {
+    box-shadow: inset var(--datum-stroke-active) 0 0 var(--datum-selection-indicator);
+  }
+
+  /* A cell's link to an object or a moment: flush with the column it sits in. */
+  .scr-cell-button {
+    margin-inline: calc(-1 * var(--datum-control-pad-inline));
   }
 
   /* Startup: the panel alone on the canvas. */
   .scr-startup {
     display: grid;
-    /* A definite column: the panel must not change width with its text. */
+    /* A definite column: the panel must not change width with its text. It hangs from
+     * a fixed line, not the centre, so a failure's extra row does not move its top. */
     grid-template-columns: min(30rem, 100%);
-    place-content: center;
+    place-content: start center;
     justify-items: center;
     gap: var(--datum-space-24);
-    block-size: 100%;
-    padding: var(--datum-space-24);
+    min-block-size: 100%;
+    padding: min(24vh, 12rem) var(--datum-space-24) var(--datum-space-24);
     background: var(--datum-surface-canvas);
   }
 
@@ -287,33 +698,56 @@
     border: var(--datum-stroke-structural) solid var(--datum-line-divider);
   }
 
-  /* Viewport docks: anchored to an edge of the viewport, not floating freely. */
+  /* Viewport dock: anchored to an edge of the viewport. The controls own their
+   * boundaries, so the surface behind them only needs to be opaque. */
   .scr-dock-top-end {
     position: absolute;
     inset-block-start: var(--datum-space-8);
     inset-inline-end: var(--datum-space-8);
+    max-inline-size: calc(100% - 2 * var(--datum-space-8));
     padding: var(--datum-space-4);
     background: var(--datum-surface-panel);
-    border: 1px solid var(--datum-line-divider);
     border-radius: var(--datum-radius-overlay);
-  }
-
-  .scr-dock-bottom {
-    position: absolute;
-    inset-inline: 0;
-    inset-block-end: 0;
-  }
-
-  .scr-dock-bottom > .datum-toolbar {
-    border-block-start: 1px solid var(--datum-line-divider);
-    border-block-end: 0;
   }
 
   /* Geodata viewer: full-bleed map, opaque overlays. */
   .scr-geo {
     display: grid;
     block-size: 100%;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(13rem, 1fr) max-content;
+  }
+
+  /* Overlays only work with map to spare. Too small for them to clear each other,
+   * they stop floating: the map keeps its minimum, they follow it in normal flow, and
+   * the stage scrolls. Nothing is ever covered. */
+  @container (inline-size < 44rem) or (block-size < 34rem) {
+    .scr-geo {
+      block-size: auto;
+      min-block-size: 100%;
+    }
+
+    .scr-geo-map {
+      display: flex;
+      flex-direction: column;
+      overflow: visible;
+    }
+
+    .scr-geo-map .scr-viewport-canvas {
+      flex: none;
+      block-size: 13rem;
+    }
+
+    .scr-geo-map .scr-overlay {
+      position: static;
+      inline-size: auto;
+      border-inline: 0;
+      border-block-end: 0;
+      border-radius: 0;
+    }
+
+    .scr-geo-map .scr-geo-tools {
+      flex-direction: row;
+    }
   }
 
   .scr-geo-map {
@@ -327,7 +761,6 @@
     background: var(--datum-surface-panel);
     border: 1px solid var(--datum-line-divider);
     border-radius: var(--datum-radius-overlay);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
   }
 
   .scr-geo-search {
@@ -368,8 +801,21 @@
   .scr-tl {
     display: grid;
     block-size: 100%;
+    background: var(--datum-surface-panel);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content minmax(12rem, 1fr) minmax(9rem, 12rem) max-content;
+    grid-template-areas: 'bar' 'doc' 'side' 'status';
+  }
+
+  .scr-tl[data-tier='medium'] {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
+    grid-template-rows: max-content minmax(12rem, 1fr) max-content;
+    grid-template-areas: 'bar bar' 'doc side' 'status status';
+  }
+
+  .scr-tl[data-tier='wide'] {
     grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr) minmax(14rem, 18rem);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: max-content minmax(12rem, 1fr) max-content;
     grid-template-areas: 'bar bar bar' 'files doc glossary' 'status status status';
   }
 
@@ -378,10 +824,35 @@
   .scr-tl-glossary { grid-area: glossary; border-inline-start: 1px solid var(--datum-line-divider); }
   .scr-tl-status { grid-area: status; }
 
+  .scr-tl-side {
+    grid-area: side;
+    min-block-size: 0;
+    overflow: hidden;
+    border-block-start: 1px solid var(--datum-line-divider);
+  }
+
+  .scr-tl[data-tier='medium'] .scr-tl-side {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--datum-line-divider);
+  }
+
+  .scr-tl-terms {
+    padding: var(--datum-space-8) var(--datum-space-12);
+  }
+
+  /* The file list is where you are; the segment is what you work on. */
+  .scr-tl-filelist {
+    --datum-selection-indicator: var(--datum-text-secondary);
+    --datum-selection-surface: var(--datum-surface-raised);
+  }
+
   .scr-tl-doc {
     grid-area: doc;
+    container-type: inline-size;
+    min-block-size: 0;
     overflow: auto;
-    padding: var(--datum-space-16) var(--datum-space-24);
+    padding: var(--datum-space-8) var(--datum-space-16);
+    background: var(--datum-surface-canvas);
   }
 
   .scr-tl-table {
@@ -397,24 +868,124 @@
     font-size: var(--datum-type-metadata-size);
     font-weight: var(--datum-font-weight-medium);
     text-align: start;
-    border-block-end: 1px solid var(--datum-line-divider);
   }
 
   .scr-tl-table td {
     padding: var(--datum-space-12) var(--datum-space-8);
     vertical-align: top;
-    border-block-end: 1px solid var(--datum-line-divider);
+  }
+
+  /* Source and status start level with the text inside the target's boundary, so
+   * the lines a translator compares share a baseline. */
+  .scr-tl-table td:not(:has(> textarea)) {
+    padding-block-start: calc(var(--datum-space-12) + var(--datum-space-4) + var(--datum-stroke-structural));
+  }
+
+  /* One owner for the seam between segments. */
+  .scr-tl-table tbody tr + tr > td {
+    border-block-start: 1px solid var(--datum-line-divider);
   }
 
   .scr-tl-table td:nth-child(2),
   .scr-tl-table td:nth-child(3) {
-    inline-size: 42%;
+    inline-size: 40%;
   }
 
+  /* The segment being worked on: the list family's edge and surface. */
+  .scr-tl-table tr[aria-current='true'] > td {
+    background: var(--datum-selection-surface);
+  }
+
+  .scr-tl-table tr[aria-current='true'] > td:first-child {
+    box-shadow: inset var(--datum-stroke-active) 0 0 var(--datum-selection-indicator);
+  }
+
+  /* Grows with its text where the browser can; elsewhere the handle still works. */
   .scr-tl-target {
+    display: block;
+    field-sizing: content;
+    scroll-margin-block: var(--datum-space-16);
+    min-block-size: calc(2lh + 2 * var(--datum-space-4));
     resize: vertical;
     padding-block: var(--datum-space-4);
     font-size: inherit;
     line-height: inherit;
+  }
+
+  .scr-tl-state {
+    display: grid;
+    justify-items: start;
+    gap: var(--datum-space-4);
+  }
+
+
+  .scr-tl-state .datum-status {
+    white-space: nowrap;
+  }
+
+  /* Two text columns stop being readable: source over target, status beside the id. */
+  @container (inline-size < 34rem) {
+    .scr-tl-table,
+    .scr-tl-table tbody {
+      display: block;
+    }
+
+    .scr-tl-table thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .scr-tl-table tbody tr {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--datum-space-8);
+      padding: var(--datum-space-12) var(--datum-space-8);
+    }
+
+    .scr-tl-table tbody tr + tr {
+      border-block-start: 1px solid var(--datum-line-divider);
+    }
+
+    .scr-tl-table tbody tr + tr > td {
+      border-block-start: 0;
+    }
+
+    .scr-tl-table td {
+      display: block;
+      padding: 0;
+      inline-size: auto !important;
+    }
+
+    .scr-tl-table td:nth-child(2),
+    .scr-tl-table td:nth-child(3),
+    .scr-tl-table td:nth-child(4) {
+      grid-column: 1 / -1;
+    }
+
+    .scr-tl-table td:nth-child(1) {
+      grid-column: 1 / -1;
+    }
+
+    .scr-tl-table tr[aria-current='true'] {
+      background: var(--datum-selection-surface);
+      box-shadow: inset var(--datum-stroke-active) 0 0 var(--datum-selection-indicator);
+    }
+
+    .scr-tl-table tr[aria-current='true'] > td {
+      background: transparent;
+      box-shadow: none;
+    }
+  }
+
+  /* Forced colours remove fills and shadows, so a current row needs an outline. */
+  @media (forced-colors: active) {
+    .scr-table tr[aria-current='true'],
+    .scr-tl-table tr[aria-current='true'] {
+      outline: var(--datum-stroke-active) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-stroke-active));
+    }
   }
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { CameraControls, Inspector, PlaybackStrip, SimProvider, StartupPanel, Telemetry, TelemetryCharts } from '../lib/parts';
+import { CameraControls, PlaybackStrip, SimProvider, StartupPanel, Telemetry, TelemetryCharts } from '../lib/parts';
+import { Inspector, StudioProvider } from '../lib/studio';
 
 function Block({ title, note, children }: { title: string; note: ReactNode; children: ReactNode }) {
   return (
@@ -47,11 +48,16 @@ export function CompositionsPage() {
         </div>
       </Block>
 
-      <Block title="Inspector" note="Panel → tabs → collapsible sections → property grid → fields with units. Values and units align across sections because every grid shares the same column template. Try 日本語 copy.">
+      <Block title="Inspector" note="The selected object, its sections and its commit actions. The left one is a working state: edit a value and Revert and Apply become available. The right one is a deliberate error fixture: the lane width entry is outside the fixture's range, so Apply is unavailable and the field says what to enter. Values and units align across sections because every grid shares the same column template.">
         <div className="wb-grid-2">
-          <div className="wb-surface" style={{ blockSize: '38rem', display: 'grid' }}><Inspector /></div>
+          <div className="wb-surface" style={{ blockSize: '30rem', display: 'grid' }}><SimProvider><StudioProvider><Inspector /></StudioProvider></SimProvider></div>
+          <div className="wb-surface" style={{ blockSize: '30rem', display: 'grid' }}><SimProvider><StudioProvider fixture="validation"><Inspector /></StudioProvider></SimProvider></div>
+        </div>
+      </Block>
+
+      <Block title="Live values" note="Updates every frame; the columns stay still.">
+        <div className="wb-grid-2">
           <div className="wb-surface" style={{ padding: 'var(--datum-space-12)', alignSelf: 'start' }}>
-            <p className="datum-meta" style={{ marginBlockStart: 0 }}>Live telemetry — updates every frame, columns stay still.</p>
             <Telemetry />
           </div>
         </div>

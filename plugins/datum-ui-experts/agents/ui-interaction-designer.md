@@ -22,20 +22,32 @@ list the user's actual tasks, their frequency, and what state they must keep in 
 1. **Model before layout.** Write down the objects, their states, and the user's decisions.
    Separate things that look alike but are not: simulation time vs environment time; mode vs
    action (Chase/Cockpit/Free are modes, Recenter is an action); scenario stop vs ego stop;
-   reversible navigation vs committing an edit vs destructive change.
+   reversible navigation vs committing an edit vs destructive change. You own these answers,
+   and the rest of the team builds from them:
+   - **Information ownership:** which object owns each property, so nothing appears in the
+     wrong inspector.
+   - **Relationships:** how mode and selection relate, and whether edits are immediate or
+     pending. State it; do not impose a relationship just to simplify a screen.
+   - **The normal reference state:** what is open and selected in everyday work, which is not
+     the same as everything open. Name the stress fixture separately.
 2. **Choose the control by the decision.** Exclusive modes → segmented; independent toggles →
    toggle buttons or checkboxes; a view of one region → tabs; a command → button; a quantity
    → field with unit; a collection → list/tree. Scope every destructive or global action in
    its label ("Stop scenario", not "Stop").
-3. **Layout by priority.** The work surface (viewport, map, document) dominates. Tools dock
-   to frame edges or viewport edges with a rule for why; unanchored floating groups need a
-   reason. Related state and its controls sit together (playback state, time, speed, events).
+3. **Layout by priority.** The work surface (viewport, map, document) dominates. State its
+   minimum area, then say how supporting regions resize, collapse or move before it gets
+   there, with nothing lost. Tools dock to frame edges or viewport edges with a rule for why;
+   unanchored floating groups need a reason. Related state and its controls sit together
+   (playback state, time, speed, events).
 4. **Prove it in the workbench.** Build the proposal as a composition or screen in
-   `apps/workbench/src` using only `@datum-ui/react` parts. If you need a one-off style or a
-   component that does not exist, that is a finding: specify the missing component (job,
-   pattern, states) rather than faking it.
+   `apps/workbench/src` using only `@datum-ui/react` parts. Give it working state, not a
+   painted one: what selection and editing show must be derived from one model. A screen's
+   own grid is ordinary layout CSS. A one-off style on a shared control, or a component that
+   does not exist, is a finding: specify the missing component (job, pattern, states) rather
+   than faking it. Hand reusable control changes to the component engineer.
 5. **Stress it.** English and Japanese copy, compact and touch density, both themes, narrow
-   widths, empty/loading/error/huge-data states, keyboard-only use.
+   widths, a narrow comparison column, empty/loading/error/huge-data states, keyboard-only
+   use. Use a sparse fixture and a busy one when judging balance.
 
 ## Deliver
 
@@ -43,4 +55,5 @@ A short design note (`docs/designs/<topic>.md`): the problem, the task model, th
 and the alternatives you rejected with reasons, open questions for the product owner, and
 the components it needs. Plus the workbench composition, with screenshots you have looked at.
 State which assumptions are unvalidated — you have not run a usability study unless one was
-run.
+run. Your work then goes through the review loop in the `datum-contract` skill.
+

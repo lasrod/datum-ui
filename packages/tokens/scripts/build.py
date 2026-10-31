@@ -217,6 +217,9 @@ def check_pairs(resolved):
     for foreground in ("line.control", "focus.ring"):
         pairs.extend((foreground, background, 3.0, "meaningful control or state indicator") for background in surfaces)
     pairs.append(("selection.indicator", "selection.surface", 3.0, "selected-state indicator"))
+    # Segments mark selection on surface.raised, not selection.surface (docs/decisions/0007).
+    pairs.append(("selection.indicator", "surface.raised", 3.0, "selected-state indicator"))
+    pairs.append(("selection.text", "surface.raised", 4.5, "ordinary selected text"))
     for foreground in ("status.success", "status.warning", "status.error", "status.info"):
         pairs.extend((foreground, background, 4.5, "ordinary status text") for background in surfaces)
     # Chart marks sit on the structural surfaces (and hover, under a docked chart's cursor).
