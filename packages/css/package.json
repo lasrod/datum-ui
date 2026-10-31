@@ -12,8 +12,7 @@
   },
   "files": [
     "src",
-    "dist",
-    "examples"
+    "dist"
   ],
   "dependencies": {
     "@datum-ui/tokens": "workspace:*"

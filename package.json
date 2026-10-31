@@ -17,7 +17,10 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "check": "pnpm tokens:check && pnpm css:check && pnpm plugin:check && pnpm typecheck && pnpm test",
-    "quantity:bundle": "pnpm --filter @datum-ui/quantity build"
+    "quantity:bundle": "pnpm --filter @datum-ui/quantity build",
+    "packages:build": "node scripts/build-packages.mjs",
+    "release:pack": "node scripts/release-pack.mjs",
+    "release:verify": "node scripts/verify-consumer.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

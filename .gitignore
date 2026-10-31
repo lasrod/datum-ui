@@ -1,5 +1,9 @@
 node_modules/
 apps/*/dist/
+# Built for packing, from committed sources (docs/decisions/0013-distribution.md).
+packages/*/pkg/
+packages/*/tsconfig.pkg.json
+release/
 *.tsbuildinfo
 .DS_Store
 test-results/
