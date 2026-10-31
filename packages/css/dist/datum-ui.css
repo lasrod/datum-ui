@@ -554,6 +554,11 @@
     line-height: var(--datum-type-metadata-line-height);
   }
 
+  /* A status region waiting for its first message: mounted, and taking no row. */
+  .datum-field-message:empty {
+    position: absolute;
+  }
+
   .datum-field-message[data-tone="error"] {
     color: var(--datum-status-error);
   }
@@ -876,8 +881,9 @@
     border-color: var(--datum-status-error);
   }
 
-  /* The ring moves outside, so a focused invalid field keeps its error boundary. */
-  .datum-quantity:has(.datum-quantity-input[aria-invalid="true"]):focus-within {
+  /* The ring moves outside, so a focused field keeps a boundary that says something. */
+  .datum-quantity:has(.datum-quantity-input[aria-invalid="true"]):focus-within,
+  .datum-quantity[data-state="pending"]:focus-within {
     outline-offset: var(--datum-optical-offset-1);
   }
 
@@ -1088,34 +1094,9 @@
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
   }
 
-  /* Its reason: read as the input's description, and shown on hover and focus. It stays
-   * in place, so a pointer can move onto it, and Escape dismisses it. */
-  .datum-segmented-reason {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .datum-segmented-reason[data-open] {
-    inset-block-start: calc(100% + var(--datum-space-4));
-    inset-inline-end: 0;
-    z-index: 1;
-    inline-size: max-content;
-    max-inline-size: 16rem;
-    block-size: auto;
-    padding: var(--datum-space-4) var(--datum-space-8);
-    overflow: visible;
-    clip-path: none;
-    border: var(--datum-stroke-structural) solid var(--datum-line-control);
-    border-radius: var(--datum-radius-overlay);
-    background: var(--datum-surface-panel);
-    color: var(--datum-text-primary);
-    font-size: var(--datum-type-metadata-size);
-    line-height: var(--datum-type-metadata-line-height);
-    white-space: normal;
+  /* Focused, it doubles inside the ring, as any selected segment does. */
+  .datum-segmented > label[data-unavailable] > input:checked:focus-visible + span {
+    box-shadow: inset 0 calc(-2 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
   }
 
   .datum-segmented > label:has(> input:disabled) {
@@ -1224,6 +1205,13 @@
     .datum-tab[aria-selected="true"]:focus-visible {
       outline: 4px double CanvasText;
       outline-offset: -4px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .datum-segmented > label[data-unavailable] > span,
+    .datum-segmented > label > input:disabled + span {
+      color: GrayText;
     }
   }
 }
@@ -2513,6 +2501,16 @@
     border-radius: 50%;
   }
 
+  /* The same shapes as the plot's end marks: circle, diamond, square. */
+  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series="2"] .datum-chart-key {
+    border-radius: 0;
+    rotate: 45deg;
+  }
+
+  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series="3"] .datum-chart-key {
+    border-radius: 0;
+  }
+
   /* Reference lines in the legend: the same hairline dash as on the plot, which is
    * REFERENCE_DASH in packages/charts/src/timeSeries.ts. */
   .datum-chart-item[data-reference] .datum-chart-key {
@@ -2735,6 +2733,7 @@
       inline-size: 18px;
       block-size: var(--datum-stroke-active);
       border-radius: 0;
+      rotate: none;
     }
 
     .datum-chart-reading .datum-chart-key {

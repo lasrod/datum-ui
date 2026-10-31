@@ -106,6 +106,8 @@ export interface TimeSeriesOptions {
   latestLabel?: string;
   /** Spoken for a series with no value at that moment. */
   missingLabel?: string;
+  /** Spoken before values at a moment that is not the latest. */
+  inspectingLabel?: string;
   /** Called whenever the inspected sample changes, including while data scrolls under a still cursor. */
   onInspect?: (inspection: Inspection | null) => void;
 }
@@ -466,7 +468,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     const lastIndex = times.length - 1;
     values.forEach((series, s) => {
       const v = series[lastIndex];
-      if (v !== undefined && Number.isFinite(v)) dot(g, xOf(t1), yOf(v), style.series[s] as string, style.surface);
+      if (v !== undefined && Number.isFinite(v)) dot(g, xOf(t1), yOf(v), style.series[s] as string, style.surface, s);
     });
 
     // Cursor: a hairline that snaps to the nearest sample, with a dot per series.
@@ -476,7 +478,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
       g.lineWidth = 1;
       g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke();
       inspection.values.forEach((v, s) => {
-        if (Number.isFinite(v)) dot(g, xOf(inspection.t), yOf(v), style.series[s] as string, style.surface);
+        if (Number.isFinite(v)) dot(g, xOf(inspection.t), yOf(v), style.series[s] as string, style.surface, s);
       });
     }
     g.restore();
@@ -498,13 +500,18 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     refreshSpoken();
   }
 
-  function dot(g: CanvasRenderingContext2D, x: number, y: number, fill: string, ring: string) {
-    g.beginPath();
-    g.arc(x, y, DOT + RING, 0, Math.PI * 2);
+  /** A series' mark: circle, diamond, square, so it is not told apart by colour alone. */
+  function dot(g: CanvasRenderingContext2D, x: number, y: number, fill: string, ring: string, shape: number) {
+    const mark = (size: number) => {
+      g.beginPath();
+      if (shape === 0) g.arc(x, y, size, 0, Math.PI * 2);
+      else if (shape === 1) { g.moveTo(x, y - size - 1); g.lineTo(x + size + 1, y); g.lineTo(x, y + size + 1); g.lineTo(x - size - 1, y); g.closePath(); }
+      else g.rect(x - size, y - size, size * 2, size * 2);
+    };
+    mark(DOT + RING);
     g.fillStyle = ring;
     g.fill();
-    g.beginPath();
-    g.arc(x, y, DOT, 0, Math.PI * 2);
+    mark(DOT);
     g.fillStyle = fill;
     g.fill();
   }
@@ -530,7 +537,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
   }
 
   function spokenText(inspection: Inspection | null) {
-    if (inspection) return describe(inspection);
+    if (inspection) return `${inspection.fraction < 1 && options.inspectingLabel ? `${options.inspectingLabel}: ` : ''}${describe(inspection)}`;
     const latest = inspect(LATEST);
     if (!latest) return options.emptyLabel ?? 'Waiting for data';
     return `${options.latestLabel ?? 'Latest'}: ${describe(latest)}`;

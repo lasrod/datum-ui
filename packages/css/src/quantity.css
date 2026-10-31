@@ -139,8 +139,9 @@
     border-color: var(--datum-status-error);
   }
 
-  /* The ring moves outside, so a focused invalid field keeps its error boundary. */
-  .datum-quantity:has(.datum-quantity-input[aria-invalid="true"]):focus-within {
+  /* The ring moves outside, so a focused field keeps a boundary that says something. */
+  .datum-quantity:has(.datum-quantity-input[aria-invalid="true"]):focus-within,
+  .datum-quantity[data-state="pending"]:focus-within {
     outline-offset: var(--datum-optical-offset-1);
   }
 

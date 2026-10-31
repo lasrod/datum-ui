@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ComponentPropsWithRef,
   type FocusEvent,
   type KeyboardEvent,
@@ -168,15 +169,25 @@ type CommitBarProps = {
   onRevert: () => void;
 };
 
+/** A pause in typing: how long a note must hold before it is spoken. */
+const SPOKEN_AFTER = 1000;
+
 /**
  * Commit actions for the visible subject, with their state in words. Actions stay
- * focusable when unavailable, because using one must not drop focus.
+ * focusable when unavailable, because using one must not drop focus. The note shows at
+ * once; it is spoken after a pause, so typing is not narrated key by key.
  */
 export function CommitBar({ note, applyLabel, revertLabel, canApply, canRevert, onApply, onRevert }: CommitBarProps) {
   const noteId = useId();
+  const [spoken, setSpoken] = useState<ReactNode>(note);
+  useEffect(() => {
+    const timer = setTimeout(() => setSpoken(note), SPOKEN_AFTER);
+    return () => clearTimeout(timer);
+  }, [note]);
   return (
     <div className="datum-commit">
-      <p id={noteId} role="status" className="datum-meta datum-commit-note">{note}</p>
+      <p id={noteId} className="datum-meta datum-commit-note">{note}</p>
+      <span role="status" className="datum-visually-hidden">{spoken}</span>
       <Button aria-describedby={noteId} unavailable={!canRevert} onClick={onRevert}>{revertLabel}</Button>
       <Button aria-describedby={noteId} variant="primary" unavailable={!canApply} onClick={onApply}>{applyLabel}</Button>
     </div>

@@ -44,6 +44,8 @@ export interface QuantityView {
   valueNow: number | undefined;
   /** Set when the text would not read aloud correctly by itself. */
   mixed: boolean;
+  /** Counts Enter presses, so a repeated problem can be announced again. */
+  attempts: number;
   editable: boolean;
 }
 
@@ -54,11 +56,14 @@ export function createQuantityController(options: QuantityControllerOptions) {
   let opening = '';
   /** The draft at focus, so Escape can return to it. */
   let openingDraft: string | undefined;
+  /** The stored value at focus. A commit since then moves what Escape returns to. */
+  let openingStored: number | undefined;
   let composing = false;
   let revealed = false;
   let select = false;
   /** Immediate mode has no owner holding drafts, so a refused entry waits here. */
   let refused: string | undefined;
+  let attempts = 0;
 
   const stored = (value: QuantityValue) => (value.state === 'value' ? value.value : undefined);
   const notify = () => options.onChange?.();
@@ -126,7 +131,9 @@ export function createQuantityController(options: QuantityControllerOptions) {
       const draft = pendingText();
       opening = openingText();
       openingDraft = draft;
+      openingStored = stored(value);
       editing = opening;
+      revealed = draft !== undefined && quantityProblem(draft, def) !== null;
       // The text only changes shape if digits or groups were hidden: select it, so the
       // change cannot strand a caret. A plain value keeps the browser's own behaviour.
       const number = stored(value);
@@ -160,13 +167,21 @@ export function createQuantityController(options: QuantityControllerOptions) {
       const text = editing ?? resting();
       if (event.key === 'Enter') {
         revealed = true;
+        attempts += 1;
         if (options.onCommit) commit(text);
         else options.onEnter?.();
         notify();
         return true;
       }
       if (event.key === 'Escape') {
-        if (editing === null || editing === opening) return false;
+        if (editing === null) return false;
+        const now = stored(options.read().value);
+        if (now !== openingStored) {
+          opening = now === undefined ? '' : editText(now, def.displayDecimals);
+          openingDraft = undefined;
+          openingStored = now;
+        }
+        if (editing === opening) return false;
         editing = opening;
         revealed = false;
         refused = options.onCommit ? openingDraft : undefined;
@@ -223,8 +238,9 @@ export function createQuantityController(options: QuantityControllerOptions) {
         text,
         pending: options.read().draft !== undefined,
         problem,
-        valueNow: parsed ? (parsed.kind === 'value' ? parsed.value : undefined) : number,
+        valueNow: parsed ? (parsed.kind === 'value' && !checked ? parsed.value : undefined) : number,
         mixed: value.state === 'mixed' && live === undefined,
+        attempts,
         editable: value.state !== 'unavailable',
       };
     },

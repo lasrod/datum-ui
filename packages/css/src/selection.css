@@ -138,34 +138,9 @@
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
   }
 
-  /* Its reason: read as the input's description, and shown on hover and focus. It stays
-   * in place, so a pointer can move onto it, and Escape dismisses it. */
-  .datum-segmented-reason {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .datum-segmented-reason[data-open] {
-    inset-block-start: calc(100% + var(--datum-space-4));
-    inset-inline-end: 0;
-    z-index: 1;
-    inline-size: max-content;
-    max-inline-size: 16rem;
-    block-size: auto;
-    padding: var(--datum-space-4) var(--datum-space-8);
-    overflow: visible;
-    clip-path: none;
-    border: var(--datum-stroke-structural) solid var(--datum-line-control);
-    border-radius: var(--datum-radius-overlay);
-    background: var(--datum-surface-panel);
-    color: var(--datum-text-primary);
-    font-size: var(--datum-type-metadata-size);
-    line-height: var(--datum-type-metadata-line-height);
-    white-space: normal;
+  /* Focused, it doubles inside the ring, as any selected segment does. */
+  .datum-segmented > label[data-unavailable] > input:checked:focus-visible + span {
+    box-shadow: inset 0 calc(-2 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
   }
 
   .datum-segmented > label:has(> input:disabled) {
@@ -274,6 +249,13 @@
     .datum-tab[aria-selected="true"]:focus-visible {
       outline: 4px double CanvasText;
       outline-offset: -4px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .datum-segmented > label[data-unavailable] > span,
+    .datum-segmented > label > input:disabled + span {
+      color: GrayText;
     }
   }
 }

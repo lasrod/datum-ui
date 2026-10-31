@@ -11,6 +11,7 @@ import {
   createQuantityController,
   describeQuantityProblem,
   formatQuantity,
+  inputModeFor,
   type QuantityDef,
   type QuantityProblem,
   type QuantityValue,
@@ -50,6 +51,8 @@ export interface QuantityFieldProps {
   mixedLabel?: string;
   /** Shown when the value cannot be known now. */
   unavailableLabel?: string;
+  /** Announced for an empty field. */
+  missingLabel?: string;
   disabled?: boolean;
   id?: string;
   className?: string;
@@ -77,6 +80,7 @@ export function QuantityField({
   pendingLabel = 'Not applied',
   mixedLabel = 'Mixed',
   unavailableLabel = 'Unavailable',
+  missingLabel = 'No value',
   disabled,
   id,
   className,
@@ -131,7 +135,7 @@ export function QuantityField({
 
   const message = view.problem ? describeProblem(view.problem) : hint;
   const describedBy = [unitId, view.pending ? pendingId : null, message ? messageId : null].filter(Boolean).join(' ');
-  const signed = (def.min ?? -1) < 0;
+  const spoken = view.problem ? <>{label}: {errorLabel}: {message}{view.attempts % 2 ? '\u00a0' : ''}</> : null;
   return (
     <div className={cx('datum-quantity-cell', className)}>
       <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>{label}</label>
@@ -141,7 +145,7 @@ export function QuantityField({
           id={inputId}
           className="datum-quantity-input"
           role="spinbutton"
-          inputMode={signed ? 'text' : 'decimal'}
+          inputMode={inputModeFor(def)}
           autoComplete="off"
           spellCheck={false}
           value={view.text}
@@ -150,7 +154,7 @@ export function QuantityField({
           aria-invalid={view.problem ? true : undefined}
           aria-describedby={describedBy}
           aria-valuenow={view.valueNow}
-          aria-valuetext={view.mixed ? mixedLabel : view.text || undefined}
+          aria-valuetext={view.mixed ? mixedLabel : view.text || missingLabel}
           aria-valuemin={def.wrap ? undefined : def.min}
           aria-valuemax={def.wrap ? undefined : def.max}
           onFocus={() => controller.focus()}
@@ -166,6 +170,10 @@ export function QuantityField({
         <span id={unitId} className="datum-quantity-unit">{def.unit}</span>
         {view.pending ? <span id={pendingId} className="datum-visually-hidden">{pendingLabel}</span> : null}
       </div>
+      {/* A description changing on a focused field is not spoken, so the problem is said
+          here, in a region mounted from the start. Its text toggles a trailing space, so
+          another attempt says it again. */}
+      <span role="status" className="datum-visually-hidden">{spoken}</span>
       {message ? (
         <p id={messageId} className="datum-field-message" data-tone={view.problem ? 'error' : undefined}>
           {view.problem ? <strong>{errorLabel}: </strong> : null}

@@ -114,9 +114,9 @@ const box = (page, selector) => page.locator(selector).first().boundingBox();
   check('playback: chart readouts follow the clock', startValue !== movedValue, `${startValue} -> ${movedValue}`);
 
   await page.getByRole('tab', { name: 'Events', exact: true }).click();
-  await page.getByRole('button', { name: 'Go to 00:24.60' }).click();
+  await page.getByRole('button', { name: '00:24.60: go to this moment' }).click();
   check('events: a row seeks the shared clock', (await clock()) === '00:24.60', await clock());
-  await page.getByRole('button', { name: /^Open Target 1/ }).click();
+  await page.getByRole('button', { name: /^Target 1: open/ }).click();
   check('events: a row selects its object', (await page.locator('.scr-studio-inspector .datum-panel-subject').textContent()) === 'Target 1');
   await page.context().close();
 }
@@ -192,7 +192,7 @@ for (const [name, viewport] of [['512 × 384', { width: 512, height: 384 }], ['3
 // --- Focus survives actions that remove the focused control ----------------------------------
 {
   const page = await open(studio);
-  await page.getByRole('button', { name: 'Open lane −1' }).focus();
+  await page.getByRole('button', { name: '−1: open lane' }).focus();
   await page.keyboard.press('Enter');
   const onSubject = await page.evaluate(() => document.activeElement?.classList.contains('datum-panel-subject'));
   check('reference: focus moves to the new subject', onSubject, await active(page));
@@ -736,7 +736,7 @@ for (const [name, viewport, settings, expect] of [
   check('rate 4×: charts stop on the same moment as the clock', (await context()).includes(paused) && (await latest()).startsWith(paused), `${paused}`);
 
   await page.getByRole('tab', { name: 'Events', exact: true }).click();
-  await page.getByRole('button', { name: 'Go to 00:24.60' }).click();
+  await page.getByRole('button', { name: '00:24.60: go to this moment' }).click();
   await page.getByRole('tab', { name: /telemetry/ }).click();
   await page.waitForTimeout(250);
   check('seek: the charts follow the clock', (await clock()) === '00:24.60' && (await context()).includes('00:24.60'), await context());
@@ -745,7 +745,7 @@ for (const [name, viewport, settings, expect] of [
   await page.keyboard.press('Home');
   await page.waitForTimeout(100);
   const earliest = await plot.getAttribute('aria-valuetext');
-  check('seek: history is there, not a single sample', earliest.startsWith('00:04') || earliest.startsWith('00:05'), earliest.slice(0, 40));
+  check('seek: history is there, not a single sample', /^Inspecting: 00:0[45]/.test(earliest), earliest.slice(0, 40));
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Stop scenario' }).click();
@@ -820,7 +820,7 @@ for (const [name, viewport, settings, expect] of [
   check('task: a recorded chart does not pretend the change has run', (await reference()).includes('50'));
 
   await page.getByRole('tab', { name: 'Events', exact: true }).click();
-  await page.getByRole('button', { name: 'Go to 00:12.00' }).click();
+  await page.getByRole('button', { name: '00:12.00: go to this moment' }).click();
   check('task: an event seeks the clock', (await page.locator('.scr-studio-strip output').textContent()) === '00:12.00');
 
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -857,6 +857,50 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.context().close();
 }
 
+// --- Findings from the accessibility audit, kept fixed --------------------------------------------
+{
+  const page = await open(studio);
+  const field = page.getByRole('spinbutton', { name: 'Set speed' });
+  await field.fill('550');
+  await field.press('Enter');
+  const spoken = await page.locator('.scr-studio-inspector .datum-quantity-cell [role="status"]').allTextContents();
+  check('audit: a problem reaches a live region', spoken.some((text) => text.includes('130 km/h or less')), spoken.join('|'));
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  check('audit: coming back to an invalid field keeps its error', (await field.getAttribute('aria-invalid')) === 'true');
+  check('audit: an out-of-range entry claims no value on the scale', (await field.getAttribute('aria-valuenow')) === null);
+
+  await field.fill('55');
+  await field.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Escape');
+  check('audit: Escape does not go back past an apply', (await field.inputValue()) === '55', await field.inputValue());
+  await field.blur();
+  check('audit: and leaves no phantom draft', (await page.locator('.datum-quantity[data-state="pending"]').count()) === 0);
+
+  await page.locator('.scr-studio-inspector .datum-commit').waitFor();
+  await field.focus();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('5');
+  const region = page.locator('.datum-commit [role="status"]');
+  const quiet = await region.textContent();
+  await page.keyboard.type('6');
+  check('audit: typing is not narrated key by key', (await region.textContent()) === quiet);
+  await page.waitForTimeout(1200);
+  check('audit: the note is spoken after a pause', (await region.textContent()).includes('1 change'), await region.textContent());
+  await page.context().close();
+}
+
+{
+  // At 320 px the reason stays on screen.
+  const page = await open(hash({ view: 'specimen' }), { viewport: { width: 320, height: 800 } });
+  await page.getByRole('radio', { name: 'Chase' }).focus();
+  await page.waitForTimeout(150);
+  const reason = await page.getByRole('tooltip').boundingBox();
+  check('audit: at 320 px a reason stays on screen', reason.x >= 0 && reason.x + reason.width <= 320, `${Math.round(reason.x)} to ${Math.round(reason.x + reason.width)}`);
+  await page.context().close();
+}
+
 // --- Controls with nothing behind them stay, and say why ---------------------------------------
 {
   const page = await open(studio);
@@ -864,9 +908,18 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   check('camera: its modes are there, and say they are unavailable', (await cockpit.getAttribute('aria-disabled')) === 'true');
   await cockpit.focus();
   await page.waitForTimeout(100);
-  check('camera: the reason shows on focus', await page.locator('.datum-segmented-reason[data-open]').isVisible());
+  check('camera: the reason shows on focus', (await page.getByRole('tooltip').count()) === 1);
   await page.keyboard.press('Escape');
-  check('camera: Escape dismisses the reason', (await page.locator('.datum-segmented-reason[data-open]').count()) === 0);
+  await page.waitForTimeout(100);
+  check('camera: Escape dismisses the reason', (await page.getByRole('tooltip').count()) === 0);
+  await page.locator('.scr-studio-inspector .datum-panel-subject').focus();
+  await page.locator('.datum-segmented label[data-unavailable]').nth(1).hover();
+  await page.waitForTimeout(100);
+  check('camera: the reason shows on hover', (await page.getByRole('tooltip').count()) === 1);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  check('camera: Escape dismisses a hovered reason, with focus elsewhere', (await page.getByRole('tooltip').count()) === 0);
+  await page.mouse.move(800, 300);
   await cockpit.check({ force: true }).catch(() => {});
   check('camera: choosing one changes nothing', await page.getByRole('radio', { name: 'Chase' }).isChecked());
   check('camera: Recenter says it is unavailable', (await page.getByRole('button', { name: 'Recenter' }).getAttribute('aria-disabled')) === 'true');

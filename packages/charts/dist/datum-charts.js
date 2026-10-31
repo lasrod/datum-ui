@@ -398,7 +398,7 @@ function createTimeSeriesChart(plot, initial) {
     const lastIndex = times.length - 1;
     values.forEach((series, s) => {
       const v = series[lastIndex];
-      if (v !== void 0 && Number.isFinite(v)) dot(g, xOf(t1), yOf(v), style.series[s], style.surface);
+      if (v !== void 0 && Number.isFinite(v)) dot(g, xOf(t1), yOf(v), style.series[s], style.surface, s);
     });
     if (inspection) {
       const x = crisp(xOf(inspection.t));
@@ -409,7 +409,7 @@ function createTimeSeriesChart(plot, initial) {
       g.lineTo(x, y1);
       g.stroke();
       inspection.values.forEach((v, s) => {
-        if (Number.isFinite(v)) dot(g, xOf(inspection.t), yOf(v), style.series[s], style.surface);
+        if (Number.isFinite(v)) dot(g, xOf(inspection.t), yOf(v), style.series[s], style.surface, s);
       });
     }
     g.restore();
@@ -427,13 +427,22 @@ function createTimeSeriesChart(plot, initial) {
     emitInspection(inspection);
     refreshSpoken();
   }
-  function dot(g, x, y, fill, ring) {
-    g.beginPath();
-    g.arc(x, y, DOT + RING, 0, Math.PI * 2);
+  function dot(g, x, y, fill, ring, shape) {
+    const mark = (size) => {
+      g.beginPath();
+      if (shape === 0) g.arc(x, y, size, 0, Math.PI * 2);
+      else if (shape === 1) {
+        g.moveTo(x, y - size - 1);
+        g.lineTo(x + size + 1, y);
+        g.lineTo(x, y + size + 1);
+        g.lineTo(x - size - 1, y);
+        g.closePath();
+      } else g.rect(x - size, y - size, size * 2, size * 2);
+    };
+    mark(DOT + RING);
     g.fillStyle = ring;
     g.fill();
-    g.beginPath();
-    g.arc(x, y, DOT, 0, Math.PI * 2);
+    mark(DOT);
     g.fillStyle = fill;
     g.fill();
   }
@@ -450,7 +459,7 @@ function createTimeSeriesChart(plot, initial) {
     spokenAt = performance.now();
   }
   function spokenText(inspection) {
-    if (inspection) return describe(inspection);
+    if (inspection) return `${inspection.fraction < 1 && options.inspectingLabel ? `${options.inspectingLabel}: ` : ""}${describe(inspection)}`;
     const latest = inspect(LATEST);
     if (!latest) return options.emptyLabel ?? "Waiting for data";
     return `${options.latestLabel ?? "Latest"}: ${describe(latest)}`;

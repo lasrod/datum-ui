@@ -38,7 +38,13 @@ Known gaps, found while building v0.2. Highest value first.
 - **Playback strip at 1024 and touch:** Speed wraps to a second row, which costs viewport
   height. Everything stays visible. Shorter labels or an overflow menu would give it back.
 
+- **Touch and unavailable buttons:** a tap focuses them, but their tooltip does not open, so the
+  reason needs a persistent `aria-describedby` target. Segments are fine.
+- **Screen reader noise in browse mode:** a property row meets its name three times, and `Subject`
+  focuses a generic span where the heading would say "heading level 2".
+
 ## To verify
+- A `QuantityField` on a real iPhone set to a comma locale such as Swedish, and iOS radio focus on tap.
 - Real screen readers: NVDA and VoiceOver on charts (slider value text), progress and live
   regions. Only Chromium's accessibility tree has been checked so far.
 - Touch-drag inspection on a real device, and charts in Firefox and Safari. Everything was

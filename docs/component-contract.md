@@ -249,7 +249,7 @@ bound, and wraps on a circle. Typing out of range is refused, never clamped or w
 | Blur | No commit. A valid draft takes the display form at its typed precision; an invalid one stays verbatim | Valid: commits. Invalid: stays, not committed |
 | Enter | Applies the object's drafts unless one is invalid. Focus stays; a problem here is revealed | Commits this field |
 | Arrow | Updates the draft | Commits each step |
-| Escape | Returns to the text at focus. A second press does nothing and bubbles | Same |
+| Escape | Returns to the text at focus, or to the value of a commit made since then. A second press does nothing and bubbles | Same |
 
 A draft exists only if its value differs from the exact stored value. Focus, blur, Tab-through and
 step-and-back leave stored precision alone, and commit writes only pending fields, as the parsed
@@ -261,9 +261,12 @@ waits, and only for what more typing could fix: an incomplete or out-of-bounds e
 until blur or Enter. A refused entry speaks at once. Once shown, a message updates live and clears
 the moment the text is valid. A draft without focus always shows its problem.
 
-**Assistive technology.** `role="spinbutton"`, `aria-valuenow` when the text parses, `aria-valuemin` and
-`aria-valuemax` unless it wraps, and the unit, "Not applied" and any problem in `aria-describedby`. A
-signed quantity uses `inputmode="text"`, because the iOS decimal keypad has no minus key.
+**Assistive technology.** `role="spinbutton"`, `aria-valuenow` when the text is a valid value,
+`aria-valuemin` and `aria-valuemax` unless it wraps, and the unit, "Not applied" and any problem in
+`aria-describedby`. A description changing on a focused field is not spoken, so a problem is also
+said in a `role="status"` region mounted from the start, and said again on another attempt. Only a
+whole, unsigned quantity asks for a numeric keypad: an iOS decimal keypad has no minus key, and in a
+comma locale it offers a comma, which the grammar refuses. Not checked on a device.
 
 **Without React.** Style with `.datum-quantity`. Behaviour comes from `bindQuantityInput` in
 `datum-quantity.js`: immediate commit, the same parsing, stepping and messages. A pending editor builds
@@ -297,7 +300,8 @@ on `createQuantityController`.
   references. The main reading is one step stronger, with its series key beside it, and its width
   is reserved.
 - A key beside a number must not read as part of it: a short line reads as a minus sign. Beside a
-  number the key is the plot's end dot, and line keys stay beside names.
+  number the key is the plot's end mark, and line keys stay beside names. End marks differ by shape
+  as well as colour: circle, diamond, square.
 - Plots start level in a row, however a legend wraps. Axes line up.
 - With `fill`, tabs, headers, the time context and axes take what they need, and plots take the
   rest, down to a minimum of 3.5rem, which is two value ticks and the time labels. Enlarging a region
@@ -345,7 +349,9 @@ visible text. Derive references rather than hard-coding them: a lane label comes
 ## Pending changes
 
 - `CommitBar` holds what is pending, in words, and Revert and Apply, in the panel's footer. It stays in
-  view below the scrolling body.
+  view below the scrolling body. The note shows at once and is spoken after a pause, so typing is
+  not narrated key by key.
+- If a single field blocks the commit, the note names it, because it may be in a closed section.
 - Say when a change takes effect beside the action, not in a tooltip.
 - A pending field has a dashed boundary, and "Not applied" in its description.
 

@@ -535,7 +535,7 @@ describe('QuantityField', () => {
     expect(field).not.toHaveAttribute('aria-invalid');
     await user.tab();
     expect(field).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByText(/Enter a number/)).toBeInTheDocument();
+    expect(screen.getByText(/Enter a number/, { selector: '.datum-field-message' })).toBeInTheDocument();
   });
 
   it('steps by arrow key from the stored digits, and keeps focus on Enter', async () => {
@@ -550,6 +550,21 @@ describe('QuantityField', () => {
     await user.keyboard('{Enter}');
     expect(onEnter).toHaveBeenCalledTimes(1);
     expect(field).toHaveFocus();
+  });
+
+  it('says a problem aloud, and again on another attempt', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Pending value={1} />);
+    const field = screen.getByRole('spinbutton', { name: 't lateral' });
+    const region = container.querySelector('[role="status"]')!;
+    expect(region).toBeInTheDocument();
+    expect(region).toHaveTextContent('');
+    await user.clear(field);
+    await user.type(field, '9{Enter}');
+    const first = region.textContent;
+    expect(first).toContain('t lateral: Error: Enter 6.000 m or less.');
+    await user.keyboard('{Enter}');
+    expect(region.textContent).not.toBe(first);
   });
 
   it('commits at once in immediate mode', async () => {

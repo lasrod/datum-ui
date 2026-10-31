@@ -33,6 +33,9 @@ function parseQuantity(input, def) {
   }
   return { kind: "rejected", code: "number" };
 }
+function inputModeFor(def) {
+  return def.displayDecimals === 0 && Number.isInteger(def.step) && (def.min ?? -1) >= 0 ? "numeric" : "text";
+}
 
 // src/format.ts
 var MINUS_SIGN = "\u2212";
@@ -158,10 +161,12 @@ function createQuantityController(options) {
   let editing = null;
   let opening = "";
   let openingDraft;
+  let openingStored;
   let composing = false;
   let revealed = false;
   let select = false;
   let refused;
+  let attempts = 0;
   const stored = (value) => value.state === "value" ? value.value : void 0;
   const notify = () => options.onChange?.();
   const pendingText = () => options.read().draft ?? refused;
@@ -216,7 +221,9 @@ function createQuantityController(options) {
       const draft = pendingText();
       opening = openingText();
       openingDraft = draft;
+      openingStored = stored(value);
       editing = opening;
+      revealed = draft !== void 0 && quantityProblem(draft, def) !== null;
       const number = stored(value);
       select = draft === void 0 && number !== void 0 && hasHiddenPrecision(number, def.displayDecimals);
       notify();
@@ -247,13 +254,21 @@ function createQuantityController(options) {
       const text = editing ?? resting();
       if (event.key === "Enter") {
         revealed = true;
+        attempts += 1;
         if (options.onCommit) commit(text);
         else options.onEnter?.();
         notify();
         return true;
       }
       if (event.key === "Escape") {
-        if (editing === null || editing === opening) return false;
+        if (editing === null) return false;
+        const now = stored(options.read().value);
+        if (now !== openingStored) {
+          opening = now === void 0 ? "" : editText(now, def.displayDecimals);
+          openingDraft = void 0;
+          openingStored = now;
+        }
+        if (editing === opening) return false;
         editing = opening;
         revealed = false;
         refused = options.onCommit ? openingDraft : void 0;
@@ -308,8 +323,9 @@ function createQuantityController(options) {
         text,
         pending: options.read().draft !== void 0,
         problem,
-        valueNow: parsed ? parsed.kind === "value" ? parsed.value : void 0 : number,
+        valueNow: parsed ? parsed.kind === "value" && !checked ? parsed.value : void 0 : number,
         mixed: value.state === "mixed" && live === void 0,
+        attempts,
         editable: value.state !== "unavailable"
       };
     }
@@ -328,8 +344,8 @@ function bindQuantityInput(input, options) {
     if (view.problem) input.setAttribute("aria-invalid", "true");
     else input.removeAttribute("aria-invalid");
     if (options.message) {
-      options.message.textContent = view.problem ? (options.describeProblem ?? describeQuantityProblem)(view.problem) : "";
-      options.message.hidden = !view.problem;
+      const text = view.problem ? (options.describeProblem ?? describeQuantityProblem)(view.problem) : "";
+      options.message.textContent = text && view.attempts % 2 ? `${text}\xA0` : text;
     }
     if (!def.wrap && def.min !== void 0) input.setAttribute("aria-valuemin", String(def.min));
     if (!def.wrap && def.max !== void 0) input.setAttribute("aria-valuemax", String(def.max));
@@ -344,7 +360,7 @@ function bindQuantityInput(input, options) {
   });
   input.setAttribute("role", "spinbutton");
   input.autocomplete = "off";
-  input.inputMode = (options.def.min ?? -1) >= 0 ? "decimal" : "text";
+  input.inputMode = inputModeFor(options.def);
   const listeners = [
     ["focus", () => {
       controller.focus();
@@ -380,6 +396,7 @@ export {
   formatNumber,
   formatQuantity,
   hasHiddenPrecision,
+  inputModeFor,
   normalize,
   parseQuantity,
   quantityProblem,

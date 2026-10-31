@@ -8,7 +8,7 @@ const inspectorTitle = () => screen.getAllByRole('heading', { level: 2 }).map((h
 const applyButton = () => screen.getByRole('button', { name: 'Apply' });
 const revertButton = () => screen.getByRole('button', { name: 'Revert' });
 /** The live region beside Apply. The clock's <output> is also a status role. */
-const commitNote = () => within(applyButton().parentElement!).getByRole('status');
+const commitNote = () => document.querySelector('.datum-commit-note')!;
 
 describe('selection', () => {
   it('reaches the outliner, inspector and viewport from one change', async () => {
@@ -46,7 +46,7 @@ describe('focus', () => {
   it('moves to the subject when a reference replaces the pressed button', async () => {
     const user = userEvent.setup();
     render(<SimulationStudioScreen />);
-    await user.click(screen.getByRole('button', { name: 'Open lane −1' }));
+    await user.click(screen.getByRole('button', { name: '−1: open lane' }));
     expect(screen.getByText('Lane −1', { selector: '.datum-panel-subject' })).toHaveFocus();
   });
 
@@ -251,7 +251,7 @@ describe('editing', () => {
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(field).toHaveAccessibleDescription(/Error: Enter 2\.00 m or more\./);
     expect(revertButton()).not.toHaveAttribute('aria-disabled');
-    expect(commitNote()).toHaveTextContent('Finish or correct 1 field to apply');
+    expect(commitNote()).toHaveTextContent('Finish or correct Lane width to apply');
 
     await user.clear(field);
     await user.type(field, '3.20');

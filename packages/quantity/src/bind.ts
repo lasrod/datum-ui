@@ -2,7 +2,7 @@
 // framework and no build step (the geodata viewer). Markup and styling are the page's,
 // in .datum-quantity from @datum-ui/css; this adds behaviour only.
 import { createQuantityController } from './controller';
-import type { QuantityDef, QuantityValue } from './parse';
+import { inputModeFor, type QuantityDef, type QuantityValue } from './parse';
 import { describeQuantityProblem, type QuantityProblem } from './problem';
 
 export interface BindQuantityOptions {
@@ -12,7 +12,7 @@ export interface BindQuantityOptions {
   onCommit: (value: number | null) => void;
   /** Words for a problem. Copy is the page's: pass the translation. */
   describeProblem?: (problem: QuantityProblem) => string;
-  /** Where the message goes. It should be linked with aria-describedby. */
+  /** Where the message goes: role="status", mounted from the start, and in aria-describedby. */
   message?: HTMLElement | null;
 }
 
@@ -28,8 +28,9 @@ export function bindQuantityInput(input: HTMLInputElement, options: BindQuantity
     if (view.problem) input.setAttribute('aria-invalid', 'true');
     else input.removeAttribute('aria-invalid');
     if (options.message) {
-      options.message.textContent = view.problem ? (options.describeProblem ?? describeQuantityProblem)(view.problem) : '';
-      options.message.hidden = !view.problem;
+      const text = view.problem ? (options.describeProblem ?? describeQuantityProblem)(view.problem) : '';
+      // The trailing space toggles, so the same problem is announced on another attempt.
+      options.message.textContent = text && view.attempts % 2 ? `${text}\u00a0` : text;
     }
     if (!def.wrap && def.min !== undefined) input.setAttribute('aria-valuemin', String(def.min));
     if (!def.wrap && def.max !== undefined) input.setAttribute('aria-valuemax', String(def.max));
@@ -45,7 +46,7 @@ export function bindQuantityInput(input: HTMLInputElement, options: BindQuantity
 
   input.setAttribute('role', 'spinbutton');
   input.autocomplete = 'off';
-  input.inputMode = (options.def.min ?? -1) >= 0 ? 'decimal' : 'text';
+  input.inputMode = inputModeFor(options.def);
 
   const listeners: Array<[string, EventListener]> = [
     ['focus', () => {

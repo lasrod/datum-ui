@@ -137,6 +137,16 @@
     border-radius: 50%;
   }
 
+  /* The same shapes as the plot's end marks: circle, diamond, square. */
+  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series="2"] .datum-chart-key {
+    border-radius: 0;
+    rotate: 45deg;
+  }
+
+  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series="3"] .datum-chart-key {
+    border-radius: 0;
+  }
+
   /* Reference lines in the legend: the same hairline dash as on the plot, which is
    * REFERENCE_DASH in packages/charts/src/timeSeries.ts. */
   .datum-chart-item[data-reference] .datum-chart-key {
@@ -359,6 +369,7 @@
       inline-size: 18px;
       block-size: var(--datum-stroke-active);
       border-radius: 0;
+      rotate: none;
     }
 
     .datum-chart-reading .datum-chart-key {

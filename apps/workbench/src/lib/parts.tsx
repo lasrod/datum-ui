@@ -206,7 +206,7 @@ export function TelemetryCharts({ limit = 60, setSpeed = 50, layout = 'stack', f
     () => ({ speed: history(t, speedOf), acceleration: history(t, accelerationOf), lateral: history(t, lateralOf) }),
     [sim.revision],
   );
-  const common = { window: WINDOW, height, formatTime: formatClock, emptyLabel: c.waitingForData, latestLabel: c.simTime, revision: sim.revision };
+  const common = { window: WINDOW, height, formatTime: formatClock, emptyLabel: c.waitingForData, latestLabel: c.simTime, inspectingLabel: c.inspecting, revision: sim.revision };
   const ego = [{ label: c.egoShort }];
   return (
     <ChartGroup layout={layout} fill={fill} timeContext={{ latestLabel: c.simTime, inspectedLabel: c.inspecting, time: t, formatTime: formatClock }}>

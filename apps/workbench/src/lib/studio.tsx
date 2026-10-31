@@ -229,7 +229,7 @@ function FieldRow({ object, field }: { object: SceneObject; field: FieldId }) {
       <QuantityField label={label} hideLabel def={spec.def} value={stored} draft={draftOf(state, object.id, field)}
         onDraftChange={(text) => dispatch({ type: 'edit', id: object.id, field, text })}
         onEnter={() => dispatch({ type: 'apply', id: object.id })}
-        errorLabel={c.error} pendingLabel={c.notApplied} describeProblem={c.problems}
+        errorLabel={c.error} pendingLabel={c.notApplied} missingLabel={c.noValue} describeProblem={c.problems}
         hint={fixtureRange ? c.fixtureLimit(spec.def.min!, spec.def.max!, spec.def.unit, spec.def.displayDecimals) : related} />
     </PropertyRow>
   );
@@ -328,8 +328,10 @@ function InspectorActions({ object }: { object: SceneObject }) {
   const { state, dispatch } = useStudio();
   const id = object.id;
   const pending = pendingFields(state, id).length;
-  const invalid = invalidFields(state, id).length;
-  const note = invalid ? c.fixFirst(invalid) : pending ? c.pendingCount(pending) : state.applied === id ? c.appliedNote : c.noChanges;
+  const blocked = invalidFields(state, id);
+  const invalid = blocked.length;
+  // Named, because the field may be in a closed section.
+  const note = blocked[0] && invalid === 1 ? c.fixField(fieldLabel(c, blocked[0])) : invalid ? c.fixFirst(invalid) : pending ? c.pendingCount(pending) : state.applied === id ? c.appliedNote : c.noChanges;
   return (
     <CommitBar note={note} applyLabel={c.apply} revertLabel={c.reset} canApply={canApply(state, id)} canRevert={canRevert(state, id)}
       onApply={() => dispatch({ type: 'apply', id })} onRevert={() => dispatch({ type: 'revert', id })} />

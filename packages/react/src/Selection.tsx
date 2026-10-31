@@ -1,4 +1,6 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
+import { useOverlayRoot } from './DatumRoot';
 import { cx, isRtl, nextIndex } from './internal';
 
 export type Option<V extends string> = {
@@ -57,7 +59,15 @@ function Segment<V extends string>({ option, group, checked, onChange }: { optio
   const label = useRef<HTMLLabelElement>(null);
   const [explaining, setExplaining] = useState(false);
   const reasonId = useId();
+  const root = useOverlayRoot();
   const reason = option.unavailable;
+  // Escape dismisses it wherever focus is: it may be open from hovering (WCAG 1.4.13).
+  useEffect(() => {
+    if (!explaining) return;
+    const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape') setExplaining(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [explaining]);
   return (
     <label ref={label} data-unavailable={reason ? '' : undefined}
       onPointerEnter={reason ? () => setExplaining(true) : undefined}
@@ -74,14 +84,19 @@ function Segment<V extends string>({ option, group, checked, onChange }: { optio
         onChange={() => { if (!reason) onChange(option.value); }}
         onFocus={reason ? () => setExplaining(true) : undefined}
         onBlur={reason ? () => setExplaining(false) : undefined}
-        onKeyDown={reason ? (event) => { if (event.key === 'Escape') setExplaining(false); } : undefined}
       />
       <span id={reason ? `${reasonId}-name` : undefined}>
         {option.icon}
         {option.label}
       </span>
-      {/* Always present, because it is the input's description; shown on hover and focus. */}
-      {reason ? <small id={reasonId} className="datum-segmented-reason" data-open={explaining ? '' : undefined}>{reason}</small> : null}
+      {/* Always present, because it is the input's description. What shows on hover and
+          focus is the overlay, which flips to stay on screen. */}
+      {reason ? <small id={reasonId} className="datum-visually-hidden">{reason}</small> : null}
+      {reason ? (
+        <TooltipTriggerStateContext.Provider value={{ isOpen: explaining, open: () => setExplaining(true), close: () => setExplaining(false), shouldSkipAnimation: false }}>
+          <AriaTooltip {...root} triggerRef={label} className="datum-tooltip" placement="bottom" offset={4}>{reason}</AriaTooltip>
+        </TooltipTriggerStateContext.Provider>
+      ) : null}
     </label>
   );
 }

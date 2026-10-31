@@ -88,3 +88,12 @@ export function parseQuantity(input: string, def: Pick<QuantityDef, 'unit'>): Pa
   }
   return { kind: 'rejected', code: 'number' };
 }
+
+/**
+ * The keypad to ask for. A decimal keypad in a comma locale offers a comma, which this
+ * grammar refuses, and an iOS decimal keypad has no minus key. So only a whole,
+ * unsigned quantity asks for digits.
+ */
+export function inputModeFor(def: Pick<QuantityDef, 'displayDecimals' | 'min' | 'step'>) {
+  return def.displayDecimals === 0 && Number.isInteger(def.step) && (def.min ?? -1) >= 0 ? 'numeric' : 'text';
+}

@@ -34,6 +34,11 @@
     line-height: var(--datum-type-metadata-line-height);
   }
 
+  /* A status region waiting for its first message: mounted, and taking no row. */
+  .datum-field-message:empty {
+    position: absolute;
+  }
+
   .datum-field-message[data-tone="error"] {
     color: var(--datum-status-error);
   }

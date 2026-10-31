@@ -4,6 +4,7 @@ import {
   editText,
   formatNumber,
   formatQuantity,
+  inputModeFor,
   parseQuantity,
   quantityProblem,
   stepQuantity,
@@ -82,6 +83,14 @@ describe('formatting', () => {
     expect(editText(1.5, 3)).toBe('1.500');
     expect(editText(50, 0)).toBe('50');
     expect(editText(0.0000001, 0)).toBe('0.0000001');
+  });
+});
+
+describe('the keypad', () => {
+  it('asks for digits only for a whole, unsigned quantity', () => {
+    expect(inputModeFor(speed)).toBe('numeric');
+    expect(inputModeFor(metres)).toBe('text');
+    expect(inputModeFor({ displayDecimals: 2, min: 2, step: 0.1 })).toBe('text');
   });
 });
 
@@ -258,6 +267,43 @@ describe('the controller, pending mode', () => {
     expect(controller.view().text).toBe('1.000');
     expect(draft()).toBeUndefined();
     expect(controller.keyDown({ key: 'Escape' })).toBe(false);
+  });
+
+  it('keeps a problem on show when focus returns to the entry', () => {
+    const { controller } = pendingField(1);
+    controller.focus();
+    controller.input('7');
+    controller.blur();
+    controller.focus();
+    expect(controller.view().problem).toMatchObject({ code: 'max' });
+    controller.input('2');
+    expect(controller.view().problem).toBeNull();
+  });
+
+  it('does not go back past a commit on Escape', () => {
+    let draft: string | undefined;
+    let value: QuantityValue = { state: 'value', value: 50 };
+    const controller = createQuantityController({
+      read: () => ({ def: speed, value, draft }),
+      onDraft: (text) => { draft = text; },
+      onEnter: () => { value = { state: 'value', value: 55 }; draft = undefined; },
+    });
+    controller.focus();
+    controller.input('55');
+    controller.keyDown({ key: 'Enter' });
+    controller.keyDown({ key: 'ArrowUp' });
+    expect(controller.keyDown({ key: 'Escape' })).toBe(true);
+    expect(controller.view().text).toBe('55');
+    expect(draft).toBeUndefined();
+    controller.blur();
+    expect(draft).toBeUndefined();
+  });
+
+  it('reports no value on the scale for an out-of-range entry', () => {
+    const { controller } = pendingField(1);
+    controller.focus();
+    controller.input('7');
+    expect(controller.view().valueNow).toBeUndefined();
   });
 
   it('ignores Enter and stepping during an IME composition', () => {
