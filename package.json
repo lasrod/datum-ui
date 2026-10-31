@@ -20,7 +20,8 @@
     "quantity:bundle": "pnpm --filter @datum-ui/quantity build",
     "packages:build": "node scripts/build-packages.mjs",
     "release:pack": "node scripts/release-pack.mjs",
-    "release:verify": "node scripts/verify-consumer.mjs"
+    "release:verify": "node scripts/verify-consumer.mjs",
+    "accept": "node scripts/accept.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
