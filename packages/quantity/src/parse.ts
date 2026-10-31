@@ -1,0 +1,90 @@
+// What a typed or pasted string means as a number. One grammar for every supported
+// locale (en, ja): the point is the only decimal mark, and locale changes copy, never
+// parsing. Number() is not used to decide what is valid: it accepts 0x10, 1e3 and
+// Infinity. See docs/component-contract.md, Quantities.
+
+export interface QuantityDef {
+  /** Shown beside the value. DATUM never converts: the value is stored in this unit. */
+  unit: string;
+  /** Fixed decimals for display, per measurement. Display only: it never changes the value. */
+  displayDecimals: number;
+  /** Inclusive, or the start of the range for a wrapping quantity. */
+  min?: number;
+  /** Inclusive, or the excluded end of the range for a wrapping quantity. */
+  max?: number;
+  /** A quantity on a circle, such as a heading. Stepping wraps; typing out of range does not. */
+  wrap?: boolean;
+  /** Arrow-key step. */
+  step: number;
+  /** Whether the value may be cleared. Default true. */
+  required?: boolean;
+}
+
+/** A value, or the reason there is not one. */
+export type QuantityValue =
+  | { state: 'value'; value: number }
+  /** No value exists. */
+  | { state: 'missing' }
+  /** A value exists but cannot be known now. Never editable. */
+  | { state: 'unavailable'; reason?: string }
+  /** A selection set disagrees. */
+  | { state: 'mixed' };
+
+export type RejectedCode = 'number' | 'comma' | 'unit' | 'precision';
+
+export type Parsed =
+  | { kind: 'value'; value: number; text: string }
+  /** A prefix of a value: more typing can finish it. */
+  | { kind: 'incomplete' }
+  /** No further typing can fix it. */
+  | { kind: 'rejected'; code: RejectedCode };
+
+/** More significant digits than this cannot round-trip through a double. */
+export const MAX_SIGNIFICANT_DIGITS = 15;
+
+const MINUS = /[−ー‐‑–]/g;
+const FORMAT_CHARACTERS = /[​-‏‪-‮⁠﻿]/g;
+const SPACES = /[\s   　]+/g;
+const VALUE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+const GROUPED = /^[+-]?\d{1,3}(?: \d{3})+(?:\.\d*)?$/;
+// Partial grouping and partial signs, which more typing can finish.
+const PREFIX = /^[+-]?\.?$|^[+-]?\d{1,3}(?: \d{3})*(?: \d{1,2})?$/;
+
+/** Full-width forms, IME minus keys and paste debris, reduced to the ASCII grammar. */
+export function normalize(text: string): string {
+  return text
+    .normalize('NFKC')
+    .replace(FORMAT_CHARACTERS, '')
+    .replace(MINUS, '-')
+    .replaceAll('。', '.')
+    .replaceAll('、', ',')
+    .replace(SPACES, ' ')
+    .trim();
+}
+
+function significantDigits(digits: string) {
+  return digits.replace('.', '').replace(/^[+-]?0*/, '').length;
+}
+
+export function parseQuantity(input: string, def: Pick<QuantityDef, 'unit'>): Parsed {
+  let text = normalize(input);
+  // A pasted read-only row carries its unit.
+  const unit = def.unit.normalize('NFKC');
+  if (unit && text.endsWith(unit)) text = text.slice(0, -unit.length).trimEnd();
+
+  if (text === '') return { kind: 'incomplete' };
+  if (text.includes(',')) return { kind: 'rejected', code: 'comma' };
+  const plain = VALUE.test(text);
+  if (plain || GROUPED.test(text)) {
+    const digits = text.replaceAll(' ', '');
+    if (significantDigits(digits) > MAX_SIGNIFICANT_DIGITS) return { kind: 'rejected', code: 'precision' };
+    const value = Number(digits);
+    return { kind: 'value', value: value === 0 ? 0 : value, text: digits };
+  }
+  if (PREFIX.test(text)) return { kind: 'incomplete' };
+  // A number followed by letters is a value in some other unit: no silent conversion.
+  if (/^[+-]?[\d .]*\d[\d .]*\s*\p{L}[\p{L}\p{N}/°²³]*$/u.test(text) && !/^[+-]?\d*\.?\d*[eE][+-]?\d*$/.test(text) && !/^[+-]?0[xXbBoO]/.test(text)) {
+    return { kind: 'rejected', code: 'unit' };
+  }
+  return { kind: 'rejected', code: 'number' };
+}

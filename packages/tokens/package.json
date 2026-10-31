@@ -1,6 +1,6 @@
 {
   "name": "@datum-ui/tokens",
-  "version": "0.2.0",
+  "version": "0.3.0-rc.1",
   "private": true,
   "description": "DATUM design tokens (DTCG-style JSON) and generated CSS, TypeScript and Dear ImGui outputs.",
   "type": "module",
@@ -8,9 +8,26 @@
     ".": "./dist/tokens.ts",
     "./datum.css": "./dist/datum.css",
     "./contrast-report.json": "./dist/contrast-report.json",
-    "./datum_imgui.h": "./dist/datum_imgui.h"
+    "./datum_imgui.h": "./dist/datum_imgui.h",
+    "./package.json": "./package.json"
   },
-  "files": ["dist", "tokens"],
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./pkg/index.d.ts",
+        "default": "./pkg/index.js"
+      },
+      "./datum.css": "./dist/datum.css",
+      "./contrast-report.json": "./dist/contrast-report.json",
+      "./datum_imgui.h": "./dist/datum_imgui.h",
+      "./package.json": "./package.json"
+    }
+  },
+  "files": [
+    "dist",
+    "tokens",
+    "pkg"
+  ],
   "scripts": {
     "build": "python scripts/build.py",
     "test": "python scripts/build.py --check"

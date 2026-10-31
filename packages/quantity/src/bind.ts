@@ -1,0 +1,75 @@
+// The vanilla route: the same controller on a plain <input>, for a page with no
+// framework and no build step (the geodata viewer). Markup and styling are the page's,
+// in .datum-quantity from @datum-ui/css; this adds behaviour only.
+import { createQuantityController } from './controller';
+import type { QuantityDef, QuantityValue } from './parse';
+import { describeQuantityProblem, type QuantityProblem } from './problem';
+
+export interface BindQuantityOptions {
+  def: QuantityDef;
+  value: number | null;
+  /** Called with a valid changed value on Enter, on blur and on each arrow step. */
+  onCommit: (value: number | null) => void;
+  /** Words for a problem. Copy is the page's: pass the translation. */
+  describeProblem?: (problem: QuantityProblem) => string;
+  /** Where the message goes. It should be linked with aria-describedby. */
+  message?: HTMLElement | null;
+}
+
+/** Gives an <input> the quantity rules. Returns a handle to update or remove them. */
+export function bindQuantityInput(input: HTMLInputElement, options: BindQuantityOptions) {
+  let value: QuantityValue = options.value === null ? { state: 'missing' } : { state: 'value', value: options.value };
+  const render = () => {
+    const view = controller.view();
+    if (input.value !== view.text) input.value = view.text;
+    const { def } = options;
+    if (view.valueNow === undefined) input.removeAttribute('aria-valuenow');
+    else input.setAttribute('aria-valuenow', String(view.valueNow));
+    if (view.problem) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+    if (options.message) {
+      options.message.textContent = view.problem ? (options.describeProblem ?? describeQuantityProblem)(view.problem) : '';
+      options.message.hidden = !view.problem;
+    }
+    if (!def.wrap && def.min !== undefined) input.setAttribute('aria-valuemin', String(def.min));
+    if (!def.wrap && def.max !== undefined) input.setAttribute('aria-valuemax', String(def.max));
+  };
+  const controller = createQuantityController({
+    read: () => ({ def: options.def, value }),
+    onCommit: (next) => {
+      value = next === null ? { state: 'missing' } : { state: 'value', value: next };
+      options.onCommit(next);
+    },
+    onChange: render,
+  });
+
+  input.setAttribute('role', 'spinbutton');
+  input.autocomplete = 'off';
+  input.inputMode = (options.def.min ?? -1) >= 0 ? 'decimal' : 'text';
+
+  const listeners: Array<[string, EventListener]> = [
+    ['focus', () => {
+      controller.focus();
+      if (controller.takeSelectRequest()) input.select();
+    }],
+    ['blur', () => controller.blur()],
+    ['input', () => controller.input(input.value)],
+    ['compositionstart', () => controller.compositionStart()],
+    ['compositionend', () => controller.compositionEnd(input.value)],
+    ['keydown', (event) => {
+      if (controller.keyDown(event as KeyboardEvent)) event.preventDefault();
+    }],
+  ];
+  for (const [name, listener] of listeners) input.addEventListener(name, listener);
+  render();
+
+  return {
+    setValue(next: number | null) {
+      value = next === null ? { state: 'missing' } : { state: 'value', value: next };
+      render();
+    },
+    destroy() {
+      for (const [name, listener] of listeners) input.removeEventListener(name, listener);
+    },
+  };
+}

@@ -1,6 +1,6 @@
 {
   "name": "datum-ui-experts",
-  "version": "0.2.0",
+  "version": "0.3.0-rc.1",
   "description": "UI expert subagents for professional, data-dense tools, and the DATUM design contract they work to.",
   "author": {
     "name": "Jesper Brännström"

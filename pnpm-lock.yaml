@@ -6,13 +6,20 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
 
   apps/workbench:
     dependencies:
       '@datum-ui/css':
         specifier: workspace:*
         version: link:../../packages/css
+      '@datum-ui/quantity':
+        specifier: workspace:*
+        version: link:../../packages/quantity
       '@datum-ui/react':
         specifier: workspace:*
         version: link:../../packages/react
@@ -76,6 +83,10 @@ importers:
         version: 3.2.7(jsdom@26.1.0)
 
   packages/charts:
+    dependencies:
+      '@datum-ui/quantity':
+        specifier: workspace:*
+        version: link:../quantity
     devDependencies:
       esbuild:
         specifier: ^0.28.2
@@ -93,6 +104,18 @@ importers:
         specifier: workspace:*
         version: link:../tokens
 
+  packages/quantity:
+    devDependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      typescript:
+        specifier: ~5.8.3
+        version: 5.8.3
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(jsdom@26.1.0)
+
   packages/react:
     dependencies:
       '@datum-ui/charts':
@@ -101,6 +124,9 @@ importers:
       '@datum-ui/css':
         specifier: workspace:*
         version: link:../css
+      '@datum-ui/quantity':
+        specifier: workspace:*
+        version: link:../quantity
       '@datum-ui/tokens':
         specifier: workspace:*
         version: link:../tokens
