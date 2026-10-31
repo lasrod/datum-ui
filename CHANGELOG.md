@@ -1,0 +1,83 @@
+# Changelog
+
+All DATUM packages, the plugin and the workbench share one version. Before 1.0 a minor version may
+break the contract, and this file says how to migrate. See
+[`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
+
+## 0.3.0-rc.1
+
+A release candidate for review. Packages are versioned local tarballs in `release/0.3.0-rc.1/`, and
+`manifest.json` there ties them to a commit, the generated assets and the plugin contract.
+
+### Added
+
+- **`@datum-ui/quantity`:** framework-free parsing, formatting, stepping, bounds and draft timing,
+  with `createQuantityController` and `bindQuantityInput` for a plain input.
+- `QuantityField` and `QuantityRow` in `@datum-ui/react`, and `.datum-quantity` in `@datum-ui/css`.
+- `Subject`, `CommitBar` and `ReferenceLink`: patterns that had lived in the Studio specimen.
+- `TimeContext`, and on `ChartGroup`: `fill`, `layout="auto"` and `timeContext`.
+- `kind` and `displayValue` on chart references, and `revision` on `TimeSeriesChart`.
+- `unavailable` on a segmented option: it stays reachable and says why.
+- Built JavaScript and declarations in every package, and `"use client"` on `@datum-ui/react`.
+
+### Changed
+
+- Every chart has the same two header lines, and a single series now shows its name.
+- `PropertyRow` puts its value and unit on the grid's tracks, so they line up with `QuantityField`.
+- Packages export `pkg/` when packed. Inside the workspace they still export source.
+- `formatNumber` moved to `@datum-ui/quantity`. `@datum-ui/charts` still re-exports it.
+
+### Migration from 0.2
+
+**Dependencies.** Replace `link:` paths with the release tarballs (`docs/integration.md`, step 1). A
+pnpm consumer adds `pnpm.overrides` for all five packages. Remove `@datum-ui/*` from Next.js
+`transpilePackages`.
+
+**Hand-written markup, property rows:**
+
+```html
+<!-- 0.2 -->
+<dt>Speed</dt><dd>42.0</dd><dd class="datum-unit">km/h</dd>
+
+<!-- 0.3 -->
+<dt>Speed</dt>
+<dd class="datum-quantity">
+  <span class="datum-quantity-value">42.0</span>
+  <span class="datum-quantity-unit">km/h</span>
+</dd>
+```
+
+A missing value moves `data-empty` from the `dd` to `.datum-quantity-value`.
+
+**Hand-written markup, chart headers:**
+
+| 0.2 | 0.3 |
+| --- | --- |
+| `.datum-chart-readout` with `.datum-chart-item` inside | `.datum-chart-reading`, holding a key and a value |
+| `.datum-chart-references` | Items in `.datum-chart-legend`, with the series |
+| `data-reference` | `data-reference="limit"`, `"target"` or `"reference"` |
+
+**React.**
+
+| 0.2 | 0.3 |
+| --- | --- |
+| `<Field unit="m" numeric value={text} onChange={…} />` | `<QuantityField def={…} value={number} draft={text} onDraftChange={…} />`, or `onCommit` |
+| `reference.label: 'Limit 50'` | `label: 'Limit'`, `kind: 'limit'`, `displayValue: '50'` |
+| `timeAxis` on all but the last of a stack | Leave it out: a stack does this itself |
+| `height="4.5rem"` on a chart in a dock | `<ChartGroup fill layout="auto">` |
+| A `selection` id in product state | Nothing changes in DATUM, but see Selection and subject in the contract |
+
+`Field unit numeric` still renders. A quantity should move to `QuantityField`, which is where the
+parsing, stepping and geometry are.
+
+**Behaviour a person will notice.** A field at rest shows a real minus and digit groups, and opens as
+plain text on focus. An out-of-range entry says so on blur or Enter, not on every keystroke. Commas
+are refused. Typing no longer has `Number()`'s accidental forms: `0x10` and `1e3` are refused.
+
+### Not verified
+
+See "Not verified" in [`docs/designs/quantity-telemetry.md`](docs/designs/quantity-telemetry.md).
+
+## 0.2.0
+
+The first working system: tokens, CSS, React components, charts, the workbench and the UI agents.

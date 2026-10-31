@@ -41,7 +41,7 @@ Use IBM Plex Sans for language and Plex Mono selectively for identifiers, code, 
 | Section heading | 20 / 28px |
 | Main reading | 28 / 32px or 36 / 40px |
 
-Use a small weight vocabulary, normally regular and medium. Keep units in stable columns or baseline-aligned positions; right-align comparable numbers. Precision follows the measurement, not decoration. Reserve space for changing values so telemetry does not jump. Test minus signs, decimal separators, long identifiers, Japanese labels, fallback fonts, and missing values. Load appropriate Japanese glyph coverage where needed.
+Use a small weight vocabulary, normally regular and medium. Keep units in stable columns or baseline-aligned positions; right-align comparable numbers. In a group, labels share a start, values an end and units a column, whether a value is read-only or editable: the two are one quantity on one geometry, and no state moves a digit. Precision follows the measurement, not decoration, and display rounding never reaches a stored value. Reserve space for changing values so telemetry does not jump. Test minus signs, decimal separators, long identifiers, Japanese labels, fallback fonts, and missing values. Load appropriate Japanese glyph coverage where needed.
 
 ## 4. Color and tokens
 
@@ -68,6 +68,8 @@ Rebuild Ego telemetry around aligned labels, values, and units. Give diagnostics
 ## 6. Interaction and cross-product identity
 
 Every component needs documented default, hover, focus-visible, pressed, disabled, and applicable selected/loading/error states. Preserve native semantics and keyboard behavior. Never make essential actions hover-only. Distinguish reversible navigation, committing an edit, and destructive actions through wording and interaction.
+
+Every number on a screen is one kind of thing: a configuration, a pending edit, a request, an observation, a domain constraint, or a value at an inspected moment. Say which, once, near it. A configured value and an observed one can legitimately differ, so explain that rather than forcing them to agree. Say when an edit takes effect.
 
 State whether an edit is immediate or pending. A pending edit is a draft until it is committed. A problem with a draft belongs on its field, blocks the commit, and says what to enter. A problem with the committed state is a diagnostic, stays in the diagnostics view, and blocks nothing. Keep the two apart, and derive both from the data rather than writing them into a screen. Thresholds in a mock-up are fixture data, not product rules, unless a product requirement backs them.
 

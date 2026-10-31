@@ -21,6 +21,12 @@ anything: global element rules, token files, per-feature CSS, inline styles.
 
 ## Rules
 
+- Install from a release (`release/<version>/`, tarballs and `manifest.json`), never `link:`.
+- Choose the quantity mode the product really has: pending (`draft`, `onDraftChange`, `onEnter`) or
+  immediate (`onCommit`). Never change a product's commit semantics to suit a component.
+- Unit conversion, save, undo and domain limits stay in the product. Record which responsibilities
+  stayed there and which moved, and what the pilot needed next, so the backlog follows use.
+
 - **One region at a time.** Wrap the migrated region in `[data-datum]` (or `DatumRoot`);
   everything outside keeps its current look. Never a big-bang restyle.
 - **Cascade.** DATUM is in `@layer datum.*`. Unlayered legacy rules beat every layer, so

@@ -3,7 +3,7 @@
 // a reviewer decides that, and an updated baseline is not evidence of quality.
 import { defineConfig } from '@playwright/test';
 
-const port = Number(process.env.DATUM_PORT ?? 5180);
+const port = 5180;
 
 export default defineConfig({
   testDir: './e2e',

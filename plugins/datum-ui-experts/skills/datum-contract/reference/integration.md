@@ -13,8 +13,8 @@ Surveyed 30 October 2026 from the repositories under `C:\development`.
 | Product | UI technology today | Can use | Cannot use |
 | --- | --- | --- | --- |
 | **Simulation Studio** (`simulation-studio/apps/web`) | React 19, Vite 6, Zustand, plain CSS per feature (`shell/tokens.css` + ~5,200 lines of feature CSS), Babylon.js viewport, Ladle stories | tokens (CSS + TS), `@datum-ui/css`, `@datum-ui/charts`, `@datum-ui/react` | — |
-| **Geodata viewer** (`simulation-studio-geodata/src/simstudio_geodata/publish/viewer.{html,js}`) | One static HTML page plus ~15,000 lines of vanilla JS, emitted by a Python pipeline; no bundler, no framework | tokens CSS, `@datum-ui/css` via the single bundled file `packages/css/dist/datum-ui.css`, charts via the ES module `packages/charts/dist/datum-charts.js`, TS tokens as resolved values | `@datum-ui/react` (no React, no build step) |
-| **Structured Translation Lab** (`structured-translation-lab/apps/web`) | Next.js 15, React 19, a single `globals.css` | tokens, `@datum-ui/css`, `@datum-ui/charts`, `@datum-ui/react` (needs `transpilePackages`, and client components) | — |
+| **Geodata viewer** (`simulation-studio-geodata/src/simstudio_geodata/publish/viewer.{html,js}`) | One static HTML page plus ~15,000 lines of vanilla JS, emitted by a Python pipeline; no bundler, no framework | tokens CSS, `@datum-ui/css` via the single bundled file `packages/css/dist/datum-ui.css`, charts via the ES module `packages/charts/dist/datum-charts.js`, quantities via `packages/quantity/dist/datum-quantity.js`, TS tokens as resolved values | `@datum-ui/react` (no React, no build step) |
+| **Structured Translation Lab** (`structured-translation-lab/apps/web`) | Next.js 15, React 19, a single `globals.css` | tokens, `@datum-ui/css`, `@datum-ui/quantity`, `@datum-ui/charts`, `@datum-ui/react` | — |
 | **Assurance Forge, desktop** (`assurance-forge`) | C++ with Dear ImGui 1.92.9 (docking), via hello_imgui | `packages/tokens/dist/datum_imgui.h`: colours, radii, borders, padding | Every CSS or React layer |
 | **Assurance Forge, web** (future) | Not yet decided; React would match the others | everything | — |
 
@@ -40,7 +40,8 @@ Surveyed 30 October 2026 from the repositories under `C:\development`.
    (`decisions/0003-headless-library.md`). Simple controls stay native elements. It is
    React-only. The vanilla viewer gets the same overlay styles through the native `popover`
    attribute and `<dialog>`, which bring dismissal and focus return; menu arrow keys and splitter
-   dragging are its own to add.
+   dragging are its own to add. Quantities are the exception to "React only": they need complex
+   behaviour everywhere, so that one is framework-free (`decisions/0011-quantities.md`).
 7. **Charts are framework-free.** `@datum-ui/charts` draws live time series on canvas and
    reads its colours from the DATUM custom properties, so every web product, including the
    vanilla viewer, gets the same plots (`decisions/0006-time-series-charts.md`). ImGui
@@ -50,9 +51,20 @@ Surveyed 30 October 2026 from the repositories under `C:\development`.
 
 These steps apply to any web product.
 
-1. **Depend on the packages.** In the pnpm workspace era, add them by path:
-   `"@datum-ui/css": "link:../../../datum-ui/packages/css"` (and likewise tokens and react).
-   Publishing to a registry comes later (backlog).
+1. **Depend on the release artifacts.** Packages are versioned as one and are local tarballs
+   for now (`decisions/0013-distribution.md`). Copy a release folder into the product, for example
+   `vendor/datum-ui/`, with its `manifest.json`, and depend on the five tarballs with `file:` specs.
+
+   ```json
+   {
+     "dependencies": { "@datum-ui/react": "file:vendor/datum-ui/datum-ui-react-0.3.0-rc.1.tgz" },
+     "pnpm": { "overrides": { "@datum-ui/tokens": "file:vendor/datum-ui/datum-ui-tokens-0.3.0-rc.1.tgz" } }
+   }
+   ```
+
+   A tarball's own dependencies name versions no registry has. npm resolves them from the top level
+   if all five are listed. pnpm needs an override for each of the five, at the workspace root. No
+   TypeScript transpile is needed, and nothing resolves back to this repository.
 2. **Fix the cascade before importing anything.** DATUM's styles sit in
    `@layer datum.tokens, datum.base, datum.components`. CSS outside any layer beats every
    layer, regardless of specificity. A product's global element rules, such as Simulation
@@ -82,7 +94,8 @@ These steps apply to any web product.
 ### Geodata viewer specifics
 
 Copy or serve `packages/css/dist/datum-ui.css` beside `viewer.html` and add
-`<link rel="stylesheet" href="datum-ui.css">`. Put `data-datum` on the overlay containers,
+`<link rel="stylesheet" href="datum-ui.css">`. Unpacked from a release, the three files are at
+`package/dist/` in the css, charts and quantity tarballs. Put `data-datum` on the overlay containers,
 not the map canvas. Overlays over map imagery must use opaque surfaces: contrast has only
 been measured against DATUM surfaces. `packages/css/examples/vanilla.html` shows the markup.
 
@@ -91,12 +104,16 @@ page) and give it a `.datum-chart-plot` element inside a `.datum-chart` frame. T
 example shows a frame-time chart; it must be served over http, because browsers do not load
 ES modules from `file://`.
 
+For a quantity, write the `.datum-quantity` markup and give the input the rules with
+`bindQuantityInput(input, { def, value, message, onCommit })` from `datum-quantity.js`. The example
+does this for the camera altitude; `apps/workbench/scripts/vanilla.mjs` drives it in a browser.
+
 ### Next.js specifics
 
-Add `transpilePackages: ['@datum-ui/react', '@datum-ui/charts', '@datum-ui/tokens']` to
-`next.config.mjs`. Import `@datum-ui/css` from the root layout, after the layer declaration.
-`@datum-ui/react` has no `"use client"` directive yet, so use its components from client
-components.
+Import `@datum-ui/css` from the root layout, after the layer declaration. `@datum-ui/react` carries
+`"use client"`, so server components can import from it directly, and `transpilePackages` is no longer
+needed. Everything in it runs as a client component. A value that must stay on the server can use
+`.datum-quantity` markup with `formatQuantity` from `@datum-ui/quantity`.
 
 ### ImGui specifics
 

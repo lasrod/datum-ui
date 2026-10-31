@@ -28,6 +28,8 @@ list the user's actual tasks, their frequency, and what state they must keep in 
      wrong inspector.
    - **Relationships:** how mode and selection relate, and whether edits are immediate or
      pending. State it; do not impose a relationship just to simplify a screen.
+   - **Value semantics:** which numbers are configuration, requests, observations, constraints or
+     historical, and when an edit takes effect. Two numbers may differ for a reason.
    - **The normal reference state:** what is open and selected in everyday work, which is not
      the same as everything open. Name the stress fixture separately.
 2. **Choose the control by the decision.** Exclusive modes → segmented; independent toggles →

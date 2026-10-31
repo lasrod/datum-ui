@@ -42,10 +42,18 @@ density, how states are expressed.
    or screen — a component is only proven in context. Then look at a whole screen that uses
    it: a change that passes in a matrix can still add to what competes on a screen.
 6. **Tests** (`packages/react/src/*.test.tsx`): accessible name/role/state and the keyboard
-   contract, via Testing Library queries by role.
+   contract, via Testing Library queries by role. Numerical rules are pure functions, tested in
+   `packages/quantity`, never re-implemented in a component.
 7. **Tokens**: never add one casually. If a new semantic role is truly needed, add it to both
    theme files, add its contrast pairs to `check_pairs` in `packages/tokens/scripts/build.py`,
    rebuild, and record why in `docs/decisions/`.
+
+## Geometry that must hold
+
+Derive alignment from shared structure, not from adjustments per component. A value that is off
+its column means the structure is wrong; find the one element that should be shared. Prove it by
+measuring rendered coordinates in the browser (`quantityEdges` in `interact.mjs`), across states,
+not by comparing CSS values. Containment (`container-type`) silently disables subgrid.
 
 ## Done means
 

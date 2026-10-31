@@ -34,8 +34,11 @@ Read the reference that matches the task:
    selection and disabled are four different looks, and a focused selection keeps its edge.
 4. **`line.divider` is decorative.** A control's boundary uses `line.control` (3:1).
 5. **Status is never colour alone**: shape + text. The brand accent never means "healthy".
-6. **Quantities**: tabular digits, right-aligned, units in a stable column, U+2212 minus
-   in read-only display, reserved width for changing values.
+6. **Quantities are one thing, read-only or editable.** Use `.datum-quantity`, `QuantityField`
+   and `QuantityRow`. In a group, labels share a start, values an end and units a column, and no
+   state moves a digit. No numerical rules in a screen: parsing, stepping and bounds come from
+   `@datum-ui/quantity`. Display rounding never reaches a stored value. U+2212 for minus, and
+   reserved width for changing values.
 7. **Density changes size, not meaning**: 32 / 40 / 48px minimums; text may grow a control.
 8. **Native semantics first**: real `<button>`, radios for exclusive modes, `<details>` for
    disclosure. Keyboard behaviour follows the WAI-ARIA APG pattern for the role.
@@ -50,6 +53,12 @@ Read the reference that matches the task:
 12. **Keep each fix in its layer.** Workbench chrome, shared component, product composition or
     demonstration data. A reference state is not a stress fixture, and fixture limits are not
     product rules. A screen's grid is ordinary layout CSS; restyling a shared control is not.
+13. **Say what a number is.** Configuration, pending edit, request, observation, domain constraint
+    or inspected value. Two numbers can differ legitimately: explain it, do not force it. Say when an
+    edit takes effect, and which moment a reading belongs to. Inspecting never moves the clock.
+14. **Selection is a subject,** an active member of a set, so a selection set fits the hierarchy.
+15. **Telemetry takes the room it is given.** Plots fill what headers and axes leave, down to a
+    stated minimum. Never hard-code a plot height in a dock.
 
 ## How UI work is finished
 
@@ -72,6 +81,7 @@ pnpm dev                                    # http://localhost:5180
 node apps/workbench/scripts/shoot.mjs --out <dir> [--pages components] [--themes dark,light,both] [--locale ja] [--query 'fixture=stress&view=specimen']
 node apps/workbench/scripts/interact.mjs    # keyboard, selection, editing, playback, layout at sizes
 pnpm check                                  # tokens, CSS bundle, plugin copy, types, tests
+pnpm accept                                 # interaction, vanilla consumer, axe, visual comparison
 ```
 
 `shoot.mjs` screenshots pages and runs axe-core; it exits non-zero on console errors or
@@ -83,3 +93,7 @@ A full-page image of a tall page reaches you scaled down, and focus rings and ac
 (`--crop '.wb-states' --scale 3`), and with real keyboard focus as well as forced states. A
 check that reads a computed value proves the value, not the look. A page read at reduced scale
 has not been inspected at that level: say so in the report.
+
+Visual comparison detects change; a reviewer decides whether the change is right. Do not treat a
+passing comparison, or an updated baseline, as proof of design quality. Update baselines with
+`pnpm accept --update` only after looking at what changed.

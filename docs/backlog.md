@@ -9,7 +9,6 @@ Known gaps, found while building v0.2. Highest value first.
 - Panels in the Translation tool: resizing and rails are only in the Studio so far.
 - Remember panel sizes between sessions. They reset on reload, which keeps screenshots repeatable;
   a product would persist them.
-- Number field with step, scrub and locale parsing. Today's `Field` is text with a unit.
 - Tree (outliner with expand/collapse). `ListBox` only indents a flat list, so `road_0412`
   and its lane are a flat list to a screen reader today (`aria-level` is invalid on `option`).
 - Data table: sortable, resizable, virtualised. The geodata and diagnostics views need it.
@@ -28,18 +27,13 @@ Known gaps, found while building v0.2. Highest value first.
 
 - **Long names in a list row:** a name wraps, but the kind and state stay beside it, so a very
   long name in the stress fixture wraps into a narrow column.
-- **Value and unit columns:** a read-only row and a field line up to within a few pixels, but not
-  exactly, because a field carries its own unit. Fix with the number field.
 - **Section open state** does not survive a tier change: the region remounts. Keep it in the
   model when the inspector moves to a product.
 - **Tab panels** always take a Tab stop, even when they hold focusable content.
 - **Comparison stages** repeat landmark names in Both mode (axe `landmark-unique`,
   best-practice only).
-- **Geodata viewer:** the selected area has no name on the map, and its overlays have a border
-  where the Studio's camera dock has none. Apply the viewport tag and settle one overlay rule.
-
-- **Short docks:** at about 1280×640 the telemetry panel scrolls, so a chart's time axis can sit
-  below the fold. Everything is reachable; a compact chart header would fix it.
+- **Geodata viewer:** the selected area is named in its readout, but not on the map, and its
+  overlays have a border where the Studio's camera dock has none. Settle one overlay rule.
 
 - **Playback strip at 1024 and touch:** Speed wraps to a second row, which costs viewport
   height. Everything stays visible. Shorter labels or an overflow menu would give it back.
@@ -55,11 +49,10 @@ Known gaps, found while building v0.2. Highest value first.
   real operators; the height rule is a judgement call (`decisions/0008`).
 
 ## Infrastructure
-- `"use client"` directives in `@datum-ui/react`, so Next.js server components can import it.
 - Startup and loading screens: confirm the real Simulation Studio startup steps and timings
   with its code; the workbench uses plausible placeholders.
-- Visual regression: Playwright screenshot baselines per page × theme × density.
-- Publish the packages, to a private registry or as git-tagged tarballs, instead of `link:`.
+- Publish the packages to a registry. They are versioned local tarballs today, and `private`.
+- Linux visual baselines, so the comparison can run off Windows. Docker was not available.
 - Framework-free keyboard helpers (toolbar, tabs, listbox) for the geodata viewer.
 - Review the ImGui header inside the running Assurance Forge app.
 - Pilot: migrate one complete Simulation Studio workflow (DESIGN-SPEC §8). The inspector

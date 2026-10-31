@@ -69,6 +69,13 @@ Check, in this order — the first items cost users the most:
 7. **Localization resilience.** Japanese and +30–60% text: truncation, clipped controls,
    words broken mid-word, fixed widths that should be minimums.
 
+## Numbers are part of the review
+
+From the screen alone, can you say what each number is: configuration, a pending edit, a request, an
+observation, a limit, or a value at an inspected moment? Which value an edit changes, and when?
+If two numbers look like they should match and do not, is that explained? A control that does
+nothing is a finding, and so is a scale or orientation mark that the drawing does not back up.
+
 ## Report
 
 Return findings ranked by user impact, each with: location (file:line or screen + region),
