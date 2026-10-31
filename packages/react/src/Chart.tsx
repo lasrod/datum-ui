@@ -52,8 +52,12 @@ export function TimeContext({ state, label, time, className }: TimeContextProps)
 
 /* --- Group: one cursor across charts that share a time axis ---------------- */
 
-/** Thresholds in rem, so enlarging text moves to the simpler arrangement. */
-const CHART_COLUMN_MIN = 14;
+/**
+ * Thresholds in rem, so enlarging text moves to the simpler arrangement. A column below
+ * 13rem cannot hold a title, unit and reading on one line. A row is preferred down to
+ * there because a stack shares one time axis, which a short region would scroll away.
+ */
+const CHART_COLUMN_MIN = 13;
 /** Two lines and a wrapped legend: the most a full header takes. */
 const HEADER_FULL = 3.5;
 const PLOT_MIN = 3.5;

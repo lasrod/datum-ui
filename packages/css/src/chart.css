@@ -167,10 +167,20 @@
     line-height: inherit;
   }
 
+  /* What does not fit wraps out of the one line, so the title and reading always stay.
+   * Other series come first in the order, so references give way before they do, and
+   * they stay in the assistive text. */
   .datum-chart[data-compact] .datum-chart-legend {
-    flex: 1 1 auto;
-    flex-wrap: nowrap;
+    flex: 1 1 0;
     justify-content: end;
+    block-size: 1lh;
+    overflow: hidden;
+  }
+
+  .datum-chart[data-compact] .datum-chart-title,
+  .datum-chart[data-compact] .datum-chart-unit {
+    flex: none;
+    white-space: nowrap;
   }
 
   .datum-chart[data-compact] .datum-chart-legend .datum-chart-name {
@@ -298,7 +308,7 @@
    * however a header wraps, and their time axes line up. */
   .datum-chart-row {
     display: grid;
-    grid-template-columns: repeat(var(--datum-chart-columns, auto-fit), minmax(min(100%, 14rem), 1fr));
+    grid-template-columns: repeat(var(--datum-chart-columns, auto-fit), minmax(min(100%, 13rem), 1fr));
     grid-auto-rows: auto;
     gap: var(--datum-space-4) var(--datum-space-16);
     min-inline-size: 0;

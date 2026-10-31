@@ -170,6 +170,8 @@ function tagPosition(scene: RoadScene, size: Size, plan: ReturnType<typeof proje
   const near = nearestStation(plan.toPlan(size.w / 2, size.h / 2));
   const edge = scene.laneWidth + SHOULDER;
   const at = plan.toScreen(entity ? entity.point : roadPoint(near, scene.highlight === 'lane' ? -scene.laneWidth / 2 : edge));
+  // A name pinned to the edge would claim a place: off the plan, it says nothing.
+  if (at.x < 0 || at.x > size.w || at.y < 0 || at.y > size.h) return null;
   // Beside what it names: above an entity's bracket, on the lane, above the road's
   // edge. `above` hangs it from that line, so a wrapped name grows away from the mark.
   const onLane = !entity && scene.highlight === 'lane';
