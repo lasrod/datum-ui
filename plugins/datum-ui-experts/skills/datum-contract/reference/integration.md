@@ -67,19 +67,25 @@ These steps apply to any web product.
    TypeScript transpile is needed, and nothing resolves back to this repository.
 2. **Fix the cascade before importing anything.** DATUM's styles sit in
    `@layer datum.tokens, datum.base, datum.components`. CSS outside any layer beats every
-   layer, regardless of specificity. A product's global element rules, such as Simulation
-   Studio's `button { … }` in `shell/tokens.css`, would therefore override DATUM buttons.
-   Move those legacy rules into a layer declared *first*:
+   layer, regardless of specificity, so a product's global element rules, such as Simulation
+   Studio's `button { … }` in `shell/tokens.css`, would override DATUM buttons.
+
+   Keep those rules unlayered, and scope them out of DATUM regions. `:where()` adds no
+   specificity, so everything outside a region keeps exactly its order and weight:
 
    ```css
-   /* app entry CSS, before anything else */
-   @layer legacy, datum.tokens, datum.base, datum.components, app;
-   @import "./shell/tokens.css" layer(legacy);
-   @import "@datum-ui/css";
+   /* was: button { … } */
+   button:where(:not([data-datum] *)) { … }
    ```
 
-   Feature CSS that targets its own classes can stay unlayered at first. It only conflicts
-   where it styles the same elements as a DATUM component.
+   Do not move legacy rules into an earlier `@layer legacy`, as this guide used to say. That is
+   not neutral: a layered `button:hover` then loses to an unlayered feature rule that sets the same
+   property on a class, so hover, `:focus-visible` and `:disabled` change outside the region. The
+   pilot saw a hovered row go from blue to near-black. Prove neutrality by comparing computed
+   styles outside the region, in hover and focus states, not only at rest.
+
+   Import `@datum-ui/css/bundle.css` if the product has no CSS `@import` resolver, or the plain
+   `@datum-ui/css` if it does. Both resolve under `noUncheckedSideEffectImports`.
 3. **Enable one region.** Put `data-datum` (or `<DatumRoot>`) on the region being migrated,
    with `data-datum-theme` and `data-datum-density`. Nothing outside it changes.
 4. **Alias legacy variables.** Inside the region, point the product's old variables at DATUM

@@ -170,6 +170,18 @@ function createQuantityController(options) {
   const stored = (value) => value.state === "value" ? value.value : void 0;
   const notify = () => options.onChange?.();
   const pendingText = () => options.read().draft ?? refused;
+  function followStored() {
+    if (editing === null || pendingText() !== void 0) return;
+    const { def, value } = options.read();
+    const now = stored(value);
+    if (now === openingStored) return;
+    const parsed = parseQuantity(editing, def);
+    const next = now === void 0 ? "" : editText(now, def.displayDecimals);
+    if (parsed.kind === "value" && parsed.value === openingStored) editing = next;
+    opening = next;
+    openingDraft = void 0;
+    openingStored = now;
+  }
   function resting() {
     const { def, value } = options.read();
     const draft = pendingText();
@@ -250,6 +262,7 @@ function createQuantityController(options) {
     /** Returns true when the key was used, so the owner prevents its default. */
     keyDown(event) {
       if (composing || event.isComposing || event.keyCode === 229) return false;
+      followStored();
       const { def } = options.read();
       const text = editing ?? resting();
       if (event.key === "Enter") {
@@ -261,14 +274,7 @@ function createQuantityController(options) {
         return true;
       }
       if (event.key === "Escape") {
-        if (editing === null) return false;
-        const now = stored(options.read().value);
-        if (now !== openingStored) {
-          opening = now === void 0 ? "" : editText(now, def.displayDecimals);
-          openingDraft = void 0;
-          openingStored = now;
-        }
-        if (editing === opening) return false;
+        if (editing === null || editing === opening) return false;
         editing = opening;
         revealed = false;
         refused = options.onCommit ? openingDraft : void 0;
@@ -310,6 +316,7 @@ function createQuantityController(options) {
       notify();
     },
     view() {
+      followStored();
       const { def, value } = options.read();
       const draft = pendingText();
       const focused = editing !== null;

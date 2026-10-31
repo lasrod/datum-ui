@@ -2,6 +2,24 @@
 
 Known gaps, found while building v0.2. Highest value first.
 
+## Next, from the Simulation Studio pilot
+
+- **An owner-governed `QuantityField`.** The next shared capability, because every field in the
+  pilot needed all of it, and it accounts for most of a 293-line product adapter:
+  - `acceptText`, or a symbolic value: scenario fields hold `$Top` and `1e1`, which are valid
+    document text, and refused by the grammar.
+  - An `error` prop, so the owner can refuse a value, with `minExclusive` for "greater than zero".
+  - `inputProps`, for test ids, `title` and `placeholder`, and rest props on `PropertyRow`.
+  - `commitSteps: false`: immediate mode writes one undo step per arrow press in a transactional
+    product.
+- **Charts in a real run.** Not attempted. From reading, `TimeSeriesChart` would not fit Studio's
+  telemetry: `sample` is a per-step React prop, against its ADR-0044, more than three series throws,
+  it takes one unit where default plots mix units, and it has no playhead or off-screen pause.
+- **Fonts.** Tokens name IBM Plex, but no package ships it, so a product region falls back to the
+  system face until it loads the fonts itself.
+- **`Panel`'s `<header>`** raises axe's moderate `landmark-no-duplicate-banner` in a product, where the
+  panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
+
 ## Components
 - Submenus and a menu bar (File, Edit, View). The menu has neither yet.
 - Context menu on the outliner and viewport. React Aria has no trigger for it, so it needs its own

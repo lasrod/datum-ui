@@ -299,6 +299,25 @@ describe('the controller, pending mode', () => {
     expect(draft).toBeUndefined();
   });
 
+  it('follows the stored value while focused, when an Undo arrives from the field', () => {
+    let value: QuantityValue = { state: 'value', value: 11 };
+    const controller = createQuantityController({ read: () => ({ def: speed, value }), onDraft: () => {} });
+    controller.focus();
+    expect(controller.view().text).toBe('11');
+    value = { state: 'value', value: 25 };
+    expect(controller.view().text).toBe('25');
+  });
+
+  it('never replaces a draft when the stored value changes', () => {
+    let value: QuantityValue = { state: 'value', value: 11 };
+    let draft: string | undefined;
+    const controller = createQuantityController({ read: () => ({ def: speed, value, draft }), onDraft: (text) => { draft = text; } });
+    controller.focus();
+    controller.input('30');
+    value = { state: 'value', value: 25 };
+    expect(controller.view().text).toBe('30');
+  });
+
   it('reports no value on the scale for an out-of-range entry', () => {
     const { controller } = pendingField(1);
     controller.focus();

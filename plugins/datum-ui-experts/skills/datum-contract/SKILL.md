@@ -42,8 +42,8 @@ Read the reference that matches the task:
 7. **Density changes size, not meaning**: 32 / 40 / 48px minimums; text may grow a control.
 8. **Native semantics first**: real `<button>`, radios for exclusive modes, `<details>` for
    disclosure. Keyboard behaviour follows the WAI-ARIA APG pattern for the role.
-9. **Cascade**: DATUM lives in `@layer datum.*`. Legacy element rules in a consuming
-   product must move into an earlier layer, or they override DATUM.
+9. **Cascade**: DATUM lives in `@layer datum.*`, so unlayered element rules in a consuming
+   product override it. Scope them out with `:where(:not([data-datum] *))`; do not layer them.
 10. **Report what was checked.** A passing contrast table or a nice screenshot is not an
     accessibility audit or a usability result.
 11. **Judge the whole screen.** Each part can pass while the screen fails. Accept a reference

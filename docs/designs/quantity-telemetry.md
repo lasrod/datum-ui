@@ -84,6 +84,60 @@ thin option: 1px active marks, a 2px focus ring, and 1.25px chart lines
 ([0014](../decisions/0014-line-weights.md)). That capture had hidden a defect: a doubled 1px edge sat
 under the ring, so a focused selection lost its edge. The inner edge is now 3px.
 
+## Pilot in Simulation Studio
+
+One real workflow, in the product, installed from the release tarballs with no `link:` path. The work
+is on branch `datum/pilot-quantity-inspector` of `simulation-studio`, commits `d1eef5f0..18b2e2b6`, not
+pushed. It used the release at `c7f9bcf`, so it has the 2px lines, and predates the fixes below.
+
+Simulation Studio's Vehicle tab now uses `Panel`, `Subject`, `QuantityField`, `QuantityRow`,
+`PropertyGrid`, `CommitBar` and `Button`.
+[Before](quantity-telemetry/14-pilot-vehicle-before.png),
+[after](quantity-telemetry/14-pilot-vehicle-after.png),
+[the full screen](quantity-telemetry/15-pilot-vehicle-full-after.png),
+[a refused entry](quantity-telemetry/16-pilot-invalid-after.png).
+
+| Step | How it was verified, in a production build in Chromium | Result |
+| --- | --- | --- |
+| Select | E2E: the ego actor, then its tabs | Pass |
+| Understand configuration and observed state | E2E: limits and a telemetry reading in km/h | Pass; observed state stays on the Telemetry tab, as before |
+| Edit | E2E and probe: typing, arrow steps, `３０`, `30 m/s`, `1e1` | Pass |
+| Resolve an invalid entry | E2E: `fast`, `-5`, `0` and empty each show a message, nothing changes, Escape restores | Pass |
+| Apply | E2E: Enter writes, one undo step, focus kept | Pass |
+| Inspect the run | E2E: runs as ego, stops, clicks the plot, and the reading moves | Pass; the speed cap itself is not asserted |
+| Undo or revise | E2E and probe: Ctrl+Z from the field, the header's Undo, back to depth 0 | Pass |
+
+The product's checks: at the baseline, 1626 unit tests and typecheck, lint and build. At the final
+commit: typecheck, build and the two relevant E2E tests, 2 passed. At the commit before it, which
+differs by one import: 26 unit tests in the affected directories, ESLint and dependency rules. Computed
+styles of everything outside the region match the baseline in nine states, with one status-bar `span`
+unexplained, and one chip masked.
+
+**Not validated by the pilot:** the full unit and E2E suites after the change, because of the machine's
+limits, the agent bridge, screen readers, touch, real IME composition, forced colours, light theme and
+Japanese. The product has one dark theme and English copy. Telemetry charts were not migrated.
+
+| Responsibility | Stayed in the product | DATUM took |
+| --- | --- | --- |
+| What may be written, and refusals | Yes | Number grammar and range problems |
+| Commit timing, transaction, undo | Yes | Draft state and the Enter signal |
+| Authored text, `$Parameter`, exponents | Yes, in DATUM's plain markup | Nothing yet |
+| Display units | Yes | Never converts |
+| Unavailable values and telemetry plots | Yes | Nothing |
+| Test ids, `title`, placeholder | Set on DATUM's input | Nothing yet |
+| Dock layout | Yes | Tracks, and value and unit alignment |
+| Input geometry, states, focus, pending | No | All of it |
+| Read-only values, header, form actions | The words | Rendering |
+| Announcing a problem | No | The status region |
+
+**What it changed in DATUM.** The cascade recipe was not neutral, and is corrected in `integration.md`.
+A focused field now follows a stored value that changes under it, such as an Undo fired from the
+field. The label column can be set, and a bare CSS import resolves in strict TypeScript.
+
+**The next shared capability** is an owner-governed `QuantityField` (`backlog.md`): product fields
+hold document text such as `$Top`, and the product must be able to refuse a value. Every field in the
+panel needed this, and it is most of a 293-line adapter.
+
 ## Review ledger
 
 The design review and the accessibility audit ran independently, on the rendered screens, as general
@@ -122,7 +176,7 @@ width. Touch tooltips on unavailable buttons and browse-mode noise are in the ba
 Commands at the commit this page was last updated. The manifest in `release/0.3.0-rc.1/` names the
 exact commit of a pack.
 
-- `pnpm check`: passes: 195 unit tests (quantity 86, charts 8, React 53, workbench 48), with
+- `pnpm check`: passes: 197 unit tests (quantity 88, charts 8, React 53, workbench 48), with
   tokens, CSS, charts, quantity and plugin outputs current.
 - `node apps/workbench/scripts/interact.mjs`: 207 of 207, in Chromium.
 - `node apps/workbench/scripts/vanilla.mjs`: all pass, on the page with no framework or bundler.
@@ -131,7 +185,8 @@ exact commit of a pack.
   real server component, and no build step. Nothing resolves into the repository.
 - axe, in the audit: no violations under the WCAG 2.2 AA tags on Studio, Components, Compositions and
   Geodata, dark and light, English and Japanese, or on the validation fixture and vanilla page.
-- `pnpm build` is run by the CI workflow and was last run here as part of this work's release pack.
+- `pnpm accept`: passes, running the interaction, vanilla, axe and visual steps above in one command.
+- `pnpm build`: passes.
 
 Baselines were regenerated after each reviewed change. They detect change; they are not proof of
 quality, which came from reading the screens.

@@ -70,6 +70,24 @@ export function createQuantityController(options: QuantityControllerOptions) {
 
   const pendingText = () => options.read().draft ?? refused;
 
+  /**
+   * The stored value can change under a focused field: an Apply, or an Undo fired from it.
+   * With no draft the text is not the person's work, so it follows the value. Text that was
+   * showing the old value is replaced, and what Escape returns to moves either way.
+   */
+  function followStored() {
+    if (editing === null || pendingText() !== undefined) return;
+    const { def, value } = options.read();
+    const now = stored(value);
+    if (now === openingStored) return;
+    const parsed = parseQuantity(editing, def);
+    const next = now === undefined ? '' : editText(now, def.displayDecimals);
+    if (parsed.kind === 'value' && parsed.value === openingStored) editing = next;
+    opening = next;
+    openingDraft = undefined;
+    openingStored = now;
+  }
+
   /** What a field shows without focus. */
   function resting() {
     const { def, value } = options.read();
@@ -163,6 +181,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
     keyDown(event: QuantityKey) {
       // Enter that confirms an IME conversion is not Enter.
       if (composing || event.isComposing || event.keyCode === 229) return false;
+      followStored();
       const { def } = options.read();
       const text = editing ?? resting();
       if (event.key === 'Enter') {
@@ -174,14 +193,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
         return true;
       }
       if (event.key === 'Escape') {
-        if (editing === null) return false;
-        const now = stored(options.read().value);
-        if (now !== openingStored) {
-          opening = now === undefined ? '' : editText(now, def.displayDecimals);
-          openingDraft = undefined;
-          openingStored = now;
-        }
-        if (editing === opening) return false;
+        if (editing === null || editing === opening) return false;
         editing = opening;
         revealed = false;
         refused = options.onCommit ? openingDraft : undefined;
@@ -224,6 +236,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
       notify();
     },
     view(): QuantityView {
+      followStored();
       const { def, value } = options.read();
       const draft = pendingText();
       const focused = editing !== null;

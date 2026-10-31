@@ -3,9 +3,8 @@
 /* DATUM components — framework-agnostic CSS.
  *
  * Layer order: tokens < base < components. Unlayered consumer CSS beats every
- * layer, so a product migrating to DATUM must put its legacy *element* rules
- * (e.g. a global `button {}`) into an earlier layer, or they will override
- * DATUM components. See docs/integration.md.
+ * layer, so a product's global element rules (e.g. `button {}`) would override
+ * DATUM components. Scope them out of DATUM regions: docs/integration.md.
  */
 @layer datum.tokens, datum.base, datum.components;
 
@@ -1475,7 +1474,8 @@
    * A quantity, read-only or editable, sits on these tracks (quantity.css). Any other
    * control in the value cell spans value and unit.
    * The label column has one width, so separate grids in a panel line up, and grows
-   * only for a single word too long for it. The unit column has a shared minimum for
+   * only for a single word too long for it. A composition with long labels and room to
+   * spare sets --datum-property-label-width. The unit column has a shared minimum for
    * the same reason: past four characters, it grows for that group.
    * data-values="text": the values are words, not quantities, so they start-align.
    */
@@ -1483,7 +1483,7 @@
     /* Four characters of unit, plus the inset and border its cell adds. */
     --_unit: minmax(calc(var(--datum-quantity-unit-width, 4ch) + var(--datum-space-8) + var(--datum-stroke-structural)), max-content);
     display: grid;
-    grid-template-columns: minmax(7rem, min-content) minmax(min-content, 1fr) var(--_unit);
+    grid-template-columns: minmax(var(--datum-property-label-width, 7rem), min-content) minmax(min-content, 1fr) var(--_unit);
     column-gap: var(--datum-space-8);
     row-gap: var(--datum-row-gap);
     align-items: center;
