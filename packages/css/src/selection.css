@@ -125,8 +125,17 @@
     cursor: not-allowed;
   }
 
-  .datum-segmented > label[data-unavailable] > span {
+  .datum-segmented > label[data-unavailable] > span,
+  .datum-segmented > label[data-unavailable]:hover > span {
+    background: transparent;
     color: var(--datum-text-disabled);
+  }
+
+  /* One that is on still says so, in the disabled colour, like an unavailable toggle. */
+  .datum-segmented > label[data-unavailable] > input:checked + span {
+    background: transparent;
+    color: var(--datum-text-disabled);
+    box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
   }
 
   /* Its reason: read as the input's description, and shown on hover and focus. It stays
@@ -241,6 +250,11 @@
     background: transparent;
     color: var(--datum-text-disabled);
     cursor: not-allowed;
+  }
+
+  /* A positioned scroller: visually hidden text inside stays inside, not in the page's scroll. */
+  .datum-tab-panel {
+    position: relative;
   }
 
   .datum-tab-panel:focus-visible {

@@ -23,7 +23,8 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--datum-space-4);
+    /* The column gap separates groups, and a margin would indent a group that wraps. */
+    gap: var(--datum-space-4) var(--datum-space-12);
     min-block-size: calc(var(--datum-control-height) + 2 * var(--datum-space-4));
     padding: var(--datum-space-4) var(--datum-space-12);
     background: var(--datum-surface-panel);
@@ -39,10 +40,6 @@
     min-inline-size: 0;
   }
 
-  .datum-toolbar-group + .datum-toolbar-group {
-    margin-inline-start: var(--datum-space-8);
-  }
-
   .datum-toolbar-spacer {
     flex: 1 1 auto;
   }
@@ -54,7 +51,7 @@
     white-space: nowrap;
   }
 
-  .datum-toolbar-group:first-child > .datum-toolbar-label:first-child {
+  .datum-toolbar-group > .datum-toolbar-label:first-child {
     padding-inline-start: 0;
   }
 
@@ -132,6 +129,8 @@
   }
 
   .datum-panel-body {
+    /* Positioned, so visually hidden text inside scrolls here, not in the page. */
+    position: relative;
     flex: 1 1 auto;
     min-block-size: 0;
     overflow: auto;

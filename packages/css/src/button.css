@@ -76,11 +76,11 @@
     --_border: var(--datum-action-primary);
   }
 
-  .datum-button[data-variant="primary"]:hover {
+  .datum-button[data-variant="primary"]:not(:disabled, [aria-disabled="true"]):hover {
     --_bg: color-mix(in srgb, var(--datum-action-primary) 72%, var(--datum-text-primary));
   }
 
-  .datum-button[data-variant="primary"]:active {
+  .datum-button[data-variant="primary"]:not(:disabled, [aria-disabled="true"]):active {
     --_bg: color-mix(in srgb, var(--datum-action-primary) 56%, var(--datum-text-primary));
   }
 

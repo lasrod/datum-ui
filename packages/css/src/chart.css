@@ -56,6 +56,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
+    align-content: start;
     gap: 0 var(--datum-space-8);
     min-inline-size: 0;
   }
@@ -91,7 +92,7 @@
 
   /* The header's own statement that these are not the latest values. A rule, so it
    * does not rest on colour, and it takes no space. */
-  .datum-chart[data-inspecting] .datum-chart-value {
+  .datum-chart[data-inspecting] :is(.datum-chart-reading, .datum-chart-item[data-series]) .datum-chart-value {
     text-decoration: underline dotted;
     text-underline-offset: 3px;
   }
@@ -125,6 +126,15 @@
     inline-size: var(--datum-space-12);
     block-size: var(--datum-stroke-active);
     background: var(--datum-chart-series, var(--datum-text-secondary));
+  }
+
+  /* Beside a number a short line reads as a minus sign, so there the key is the plot's
+   * own end dot. Line keys stay where a name separates them from any number. */
+  .datum-chart-reading .datum-chart-key,
+  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series] .datum-chart-key {
+    inline-size: var(--datum-space-8);
+    block-size: var(--datum-space-8);
+    border-radius: 50%;
   }
 
   /* Reference lines in the legend: the same hairline dash as on the plot, which is
@@ -310,7 +320,8 @@
     display: grid;
     grid-template-columns: repeat(var(--datum-chart-columns, auto-fit), minmax(min(100%, 13rem), 1fr));
     grid-auto-rows: auto;
-    gap: var(--datum-space-4) var(--datum-space-16);
+    /* Header to plot: room for a focused plot's ring, which sits outside it. */
+    gap: var(--datum-space-8) var(--datum-space-16);
     min-inline-size: 0;
     min-block-size: 0;
   }
@@ -341,6 +352,17 @@
 
     :is(.datum-chart-item, .datum-chart-reading)[data-series="3"] .datum-chart-key {
       background: repeating-linear-gradient(to right, CanvasText 0 2px, transparent 2px 5px);
+    }
+
+    /* Colour cannot tell two dots apart, so a compact series keeps its dashed key. */
+    .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series] .datum-chart-key {
+      inline-size: 18px;
+      block-size: var(--datum-stroke-active);
+      border-radius: 0;
+    }
+
+    .datum-chart-reading .datum-chart-key {
+      inline-size: var(--datum-space-8);
     }
 
     .datum-chart-item[data-reference] .datum-chart-key {

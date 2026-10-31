@@ -235,6 +235,17 @@ function FieldRow({ object, field }: { object: SceneObject; field: FieldId }) {
   );
 }
 
+/** A link to the road, which owns what is shown here by reference. */
+function RoadReference() {
+  const c = useCopy();
+  const { dispatch, focusSubjectNext } = useStudio();
+  return (
+    <PropertyRow label={c.roadRef} value={(
+      <ReferenceLink mono aria-label={c.openRoad} onClick={() => { focusSubjectNext(); dispatch({ type: 'select', id: 'road' }); }}>road_0412</ReferenceLink>
+    )} />
+  );
+}
+
 /** Where an object sits: references to the objects that own that data. */
 function PlacementRows({ object }: { object: SceneObject }) {
   const c = useCopy();
@@ -246,7 +257,7 @@ function PlacementRows({ object }: { object: SceneObject }) {
   const lane = LANES[object.id];
   return (
     <>
-      <PropertyRow label={c.roadRef} value={<ReferenceLink mono aria-label={c.openRoad} onClick={() => open('road')}>road_0412</ReferenceLink>} />
+      <RoadReference />
       {lane === '-1' ? (
         <PropertyRow label={c.lane} value={<ReferenceLink aria-label={c.openLane} onClick={() => open('lane')}>−1</ReferenceLink>} />
       ) : (
@@ -271,10 +282,10 @@ function ObservedRows({ object }: { object: SceneObject }) {
         <PropertyGrid>
           <QuantityRow label={c.sAlong} def={quantity('s')} value={recording.s(t)} />
           <QuantityRow label={c.tLateral} def={quantity('t')} value={recording.lateral(t)} />
-          <QuantityRow label={c.observedSpeed} def={{ unit: 'km/h', displayDecimals: 1 }} value={recording.egoSpeed(t)} />
           <QuantityRow label={c.heading} def={quantity('heading')} value={recording.heading(t)} />
+          <QuantityRow label={c.observedSpeed} def={{ unit: 'km/h', displayDecimals: 1 }} value={recording.egoSpeed(t)} />
         </PropertyGrid>
-      ) : <p className="datum-meta scr-section-note">{c.recordingOf(objectName(c, state, 'ego'))}</p>}
+      ) : <p className="datum-meta scr-section-note">{c.observedFor(objectName(c, state, 'ego'))}</p>}
     </Section>
   );
 }
@@ -293,7 +304,7 @@ function ObjectSections({ object }: { object: SceneObject }) {
             {group === 'geometry' ? (
               <>
                 <PropertyRow label={c.laneType} value={c.laneTypeDriving} />
-                <PropertyRow label={c.roadRef} value="road_0412" mono />
+                <RoadReference />
               </>
             ) : null}
             {group === 'rules' ? <PropertyRow label={c.laneCount} value={2} /> : null}
@@ -303,7 +314,7 @@ function ObjectSections({ object }: { object: SceneObject }) {
           </PropertyGrid>
         </Section>
       ))}
-      <ObservedRows object={object} />
+      {object.kind === 'vehicle' || object.kind === 'person' ? <ObservedRows object={object} /> : null}
       <Section key={object.id} title={events.length ? `${c.events} (${events.length})` : c.events} defaultOpen={false}>
         {events.length ? <EventRows events={events} /> : <p className="datum-meta scr-section-note">{c.noEvents}</p>}
       </Section>

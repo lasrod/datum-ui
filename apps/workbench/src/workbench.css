@@ -507,7 +507,8 @@
    * It holds every view that had a place of its own at wider tiers. */
   .scr-studio[data-tier='narrow'][data-dock] {
     --scr-dock: auto;
-    grid-template-rows: max-content minmax(13rem, 1fr) max-content minmax(14rem, 1fr) max-content;
+    /* Eight control heights: tabs, subject, commit actions and the first fields, at any density. */
+    grid-template-rows: max-content minmax(13rem, 1fr) max-content minmax(max(18rem, 8 * var(--datum-control-height)), 1fr) max-content;
   }
 
   .scr-studio[data-tier='narrow'][data-dock][data-dock-sized] {
@@ -650,6 +651,7 @@
   /* Reserved, so the clock beside it stays put as the word changes. */
   .scr-playback-state {
     min-inline-size: 3.5rem;
+    margin-inline-end: var(--datum-space-8);
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
   }

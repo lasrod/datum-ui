@@ -126,7 +126,7 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | --- | --- | --- |
 | Toolbar | one for its buttons from the first Tab, before any arrow key; it returns to the last focused | ←/→, Home/End (mirrored in RTL) |
 | Tabs | one | ←/→ move and select (automatic activation), Home/End; disabled skipped |
-| Segmented | one per group (native radios) | arrows (native). An `unavailable` option stays in the order, shows its reason on focus and hover, and choosing it does nothing; Escape dismisses the reason |
+| Segmented | one per group (native radios) | arrows (native). An `unavailable` option stays in the order, shows its reason on focus and hover, and choosing it does nothing; Escape dismisses the reason. One that is on keeps its edge, in the disabled colour |
 | ListBox | one | ↑/↓ move and select, Home/End |
 | Section | one per header | Enter/Space (native `<details>`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
@@ -296,6 +296,8 @@ on `createQuantityController`.
 - Every chart has the same two header lines: quantity, unit and main reading, then series and
   references. The main reading is one step stronger, with its series key beside it, and its width
   is reserved.
+- A key beside a number must not read as part of it: a short line reads as a minus sign. Beside a
+  number the key is the plot's end dot, and line keys stay beside names.
 - Plots start level in a row, however a legend wraps. Axes line up.
 - With `fill`, tabs, headers, the time context and axes take what they need, and plots take the
   rest, down to a minimum of 3.5rem, which is two value ticks and the time labels. Enlarging a region

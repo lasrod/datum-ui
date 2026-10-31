@@ -55,7 +55,7 @@ import {
   StudioViewport,
   useStudio,
 } from '../lib/studio';
-import { editedObjects, numberOf, type Fixture, type Mode } from '../lib/studioModel';
+import { editedObjects, type Fixture, type Mode } from '../lib/studioModel';
 
 /** Room for both docks beside a viewport that is still the main surface. */
 const WIDE_REM = 70;
@@ -192,7 +192,7 @@ function StudioFrame() {
   // Telemetry stays on the run's ego vehicle whatever is selected; the tab says so.
   const telemetry = (
     <div className="scr-studio-charts">
-      <TelemetryCharts layout="auto" fill limit={numberOf(state, 'road', 'speedLimit')} setSpeed={numberOf(state, 'ego', 'setSpeed')} />
+      <TelemetryCharts layout="auto" fill />
     </div>
   );
   const diagnosticsLabel = findings ? `${c.diagnostics} (${findings})` : c.diagnostics;
@@ -357,7 +357,7 @@ function StudioFrame() {
         <SceneStatus onShowDiagnostics={showDiagnostics} />
         {edited ? <span>{c.editedObjects(edited)}</span> : null}
         <StatusBarSpacer />
-        <span className="datum-mono">35.659482, 139.700554</span>
+        <span>{c.sceneOrigin} <span className="datum-mono">35.659482, 139.700554</span></span>
         <span>© PLATEAU, GSI</span>
       </StatusBar>
       <SceneAnnouncer />

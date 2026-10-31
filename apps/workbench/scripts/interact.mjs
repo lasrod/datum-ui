@@ -817,7 +817,7 @@ for (const [name, viewport, settings, expect] of [
   await page.keyboard.press('Enter');
   await page.waitForTimeout(150);
   check('task: applied, with a way back', (await note.textContent()).includes('Applied') && (await field.inputValue()) === '55', await note.textContent());
-  check('task: the chart reference follows the committed value', (await reference()).includes('55'));
+  check('task: a recorded chart does not pretend the change has run', (await reference()).includes('50'));
 
   await page.getByRole('tab', { name: 'Events', exact: true }).click();
   await page.getByRole('button', { name: 'Go to 00:12.00' }).click();
@@ -826,6 +826,34 @@ for (const [name, viewport, settings, expect] of [
   await page.getByRole('button', { name: 'Undo' }).click();
   await page.waitForTimeout(150);
   check('task: Undo restores the value', (await field.inputValue()) === '50', await field.inputValue());
+  await page.context().close();
+}
+
+// --- Findings from the design review, kept fixed ------------------------------------------------
+{
+  const page = await open(studio);
+  const field = page.getByRole('spinbutton', { name: 'Set speed' });
+  await field.fill('55');
+  const apply = page.getByRole('button', { name: 'Apply' });
+  await apply.click();
+  await page.waitForTimeout(150);
+  const fill = await apply.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const rest = await page.getByRole('button', { name: 'Revert' }).evaluate((el) => getComputedStyle(el).backgroundColor);
+  check('an unavailable primary has no fill under the pointer', fill === rest, `${fill} vs ${rest}`);
+  await page.getByRole('option', { name: /^road_0412/ }).click();
+  check('nothing observed is offered for a road', !(await page.locator('.scr-studio-inspector').textContent()).includes('Observed at simulation time'));
+  await page.context().close();
+}
+
+for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }], ['touch, Japanese', { density: 'touch', locale: 'ja' }]]) {
+  const page = await open(hash(settings), { viewport: { width: 640, height: 800 } });
+  const body = await page.evaluate(() => document.querySelector('.scr-studio-dock .datum-panel-body').clientHeight);
+  check(`narrow, ${name}: the inspector opens with room to read`, body >= 96, `${body}px`);
+  const blank = await page.evaluate(() => {
+    const stage = document.querySelector('.wb-stage');
+    return stage.scrollHeight - stage.clientHeight - (document.querySelector('.scr-studio').scrollHeight - stage.clientHeight);
+  });
+  check(`narrow, ${name}: hidden text adds no blank scroll to the stage`, blank <= 1, `${blank}px`);
   await page.context().close();
 }
 

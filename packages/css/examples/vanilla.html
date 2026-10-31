@@ -20,7 +20,7 @@
     .map { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #3a4a3a 0 20px, #445444 20px 40px); }
     .overlay { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; inline-size: 15rem;
       border: 1px solid var(--datum-line-divider); border-radius: var(--datum-radius-overlay); }
-    .overlay { inline-size: 20rem; }
+    .overlay { inline-size: 22rem; }
     .overlay.bottom { inset-block-start: auto; inset-block-end: 12px; inset-inline: 12px auto; inline-size: 24rem; padding: 12px;
       display: grid; gap: 12px; background: var(--datum-surface-panel); }
   </style>
@@ -131,13 +131,15 @@
 
   <script type="module">
     import { createTimeSeriesChart, formatClock, formatNumber } from '../../charts/dist/datum-charts.js';
-    import { bindQuantityInput } from '../../quantity/dist/datum-quantity.js';
+    import { bindQuantityInput, describeQuantityProblem } from '../../quantity/dist/datum-quantity.js';
 
     // The same parsing, stepping, bounds and draft rules as @datum-ui/react.
     bindQuantityInput(document.getElementById('alt'), {
       def: { unit: 'm', displayDecimals: 0, min: 120, max: 900000, step: 10 },
       value: 1240,
       message: document.getElementById('alt-message'),
+      // A text prefix, so the state does not rest on colour. Copy is the page's.
+      describeProblem: (problem) => `Error: ${describeQuantityProblem(problem)}`,
       onCommit: (metres) => console.log('Camera altitude', metres),
     });
 
@@ -154,9 +156,15 @@
     const state = document.getElementById('frame-state');
     const time = document.getElementById('frame-time');
     let inspected = null;
-    let last = performance.now();
-    const start = last;
+    // Times come from the first frame: the frame's timestamp can precede performance.now().
+    let last = null;
+    let start = 0;
     requestAnimationFrame(function tick(now) {
+      if (last === null) {
+        last = start = now;
+        requestAnimationFrame(tick);
+        return;
+      }
       const ms = now - last;
       last = now;
       chart.push((now - start) / 1000, [ms]);
