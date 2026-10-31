@@ -22,11 +22,22 @@ export interface SeriesSpec {
   label: string;
 }
 
+/**
+ * What a reference line is compared as. A limit is a constraint that belongs to
+ * the domain, a target is what something was asked to do, and a plain reference
+ * is any other comparison. The dash says which, so it survives forced colours.
+ */
+export type ReferenceKind = 'limit' | 'target' | 'reference';
+
 export interface Reference {
   /** A fixed value worth comparing against, such as a limit. Drawn as a dashed line. */
   value: number;
-  /** Shown in the legend (the frame's HTML), not on the plot. */
+  /** Names what the line is, without its number. Shown in the legend (the frame's HTML), not on the plot. */
   label: string;
+  /** Default 'reference'. */
+  kind?: ReferenceKind;
+  /** The value as the legend shows it. Defaults to the chart's value format. */
+  displayValue?: string;
 }
 
 export interface Sample {
@@ -128,6 +139,10 @@ const RING = 2; // surface ring around dots
 // In forced-colours mode every line is CanvasText, so dash patterns carry identity.
 // The legend keys in chart.css draw the same patterns.
 const FORCED_DASH: number[][] = [[], [10, 3, 2, 3], [2, 3]];
+// Reference lines, by what they mean. The legend keys in chart.css draw the same.
+const REFERENCE_DASH: Record<ReferenceKind, number[]> = { limit: [4, 3], target: [8, 3], reference: [2, 3] };
+// Beyond this a taller plot gains resolution, not more rules (DESIGN-SPEC §2).
+const MAX_VALUE_TICKS = 7;
 
 export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOptions): TimeSeriesChart {
   let options: TimeSeriesOptions = { ...initial };
@@ -319,7 +334,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     const timeAxis = options.timeAxis ?? true;
     const y0 = Math.ceil(fontPx / 2) + 1;
     const y1 = height - (timeAxis ? fontPx + 6 : Math.ceil(fontPx / 2) + 1);
-    const targetTicks = Math.max(2, Math.floor((y1 - y0) / 28));
+    const targetTicks = Math.min(MAX_VALUE_TICKS, Math.max(2, Math.floor((y1 - y0) / 28)));
     if (options.domain) {
       yDomain = [options.domain[0], options.domain[1]];
     } else {
@@ -336,7 +351,11 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
       yDomain = stableDomain(yDomain, lo, hi, targetTicks, options.includeZero);
     }
     const [d0, d1] = yDomain;
-    const yTicks = ticksFor(d0, d1, targetTicks);
+    const allTicks = ticksFor(d0, d1, targetTicks);
+    // A short plot keeps fewer rules, so labels never touch: every second tick, or third.
+    const tickGap = (y1 - y0) / Math.max(1, allTicks.values.length - 1);
+    const tickStride = Math.max(1, Math.ceil((fontPx + 2) / tickGap));
+    const yTicks = { step: allTicks.step, values: allTicks.values.filter((_, i) => i % tickStride === 0) };
     const tickDecimals = decimalsFor(yTicks.step);
 
     g.font = style.font;
@@ -403,16 +422,16 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
       }
     }
 
-    // References: dashed, which here means "threshold". Their labels are in the
-    // HTML legend, where they cannot collide with the data.
+    // References: dashed, and the dash says what kind. Their labels are in the HTML
+    // legend, where they cannot collide with the data.
     g.strokeStyle = style.text;
-    g.setLineDash([4, 3]);
-    g.beginPath();
     for (const ref of options.references ?? []) {
       const y = crisp(yOf(ref.value));
+      g.setLineDash(REFERENCE_DASH[ref.kind ?? 'reference']);
+      g.beginPath();
       g.moveTo(x0, y); g.lineTo(x1, y);
+      g.stroke();
     }
-    g.stroke();
     g.setLineDash([]);
 
     // Lines: 2px, round joins, clipped to the plot.

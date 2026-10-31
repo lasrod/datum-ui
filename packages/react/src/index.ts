@@ -4,6 +4,8 @@
 export { DatumRoot, type Theme, type Density } from './DatumRoot';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Field, Checkbox } from './Field';
+export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowProps } from './Quantity';
+export type { QuantityDef, QuantityProblem, QuantityValue } from '@datum-ui/quantity';
 export { SegmentedControl, Tabs, type Option } from './Selection';
 export {
   Toolbar,
@@ -11,6 +13,9 @@ export {
   ToolbarSpacer,
   Panel,
   Section,
+  Subject,
+  CommitBar,
+  ReferenceLink,
   PropertyGrid,
   PropertyRow,
   Status,
@@ -23,6 +28,6 @@ export { Dialog, Menu, MenuItem, MenuSection, MenuSeparator, Popover, Tooltip } 
 export { Rail, Splitter } from './Splitter';
 export { ProgressBar, type ProgressBarProps } from './Progress';
 export { Steps, type StepsProps, type StepState } from './Steps';
-export { ChartGroup, TimeSeriesChart, type ChartGroupProps, type TimeSeriesChartProps } from './Chart';
-export type { Cursor as ChartCursor } from '@datum-ui/charts';
+export { ChartGroup, TimeContext, TimeSeriesChart, type ChartGroupProps, type TimeContextProps, type TimeSeriesChartProps } from './Chart';
+export type { Cursor as ChartCursor, Reference as ChartReference, ReferenceKind as ChartReferenceKind } from '@datum-ui/charts';
 export { nextIndex } from './internal';

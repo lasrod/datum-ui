@@ -148,6 +148,37 @@
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
   }
 
+  /* Pending changes: what is pending, then the actions on it. The note takes the row
+   * beside them, and wraps above them when it must. */
+  .datum-commit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-8);
+    inline-size: 100%;
+  }
+
+  .datum-commit-note {
+    flex: 1 1 4rem;
+    margin: 0;
+  }
+
+  /* A reference to the object that owns some data: a link in the value column, flush
+   * with it. The colour stays the text's, because the accent already means selected in
+   * a property panel, and the underline carries the affordance. The row keeps the
+   * height of its neighbours: the list's row height, which is 48px at touch. */
+  .datum-reference {
+    min-block-size: var(--datum-list-row-height);
+    margin-inline-end: calc(-1 * var(--datum-control-pad-inline));
+    font-weight: var(--datum-font-weight-regular);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .datum-reference.datum-mono {
+    font-family: var(--datum-font-family-mono);
+  }
+
   /* --- Section (collapsible group inside a panel) ---------------------------
    *   <details class="datum-section" open>
    *     <summary class="datum-section-header">Lane</summary>
@@ -217,18 +248,25 @@
    *
    *   <dl class="datum-property-grid">
    *     <div class="datum-property-row">
-   *       <dt>Speed</dt><dd class="datum-num">42.0</dd><dd class="datum-unit">km/h</dd>
+   *       <dt>Speed</dt>
+   *       <dd class="datum-quantity">
+   *         <span class="datum-quantity-value">42.0</span>
+   *         <span class="datum-quantity-unit">km/h</span>
+   *       </dd>
    *     </div>
    *   </dl>
-   * Editable rows put a .datum-input-group (or other control) in the value cell
-   * and leave the unit cell empty; the group carries its own unit.
+   * A quantity, read-only or editable, sits on these tracks (quantity.css). Any other
+   * control in the value cell spans value and unit.
    * The label column has one width, so separate grids in a panel line up, and grows
-   * only for a single word too long for it.
+   * only for a single word too long for it. The unit column has a shared minimum for
+   * the same reason: past four characters, it grows for that group.
    * data-values="text": the values are words, not quantities, so they start-align.
    */
   .datum-property-grid {
+    /* Four characters of unit, plus the inset and border its cell adds. */
+    --_unit: minmax(calc(var(--datum-quantity-unit-width, 4ch) + var(--datum-space-8) + var(--datum-stroke-structural)), max-content);
     display: grid;
-    grid-template-columns: minmax(7rem, min-content) minmax(min-content, 1fr) minmax(3ch, max-content);
+    grid-template-columns: minmax(7rem, min-content) minmax(min-content, 1fr) var(--_unit);
     column-gap: var(--datum-space-8);
     row-gap: var(--datum-row-gap);
     align-items: center;
@@ -260,29 +298,10 @@
     white-space: nowrap;
   }
 
-  .datum-property-grid[data-values="text"] > .datum-property-row > dd:not(.datum-unit) {
+  .datum-property-grid[data-values="text"] > .datum-property-row > dd {
     grid-column: 2 / -1;
     text-align: start;
     white-space: normal;
-  }
-
-  .datum-property-grid[data-values="text"] .datum-unit {
-    display: none;
-  }
-
-  /* A narrow panel stacks label over value, so controls keep their width. */
-  @container (max-width: 19.5rem) {
-    .datum-property-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(3ch, max-content);
-    }
-
-    .datum-property-row > :is(dt, .datum-property-label) {
-      grid-column: 1 / -1;
-    }
-
-    .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented) {
-      grid-column: 1 / -1;
-    }
   }
 
   /* A control in the value cell spans value + unit columns; the control carries its own unit. */
@@ -292,16 +311,19 @@
     white-space: normal;
   }
 
-  .datum-unit {
-    margin: 0;
-    color: var(--datum-text-secondary);
-    font-size: var(--datum-type-metadata-size);
-  }
+  /* A narrow panel stacks label over value, so controls keep their width. */
+  @container (max-width: 19.5rem) {
+    .datum-property-grid {
+      grid-template-columns: minmax(0, 1fr) var(--_unit);
+    }
 
-  /* Missing value: an explicit em dash keeps the column and reads as "no value". */
-  .datum-property-row > dd[data-empty]::before {
-    content: "—";
-    color: var(--datum-text-secondary);
+    .datum-property-row > :is(dt, .datum-property-label) {
+      grid-column: 1 / -1;
+    }
+
+    .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented) {
+      grid-column: 1 / -1;
+    }
   }
 
   /* --- Status bar & status text --------------------------------------------- */

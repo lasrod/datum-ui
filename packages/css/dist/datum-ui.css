@@ -735,6 +735,219 @@
     }
   }
 }
+/* Quantity: one value with its unit, read-only or editable, on the same coordinates.
+ *
+ * Read-only and editable are one element with one geometry. Both have the same border
+ * and the same inset; a read-only border is simply transparent. So in any group:
+ *
+ *   value end = inner end edge − unit column − unit gap
+ *   inner end edge = cell end − border − inset
+ *
+ * Nothing is adjusted per state. Focus is an outline and pending a border style, and
+ * neither takes space, so no state moves a digit (docs/decisions/0011).
+ *
+ * In a property grid the value and unit sit on the grid's own tracks (subgrid), so
+ * the browser sizes the unit column for the group:
+ *
+ *   <dl class="datum-property-grid">
+ *     <div class="datum-property-row">
+ *       <dt>Observed speed</dt>
+ *       <dd class="datum-quantity">
+ *         <span class="datum-quantity-value">42.3</span>
+ *         <span class="datum-quantity-unit">km/h</span>
+ *       </dd>
+ *     </div>
+ *     <div class="datum-property-row">
+ *       <dt><label for="v">Target speed</label></dt>
+ *       <dd>
+ *         <div class="datum-quantity-cell">
+ *           <div class="datum-quantity" data-editable>
+ *             <input id="v" class="datum-quantity-input" inputmode="decimal" role="spinbutton"
+ *                    aria-describedby="v-unit" value="45">
+ *             <span id="v-unit" class="datum-quantity-unit">km/h</span>
+ *           </div>
+ *           <p class="datum-field-message">…</p>
+ *         </div>
+ *       </dd>
+ *     </div>
+ *   </dl>
+ *
+ * Outside a grid, .datum-quantity carries its own two columns.
+ *
+ * States, as attributes on .datum-quantity:
+ *   data-editable       has a control boundary
+ *   data-state=pending  a draft that has not been applied: dashed boundary
+ *   data-state=mixed    a selection set disagrees; the text says so
+ *   aria-invalid on the input: error boundary, with a text-prefixed message
+ * A missing value is an explicit dash: .datum-quantity-value[data-empty].
+ */
+@layer datum.components {
+  .datum-quantity {
+    --_inset: var(--datum-space-8);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(var(--datum-quantity-unit-width, 4ch), max-content);
+    column-gap: var(--datum-quantity-unit-gap, var(--datum-space-8));
+    align-items: baseline;
+    min-inline-size: 0;
+    margin: 0;
+    padding-inline: var(--_inset);
+    border: var(--datum-stroke-structural) solid transparent;
+    border-radius: var(--datum-radius-control);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* One shape for the value in both forms, so their ends coincide. */
+  .datum-quantity-value,
+  .datum-quantity-input {
+    grid-column: 1;
+    min-inline-size: 0;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .datum-quantity-input {
+    inline-size: calc(100% + var(--_inset));
+    block-size: 100%;
+    /* The whole boundary is a target, while the text keeps its coordinate. */
+    margin-inline-start: calc(-1 * var(--_inset));
+    padding-block: 0;
+    padding-inline: var(--_inset) 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--datum-text-primary);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+
+  .datum-quantity-input::placeholder {
+    color: var(--datum-text-secondary);
+    opacity: 1;
+  }
+
+  .datum-quantity-unit {
+    grid-column: 2;
+    text-align: start;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  /* Missing: an explicit dash holds the coordinate, and reads as "no value". */
+  .datum-quantity-value[data-empty]::before {
+    content: "—";
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-quantity[data-state="mixed"] .datum-quantity-value {
+    color: var(--datum-text-secondary);
+  }
+
+  /* --- Editable -------------------------------------------------------------- */
+  .datum-quantity[data-editable] {
+    align-items: center;
+    min-block-size: var(--datum-control-height);
+    border-color: var(--datum-line-control);
+    background: var(--datum-surface-canvas);
+    transition: border-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-quantity[data-editable]:hover {
+    border-color: var(--datum-text-secondary);
+  }
+
+  .datum-quantity[data-editable]:focus-within {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-stroke-structural));
+  }
+
+  /* Not applied yet. A dashed line already means "not the real thing" in the viewport
+   * and on charts; the words are in the commit bar and in the field's description. */
+  .datum-quantity[data-state="pending"] {
+    border-style: dashed;
+    border-color: var(--datum-text-secondary);
+  }
+
+  .datum-quantity:has(.datum-quantity-input[aria-invalid="true"]) {
+    border-style: solid;
+    border-color: var(--datum-status-error);
+  }
+
+  /* The ring moves outside, so a focused invalid field keeps its error boundary. */
+  .datum-quantity:has(.datum-quantity-input[aria-invalid="true"]):focus-within {
+    outline-offset: var(--datum-optical-offset-1);
+  }
+
+  .datum-quantity:has(.datum-quantity-input:disabled) {
+    border-color: var(--datum-line-divider);
+    background: var(--datum-surface-panel);
+  }
+
+  .datum-quantity-input:disabled {
+    color: var(--datum-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .datum-quantity-input[readonly] {
+    color: var(--datum-text-secondary);
+  }
+
+  /* --- With a field's label and message ---------------------------------------- */
+  .datum-quantity-cell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--datum-space-4);
+    min-inline-size: 0;
+  }
+
+  /* --- In a property grid: the group's tracks ----------------------------------- */
+  .datum-property-row > .datum-quantity,
+  .datum-property-row > dd:has(> .datum-quantity-cell),
+  .datum-property-row .datum-quantity-cell,
+  .datum-property-row .datum-quantity-cell > .datum-quantity {
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+
+  .datum-property-row > .datum-quantity,
+  .datum-property-row > dd:has(> .datum-quantity-cell) {
+    grid-column: 2 / -1;
+  }
+
+  .datum-property-row .datum-quantity-cell,
+  .datum-property-row .datum-quantity-cell > .datum-quantity,
+  .datum-property-row .datum-quantity-cell > .datum-field-message {
+    grid-column: 1 / -1;
+  }
+
+  .datum-property-row .datum-quantity-cell > .datum-field-message {
+    text-align: start;
+    white-space: normal;
+  }
+
+  .datum-property-grid[data-values="text"] > .datum-property-row > .datum-quantity > .datum-quantity-value {
+    grid-column: 1 / -1;
+    text-align: start;
+    white-space: normal;
+  }
+
+  /* A narrow panel stacks label over value; the value keeps both tracks. */
+  @container (max-width: 19.5rem) {
+    .datum-property-row > .datum-quantity,
+    .datum-property-row > dd:has(> .datum-quantity-cell) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .datum-quantity[data-editable]:focus-within {
+      outline-color: Highlight;
+    }
+  }
+}
 /* Segmented selector and tabs — the selection family.
  *
  * Both mark the selected item the same way: a 2px indicator on the block-end
@@ -854,6 +1067,46 @@
    * edge doubles inside it, so the selection still reads through the ring. */
   .datum-segmented > label > input:checked:focus-visible + span {
     box-shadow: inset 0 calc(-2 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
+  }
+
+  /* There, but not available now. It looks unavailable and stays reachable, so the
+   * reason can be read. */
+  .datum-segmented > label[data-unavailable] {
+    cursor: not-allowed;
+  }
+
+  .datum-segmented > label[data-unavailable] > span {
+    color: var(--datum-text-disabled);
+  }
+
+  /* Its reason: read as the input's description, and shown on hover and focus. It stays
+   * in place, so a pointer can move onto it, and Escape dismisses it. */
+  .datum-segmented-reason {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .datum-segmented-reason[data-open] {
+    inset-block-start: calc(100% + var(--datum-space-4));
+    inset-inline-end: 0;
+    z-index: 1;
+    inline-size: max-content;
+    max-inline-size: 16rem;
+    block-size: auto;
+    padding: var(--datum-space-4) var(--datum-space-8);
+    overflow: visible;
+    clip-path: none;
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-overlay);
+    background: var(--datum-surface-panel);
+    color: var(--datum-text-primary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    white-space: normal;
   }
 
   .datum-segmented > label:has(> input:disabled) {
@@ -1110,6 +1363,37 @@
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
   }
 
+  /* Pending changes: what is pending, then the actions on it. The note takes the row
+   * beside them, and wraps above them when it must. */
+  .datum-commit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-8);
+    inline-size: 100%;
+  }
+
+  .datum-commit-note {
+    flex: 1 1 4rem;
+    margin: 0;
+  }
+
+  /* A reference to the object that owns some data: a link in the value column, flush
+   * with it. The colour stays the text's, because the accent already means selected in
+   * a property panel, and the underline carries the affordance. The row keeps the
+   * height of its neighbours: the list's row height, which is 48px at touch. */
+  .datum-reference {
+    min-block-size: var(--datum-list-row-height);
+    margin-inline-end: calc(-1 * var(--datum-control-pad-inline));
+    font-weight: var(--datum-font-weight-regular);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .datum-reference.datum-mono {
+    font-family: var(--datum-font-family-mono);
+  }
+
   /* --- Section (collapsible group inside a panel) ---------------------------
    *   <details class="datum-section" open>
    *     <summary class="datum-section-header">Lane</summary>
@@ -1179,18 +1463,25 @@
    *
    *   <dl class="datum-property-grid">
    *     <div class="datum-property-row">
-   *       <dt>Speed</dt><dd class="datum-num">42.0</dd><dd class="datum-unit">km/h</dd>
+   *       <dt>Speed</dt>
+   *       <dd class="datum-quantity">
+   *         <span class="datum-quantity-value">42.0</span>
+   *         <span class="datum-quantity-unit">km/h</span>
+   *       </dd>
    *     </div>
    *   </dl>
-   * Editable rows put a .datum-input-group (or other control) in the value cell
-   * and leave the unit cell empty; the group carries its own unit.
+   * A quantity, read-only or editable, sits on these tracks (quantity.css). Any other
+   * control in the value cell spans value and unit.
    * The label column has one width, so separate grids in a panel line up, and grows
-   * only for a single word too long for it.
+   * only for a single word too long for it. The unit column has a shared minimum for
+   * the same reason: past four characters, it grows for that group.
    * data-values="text": the values are words, not quantities, so they start-align.
    */
   .datum-property-grid {
+    /* Four characters of unit, plus the inset and border its cell adds. */
+    --_unit: minmax(calc(var(--datum-quantity-unit-width, 4ch) + var(--datum-space-8) + var(--datum-stroke-structural)), max-content);
     display: grid;
-    grid-template-columns: minmax(7rem, min-content) minmax(min-content, 1fr) minmax(3ch, max-content);
+    grid-template-columns: minmax(7rem, min-content) minmax(min-content, 1fr) var(--_unit);
     column-gap: var(--datum-space-8);
     row-gap: var(--datum-row-gap);
     align-items: center;
@@ -1222,29 +1513,10 @@
     white-space: nowrap;
   }
 
-  .datum-property-grid[data-values="text"] > .datum-property-row > dd:not(.datum-unit) {
+  .datum-property-grid[data-values="text"] > .datum-property-row > dd {
     grid-column: 2 / -1;
     text-align: start;
     white-space: normal;
-  }
-
-  .datum-property-grid[data-values="text"] .datum-unit {
-    display: none;
-  }
-
-  /* A narrow panel stacks label over value, so controls keep their width. */
-  @container (max-width: 19.5rem) {
-    .datum-property-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(3ch, max-content);
-    }
-
-    .datum-property-row > :is(dt, .datum-property-label) {
-      grid-column: 1 / -1;
-    }
-
-    .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented) {
-      grid-column: 1 / -1;
-    }
   }
 
   /* A control in the value cell spans value + unit columns; the control carries its own unit. */
@@ -1254,16 +1526,19 @@
     white-space: normal;
   }
 
-  .datum-unit {
-    margin: 0;
-    color: var(--datum-text-secondary);
-    font-size: var(--datum-type-metadata-size);
-  }
+  /* A narrow panel stacks label over value, so controls keep their width. */
+  @container (max-width: 19.5rem) {
+    .datum-property-grid {
+      grid-template-columns: minmax(0, 1fr) var(--_unit);
+    }
 
-  /* Missing value: an explicit em dash keeps the column and reads as "no value". */
-  .datum-property-row > dd[data-empty]::before {
-    content: "—";
-    color: var(--datum-text-secondary);
+    .datum-property-row > :is(dt, .datum-property-label) {
+      grid-column: 1 / -1;
+    }
+
+    .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented) {
+      grid-column: 1 / -1;
+    }
   }
 
   /* --- Status bar & status text --------------------------------------------- */
@@ -2093,39 +2368,58 @@
  * translates and reaches assistive technology. Values are text tokens, never
  * the series colour: the colour lives on the line key beside them.
  *
+ * Every chart has the same two header lines, so neighbouring plots start level and
+ * no header needs a table of its own:
+ *
+ *   Velocity  km/h                      ─ 42.3      quantity, unit, main reading
+ *   ─ Ego   ─ Target 1  46.0   ┄ Road limit  50     series and references
+ *
  *   <figure class="datum-chart">
  *     <figcaption class="datum-chart-header">
  *       <span class="datum-chart-title">Velocity</span>
  *       <span class="datum-chart-unit">km/h</span>
- *       <span class="datum-chart-readout">
+ *       <span class="datum-chart-reading" data-series="1">
+ *         <span class="datum-chart-key"></span><span class="datum-chart-value">42.3</span>
+ *       </span>
+ *       <span class="datum-chart-legend">
  *         <span class="datum-chart-item" data-series="1">
  *           <span class="datum-chart-key"></span><span class="datum-chart-name">Ego</span>
- *           <span class="datum-chart-value">45.2</span>
+ *         </span>
+ *         <span class="datum-chart-item" data-series="2">
+ *           <span class="datum-chart-key"></span><span class="datum-chart-name">Target 1</span>
+ *           <span class="datum-chart-value">46.0</span>
+ *         </span>
+ *         <span class="datum-chart-item" data-reference="limit">
+ *           <span class="datum-chart-key"></span><span class="datum-chart-name">Road limit</span>
+ *           <span class="datum-chart-value">50</span>
  *         </span>
  *       </span>
  *     </figcaption>
  *     <div class="datum-chart-plot" style="--datum-chart-height: 6rem"></div>
  *   </figure>
  *
- * One series: omit the key and name — the title already says what is plotted.
- * A reference line is a legend item with data-reference and no value; it goes in a
- * .datum-chart-references beside the readout, because it has no value to line up.
+ * data-reference says what the line is: limit, target or reference. Its key draws the
+ * same dash as the line. data-compact folds the header onto one line, leaving the
+ * names to the assistive text. data-fill hands the plot whatever height is left.
+ * data-inspecting marks readings that belong to an inspected moment.
  * At most three series per plot (docs/decisions/0005); more become small multiples.
  */
 @layer datum.components {
   .datum-chart {
     display: grid;
+    grid-template-rows: auto minmax(0, auto);
     gap: var(--datum-space-4);
     margin: 0;
     min-inline-size: 0;
-    container-type: inline-size;
+    min-block-size: 0;
   }
 
+  /* Two lines: the legend always takes a line of its own, whatever it holds. */
   .datum-chart-header {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--datum-space-4) var(--datum-space-12);
+    gap: 0 var(--datum-space-8);
     min-inline-size: 0;
   }
 
@@ -2143,18 +2437,37 @@
     white-space: nowrap;
   }
 
-  .datum-chart-readout {
+  /* The main reading: one step stronger than the text around it, no more. Its width is
+   * reserved, so a changing value never moves the title or the plot. */
+  .datum-chart-reading {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: end;
+    min-inline-size: var(--datum-chart-value-width, 7ch);
+    margin-inline-start: auto;
+    gap: var(--datum-space-4);
+    font-size: var(--datum-type-prose-size);
+    line-height: var(--datum-type-prose-line-height);
+    font-weight: var(--datum-font-weight-medium);
+    white-space: nowrap;
+  }
+
+  /* The header's own statement that these are not the latest values. A rule, so it
+   * does not rest on colour, and it takes no space. */
+  .datum-chart[data-inspecting] .datum-chart-value {
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+
+  .datum-chart-legend {
+    flex: 1 0 100%;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--datum-space-4) var(--datum-space-12);
-    margin-inline-start: auto;
-  }
-
-  .datum-chart-references {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--datum-space-4) var(--datum-space-12);
+    gap: 0 var(--datum-space-8);
+    min-inline-size: 0;
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
   }
 
   .datum-chart-item {
@@ -2164,39 +2477,83 @@
     white-space: nowrap;
   }
 
-  .datum-chart-item[data-series="1"] { --datum-chart-series: var(--datum-data-series-1); }
-  .datum-chart-item[data-series="2"] { --datum-chart-series: var(--datum-data-series-2); }
-  .datum-chart-item[data-series="3"] { --datum-chart-series: var(--datum-data-series-3); }
+  :is(.datum-chart-item, .datum-chart-reading)[data-series="1"] { --datum-chart-series: var(--datum-data-series-1); }
+  :is(.datum-chart-item, .datum-chart-reading)[data-series="2"] { --datum-chart-series: var(--datum-data-series-2); }
+  :is(.datum-chart-item, .datum-chart-reading)[data-series="3"] { --datum-chart-series: var(--datum-data-series-3); }
 
   /* Line key: mirrors the 2px line mark, not a filled box. */
   .datum-chart-key {
+    flex: none;
     align-self: center;
     inline-size: var(--datum-space-12);
     block-size: var(--datum-stroke-active);
     background: var(--datum-chart-series, var(--datum-text-secondary));
   }
 
-  /* A reference line (a limit, a target) in the legend: the same dashed hairline. */
+  /* Reference lines in the legend: the same hairline dash as on the plot, which is
+   * REFERENCE_DASH in packages/charts/src/timeSeries.ts. */
   .datum-chart-item[data-reference] .datum-chart-key {
+    --_on: 2px;
+    --_off: 3px;
+    /* Long enough to show the dash's rhythm, not just one stroke of it. */
+    inline-size: 18px;
     block-size: var(--datum-stroke-structural);
-    background: repeating-linear-gradient(to right, var(--datum-text-secondary) 0 4px, transparent 4px 7px);
+    background: repeating-linear-gradient(to right, var(--datum-text-secondary) 0 var(--_on), transparent var(--_on) calc(var(--_on) + var(--_off)));
   }
+
+  .datum-chart-item[data-reference="limit"] .datum-chart-key { --_on: 4px; }
+  .datum-chart-item[data-reference="target"] .datum-chart-key { --_on: 8px; }
 
   .datum-chart-name {
     color: var(--datum-text-secondary);
   }
 
   .datum-chart-value {
-    /* Live values reserve their width so the header never jumps. */
-    min-inline-size: var(--datum-chart-value-width, 6ch);
     text-align: end;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Live values reserve their width so the header never jumps. */
+  .datum-chart-legend .datum-chart-item[data-series] > .datum-chart-value {
+    min-inline-size: var(--datum-chart-legend-value-width, 4ch);
+  }
+
+  /* One line: quantity, unit, keys and values. The names stay for assistive technology. */
+  .datum-chart[data-compact] > .datum-chart-header {
+    flex-wrap: nowrap;
+  }
+
+  .datum-chart[data-compact] .datum-chart-reading {
+    order: 1;
+    margin-inline-start: 0;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .datum-chart[data-compact] .datum-chart-legend {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    justify-content: end;
+  }
+
+  .datum-chart[data-compact] .datum-chart-legend .datum-chart-name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* In compact the first series' key is already on the reading. */
+  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series="1"] {
+    display: none;
   }
 
   .datum-chart-plot {
     position: relative;
     block-size: var(--datum-chart-height, 6rem);
     min-inline-size: 0;
+    min-block-size: 0;
     cursor: crosshair;
     touch-action: pan-y;
   }
@@ -2206,6 +2563,17 @@
     inset: 0;
     display: block;
     inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* The plot takes whatever height is left, down to the minimum: two value ticks at
+   * 28px spacing, which is the least that still shows a scale, and the time labels. */
+  .datum-chart[data-fill] {
+    grid-template-rows: auto minmax(var(--datum-chart-min-height, 3.5rem), 1fr);
+    block-size: 100%;
+  }
+
+  .datum-chart[data-fill] > .datum-chart-plot {
     block-size: 100%;
   }
 
@@ -2227,35 +2595,48 @@
     text-align: center;
   }
 
-  /* Too narrow for one line: several series become a table, key | name | value,
-   * so the values share a right-aligned column instead of following their names. */
-  @container (max-width: 30rem) {
-    .datum-chart-readout:has(> .datum-chart-item ~ .datum-chart-item) {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      gap: 0 var(--datum-space-4);
-      flex-basis: 100%;
-      order: 1;
-      margin-inline-start: 0;
-    }
+  /* --- Group ---------------------------------------------------------------- */
+  .datum-chart-group {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--datum-space-4);
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
 
-    /* The readout has dropped to its own rows; references stay on the title's. */
-    .datum-chart-readout:has(> .datum-chart-item ~ .datum-chart-item) + .datum-chart-references {
-      margin-inline-start: auto;
-    }
+  .datum-chart-group[data-fill] {
+    block-size: 100%;
+  }
 
-    .datum-chart-readout:has(> .datum-chart-item ~ .datum-chart-item) > .datum-chart-item {
-      display: contents;
-    }
+  /* Without a time context the charts are the only row. */
+  .datum-chart-group > :first-child:last-child {
+    grid-row: 1 / -1;
+  }
 
-    .datum-chart-readout .datum-chart-key { grid-column: 1; }
+  /* Which moment the numbers belong to. One line in both states. */
+  .datum-time-context {
+    display: flex;
+    align-items: baseline;
+    gap: var(--datum-space-4);
+    margin: 0;
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    color: var(--datum-text-secondary);
+  }
 
-    .datum-chart-readout .datum-chart-name {
-      grid-column: 2;
-      white-space: normal;
-    }
+  .datum-time-context-state {
+    padding-inline: var(--datum-space-4);
+    margin-inline-start: calc(-1 * var(--datum-space-4));
+    border-radius: var(--datum-radius-control);
+  }
 
-    .datum-chart-readout .datum-chart-value { grid-column: 3; }
+  .datum-time-context[data-state="inspected"] {
+    color: var(--datum-text-primary);
+  }
+
+  .datum-time-context[data-state="inspected"] > .datum-time-context-state {
+    outline: var(--datum-stroke-structural) solid var(--datum-line-control);
+    outline-offset: calc(-1 * var(--datum-stroke-structural));
   }
 
   /* Several charts sharing one time axis (small multiples). */
@@ -2263,23 +2644,39 @@
     display: grid;
     gap: var(--datum-space-12);
     min-inline-size: 0;
+    min-block-size: 0;
   }
 
+  .datum-chart-group[data-fill] > .datum-chart-stack {
+    grid-auto-rows: minmax(min-content, 1fr);
+    gap: var(--datum-space-8);
+  }
+
+  /* The stack shares the last chart's time labels, so the others need less. */
+  .datum-chart-stack > .datum-chart:not(:last-child) {
+    --datum-chart-min-height: 2.5rem;
+  }
+
+  /* Each chart's header and plot sit on the row's own two tracks, so plots stay level
+   * however a header wraps, and their time axes line up. */
   .datum-chart-row {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: var(--datum-space-16);
+    grid-template-columns: repeat(var(--datum-chart-columns, auto-fit), minmax(min(100%, 14rem), 1fr));
+    grid-auto-rows: auto;
+    gap: var(--datum-space-4) var(--datum-space-16);
     min-inline-size: 0;
+    min-block-size: 0;
   }
 
-  /* Side by side, headers wrap to different heights; keep the plots level so
-   * their time axes line up. */
   .datum-chart-row > .datum-chart {
-    grid-template-rows: auto 1fr;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    block-size: auto;
+    gap: 0;
   }
 
-  .datum-chart-row > .datum-chart > .datum-chart-plot {
-    align-self: end;
+  .datum-chart-group[data-fill] > .datum-chart-row {
+    grid-template-rows: auto minmax(var(--datum-chart-min-height, 3.5rem), 1fr);
   }
 
   @media (forced-colors: active) {
@@ -2291,16 +2688,16 @@
       background: CanvasText;
     }
 
-    .datum-chart-item[data-series="2"] .datum-chart-key {
+    :is(.datum-chart-item, .datum-chart-reading)[data-series="2"] .datum-chart-key {
       background: repeating-linear-gradient(to right, CanvasText 0 10px, transparent 10px 13px, CanvasText 13px 15px, transparent 15px 18px);
     }
 
-    .datum-chart-item[data-series="3"] .datum-chart-key {
+    :is(.datum-chart-item, .datum-chart-reading)[data-series="3"] .datum-chart-key {
       background: repeating-linear-gradient(to right, CanvasText 0 2px, transparent 2px 5px);
     }
 
     .datum-chart-item[data-reference] .datum-chart-key {
-      background: repeating-linear-gradient(to right, CanvasText 0 4px, transparent 4px 7px);
+      background: repeating-linear-gradient(to right, CanvasText 0 var(--_on), transparent var(--_on) calc(var(--_on) + var(--_off)));
     }
   }
 }

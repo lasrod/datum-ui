@@ -1,4 +1,7 @@
 // Pure helpers for axes and lookup. No DOM, so they are unit-tested directly.
+import { formatNumber } from '@datum-ui/quantity';
+
+export { formatNumber };
 
 /** The 1, 2, 5 × 10ⁿ step nearest to `rough`. */
 export function niceStep(rough: number): number {
@@ -96,18 +99,6 @@ export function nearestIndex(times: ArrayLike<number>, t: number): number {
   }
   if (lo > 0 && t - (times[lo - 1] as number) <= (times[lo] as number) - t) return lo - 1;
   return lo;
-}
-
-/**
- * Fixed decimals with a real minus sign (U+2212) and thin-space (U+2009) digit
- * groups, as DATUM displays read-only values.
- */
-export function formatNumber(value: number, decimals: number): string {
-  const text = Math.abs(value).toFixed(decimals);
-  const negative = value < 0 && Number(text) !== 0;
-  const [int = '0', frac] = text.split('.');
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return `${negative ? '−' : ''}${grouped}${frac ? `.${frac}` : ''}`;
 }
 
 /** mm:ss, or mm:ss.ss with `fraction`, with a real minus sign before zero. */
