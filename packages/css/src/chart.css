@@ -20,7 +20,8 @@
  *   </figure>
  *
  * One series: omit the key and name — the title already says what is plotted.
- * A reference line is a legend item with data-reference and no value.
+ * A reference line is a legend item with data-reference and no value; it goes in a
+ * .datum-chart-references beside the readout, because it has no value to line up.
  * At most three series per plot (docs/decisions/0005); more become small multiples.
  */
 @layer datum.components {
@@ -60,6 +61,12 @@
     align-items: baseline;
     gap: var(--datum-space-4) var(--datum-space-12);
     margin-inline-start: auto;
+  }
+
+  .datum-chart-references {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--datum-space-4) var(--datum-space-12);
   }
 
   .datum-chart-item {
@@ -140,7 +147,13 @@
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: 0 var(--datum-space-4);
       flex-basis: 100%;
+      order: 1;
       margin-inline-start: 0;
+    }
+
+    /* The readout has dropped to its own rows; references stay on the title's. */
+    .datum-chart-readout:has(> .datum-chart-item ~ .datum-chart-item) + .datum-chart-references {
+      margin-inline-start: auto;
     }
 
     .datum-chart-readout:has(> .datum-chart-item ~ .datum-chart-item) > .datum-chart-item {

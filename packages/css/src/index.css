@@ -14,6 +14,8 @@
 @import "./selection.css";
 @import "./layout.css";
 @import "./list.css";
+@import "./overlay.css";
+@import "./splitter.css";
 @import "./progress.css";
 @import "./steps.css";
 @import "./chart.css";

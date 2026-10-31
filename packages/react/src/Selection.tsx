@@ -69,6 +69,8 @@ type TabsProps<V extends string> = {
   value?: V;
   defaultValue?: V;
   onChange?: (value: V) => void;
+  /** Controls for the region as a whole, at the end of the tab row. Not tabs themselves. */
+  actions?: ReactNode;
   className?: string;
   panelClassName?: string;
 };
@@ -83,6 +85,7 @@ export function Tabs<V extends string>({
   value,
   defaultValue,
   onChange,
+  actions,
   className,
   panelClassName,
 }: TabsProps<V>) {
@@ -108,8 +111,7 @@ export function Tabs<V extends string>({
   };
 
   const active = items.find((item) => item.value === selected);
-  return (
-    <div className={className}>
+  const list = (
       <div ref={listRef} className="datum-tabs" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
         {items.map((item) => {
           const isSelected = item.value === selected;
@@ -132,6 +134,10 @@ export function Tabs<V extends string>({
           );
         })}
       </div>
+  );
+  return (
+    <div className={className}>
+      {actions ? <div className="datum-tabs-bar">{list}<div className="datum-tabs-actions">{actions}</div></div> : list}
       {active ? (
         <div
           id={`${baseId}-panel`}

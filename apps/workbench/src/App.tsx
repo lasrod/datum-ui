@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Maximize2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import {
+  Button,
   DatumRoot,
   ListBox,
   SegmentedControl,
@@ -20,18 +22,47 @@ import { GeoViewerScreen } from './screens/GeoViewer';
 import { TranslationScreen } from './screens/Translation';
 
 type PageId = 'foundations' | 'components' | 'compositions' | 'screen-startup' | 'screen-studio' | 'screen-geo' | 'screen-translation';
+type FixtureId = 'reference' | 'validation' | 'stress' | 'running' | 'failed';
 
-const PAGES: ReadonlyArray<{ value: PageId; label: string; meta: string; render: () => ReactNode; fullBleed?: boolean }> = [
+interface Page {
+  value: PageId;
+  label: string;
+  meta: string;
+  render: (fixture: FixtureId) => ReactNode;
+  /** Fills the stage, like the product it stands in for. Can leave the workbench chrome. */
+  specimen?: boolean;
+  /** The states this specimen can be put in; the first is its normal reference state. */
+  fixtures?: ReadonlyArray<{ value: FixtureId; label: string }>;
+}
+
+const REFERENCE = { value: 'reference', label: 'Reference' } as const;
+const STRESS = { value: 'stress', label: 'Stress' } as const;
+
+const PAGES: readonly Page[] = [
   { value: 'foundations', label: 'Foundations', meta: 'tokens', render: () => <FoundationsPage /> },
   { value: 'components', label: 'Components', meta: 'states', render: () => <ComponentsPage /> },
   { value: 'compositions', label: 'Compositions', meta: 'together', render: () => <CompositionsPage /> },
-  { value: 'screen-startup', label: 'Studio startup', meta: 'screen', render: () => <StudioStartupScreen />, fullBleed: true },
-  { value: 'screen-studio', label: 'Simulation Studio', meta: 'screen', render: () => <SimulationStudioScreen />, fullBleed: true },
-  { value: 'screen-geo', label: 'Geodata viewer', meta: 'screen', render: () => <GeoViewerScreen />, fullBleed: true },
-  { value: 'screen-translation', label: 'Translation tool', meta: 'screen', render: () => <TranslationScreen />, fullBleed: true },
+  {
+    value: 'screen-startup', label: 'Studio startup', meta: 'screen', specimen: true,
+    fixtures: [{ value: 'running', label: 'Running' }, { value: 'failed', label: 'Failed' }],
+    render: (fixture) => <StudioStartupScreen failed={fixture === 'failed'} />,
+  },
+  {
+    value: 'screen-studio', label: 'Simulation Studio', meta: 'screen', specimen: true,
+    fixtures: [REFERENCE, { value: 'validation', label: 'Validation' }, STRESS],
+    render: (fixture) => <SimulationStudioScreen fixture={fixture === 'validation' || fixture === 'stress' ? fixture : 'reference'} />,
+  },
+  { value: 'screen-geo', label: 'Geodata viewer', meta: 'screen', specimen: true, render: () => <GeoViewerScreen /> },
+  {
+    value: 'screen-translation', label: 'Translation tool', meta: 'screen', specimen: true,
+    fixtures: [REFERENCE, STRESS],
+    render: (fixture) => <TranslationScreen fixture={fixture === 'stress' ? 'stress' : 'reference'} />,
+  },
 ];
 
 type ThemeMode = Theme | 'both';
+type View = 'workbench' | 'specimen';
+type NavState = 'auto' | 'open' | 'closed';
 
 function useHashState<T extends string>(key: string, fallback: T, allowed: readonly T[]): [T, (v: T) => void] {
   const read = () => {
@@ -53,58 +84,112 @@ function useHashState<T extends string>(key: string, fallback: T, allowed: reado
   return [value, update];
 }
 
+/** Below this window width the page list gives its room to the stage, unless asked for. */
+const NAV_QUERY = '(min-width: 75rem)';
+
+function useNavRoom() {
+  const [room, setRoom] = useState(() => matchMedia(NAV_QUERY).matches);
+  useEffect(() => {
+    const query = matchMedia(NAV_QUERY);
+    const onChange = () => setRoom(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  return room;
+}
+
+const withoutView = () => {
+  const params = new URLSearchParams(location.hash.slice(1));
+  params.delete('view');
+  return `#${params}`;
+};
+
 export function App() {
   const [page, setPage] = useHashState<PageId>('page', 'components', PAGES.map((p) => p.value));
   const [theme, setTheme] = useHashState<ThemeMode>('theme', 'dark', ['dark', 'light', 'both']);
   const [density, setDensity] = useHashState<Density>('density', 'compact', ['compact', 'comfortable', 'touch']);
   const [locale, setLocale] = useHashState<Locale>('locale', 'en', ['en', 'ja']);
+  const [view, setView] = useHashState<View>('view', 'workbench', ['workbench', 'specimen']);
+  const [nav, setNav] = useHashState<NavState>('nav', 'auto', ['auto', 'open', 'closed']);
+  const [fixtureParam, setFixture] = useHashState<FixtureId>('fixture', 'reference', ['reference', 'validation', 'stress', 'running', 'failed']);
+  const navRoom = useNavRoom();
   const current = PAGES.find((p) => p.value === page) ?? PAGES[0]!;
+  const fixtures = current.fixtures;
+  const fixture = fixtures?.find((f) => f.value === fixtureParam)?.value ?? fixtures?.[0]?.value ?? 'reference';
+  const specimenView = view === 'specimen' && current.specimen;
+  const navOpen = nav === 'auto' ? navRoom : nav === 'open';
 
   useEffect(() => {
     document.documentElement.lang = locale === 'ja' ? 'ja' : 'en';
   }, [locale]);
 
   const themes: Theme[] = theme === 'both' ? ['dark', 'light'] : [theme];
+  const navLabel = navOpen ? 'Hide page list' : 'Show page list';
 
   return (
-    <DatumRoot app theme={theme === 'light' ? 'light' : 'dark'} density="compact" className="wb">
-      <Toolbar label="Workbench" className="wb-bar">
-        <ToolbarGroup>
-          <span className="wb-brand">
-            <span className="wb-brand-mark" aria-hidden="true" />
-            DATUM <span className="datum-meta">workbench</span>
-          </span>
-        </ToolbarGroup>
-        <ToolbarSpacer />
-        <ToolbarGroup>
-          <span className="datum-toolbar-label" aria-hidden="true">Theme</span>
-          <SegmentedControl legend="Theme" value={theme} onChange={setTheme}
-            options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'both', label: 'Both' }]} />
-        </ToolbarGroup>
-        <ToolbarGroup>
-          <span className="datum-toolbar-label" aria-hidden="true">Density</span>
-          <SegmentedControl legend="Density" value={density} onChange={setDensity}
-            options={[{ value: 'compact', label: '32' }, { value: 'comfortable', label: '40' }, { value: 'touch', label: '48' }]} />
-        </ToolbarGroup>
-        <ToolbarGroup>
-          <span className="datum-toolbar-label" aria-hidden="true">Copy</span>
-          <SegmentedControl legend="Copy language" value={locale} onChange={setLocale}
-            options={[{ value: 'en', label: 'EN' }, { value: 'ja', label: '日本語' }]} />
-        </ToolbarGroup>
-      </Toolbar>
-      <nav className="wb-nav" aria-label="Workbench pages">
-        <ListBox label="Pages" items={PAGES} value={page} onChange={setPage} />
-        <p className="datum-meta wb-nav-note">
-          Hover, pressed and focus columns are forced for display. Use the real controls with mouse and keyboard too.
-        </p>
-      </nav>
-      <main className="wb-main" data-full-bleed={current.fullBleed ? '' : undefined}>
+    <DatumRoot app theme={theme === 'light' ? 'light' : 'dark'} density="compact" className="wb" data-view={specimenView ? 'specimen' : undefined} data-nav={navOpen ? '' : undefined}>
+      {specimenView ? (
+        <header className="wb-strip">
+          <span>Specimen: {current.label}</span>
+          <a href={withoutView()}>Back to workbench</a>
+        </header>
+      ) : (
+        <>
+          <Toolbar label="Workbench" className="wb-bar">
+            <ToolbarGroup>
+              <Button variant="ghost" iconOnly icon={navOpen ? <PanelLeftClose /> : <PanelLeftOpen />} aria-label={navLabel} title={navLabel}
+                aria-expanded={navOpen} onClick={() => setNav(navOpen ? 'closed' : 'open')} />
+              <span className="wb-brand">
+                <span className="wb-brand-mark" aria-hidden="true" />
+                DATUM <span className="datum-meta wb-hint">workbench</span>
+              </span>
+              {navOpen ? null : <span className="datum-toolbar-label">{current.label}</span>}
+            </ToolbarGroup>
+            <ToolbarSpacer />
+            {fixtures ? (
+              <ToolbarGroup>
+                <span className="datum-toolbar-label wb-hint" aria-hidden="true">Fixture</span>
+                <SegmentedControl legend="Fixture" value={fixture} onChange={setFixture} options={fixtures} />
+              </ToolbarGroup>
+            ) : null}
+            <ToolbarGroup>
+              <span className="datum-toolbar-label wb-hint" aria-hidden="true">Theme</span>
+              <SegmentedControl legend="Theme" value={theme} onChange={setTheme}
+                options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'both', label: 'Both' }]} />
+            </ToolbarGroup>
+            <ToolbarGroup>
+              <span className="datum-toolbar-label" aria-hidden="true">Density</span>
+              <SegmentedControl legend="Density" value={density} onChange={setDensity}
+                options={[{ value: 'compact', label: '32' }, { value: 'comfortable', label: '40' }, { value: 'touch', label: '48' }]} />
+            </ToolbarGroup>
+            <ToolbarGroup>
+              <span className="datum-toolbar-label wb-hint" aria-hidden="true">Copy</span>
+              <SegmentedControl legend="Copy language" value={locale} onChange={setLocale}
+                options={[{ value: 'en', label: 'EN' }, { value: 'ja', label: '日本語' }]} />
+            </ToolbarGroup>
+            {current.specimen ? (
+              <ToolbarGroup>
+                {navRoom
+                  ? <Button variant="ghost" icon={<Maximize2 />} onClick={() => setView('specimen')}>Specimen only</Button>
+                  : <Button variant="ghost" iconOnly icon={<Maximize2 />} aria-label="Specimen only" title="Specimen only" onClick={() => setView('specimen')} />}
+              </ToolbarGroup>
+            ) : null}
+          </Toolbar>
+          {navOpen ? (
+            <nav className="wb-nav" aria-label="Workbench pages">
+              <ListBox label="Pages" items={PAGES} value={page} onChange={setPage} />
+            </nav>
+          ) : null}
+        </>
+      )}
+      <main className="wb-main" data-specimen={current.specimen ? '' : undefined}>
+        {current.specimen ? <h1 className="datum-visually-hidden">{current.label}</h1> : null}
         <CopyContext.Provider value={COPY[locale]}>
           <div className="wb-compare" data-count={themes.length}>
             {themes.map((t) => (
               <ThemeContext.Provider key={t} value={t}>
                 <DatumRoot theme={t} density={density} className="wb-stage" lang={locale === 'ja' ? 'ja' : undefined}>
-                  {current.render()}
+                  {current.render(fixture)}
                 </DatumRoot>
               </ThemeContext.Provider>
             ))}

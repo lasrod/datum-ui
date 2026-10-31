@@ -245,6 +245,8 @@
     --datum-control-pad-inline: var(--datum-space-12);
     --datum-row-gap: var(--datum-space-8);
     --datum-focus-width: var(--datum-stroke-active);
+    --datum-list-row-height: calc(var(--datum-control-height) - var(--datum-space-8));
+    --datum-splitter-hit: var(--datum-space-8);
 
     font-family: var(--datum-font-family-ui);
     font-size: var(--datum-type-control-size);
@@ -271,6 +273,8 @@
     --datum-control-height: var(--datum-control-min-height-touch);
     --datum-control-pad-inline: var(--datum-space-16);
     --datum-row-gap: var(--datum-space-12);
+    --datum-list-row-height: var(--datum-control-height);
+    --datum-splitter-hit: var(--datum-space-24);
   }
 
   :where([data-datum]) :where(*, *::before, *::after) {
@@ -338,8 +342,8 @@
  *   <button class="datum-button" aria-pressed="true">Snap</button>      toggle
  *   <button class="datum-button" data-loading aria-busy="true">Save</button>
  *
- * Variants: secondary (default), primary (one main action per region), ghost
- * (toolbars, dense rows), danger (destructive: outlined error text; the status
+ * Variants: secondary (default), primary (the main action of a task group, at
+ * most one, and none where no action leads), ghost (toolbars, dense rows), danger (destructive: outlined error text; the status
  * colours are not validated as fills — VALIDATION.md).
  *
  * Disabled: prefer aria-disabled="true" over [disabled] when the control must
@@ -382,6 +386,11 @@
     --_bg: var(--datum-surface-hover);
   }
 
+  /* The surfaces alone are too close to read as a change; the boundary carries it. */
+  .datum-button:where(:not([data-variant])):hover {
+    --_border: var(--datum-text-secondary);
+  }
+
   .datum-button:active {
     --_bg: var(--datum-surface-pressed);
   }
@@ -391,9 +400,8 @@
     outline-offset: var(--datum-optical-offset-2);
   }
 
-  /* Toggle: the selected treatment (surface + indicator edge), not the action fill. */
+  /* Toggle: the selection family's edge and text (selection.css), not the action fill. */
   .datum-button[aria-pressed="true"] {
-    --_bg: var(--datum-selection-surface);
     --_fg: var(--datum-selection-text);
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
   }
@@ -405,11 +413,11 @@
   }
 
   .datum-button[data-variant="primary"]:hover {
-    --_bg: color-mix(in srgb, var(--datum-action-primary) 88%, var(--datum-text-primary));
+    --_bg: color-mix(in srgb, var(--datum-action-primary) 72%, var(--datum-text-primary));
   }
 
   .datum-button[data-variant="primary"]:active {
-    --_bg: color-mix(in srgb, var(--datum-action-primary) 78%, var(--datum-text-primary));
+    --_bg: color-mix(in srgb, var(--datum-action-primary) 56%, var(--datum-text-primary));
   }
 
   .datum-button[data-variant="ghost"] {
@@ -426,7 +434,7 @@
   }
 
   .datum-button[data-variant="ghost"][aria-pressed="true"] {
-    --_bg: var(--datum-selection-surface);
+    --_bg: var(--datum-surface-raised);
   }
 
   .datum-button[data-variant="danger"] {
@@ -446,6 +454,23 @@
     --_border: var(--datum-line-divider);
     box-shadow: none;
     cursor: not-allowed;
+  }
+
+  /* An unavailable toggle that is on still says so, in the disabled colour. */
+  .datum-button[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]) {
+    box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
+  }
+
+  /* A focus ring returned after a pointer closed an overlay (Overlay.tsx). */
+  .datum-button[data-quiet-focus]:focus-visible {
+    outline: none;
+  }
+
+  /* An unavailable ghost stays borderless: it is quieter than an available one, not louder. */
+  .datum-button[data-variant="ghost"]:disabled,
+  .datum-button[data-variant="ghost"][aria-disabled="true"] {
+    --_bg: transparent;
+    --_border: transparent;
   }
 
   .datum-button[data-loading] {
@@ -478,6 +503,18 @@
     .datum-button[aria-pressed="true"] {
       outline: var(--datum-stroke-active) solid Highlight;
       outline-offset: calc(-1 * var(--datum-stroke-active));
+    }
+
+    .datum-button[aria-pressed="true"]:focus-visible {
+      outline: 4px double CanvasText;
+      outline-offset: 0;
+    }
+
+    /* Surfaces are gone, so an unavailable button says so with the system colour. */
+    .datum-button:disabled,
+    .datum-button[aria-disabled="true"] {
+      color: GrayText;
+      border-color: GrayText;
     }
   }
 }
@@ -548,6 +585,11 @@
 
   .datum-input-group:has(.datum-input[aria-invalid="true"]) {
     border-color: var(--datum-status-error);
+  }
+
+  /* The ring moves outside, so a focused invalid field keeps its error boundary. */
+  .datum-input-group:has(.datum-input[aria-invalid="true"]):focus-within {
+    outline-offset: var(--datum-optical-offset-1);
   }
 
   .datum-input-group:has(.datum-input:disabled) {
@@ -664,6 +706,10 @@
     scale: 1;
   }
 
+  .datum-checkbox:hover > input:not(:disabled, :checked, :indeterminate) {
+    border-color: var(--datum-text-primary);
+  }
+
   .datum-checkbox > input:focus-visible {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: var(--datum-optical-offset-2);
@@ -691,9 +737,12 @@
 }
 /* Segmented selector and tabs — the selection family.
  *
- * Both mark the selected item the same way: selected surface + a 2px indicator
- * on the block-end edge + selected text. That edge is the "active-edge marker"
- * (DESIGN-SPEC §2) and stays on the same logical edge across the family.
+ * Both mark the selected item the same way: a 2px indicator on the block-end
+ * edge + selected text. That edge is the "active-edge marker" (DESIGN-SPEC §2)
+ * and stays on the same logical edge across the family. These are settings and
+ * views, so they do not take selection.surface: that fill is kept for the object
+ * being worked on (list.css), and a screen usually has one of those but several
+ * of these. A segment needs a surface to read as lifted; it uses surface.raised.
  *
  * Segmented (mutually exclusive modes, e.g. camera Chase / Cockpit / Free):
  * native radios, so arrow keys, form value and AT semantics come from the browser.
@@ -708,6 +757,7 @@
  *
  * When the segments do not fit, whole segments wrap onto another row rather than
  * truncating or breaking words: localisation grows the control, never clips it.
+ * Tabs wrap the same way: a scroll with no scrollbar would hide tabs from a mouse.
  *
  * Tabs (switching views of one region): WAI-ARIA tabs pattern; keyboard roving
  * focus is supplied by the React component or by the consumer.
@@ -790,7 +840,7 @@
   }
 
   .datum-segmented > label > input:checked + span {
-    background: var(--datum-selection-surface);
+    background: var(--datum-surface-raised);
     color: var(--datum-selection-text);
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
   }
@@ -798,6 +848,12 @@
   .datum-segmented > label > input:focus-visible + span {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  /* Selected and focused: one rectangle. The ring stays on the outline, and the active
+   * edge doubles inside it, so the selection still reads through the ring. */
+  .datum-segmented > label > input:checked:focus-visible + span {
+    box-shadow: inset 0 calc(-2 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
   }
 
   .datum-segmented > label:has(> input:disabled) {
@@ -813,11 +869,32 @@
   .datum-tabs {
     display: flex;
     align-items: stretch;
+    flex-wrap: wrap;
     gap: 0;
     min-inline-size: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
+    /* The tab's text, not its edge, sits on the frame's 12px inset. */
+    padding-inline: max(0px, calc(var(--datum-space-12) - var(--datum-control-pad-inline)));
     border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  /* Tabs plus controls for the whole region. The bar owns the rule under both. */
+  .datum-tabs-bar {
+    display: flex;
+    align-items: stretch;
+    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .datum-tabs-bar > .datum-tabs {
+    flex: 1 1 auto;
+    border-block-end: 0;
+  }
+
+  .datum-tabs-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-4);
+    flex: none;
+    padding-inline-end: var(--datum-space-12);
   }
 
   .datum-tab {
@@ -852,6 +929,10 @@
     outline-offset: calc(-1 * var(--datum-focus-width));
   }
 
+  .datum-tab[aria-selected="true"]:focus-visible {
+    box-shadow: inset 0 calc(-2 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
+  }
+
   .datum-tab:disabled,
   .datum-tab[aria-disabled="true"] {
     background: transparent;
@@ -870,13 +951,23 @@
       outline: var(--datum-stroke-active) solid Highlight;
       outline-offset: calc(-1 * var(--datum-stroke-active));
     }
+
+    /* The rule above would leave focus as a 2px shift: focus takes its own form. */
+    .datum-segmented > label > input:checked:focus-visible + span,
+    .datum-tab[aria-selected="true"]:focus-visible {
+      outline: 4px double CanvasText;
+      outline-offset: -4px;
+    }
   }
 }
 /* Structure: toolbar, panel (dock), section, property grid, status bar, status text.
  *
- * Structural pieces are continuous: radius 0, one shared 1px rule between
- * neighbours, never a doubled border (DESIGN-SPEC §2). They are docked, not
- * floating cards.
+ * Structural pieces are continuous: radius 0, docked, not floating cards. Where
+ * two regions need separating, exactly one of them owns the 1px rule; where
+ * spacing already separates them, there is no rule (DESIGN-SPEC §2).
+ *
+ * Every region starts and ends its content 12px from the frame (space.12): that
+ * shared inset is the datum line the frame hangs from. Tabs reach it with their text.
  */
 @layer datum.components {
   /* --- Toolbar --------------------------------------------------------------
@@ -885,31 +976,33 @@
    *     <div class="datum-toolbar-spacer"></div>
    *     <div class="datum-toolbar-group">…</div>
    *   </div>
-   * Groups are separated by a divider; one Tab stop for the whole toolbar with
-   * arrow-key movement (WAI-ARIA toolbar) is supplied by the React component.
+   * Groups are separated by space, not rules. One Tab stop for the whole toolbar
+   * with arrow-key movement (WAI-ARIA toolbar) is supplied by the React component.
+   * When the groups do not fit, whole groups wrap onto another row: a toolbar never
+   * hides a control behind an invisible scroll.
    */
   .datum-toolbar {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--datum-space-4);
     min-block-size: calc(var(--datum-control-height) + 2 * var(--datum-space-4));
-    padding-inline: var(--datum-space-4);
+    padding: var(--datum-space-4) var(--datum-space-12);
     background: var(--datum-surface-panel);
     border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
   .datum-toolbar-group {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--datum-space-4);
-    flex: none;
+    flex: 0 1 auto;
+    min-inline-size: 0;
   }
 
   .datum-toolbar-group + .datum-toolbar-group {
-    padding-inline-start: var(--datum-space-4);
-    border-inline-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    margin-inline-start: var(--datum-space-8);
   }
 
   .datum-toolbar-spacer {
@@ -923,6 +1016,10 @@
     white-space: nowrap;
   }
 
+  .datum-toolbar-group:first-child > .datum-toolbar-label:first-child {
+    padding-inline-start: 0;
+  }
+
   /* --- Panel (dock) ---------------------------------------------------------
    *   <section class="datum-panel" aria-labelledby="insp-title">
    *     <header class="datum-panel-header">
@@ -930,7 +1027,11 @@
    *       <div class="datum-panel-actions">…</div>
    *     </header>
    *     <div class="datum-panel-body">…</div>
+   *     <footer class="datum-panel-footer">…</footer>     optional, never scrolls
    *   </section>
+   * The title is the region's name, or the object it shows: put a
+   * .datum-panel-subject and a .datum-panel-meta inside it for the second.
+   * The header owns no rule: the title and spacing separate it from the body.
    */
   .datum-panel {
     display: flex;
@@ -947,20 +1048,42 @@
     gap: var(--datum-space-8);
     flex: none;
     min-block-size: calc(var(--datum-control-height) + var(--datum-space-4));
-    padding-inline: var(--datum-space-12) var(--datum-space-4);
-    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    padding-inline: var(--datum-space-12);
   }
 
   .datum-panel-title {
     flex: 1 1 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--datum-space-8);
     margin: 0;
     min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
     font-size: var(--datum-type-control-size);
     line-height: var(--datum-type-control-line-height);
     font-weight: var(--datum-font-weight-medium);
+  }
+
+  /* The object a panel shows outranks every other heading in the panel. */
+  .datum-panel-subject {
+    font-size: var(--datum-type-prose-size);
+    line-height: var(--datum-type-prose-line-height);
+  }
+
+  .datum-panel-subject:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: var(--datum-optical-offset-2);
+  }
+
+  .datum-panel-meta {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    font-weight: var(--datum-font-weight-regular);
+    white-space: nowrap;
   }
 
   .datum-panel-actions {
@@ -974,6 +1097,17 @@
     flex: 1 1 auto;
     min-block-size: 0;
     overflow: auto;
+    container-type: inline-size;
+  }
+
+  .datum-panel-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-8);
+    flex: none;
+    padding: var(--datum-space-8) var(--datum-space-12);
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
   }
 
   /* --- Section (collapsible group inside a panel) ---------------------------
@@ -982,9 +1116,12 @@
    *     <div class="datum-section-body">…</div>
    *   </details>
    * Native <details>: keyboard and AT disclosure come from the browser.
+   * A section heading sits below the panel title and above the labels it heads:
+   * metadata size, medium weight, primary text. A later section owns the rule
+   * between two sections.
    */
-  .datum-section {
-    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  .datum-section + .datum-section {
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
   }
 
   .datum-section-header {
@@ -994,6 +1131,8 @@
     min-block-size: var(--datum-control-height);
     padding-inline: var(--datum-space-12);
     color: var(--datum-text-primary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
     font-weight: var(--datum-font-weight-medium);
     list-style: none;
     cursor: pointer;
@@ -1045,10 +1184,13 @@
    *   </dl>
    * Editable rows put a .datum-input-group (or other control) in the value cell
    * and leave the unit cell empty; the group carries its own unit.
+   * The label column has one width, so separate grids in a panel line up, and grows
+   * only for a single word too long for it.
+   * data-values="text": the values are words, not quantities, so they start-align.
    */
   .datum-property-grid {
     display: grid;
-    grid-template-columns: minmax(6rem, 2fr) minmax(min-content, 3fr) minmax(3ch, max-content);
+    grid-template-columns: minmax(7rem, min-content) minmax(min-content, 1fr) minmax(3ch, max-content);
     column-gap: var(--datum-space-8);
     row-gap: var(--datum-row-gap);
     align-items: center;
@@ -1063,10 +1205,13 @@
     min-block-size: calc(var(--datum-control-height) - var(--datum-space-8));
   }
 
+  /* Labels wrap between words, never inside one: keep-all holds a Japanese word
+   * together, and the column grows to fit it. */
   .datum-property-row > :is(dt, .datum-property-label) {
     margin: 0;
     color: var(--datum-text-secondary);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    word-break: keep-all;
   }
 
   .datum-property-row > :is(dd, .datum-property-value) {
@@ -1075,6 +1220,31 @@
     text-align: end;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+
+  .datum-property-grid[data-values="text"] > .datum-property-row > dd:not(.datum-unit) {
+    grid-column: 2 / -1;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .datum-property-grid[data-values="text"] .datum-unit {
+    display: none;
+  }
+
+  /* A narrow panel stacks label over value, so controls keep their width. */
+  @container (max-width: 19.5rem) {
+    .datum-property-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(3ch, max-content);
+    }
+
+    .datum-property-row > :is(dt, .datum-property-label) {
+      grid-column: 1 / -1;
+    }
+
+    .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented) {
+      grid-column: 1 / -1;
+    }
   }
 
   /* A control in the value cell spans value + unit columns; the control carries its own unit. */
@@ -1100,20 +1270,53 @@
   .datum-statusbar {
     display: flex;
     align-items: center;
-    gap: var(--datum-space-16);
+    flex-wrap: wrap;
+    gap: 0 var(--datum-space-16);
     min-block-size: 24px;
-    padding-inline: var(--datum-space-8);
+    padding-inline: var(--datum-space-12);
     background: var(--datum-surface-panel);
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
     line-height: var(--datum-type-metadata-line-height);
-    white-space: nowrap;
-    overflow: hidden;
   }
 
   .datum-statusbar-spacer {
     flex: 1 1 auto;
+  }
+
+  /* A status that opens more detail: as quiet as its neighbours, and still a target. */
+  .datum-statusbar-button {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+    margin: 0;
+    padding-inline: var(--datum-space-4);
+    border: 0;
+    border-radius: var(--datum-radius-control);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  /* It opens something, so it says so at rest: an underline, like a reference link. */
+  .datum-statusbar-button > * {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .datum-statusbar-button:hover {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-statusbar-button:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .datum-statusbar-button[data-quiet-focus]:focus-visible {
+    outline: none;
   }
 
   /* Status is never colour alone: a shape glyph plus text. Brand accent is never "healthy". */
@@ -1176,7 +1379,8 @@
 /* List / outliner rows.
  *
  * Vertical collections mark selection on the inline-start edge (the list
- * family's active edge), with the selected surface and text. Use role="listbox"
+ * family's active edge), with the selected surface and text. This is the full
+ * treatment: a list selection names the object being worked on. Use role="listbox"
  * + role="option" for a plain selectable list, or role="tree" + role="treeitem"
  * with aria-level / aria-expanded for an outliner. A flat listbox indents with
  * data-level (aria-level is not valid on role="option").
@@ -1200,8 +1404,9 @@
     display: flex;
     align-items: center;
     gap: var(--datum-space-8);
-    min-block-size: calc(var(--datum-control-height) - var(--datum-space-8));
-    padding-inline: calc(var(--datum-space-12) + var(--_level) * var(--datum-space-16)) var(--datum-space-8);
+    min-block-size: var(--datum-list-row-height);
+    padding-block: 2px; /* Optical: keeps wrapped names off the row edge. */
+    padding-inline: calc(var(--datum-space-12) + var(--_level) * var(--datum-space-16)) var(--datum-space-12);
     color: var(--datum-text-primary);
     cursor: default;
     user-select: none;
@@ -1218,12 +1423,13 @@
     color: var(--datum-text-secondary);
   }
 
+  /* A name may wrap, never truncate: truncating hides which object this is. */
   .datum-list-item-label {
     flex: 1 1 auto;
     min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
   }
 
   .datum-list-item-meta {
@@ -1247,14 +1453,446 @@
     outline-offset: calc(-1 * var(--datum-focus-width));
   }
 
+  /* Selected and focused: one rectangle. The ring stays on the outline, and the active
+   * edge doubles inside it, so the selection still reads through the ring. */
+  .datum-list-item[aria-selected="true"]:focus-visible {
+    box-shadow: inset calc(2 * var(--datum-stroke-active)) 0 0 var(--datum-selection-indicator);
+  }
+
   .datum-list-item[aria-disabled="true"] {
     color: var(--datum-text-disabled);
+  }
+
+  .datum-list-item[aria-disabled="true"] > .datum-list-item-meta {
+    color: inherit;
   }
 
   @media (forced-colors: active) {
     .datum-list-item[aria-selected="true"] {
       outline: var(--datum-stroke-active) solid Highlight;
       outline-offset: calc(-1 * var(--datum-stroke-active));
+    }
+
+    .datum-list-item[aria-selected="true"]:focus-visible {
+      outline: 4px double CanvasText;
+      outline-offset: -4px;
+    }
+  }
+}
+/* Overlays: menu, tooltip, popover, dialog.
+ *
+ * Everything floating shares one surface: panel, with a line.control boundary and the
+ * overlay radius. The boundary separates it from any surface under it, so there is no
+ * shadow, and panel keeps hover visible on the items in both themes. DATUM has no
+ * shadow role.
+ *
+ * Overlays leave the themed tree when they are rendered in a portal, so each one
+ * carries data-datum, data-datum-theme, data-datum-density and lang itself (the
+ * React wrappers do this). Without a framework, use the native popover attribute and
+ * <dialog>: they stay in place in the DOM, so they inherit all of it.
+ *
+ *   <div class="datum-popover" popover id="m" data-kind="menu">
+ *     <div class="datum-menu" role="menu" aria-label="View">
+ *       <div class="datum-menu-item" role="menuitem" tabindex="-1">
+ *         <span class="datum-menu-item-label">Reset layout</span>
+ *         <kbd class="datum-menu-shortcut">Ctrl+0</kbd>
+ *       </div>
+ *       <hr class="datum-menu-separator">
+ *       <div class="datum-menu-heading">Panels</div>
+ *       <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="-1">…</div>
+ *     </div>
+ *   </div>
+ *
+ *   <dialog class="datum-dialog">
+ *     <div class="datum-dialog-content">
+ *       <h2 class="datum-dialog-title">Delete Target 2?</h2>
+ *       <div class="datum-dialog-body">…</div>
+ *       <div class="datum-dialog-actions">…</div>
+ *     </div>
+ *   </dialog>
+ *
+ * Menu keyboard behaviour (arrows, typeahead) is supplied by the React component or
+ * by the consumer. Native popover and <dialog> bring Escape and focus return.
+ */
+@layer datum.components {
+  .datum-popover,
+  .datum-tooltip,
+  .datum-dialog {
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-overlay);
+    background: var(--datum-surface-panel);
+    color: var(--datum-text-primary);
+  }
+
+  /* --- Popover and menu surface -------------------------------------------- */
+  .datum-popover {
+    max-inline-size: min(24rem, calc(100vw - 2 * var(--datum-space-8)));
+    max-block-size: calc(100dvh - 2 * var(--datum-space-8));
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+  }
+
+  .datum-popover-content {
+    display: grid;
+    gap: var(--datum-space-8);
+    padding: var(--datum-space-12);
+    outline: none;
+  }
+
+  /* --- Menu ----------------------------------------------------------------- */
+  .datum-menu {
+    min-inline-size: 11rem;
+    padding: var(--datum-space-4);
+    outline: none;
+  }
+
+  .datum-menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+    min-block-size: var(--datum-list-row-height);
+    padding-inline: var(--datum-space-8);
+    border-radius: var(--datum-radius-control);
+    color: var(--datum-text-primary);
+    cursor: default;
+    outline: none;
+    user-select: none;
+  }
+
+  .datum-menu-item > svg {
+    flex: none;
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-icon-size-small);
+    color: var(--datum-text-secondary);
+  }
+
+  /* Checked items take a mark in a reserved column, so every label in the menu aligns. */
+  .datum-menu-item::before {
+    content: "";
+    display: none;
+    flex: none;
+    inline-size: 12px;
+    block-size: 12px;
+    background: currentColor;
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    visibility: hidden;
+  }
+
+  .datum-menu:has([role="menuitemcheckbox"], [role="menuitemradio"]) .datum-menu-item::before {
+    display: block;
+  }
+
+  .datum-menu-item[role="menuitemradio"]::before {
+    clip-path: circle(30%);
+  }
+
+  .datum-menu-item[aria-checked="true"]::before {
+    visibility: visible;
+  }
+
+  .datum-menu-item-label {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  .datum-menu-item-note {
+    display: block;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  .datum-menu-shortcut {
+    flex: none;
+    color: var(--datum-text-secondary);
+    font: inherit;
+    font-size: var(--datum-type-metadata-size);
+  }
+
+  .datum-menu-item:hover,
+  .datum-menu-item:focus {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-menu-item:active {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-menu-item:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .datum-menu-item[data-tone="error"] {
+    color: var(--datum-status-error);
+  }
+
+  .datum-menu-item[aria-disabled="true"] {
+    background: transparent;
+    color: var(--datum-text-disabled);
+  }
+
+  .datum-menu-item[aria-disabled="true"] > :is(svg, .datum-menu-shortcut) {
+    color: inherit;
+  }
+
+  .datum-menu-heading {
+    padding: var(--datum-space-4) var(--datum-space-8);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    font-weight: var(--datum-font-weight-medium);
+  }
+
+  .datum-menu-separator {
+    block-size: 0;
+    margin: var(--datum-space-4) 0;
+    border: 0;
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  /* --- Tooltip -------------------------------------------------------------- */
+  .datum-tooltip {
+    max-inline-size: 20rem;
+    padding: var(--datum-space-4) var(--datum-space-8);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  /* --- Dialog --------------------------------------------------------------- */
+  .datum-dialog {
+    inline-size: min(28rem, 100%);
+    max-block-size: calc(100dvh - 2 * var(--datum-space-24));
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+  }
+
+  dialog.datum-dialog {
+    inline-size: min(28rem, calc(100vw - 2 * var(--datum-space-24)));
+    margin: auto;
+  }
+
+  .datum-dialog-content {
+    display: grid;
+    gap: var(--datum-space-12);
+    padding: var(--datum-space-16);
+    outline: none;
+  }
+
+  .datum-dialog-title {
+    margin: 0;
+    font-size: var(--datum-type-prose-size);
+    line-height: var(--datum-type-prose-line-height);
+    font-weight: var(--datum-font-weight-medium);
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  .datum-dialog-body > p {
+    margin: 0;
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--datum-space-8);
+    padding-block-start: var(--datum-space-4);
+  }
+
+  /* The page recedes behind a modal, and takes its colour from the theme's canvas. */
+  .datum-dialog-scrim,
+  .datum-dialog::backdrop {
+    background: color-mix(in srgb, var(--datum-surface-canvas) 72%, transparent);
+  }
+
+  .datum-dialog-scrim {
+    position: fixed;
+    inset: 0;
+    /* Above a frame's own layers, such as a splitter's grip. */
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: var(--datum-space-24);
+  }
+
+  @media (forced-colors: active) {
+    .datum-menu-item:hover,
+    .datum-menu-item:focus {
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+
+    .datum-menu-item[aria-disabled="true"] {
+      color: GrayText;
+      outline: none;
+    }
+
+    .datum-menu-item::before {
+      background: CanvasText;
+    }
+
+    .datum-dialog-scrim {
+      forced-color-adjust: none;
+      background: color-mix(in srgb, Canvas 72%, transparent);
+    }
+  }
+}
+/* Splitter and rail: resizing a docked panel, and what stays of one when it closes.
+ *
+ * The splitter sits on the seam between two regions. The seam keeps its one 1px rule,
+ * owned by the panel; the splitter adds a hit area centred on it, and a short grip that
+ * is always visible, so resizing is not discovered by hovering. The composition places
+ * it (a grid area, or position: absolute on the panel edge).
+ *
+ *   <div class="datum-splitter" role="separator" tabindex="0" data-orientation="vertical"
+ *        aria-orientation="vertical" aria-label="Resize outliner"
+ *        aria-valuenow="14" aria-valuemin="11" aria-valuemax="32"></div>
+ *
+ * The hit area is 8px at compact density and 24px at touch. Compact relies on an
+ * equivalent control for WCAG 2.5.8 and 2.5.7: offer another way to close and size a
+ * panel. Pointer and keyboard behaviour come from the React component or the consumer.
+ *
+ *   <div class="datum-rail" role="group" aria-label="Panels" data-orientation="vertical">
+ *     <button class="datum-button" data-variant="ghost" aria-expanded="false">Outliner</button>
+ *   </div>
+ */
+@layer datum.components {
+  .datum-splitter {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    flex: none;
+    outline: none;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .datum-splitter[data-orientation="vertical"] {
+    inline-size: var(--datum-splitter-hit);
+    cursor: col-resize;
+  }
+
+  .datum-splitter[data-orientation="horizontal"] {
+    block-size: var(--datum-splitter-hit);
+    cursor: row-resize;
+  }
+
+  /* The grip: visible at rest, and a control boundary's contrast, because it is one. */
+  .datum-splitter::after {
+    content: "";
+    border-radius: var(--datum-radius-control);
+    background: var(--datum-line-control);
+  }
+
+  .datum-splitter[data-orientation="vertical"]::after {
+    inline-size: var(--datum-stroke-active);
+    block-size: var(--datum-space-24);
+  }
+
+  .datum-splitter[data-orientation="horizontal"]::after {
+    inline-size: var(--datum-space-24);
+    block-size: var(--datum-stroke-active);
+  }
+
+  /* Hover and drag draw the whole line, so it is clear what will move. */
+  .datum-splitter::before {
+    content: "";
+    position: absolute;
+    background: transparent;
+    transition: background-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-splitter[data-orientation="vertical"]::before {
+    inset-block: 0;
+    inset-inline-start: calc(50% - 1px);
+    inline-size: var(--datum-stroke-active);
+  }
+
+  .datum-splitter[data-orientation="horizontal"]::before {
+    inset-inline: 0;
+    inset-block-start: calc(50% - 1px);
+    block-size: var(--datum-stroke-active);
+  }
+
+  .datum-splitter:hover::before {
+    background: var(--datum-line-control);
+  }
+
+  .datum-splitter[data-dragging]::before,
+  .datum-splitter[data-dragging]::after,
+  .datum-splitter:active::before {
+    background: var(--datum-focus-ring);
+  }
+
+  /* Past the point where letting go closes the panel: the result is shown first. */
+  .datum-splitter[data-orientation="vertical"][data-closing]::before {
+    background: repeating-linear-gradient(to bottom, var(--datum-focus-ring) 0 6px, transparent 6px 12px);
+  }
+
+  .datum-splitter[data-orientation="horizontal"][data-closing]::before {
+    background: repeating-linear-gradient(to right, var(--datum-focus-ring) 0 6px, transparent 6px 12px);
+  }
+
+  .datum-splitter:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  /* --- Rail ----------------------------------------------------------------- */
+  .datum-rail {
+    display: flex;
+    gap: var(--datum-space-4);
+    min-inline-size: 0;
+    background: var(--datum-surface-panel);
+  }
+
+  .datum-rail[data-orientation="horizontal"] {
+    flex-wrap: wrap;
+    align-items: center;
+    /* The buttons' text, not their edge, sits on the frame's 12px inset. */
+    padding-block: var(--datum-space-4);
+    padding-inline: max(0px, calc(var(--datum-space-12) - var(--datum-control-pad-inline)));
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .datum-rail[data-orientation="vertical"] {
+    flex-direction: column;
+    padding: var(--datum-space-4);
+  }
+
+  /* A closed side panel keeps its name, and all of its height is a target. */
+  .datum-rail[data-orientation="vertical"] > .datum-button {
+    flex: 1 1 0;
+    justify-content: flex-start;
+    writing-mode: vertical-rl;
+    padding-block: var(--datum-space-8);
+    padding-inline: 0;
+    white-space: nowrap;
+  }
+
+  .datum-rail[data-orientation="vertical"] > .datum-button > svg {
+    writing-mode: horizontal-tb;
+  }
+
+  @media (forced-colors: active) {
+    .datum-splitter::after {
+      background: CanvasText;
+    }
+
+    .datum-splitter:hover::before,
+    .datum-splitter:active::before,
+    .datum-splitter[data-dragging]::before,
+    .datum-splitter[data-dragging]::after {
+      background: Highlight;
     }
   }
 }
@@ -1415,7 +2053,8 @@
 @layer datum.components {
   .datum-steps {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content;
+    /* Reserved, so the column stays put as the state words change. */
+    grid-template-columns: minmax(0, 1fr) minmax(6rem, max-content);
     column-gap: var(--datum-space-12);
     margin: 0;
     padding: 0;
@@ -1469,7 +2108,8 @@
  *   </figure>
  *
  * One series: omit the key and name — the title already says what is plotted.
- * A reference line is a legend item with data-reference and no value.
+ * A reference line is a legend item with data-reference and no value; it goes in a
+ * .datum-chart-references beside the readout, because it has no value to line up.
  * At most three series per plot (docs/decisions/0005); more become small multiples.
  */
 @layer datum.components {
@@ -1509,6 +2149,12 @@
     align-items: baseline;
     gap: var(--datum-space-4) var(--datum-space-12);
     margin-inline-start: auto;
+  }
+
+  .datum-chart-references {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--datum-space-4) var(--datum-space-12);
   }
 
   .datum-chart-item {
@@ -1589,7 +2235,13 @@
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: 0 var(--datum-space-4);
       flex-basis: 100%;
+      order: 1;
       margin-inline-start: 0;
+    }
+
+    /* The readout has dropped to its own rows; references stay on the title's. */
+    .datum-chart-readout:has(> .datum-chart-item ~ .datum-chart-item) + .datum-chart-references {
+      margin-inline-start: auto;
     }
 
     .datum-chart-readout:has(> .datum-chart-item ~ .datum-chart-item) > .datum-chart-item {

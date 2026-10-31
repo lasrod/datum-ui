@@ -241,13 +241,17 @@ export function TimeSeriesChart({
               </span>
             );
           })}
-          {references?.map((ref, i) => (
-            <span key={`ref-${i}`} className="datum-chart-item" data-reference="">
-              <span className="datum-chart-key" aria-hidden="true" />
-              <span className="datum-chart-name">{ref.label}</span>
-            </span>
-          ))}
         </span>
+        {references?.length ? (
+          <span className="datum-chart-references">
+            {references.map((ref, i) => (
+              <span key={`ref-${i}`} className="datum-chart-item" data-reference="">
+                <span className="datum-chart-key" aria-hidden="true" />
+                <span className="datum-chart-name">{ref.label}</span>
+              </span>
+            ))}
+          </span>
+        ) : null}
       </figcaption>
       <div ref={plotRef} className="datum-chart-plot" style={{ '--datum-chart-height': height } as CSSProperties}>
         {hasData ? null : <span className="datum-chart-empty">{emptyLabel}</span>}

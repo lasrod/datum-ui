@@ -1,5 +1,8 @@
 // Show :hover / :active / :focus-visible / :focus-within statically, so a state
-// matrix can display every state at once without a pointer.
+// matrix can display every state at once without a pointer. Opt-in: nothing is
+// forced outside a container marked data-force, so product screens are unaffected.
+// Force one control per container: forcing focus on a whole list shows several focused
+// rows at once, a state that cannot exist, and hides what a real focused row looks like.
 //
 // For each style rule using one of those pseudo-classes, insert a copy beside
 // it (same layer, same @media) where the pseudo-class also matches inside a
@@ -30,7 +33,9 @@ function walk(list: CSSRuleList, insert: (index: number, text: string) => void) 
       if (selector) {
         const body = rule.style.cssText;
         try {
-          insert(i + 1, `${selector}:not([${MARK}-never]) { ${body} }`);
+          // :not() must come before a pseudo-element, or the whole selector is invalid.
+          const marked = selector.split(',').map((part) => part.replace(/(::[\w-]+)?\s*$/, `:not([${MARK}-never])$1`)).join(',');
+          insert(i + 1, `${marked} { ${body} }`);
         } catch {
           // A selector the engine rejects after rewriting is skipped, not fatal.
         }

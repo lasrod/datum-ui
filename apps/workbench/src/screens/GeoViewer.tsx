@@ -16,7 +16,7 @@ export function GeoViewerScreen() {
   return (
     <div className="scr-geo">
       <div className="scr-geo-map">
-        <Viewport kind="map" label="Map of Tokyo Bay area" />
+        <Viewport kind="map" label={c.mapLabel} />
 
         <div className="scr-overlay scr-geo-search">
           <Field label={c.searchPlace} hideLabel placeholder={c.searchPlace} />
@@ -31,24 +31,24 @@ export function GeoViewerScreen() {
             <Checkbox label={c.landCover} />
             <Checkbox label={c.nightLights} />
             <div style={{ paddingBlockStart: 'var(--datum-space-8)' }}>
-              <SegmentedControl legend="Quality" showLegend value={quality} onChange={setQuality}
-                options={[{ value: 'balanced', label: 'Balanced' }, { value: 'high', label: 'High' }, { value: 'ultra', label: 'Ultra' }]} />
+              <SegmentedControl legend={c.quality} showLegend value={quality} onChange={setQuality}
+                options={[{ value: 'balanced', label: c.qualities.balanced }, { value: 'high', label: c.qualities.high }, { value: 'ultra', label: c.qualities.ultra }]} />
             </div>
           </div>
         </Panel>
 
         <div className="scr-overlay scr-geo-readout">
           <PropertyGrid>
-            <PropertyRow label="Lat" value="35.659 482" unit="°N" />
-            <PropertyRow label="Lon" value="139.700 554" unit="°E" />
-            <PropertyRow label="Alt" value="1 240" unit="m" />
-            <PropertyRow label="Ground" unit="m" />
+            <PropertyRow label={c.lat} value="35.659 482" unit="°N" />
+            <PropertyRow label={c.lon} value="139.700 554" unit="°E" />
+            <PropertyRow label={c.alt} value="1 240" unit="m" />
+            <PropertyRow label={c.ground} unit="m" />
           </PropertyGrid>
         </div>
 
-        <div className="scr-overlay scr-geo-tools" role="group" aria-label="Map tools">
-          <Button variant="ghost" iconOnly icon={<Plus />} aria-label="Zoom in" />
-          <Button variant="ghost" iconOnly icon={<Minus />} aria-label="Zoom out" />
+        <div className="scr-overlay scr-geo-tools" role="group" aria-label={c.mapTools}>
+          <Button variant="ghost" iconOnly icon={<Plus />} aria-label={c.zoomIn} />
+          <Button variant="ghost" iconOnly icon={<Minus />} aria-label={c.zoomOut} />
           <Button variant="ghost" iconOnly icon={<Ruler />} aria-label={c.measure} pressed />
         </div>
       </div>

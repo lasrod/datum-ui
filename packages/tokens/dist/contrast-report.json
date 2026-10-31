@@ -344,6 +344,26 @@
         "passes": true
       },
       {
+        "foreground": "selection.indicator",
+        "background": "surface.raised",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E8EBE1",
+        "intended_use": "selected-state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 6.335559,
+        "passes": true
+      },
+      {
+        "foreground": "selection.text",
+        "background": "surface.raised",
+        "foreground_hex": "#202725",
+        "background_hex": "#E8EBE1",
+        "intended_use": "ordinary selected text",
+        "required_ratio": 4.5,
+        "measured_ratio": 12.625171,
+        "passes": true
+      },
+      {
         "foreground": "status.success",
         "background": "surface.canvas",
         "foreground_hex": "#25633D",
@@ -1096,6 +1116,26 @@
         "passes": true
       },
       {
+        "foreground": "selection.indicator",
+        "background": "surface.raised",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#252A2B",
+        "intended_use": "selected-state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 10.792048,
+        "passes": true
+      },
+      {
+        "foreground": "selection.text",
+        "background": "surface.raised",
+        "foreground_hex": "#F0F1EB",
+        "background_hex": "#252A2B",
+        "intended_use": "ordinary selected text",
+        "required_ratio": 4.5,
+        "measured_ratio": 12.796006,
+        "passes": true
+      },
+      {
         "foreground": "status.success",
         "background": "surface.canvas",
         "foreground_hex": "#A7D7B5",
@@ -1517,6 +1557,6 @@
       }
     ]
   },
-  "pair_count": 150,
+  "pair_count": 154,
   "all_specified_pairs_pass": true
 }

@@ -25,10 +25,13 @@ Read the reference that matches the task:
    `--datum-action-*`. Never a palette value, never a literal hex, never a new colour
    without a documented need.
 2. **Geometry.** 4px module, 8px cadence. Radius: 0 structural (docks, panels, toolbars),
-   2px controls, 4px overlays. One 1px rule between neighbours — never a doubled border.
-3. **Selection** = selected surface + 2px indicator on the family's edge (block-end for
-   segmented/tabs/toggles, inline-start for lists) + selected text. Focus, hover, selection
-   and disabled are four different looks.
+   2px controls, 4px overlays. When two neighbours need separating, one owns the 1px rule, so
+   it is never doubled; where space already separates them, use no rule. Documented optical
+   corrections are allowed: only an unexplained off-scale value is a defect.
+3. **Selection** = a 2px indicator on the family's edge (block-end for segmented/tabs/toggles,
+   inline-start for lists) + selected text. The object being worked on (a list) also takes
+   `selection.surface`; settings and views do not, so they stay secondary to it. Focus, hover,
+   selection and disabled are four different looks, and a focused selection keeps its edge.
 4. **`line.divider` is decorative.** A control's boundary uses `line.control` (3:1).
 5. **Status is never colour alone**: shape + text. The brand accent never means "healthy".
 6. **Quantities**: tabular digits, right-aligned, units in a stable column, U+2212 minus
@@ -40,6 +43,24 @@ Read the reference that matches the task:
    product must move into an earlier layer, or they override DATUM.
 10. **Report what was checked.** A passing contrast table or a nice screenshot is not an
     accessibility audit or a usability result.
+11. **Judge the whole screen.** Each part can pass while the screen fails. Accept a reference
+    state on useful work-surface area, cumulative border density, typography hierarchy and
+    competing selected states (`design-spec.md` §8). At most one filled action per task
+    group, and none where no action leads.
+12. **Keep each fix in its layer.** Workbench chrome, shared component, product composition or
+    demonstration data. A reference state is not a stress fixture, and fixture limits are not
+    product rules. A screen's grid is ordinary layout CSS; restyling a shared control is not.
+
+## How UI work is finished
+
+UI work is one loop, and a review report alone does not finish it:
+
+1. Design and implement.
+2. Capture and inspect the rendered result yourself.
+3. Record ranked findings, each with a location and evidence.
+4. Correct the important findings, in the layer they belong to.
+5. Reinspect what changed.
+6. Report what remains, and what was not checked.
 
 ## Verifying in the workbench
 
@@ -48,9 +69,17 @@ With the datum-ui repository available:
 ```sh
 pnpm install
 pnpm dev                                    # http://localhost:5180
-node apps/workbench/scripts/shoot.mjs --out <dir> [--pages components] [--themes dark,light] [--locale ja]
+node apps/workbench/scripts/shoot.mjs --out <dir> [--pages components] [--themes dark,light,both] [--locale ja] [--query 'fixture=stress&view=specimen']
+node apps/workbench/scripts/interact.mjs    # keyboard, selection, editing, playback, layout at sizes
 pnpm check                                  # tokens, CSS bundle, plugin copy, types, tests
 ```
 
 `shoot.mjs` screenshots pages and runs axe-core; it exits non-zero on console errors or
-serious/critical axe violations.
+serious/critical axe violations. It does not judge anything visual: read the images. Use a
+separate `--out` per width or query, because file names do not include them.
+
+A full-page image of a tall page reaches you scaled down, and focus rings and active edges are
+2px. Judge state, focus and selection from a crop at real size or larger
+(`--crop '.wb-states' --scale 3`), and with real keyboard focus as well as forced states. A
+check that reads a computed value proves the value, not the look. A page read at reduced scale
+has not been inspected at that level: say so in the report.

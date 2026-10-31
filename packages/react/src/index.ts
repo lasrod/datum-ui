@@ -19,6 +19,8 @@ export {
   type Tone,
 } from './Layout';
 export { ListBox, type ListItem } from './List';
+export { Dialog, Menu, MenuItem, MenuSection, MenuSeparator, Popover, Tooltip } from './Overlay';
+export { Rail, Splitter } from './Splitter';
 export { ProgressBar, type ProgressBarProps } from './Progress';
 export { Steps, type StepsProps, type StepState } from './Steps';
 export { ChartGroup, TimeSeriesChart, type ChartGroupProps, type TimeSeriesChartProps } from './Chart';

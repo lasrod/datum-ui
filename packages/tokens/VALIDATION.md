@@ -13,7 +13,7 @@
 > **Chart and progress roles (31 Oct 2026).** Added `data.series-1..3` with their own
 > palette colours, and `progress.fill` / `progress.track`, which alias existing palette
 > values (`docs/decisions/0005-data-series-palette.md`). The build now covers 82 foundation
-> tokens, 27 semantic tokens per theme, and **150 contrast pairs, all passing**. The new
+> tokens, 27 semantic tokens per theme, and **154 contrast pairs, all passing**. The new
 > pairs are each series and the progress fill at 3:1 against canvas, panel, raised and
 > hover, and the progress fill and error fill against the track. The tightest new pair is
 > dark `data.series-2` on `surface.hover`, at 3.45:1. Separation between series (colour

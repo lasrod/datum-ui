@@ -1,18 +1,34 @@
 import { useState, type ReactNode } from 'react';
-import { Crosshair, Pause, Play, RotateCcw, Square, Video } from 'lucide-react';
+import { ChevronUp, CircleStop, Copy, Crosshair, PanelLeftOpen, Pause, Play, RotateCcw, Trash2, Video } from 'lucide-react';
 import {
   Button,
   Checkbox,
+  Dialog,
   Field,
   ListBox,
+  Menu,
+  MenuItem,
+  MenuSection,
+  MenuSeparator,
+  Panel,
+  Popover,
   ProgressBar,
   PropertyGrid,
   PropertyRow,
+  Rail,
+  Section,
   SegmentedControl,
+  Splitter,
   Status,
+  StatusBar,
+  StatusBarSpacer,
   Steps,
   Tabs,
   TimeSeriesChart,
+  Toolbar,
+  ToolbarGroup,
+  ToolbarSpacer,
+  Tooltip,
   type ButtonVariant,
   type ChartCursor,
 } from '@datum-ui/react';
@@ -87,6 +103,89 @@ function InspectingChart({ children }: { children: (cursor: ChartCursor, onChang
   return <>{children(cursor, (next) => setCursor(next ?? PINNED))}</>;
 }
 
+/** A menu as plain HTML, shown in place: the CSS contract, one forced state per cell. */
+function StaticMenu({ force, children }: { force?: string; children: ReactNode }) {
+  return <div className="datum-menu" role="menu" aria-label="Example" data-force={force}>{children}</div>;
+}
+
+function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut }: { role?: string; checked?: boolean; disabled?: boolean; danger?: boolean; children: ReactNode; shortcut?: string }) {
+  return (
+    <div className="datum-menu-item" role={role} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}>
+      <span className="datum-menu-item-label">{children}</span>
+      {shortcut ? <kbd className="datum-menu-shortcut">{shortcut}</kbd> : null}
+    </div>
+  );
+}
+
+function MenuDemo() {
+  const [panels, setPanels] = useState(['outliner', 'dock']);
+  const [layout, setLayout] = useState(['default']);
+  const [last, setLast] = useState('none yet');
+  return (
+    <div className="wb-row">
+      <Menu label="Example" onAction={setLast} trigger={<Button>Actions</Button>}>
+        <MenuItem id="duplicate" icon={<Copy />} shortcut="Ctrl+D">Duplicate</MenuItem>
+        <MenuItem id="locked" disabled>Unavailable</MenuItem>
+        <MenuSeparator />
+        <MenuItem id="delete" icon={<Trash2 />} danger>Delete…</MenuItem>
+      </Menu>
+      <Menu label="View" trigger={<Button>View</Button>}>
+        <MenuSection title="Panels" selection="multiple" selected={panels} onSelectionChange={setPanels}>
+          <MenuItem id="outliner">Outliner</MenuItem>
+          <MenuItem id="inspector">Inspector</MenuItem>
+          <MenuItem id="dock">Bottom dock</MenuItem>
+        </MenuSection>
+        <MenuSeparator />
+        <MenuSection title="Layout" selection="single" selected={layout} onSelectionChange={setLayout}>
+          <MenuItem id="default">Default sizes</MenuItem>
+          <MenuItem id="wide">Largest viewport</MenuItem>
+        </MenuSection>
+      </Menu>
+      <span className="datum-meta">Last action: {last}</span>
+    </div>
+  );
+}
+
+function DialogDemo() {
+  const [plain, setPlain] = useState(false);
+  const [alert, setAlert] = useState(false);
+  return (
+    <div className="wb-row">
+      <Button onClick={() => setPlain(true)}>Open dialog</Button>
+      <Dialog title="Export scenario" open={plain} onOpenChange={setPlain}
+        actions={(close) => <><Button onClick={close}>Cancel</Button><Button variant="primary" onClick={close}>Export</Button></>}>
+        <Field label="File name" defaultValue="shibuya_crossing.xosc" />
+      </Dialog>
+      <Button variant="danger" onClick={() => setAlert(true)}>Open alert dialog</Button>
+      <Dialog role="alertdialog" title="Delete Target 2?" open={alert} onOpenChange={setAlert}
+        actions={(close) => <><Button autoFocus onClick={close}>Cancel</Button><Button variant="danger" onClick={close}>Delete</Button></>}>
+        <p>It is removed from the scene and the viewport. You can undo this.</p>
+      </Dialog>
+    </div>
+  );
+}
+
+function SplitterDemo() {
+  const [size, setSize] = useState(12);
+  const [open, setOpen] = useState(true);
+  return (
+    <div className="wb-split-demo">
+      {open ? (
+        <>
+          <div className="wb-split-pane" style={{ inlineSize: `${size}rem` }}>
+            <span className="datum-meta">Panel: {Math.round(size)} rem</span>
+            <Button onClick={() => setOpen(false)}>Close</Button>
+          </div>
+          <Splitter label="Resize panel" orientation="vertical" value={size} min={8} max={24} onChange={setSize} onCollapse={() => setOpen(false)} onReset={() => setSize(12)} />
+        </>
+      ) : (
+        <Rail label="Panels"><Button variant="ghost" icon={<PanelLeftOpen />} aria-expanded={false} onClick={() => setOpen(true)}>Panel</Button></Rail>
+      )}
+      <div className="wb-split-rest"><span className="datum-meta">Drag the grip, or focus it and use the arrow keys. Shift for bigger steps, Enter to close, double-click to reset. Drag well past the minimum and the panel closes.</span></div>
+    </div>
+  );
+}
+
 export function ComponentsPage() {
   const [camera, setCamera] = useState<'chase' | 'cockpit' | 'free'>('chase');
   const [entity, setEntity] = useState<string | null>('ego');
@@ -100,7 +199,11 @@ export function ComponentsPage() {
         <p>Every component in every documented state. Switch theme, density and copy language in the top bar.</p>
       </header>
 
-      <Block title="Button" note="One primary action per region. Danger is outlined: status colours are not validated as fills. Toggles use the selected treatment, not the action fill.">
+      <p className="datum-meta wb-note">
+        Hover, pressed and focus columns on this page are forced for display. Use the real controls with mouse and keyboard too.
+      </p>
+
+      <Block title="Button" note="At most one primary action in a task group, and none where no action leads. Danger is outlined: status colours are not validated as fills. Toggles use the selected treatment, not the action fill.">
         <Matrix
           rows={[
             ...variants.map((v): [string, (s: State) => ReactNode] => [
@@ -129,7 +232,7 @@ export function ComponentsPage() {
           rows={[
             ['text', (s) => <Field label="Name" defaultValue="Ego" disabled={s === 'disabled'} />],
             ['quantity', (s) => <Field label="Lane width" unit="m" numeric defaultValue="3.50" disabled={s === 'disabled'} />],
-            ['invalid', (s) => <Field label="Lane width" unit="m" numeric defaultValue="1.20" error="Minimum 2.50 m" disabled={s === 'disabled'} />],
+            ['invalid', (s) => <Field label="Lane width" unit="m" numeric defaultValue="1.20" error="Enter 2.00 m or more." disabled={s === 'disabled'} />],
             ['hint', (s) => <Field label="Target speed" unit="km/h" numeric defaultValue="50" hint="Speed limit 60 km/h" disabled={s === 'disabled'} />],
           ]}
         />
@@ -157,10 +260,6 @@ export function ComponentsPage() {
           <Button variant="ghost" icon={<Crosshair />}>Recenter</Button>
           <SegmentedControl legend="Units" value="metric" onChange={() => {}}
             options={[{ value: 'metric', label: 'Metric' }, { value: 'imperial', label: 'Imperial', disabled: true }]} />
-          <div data-force="focus">
-            <SegmentedControl legend="Forced focus" value="a" onChange={() => {}}
-              options={[{ value: 'a', label: 'Focus' }, { value: 'b', label: 'shown' }]} />
-          </div>
         </div>
       </Block>
 
@@ -176,7 +275,7 @@ export function ComponentsPage() {
         </div>
       </Block>
 
-      <Block title="List" note="Selection marks the inline-start edge (the list family's edge).">
+      <Block title="List" note="Selection marks the inline-start edge (the list family's edge), with the full selected surface: a list selection names the object being worked on.">
         <div className="wb-surface" style={{ maxInlineSize: '20rem' }}>
           <ListBox label="Entities" value={entity} onChange={setEntity}
             items={[
@@ -186,6 +285,31 @@ export function ComponentsPage() {
               { value: 'ped', label: 'Pedestrian 3', meta: 'person' },
               { value: 'locked', label: 'Signal group (locked)', meta: 'signal', disabled: true },
             ]} />
+        </div>
+      </Block>
+
+      <Block title="Selection and focus" note="Only one thing has focus at a time, so each cell here shows one control in one state. The ring stays on the outline and the active edge doubles inside it, so a focused selection is one clean rectangle that still reads as selected. Compare the cells at real size.">
+        <div className="wb-surface wb-matrix wb-states" style={{ ['--cols' as string]: 4 }}>
+          <span />
+          <span className="wb-matrix-head">hover</span>
+          <span className="wb-matrix-head">selected</span>
+          <span className="wb-matrix-head">focused</span>
+          <span className="wb-matrix-head">selected + focused</span>
+          <span className="wb-matrix-head">list</span>
+          <div data-force="hover"><ListBox label="Hover" value={null} onChange={() => {}} items={[{ value: 'a', label: 'Ego vehicle', meta: 'Vehicle' }]} /></div>
+          <ListBox label="Selected" value="a" onChange={() => {}} items={[{ value: 'a', label: 'Ego vehicle', meta: 'Vehicle' }]} />
+          <div data-force="focus"><ListBox label="Focused" value={null} onChange={() => {}} items={[{ value: 'a', label: 'Ego vehicle', meta: 'Vehicle' }]} /></div>
+          <div data-force="focus"><ListBox label="Selected and focused" value="a" onChange={() => {}} items={[{ value: 'a', label: 'Ego vehicle', meta: 'Vehicle' }]} /></div>
+          <span className="wb-matrix-head">tab</span>
+          <div className="datum-tabs" role="tablist" aria-label="Hover" data-force="hover"><button type="button" role="tab" className="datum-tab" aria-selected="false">Telemetry</button></div>
+          <div className="datum-tabs" role="tablist" aria-label="Selected"><button type="button" role="tab" className="datum-tab" aria-selected="true">Telemetry</button></div>
+          <div className="datum-tabs" role="tablist" aria-label="Focused" data-force="focus"><button type="button" role="tab" className="datum-tab" aria-selected="false">Telemetry</button></div>
+          <div className="datum-tabs" role="tablist" aria-label="Selected and focused" data-force="focus"><button type="button" role="tab" className="datum-tab" aria-selected="true">Telemetry</button></div>
+          <span className="wb-matrix-head">segment</span>
+          <div data-force="hover"><SegmentedControl legend="Hover" value="b" onChange={() => {}} options={[{ value: 'a', label: 'Scenario' }]} /></div>
+          <div><SegmentedControl legend="Selected" value="a" onChange={() => {}} options={[{ value: 'a', label: 'Scenario' }]} /></div>
+          <div data-force="focus"><SegmentedControl legend="Focused" value="b" onChange={() => {}} options={[{ value: 'a', label: 'Scenario' }]} /></div>
+          <div data-force="focus"><SegmentedControl legend="Selected and focused" value="a" onChange={() => {}} options={[{ value: 'a', label: 'Scenario' }]} /></div>
         </div>
       </Block>
 
@@ -259,7 +383,7 @@ export function ComponentsPage() {
         </div>
       </Block>
 
-      <Block title="Property grid" note="Shared label | value | unit columns. Values right-align with tabular digits; minus is U+2212; a missing value is an explicit dash.">
+      <Block title="Property grid" note="Shared label | value | unit columns, with one fixed label width so separate grids line up. Quantities right-align with tabular digits; minus is U+2212; a missing value is an explicit dash. Words instead of quantities use data-values=&quot;text&quot; and start-align.">
         <div className="wb-surface" style={{ padding: 'var(--datum-space-12)', maxInlineSize: '24rem' }}>
           <PropertyGrid>
             <PropertyRow label="Road" value="road_0412" mono />
@@ -274,11 +398,159 @@ export function ComponentsPage() {
         </div>
       </Block>
 
+      <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: raised, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, so labels still align. Arrow keys and typeahead move; Escape closes and returns focus to the trigger.">
+        <div className="wb-surface"><MenuDemo /></div>
+        <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
+          <span />
+          <span className="wb-matrix-head">default</span>
+          <span className="wb-matrix-head">hover</span>
+          <span className="wb-matrix-head">pressed</span>
+          <span className="wb-matrix-head">focus</span>
+          <span className="wb-matrix-head">disabled</span>
+          <span className="wb-matrix-head">item</span>
+          <StaticMenu><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
+          <StaticMenu force="hover"><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
+          <StaticMenu force="hover active"><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
+          <StaticMenu force="focus"><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
+          <StaticMenu><StaticItem shortcut="Ctrl+D" disabled>Duplicate</StaticItem></StaticMenu>
+          <span className="wb-matrix-head">checked</span>
+          <StaticMenu><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
+          <StaticMenu force="hover"><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
+          <StaticMenu force="hover active"><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
+          <StaticMenu force="focus"><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
+          <StaticMenu><StaticItem role="menuitemcheckbox" checked disabled>Outliner</StaticItem></StaticMenu>
+          <span className="wb-matrix-head">radio</span>
+          <StaticMenu><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
+          <StaticMenu force="hover"><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
+          <StaticMenu force="hover active"><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
+          <StaticMenu force="focus"><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
+          <StaticMenu><StaticItem role="menuitemradio" checked disabled>Default sizes</StaticItem></StaticMenu>
+          <span className="wb-matrix-head">danger</span>
+          <StaticMenu><StaticItem danger>Delete…</StaticItem></StaticMenu>
+          <StaticMenu force="hover"><StaticItem danger>Delete…</StaticItem></StaticMenu>
+          <StaticMenu force="hover active"><StaticItem danger>Delete…</StaticItem></StaticMenu>
+          <StaticMenu force="focus"><StaticItem danger>Delete…</StaticItem></StaticMenu>
+          <StaticMenu><StaticItem danger disabled>Delete…</StaticItem></StaticMenu>
+        </div>
+      </Block>
+
+      <Block title="Tooltip" note="Names or explains a control, on hover and on keyboard focus. Plain text only, and never the only route to something essential. Escape dismisses it.">
+        <div className="wb-surface wb-row">
+          <Tooltip text="Undo"><Button variant="ghost" iconOnly icon={<RotateCcw />} aria-label="Undo" /></Tooltip>
+          <Tooltip text="Nothing to redo"><Button unavailable>Redo</Button></Tooltip>
+          <span className="datum-tooltip wb-static-overlay">Static tooltip, with a longer explanation that wraps</span>
+        </div>
+      </Block>
+
+      <Block title="Popover" note="Anchored and non-modal, and it can hold controls. Focus moves in and returns to the trigger; Escape or a click outside closes it.">
+        <div className="wb-surface wb-row">
+          <Popover label="Example" trigger={<Button>Open popover</Button>}>
+            {(close) => (
+              <>
+                <h3 className="datum-dialog-title">Findings on this scene</h3>
+                <Status tone="warning">1 warning</Status>
+                <div><Button onClick={close}>Close</Button></div>
+              </>
+            )}
+          </Popover>
+        </div>
+      </Block>
+
+      <Block title="Dialog" note="Modal: focus is held inside, and returns to what opened it. An alert dialog is for a consequence that needs a decision: it starts on the safe choice, and clicking away does not dismiss it. Prefer a popover, or undo, where work need not stop.">
+        <div className="wb-surface"><DialogDemo /></div>
+        <div className="wb-surface wb-row">
+          <div className="datum-dialog wb-static-overlay">
+            <div className="datum-dialog-content">
+              <h3 className="datum-dialog-title">Delete a long object name that has to wrap inside the dialog title?</h3>
+              <div className="datum-dialog-body"><p>It is removed from the scene and the viewport. You can undo this.</p></div>
+              <div className="datum-dialog-actions"><Button>Cancel</Button><Button variant="danger">Delete</Button></div>
+            </div>
+          </div>
+        </div>
+      </Block>
+
+      <Block title="Splitter and rail" note="A panel's seam keeps its one rule. The splitter adds a hit area and an always-visible grip, so resizing is not found by hovering. A closed panel leaves a rail at the same edge, and all of it opens the panel again.">
+        <div className="wb-surface"><SplitterDemo /></div>
+        <div className="wb-surface wb-matrix wb-split-states" style={{ ['--cols' as string]: 5 }}>
+          <span className="wb-matrix-head">default</span>
+          <span className="wb-matrix-head">hover</span>
+          <span className="wb-matrix-head">focus</span>
+          <span className="wb-matrix-head">dragging</span>
+          <span className="wb-matrix-head">letting go closes</span>
+          <div className="wb-split-cell"><Splitter label="Default" orientation="vertical" value={1} min={0} max={2} onChange={() => {}} /></div>
+          <div className="wb-split-cell" data-force="hover"><Splitter label="Hover" orientation="vertical" value={1} min={0} max={2} onChange={() => {}} /></div>
+          <div className="wb-split-cell" data-force="focus"><Splitter label="Focus" orientation="vertical" value={1} min={0} max={2} onChange={() => {}} /></div>
+          <div className="wb-split-cell"><div className="datum-splitter" data-orientation="vertical" data-dragging="" /></div>
+          <div className="wb-split-cell"><div className="datum-splitter" data-orientation="vertical" data-dragging="" data-closing="" /></div>
+          <div className="wb-split-cell"><Splitter label="Default horizontal" orientation="horizontal" value={1} min={0} max={2} onChange={() => {}} /></div>
+          <div className="wb-split-cell" data-force="hover"><Splitter label="Hover horizontal" orientation="horizontal" value={1} min={0} max={2} onChange={() => {}} /></div>
+          <div className="wb-split-cell" data-force="focus"><Splitter label="Focus horizontal" orientation="horizontal" value={1} min={0} max={2} onChange={() => {}} /></div>
+          <div className="wb-split-cell"><div className="datum-splitter" data-orientation="horizontal" data-dragging="" /></div>
+          <div className="wb-split-cell"><div className="datum-splitter" data-orientation="horizontal" data-dragging="" data-closing="" /></div>
+        </div>
+        <div className="wb-surface wb-row wb-rails">
+          <Rail label="Vertical rail"><Button variant="ghost" icon={<PanelLeftOpen />} aria-expanded={false}>Outliner</Button></Rail>
+          <Rail label="Horizontal rail" orientation="horizontal" style={{ flex: 1 }}>
+            <Button variant="ghost" aria-expanded={false}>Telemetry</Button>
+            <Button variant="ghost" aria-expanded={false}>Diagnostics (2)</Button>
+            <ToolbarSpacer />
+            <Button variant="ghost" iconOnly icon={<ChevronUp />} aria-label="Show dock" aria-expanded={false} />
+          </Rail>
+        </div>
+      </Block>
+
+      <Block title="Toolbar and status bar" note="Groups are separated by space. The toolbar's buttons are one Tab stop from the first Tab, on the first available button, with arrow keys inside. When the groups do not fit, whole groups wrap: drag the window narrower. Neither hides anything behind a scroll.">
+        <div className="wb-surface">
+          <Toolbar label="Example">
+            <ToolbarGroup>
+              <span className="datum-toolbar-label">Group label</span>
+              <Button variant="ghost" iconOnly icon={<Play />} aria-label="Play" />
+              <Button variant="ghost" iconOnly icon={<Pause />} aria-label="Pause" unavailable title="Nothing is playing" />
+            </ToolbarGroup>
+            <ToolbarGroup>
+              <Button>Secondary</Button>
+            </ToolbarGroup>
+            <ToolbarSpacer />
+            <ToolbarGroup>
+              <Button pressed>Toggle on</Button>
+              <Button variant="primary">Primary</Button>
+            </ToolbarGroup>
+          </Toolbar>
+          <StatusBar>
+            <Status tone="success">Connected</Status>
+            <Status tone="warning">1 warning</Status>
+            <StatusBarSpacer />
+            <span>Attribution</span>
+          </StatusBar>
+        </div>
+      </Block>
+
+      <Block title="Panel and section" note="The title names the region, or the object it shows, as a subject with its kind. The body scrolls; the footer stays. No rule under the header: the title and spacing separate it. Section headings sit between the title and the labels, and a later section owns the rule between two.">
+        <Matrix
+          cols={['default', 'hover', 'focus']}
+          rows={[['section', () => <Section title="Position" defaultOpen={false}><p>Section body</p></Section>]]}
+        />
+        <div className="wb-grid-2">
+          <div className="wb-surface" style={{ blockSize: '18rem', display: 'grid' }}>
+            <Panel title="Region name" footer={<span className="datum-meta">Footer: stays below the scrolling body</span>}>
+              <Section title="Open section"><p className="datum-meta" style={{ margin: 0 }}>Section body</p></Section>
+              <Section title="Closed section" defaultOpen={false}><p>Section body</p></Section>
+            </Panel>
+          </div>
+          <div className="wb-surface" style={{ blockSize: '18rem', display: 'grid' }}>
+            <Panel title={<><span className="datum-panel-subject">Subject: a long object name wraps and is never truncated</span><span className="datum-panel-meta">Kind</span></>}
+              footer={<><span className="datum-meta" style={{ flex: 1 }}>Status</span><Button unavailable>Revert</Button><Button variant="primary" unavailable>Apply</Button></>}>
+              <Section title="Section"><PropertyGrid><PropertyRow label="Label" value="1.50" unit="m" /></PropertyGrid></Section>
+            </Panel>
+          </div>
+        </div>
+      </Block>
+
       <Block title="Icons in context" note="Placeholder set (Lucide, 1.5px stroke at 16px) until an icon construction is decided — see docs/decisions.">
         <div className="wb-surface wb-row">
           <Button variant="ghost" iconOnly icon={<Play />} aria-label="Play" />
           <Button variant="ghost" iconOnly icon={<Pause />} aria-label="Pause" />
-          <Button variant="ghost" iconOnly icon={<Square fill="currentColor" />} aria-label="Stop" />
+          <Button variant="ghost" iconOnly icon={<CircleStop />} aria-label="Stop" />
           <Button variant="ghost" iconOnly icon={<RotateCcw />} aria-label="Restart" />
         </div>
       </Block>

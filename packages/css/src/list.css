@@ -1,7 +1,8 @@
 /* List / outliner rows.
  *
  * Vertical collections mark selection on the inline-start edge (the list
- * family's active edge), with the selected surface and text. Use role="listbox"
+ * family's active edge), with the selected surface and text. This is the full
+ * treatment: a list selection names the object being worked on. Use role="listbox"
  * + role="option" for a plain selectable list, or role="tree" + role="treeitem"
  * with aria-level / aria-expanded for an outliner. A flat listbox indents with
  * data-level (aria-level is not valid on role="option").
@@ -25,8 +26,9 @@
     display: flex;
     align-items: center;
     gap: var(--datum-space-8);
-    min-block-size: calc(var(--datum-control-height) - var(--datum-space-8));
-    padding-inline: calc(var(--datum-space-12) + var(--_level) * var(--datum-space-16)) var(--datum-space-8);
+    min-block-size: var(--datum-list-row-height);
+    padding-block: 2px; /* Optical: keeps wrapped names off the row edge. */
+    padding-inline: calc(var(--datum-space-12) + var(--_level) * var(--datum-space-16)) var(--datum-space-12);
     color: var(--datum-text-primary);
     cursor: default;
     user-select: none;
@@ -43,12 +45,13 @@
     color: var(--datum-text-secondary);
   }
 
+  /* A name may wrap, never truncate: truncating hides which object this is. */
   .datum-list-item-label {
     flex: 1 1 auto;
     min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
   }
 
   .datum-list-item-meta {
@@ -72,14 +75,29 @@
     outline-offset: calc(-1 * var(--datum-focus-width));
   }
 
+  /* Selected and focused: one rectangle. The ring stays on the outline, and the active
+   * edge doubles inside it, so the selection still reads through the ring. */
+  .datum-list-item[aria-selected="true"]:focus-visible {
+    box-shadow: inset calc(2 * var(--datum-stroke-active)) 0 0 var(--datum-selection-indicator);
+  }
+
   .datum-list-item[aria-disabled="true"] {
     color: var(--datum-text-disabled);
+  }
+
+  .datum-list-item[aria-disabled="true"] > .datum-list-item-meta {
+    color: inherit;
   }
 
   @media (forced-colors: active) {
     .datum-list-item[aria-selected="true"] {
       outline: var(--datum-stroke-active) solid Highlight;
       outline-offset: calc(-1 * var(--datum-stroke-active));
+    }
+
+    .datum-list-item[aria-selected="true"]:focus-visible {
+      outline: 4px double CanvasText;
+      outline-offset: -4px;
     }
   }
 }

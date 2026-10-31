@@ -1,86 +1,184 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Check, FileText } from 'lucide-react';
-import { Button, ListBox, Panel, PropertyGrid, PropertyRow, Status, StatusBar, StatusBarSpacer, Toolbar, ToolbarGroup, ToolbarSpacer, type Tone } from '@datum-ui/react';
+import { Button, ListBox, Panel, PropertyGrid, PropertyRow, Status, StatusBar, StatusBarSpacer, Tabs, Toolbar, ToolbarGroup, ToolbarSpacer, type Tone } from '@datum-ui/react';
 import { useCopy } from '../lib/copy';
+import { useTier } from '../lib/layout';
 
-const SEGMENTS: Array<{ id: string; source: string; target: string; state: 'translated' | 'review' | 'empty' }> = [
-  { id: '1', source: '車両は第2車線を走行し、交差点の手前で減速する。', target: 'The vehicle travels in lane 2 and decelerates before the intersection.', state: 'translated' },
-  { id: '2', source: '歩行者は信号が青に変わった後に横断を開始する。', target: 'Pedestrians start crossing after the light turns green.', state: 'review' },
-  { id: '3', source: '自車両の目標速度は時速50キロメートルとする。', target: '', state: 'empty' },
-  { id: '4', source: '対向車線の車両は右折待ちで停止している。', target: 'Oncoming vehicles are stopped, waiting to turn right.', state: 'translated' },
+type SegmentState = 'translated' | 'review' | 'empty';
+
+interface Segment {
+  id: string;
+  source: string;
+  target: string;
+  /** Flagged for a person to check; an edit keeps the flag until it is cleared. */
+  flagged: boolean;
+  terms: readonly string[];
+}
+
+const SEGMENTS: readonly Segment[] = [
+  { id: '1', source: '車両は第2車線を走行し、交差点の手前で減速する。', target: 'The vehicle travels in lane 2 and decelerates before the intersection.', flagged: false, terms: ['車線', '交差点'] },
+  { id: '2', source: '歩行者は信号が青に変わった後に横断を開始する。', target: 'Pedestrians start crossing after the light turns green.', flagged: true, terms: ['歩行者', '信号'] },
+  { id: '3', source: '自車両の目標速度は時速50キロメートルとする。', target: '', flagged: false, terms: ['自車両'] },
+  { id: '4', source: '対向車線の車両は右折待ちで停止している。', target: 'Oncoming vehicles are stopped, waiting to turn right.', flagged: false, terms: ['車線', '右折待ち'] },
 ];
+
+const LONG_SEGMENT: Segment = {
+  id: '5',
+  source: '自車両は第2車線を走行し続け、対向車線の車両が右折待ちで停止している間に、交差点の手前で信号の変化を確認してから、歩行者の横断が完了するまで減速を維持する。',
+  target: 'The ego vehicle stays in lane 2 and, while oncoming vehicles wait to turn right, checks the signal before the intersection and keeps decelerating until pedestrians have finished crossing.',
+  flagged: true,
+  terms: ['自車両', '車線', '交差点', '右折待ち'],
+};
+
+const GLOSSARY: Readonly<Record<string, string>> = {
+  自車両: 'ego vehicle', 車線: 'lane', 交差点: 'intersection', 右折待ち: 'waiting to turn right',
+  歩行者: 'pedestrian', 信号: 'traffic signal',
+};
+
+const stateOf = (segment: Segment): SegmentState => (segment.target.trim() === '' ? 'empty' : segment.flagged ? 'review' : 'translated');
+
+/** Room for files, document and glossary, with two usable text columns. */
+const WIDE_REM = 66;
+/** Below this the glossary and files move under the document. */
+const MEDIUM_REM = 46;
 
 /**
  * Document-style tool: the same parts as the studio, but prose density and a
  * reading layout. Related products should feel related without sharing an
- * inappropriate layout (DESIGN-SPEC §6).
+ * inappropriate layout (DESIGN-SPEC §6). It uses the studio's rules, on its own
+ * task: the document is the work surface, supporting panels give way before it
+ * does, one selection drives the glossary, and Approve follows the segments.
  */
-export function TranslationScreen() {
+export function TranslationScreen({ fixture = 'reference' }: { fixture?: 'reference' | 'stress' }) {
+  return <TranslationFrame key={fixture} fixture={fixture} />;
+}
+
+function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
   const c = useCopy();
-  const [file, setFile] = useState<string | null>('scenario');
-  const tone: Record<string, { tone: Tone; label: string }> = {
+  const [ref, tier] = useTier<HTMLDivElement>(WIDE_REM, MEDIUM_REM);
+  const [file, setFile] = useState<string>('scenario');
+  const [segments, setSegments] = useState<readonly Segment[]>(fixture === 'stress' ? [...SEGMENTS, LONG_SEGMENT] : SEGMENTS);
+  const [selected, setSelected] = useState('2');
+  const [dirty, setDirty] = useState(false);
+  const [approved, setApproved] = useState(false);
+
+  const tone: Record<SegmentState, { tone: Tone; label: string }> = {
     translated: { tone: 'success', label: c.translated },
     review: { tone: 'warning', label: c.needsReview },
     empty: { tone: 'neutral', label: c.untranslated },
   };
+  const update = (id: string, change: Partial<Segment>) => {
+    setSegments(segments.map((segment) => (segment.id === id ? { ...segment, ...change } : segment)));
+    setDirty(true);
+    setApproved(false);
+  };
+
+  const done = segments.filter((segment) => stateOf(segment) === 'translated').length;
+  const open = segments.length - done;
+  // Everything document-scoped follows the open file; only one is in this specimen.
+  const isOpenFile = file === 'scenario';
+  const current = isOpenFile ? segments.find((segment) => segment.id === selected) : undefined;
+
+  // A file is where you are, the segment is what you work on: only the segment
+  // takes the full selection treatment (scr-tl-files scopes the tokens).
+  const files = (
+    <ListBox label={c.files} value={file} onChange={setFile} className="scr-tl-filelist"
+      items={[
+        { value: 'scenario', label: 'scenario_brief.md', icon: <FileText />, meta: `${done}/${segments.length}` },
+        { value: 'safety', label: 'safety_case.md', icon: <FileText />, meta: '12/40' },
+        { value: 'glossary', label: 'glossary.csv', icon: <FileText />, meta: '—' },
+      ]} />
+  );
+  const terms = current?.terms ?? [];
+  const glossary: ReactNode = terms.length ? (
+    <div className="scr-tl-terms">
+      <PropertyGrid data-values="text">
+        {terms.map((term) => <PropertyRow key={term} label={<span lang="ja">{term}</span>} value={GLOSSARY[term]} />)}
+      </PropertyGrid>
+    </div>
+  ) : <p className="datum-meta scr-note">{current ? c.noTerms : c.notLoaded}</p>;
+  const glossaryTitle = current ? c.termsIn(current.id) : c.glossary;
+  const openFileName = { scenario: 'scenario_brief.md', safety: 'safety_case.md', glossary: 'glossary.csv' }[file];
+
   return (
-    <div className="scr-tl">
-      <Toolbar label="Document" className="scr-tl-bar">
+    <div ref={ref} className="scr-tl" data-tier={tier}>
+      <Toolbar label={c.document} className="scr-tl-bar">
         <ToolbarGroup>
           <span className="datum-toolbar-label">Structured Translation Lab</span>
-          <span>scenario_brief.md · JA → EN</span>
+          <span className="scr-project-name">{openFileName}</span>
+          <span className="datum-toolbar-label">{c.sourceToTarget}</span>
+          {isOpenFile ? <span role="status" className="datum-toolbar-label">{dirty ? c.unsaved : c.saved}</span> : null}
         </ToolbarGroup>
         <ToolbarSpacer />
         <ToolbarGroup>
-          <Button>{c.save}</Button>
-          <Button variant="primary" icon={<Check />}>{c.approve}</Button>
+          <span id="scr-tl-approval" role="status" className="datum-toolbar-label">
+            {!isOpenFile ? c.noFileOpen : approved ? c.approved : open ? c.approveBlocked(open) : c.readyToApprove}
+          </span>
+          <Button title={dirty ? undefined : c.nothingToSave} unavailable={!dirty || !isOpenFile} onClick={() => setDirty(false)}>{c.save}</Button>
+          <Button variant="primary" icon={<Check />} aria-describedby="scr-tl-approval" unavailable={!isOpenFile || open > 0 || approved} onClick={() => setApproved(true)}>{c.approve}</Button>
         </ToolbarGroup>
       </Toolbar>
 
-      <Panel title={c.files} className="scr-tl-files">
-        <ListBox label={c.files} value={file} onChange={setFile}
-          items={[
-            { value: 'scenario', label: 'scenario_brief.md', icon: <FileText />, meta: '3/4' },
-            { value: 'safety', label: 'safety_case.md', icon: <FileText />, meta: '12/40' },
-            { value: 'glossary', label: 'glossary.csv', icon: <FileText />, meta: '—' },
-          ]} />
-      </Panel>
+      {tier === 'wide' ? <Panel title={c.files} className="scr-tl-files">{files}</Panel> : null}
 
-      <section className="scr-tl-doc" aria-label="Segments">
-        <table className="scr-tl-table">
-          <thead>
-            <tr><th scope="col">#</th><th scope="col">{c.source}</th><th scope="col">{c.target}</th><th scope="col">{c.status}</th></tr>
-          </thead>
-          <tbody>
-            {SEGMENTS.map((s) => (
-              <tr key={s.id}>
-                <td className="datum-meta datum-num">{s.id}</td>
-                <td lang="ja">{s.source}</td>
-                <td>
-                  <textarea className="datum-input scr-tl-target" aria-label={`${c.target} ${s.id}`} defaultValue={s.target} rows={2} />
-                </td>
-                <td><Status tone={tone[s.state]!.tone}>{tone[s.state]!.label}</Status></td>
+      <section className="scr-tl-doc" aria-label={c.segments}>
+        {isOpenFile ? (
+          <table className="scr-tl-table" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">#</th>
+                <th role="columnheader" scope="col">{c.source}</th>
+                <th role="columnheader" scope="col">{c.target}</th>
+                <th role="columnheader" scope="col">{c.status}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody role="rowgroup">
+              {segments.map((segment) => {
+                const state = stateOf(segment);
+                return (
+                  <tr key={segment.id} role="row" aria-current={segment.id === selected ? 'true' : undefined}
+                    onClick={() => setSelected(segment.id)} onFocusCapture={() => setSelected(segment.id)}>
+                    <td role="cell" className="datum-meta datum-num">{segment.id}</td>
+                    <td role="cell" lang="ja">{segment.source}</td>
+                    <td role="cell">
+                      <textarea className="datum-input scr-tl-target" aria-label={`${c.target} ${segment.id}`} value={segment.target} rows={2}
+                        data-tier-focus={segment.id === selected ? '' : undefined}
+                        onChange={(event) => update(segment.id, { target: event.target.value })} />
+                    </td>
+                    <td role="cell">
+                      <span className="scr-tl-state">
+                        <Status tone={tone[state].tone}>{tone[state].label}</Status>
+                        {state === 'review' ? (
+                          <Button onClick={(event) => {
+                            // This button is about to go: keep focus on the same segment.
+                            event.currentTarget.closest('tr')?.querySelector('textarea')?.focus();
+                            update(segment.id, { flagged: false });
+                          }}>{c.markReviewed}</Button>
+                        ) : null}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : <p className="datum-meta">{c.notLoaded}</p>}
       </section>
 
-      <Panel title={c.glossary} className="scr-tl-glossary">
-        <div style={{ padding: 'var(--datum-space-12)' }}>
-          <PropertyGrid>
-            <PropertyRow label={<span lang="ja">自車両</span>} value="ego vehicle" />
-            <PropertyRow label={<span lang="ja">車線</span>} value="lane" />
-            <PropertyRow label={<span lang="ja">交差点</span>} value="intersection" />
-            <PropertyRow label={<span lang="ja">右折待ち</span>} value="waiting to turn right" />
-          </PropertyGrid>
+      {tier === 'wide' ? <Panel title={glossaryTitle} className="scr-tl-glossary" tabIndex={-1}>{glossary}</Panel> : (
+        <div className="scr-tl-side">
+          <Tabs label={c.glossary} className="scr-tabs-fill"
+            items={[
+              { value: 'glossary', label: glossaryTitle, panel: glossary },
+              { value: 'files', label: c.files, panel: files },
+            ]} />
         </div>
-      </Panel>
+      )}
 
       <StatusBar className="scr-tl-status">
-        <span>3 / 4 {c.translated}</span>
+        <span>{isOpenFile ? c.allTranslated(done, segments.length) : c.noFileOpen}</span>
         <StatusBarSpacer />
-        <span>Model: claude-opus-5-5</span>
+        <span>{c.model}: claude-opus-5-5</span>
       </StatusBar>
     </div>
   );

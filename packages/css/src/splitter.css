@@ -1,0 +1,151 @@
+/* Splitter and rail: resizing a docked panel, and what stays of one when it closes.
+ *
+ * The splitter sits on the seam between two regions. The seam keeps its one 1px rule,
+ * owned by the panel; the splitter adds a hit area centred on it, and a short grip that
+ * is always visible, so resizing is not discovered by hovering. The composition places
+ * it (a grid area, or position: absolute on the panel edge).
+ *
+ *   <div class="datum-splitter" role="separator" tabindex="0" data-orientation="vertical"
+ *        aria-orientation="vertical" aria-label="Resize outliner"
+ *        aria-valuenow="14" aria-valuemin="11" aria-valuemax="32"></div>
+ *
+ * The hit area is 8px at compact density and 24px at touch. Compact relies on an
+ * equivalent control for WCAG 2.5.8 and 2.5.7: offer another way to close and size a
+ * panel. Pointer and keyboard behaviour come from the React component or the consumer.
+ *
+ *   <div class="datum-rail" role="group" aria-label="Panels" data-orientation="vertical">
+ *     <button class="datum-button" data-variant="ghost" aria-expanded="false">Outliner</button>
+ *   </div>
+ */
+@layer datum.components {
+  .datum-splitter {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    flex: none;
+    outline: none;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .datum-splitter[data-orientation="vertical"] {
+    inline-size: var(--datum-splitter-hit);
+    cursor: col-resize;
+  }
+
+  .datum-splitter[data-orientation="horizontal"] {
+    block-size: var(--datum-splitter-hit);
+    cursor: row-resize;
+  }
+
+  /* The grip: visible at rest, and a control boundary's contrast, because it is one. */
+  .datum-splitter::after {
+    content: "";
+    border-radius: var(--datum-radius-control);
+    background: var(--datum-line-control);
+  }
+
+  .datum-splitter[data-orientation="vertical"]::after {
+    inline-size: var(--datum-stroke-active);
+    block-size: var(--datum-space-24);
+  }
+
+  .datum-splitter[data-orientation="horizontal"]::after {
+    inline-size: var(--datum-space-24);
+    block-size: var(--datum-stroke-active);
+  }
+
+  /* Hover and drag draw the whole line, so it is clear what will move. */
+  .datum-splitter::before {
+    content: "";
+    position: absolute;
+    background: transparent;
+    transition: background-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-splitter[data-orientation="vertical"]::before {
+    inset-block: 0;
+    inset-inline-start: calc(50% - 1px);
+    inline-size: var(--datum-stroke-active);
+  }
+
+  .datum-splitter[data-orientation="horizontal"]::before {
+    inset-inline: 0;
+    inset-block-start: calc(50% - 1px);
+    block-size: var(--datum-stroke-active);
+  }
+
+  .datum-splitter:hover::before {
+    background: var(--datum-line-control);
+  }
+
+  .datum-splitter[data-dragging]::before,
+  .datum-splitter[data-dragging]::after,
+  .datum-splitter:active::before {
+    background: var(--datum-focus-ring);
+  }
+
+  /* Past the point where letting go closes the panel: the result is shown first. */
+  .datum-splitter[data-orientation="vertical"][data-closing]::before {
+    background: repeating-linear-gradient(to bottom, var(--datum-focus-ring) 0 6px, transparent 6px 12px);
+  }
+
+  .datum-splitter[data-orientation="horizontal"][data-closing]::before {
+    background: repeating-linear-gradient(to right, var(--datum-focus-ring) 0 6px, transparent 6px 12px);
+  }
+
+  .datum-splitter:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  /* --- Rail ----------------------------------------------------------------- */
+  .datum-rail {
+    display: flex;
+    gap: var(--datum-space-4);
+    min-inline-size: 0;
+    background: var(--datum-surface-panel);
+  }
+
+  .datum-rail[data-orientation="horizontal"] {
+    flex-wrap: wrap;
+    align-items: center;
+    /* The buttons' text, not their edge, sits on the frame's 12px inset. */
+    padding-block: var(--datum-space-4);
+    padding-inline: max(0px, calc(var(--datum-space-12) - var(--datum-control-pad-inline)));
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .datum-rail[data-orientation="vertical"] {
+    flex-direction: column;
+    padding: var(--datum-space-4);
+  }
+
+  /* A closed side panel keeps its name, and all of its height is a target. */
+  .datum-rail[data-orientation="vertical"] > .datum-button {
+    flex: 1 1 0;
+    justify-content: flex-start;
+    writing-mode: vertical-rl;
+    padding-block: var(--datum-space-8);
+    padding-inline: 0;
+    white-space: nowrap;
+  }
+
+  .datum-rail[data-orientation="vertical"] > .datum-button > svg {
+    writing-mode: horizontal-tb;
+  }
+
+  @media (forced-colors: active) {
+    .datum-splitter::after {
+      background: CanvasText;
+    }
+
+    .datum-splitter:hover::before,
+    .datum-splitter:active::before,
+    .datum-splitter[data-dragging]::before,
+    .datum-splitter[data-dragging]::after {
+      background: Highlight;
+    }
+  }
+}

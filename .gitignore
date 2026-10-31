@@ -6,3 +6,6 @@ test-results/
 playwright-report/
 # Generated token output IS committed (packages/tokens/dist, packages/css/dist):
 # consumers that cannot run the build (ImGui, the geodata viewer) read it directly.
+
+# Working screenshots. The curated before/after set is in docs/designs/.
+apps/workbench/screenshots/

@@ -4,7 +4,15 @@
 //
 //   node apps/workbench/scripts/shoot.mjs [--url http://localhost:5180] [--out dir]
 //        [--pages components,screen-studio] [--themes dark,light] [--density compact]
-//        [--locale en] [--width 1600] [--height 1000]
+//        [--locale en] [--width 1600] [--height 1000] [--query 'fixture=stress&view=specimen']
+//        [--scale 3] [--crop '.wb-states']
+//
+// --query adds workbench hash settings, such as a fixture or the specimen view. Use
+// a separate --out per width or query: file names carry page, theme, density and
+// locale only, so a second run in one directory overwrites the first.
+//
+// Judge small things from --crop at --scale 2 or more, not from a full page: focus
+// rings and active edges are 2px, and a tall page is shown to a reviewer scaled down.
 //
 // Prints one line per shot plus axe violations, and exits 1 if any page logged a
 // console error or axe found a serious/critical violation.
@@ -24,10 +32,12 @@ const density = args.density ?? 'compact';
 const locale = args.locale ?? 'en';
 const width = Number(args.width ?? 1600);
 const height = Number(args.height ?? 1000);
+const query = args.query ? `&${args.query}` : '';
+const scale = Number(args.scale ?? 1);
 
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale });
 let failed = false;
 
 for (const page of pages) {
@@ -36,16 +46,23 @@ for (const page of pages) {
     const errors = [];
     tab.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     tab.on('pageerror', (e) => errors.push(String(e)));
-    await tab.goto(`${url}/#page=${page}&theme=${theme}&density=${density}&locale=${locale}`);
+    await tab.goto(`${url}/#page=${page}&theme=${theme}&density=${density}&locale=${locale}${query}`);
     await tab.waitForLoadState('networkidle');
     await tab.evaluate(() => document.fonts.ready);
     const file = resolve(out, `${page}-${theme}-${density}-${locale}.png`);
-    const fullPage = !page.startsWith('screen-');
+    // Pages scroll inside <main>, and so do stacked theme comparisons of a screen:
+    // expand <main> so everything is captured, at each stage's on-screen height.
+    const stacked = await tab.evaluate(() => {
+      const [first, second] = document.querySelectorAll('.wb-stage');
+      return second ? second.getBoundingClientRect().top > first.getBoundingClientRect().top : false;
+    });
+    const fullPage = !page.startsWith('screen-') || stacked;
     if (fullPage) {
-      // The page scrolls inside <main>; expand it so the whole page is captured.
-      await tab.addStyleTag({ content: 'body,#root,.wb{height:auto!important;overflow:visible!important} .wb-main{overflow:visible!important}' });
+      const stage = await tab.evaluate(() => document.querySelector('.wb-main').clientHeight);
+      await tab.addStyleTag({ content: `body,#root,.wb{height:auto!important;overflow:visible!important} .wb-main{overflow:visible!important;--wb-stage-height:${stage}px} .wb-main[data-specimen] .wb-compare{block-size:auto!important}` });
     }
     await tab.screenshot({ path: file, fullPage });
+    if (args.crop) await tab.locator(args.crop).first().screenshot({ path: file.replace('.png', '-crop.png') });
     const axe = await new AxeBuilder({ page: tab }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     console.log(`${page} ${theme}: ${file}`);

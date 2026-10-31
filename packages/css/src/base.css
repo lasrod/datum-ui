@@ -12,6 +12,8 @@
     --datum-control-pad-inline: var(--datum-space-12);
     --datum-row-gap: var(--datum-space-8);
     --datum-focus-width: var(--datum-stroke-active);
+    --datum-list-row-height: calc(var(--datum-control-height) - var(--datum-space-8));
+    --datum-splitter-hit: var(--datum-space-8);
 
     font-family: var(--datum-font-family-ui);
     font-size: var(--datum-type-control-size);
@@ -38,6 +40,8 @@
     --datum-control-height: var(--datum-control-min-height-touch);
     --datum-control-pad-inline: var(--datum-space-16);
     --datum-row-gap: var(--datum-space-12);
+    --datum-list-row-height: var(--datum-control-height);
+    --datum-splitter-hit: var(--datum-space-24);
   }
 
   :where([data-datum]) :where(*, *::before, *::after) {
