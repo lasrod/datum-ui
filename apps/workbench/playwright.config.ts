@@ -18,6 +18,7 @@ export default defineConfig({
     toHaveScreenshot: {
       animations: 'disabled',
       caret: 'hide',
+      stylePath: './e2e/stable.css',
       // Anti-aliasing noise, not design: 0.2 per pixel, and a few pixels in a screen.
       threshold: 0.2,
       maxDiffPixels: 24,

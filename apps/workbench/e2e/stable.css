@@ -1,0 +1,6 @@
+/* Capture only. Text over a canvas is antialiased one way or the other depending on
+ * whether the browser has promoted its layer yet. Pinning the layer makes it one way. */
+.scr-viewport-tag,
+.scr-viewport-key {
+  will-change: transform;
+}
