@@ -19,7 +19,8 @@ Use a **4px module** at the default text size, with an **8px cadence** for large
 | Control radius | 2px |
 | Overlay radius | 4px |
 | Borders | 1px structural and control rules. Where two neighbours need separating, one of them owns the rule; where space already separates them, there is no rule |
-| Active marker | 2px rule at the same logical edge within each component family |
+| Active marker | 1px rule at the same logical edge within each component family |
+| Focus ring | 2px, stronger than any active marker |
 | Minimum control height | 32px compact, 40px standard, 48px touch |
 | Icons | One consistent construction grid and optical size per context |
 
@@ -51,7 +52,7 @@ Components consume semantic roles: canvas, panel, raised surface, primary/second
 
 An accent identifies interactive emphasis. Selection uses a stable marker plus shape/fill/text treatment; a main action may use a filled treatment. Warning, error, and success retain separate meanings. Brand accent never silently becomes “healthy.” Selected, focused, hovered, and disabled are distinct states.
 
-Persistent selection stays recognizable without every selected group shouting at once. The object being worked on takes the full treatment: selected surface, edge, and text. A setting or a view, such as a mode, tab, or toggle, takes the edge and text only, because a screen has one object but many settings. Keyboard focus is geometry, not more colour: on a selected item the ring stays on the outline and the active edge doubles inside it, so the two read as one clean rectangle, still marked as selected.
+Persistent selection stays recognizable without every selected group shouting at once. The object being worked on takes the full treatment: selected surface, edge, and text. A setting or a view, such as a mode, tab, or toggle, takes the edge and text only, because a screen has one object but many settings. Keyboard focus is geometry, not more colour: on a selected item the ring stays on the outline and the active edge shows just inside it, so the two read as one clean rectangle, still marked as selected.
 
 Subtle separators may be quiet, but boundaries needed to recognize a control require a stronger role. Measure contrast on actual adjacent surfaces. A list of passing swatches does not prove that a composed application is accessible.
 

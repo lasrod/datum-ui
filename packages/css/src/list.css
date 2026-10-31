@@ -78,7 +78,7 @@
   /* Selected and focused: one rectangle. The ring stays on the outline, and the active
    * edge doubles inside it, so the selection still reads through the ring. */
   .datum-list-item[aria-selected="true"]:focus-visible {
-    box-shadow: inset calc(2 * var(--datum-stroke-active)) 0 0 var(--datum-selection-indicator);
+    box-shadow: inset calc(var(--datum-focus-width) + var(--datum-stroke-active)) 0 0 var(--datum-selection-indicator);
   }
 
   .datum-list-item[aria-disabled="true"] {
@@ -91,8 +91,8 @@
 
   @media (forced-colors: active) {
     .datum-list-item[aria-selected="true"] {
-      outline: var(--datum-stroke-active) solid Highlight;
-      outline-offset: calc(-1 * var(--datum-stroke-active));
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
     }
 
     .datum-list-item[aria-selected="true"]:focus-visible {

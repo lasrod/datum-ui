@@ -28,7 +28,7 @@ Read the reference that matches the task:
    2px controls, 4px overlays. When two neighbours need separating, one owns the 1px rule, so
    it is never doubled; where space already separates them, use no rule. Documented optical
    corrections are allowed: only an unexplained off-scale value is a defect.
-3. **Selection** = a 2px indicator on the family's edge (block-end for segmented/tabs/toggles,
+3. **Selection** = a 1px indicator on the family's edge (block-end for segmented/tabs/toggles,
    inline-start for lists) + selected text. The object being worked on (a list) also takes
    `selection.surface`; settings and views do not, so they stay secondary to it. Focus, hover,
    selection and disabled are four different looks, and a focused selection keeps its edge.

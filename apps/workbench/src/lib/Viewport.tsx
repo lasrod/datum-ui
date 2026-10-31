@@ -33,6 +33,8 @@ export interface RoadScene {
 }
 
 const PX_PER_METRE = 14;
+/** Selection on the canvas: the same weight as a chart line. */
+const SELECTED_LINE = 1.25;
 
 /** The road's centre line: the same curve at every size, proportional to the canvas. */
 function centre(u: number, { w, h }: Size) {
@@ -214,7 +216,7 @@ function drawEntity(g: CanvasRenderingContext2D, e: RoadEntity, size: Size, c: C
     const right = length / 2 + pad;
     const bottom = width / 2 + pad;
     g.strokeStyle = c['selection.indicator'];
-    g.lineWidth = 2;
+    g.lineWidth = SELECTED_LINE;
     g.beginPath();
     for (const [px, py, dx, dy] of [[left, top, 1, 1], [right, top, -1, 1], [right, bottom, -1, -1], [left, bottom, 1, -1]] as const) {
       g.moveTo(px + dx * arm, py);
@@ -252,14 +254,14 @@ function drawRoad(g: CanvasRenderingContext2D, size: Size, c: Colors, scene: Roa
   // Road edges carry the geometry; they read as the road, the grid as background.
   const selected = scene.highlight === 'road';
   g.strokeStyle = selected ? c['selection.indicator'] : c['line.control'];
-  g.lineWidth = selected ? 2 : 1;
+  g.lineWidth = selected ? SELECTED_LINE : 1;
   followRoad(g, size, half);
   g.stroke();
   followRoad(g, size, -half);
   g.stroke();
   if (scene.highlight === 'lane') {
     g.strokeStyle = c['selection.indicator'];
-    g.lineWidth = 2;
+    g.lineWidth = SELECTED_LINE;
     followRoad(g, size, 0);
     g.stroke();
     followRoad(g, size, lane);
@@ -307,6 +309,6 @@ function drawMap(g: CanvasRenderingContext2D, w: number, h: number, c: Colors) {
   g.beginPath(); g.moveTo(w * 0.2, h); g.bezierCurveTo(w * 0.25, h * 0.6, w * 0.5, h * 0.4, w * 0.55, 0); g.stroke();
   // Marked area.
   g.strokeStyle = c['selection.indicator'];
-  g.lineWidth = 2;
+  g.lineWidth = SELECTED_LINE;
   g.strokeRect(w * 0.38, h * 0.42, w * 0.12, h * 0.14);
 }

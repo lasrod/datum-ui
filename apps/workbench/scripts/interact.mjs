@@ -72,7 +72,7 @@ const box = (page, selector) => page.locator(selector).first().boundingBox();
     return { offset: style.outlineOffset, edge: style.boxShadow };
   });
   // Geometry only: this says the numbers are as intended, not that it looks right.
-  check('outliner: a focused selection doubles its edge inside the ring', ring.offset === '-2px' && ring.edge.includes('4px 0px 0px 0px inset'), JSON.stringify(ring));
+  check('outliner: a focused selection shows its edge inside the ring', ring.offset === '-2px' && ring.edge.includes('3px 0px 0px 0px inset'), JSON.stringify(ring));
   await page.context().close();
 }
 
@@ -898,6 +898,21 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.waitForTimeout(150);
   const reason = await page.getByRole('tooltip').boundingBox();
   check('audit: at 320 px a reason stays on screen', reason.x >= 0 && reason.x + reason.width <= 320, `${Math.round(reason.x)} to ${Math.round(reason.x + reason.width)}`);
+  await page.context().close();
+}
+
+// --- Line weights: thin marks, and a focus ring that stays strong ---------------------------------
+{
+  const page = await open(studio);
+  const weights = await page.evaluate(() => {
+    const root = getComputedStyle(document.querySelector('.scr-studio'));
+    return { active: root.getPropertyValue('--datum-stroke-active').trim(), focus: root.getPropertyValue('--datum-focus-width').trim() };
+  });
+  check('line weights: active marks are 1px, focus is 2px', weights.active === '1px' && weights.focus === '2px', JSON.stringify(weights));
+  await page.getByRole('slider', { name: 'Speed' }).focus();
+  await page.keyboard.press('ArrowLeft');
+  const plot = await page.getByRole('slider', { name: 'Speed' }).evaluate((el) => getComputedStyle(el).outlineWidth);
+  check('line weights: a focused plot keeps a 2px ring', plot === '2px', plot);
   await page.context().close();
 }
 

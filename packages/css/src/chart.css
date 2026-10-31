@@ -119,7 +119,7 @@
   :is(.datum-chart-item, .datum-chart-reading)[data-series="2"] { --datum-chart-series: var(--datum-data-series-2); }
   :is(.datum-chart-item, .datum-chart-reading)[data-series="3"] { --datum-chart-series: var(--datum-data-series-3); }
 
-  /* Line key: mirrors the 2px line mark, not a filled box. */
+  /* Line key: mirrors the line mark, not a filled box. */
   .datum-chart-key {
     flex: none;
     align-self: center;
@@ -246,8 +246,8 @@
 
   /* A chart stands alone, so its focus ring sits outside, clear of the tick labels. */
   .datum-chart-plot:focus-visible {
-    outline: var(--datum-stroke-active) solid var(--datum-focus-ring);
-    outline-offset: var(--datum-stroke-active);
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: var(--datum-focus-width);
   }
 
   .datum-chart-empty {

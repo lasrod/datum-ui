@@ -51,8 +51,8 @@ Selected, focused, hovered and disabled must look different from each other.
 
 | Family | Members | Selected treatment |
 | --- | --- | --- |
-| Horizontal selection | segmented, tabs, toggle buttons | 2px `selection.indicator` on the **block-end** edge + `selection.text`. A segment that needs to read as lifted uses `surface.raised` |
-| Vertical collections | list, outliner, tree | `selection.surface` + 2px indicator on the **inline-start** edge + `selection.text` |
+| Horizontal selection | segmented, tabs, toggle buttons | 1px `selection.indicator` on the **block-end** edge + `selection.text`. A segment that needs to read as lifted uses `surface.raised` |
+| Vertical collections | list, outliner, tree | `selection.surface` + 1px indicator on the **inline-start** edge + `selection.text` |
 
 The two families differ on purpose. A vertical collection usually names the object being
 worked on, so it gets the full treatment, and there is normally one on a screen. Horizontal
@@ -62,7 +62,7 @@ needs more emphasis, it probably names the object, so make it a list.
 
 The edge is required, because a surface difference alone is below 3:1. Selected-plus-focused
 keeps both cues in one clean rectangle: the ring stays on the outline, and the active edge
-doubles to 4px inside it. Nothing may project past the ring. Show this state in the matrix,
+shows just inside it, 3px from the outline. Nothing may project past the ring. Show this state in the matrix,
 one control per cell.
 
 In forced-colours mode, every selected state adds a `Highlight` outline, because backgrounds
@@ -291,7 +291,8 @@ on `createQuantityController`.
 
 ## Charts
 
-- Marks only on the canvas; title, unit, legend, values and reference labels are HTML.
+- Marks only on the canvas; title, unit, legend, values and reference labels are HTML. Series lines
+  are 1.25px (`decisions/0014-line-weights.md`).
 - At most three series per plot, from `data.series-1..3`. Values and names use text colours;
   the series colour sits on the line key beside them.
 - Different units are different charts (small multiples sharing a time window), never a

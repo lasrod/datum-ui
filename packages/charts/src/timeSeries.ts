@@ -136,6 +136,7 @@ interface Style {
 }
 
 const MAX_SERIES = 3;
+const LINE = 1.25; // a series, thinner than a 2px rule and still clear where two cross
 const DOT = 4; // end and cursor dots: 8px across
 const RING = 2; // surface ring around dots
 // In forced-colours mode every line is CanvasText, so dash patterns carry identity.
@@ -436,12 +437,12 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     }
     g.setLineDash([]);
 
-    // Lines: 2px, round joins, clipped to the plot.
+    // Lines: round joins, clipped to the plot.
     g.save();
     g.beginPath();
     g.rect(x0, y0 - DOT, x1 - x0 + DOT + RING, y1 - y0 + DOT * 2);
     g.clip();
-    g.lineWidth = 2;
+    g.lineWidth = LINE;
     g.lineJoin = 'round';
     g.lineCap = 'round';
     const gap = span / 10;

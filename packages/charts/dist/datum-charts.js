@@ -93,6 +93,7 @@ function roundTo(value, step) {
 // src/timeSeries.ts
 var LATEST = { at: "window", fraction: 1 };
 var MAX_SERIES = 3;
+var LINE = 1.25;
 var DOT = 4;
 var RING = 2;
 var FORCED_DASH = [[], [10, 3, 2, 3], [2, 3]];
@@ -369,7 +370,7 @@ function createTimeSeriesChart(plot, initial) {
     g.beginPath();
     g.rect(x0, y0 - DOT, x1 - x0 + DOT + RING, y1 - y0 + DOT * 2);
     g.clip();
-    g.lineWidth = 2;
+    g.lineWidth = LINE;
     g.lineJoin = "round";
     g.lineCap = "round";
     const gap = span / 10;

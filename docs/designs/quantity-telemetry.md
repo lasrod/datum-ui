@@ -77,6 +77,13 @@ Defects as they were: [the enlarged dock](quantity-telemetry/12-telemetry-enlarg
 
 The working demonstrations are on the Compositions page: Quantity group, and Telemetry at dock sizes.
 
+## Line weights
+
+After the reviews, the owner compared four line weights in both themes, from captures, and chose the
+thin option: 1px active marks, a 2px focus ring, and 1.25px chart lines
+([0014](../decisions/0014-line-weights.md)). That capture had hidden a defect: a doubled 1px edge sat
+under the ring, so a focused selection lost its edge. The inner edge is now 3px.
+
 ## Review ledger
 
 The design review and the accessibility audit ran independently, on the rendered screens, as general
@@ -117,7 +124,7 @@ exact commit of a pack.
 
 - `pnpm check`: passes: 195 unit tests (quantity 86, charts 8, React 53, workbench 48), with
   tokens, CSS, charts, quantity and plugin outputs current.
-- `node apps/workbench/scripts/interact.mjs`: 205 of 205, in Chromium.
+- `node apps/workbench/scripts/interact.mjs`: 207 of 207, in Chromium.
 - `node apps/workbench/scripts/vanilla.mjs`: all pass, on the page with no framework or bundler.
 - `apps/workbench`, `playwright test`: 26 of 26, 27 images, repeated five times.
 - `pnpm release:verify`: all pass: pnpm with Vite and strict TypeScript, npm with Next.js 15 and a

@@ -114,9 +114,9 @@
   }
 
   /* Selected and focused: one rectangle. The ring stays on the outline, and the active
-   * edge doubles inside it, so the selection still reads through the ring. */
+   * edge shows just inside it, so the selection still reads through the ring. */
   .datum-segmented > label > input:checked:focus-visible + span {
-    box-shadow: inset 0 calc(-2 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
+    box-shadow: inset 0 calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 var(--datum-selection-indicator);
   }
 
   /* There, but not available now. It looks unavailable and stays reachable, so the
@@ -140,7 +140,7 @@
 
   /* Focused, it doubles inside the ring, as any selected segment does. */
   .datum-segmented > label[data-unavailable] > input:checked:focus-visible + span {
-    box-shadow: inset 0 calc(-2 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
+    box-shadow: inset 0 calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 var(--datum-text-disabled);
   }
 
   .datum-segmented > label:has(> input:disabled) {
@@ -217,7 +217,7 @@
   }
 
   .datum-tab[aria-selected="true"]:focus-visible {
-    box-shadow: inset 0 calc(-2 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
+    box-shadow: inset 0 calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 var(--datum-selection-indicator);
   }
 
   .datum-tab:disabled,
@@ -240,8 +240,8 @@
   @media (forced-colors: active) {
     .datum-segmented > label > input:checked + span,
     .datum-tab[aria-selected="true"] {
-      outline: var(--datum-stroke-active) solid Highlight;
-      outline-offset: calc(-1 * var(--datum-stroke-active));
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
     }
 
     /* The rule above would leave focus as a 2px shift: focus takes its own form. */

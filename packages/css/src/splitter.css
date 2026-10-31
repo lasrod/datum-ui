@@ -46,14 +46,15 @@
     background: var(--datum-line-control);
   }
 
+  /* The grip is how a seam is found, so it is heavier than the 1px rule it sits on. */
   .datum-splitter[data-orientation="vertical"]::after {
-    inline-size: var(--datum-stroke-active);
+    inline-size: var(--datum-stroke-focus);
     block-size: var(--datum-space-24);
   }
 
   .datum-splitter[data-orientation="horizontal"]::after {
     inline-size: var(--datum-space-24);
-    block-size: var(--datum-stroke-active);
+    block-size: var(--datum-stroke-focus);
   }
 
   /* Hover and drag draw the whole line, so it is clear what will move. */
@@ -66,13 +67,13 @@
 
   .datum-splitter[data-orientation="vertical"]::before {
     inset-block: 0;
-    inset-inline-start: calc(50% - 1px);
+    inset-inline-start: calc(50% - var(--datum-stroke-active) / 2);
     inline-size: var(--datum-stroke-active);
   }
 
   .datum-splitter[data-orientation="horizontal"]::before {
     inset-inline: 0;
-    inset-block-start: calc(50% - 1px);
+    inset-block-start: calc(50% - var(--datum-stroke-active) / 2);
     block-size: var(--datum-stroke-active);
   }
 

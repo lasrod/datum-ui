@@ -1017,8 +1017,8 @@
   @media (forced-colors: active) {
     .scr-table tr[aria-current='true'],
     .scr-tl-table tr[aria-current='true'] {
-      outline: var(--datum-stroke-active) solid Highlight;
-      outline-offset: calc(-1 * var(--datum-stroke-active));
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
     }
   }
 }

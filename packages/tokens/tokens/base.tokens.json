@@ -520,6 +520,12 @@
     },
     "active": {
       "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "focus": {
+      "$value": {
         "value": 2,
         "unit": "px"
       }

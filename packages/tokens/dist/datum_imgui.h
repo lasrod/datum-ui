@@ -21,7 +21,7 @@ inline void ApplyImGuiStyle(ImGuiStyle& style, Theme theme) {
     style.FrameBorderSize = 1.0f;
     style.PopupBorderSize = 1.0f;
     style.TabBarBorderSize = 1.0f;
-    style.TabBarOverlineSize = 2.0f;
+    style.TabBarOverlineSize = 1.0f;
     style.WindowPadding = ImVec2(8.0f, 8.0f);
     style.FramePadding = ImVec2(8.0f, 4.0f);
     style.ItemSpacing = ImVec2(8.0f, 4.0f);

@@ -145,7 +145,7 @@
     content: "";
     inline-size: var(--datum-icon-size-small);
     block-size: var(--datum-icon-size-small);
-    border: var(--datum-stroke-active) solid currentColor;
+    border: var(--datum-stroke-focus) solid currentColor;
     border-inline-end-color: transparent;
     border-radius: 50%;
     animation: datum-spin 800ms linear infinite;
@@ -165,8 +165,8 @@
 
   @media (forced-colors: active) {
     .datum-button[aria-pressed="true"] {
-      outline: var(--datum-stroke-active) solid Highlight;
-      outline-offset: calc(-1 * var(--datum-stroke-active));
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
     }
 
     .datum-button[aria-pressed="true"]:focus-visible {
