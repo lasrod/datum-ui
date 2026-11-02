@@ -23,6 +23,7 @@
   .wb[data-nav] {
     grid-template-columns: 12rem minmax(0, 1fr);
     grid-template-areas: 'bar bar' 'nav main';
+    column-gap: var(--datum-space-8);
   }
 
   .wb[data-view='specimen'] {
@@ -34,12 +35,13 @@
   .wb-nav {
     --datum-selection-indicator: var(--datum-text-secondary);
     --datum-selection-surface: var(--datum-surface-raised);
+    --datum-selection-text: var(--datum-text-primary);
   }
 
-  /* Smaller, and on the canvas: the product's own bar is the first toolbar you read. */
+  /* Smaller, and on the frame: the product's own bar is the first toolbar you read. */
   .wb-bar {
     grid-area: bar;
-    background: var(--datum-surface-canvas);
+    background: var(--datum-surface-frame);
     font-size: var(--datum-type-metadata-size);
     line-height: var(--datum-type-metadata-line-height);
   }
@@ -69,7 +71,7 @@
     gap: var(--datum-space-16);
     min-block-size: 24px;
     padding-inline: var(--datum-space-8);
-    background: var(--datum-surface-canvas);
+    background: var(--datum-surface-frame);
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
     line-height: var(--datum-type-metadata-line-height);
@@ -100,12 +102,14 @@
     border-inline-end-color: transparent;
   }
 
+  /* The page list is a block on the frame, like a product's own panels. */
   .wb-nav {
     grid-area: nav;
     display: flex;
     flex-direction: column;
+    margin: 0 0 var(--datum-space-8) var(--datum-space-8);
     background: var(--datum-surface-panel);
-    border-inline-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    border-radius: var(--datum-radius-structural);
     overflow: auto;
   }
 
@@ -132,7 +136,7 @@
   .wb-stage {
     position: relative;
     min-inline-size: 0;
-    background: var(--datum-surface-canvas);
+    background: var(--datum-surface-frame);
     color: var(--datum-text-primary);
   }
 
@@ -186,9 +190,10 @@
     color: var(--datum-text-secondary);
   }
 
+  /* A specimen's block on the frame: the same step a product's regions make. */
   .wb-surface {
     background: var(--datum-surface-panel);
-    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    border-radius: var(--datum-radius-structural);
   }
 
   /* State matrix: rows of variants × columns of states. */
@@ -286,9 +291,13 @@
     grid-template-columns: 6rem repeat(5, minmax(9rem, 1fr));
   }
 
+  /* Two blocks on the frame, and the splitter in the 8px gap between them. */
   .wb-split-demo {
     display: flex;
     min-block-size: 10rem;
+    padding: var(--datum-space-8);
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
   }
 
   .wb-split-pane {
@@ -298,17 +307,20 @@
     gap: var(--datum-space-8);
     flex: none;
     padding: var(--datum-space-12);
-    border-inline-end: 1px solid var(--datum-line-divider);
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
   }
 
+  /* The hit area fills the gap at compact density; at touch it reaches into both blocks. */
   .wb-split-demo > .datum-splitter {
-    margin-inline-start: calc(-0.5 * var(--datum-splitter-hit));
-    margin-inline-end: calc(-0.5 * var(--datum-splitter-hit));
+    margin-inline: calc(-0.5 * (var(--datum-splitter-hit) - var(--datum-space-8)));
   }
 
   .wb-split-rest {
     flex: 1 1 0;
     padding: var(--datum-space-12);
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
   }
 
   .wb-split-rest > .datum-meta {
@@ -324,7 +336,7 @@
     display: flex;
     justify-content: center;
     block-size: 4rem;
-    background: var(--datum-surface-canvas);
+    background: var(--datum-surface-frame);
   }
 
   .wb-split-cell > .datum-splitter[data-orientation='horizontal'] {
@@ -362,9 +374,11 @@
     padding: var(--datum-space-12);
   }
 
+  /* The project is the frame's subject: the one anchor on the project bar. */
   .scr-project-name {
     padding-inline-end: var(--datum-space-4);
-    font-weight: var(--datum-font-weight-medium);
+    font-size: var(--datum-type-prose-size);
+    font-weight: var(--datum-font-weight-semibold);
     overflow-wrap: anywhere;
   }
 
@@ -397,7 +411,9 @@
    * what is left, and the docks are sized to their content. Its minimum is 36rem by
    * 13rem at the wide tier, and the width it has by 13rem below that. The tier
    * (screen file) changes the structure before it gets there. Bars are max-content:
-   * when they wrap they must grow, never slide under the viewport. */
+   * when they wrap they must grow, never slide under the viewport.
+   * The regions are blocks on the frame, 8px apart (decisions/0018): the gap is the
+   * seam, and the project bar and status bar sit on the frame above and below them. */
   .scr-studio {
     --scr-outliner: minmax(11rem, var(--scr-outliner-size, 14rem));
     /* Wide enough for a three-way segmented control beside a label, at every density:
@@ -408,7 +424,9 @@
     --scr-dock: calc(10rem + 2 * var(--datum-control-height));
     display: grid;
     block-size: 100%;
-    background: var(--datum-surface-panel);
+    background: var(--datum-surface-frame);
+    column-gap: var(--datum-space-8);
+    padding-inline: var(--datum-space-8);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: max-content minmax(13rem, 1fr) max-content max-content max-content;
     grid-template-areas: 'project' 'viewport' 'strip' 'dock' 'status';
@@ -445,37 +463,39 @@
     --scr-inspector: max-content;
   }
 
-  /* The splitters share a region's grid area, centred on the seam it owns. */
+  /* The splitters share a region's grid area, centred on the 8px gap beside it: the hit
+   * area fills the gap at compact density, and at touch it reaches 8px into each block,
+   * which both keep clear of controls. */
   .scr-split-outliner {
     grid-area: outliner;
     justify-self: end;
-    margin-inline-end: calc(-0.5 * var(--datum-splitter-hit));
+    margin-inline-end: calc(-0.5 * (var(--datum-space-8) + var(--datum-splitter-hit)));
   }
 
   .scr-split-inspector {
     grid-area: inspector;
     justify-self: start;
-    margin-inline-start: calc(-0.5 * var(--datum-splitter-hit));
+    margin-inline-start: calc(-0.5 * (var(--datum-space-8) + var(--datum-splitter-hit)));
   }
 
+  /* The dock's gap is inside its area (its margin), so the seam is 4px below the top. */
   .scr-split-dock {
     grid-area: dock;
     align-self: start;
-    margin-block-start: calc(-0.5 * var(--datum-splitter-hit));
+    margin-block-start: calc(-0.5 * (var(--datum-splitter-hit) - var(--datum-space-8)));
   }
 
   .scr-rail-outliner {
     grid-area: outliner;
-    border-inline-end: 1px solid var(--datum-line-divider);
   }
 
   .scr-rail-inspector {
     grid-area: inspector;
-    border-inline-start: 1px solid var(--datum-line-divider);
   }
 
   .scr-rail-dock {
     grid-area: dock;
+    margin-block-start: var(--datum-space-8);
   }
 
   .scr-size-stepper {
@@ -515,17 +535,29 @@
     grid-template-rows: max-content minmax(13rem, 1fr) max-content max(18rem, min(var(--scr-dock-size), 100cqb - 18rem)) max-content;
   }
 
-  .scr-studio-project { grid-area: project; }
-  .scr-studio-outliner { grid-area: outliner; border-inline-end: 1px solid var(--datum-line-divider); }
-  .scr-studio-inspector { grid-area: inspector; min-block-size: 0; border-inline-start: 1px solid var(--datum-line-divider); }
+  /* The bars' own 4px padding plus this margin puts their content 8px from the blocks. */
+  .scr-studio-project { grid-area: project; margin-block-end: var(--datum-space-4); }
+  .scr-studio-outliner { grid-area: outliner; }
+  .scr-studio-inspector { grid-area: inspector; min-block-size: 0; }
   .scr-studio-strip { grid-area: strip; }
-  .scr-studio-status { grid-area: status; }
+  .scr-studio-status { grid-area: status; margin-block-start: var(--datum-space-4); }
 
+  /* Side docks are blocks whatever they hold: a panel at the wide tier, tabs at medium. */
+  .scr-studio-outliner,
+  .scr-studio-inspector {
+    overflow: hidden;
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  /* The viewport and the playback strip under it are one block. */
   .scr-studio-viewport {
     grid-area: viewport;
     position: relative;
     min-block-size: 0;
     overflow: hidden;
+    border-start-start-radius: var(--datum-radius-structural);
+    border-start-end-radius: var(--datum-radius-structural);
   }
 
   .scr-viewport-canvas {
@@ -567,12 +599,12 @@
     line-height: var(--datum-type-metadata-line-height);
   }
 
-  /* The seam's hit area straddles the rule, so both sides leave it clear of controls:
-   * at touch density the area is 24px, and a control keeps its full height. */
+  /* At touch density the seam's hit area reaches past the gap into both blocks, so each
+   * leaves that much clear of controls: a control keeps its full height. */
   .scr-studio-strip > .datum-toolbar {
-    padding-block-end: max(var(--datum-space-4), calc(var(--datum-splitter-hit) / 2));
-    border-block-start: 1px solid var(--datum-line-divider);
-    border-block-end: 0;
+    padding-block-end: max(var(--datum-space-4), calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
+    border-end-start-radius: var(--datum-radius-structural);
+    border-end-end-radius: var(--datum-radius-structural);
   }
 
   /* On a short stage the dock gives way too: its panel scrolls, its tabs stay. */
@@ -580,10 +612,11 @@
     grid-area: dock;
     block-size: min(var(--scr-dock), 28cqb);
     min-block-size: 0;
-    padding-block-start: calc(var(--datum-splitter-hit) / 2);
+    margin-block-start: var(--datum-space-8);
+    padding-block-start: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
     overflow: hidden;
     background: var(--datum-surface-panel);
-    border-block-start: 1px solid var(--datum-line-divider);
+    border-radius: var(--datum-radius-structural);
   }
 
   /* A size someone chose may pass the default's share of the height, and gives way
@@ -708,7 +741,7 @@
     margin-inline: calc(-1 * var(--datum-control-pad-inline));
   }
 
-  /* Startup: the panel alone on the canvas. */
+  /* Startup: the panel alone on the frame. */
   .scr-startup {
     display: grid;
     /* A definite column: the panel must not change width with its text. It hangs from
@@ -719,12 +752,11 @@
     gap: var(--datum-space-24);
     min-block-size: 100%;
     padding: min(24vh, 12rem) var(--datum-space-24) var(--datum-space-24);
-    background: var(--datum-surface-canvas);
+    background: var(--datum-surface-frame);
   }
 
   .scr-startup > .datum-panel {
     inline-size: 100%;
-    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
   }
 
   /* Viewport dock: anchored to an edge of the viewport. The controls own their
@@ -739,11 +771,18 @@
     border-radius: var(--datum-radius-overlay);
   }
 
-  /* Geodata viewer: full-bleed map, opaque overlays. */
+  /* Geodata viewer: the map is the one block on the frame, with opaque overlays on it
+   * and the status bar on the frame below. */
   .scr-geo {
     display: grid;
     block-size: 100%;
     grid-template-rows: minmax(13rem, 1fr) max-content;
+    padding: var(--datum-space-8) var(--datum-space-8) 0;
+    background: var(--datum-surface-frame);
+  }
+
+  .scr-geo > .datum-statusbar {
+    margin-block-start: var(--datum-space-4);
   }
 
   /* Overlays only work with map to spare. Too small for them to clear each other,
@@ -783,6 +822,7 @@
     position: relative;
     min-block-size: 0;
     overflow: hidden;
+    border-radius: var(--datum-radius-structural);
   }
 
   .scr-overlay {
@@ -830,11 +870,14 @@
     gap: var(--datum-space-4);
   }
 
-  /* Translation tool: reading layout, prose size in the document column. */
+  /* Translation tool: reading layout, prose size in the document column. The same
+   * frame as the studio: blocks 8px apart, bars on the frame. */
   .scr-tl {
     display: grid;
     block-size: 100%;
-    background: var(--datum-surface-panel);
+    background: var(--datum-surface-frame);
+    column-gap: var(--datum-space-8);
+    padding-inline: var(--datum-space-8);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: max-content minmax(12rem, 1fr) minmax(9rem, 12rem) max-content;
     grid-template-areas: 'bar' 'doc' 'side' 'status';
@@ -852,21 +895,23 @@
     grid-template-areas: 'bar bar bar' 'files doc glossary' 'status status status';
   }
 
-  .scr-tl-bar { grid-area: bar; }
-  .scr-tl-files { grid-area: files; border-inline-end: 1px solid var(--datum-line-divider); }
-  .scr-tl-glossary { grid-area: glossary; border-inline-start: 1px solid var(--datum-line-divider); }
-  .scr-tl-status { grid-area: status; }
+  .scr-tl-bar { grid-area: bar; margin-block-end: var(--datum-space-4); }
+  .scr-tl-files { grid-area: files; }
+  .scr-tl-glossary { grid-area: glossary; }
+  .scr-tl-status { grid-area: status; margin-block-start: var(--datum-space-4); }
 
+  /* Under the document it is a row, so the gap is its margin; beside it, the column gap. */
   .scr-tl-side {
     grid-area: side;
     min-block-size: 0;
     overflow: hidden;
-    border-block-start: 1px solid var(--datum-line-divider);
+    margin-block-start: var(--datum-space-8);
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
   }
 
   .scr-tl[data-tier='medium'] .scr-tl-side {
-    border-block-start: 0;
-    border-inline-start: 1px solid var(--datum-line-divider);
+    margin-block-start: 0;
   }
 
   .scr-tl-terms {
@@ -877,8 +922,10 @@
   .scr-tl-filelist {
     --datum-selection-indicator: var(--datum-text-secondary);
     --datum-selection-surface: var(--datum-surface-raised);
+    --datum-selection-text: var(--datum-text-primary);
   }
 
+  /* The document is the work surface: a block of canvas, not panel. */
   .scr-tl-doc {
     grid-area: doc;
     container-type: inline-size;
@@ -886,6 +933,7 @@
     overflow: auto;
     padding: var(--datum-space-8) var(--datum-space-16);
     background: var(--datum-surface-canvas);
+    border-radius: var(--datum-radius-structural);
   }
 
   .scr-tl-table {

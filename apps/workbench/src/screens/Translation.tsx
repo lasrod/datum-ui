@@ -102,7 +102,7 @@ function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
 
   return (
     <div ref={ref} className="scr-tl" data-tier={tier}>
-      <Toolbar label={c.document} className="scr-tl-bar">
+      <Toolbar label={c.document} className="scr-tl-bar" data-frame="">
         <ToolbarGroup>
           <span className="datum-toolbar-label">Structured Translation Lab</span>
           <span className="scr-project-name">{openFileName}</span>

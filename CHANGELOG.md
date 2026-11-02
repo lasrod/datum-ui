@@ -12,15 +12,28 @@ break the contract, and this file says how to migrate. See
   from `onCommit`, an `error` prop, `minExclusive`, `commitSteps: false`, `inputProps`, rest props on
   `PropertyRow`, and `setError` on `bindQuantityInput`.
 
+- `surface.frame` (`decisions/0018`): the floor the regions sit on. `.datum-app` uses it, and
+  `data-frame` puts a toolbar on it.
+
 ### Changed
 
 - `onCommit` also receives the typed text. A handler that takes only a number still works.
 - Escape from a field that opened on a refused entry goes to the stored value.
+- Regions are blocks on the frame, 8px apart, with no rule between them (`decisions/0018`). Toolbars
+  and status bars own no rule, and the status bar sits on the frame. Radii are 6/4/8px.
+- One semibold anchor per region: panel titles at prose size, the subject at heading size, section
+  headers and chart titles at control size.
+- `selection.text` is the accent: a selected tab, segment, toggle or list row says so at rest.
 
 ### Migrating
 
 - `QuantityValue` and `QuantityProblem` have new members. An exhaustive `switch` needs `above` and
   `owner` cases: `above` is new copy, and `owner` carries its own `message`.
+- An application background aliased to `--datum-surface-canvas` should move to
+  `--datum-surface-frame`, and regions should be separated by an 8px gap rather than a divider.
+  Compositions that drew a rule between a toolbar or status bar and its neighbour can drop it.
+- A composition that neutralised `--datum-selection-indicator` for a quieter selection should
+  neutralise `--datum-selection-text` too.
 
 ## 0.3.0-rc.1
 

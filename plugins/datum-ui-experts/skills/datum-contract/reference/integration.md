@@ -89,7 +89,8 @@ These steps apply to any web product.
 3. **Enable one region.** Put `data-datum` (or `<DatumRoot>`) on the region being migrated,
    with `data-datum-theme` and `data-datum-density`. Nothing outside it changes.
 4. **Alias legacy variables.** Inside the region, point the product's old variables at DATUM
-   roles in one block (`--panel: var(--datum-surface-panel)` and so on). Untouched feature
+   roles in one block (`--panel: var(--datum-surface-panel)` and so on). The application's own
+   background is `--datum-surface-frame`; panels are blocks on it, 8px apart. Untouched feature
    CSS then follows the new palette.
 5. **Replace markup component by component.** Keep `data-testid`, agent/MCP bridge hooks
    and the selectors that tests rely on.

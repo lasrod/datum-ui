@@ -1,8 +1,10 @@
 /* Structure: toolbar, panel (dock), section, property grid, status bar, status text.
  *
- * Structural pieces are continuous: radius 0, docked, not floating cards. Where
- * two regions need separating, exactly one of them owns the 1px rule; where
- * spacing already separates them, there is no rule (DESIGN-SPEC §2).
+ * Regions are blocks of surface.panel on the frame (surface.frame), with the
+ * structural radius and an 8px gap between them: the step in surface separates
+ * them, so no rule runs between regions. Inside a region, where two neighbours need
+ * separating, exactly one of them owns the 1px rule; where spacing already
+ * separates them, there is no rule (DESIGN-SPEC §2, decisions/0018).
  *
  * Every region starts and ends its content 12px from the frame (space.12): that
  * shared inset is the datum line the frame hangs from. Tabs reach it with their text.
@@ -18,6 +20,10 @@
    * with arrow-key movement (WAI-ARIA toolbar) is supplied by the React component.
    * When the groups do not fit, whole groups wrap onto another row: a toolbar never
    * hides a control behind an invisible scroll.
+   *
+   * A toolbar is the head of a block, so it has the block's surface and no rule under
+   * it. The project bar above the regions belongs to the frame instead: data-frame
+   * puts it on the frame's surface.
    */
   .datum-toolbar {
     display: flex;
@@ -28,7 +34,10 @@
     min-block-size: calc(var(--datum-control-height) + 2 * var(--datum-space-4));
     padding: var(--datum-space-4) var(--datum-space-12);
     background: var(--datum-surface-panel);
-    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .datum-toolbar[data-frame] {
+    background: transparent;
   }
 
   .datum-toolbar-group {
@@ -67,6 +76,10 @@
    * The title is the region's name, or the object it shows: put a
    * .datum-panel-subject and a .datum-panel-meta inside it for the second.
    * The header owns no rule: the title and spacing separate it from the body.
+   *
+   * One type anchor per region (decisions/0018): the subject at heading size, a
+   * region's name at prose size, section headers at control size, all semibold, so
+   * each ranks above the regular, secondary labels under it.
    */
   .datum-panel {
     display: flex;
@@ -82,7 +95,7 @@
     align-items: center;
     gap: var(--datum-space-8);
     flex: none;
-    min-block-size: calc(var(--datum-control-height) + var(--datum-space-4));
+    min-block-size: calc(var(--datum-control-height) + var(--datum-space-12));
     padding-inline: var(--datum-space-12);
   }
 
@@ -97,15 +110,15 @@
     overflow-wrap: anywhere;
     word-break: normal;
     line-break: strict;
-    font-size: var(--datum-type-control-size);
-    line-height: var(--datum-type-control-line-height);
-    font-weight: var(--datum-font-weight-medium);
+    font-size: var(--datum-type-prose-size);
+    line-height: var(--datum-type-prose-line-height);
+    font-weight: var(--datum-font-weight-semibold);
   }
 
   /* The object a panel shows outranks every other heading in the panel. */
   .datum-panel-subject {
-    font-size: var(--datum-type-prose-size);
-    line-height: var(--datum-type-prose-line-height);
+    font-size: var(--datum-type-heading-size);
+    line-height: var(--datum-type-heading-line-height);
   }
 
   .datum-panel-subject:focus-visible {
@@ -185,8 +198,8 @@
    *   </details>
    * Native <details>: keyboard and AT disclosure come from the browser.
    * A section heading sits below the panel title and above the labels it heads:
-   * metadata size, medium weight, primary text. A later section owns the rule
-   * between two sections.
+   * control size, semibold, primary text, so it ranks above the regular, secondary
+   * labels under it. A later section owns the rule between two sections.
    */
   .datum-section + .datum-section {
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
@@ -199,9 +212,9 @@
     min-block-size: var(--datum-control-height);
     padding-inline: var(--datum-space-12);
     color: var(--datum-text-primary);
-    font-size: var(--datum-type-metadata-size);
-    line-height: var(--datum-type-metadata-line-height);
-    font-weight: var(--datum-font-weight-medium);
+    font-size: var(--datum-type-control-size);
+    line-height: var(--datum-type-control-line-height);
+    font-weight: var(--datum-font-weight-semibold);
     list-style: none;
     cursor: pointer;
     user-select: none;
@@ -326,7 +339,10 @@
     }
   }
 
-  /* --- Status bar & status text --------------------------------------------- */
+  /* --- Status bar & status text ---------------------------------------------
+   * The status bar is the frame's bottom edge: it sits on the frame, below the
+   * regions, and owns no rule.
+   */
   .datum-statusbar {
     display: flex;
     align-items: center;
@@ -334,8 +350,6 @@
     gap: 0 var(--datum-space-16);
     min-block-size: 24px;
     padding-inline: var(--datum-space-12);
-    background: var(--datum-surface-panel);
-    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
     line-height: var(--datum-type-metadata-line-height);

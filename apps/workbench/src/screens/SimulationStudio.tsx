@@ -233,7 +233,7 @@ function StudioFrame() {
       data-side={!narrow && sideOpen ? '' : undefined}
       data-dock={dockOpen ? '' : undefined}
       data-dock-sized={sizes.dock === null ? undefined : ''}>
-      <Toolbar label={c.project} className="scr-studio-project">
+      <Toolbar label={c.project} className="scr-studio-project" data-frame="">
         <ToolbarGroup>
           <span className="datum-toolbar-label">Simulation Studio</span>
           <span className="scr-project-name">{c.project}</span>

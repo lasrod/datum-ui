@@ -128,7 +128,8 @@ for (const [name, viewport, settings, minWidth, minHeight] of [
   ['1600 × 1000', { width: 1600, height: 1000 }, {}, 576, 208],
   ['1280 × 800', { width: 1280, height: 800 }, {}, 576, 208],
   ['1024 × 768', { width: 1024, height: 768 }, {}, 576, 208],
-  ['800 × 600', { width: 800, height: 600 }, {}, 448, 208],
+  // 800 wide: the 12rem page list, the 8px gaps and a 17rem inspector leave the viewport 440.
+  ['800 × 600', { width: 800, height: 600 }, {}, 440, 208],
   ['640 × 800', { width: 640, height: 800 }, {}, 448, 208],
   ['both themes, 1600', { width: 1600, height: 1000 }, { theme: 'both' }, 448, 208],
   ['both themes, 1024', { width: 1024, height: 768 }, { theme: 'both' }, 576, 208],

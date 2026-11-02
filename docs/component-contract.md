@@ -94,14 +94,21 @@ shows several focused rows at once, which cannot happen and hides the real state
 - Minimum heights come from density: `--datum-control-height` is 32 (compact), 40
   (comfortable) or 48 (touch). These are minimums: text may grow a control. Never set a
   fixed `height`.
-- Radius: 0 for structure (panel, toolbar, dock, status bar), 2px for controls, 4px for
-  overlays.
+- Surfaces: regions are blocks of `surface.panel` on `surface.frame`, 8px apart, and no rule runs
+  between them (`decisions/0018-surface-stack.md`). The project bar (`data-frame`) and the status
+  bar sit on the frame. `surface.canvas` is the work surface inside a region: a viewport's ground, a
+  document column, a field's box.
+- Radius: 6px for structure (panel, dock, rail, and the block a viewport forms), 4px for controls,
+  8px for overlays.
 - Use logical properties only (`inline-size`, `padding-inline`, `inset-inline-start`).
-- Separators: when two neighbours need separating, one element owns the 1px rule, so it is
-  never doubled. This does not put a rule between every pair of neighbours: use spacing
-  where a rule adds no information. A later sibling owns a repeating rule (`label + label`,
-  `.datum-section + .datum-section`). Toolbar groups are separated by space, and panel
-  headers have no rule.
+- Separators, inside a region: when two neighbours need separating, one element owns the 1px
+  rule, so it is never doubled. This does not put a rule between every pair of neighbours: use
+  spacing where a rule adds no information. A later sibling owns a repeating rule
+  (`label + label`, `.datum-section + .datum-section`). Toolbar groups are separated by space,
+  and toolbars, panel headers and status bars have no rule.
+- Type anchors: one per region, semibold. The subject at heading size, a region's name at prose
+  size, section headers and chart titles at control size. Labels stay regular and secondary.
+  Selected text is the accent (`selection.text`), without weight.
 - Control boundaries (`line.control`) are not separators. A control must stay recognisable, and the
   form that does so varies: a button or checkbox keeps its box; a single-line field is a raised fill
   with a bottom line, and its full box returns on hover, pending, invalid and disabled; a segmented
@@ -172,8 +179,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 
 ## Panels
 
-- A boundary between panels is one rule, owned by one of them, and the seam's splitter adds no second
-  line. Controls that act on the whole panel sit at its end, and never scroll away.
+- The seam between panels is the 8px gap on the frame, and the splitter's hit area is centred on it:
+  it fills the gap at compact density and reaches 8px into each block at touch, which both keep clear
+  of controls. Controls that act on the whole panel sit at its end, and never scroll away.
 - A docked panel can be resized on its seam, closed from its own header, and reopened from a rail
   it leaves at the same edge. All three work without a pointer drag.
 - A closed panel leaves its name: a vertical rail turns its label, and a closed dock keeps a

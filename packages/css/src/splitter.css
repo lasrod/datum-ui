@@ -1,9 +1,9 @@
 /* Splitter and rail: resizing a docked panel, and what stays of one when it closes.
  *
- * The splitter sits on the seam between two regions. The seam keeps its one 1px rule,
- * owned by the panel; the splitter adds a hit area centred on it, and a short grip that
- * is always visible, so resizing is not discovered by hovering. The composition places
- * it (a grid area, or position: absolute on the panel edge).
+ * The splitter sits on the seam between two regions: the 8px gap between two blocks on
+ * the frame (decisions/0018). The splitter adds a hit area centred on the gap, and a
+ * short grip that is always visible, so resizing is not discovered by hovering. The
+ * composition places it (a grid area, or position: absolute on the panel edge).
  *
  *   <div class="datum-splitter" role="separator" tabindex="0" data-orientation="vertical"
  *        aria-orientation="vertical" aria-label="Resize outliner"
@@ -102,11 +102,13 @@
   }
 
   /* --- Rail ----------------------------------------------------------------- */
+  /* What stays of a block is a block: the panel's surface and radius. */
   .datum-rail {
     display: flex;
     gap: var(--datum-space-4);
     min-inline-size: 0;
     background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
   }
 
   .datum-rail[data-orientation="horizontal"] {
@@ -115,7 +117,6 @@
     /* The buttons' text, not their edge, sits on the frame's 12px inset. */
     padding-block: var(--datum-space-4);
     padding-inline: max(0px, calc(var(--datum-space-12) - var(--datum-control-pad-inline)));
-    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
   }
 
   .datum-rail[data-orientation="vertical"] {

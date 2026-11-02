@@ -1,11 +1,12 @@
 /* Segmented selector and tabs — the selection family.
  *
  * Both mark the selected item the same way: a 1px indicator on the block-end
- * edge + selected text. That edge is the "active-edge marker" (DESIGN-SPEC §2)
- * and stays on the same logical edge across the family. These are settings and
- * views, so they do not take selection.surface: that fill is kept for the object
- * being worked on (list.css), and a screen usually has one of those but several
- * of these. A segment needs a surface to read as lifted; it uses surface.raised.
+ * edge + selected text, which is the accent at rest (decisions/0018). That edge is
+ * the "active-edge marker" (DESIGN-SPEC §2) and stays on the same logical edge
+ * across the family. These are settings and views, so they do not take
+ * selection.surface: that fill is kept for the object being worked on (list.css),
+ * and a screen usually has one of those but several of these. A segment needs a
+ * surface to read as lifted; it uses surface.raised.
  *
  * Segmented (mutually exclusive modes, e.g. camera Chase / Cockpit / Free):
  * native radios, so arrow keys, form value and AT semantics come from the browser.

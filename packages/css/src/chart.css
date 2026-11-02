@@ -62,7 +62,7 @@
   }
 
   .datum-chart-title {
-    font-weight: var(--datum-font-weight-medium);
+    font-weight: var(--datum-font-weight-semibold);
     overflow-wrap: anywhere;
     word-break: normal;
     line-break: strict;

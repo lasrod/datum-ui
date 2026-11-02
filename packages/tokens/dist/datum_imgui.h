@@ -10,13 +10,13 @@ namespace datum {
 enum class Theme { Light, Dark };
 
 inline void ApplyImGuiStyle(ImGuiStyle& style, Theme theme) {
-    style.WindowRounding = 0.0f;
-    style.ChildRounding = 0.0f;
-    style.FrameRounding = 2.0f;
-    style.GrabRounding = 2.0f;
-    style.TabRounding = 2.0f;
-    style.PopupRounding = 4.0f;
-    style.ScrollbarRounding = 2.0f;
+    style.WindowRounding = 6.0f;
+    style.ChildRounding = 6.0f;
+    style.FrameRounding = 4.0f;
+    style.GrabRounding = 4.0f;
+    style.TabRounding = 4.0f;
+    style.PopupRounding = 8.0f;
+    style.ScrollbarRounding = 4.0f;
     style.WindowBorderSize = 1.0f;
     style.FrameBorderSize = 1.0f;
     style.PopupBorderSize = 1.0f;
