@@ -901,6 +901,29 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.context().close();
 }
 
+// --- A late font reaches a paused chart ----------------------------------------------------------
+{
+  // It changes the labels and the plot's inset without moving the layout, so no resize redraws it.
+  const plots = (page) => page.evaluate(() => [...document.querySelectorAll('.datum-chart-plot canvas')].map((canvas) => canvas.toDataURL()));
+  const quick = await open(studio);
+  await quick.waitForTimeout(600);
+  const expected = await plots(quick);
+  await quick.context().close();
+  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  const page = await context.newPage();
+  await page.route(/ibm-plex-sans-latin-400/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.goto(studio);
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(2000);
+  const late = await plots(page);
+  check('charts: a font that arrives late redraws them', late.length > 0 && late.every((plot, i) => plot === expected[i]), `${late.length} plots`);
+  await context.close();
+}
+
 // --- The final review: a focused plot's ring stays clear of the legend ------------------------
 {
   const page = await open(studio);
@@ -950,6 +973,15 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.locator('.datum-segmented label[data-unavailable]').nth(1).hover();
   await page.waitForTimeout(100);
   check('camera: the reason shows on hover', (await page.getByRole('tooltip').count()) === 1);
+  const reason = await page.getByRole('tooltip').boundingBox();
+  await page.mouse.move(reason.x + reason.width / 2, reason.y + reason.height / 2, { steps: 5 });
+  await page.waitForTimeout(400);
+  check('camera: the pointer can move onto the reason', (await page.getByRole('tooltip').count()) === 1);
+  await page.mouse.move(800, 300);
+  await page.waitForTimeout(400);
+  check('camera: the reason closes when the pointer leaves it', (await page.getByRole('tooltip').count()) === 0);
+  await page.locator('.datum-segmented label[data-unavailable]').nth(1).hover();
+  await page.waitForTimeout(100);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   check('camera: Escape dismisses a hovered reason, with focus elsewhere', (await page.getByRole('tooltip').count()) === 0);

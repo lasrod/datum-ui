@@ -137,6 +137,8 @@ function createTimeSeriesChart(plot, initial) {
       themeObserver.observe(el, { attributes: true, attributeFilter: ["data-datum-theme", "data-datum-density"] });
     }
   }
+  const onFonts = () => invalidate();
+  document.fonts?.addEventListener("loadingdone", onFonts);
   const resizeObserver = new ResizeObserver(() => {
     const rect = plot.getBoundingClientRect();
     width = rect.width;
@@ -562,6 +564,7 @@ function createTimeSeriesChart(plot, initial) {
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       themeObserver.disconnect();
+      document.fonts?.removeEventListener("loadingdone", onFonts);
       forcedQuery.removeEventListener("change", onMedia);
       schemeQuery.removeEventListener("change", onMedia);
       plot.removeEventListener("pointermove", onPointerMove);

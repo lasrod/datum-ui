@@ -191,6 +191,10 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     }
   }
 
+  // Canvas text does not follow a font that arrives late, as DOM text does.
+  const onFonts = () => invalidate();
+  document.fonts?.addEventListener('loadingdone', onFonts);
+
   const resizeObserver = new ResizeObserver(() => {
     const rect = plot.getBoundingClientRect();
     width = rect.width;
@@ -642,6 +646,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       themeObserver.disconnect();
+      document.fonts?.removeEventListener('loadingdone', onFonts);
       forcedQuery.removeEventListener('change', onMedia);
       schemeQuery.removeEventListener('change', onMedia);
       plot.removeEventListener('pointermove', onPointerMove);
