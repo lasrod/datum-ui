@@ -11,6 +11,8 @@ export interface RoadEntity {
   along: number;
   /** Metres from the centre line; negative is the near side. */
   offset: number;
+  /** Compass degrees: the mark points where the object points. */
+  heading: number;
   shape: 'vehicle' | 'person' | 'prop';
   /** A chart series colour ties the entity to its line (decisions/0005). */
   tone: 'data.series-1' | 'data.series-2' | 'text.secondary';
@@ -24,8 +26,6 @@ export interface RoadScene {
   entities: readonly RoadEntity[];
   /** The road or one lane is the selection rather than an entity on it. */
   highlight?: 'road' | 'lane';
-  /** Metres travelled: moves the lane markings past a chase camera. */
-  travelled?: number;
   /** Representative clutter (buildings, cross street, traffic) for judging balance. */
   busy?: boolean;
   /** Names the selection on the viewport itself. */
@@ -33,6 +33,8 @@ export interface RoadScene {
 }
 
 const PX_PER_METRE = 14;
+/** Selection on the canvas: the same weight as a chart line. */
+const SELECTED_LINE = 1.25;
 
 /** The road's centre line: the same curve at every size, proportional to the canvas. */
 function centre(u: number, { w, h }: Size) {
@@ -55,14 +57,15 @@ function place(along: number, offset: number, size: Size) {
 }
 
 /**
- * Stand-in for a WebGL viewport (Babylon / map renderer), not a renderer: it draws
- * enough to judge composition and show what is selected. It draws with the resolved
+ * Stand-in for a WebGL viewport (Babylon / map renderer), not a renderer: a schematic
+ * of the committed start positions, not to scale, enough to judge composition and show
+ * what is selected. `note` says so on the viewport itself. It draws with the resolved
  * values from @datum-ui/tokens — the same path a real renderer uses, because a
  * canvas cannot read CSS custom properties.
  *
  * The backing store is sized for devicePixelRatio (DESIGN-SPEC §7).
  */
-export function Viewport({ kind, label, scene }: { kind: 'road' | 'map'; label: string; scene?: RoadScene }) {
+export function Viewport({ kind, label, scene, note }: { kind: 'road' | 'map'; label: string; scene?: RoadScene; note?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const colors = useThemeColors();
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
@@ -103,6 +106,7 @@ export function Viewport({ kind, label, scene }: { kind: 'road' | 'map'; label: 
           {scene.tag}
         </span>
       ) : null}
+      {note ? <span className="scr-viewport-key">{note}</span> : null}
     </>
   );
 }
@@ -182,11 +186,12 @@ function drawClutter(g: CanvasRenderingContext2D, size: Size, c: Colors) {
 }
 
 function drawEntity(g: CanvasRenderingContext2D, e: RoadEntity, size: Size, c: Colors) {
-  const { x, y, angle } = place(e.along, e.offset, size);
+  const { x, y } = place(e.along, e.offset, size);
   const [length, width] = e.shape === 'vehicle' ? [36, 16] : e.shape === 'person' ? [8, 8] : [20, 10];
   g.save();
   g.translate(x, y);
-  g.rotate(angle);
+  // Compass heading: 90° is east, which is right on the schematic.
+  g.rotate(((e.heading - 90) * Math.PI) / 180);
   if (e.ghost) {
     g.strokeStyle = c[e.tone];
     g.lineWidth = 1;
@@ -196,6 +201,11 @@ function drawEntity(g: CanvasRenderingContext2D, e: RoadEntity, size: Size, c: C
   } else {
     g.fillStyle = c[e.tone];
     g.fillRect(-length / 2, -width / 2, length, width);
+    if (e.shape === 'vehicle') {
+      // The nose, so a heading can be read from the mark.
+      g.fillStyle = c['surface.canvas'];
+      g.fillRect(length / 2 - 5, -width / 2 + 2, 2, width - 4);
+    }
   }
   if (e.selected) {
     // Corner brackets: selection is geometry, so it survives any entity colour.
@@ -206,7 +216,7 @@ function drawEntity(g: CanvasRenderingContext2D, e: RoadEntity, size: Size, c: C
     const right = length / 2 + pad;
     const bottom = width / 2 + pad;
     g.strokeStyle = c['selection.indicator'];
-    g.lineWidth = 2;
+    g.lineWidth = SELECTED_LINE;
     g.beginPath();
     for (const [px, py, dx, dy] of [[left, top, 1, 1], [right, top, -1, 1], [right, bottom, -1, -1], [left, bottom, 1, -1]] as const) {
       g.moveTo(px + dx * arm, py);
@@ -244,14 +254,14 @@ function drawRoad(g: CanvasRenderingContext2D, size: Size, c: Colors, scene: Roa
   // Road edges carry the geometry; they read as the road, the grid as background.
   const selected = scene.highlight === 'road';
   g.strokeStyle = selected ? c['selection.indicator'] : c['line.control'];
-  g.lineWidth = selected ? 2 : 1;
+  g.lineWidth = selected ? SELECTED_LINE : 1;
   followRoad(g, size, half);
   g.stroke();
   followRoad(g, size, -half);
   g.stroke();
   if (scene.highlight === 'lane') {
     g.strokeStyle = c['selection.indicator'];
-    g.lineWidth = 2;
+    g.lineWidth = SELECTED_LINE;
     followRoad(g, size, 0);
     g.stroke();
     followRoad(g, size, lane);
@@ -261,11 +271,9 @@ function drawRoad(g: CanvasRenderingContext2D, size: Size, c: Colors, scene: Roa
   g.strokeStyle = c['text.secondary'];
   g.lineWidth = 1;
   g.setLineDash([14, 12]);
-  g.lineDashOffset = -(scene.travelled ?? 0) * 4;
   followRoad(g, size, 0);
   g.stroke();
   g.setLineDash([]);
-  g.lineDashOffset = 0;
 
   const order = [...scene.entities].sort((a, b) => Number(a.selected ?? false) - Number(b.selected ?? false));
   for (const entity of order) drawEntity(g, entity, size, c);
@@ -301,6 +309,6 @@ function drawMap(g: CanvasRenderingContext2D, w: number, h: number, c: Colors) {
   g.beginPath(); g.moveTo(w * 0.2, h); g.bezierCurveTo(w * 0.25, h * 0.6, w * 0.5, h * 0.4, w * 0.55, 0); g.stroke();
   // Marked area.
   g.strokeStyle = c['selection.indicator'];
-  g.lineWidth = 2;
+  g.lineWidth = SELECTED_LINE;
   g.strokeRect(w * 0.38, h * 0.42, w * 0.12, h * 0.14);
 }

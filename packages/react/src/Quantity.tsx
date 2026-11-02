@@ -1,0 +1,210 @@
+import {
+  useId,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
+import {
+  createQuantityController,
+  describeQuantityProblem,
+  formatQuantity,
+  inputModeFor,
+  type QuantityDef,
+  type QuantityProblem,
+  type QuantityValue,
+} from '@datum-ui/quantity';
+import { PropertyRow } from './Layout';
+import { cx } from './internal';
+
+const asValue = (value: number | null | QuantityValue): QuantityValue => {
+  if (value === null) return { state: 'missing' };
+  return typeof value === 'number' ? { state: 'value', value } : value;
+};
+
+export interface QuantityFieldProps {
+  label: ReactNode;
+  /** Hide the label visually; it remains the accessible name. Use inside property grids. */
+  hideLabel?: boolean;
+  def: QuantityDef;
+  /** The stored value. Null, or a QuantityValue, for missing, unavailable and mixed. */
+  value: number | null | QuantityValue;
+  /** Pending mode: the draft, held by the owner so it can outlive this field. */
+  draft?: string;
+  /** Pending mode: the draft changed. Undefined means the text is back to the stored value. */
+  onDraftChange?: (text: string | undefined) => void;
+  /** Pending mode: Enter was pressed. */
+  onEnter?: () => void;
+  /** Immediate mode: a valid changed value, on Enter, on blur and on each arrow step. */
+  onCommit?: (value: number | null) => void;
+  /** Helper text below the control. */
+  hint?: ReactNode;
+  /** Words for a problem. Copy is a prop: pass the translation. */
+  describeProblem?: (problem: QuantityProblem) => ReactNode;
+  /** Text prefix that marks the message as an error without relying on colour. */
+  errorLabel?: ReactNode;
+  /** Announced on a field with a draft, e.g. "Not applied". */
+  pendingLabel?: string;
+  /** Shown when a selection set disagrees. */
+  mixedLabel?: string;
+  /** Shown when the value cannot be known now. */
+  unavailableLabel?: string;
+  /** Announced for an empty field. */
+  missingLabel?: string;
+  disabled?: boolean;
+  id?: string;
+  className?: string;
+}
+
+/**
+ * Direct entry of a value with a unit: display and editing keep one geometry, typed
+ * text is never rewritten while it has focus, and arrow keys step from the stored value.
+ * The rules live in @datum-ui/quantity, so a page without React gets the same ones.
+ *
+ * Pending mode: pass `draft` and `onDraftChange`. Immediate mode: pass `onCommit`.
+ */
+export function QuantityField({
+  label,
+  hideLabel,
+  def,
+  value,
+  draft,
+  onDraftChange,
+  onEnter,
+  onCommit,
+  hint,
+  describeProblem = describeQuantityProblem,
+  errorLabel = 'Error',
+  pendingLabel = 'Not applied',
+  mixedLabel = 'Mixed',
+  unavailableLabel = 'Unavailable',
+  missingLabel = 'No value',
+  disabled,
+  id,
+  className,
+}: QuantityFieldProps) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  const unitId = `${inputId}-unit`;
+  const messageId = `${inputId}-message`;
+  const pendingId = `${inputId}-pending`;
+  const input = useRef<HTMLInputElement>(null);
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+
+  const stored = asValue(value);
+  const latest = useRef({ def, stored, draft, onDraftChange, onEnter, onCommit });
+  latest.current = { def, stored, draft, onDraftChange, onEnter, onCommit };
+  const [controller] = useState(() => createQuantityController({
+    read: () => ({ def: latest.current.def, value: latest.current.stored, draft: latest.current.draft }),
+    onDraft: (text) => latest.current.onDraftChange?.(text),
+    onEnter: () => latest.current.onEnter?.(),
+    onCommit: onCommit ? (next) => latest.current.onCommit?.(next) : undefined,
+    onChange: rerender,
+  }));
+
+  // Opening text with hidden digits replaces what was there, so it arrives selected.
+  useLayoutEffect(() => {
+    if (controller.takeSelectRequest()) input.current?.select();
+  });
+
+  const view = controller.view();
+
+  // The whole boundary is a target, including the unit.
+  const focusFromBoundary = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target === input.current || disabled) return;
+    event.preventDefault();
+    input.current?.focus();
+  };
+
+  if (stored.state === 'unavailable') {
+    return (
+      <div className={cx('datum-quantity-cell', className)}>
+        {hideLabel ? null : <span className="datum-field-label">{label}</span>}
+        <div className="datum-quantity" data-state="unavailable">
+          <span className="datum-quantity-value">
+            {hideLabel ? <span className="datum-visually-hidden">{label}: </span> : null}
+            {unavailableLabel}
+          </span>
+        </div>
+        {stored.reason ? <p className="datum-field-message">{stored.reason}</p> : null}
+      </div>
+    );
+  }
+
+  const message = view.problem ? describeProblem(view.problem) : hint;
+  const describedBy = [unitId, view.pending ? pendingId : null, message ? messageId : null].filter(Boolean).join(' ');
+  const spoken = view.problem ? <>{label}: {errorLabel}: {message}{view.attempts % 2 ? '\u00a0' : ''}</> : null;
+  return (
+    <div className={cx('datum-quantity-cell', className)}>
+      <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>{label}</label>
+      <div className="datum-quantity" data-editable="" data-state={view.pending ? 'pending' : undefined} onMouseDown={focusFromBoundary}>
+        <input
+          ref={input}
+          id={inputId}
+          className="datum-quantity-input"
+          role="spinbutton"
+          inputMode={inputModeFor(def)}
+          autoComplete="off"
+          spellCheck={false}
+          value={view.text}
+          placeholder={view.mixed ? mixedLabel : undefined}
+          disabled={disabled}
+          aria-invalid={view.problem ? true : undefined}
+          aria-describedby={describedBy}
+          aria-valuenow={view.valueNow}
+          aria-valuetext={view.mixed ? mixedLabel : view.text || missingLabel}
+          aria-valuemin={def.wrap ? undefined : def.min}
+          aria-valuemax={def.wrap ? undefined : def.max}
+          onFocus={() => controller.focus()}
+          onBlur={() => controller.blur()}
+          onChange={(event) => controller.input(event.target.value)}
+          onCompositionStart={() => controller.compositionStart()}
+          onCompositionEnd={(event) => controller.compositionEnd(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            const key = { key: event.key, shiftKey: event.shiftKey, altKey: event.altKey, isComposing: event.nativeEvent.isComposing, keyCode: event.keyCode };
+            if (controller.keyDown(key)) event.preventDefault();
+          }}
+        />
+        <span id={unitId} className="datum-quantity-unit">{def.unit}</span>
+        {view.pending ? <span id={pendingId} className="datum-visually-hidden">{pendingLabel}</span> : null}
+      </div>
+      {/* A description changing on a focused field is not spoken, so the problem is said
+          here, in a region mounted from the start. Its text toggles a trailing space, so
+          another attempt says it again. */}
+      <span role="status" className="datum-visually-hidden">{spoken}</span>
+      {message ? (
+        <p id={messageId} className="datum-field-message" data-tone={view.problem ? 'error' : undefined}>
+          {view.problem ? <strong>{errorLabel}: </strong> : null}
+          {message}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export interface QuantityRowProps {
+  label: ReactNode;
+  def: Pick<QuantityDef, 'unit' | 'displayDecimals' | 'min' | 'max' | 'wrap'>;
+  value: number | null | QuantityValue;
+  missingLabel?: string;
+  mixedLabel?: string;
+  unavailableLabel?: string;
+}
+
+/** A read-only quantity on a property grid's tracks, with the same states as a field. */
+export function QuantityRow({
+  label,
+  def,
+  value,
+  missingLabel = 'No value',
+  mixedLabel = 'Mixed',
+  unavailableLabel = 'Unavailable',
+}: QuantityRowProps) {
+  const stored = asValue(value);
+  if (stored.state === 'value') return <PropertyRow label={label} value={formatQuantity(stored.value, def)} unit={def.unit} />;
+  if (stored.state === 'unavailable') return <PropertyRow label={label} value={unavailableLabel} />;
+  if (stored.state === 'mixed') return <PropertyRow label={label} value={mixedLabel} unit={def.unit} />;
+  return <PropertyRow label={label} unit={def.unit} missingLabel={missingLabel} />;
+}

@@ -10,9 +10,12 @@ use.
 - `pnpm dev`: workbench on http://localhost:5180
 - `pnpm tokens`: rebuild tokens after editing `packages/tokens/tokens/*.json`
 - `pnpm css:bundle`: rebuild `packages/css/dist/datum-ui.css` after editing CSS
-- `pnpm charts:bundle`: rebuild `packages/charts/dist/datum-charts.js` after editing `packages/charts/src`
+- `pnpm charts:bundle`: rebuild `packages/charts/dist/datum-charts.js` and `packages/quantity/dist/datum-quantity.js` after editing either package's `src`
 - `pnpm plugin:sync`: copy `docs/` into the agents' plugin after editing docs
-- `pnpm check`: everything CI would check. Run it before saying work is done.
+- `pnpm check`: types, tests and generated-file checks. Run it before saying work is done.
+- `pnpm accept`: interaction, vanilla consumer, axe and visual comparison in a real browser.
+  `--update` rewrites baselines, after a person or reviewer has looked at what changed.
+- `pnpm release:pack`, `pnpm release:verify`: versioned tarballs, and a clean-consumer install.
 - `node apps/workbench/scripts/shoot.mjs --out <dir> …`: screenshots plus axe. Needs the
   dev server running. Use a separate `--out` per width or `--query`.
 - `node apps/workbench/scripts/interact.mjs`: keyboard, selection, editing, playback and
@@ -21,9 +24,11 @@ use.
 ## Rules
 
 - Generated files are committed and never edited by hand: `packages/tokens/dist/*`,
-  `packages/css/dist/*`, `packages/charts/dist/*`, and `plugins/datum-ui-experts/skills/datum-contract/reference/*`.
+  `packages/css/dist/*`, `packages/charts/dist/*`, `packages/quantity/dist/*`, and
+  `plugins/datum-ui-experts/skills/datum-contract/reference/*`.
 - Every component works as plain HTML plus `@datum-ui/css`, because the geodata viewer has
-  no framework. React adds behaviour only.
+  no framework. React adds behaviour only. Numerical rules live in `@datum-ui/quantity`, never in
+  a screen.
 - Use semantic tokens only. Add no new colour, radius, spacing value or interaction pattern
   without a recorded reason in `docs/decisions/`.
 - Every component appears in a state matrix on the Components page and in at least one
@@ -34,6 +39,12 @@ use.
   review loop in the `datum-contract` skill: a report alone does not finish the work.
 - Keep each fix in its layer: workbench chrome, shared component, product composition or
   demonstration data. Fixture values are not design rules or product requirements.
+- A design direction the contract does not settle is chosen by the owner, from screenshots of
+  expert-proposed options grounded in best practice (the `datum-contract` skill).
+- This repository holds UI elements and tests them. No simulation or domain logic: demonstration
+  data stays plain, and a control with nothing behind it says why.
+- Run heavy work one at a time. Several agents with browsers and builds have made this machine
+  unresponsive.
 - Delegate to the `datum-ui-experts` agents where they fit:
   - designing a workflow: `ui-interaction-designer`
   - building a component: `ui-component-engineer`

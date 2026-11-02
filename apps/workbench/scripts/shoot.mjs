@@ -12,7 +12,7 @@
 // locale only, so a second run in one directory overwrites the first.
 //
 // Judge small things from --crop at --scale 2 or more, not from a full page: focus
-// rings and active edges are 2px, and a tall page is shown to a reviewer scaled down.
+// rings and active edges are 1px or 2px, and a tall page is shown to a reviewer scaled down.
 //
 // Prints one line per shot plus axe violations, and exits 1 if any page logged a
 // console error or axe found a serious/critical violation.

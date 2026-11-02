@@ -1,0 +1,31 @@
+{
+  "name": "@datum-ui/quantity",
+  "version": "0.3.0-rc.1",
+  "private": true,
+  "description": "Framework-free quantity rules for DATUM: parsing, formatting, stepping, bounds and a small input binding.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./datum-quantity.js": "./dist/datum-quantity.js",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": { "types": "./pkg/index.d.ts", "default": "./dist/datum-quantity.js" },
+      "./datum-quantity.js": "./dist/datum-quantity.js",
+      "./package.json": "./package.json"
+    }
+  },
+  "files": ["dist", "pkg"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run && node scripts/build.mjs --check"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "~5.8.3",
+    "vitest": "^3.2.7"
+  }
+}

@@ -2,6 +2,24 @@
 
 Known gaps, found while building v0.2. Highest value first.
 
+## Next, from the Simulation Studio pilot
+
+- **An owner-governed `QuantityField`.** The next shared capability, because every field in the
+  pilot needed all of it, and it accounts for most of a 293-line product adapter:
+  - `acceptText`, or a symbolic value: scenario fields hold `$Top` and `1e1`, which are valid
+    document text, and refused by the grammar.
+  - An `error` prop, so the owner can refuse a value, with `minExclusive` for "greater than zero".
+  - `inputProps`, for test ids, `title` and `placeholder`, and rest props on `PropertyRow`.
+  - `commitSteps: false`: immediate mode writes one undo step per arrow press in a transactional
+    product.
+- **Charts in a real run.** Not attempted. From reading, `TimeSeriesChart` would not fit Studio's
+  telemetry: `sample` is a per-step React prop, against its ADR-0044, more than three series throws,
+  it takes one unit where default plots mix units, and it has no playhead or off-screen pause.
+- **Fonts.** Tokens name IBM Plex, but no package ships it, so a product region falls back to the
+  system face until it loads the fonts itself.
+- **`Panel`'s `<header>`** raises axe's moderate `landmark-no-duplicate-banner` in a product, where the
+  panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
+
 ## Components
 - Submenus and a menu bar (File, Edit, View). The menu has neither yet.
 - Context menu on the outliner and viewport. React Aria has no trigger for it, so it needs its own
@@ -9,7 +27,6 @@ Known gaps, found while building v0.2. Highest value first.
 - Panels in the Translation tool: resizing and rails are only in the Studio so far.
 - Remember panel sizes between sessions. They reset on reload, which keeps screenshots repeatable;
   a product would persist them.
-- Number field with step, scrub and locale parsing. Today's `Field` is text with a unit.
 - Tree (outliner with expand/collapse). `ListBox` only indents a flat list, so `road_0412`
   and its lane are a flat list to a screen reader today (`aria-level` is invalid on `option`).
 - Data table: sortable, resizable, virtualised. The geodata and diagnostics views need it.
@@ -20,31 +37,29 @@ Known gaps, found while building v0.2. Highest value first.
   collisions); right-to-left time axis if a consumer needs it (`decisions/0006`).
 
 ## Known defects
-- **Wrapped segmented row:** when a segmented selector wraps, the second row has no rule
-  separating it from the first.
 - **Primary pressed state:** it looks almost the same as hover (`color-mix` derived); it
   should get its own token or a clearer step.
-- **Field hover:** the hover border change is subtle in the light theme.
 
 - **Long names in a list row:** a name wraps, but the kind and state stay beside it, so a very
   long name in the stress fixture wraps into a narrow column.
-- **Value and unit columns:** a read-only row and a field line up to within a few pixels, but not
-  exactly, because a field carries its own unit. Fix with the number field.
 - **Section open state** does not survive a tier change: the region remounts. Keep it in the
   model when the inspector moves to a product.
 - **Tab panels** always take a Tab stop, even when they hold focusable content.
 - **Comparison stages** repeat landmark names in Both mode (axe `landmark-unique`,
   best-practice only).
-- **Geodata viewer:** the selected area has no name on the map, and its overlays have a border
-  where the Studio's camera dock has none. Apply the viewport tag and settle one overlay rule.
-
-- **Short docks:** at about 1280×640 the telemetry panel scrolls, so a chart's time axis can sit
-  below the fold. Everything is reachable; a compact chart header would fix it.
+- **Geodata viewer:** the selected area is named in its readout, but not on the map, and its
+  overlays have a border where the Studio's camera dock has none. Settle one overlay rule.
 
 - **Playback strip at 1024 and touch:** Speed wraps to a second row, which costs viewport
   height. Everything stays visible. Shorter labels or an overflow menu would give it back.
 
+- **Touch and unavailable buttons:** a tap focuses them, but their tooltip does not open, so the
+  reason needs a persistent `aria-describedby` target. Segments are fine.
+- **Screen reader noise in browse mode:** a property row meets its name three times, and `Subject`
+  focuses a generic span where the heading would say "heading level 2".
+
 ## To verify
+- A `QuantityField` on a real iPhone set to a comma locale such as Swedish, and iOS radio focus on tap.
 - Real screen readers: NVDA and VoiceOver on charts (slider value text), progress and live
   regions. Only Chromium's accessibility tree has been checked so far.
 - Touch-drag inspection on a real device, and charts in Firefox and Safari. Everything was
@@ -55,11 +70,10 @@ Known gaps, found while building v0.2. Highest value first.
   real operators; the height rule is a judgement call (`decisions/0008`).
 
 ## Infrastructure
-- `"use client"` directives in `@datum-ui/react`, so Next.js server components can import it.
 - Startup and loading screens: confirm the real Simulation Studio startup steps and timings
   with its code; the workbench uses plausible placeholders.
-- Visual regression: Playwright screenshot baselines per page × theme × density.
-- Publish the packages, to a private registry or as git-tagged tarballs, instead of `link:`.
+- Publish the packages to a registry. They are versioned local tarballs today, and `private`.
+- Linux visual baselines, so the comparison can run off Windows. Docker was not available.
 - Framework-free keyboard helpers (toolbar, tabs, listbox) for the geodata viewer.
 - Review the ImGui header inside the running Assurance Forge app.
 - Pilot: migrate one complete Simulation Studio workflow (DESIGN-SPEC §8). The inspector

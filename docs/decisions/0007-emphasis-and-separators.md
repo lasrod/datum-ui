@@ -23,7 +23,7 @@ the same emphasis as the object being edited.
    `surface.raised` where a segment needs to read as lifted. No new variant and no new token.
 2. **`selection.surface` is kept for the object.** A screen now has one tinted selection.
 3. **Selected-plus-focused keeps both cues, in one rectangle.** The ring stays on the outline,
-   and the active edge doubles to 4px inside it. The first version moved the ring in by one ring
+   and the active edge doubles to 4px inside it (3px since `0014`). The first version moved the ring in by one ring
    width to keep the edge outside it. That left the edge projecting past the ring as a T-shaped
    spur, in the same colour. Every check passed it, because they measured the offset; it was
    caught by a person looking at it at real size.

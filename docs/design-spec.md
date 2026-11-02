@@ -19,7 +19,8 @@ Use a **4px module** at the default text size, with an **8px cadence** for large
 | Control radius | 2px |
 | Overlay radius | 4px |
 | Borders | 1px structural and control rules. Where two neighbours need separating, one of them owns the rule; where space already separates them, there is no rule |
-| Active marker | 2px rule at the same logical edge within each component family |
+| Active marker | 1px rule at the same logical edge within each component family |
+| Focus ring | 2px, stronger than any active marker |
 | Minimum control height | 32px compact, 40px standard, 48px touch |
 | Icons | One consistent construction grid and optical size per context |
 
@@ -41,7 +42,7 @@ Use IBM Plex Sans for language and Plex Mono selectively for identifiers, code, 
 | Section heading | 20 / 28px |
 | Main reading | 28 / 32px or 36 / 40px |
 
-Use a small weight vocabulary, normally regular and medium. Keep units in stable columns or baseline-aligned positions; right-align comparable numbers. Precision follows the measurement, not decoration. Reserve space for changing values so telemetry does not jump. Test minus signs, decimal separators, long identifiers, Japanese labels, fallback fonts, and missing values. Load appropriate Japanese glyph coverage where needed.
+Use a small weight vocabulary, normally regular and medium. Keep units in stable columns or baseline-aligned positions; right-align comparable numbers. In a group, labels share a start, values an end and units a column, whether a value is read-only or editable: the two are one quantity on one geometry, and no state moves a digit. Precision follows the measurement, not decoration, and display rounding never reaches a stored value. Reserve space for changing values so telemetry does not jump. Test minus signs, decimal separators, long identifiers, Japanese labels, fallback fonts, and missing values. Load appropriate Japanese glyph coverage where needed.
 
 ## 4. Color and tokens
 
@@ -51,9 +52,9 @@ Components consume semantic roles: canvas, panel, raised surface, primary/second
 
 An accent identifies interactive emphasis. Selection uses a stable marker plus shape/fill/text treatment; a main action may use a filled treatment. Warning, error, and success retain separate meanings. Brand accent never silently becomes “healthy.” Selected, focused, hovered, and disabled are distinct states.
 
-Persistent selection stays recognizable without every selected group shouting at once. The object being worked on takes the full treatment: selected surface, edge, and text. A setting or a view, such as a mode, tab, or toggle, takes the edge and text only, because a screen has one object but many settings. Keyboard focus is geometry, not more colour: on a selected item the ring stays on the outline and the active edge doubles inside it, so the two read as one clean rectangle, still marked as selected.
+Persistent selection stays recognizable without every selected group shouting at once. The object being worked on takes the full treatment: selected surface, edge, and text. A setting or a view, such as a mode, tab, or toggle, takes the edge and text only, because a screen has one object but many settings. Keyboard focus is geometry, not more colour: on a selected item the ring stays on the outline and the active edge shows just inside it, so the two read as one clean rectangle, still marked as selected.
 
-Subtle separators may be quiet, but boundaries needed to recognize a control require a stronger role. Measure contrast on actual adjacent surfaces. A list of passing swatches does not prove that a composed application is accessible.
+Subtle separators may be quiet, but boundaries needed to recognize a control require a stronger role. That boundary need not be a box: a field can be a fill with a bottom line at the required contrast. Measure contrast on actual adjacent surfaces. A list of passing swatches does not prove that a composed application is accessible.
 
 ## 5. Apply it to Simulation Studio
 
@@ -68,6 +69,8 @@ Rebuild Ego telemetry around aligned labels, values, and units. Give diagnostics
 ## 6. Interaction and cross-product identity
 
 Every component needs documented default, hover, focus-visible, pressed, disabled, and applicable selected/loading/error states. Preserve native semantics and keyboard behavior. Never make essential actions hover-only. Distinguish reversible navigation, committing an edit, and destructive actions through wording and interaction.
+
+Every number on a screen is one kind of thing: a configuration, a pending edit, a request, an observation, a domain constraint, or a value at an inspected moment. Say which, once, near it. A configured value and an observed one can legitimately differ, so explain that rather than forcing them to agree. Say when an edit takes effect.
 
 State whether an edit is immediate or pending. A pending edit is a draft until it is committed. A problem with a draft belongs on its field, blocks the commit, and says what to enter. A problem with the committed state is a diagnostic, stays in the diagnostics view, and blocks nothing. Keep the two apart, and derive both from the data rather than writing them into a screen. Thresholds in a mock-up are fixture data, not product rules, unless a product requirement backs them.
 

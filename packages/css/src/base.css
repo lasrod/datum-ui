@@ -11,7 +11,7 @@
     --datum-control-height: var(--datum-control-min-height-comfortable);
     --datum-control-pad-inline: var(--datum-space-12);
     --datum-row-gap: var(--datum-space-8);
-    --datum-focus-width: var(--datum-stroke-active);
+    --datum-focus-width: var(--datum-stroke-focus);
     --datum-list-row-height: calc(var(--datum-control-height) - var(--datum-space-8));
     --datum-splitter-hit: var(--datum-space-8);
 

@@ -8,7 +8,7 @@ const inspectorTitle = () => screen.getAllByRole('heading', { level: 2 }).map((h
 const applyButton = () => screen.getByRole('button', { name: 'Apply' });
 const revertButton = () => screen.getByRole('button', { name: 'Revert' });
 /** The live region beside Apply. The clock's <output> is also a status role. */
-const commitNote = () => within(applyButton().parentElement!).getByRole('status');
+const commitNote = () => document.querySelector('.datum-commit-note')!;
 
 describe('selection', () => {
   it('reaches the outliner, inspector and viewport from one change', async () => {
@@ -46,7 +46,7 @@ describe('focus', () => {
   it('moves to the subject when a reference replaces the pressed button', async () => {
     const user = userEvent.setup();
     render(<SimulationStudioScreen />);
-    await user.click(screen.getByRole('button', { name: 'Open lane −1' }));
+    await user.click(screen.getByRole('button', { name: '−1: open lane' }));
     expect(screen.getByText('Lane −1', { selector: '.datum-panel-subject' })).toHaveFocus();
   });
 
@@ -170,7 +170,7 @@ describe('deleting from the inspector', () => {
     render(<SimulationStudioScreen />);
     await user.click(option(/^Target 1/));
     await user.click(screen.getByRole('radio', { name: 'Scenario' }));
-    const field = screen.getByRole('textbox', { name: 's' });
+    const field = screen.getByRole('spinbutton', { name: 's along road' });
     await user.clear(field);
     await user.type(field, '1250');
     await user.click(screen.getByRole('button', { name: 'Object actions' }));
@@ -194,7 +194,7 @@ describe('announcements', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Road' }));
     await user.click(option(/^Lane −1/));
-    const field = screen.getByRole('textbox', { name: 'Lane width' });
+    const field = screen.getByRole('spinbutton', { name: 'Lane width' });
     await user.clear(field);
     await user.type(field, '2.20{Enter}');
     expect(count).toHaveTextContent('2 warnings');
@@ -211,13 +211,13 @@ describe('mode', () => {
     render(<SimulationStudioScreen />);
     await user.click(option(/^Lane −1/));
 
-    expect(screen.queryByRole('textbox', { name: 'Lane width' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('spinbutton', { name: 'Lane width' })).not.toBeInTheDocument();
     expect(screen.getByText('Read-only in Scenario mode.', { selector: '.datum-meta' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Switch to Road' }));
 
     expect(screen.getByRole('radio', { name: 'Road' })).toBeChecked();
-    expect(screen.getByRole('textbox', { name: 'Lane width' })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Lane width' })).toBeInTheDocument();
     expect(option(/^Lane −1/)).toHaveAttribute('aria-selected', 'true');
   });
 });
@@ -228,7 +228,7 @@ describe('editing', () => {
     render(<SimulationStudioScreen />);
     await user.click(screen.getByRole('radio', { name: 'Road' }));
     await user.click(option(/^Lane −1/));
-    return { user, field: screen.getByRole('textbox', { name: 'Lane width' }) };
+    return { user, field: screen.getByRole('spinbutton', { name: 'Lane width' }) };
   }
 
   it('has nothing to apply or revert in the reference state', () => {
@@ -243,11 +243,15 @@ describe('editing', () => {
     await user.clear(field);
     await user.type(field, '1.20');
 
+    // Apply follows at once; the message waits, because this could be on the way to 12.
+    expect(applyButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(field).not.toHaveAttribute('aria-invalid');
+
+    await user.tab();
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(field).toHaveAccessibleDescription(/Error: Enter 2\.00 m or more\./);
-    expect(applyButton()).toHaveAttribute('aria-disabled', 'true');
     expect(revertButton()).not.toHaveAttribute('aria-disabled');
-    expect(commitNote()).toHaveTextContent('Correct 1 field to apply');
+    expect(commitNote()).toHaveTextContent('Finish or correct Lane width to apply');
 
     await user.clear(field);
     await user.type(field, '3.20');
@@ -335,6 +339,6 @@ describe('fixtures', () => {
     unmount();
 
     render(<SimulationStudioScreen fixture="validation" />);
-    expect(screen.getByRole('textbox', { name: 'Lane width' })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('spinbutton', { name: 'Lane width' })).toHaveAttribute('aria-invalid', 'true');
   });
 });

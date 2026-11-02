@@ -1,0 +1,146 @@
+// A bounded matrix, chosen for what this work changed: not page × theme × density ×
+// locale, which would be hundreds of images nobody reads. Every capture is deterministic:
+// the clock is paused at 00:32.40, playback never starts, fonts are loaded, and text
+// carets and motion are off. Names say viewport, fixture, theme, density, locale, scale.
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+interface View {
+  page: string;
+  width?: number;
+  height?: number;
+  fixture?: string;
+  theme?: 'dark' | 'light';
+  density?: 'compact' | 'comfortable' | 'touch';
+  locale?: 'en' | 'ja';
+  scale?: number;
+  /** Root font size, for enlarged text. */
+  text?: number;
+}
+
+const nameOf = ({ page, width = 1600, height = 1000, fixture = 'reference', theme = 'dark', density = 'compact', locale = 'en', scale = 1, text }: View, state?: string) =>
+  `${page}/${width}x${height}/${fixture}${state ? `-${state}` : ''}/${theme}-${density}-${locale}-${scale}x${text ? `-text${text}` : ''}.png`.split('/');
+
+async function open(page: Page, view: View) {
+  const { page: id, width = 1600, height = 1000, fixture, theme = 'dark', density = 'compact', locale = 'en', text } = view;
+  await page.setViewportSize({ width, height });
+  const params = new URLSearchParams({ page: id, theme, density, locale, ...(fixture ? { fixture } : {}) });
+  await page.goto(`/#${params}`);
+  await page.waitForLoadState('networkidle');
+  if (text) await page.addStyleTag({ content: `html { font-size: ${text}%; }` });
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(['IBM Plex Sans', 'IBM Plex Mono', 'IBM Plex Sans JP'].map((family) => document.fonts.load(`14px "${family}"`, 'A0車')));
+  });
+  // Layout, the chart's observer and its first frame.
+  await page.waitForTimeout(300);
+}
+
+async function block(page: Page, title: string): Promise<Locator> {
+  const found = page.locator('.wb-block').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).first();
+  await found.scrollIntoViewIfNeeded();
+  return found;
+}
+
+const screens: View[] = [
+  // Reference state: both themes, and each language, density and width that moves layout.
+  { page: 'screen-studio' },
+  { page: 'screen-studio', theme: 'light' },
+  { page: 'screen-studio', locale: 'ja' },
+  { page: 'screen-studio', density: 'touch' },
+  { page: 'screen-studio', theme: 'light', density: 'touch', locale: 'ja' },
+  { page: 'screen-studio', width: 1024, height: 768 },
+  { page: 'screen-studio', width: 640, height: 800 },
+  { page: 'screen-studio', width: 1280, height: 640 },
+  { page: 'screen-studio', text: 200 },
+  // Stress and error fixtures are resilience evidence, not references.
+  { page: 'screen-studio', fixture: 'validation' },
+  { page: 'screen-studio', fixture: 'stress' },
+  // The second product surface.
+  { page: 'screen-geo' },
+  { page: 'screen-geo', theme: 'light' },
+];
+
+for (const view of screens) {
+  test(`screen ${nameOf(view).join(' ')}`, async ({ page }) => {
+    await open(page, view);
+    await expect(page).toHaveScreenshot(nameOf(view), { fullPage: false });
+  });
+}
+
+const blocks: Array<View & { title: string }> = [
+  { page: 'components', title: 'Quantity' },
+  { page: 'components', title: 'Quantity', theme: 'light' },
+  { page: 'components', title: 'Subject, commit and reference' },
+  { page: 'components', title: 'Selection and focus' },
+  { page: 'compositions', title: 'Quantity group' },
+  { page: 'compositions', title: 'Quantity group', locale: 'ja' },
+  { page: 'compositions', title: 'Telemetry at dock sizes' },
+  { page: 'compositions', title: 'Telemetry at dock sizes', theme: 'light', density: 'touch' },
+];
+
+for (const view of blocks) {
+  test(`block ${view.title} ${nameOf(view).join(' ')}`, async ({ page }) => {
+    await open(page, view);
+    await expect(await block(page, view.title)).toHaveScreenshot(nameOf({ ...view, page: `${view.page}-${view.title.toLowerCase().replace(/[^a-z]+/g, '-')}` }));
+  });
+}
+
+test.describe('states a keyboard or pointer reaches', () => {
+  // Real focus at 2× device pixels: rings and active edges are 2px, and a full page hides them.
+  test.use({ deviceScaleFactor: 2 });
+
+  test('selected and focused', async ({ page }) => {
+    const view: View = { page: 'screen-studio', scale: 2 };
+    await open(page, view);
+    await page.locator('.scr-studio [role="option"][aria-selected="true"]').first().focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('.scr-studio-outliner')).toHaveScreenshot(nameOf({ ...view, page: 'studio-outliner' }, 'selected-focused'));
+  });
+
+  test('invalid and focused', async ({ page }) => {
+    const view: View = { page: 'screen-studio', scale: 2 };
+    await open(page, view);
+    const field = page.getByRole('spinbutton', { name: 'Set speed' });
+    await field.focus();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('550');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.scr-studio-inspector .datum-section').nth(1)).toHaveScreenshot(nameOf({ ...view, page: 'studio-field' }, 'invalid-focused'));
+  });
+
+  test('pending', async ({ page }) => {
+    const view: View = { page: 'screen-studio', scale: 2 };
+    await open(page, view);
+    const field = page.getByRole('spinbutton', { name: 'Set speed' });
+    await field.focus();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('55');
+    await field.blur();
+    await expect(page.locator('.scr-studio-inspector')).toHaveScreenshot(nameOf({ ...view, page: 'studio-inspector' }, 'pending'));
+  });
+
+  test('inspecting a chart', async ({ page }) => {
+    const view: View = { page: 'screen-studio', scale: 2 };
+    await open(page, view);
+    const plot = page.locator('.scr-studio-dock .datum-chart-plot').first();
+    const box = (await plot.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.4, box.y + box.height / 2);
+    await page.waitForTimeout(150);
+    await expect(page.locator('.scr-studio-dock')).toHaveScreenshot(nameOf({ ...view, page: 'studio-dock' }, 'inspecting'));
+  });
+
+  test('default and enlarged telemetry dock', async ({ page }) => {
+    const view: View = { page: 'screen-studio', scale: 2 };
+    await open(page, view);
+    await expect(page.locator('.scr-studio-dock')).toHaveScreenshot(nameOf({ ...view, page: 'studio-dock' }, 'default'));
+    const handle = (await page.locator('.scr-split-dock').boundingBox())!;
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y - 200, { steps: 8 });
+    await page.mouse.up();
+    await page.mouse.move(800, 200);
+    await page.waitForTimeout(300);
+    await expect(page.locator('.scr-studio-dock')).toHaveScreenshot(nameOf({ ...view, page: 'studio-dock' }, 'enlarged'));
+  });
+});

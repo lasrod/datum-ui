@@ -32,7 +32,7 @@
     background: var(--_bg);
     color: var(--_fg);
     font: inherit;
-    font-weight: var(--datum-font-weight-medium);
+    font-weight: var(--datum-font-weight-regular);
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
@@ -70,17 +70,19 @@
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
   }
 
+  /* The one action that leads keeps its weight (decisions/0016). */
   .datum-button[data-variant="primary"] {
+    font-weight: var(--datum-font-weight-medium);
     --_bg: var(--datum-action-primary);
     --_fg: var(--datum-action-primary-text);
     --_border: var(--datum-action-primary);
   }
 
-  .datum-button[data-variant="primary"]:hover {
+  .datum-button[data-variant="primary"]:not(:disabled, [aria-disabled="true"]):hover {
     --_bg: color-mix(in srgb, var(--datum-action-primary) 72%, var(--datum-text-primary));
   }
 
-  .datum-button[data-variant="primary"]:active {
+  .datum-button[data-variant="primary"]:not(:disabled, [aria-disabled="true"]):active {
     --_bg: color-mix(in srgb, var(--datum-action-primary) 56%, var(--datum-text-primary));
   }
 
@@ -145,7 +147,7 @@
     content: "";
     inline-size: var(--datum-icon-size-small);
     block-size: var(--datum-icon-size-small);
-    border: var(--datum-stroke-active) solid currentColor;
+    border: var(--datum-stroke-focus) solid currentColor;
     border-inline-end-color: transparent;
     border-radius: 50%;
     animation: datum-spin 800ms linear infinite;
@@ -165,8 +167,8 @@
 
   @media (forced-colors: active) {
     .datum-button[aria-pressed="true"] {
-      outline: var(--datum-stroke-active) solid Highlight;
-      outline-offset: calc(-1 * var(--datum-stroke-active));
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
     }
 
     .datum-button[aria-pressed="true"]:focus-visible {

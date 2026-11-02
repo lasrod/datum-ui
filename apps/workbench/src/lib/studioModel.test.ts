@@ -35,7 +35,7 @@ describe('mode and selection', () => {
   it('stay independent: neither change touches the other', () => {
     const state = initialState('reference');
     expect(run(state, { type: 'select', id: 'lane' }).mode).toBe('scenario');
-    expect(run(state, { type: 'mode', mode: 'road' }).selection).toBe('ego');
+    expect(run(state, { type: 'mode', mode: 'road' }).subject.active).toBe('ego');
   });
 
   it('lets a mode edit only the objects it owns', () => {
@@ -47,8 +47,8 @@ describe('mode and selection', () => {
   it('clears the selection when its object is hidden from view', () => {
     const shown = run(initialState('reference'), { type: 'showHidden', show: true }, { type: 'select', id: 'parked' });
     const hidden = run(shown, { type: 'showHidden', show: false });
-    expect(hidden.selection).toBeNull();
-    expect(run(initialState('reference'), { type: 'showHidden', show: false }).selection).toBe('ego');
+    expect(hidden.subject.active).toBeNull();
+    expect(run(initialState('reference'), { type: 'showHidden', show: false }).subject.active).toBe('ego');
   });
 });
 
@@ -68,10 +68,10 @@ describe('editing', () => {
 
   it('reports what is wrong and which limit applies', () => {
     const spec = FIELDS.laneWidth;
-    expect(fieldProblem(spec, 'wide')).toEqual({ code: 'number' });
-    expect(fieldProblem(spec, '')).toEqual({ code: 'number' });
-    expect(fieldProblem(spec, '1.20')).toMatchObject({ code: 'min', limits: { min: 2 } });
-    expect(fieldProblem(spec, '9')).toMatchObject({ code: 'max', limits: { max: 5 } });
+    expect(fieldProblem(spec, 'wide')).toMatchObject({ code: 'number' });
+    expect(fieldProblem(spec, '')).toMatchObject({ code: 'required' });
+    expect(fieldProblem(spec, '1.20')).toMatchObject({ code: 'min', min: 2 });
+    expect(fieldProblem(spec, '9')).toMatchObject({ code: 'max', max: 5 });
     expect(fieldProblem(spec, '3.5')).toBeNull();
   });
 
@@ -93,20 +93,30 @@ describe('editing', () => {
     expect(run(state, { type: 'apply', id: 'lane' })).toBe(state);
   });
 
-  it('commits on Apply in canonical form, marks the scene unsaved and can be undone', () => {
+  it('commits the exact value typed, marks the scene unsaved and can be undone', () => {
     const applied = run(road(), editLane('3.2'), { type: 'apply', id: 'lane' });
-    expect(applied.scene.lane.laneWidth).toBe('3.20');
+    expect(applied.scene.lane.laneWidth).toBe(3.2);
     expect(pendingFields(applied, 'lane')).toEqual([]);
     expect(applied.saved).toBe(false);
 
     const undone = run(applied, { type: 'undo' });
-    expect(undone.scene.lane.laneWidth).toBe('3.50');
-    expect(run(undone, { type: 'redo' }).scene.lane.laneWidth).toBe('3.20');
+    expect(undone.scene.lane.laneWidth).toBe(3.5);
+    expect(run(undone, { type: 'redo' }).scene.lane.laneWidth).toBe(3.2);
+  });
+
+  it('never rounds a value to what the field displays', () => {
+    const scene = { ...initialState().scene, ego: { ...initialState().scene.ego, s: 1204.37512 } };
+    const start = { ...initialState(), scene };
+    const edited = run(start, { type: 'edit', id: 'ego', field: 't', text: '-1.5' }, { type: 'apply', id: 'ego' });
+    expect(edited.scene.ego.s).toBe(1204.37512);
+    expect(edited.scene.ego.t).toBe(-1.5);
+    const typed = run(start, { type: 'edit', id: 'ego', field: 's', text: '1204.1234567' }, { type: 'apply', id: 'ego' });
+    expect(typed.scene.ego.s).toBe(1204.1234567);
   });
 
   it('discards drafts on Revert without touching the scene', () => {
     const state = run(road(), editLane('3.20'), { type: 'revert', id: 'lane' });
-    expect(fieldText(state, 'lane', 'laneWidth')).toBe('3.50');
+    expect(fieldText(state, 'lane', 'laneWidth')).toBe('3.5');
     expect(state.past).toEqual([]);
   });
 });
@@ -137,7 +147,7 @@ describe('deleting', () => {
       { type: 'select', id: 't2' },
       { type: 'edit', id: 't2', field: 's', text: '1180' },
       { type: 'remove', id: 't2' });
-    expect(edited.selection).toBeNull();
+    expect(edited.subject.active).toBeNull();
     expect(visibleObjects(edited).some((o) => o.id === 't2')).toBe(false);
     expect(editedObjects(edited)).toEqual([]);
     expect(edited.saved).toBe(false);
@@ -168,7 +178,7 @@ describe('diagnostics', () => {
 describe('fixtures', () => {
   it('validation holds an invalid draft on the lane, not on a vehicle', () => {
     const state = initialState('validation');
-    expect(state.selection).toBe('lane');
+    expect(state.subject.active).toBe('lane');
     expect(invalidFields(state, 'lane')).toEqual(['laneWidth']);
     expect(invalidFields(state, 'ego')).toEqual([]);
   });

@@ -14,37 +14,40 @@
 // object, so selecting something else keeps them. Two kinds of problem stay apart:
 // a draft problem is on a value that has not happened yet, it blocks Apply and shows
 // on the field; a diagnostic is on the committed scene and does not block anything.
+//
+// The scene stores numbers and drafts store text. Only a pending field is written on
+// Apply, as the exact value parsed, so display rounding never reaches the scene.
+//
+// The selection is a subject: a set of ids with one active member. It has at most one
+// member today, and every read goes through `selected`, so a selection set can arrive
+// without changing the hierarchy (docs/component-contract.md, Selection and subject).
 
 export type Mode = 'road' | 'scenario' | 'area';
+import { parseQuantity, quantityProblem, type QuantityDef, type QuantityProblem } from '@datum-ui/quantity';
+
 export type ObjectKind = 'vehicle' | 'person' | 'prop' | 'road' | 'lane';
 export type ObjectId = 'ego' | 't1' | 't2' | 'p3' | 'parked' | 'bus' | 'road' | 'lane';
-export type FieldId = 's' | 't' | 'heading' | 'targetSpeed' | 'walkSpeed' | 'controller' | 'laneWidth' | 'speedLimit';
+export type FieldId = 's' | 't' | 'heading' | 'setSpeed' | 'walkSpeed' | 'controller' | 'laneWidth' | 'speedLimit';
 export type Group = 'position' | 'behaviour' | 'geometry' | 'rules';
 export type Fixture = 'reference' | 'validation' | 'stress';
 export type Controller = 'default' | 'external' | 'none';
 
-export interface Limits {
-  min: number;
-  max: number;
-}
-
 export type FieldSpec =
-  | { id: FieldId; group: Group; type: 'number'; unit: string; decimals: number; limits: Limits }
+  | { id: FieldId; group: Group; type: 'number'; def: QuantityDef }
   | { id: FieldId; group: Group; type: 'choice'; choices: readonly Controller[] };
 
-/** Limits here are demonstration values, shown in the UI as such. */
-const number = (id: FieldId, group: Group, unit: string, decimals: number, min: number, max: number): FieldSpec =>
-  ({ id, group, type: 'number', unit, decimals, limits: { min, max } });
+/** Limits and steps here are demonstration values, shown in the UI as such. */
+const number = (id: FieldId, group: Group, def: QuantityDef): FieldSpec => ({ id, group, type: 'number', def });
 
 export const FIELDS: Record<FieldId, FieldSpec> = {
-  s: number('s', 'position', 'm', 3, 1100, 1400),
-  t: number('t', 'position', 'm', 3, -6, 6),
-  heading: number('heading', 'position', '°', 1, 0, 360),
-  targetSpeed: number('targetSpeed', 'behaviour', 'km/h', 0, 0, 130),
-  walkSpeed: number('walkSpeed', 'behaviour', 'km/h', 1, 0, 12),
+  s: number('s', 'position', { unit: 'm', displayDecimals: 3, min: 1100, max: 1400, step: 1 }),
+  t: number('t', 'position', { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 }),
+  heading: number('heading', 'position', { unit: '°', displayDecimals: 1, min: 0, max: 360, wrap: true, step: 1 }),
+  setSpeed: number('setSpeed', 'behaviour', { unit: 'km/h', displayDecimals: 0, min: 0, max: 130, step: 1 }),
+  walkSpeed: number('walkSpeed', 'behaviour', { unit: 'km/h', displayDecimals: 1, min: 0, max: 12, step: 0.1 }),
   controller: { id: 'controller', group: 'behaviour', type: 'choice', choices: ['default', 'external', 'none'] },
-  laneWidth: number('laneWidth', 'geometry', 'm', 2, 2, 5),
-  speedLimit: number('speedLimit', 'rules', 'km/h', 0, 10, 130),
+  laneWidth: number('laneWidth', 'geometry', { unit: 'm', displayDecimals: 2, min: 2, max: 5, step: 0.1 }),
+  speedLimit: number('speedLimit', 'rules', { unit: 'km/h', displayDecimals: 0, min: 10, max: 130, step: 5 }),
 };
 
 /** Below this a committed lane width is reported, but allowed. A fixture value. */
@@ -63,7 +66,7 @@ export interface SceneObject {
   deletable?: boolean;
 }
 
-const VEHICLE: readonly FieldId[] = ['s', 't', 'heading', 'targetSpeed', 'controller'];
+const VEHICLE: readonly FieldId[] = ['s', 't', 'heading', 'setSpeed', 'controller'];
 
 export const OBJECTS: readonly SceneObject[] = [
   { id: 'ego', kind: 'vehicle', mode: 'scenario', fields: VEHICLE },
@@ -78,27 +81,38 @@ export const OBJECTS: readonly SceneObject[] = [
 
 export const objectOf = (id: ObjectId) => OBJECTS.find((o) => o.id === id)!;
 
-type Values = Partial<Record<FieldId, string>>;
+type Values = Partial<Record<FieldId, number | Controller>>;
 /** Deletion is part of the scene, so one undo step brings an object back. */
 export type Scene = Record<ObjectId, Values & { removed?: boolean }>;
 
-const SCENE: Scene = {
-  ego: { s: '1204.375', t: '-1.250', heading: '87.5', targetSpeed: '50', controller: 'default' },
-  t1: { s: '1262.000', t: '-1.250', heading: '87.5', targetSpeed: '46', controller: 'default' },
-  t2: { s: '1171.500', t: '1.750', heading: '267.5', targetSpeed: '42', controller: 'external' },
-  parked: { s: '1236.000', t: '4.100', heading: '87.5', targetSpeed: '0', controller: 'none' },
-  p3: { s: '1290.000', t: '5.200', walkSpeed: '4.8' },
-  road: { speedLimit: '50' },
-  lane: { laneWidth: '3.50' },
-  bus: { s: '1218.000', t: '5.600', heading: '87.5' },
+export const SCENE: Scene = {
+  ego: { s: 1204.375, t: -1.25, heading: 87.5, setSpeed: 50, controller: 'default' },
+  t1: { s: 1262, t: -1.25, heading: 87.5, setSpeed: 46, controller: 'default' },
+  t2: { s: 1171.5, t: 1.75, heading: 267.5, setSpeed: 42, controller: 'external' },
+  parked: { s: 1236, t: 4.1, heading: 87.5, setSpeed: 0, controller: 'none' },
+  p3: { s: 1290, t: 5.2, walkSpeed: 4.8 },
+  road: { speedLimit: 60 },
+  lane: { laneWidth: 3.5 },
+  bus: { s: 1218, t: 5.6, heading: 87.5 },
 };
 
-export type Drafts = Partial<Record<ObjectId, Values>>;
+/** Which lane each object sits in, as fixture data. Off the road's lanes if absent. */
+export const LANES: Partial<Record<ObjectId, '-1' | '+1'>> = { ego: '-1', t1: '-1', t2: '+1' };
+
+export type Drafts = Partial<Record<ObjectId, Partial<Record<FieldId, string>>>>;
+
+/** What is selected. `active` is the member that drives focus and the viewport tag. */
+export interface Subject {
+  ids: readonly ObjectId[];
+  active: ObjectId | null;
+}
+
+const subjectOf = (id: ObjectId | null): Subject => ({ ids: id ? [id] : [], active: id });
 
 export interface StudioState {
   fixture: Fixture;
   mode: Mode;
-  selection: ObjectId | null;
+  subject: Subject;
   showHidden: boolean;
   scene: Scene;
   drafts: Drafts;
@@ -112,21 +126,24 @@ export interface StudioState {
   notice: 'saved' | 'undone' | 'redone' | 'removed' | null;
 }
 
+/** The active member of the subject. */
+export const selected = (state: StudioState) => state.subject.active;
+
 export function initialState(fixture: Fixture = 'reference'): StudioState {
   const base: StudioState = {
-    fixture, mode: 'scenario', selection: 'ego', showHidden: false, scene: SCENE, drafts: {},
+    fixture, mode: 'scenario', subject: subjectOf('ego'), showHidden: false, scene: SCENE, drafts: {},
     past: [], future: [], saved: true, applied: null, notice: null,
   };
   if (fixture === 'validation') {
     // An entry the fixture's limits reject, in the object it belongs to.
-    return { ...base, mode: 'road', selection: 'lane', drafts: { lane: { laneWidth: '1.20' } } };
+    return { ...base, mode: 'road', subject: subjectOf('lane'), drafts: { lane: { laneWidth: '1.20' } } };
   }
   if (fixture === 'stress') {
     // Everything at once: long names, valid and invalid drafts, committed warnings.
     return {
-      ...base, selection: 't2', showHidden: true, saved: false,
-      scene: { ...SCENE, lane: { laneWidth: '2.30' }, t2: { ...SCENE.t2, targetSpeed: '72' } },
-      drafts: { t2: { s: '1180.000', heading: '400.0' }, ego: { targetSpeed: '45' } },
+      ...base, subject: subjectOf('t2'), showHidden: true, saved: false,
+      scene: { ...SCENE, lane: { laneWidth: 2.3 }, t2: { ...SCENE.t2, setSpeed: 72 } },
+      drafts: { t2: { s: '1180.000', heading: '400.0' }, ego: { setSpeed: '45' } },
     };
   }
   return base;
@@ -134,30 +151,25 @@ export function initialState(fixture: Fixture = 'reference'): StudioState {
 
 /* --- Reading ---------------------------------------------------------------- */
 
-export type Problem =
-  | { code: 'number' }
-  | { code: 'min' | 'max'; limits: Limits; unit: string; decimals: number };
-
 /** What is wrong with this text as a value of this field, if anything. */
-export function fieldProblem(spec: FieldSpec, text: string): Problem | null {
-  if (spec.type === 'choice') return null;
-  const trimmed = text.trim();
-  const value = Number(trimmed);
-  if (trimmed === '' || !Number.isFinite(value)) return { code: 'number' };
-  const detail = { limits: spec.limits, unit: spec.unit, decimals: spec.decimals };
-  if (value < spec.limits.min) return { code: 'min', ...detail };
-  if (value > spec.limits.max) return { code: 'max', ...detail };
-  return null;
+export function fieldProblem(spec: FieldSpec, text: string): QuantityProblem | null {
+  return spec.type === 'number' ? quantityProblem(text, spec.def) : null;
 }
 
-export const committedValue = (state: StudioState, id: ObjectId, field: FieldId) => state.scene[id][field] ?? '';
+export const committedValue = (state: StudioState, id: ObjectId, field: FieldId) => state.scene[id][field];
+
+export const draftOf = (state: StudioState, id: ObjectId, field: FieldId) => state.drafts[id]?.[field];
 
 /** What a field shows: the draft if there is one, else the committed value. */
 export const fieldText = (state: StudioState, id: ObjectId, field: FieldId) =>
-  state.drafts[id]?.[field] ?? committedValue(state, id, field);
+  draftOf(state, id, field) ?? String(committedValue(state, id, field) ?? '');
 
-const sameValue = (spec: FieldSpec, a: string, b: string) =>
-  spec.type === 'number' ? a.trim() !== '' && Number(a) === Number(b) : a === b;
+/** A draft exists only if its value differs from the exact stored value. */
+function sameValue(spec: FieldSpec, text: string, committed: number | Controller | undefined) {
+  if (spec.type !== 'number') return text === committed;
+  const parsed = parseQuantity(text, spec.def);
+  return parsed.kind === 'value' && parsed.value === committed;
+}
 
 export const pendingFields = (state: StudioState, id: ObjectId): FieldId[] =>
   Object.keys(state.drafts[id] ?? {}) as FieldId[];
@@ -180,7 +192,7 @@ export const editedObjects = (state: StudioState): ObjectId[] =>
 export const visibleObjects = (state: StudioState) =>
   OBJECTS.filter((o) => !isRemoved(state, o.id) && (state.showHidden || !o.hidden));
 
-export const numberOf = (state: StudioState, id: ObjectId, field: FieldId) => Number(committedValue(state, id, field));
+export const numberOf = (state: StudioState, id: ObjectId, field: FieldId) => committedValue(state, id, field) as number;
 
 export type Level = 'error' | 'warning' | 'info';
 
@@ -201,7 +213,7 @@ export function diagnostics(state: StudioState): Finding[] {
   const limit = numberOf(state, 'road', 'speedLimit');
   for (const id of ['ego', 't1', 't2'] as const) {
     if (isRemoved(state, id)) continue;
-    const speed = numberOf(state, id, 'targetSpeed');
+    const speed = numberOf(state, id, 'setSpeed');
     if (speed > limit) found.push({ code: 'overLimit', level: 'warning', object: id, where: 'road_0412', speed, limit });
   }
   found.push({ code: 'noSuccessor', level: 'warning', object: null, where: 'junction_17' });
@@ -215,11 +227,11 @@ export function diagnostics(state: StudioState): Finding[] {
 
 export const countOf = (findings: readonly Finding[], level: Level) => findings.filter((f) => f.level === level).length;
 
-export type EventCode = 'brake' | 'cutIn' | 'cross' | 'signal';
+export type EventCode = 'brake' | 'leadSlows' | 'cross' | 'signal';
 
 export const EVENTS: ReadonlyArray<{ t: number; object: ObjectId; code: EventCode }> = [
   { t: 12.0, object: 'ego', code: 'brake' },
-  { t: 24.6, object: 't1', code: 'cutIn' },
+  { t: 24.6, object: 't1', code: 'leadSlows' },
   { t: 31.2, object: 'p3', code: 'cross' },
   { t: 38.0, object: 'ego', code: 'signal' },
 ];
@@ -230,7 +242,8 @@ export type Action =
   | { type: 'select'; id: ObjectId | null }
   | { type: 'mode'; mode: Mode }
   | { type: 'showHidden'; show: boolean }
-  | { type: 'edit'; id: ObjectId; field: FieldId; text: string }
+  /** `text` undefined removes the draft: the field is back to its stored value. */
+  | { type: 'edit'; id: ObjectId; field: FieldId; text: string | undefined }
   | { type: 'apply'; id: ObjectId }
   | { type: 'revert'; id: ObjectId }
   | { type: 'remove'; id: ObjectId }
@@ -243,27 +256,31 @@ const without = (drafts: Drafts, id: ObjectId): Drafts => {
   return rest;
 };
 
-/** Store the canonical text, so "3.5" and "3.50" are the same committed value. */
-const canonical = (spec: FieldSpec, text: string) =>
-  spec.type === 'number' ? Number(text).toFixed(spec.decimals) : text;
+/** The value a valid draft stands for: every digit that was typed. */
+function committedFrom(spec: FieldSpec, text: string): number | Controller {
+  if (spec.type === 'choice') return text as Controller;
+  const parsed = parseQuantity(text, spec.def);
+  if (parsed.kind !== 'value') throw new Error('Apply only runs on valid drafts');
+  return parsed.value;
+}
 
 export function studioReducer(state: StudioState, action: Action): StudioState {
   switch (action.type) {
     case 'select':
-      return { ...state, selection: action.id, applied: null };
+      return { ...state, subject: subjectOf(action.id), applied: null };
     case 'mode':
       return { ...state, mode: action.mode, applied: null };
     case 'showHidden': {
       // The selection cannot stay on something the view no longer shows.
-      const selected = state.selection && objectOf(state.selection);
-      const lost = !action.show && selected && selected.hidden;
-      return { ...state, showHidden: action.show, selection: lost ? null : state.selection };
+      const active = state.subject.active && objectOf(state.subject.active);
+      const lost = !action.show && active && active.hidden;
+      return { ...state, showHidden: action.show, subject: lost ? subjectOf(null) : state.subject };
     }
     case 'edit': {
       const { id, field, text } = action;
       const rest = { ...state.drafts[id] };
       // Typing a field back to its committed value leaves nothing pending.
-      if (sameValue(FIELDS[field], text, committedValue(state, id, field))) delete rest[field];
+      if (text === undefined || sameValue(FIELDS[field], text, committedValue(state, id, field))) delete rest[field];
       else rest[field] = text;
       const drafts = Object.keys(rest).length ? { ...state.drafts, [id]: rest } : without(state.drafts, id);
       return { ...state, drafts, applied: null };
@@ -272,7 +289,7 @@ export function studioReducer(state: StudioState, action: Action): StudioState {
       const { id } = action;
       if (!canApply(state, id)) return state;
       const values = { ...state.scene[id] };
-      for (const field of pendingFields(state, id)) values[field] = canonical(FIELDS[field], fieldText(state, id, field));
+      for (const field of pendingFields(state, id)) values[field] = committedFrom(FIELDS[field], fieldText(state, id, field));
       return {
         ...state,
         scene: { ...state.scene, [id]: values },
@@ -292,7 +309,7 @@ export function studioReducer(state: StudioState, action: Action): StudioState {
         ...state,
         scene: { ...state.scene, [id]: { ...state.scene[id], removed: true } },
         drafts: without(state.drafts, id),
-        selection: state.selection === id ? null : state.selection,
+        subject: state.subject.active === id ? subjectOf(null) : state.subject,
         past: [...state.past, state.scene],
         future: [],
         saved: false,

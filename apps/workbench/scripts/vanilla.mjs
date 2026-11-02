@@ -1,0 +1,93 @@
+// Drives the framework-free example in a real browser: plain HTML, the CSS bundle, and
+// the two committed ES modules, with no React and no bundler. This is the geodata
+// viewer's situation, so what it checks is the route that product depends on.
+//
+//   node apps/workbench/scripts/vanilla.mjs [--out dir]
+//
+// It serves packages/ itself, and exits 1 if any check fails.
+import { chromium } from 'playwright';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { dirname, extname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const args = Object.fromEntries(
+  process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
+);
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../packages');
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const server = createServer((request, response) => {
+  const file = resolve(root, `.${new URL(request.url, 'http://x').pathname}`);
+  if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) {
+    response.writeHead(404).end();
+    return;
+  }
+  response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+  createReadStream(file).pipe(response);
+});
+await new Promise((done) => server.listen(0, '127.0.0.1', done));
+const url = `http://127.0.0.1:${server.address().port}/css/examples/vanilla.html`;
+
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+const errors = [];
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+page.on('pageerror', (e) => errors.push(String(e)));
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  console.log(`${ok ? 'pass' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
+  if (!ok) failed += 1;
+};
+
+await page.goto(url);
+await page.waitForLoadState('networkidle');
+await page.waitForTimeout(400);
+
+const field = page.getByRole('spinbutton', { name: 'Altitude' });
+check('a plain input gets the quantity role and range', (await field.getAttribute('aria-valuemin')) === '120');
+check('it reads in the display form at rest', (await field.inputValue()) === '1 240', await field.inputValue());
+await field.focus();
+check('it opens as plain text', (await field.inputValue()) === '1240', await field.inputValue());
+await page.keyboard.press('ArrowUp');
+check('arrow keys step by the definition', (await field.inputValue()) === '1250', await field.inputValue());
+await page.keyboard.press('Control+A');
+await page.keyboard.type('1,5');
+check('a comma is refused, with words', (await page.locator('#alt-message').textContent()).includes('Use a point'));
+await page.keyboard.press('Control+A');
+await page.keyboard.type('５００');
+await field.blur();
+check('a full-width entry is understood, and formatted on blur', (await field.inputValue()) === '500', await field.inputValue());
+check('the message clears', await page.locator('#alt-message').isHidden());
+await field.focus();
+await page.keyboard.press('Control+A');
+await page.keyboard.type('10');
+await field.blur();
+check('out of range is refused on blur', (await field.getAttribute('aria-invalid')) === 'true' && (await page.locator('#alt-message').textContent()).includes('120 m or more'));
+check('a refused entry stays as typed', (await field.inputValue()) === '10');
+
+const coordinates = await page.evaluate(() => [...document.querySelectorAll('.datum-property-row')].map((row) => {
+  const input = row.querySelector('.datum-quantity-input');
+  const value = row.querySelector('.datum-quantity-value');
+  const unit = row.querySelector('.datum-quantity-unit');
+  return { end: (input ?? value).getBoundingClientRect().right, unit: unit.getBoundingClientRect().x };
+}));
+const spread = (list) => Math.max(...list) - Math.min(...list);
+check('read-only and editable values share an end', spread(coordinates.map((c) => c.end)) <= 0.5);
+check('units share a start', spread(coordinates.map((c) => c.unit)) <= 0.5);
+
+const plot = page.getByRole('slider', { name: 'Frame time' });
+const box = await plot.boundingBox();
+await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2);
+await page.waitForTimeout(200);
+check('the chart says when a reading is inspected', (await page.locator('#frame-context').getAttribute('data-state')) === 'inspected');
+await page.mouse.move(10, 10);
+await page.waitForTimeout(200);
+check('and when it is the latest again', (await page.locator('#frame-context').getAttribute('data-state')) === 'latest');
+
+if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla.png') });
+check('no console errors', errors.length === 0, errors.join('; '));
+
+await browser.close();
+server.close();
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);

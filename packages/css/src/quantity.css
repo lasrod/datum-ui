@@ -1,0 +1,231 @@
+/* Quantity: one value with its unit, read-only or editable, on the same coordinates.
+ *
+ * Read-only and editable are one element with one geometry. Both have the same border
+ * and the same inset; a read-only border is simply transparent. So in any group:
+ *
+ *   value end = inner end edge − unit column − unit gap
+ *   inner end edge = cell end − border − inset
+ *
+ * Nothing is adjusted per state. Focus is an outline and pending a border style, and
+ * neither takes space, so no state moves a digit (docs/decisions/0011).
+ *
+ * In a property grid the value and unit sit on the grid's own tracks (subgrid), so
+ * the browser sizes the unit column for the group:
+ *
+ *   <dl class="datum-property-grid">
+ *     <div class="datum-property-row">
+ *       <dt>Observed speed</dt>
+ *       <dd class="datum-quantity">
+ *         <span class="datum-quantity-value">42.3</span>
+ *         <span class="datum-quantity-unit">km/h</span>
+ *       </dd>
+ *     </div>
+ *     <div class="datum-property-row">
+ *       <dt><label for="v">Target speed</label></dt>
+ *       <dd>
+ *         <div class="datum-quantity-cell">
+ *           <div class="datum-quantity" data-editable>
+ *             <input id="v" class="datum-quantity-input" inputmode="decimal" role="spinbutton"
+ *                    aria-describedby="v-unit" value="45">
+ *             <span id="v-unit" class="datum-quantity-unit">km/h</span>
+ *           </div>
+ *           <p class="datum-field-message">…</p>
+ *         </div>
+ *       </dd>
+ *     </div>
+ *   </dl>
+ *
+ * Outside a grid, .datum-quantity carries its own two columns.
+ *
+ * States, as attributes on .datum-quantity:
+ *   data-editable       has a control boundary
+ *   data-state=pending  a draft that has not been applied: dashed boundary
+ *   data-state=mixed    a selection set disagrees; the text says so
+ *   aria-invalid on the input: error boundary, with a text-prefixed message
+ * A missing value is an explicit dash: .datum-quantity-value[data-empty].
+ */
+@layer datum.components {
+  .datum-quantity {
+    --_inset: var(--datum-space-8);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(var(--datum-quantity-unit-width, 4ch), max-content);
+    column-gap: var(--datum-quantity-unit-gap, var(--datum-space-8));
+    align-items: baseline;
+    min-inline-size: 0;
+    margin: 0;
+    padding-inline: var(--_inset);
+    border: var(--datum-stroke-structural) solid transparent;
+    border-radius: var(--datum-radius-control);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* One shape for the value in both forms, so their ends coincide. */
+  .datum-quantity-value,
+  .datum-quantity-input {
+    grid-column: 1;
+    min-inline-size: 0;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .datum-quantity-input {
+    inline-size: calc(100% + var(--_inset));
+    block-size: 100%;
+    /* The whole boundary is a target, while the text keeps its coordinate. */
+    margin-inline-start: calc(-1 * var(--_inset));
+    padding-block: 0;
+    padding-inline: var(--_inset) 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--datum-text-primary);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+
+  .datum-quantity-input::placeholder {
+    color: var(--datum-text-secondary);
+    opacity: 1;
+  }
+
+  .datum-quantity-unit {
+    grid-column: 2;
+    text-align: start;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  /* Missing: an explicit dash holds the coordinate, and reads as "no value". */
+  .datum-quantity-value[data-empty]::before {
+    content: "—";
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-quantity[data-state="mixed"] .datum-quantity-value {
+    color: var(--datum-text-secondary);
+  }
+
+  /* --- Editable -------------------------------------------------------------- */
+  .datum-quantity[data-editable] {
+    align-items: center;
+    min-block-size: var(--datum-control-height);
+    /* Open: a raised fill and a bottom line. The other sides stay transparent, so the box
+     * can return on hover, pending and invalid without moving a digit (decisions/0015). */
+    border-color: transparent;
+    border-block-end-color: var(--datum-line-control);
+    background: var(--datum-surface-raised);
+    transition: border-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-quantity[data-editable]:hover {
+    border-color: var(--datum-text-secondary);
+  }
+
+  .datum-quantity[data-editable]:focus-within {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-stroke-structural));
+  }
+
+  /* Not applied yet. A dashed line already means "not the real thing" in the viewport
+   * and on charts; the words are in the commit bar and in the field's description. */
+  .datum-quantity[data-state="pending"] {
+    border-style: dashed;
+    border-color: var(--datum-text-secondary);
+  }
+
+  .datum-quantity:has(.datum-quantity-input[aria-invalid="true"]) {
+    border-style: solid;
+    border-color: var(--datum-status-error);
+  }
+
+  /* The ring moves outside, so a focused field keeps a boundary that says something. */
+  .datum-quantity:has(.datum-quantity-input[aria-invalid="true"]):focus-within,
+  .datum-quantity[data-state="pending"]:focus-within {
+    outline-offset: var(--datum-optical-offset-1);
+  }
+
+  .datum-quantity:has(.datum-quantity-input:disabled) {
+    border-color: var(--datum-line-divider);
+    background: var(--datum-surface-panel);
+  }
+
+  .datum-quantity-input:disabled {
+    color: var(--datum-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .datum-quantity-input[readonly] {
+    color: var(--datum-text-secondary);
+  }
+
+  /* --- With a field's label and message ---------------------------------------- */
+  .datum-quantity-cell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--datum-space-4);
+    min-inline-size: 0;
+  }
+
+  /* --- In a property grid: the group's tracks ----------------------------------- */
+  .datum-property-row > .datum-quantity,
+  .datum-property-row > dd:has(> .datum-quantity-cell),
+  .datum-property-row .datum-quantity-cell,
+  .datum-property-row .datum-quantity-cell > .datum-quantity {
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+
+  .datum-property-row > .datum-quantity,
+  .datum-property-row > dd:has(> .datum-quantity-cell) {
+    grid-column: 2 / -1;
+  }
+
+  .datum-property-row .datum-quantity-cell,
+  .datum-property-row .datum-quantity-cell > .datum-quantity,
+  .datum-property-row .datum-quantity-cell > .datum-field-message {
+    grid-column: 1 / -1;
+  }
+
+  .datum-property-row .datum-quantity-cell > .datum-field-message {
+    text-align: start;
+    white-space: normal;
+  }
+
+  .datum-property-grid[data-values="text"] > .datum-property-row > .datum-quantity > .datum-quantity-value {
+    grid-column: 1 / -1;
+    text-align: start;
+    white-space: normal;
+  }
+
+  /* A narrow panel stacks label over value; the value keeps both tracks. */
+  @container (max-width: 19.5rem) {
+    .datum-property-row > .datum-quantity,
+    .datum-property-row > dd:has(> .datum-quantity-cell) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .datum-quantity[data-editable]:focus-within {
+      outline-color: Highlight;
+    }
+
+    /* A transparent border is painted here, which is what keeps an open field a
+     * control. A read-only value must not get one too. */
+    .datum-quantity:not([data-editable]) {
+      border-color: Canvas;
+    }
+
+    .datum-quantity-input:disabled {
+      color: GrayText;
+    }
+
+    .datum-quantity:has(.datum-quantity-input:disabled) {
+      border-color: GrayText;
+    }
+  }
+}

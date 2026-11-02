@@ -40,7 +40,8 @@ keys), never for text:
 ## Relation to other roles
 
 - Blue sits near `status.info`, and aqua near `status.success`. Status is always a shape
-  plus a word, and series identity is always a line key plus a name, so neither relies on
+  plus a word, and series identity is always a key plus a name (a line key then, an end mark since
+  `0016`), so neither relies on
   hue alone.
 - In forced-colours mode every line is drawn in `CanvasText`, and identity moves to dash
   patterns: solid, long-short, dotted. The legend keys draw the same patterns. A reference

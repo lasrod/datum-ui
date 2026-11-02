@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { DatumRoot, Dialog, Field, ListBox, Menu, MenuItem, MenuSection, Popover, Rail, SegmentedControl, Splitter, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, ProgressBar, Steps, TimeSeriesChart, ChartGroup, nextIndex } from './index';
+import { CommitBar, DatumRoot, Dialog, Field, ListBox, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, Rail, SegmentedControl, Splitter, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, ProgressBar, Steps, TimeSeriesChart, ChartGroup, nextIndex } from './index';
 
 describe('nextIndex', () => {
   it('wraps, skips disabled items and supports Home/End', () => {
@@ -422,12 +422,38 @@ describe('TimeSeriesChart', () => {
     expect(plot.getAttribute('aria-valuetext')).toMatch(/^Latest: /);
   });
 
-  it('shows one series without a legend name', () => {
+  it('names its series and says when there is no data', () => {
     render(<TimeSeriesChart title="Acceleration" series={[{ label: 'Ego' }]} />);
-    expect(screen.queryByText('Ego')).not.toBeInTheDocument();
+    expect(screen.getByText('Ego', { selector: '.datum-chart-name' })).toBeInTheDocument();
     expect(screen.getByText('Waiting for data')).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Acceleration' })).toHaveAttribute('aria-valuetext', 'Waiting for data');
     expect(screen.getByText('No value')).toBeInTheDocument();
+  });
+
+  it('shows a reference by what it is, with the value it was given', () => {
+    const { container } = render(<TimeSeriesChart title="Speed" series={series} initialSamples={initialSamples}
+      references={[{ value: 60, label: 'Limit', kind: 'limit', displayValue: '60' }, { value: 50, label: 'Set speed', kind: 'target' }]} />);
+    expect(container.querySelector('[data-reference="limit"]')).toHaveTextContent('Limit60');
+    expect(container.querySelector('[data-reference="target"]')).toHaveTextContent('Set speed50.0');
+  });
+
+  it('gives only the last chart of a stack the time axis, by default', () => {
+    render(
+      <ChartGroup>
+        <TimeSeriesChart title="A" series={[{ label: 'Ego' }]} />
+        <TimeSeriesChart title="B" series={[{ label: 'Ego' }]} />
+      </ChartGroup>,
+    );
+    expect(screen.getAllByRole('slider')).toHaveLength(2);
+  });
+
+  it('replaces its history when the revision changes', async () => {
+    const { rerender } = render(<TimeSeriesChart title="Speed" series={[{ label: 'Ego' }]} initialSamples={initialSamples} revision={1} window={3} />);
+    const plot = screen.getByRole('slider', { name: 'Speed' });
+    const moved = initialSamples.map(({ t, values }) => ({ t, values: [values[0]! + 100] }));
+    rerender(<TimeSeriesChart title="Speed" series={[{ label: 'Ego' }]} initialSamples={moved} revision={2} window={3} />);
+    await userEvent.setup().tab();
+    await waitFor(() => expect(plot.getAttribute('aria-valuetext')).toContain('143.0'));
   });
 
   it('keeps the same moment when Tab moves between charts in a group', async () => {
@@ -458,5 +484,177 @@ describe('Steps', () => {
     expect(items[1]).toHaveAttribute('aria-current', 'step');
     expect(items[0]).toHaveTextContent('LoadDone');
     expect(items[2]).toHaveTextContent('CompileWaiting');
+  });
+});
+
+describe('QuantityField', () => {
+  const def = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
+
+  function Pending({ value, onEnter }: { value: number; onEnter?: () => void }) {
+    const [draft, setDraft] = useState<string | undefined>();
+    return <QuantityField label="t lateral" def={def} value={value} draft={draft} onDraftChange={setDraft} onEnter={onEnter} />;
+  }
+
+  it('reads like a read-only value at rest, and opens as plain text', async () => {
+    const user = userEvent.setup();
+    render(<Pending value={-1.25} />);
+    const field = screen.getByRole('spinbutton', { name: 't lateral' });
+    expect(field).toHaveValue('−1.250');
+    await user.click(field);
+    expect(field).toHaveValue('-1.250');
+    await user.tab();
+    expect(field).toHaveValue('−1.250');
+  });
+
+  it('carries its unit in the description and its bounds for assistive technology', () => {
+    render(<Pending value={1} />);
+    const field = screen.getByRole('spinbutton', { name: 't lateral' });
+    expect(field).toHaveAccessibleDescription('m');
+    expect(field).toHaveAttribute('aria-valuenow', '1');
+    expect(field).toHaveAttribute('aria-valuemin', '-6');
+    expect(field).toHaveAttribute('aria-valuemax', '6');
+  });
+
+  it('marks a draft as not applied, in words as well as its boundary', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Pending value={1} />);
+    const field = screen.getByRole('spinbutton', { name: 't lateral' });
+    await user.clear(field);
+    await user.type(field, '2');
+    expect(container.querySelector('.datum-quantity')).toHaveAttribute('data-state', 'pending');
+    expect(field).toHaveAccessibleDescription('m Not applied');
+  });
+
+  it('keeps an intermediate string, and says nothing until blur', async () => {
+    const user = userEvent.setup();
+    render(<Pending value={1} />);
+    const field = screen.getByRole('spinbutton', { name: 't lateral' });
+    await user.clear(field);
+    await user.type(field, '-');
+    expect(field).toHaveValue('-');
+    expect(field).not.toHaveAttribute('aria-invalid');
+    await user.tab();
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText(/Enter a number/, { selector: '.datum-field-message' })).toBeInTheDocument();
+  });
+
+  it('steps by arrow key from the stored digits, and keeps focus on Enter', async () => {
+    const user = userEvent.setup();
+    const onEnter = vi.fn();
+    render(<Pending value={1.25012} onEnter={onEnter} />);
+    const field = screen.getByRole('spinbutton', { name: 't lateral' });
+    await user.tab();
+    expect(field).toHaveValue('1.25012');
+    await user.keyboard('{ArrowUp}');
+    expect(field).toHaveValue('1.35012');
+    await user.keyboard('{Enter}');
+    expect(onEnter).toHaveBeenCalledTimes(1);
+    expect(field).toHaveFocus();
+  });
+
+  it('says a problem aloud, and again on another attempt', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Pending value={1} />);
+    const field = screen.getByRole('spinbutton', { name: 't lateral' });
+    const region = container.querySelector('[role="status"]')!;
+    expect(region).toBeInTheDocument();
+    expect(region).toHaveTextContent('');
+    await user.clear(field);
+    await user.type(field, '9{Enter}');
+    const first = region.textContent;
+    expect(first).toContain('t lateral: Error: Enter 6.000 m or less.');
+    await user.keyboard('{Enter}');
+    expect(region.textContent).not.toBe(first);
+  });
+
+  it('commits at once in immediate mode', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<QuantityField label="Altitude" def={{ unit: 'm', displayDecimals: 0, step: 1 }} value={1240} onCommit={onCommit} />);
+    await user.tab();
+    await user.keyboard('{ArrowUp}{Enter}');
+    expect(onCommit).toHaveBeenCalledWith(1241);
+  });
+
+  it('shows an unavailable value read-only, with its reason', () => {
+    render(<QuantityField label="Set speed" def={def} value={{ state: 'unavailable', reason: 'The controller is external.' }} />);
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    expect(screen.getByText('The controller is external.')).toBeInTheDocument();
+  });
+
+  it('says a set is mixed, and stepping does nothing', async () => {
+    const user = userEvent.setup();
+    const onDraftChange = vi.fn();
+    render(<QuantityField label="Set speed" def={def} value={{ state: 'mixed' }} onDraftChange={onDraftChange} />);
+    const field = screen.getByRole('spinbutton', { name: 'Set speed' });
+    expect(field).toHaveAttribute('placeholder', 'Mixed');
+    expect(field).toHaveAttribute('aria-valuetext', 'Mixed');
+    await user.tab();
+    await user.keyboard('{ArrowUp}');
+    expect(onDraftChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('QuantityRow', () => {
+  const def = { unit: 'm', displayDecimals: 3 };
+
+  it('formats, and gives every state its word', () => {
+    render(
+      <PropertyGrid>
+        <QuantityRow label="a" def={def} value={-1204.5} />
+        <QuantityRow label="b" def={def} value={null} />
+        <QuantityRow label="c" def={def} value={{ state: 'mixed' }} />
+        <QuantityRow label="d" def={def} value={{ state: 'unavailable' }} />
+      </PropertyGrid>,
+    );
+    expect(screen.getByText(/^−1.204\.500$/)).toBeInTheDocument();
+    expect(screen.getByText('No value')).toBeInTheDocument();
+    expect(screen.getByText('Mixed')).toBeInTheDocument();
+    expect(screen.getByText('Unavailable')).toBeInTheDocument();
+  });
+});
+
+describe('the shared editing patterns', () => {
+  it('Subject names a set as well as an object, and can take focus', () => {
+    render(<h2><Subject name="3 vehicles" /></h2>);
+    expect(screen.getByText('3 vehicles')).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('CommitBar keeps unavailable actions focusable, and says why', async () => {
+    const user = userEvent.setup();
+    const onApply = vi.fn();
+    render(<CommitBar note="No changes" applyLabel="Apply" revertLabel="Revert" canApply={false} canRevert={false} onApply={onApply} onRevert={() => {}} />);
+    const apply = screen.getByRole('button', { name: 'Apply' });
+    expect(apply).toHaveAttribute('aria-disabled', 'true');
+    expect(apply).toHaveAccessibleDescription('No changes');
+    await user.click(apply);
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it('ReferenceLink is a button with the visible text in its name', () => {
+    render(<ReferenceLink mono onClick={() => {}}>road_0412</ReferenceLink>);
+    expect(screen.getByRole('button', { name: 'road_0412' })).toHaveClass('datum-reference', 'datum-mono');
+  });
+
+  it('TimeContext says its state', () => {
+    const { container } = render(<TimeContext state="inspected" label="Inspecting" time="00:24.40" />);
+    expect(container.firstChild).toHaveAttribute('data-state', 'inspected');
+  });
+});
+
+describe('SegmentedControl, unavailable option', () => {
+  it('stays in the group with its reason, and choosing it changes nothing', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<SegmentedControl legend="Camera" value="chase" onChange={onChange}
+      options={[{ value: 'chase', label: 'Chase' }, { value: 'cockpit', label: 'Cockpit', unavailable: 'Needs the 3D view.' }]} />);
+    const cockpit = screen.getByRole('radio', { name: 'Cockpit' });
+    expect(cockpit).toHaveAttribute('aria-disabled', 'true');
+    expect(cockpit).not.toBeDisabled();
+    expect(cockpit).toHaveAccessibleDescription('Needs the 3D view.');
+    await user.click(cockpit);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('radio', { name: 'Chase' })).toBeChecked();
   });
 });

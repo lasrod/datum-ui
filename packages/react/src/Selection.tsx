@@ -1,11 +1,19 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
+import { useOverlayRoot } from './DatumRoot';
 import { cx, isRtl, nextIndex } from './internal';
+import { TOOLTIP_CLOSE_DELAY } from './Overlay';
 
 export type Option<V extends string> = {
   value: V;
   label: ReactNode;
   icon?: ReactNode;
   disabled?: boolean;
+  /**
+   * Says why this option exists but cannot be chosen now. It stays in the keyboard
+   * order, so the reason can be reached, and choosing it does nothing.
+   */
+  unavailable?: string;
 };
 
 type SegmentedProps<V extends string> = {
@@ -41,23 +49,71 @@ export function SegmentedControl<V extends string>({
       <legend className={showLegend ? 'datum-field-label' : 'datum-visually-hidden'}>{legend}</legend>
       <div className="datum-segmented">
       {options.map((option) => (
-        <label key={option.value}>
-          <input
-            type="radio"
-            name={name ?? autoName}
-            value={option.value}
-            checked={option.value === value}
-            disabled={option.disabled}
-            onChange={() => onChange(option.value)}
-          />
-          <span>
-            {option.icon}
-            {option.label}
-          </span>
-        </label>
+        <Segment key={option.value} option={option} group={name ?? autoName} checked={option.value === value} onChange={onChange} />
       ))}
       </div>
     </fieldset>
+  );
+}
+
+function Segment<V extends string>({ option, group, checked, onChange }: { option: Option<V>; group: string; checked: boolean; onChange: (value: V) => void }) {
+  const label = useRef<HTMLLabelElement>(null);
+  const [explaining, setExplaining] = useState(false);
+  const reasonId = useId();
+  const root = useOverlayRoot();
+  const reason = option.unavailable;
+  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const show = () => {
+    clearTimeout(closing.current);
+    setExplaining(true);
+  };
+  const hide = () => {
+    clearTimeout(closing.current);
+    setExplaining(false);
+  };
+  // Delayed, and cancelled by reaching the tooltip, so a pointer can move onto its text.
+  const leave = () => {
+    clearTimeout(closing.current);
+    closing.current = setTimeout(() => setExplaining(document.activeElement === label.current?.control), TOOLTIP_CLOSE_DELAY);
+  };
+  useEffect(() => () => clearTimeout(closing.current), []);
+  // Escape dismisses it wherever focus is: it may be open from hovering (WCAG 1.4.13).
+  useEffect(() => {
+    if (!explaining) return;
+    const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape') hide(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [explaining]);
+  return (
+    <label ref={label} data-unavailable={reason ? '' : undefined}
+      onPointerEnter={reason ? show : undefined}
+      onPointerLeave={reason ? leave : undefined}>
+      <input
+        type="radio"
+        name={group}
+        value={option.value}
+        checked={checked}
+        disabled={option.disabled}
+        aria-disabled={reason ? true : undefined}
+        aria-labelledby={reason ? `${reasonId}-name` : undefined}
+        aria-describedby={reason ? reasonId : undefined}
+        onChange={() => { if (!reason) onChange(option.value); }}
+        onFocus={reason ? show : undefined}
+        onBlur={reason ? hide : undefined}
+      />
+      <span id={reason ? `${reasonId}-name` : undefined}>
+        {option.icon}
+        {option.label}
+      </span>
+      {/* Always present, because it is the input's description. What shows on hover and
+          focus is the overlay, which flips to stay on screen. */}
+      {reason ? <small id={reasonId} className="datum-visually-hidden">{reason}</small> : null}
+      {reason ? (
+        <TooltipTriggerStateContext.Provider value={{ isOpen: explaining, open: show, close: leave, shouldSkipAnimation: false }}>
+          <AriaTooltip {...root} triggerRef={label} className="datum-tooltip" placement="bottom" offset={4}>{reason}</AriaTooltip>
+        </TooltipTriggerStateContext.Provider>
+      ) : null}
+    </label>
   );
 }
 

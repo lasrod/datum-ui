@@ -21,12 +21,19 @@ anything: global element rules, token files, per-feature CSS, inline styles.
 
 ## Rules
 
+- Install from a release (`release/<version>/`, tarballs and `manifest.json`), never `link:`.
+- Choose the quantity mode the product really has: pending (`draft`, `onDraftChange`, `onEnter`) or
+  immediate (`onCommit`). Never change a product's commit semantics to suit a component.
+- Unit conversion, save, undo and domain limits stay in the product. Record which responsibilities
+  stayed there and which moved, and what the pilot needed next, so the backlog follows use.
+
 - **One region at a time.** Wrap the migrated region in `[data-datum]` (or `DatumRoot`);
   everything outside keeps its current look. Never a big-bang restyle.
-- **Cascade.** DATUM is in `@layer datum.*`. Unlayered legacy rules beat every layer, so
-  first move the product's global element rules (`button {}`, `input {}`, resets) into an
-  earlier `@layer legacy` declared before DATUM's layers. Verify nothing outside the region
-  changed.
+- **Cascade.** DATUM is in `@layer datum.*`. Unlayered legacy rules beat every layer, so scope the
+  product's global element rules out of DATUM regions with `:where(:not([data-datum] *))`, which
+  adds no specificity. Do not move them into a layer: that loses hover, focus and disabled to
+  unlayered feature rules. Verify nothing outside the region changed by comparing computed
+  styles, in hover and focus states too.
 - **Tokens, not values.** Map legacy variables onto DATUM roles in one place (an alias block
   in the product), rather than editing every file. Note every legacy colour that has no
   DATUM role instead of inventing one.

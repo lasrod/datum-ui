@@ -1,13 +1,13 @@
 // The Simulation Studio specimen's parts. All of them read one state (studioModel),
 // so selecting or editing in one place shows everywhere. Built only from
 // @datum-ui/react; the layout around them belongs to the screen.
-import { createContext, useContext, useEffect, useId, useMemo, useReducer, useRef, useState, type Dispatch, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type ReactNode } from 'react';
 import { Box, Car, Ellipsis, PersonStanding, Route, Trash2, Undo2, Waypoints } from 'lucide-react';
 import {
   Button,
   Checkbox,
+  CommitBar,
   Dialog,
-  Field,
   ListBox,
   Menu,
   MenuItem,
@@ -16,9 +16,13 @@ import {
   Popover,
   PropertyGrid,
   PropertyRow,
+  QuantityField,
+  QuantityRow,
+  ReferenceLink,
   Section,
   SegmentedControl,
   Status,
+  Subject,
   Tooltip,
   type Tone,
 } from '@datum-ui/react';
@@ -30,18 +34,20 @@ import {
   committedValue,
   countOf,
   diagnostics,
+  draftOf,
   EVENTS,
   FIELDS,
-  fieldProblem,
   fieldText,
   initialState,
   invalidFields,
   isEditable,
   isRemoved,
+  LANES,
   numberOf,
   objectOf,
   OBJECTS,
   pendingFields,
+  selected,
   studioReducer,
   visibleObjects,
   type Action,
@@ -54,10 +60,10 @@ import {
   type Mode,
   type ObjectId,
   type ObjectKind,
-  type Problem,
   type SceneObject,
   type StudioState,
 } from './studioModel';
+import { recording } from './recording';
 import { Viewport, type RoadEntity } from './Viewport';
 
 interface Studio {
@@ -148,7 +154,7 @@ export function OutlinerBody() {
   const c = useCopy();
   const { state, dispatch } = useStudio();
   return (
-    <ListBox label={c.outliner} value={state.selection} onChange={(id) => dispatch({ type: 'select', id })}
+    <ListBox label={c.outliner} value={selected(state)} onChange={(id) => dispatch({ type: 'select', id })}
       items={visibleObjects(state).map((object) => ({
         value: object.id,
         label: objectName(c, state, object.id),
@@ -184,19 +190,13 @@ export function Outliner({ className, actions, id }: { className?: string; actio
 
 /* --- Inspector -------------------------------------------------------------- */
 
-const problemText = (c: Copy, problem: Problem) => {
-  if (problem.code === 'number') return c.problemNumber;
-  const { limits, unit, decimals } = problem;
-  return problem.code === 'min' ? c.problemMin(limits.min, unit, decimals) : c.problemMax(limits.max, unit, decimals);
-};
-
 const fieldLabel = (c: Copy, field: FieldId) => ({
-  s: 's', t: 't', heading: c.heading, targetSpeed: c.targetSpeed, walkSpeed: c.walkSpeed,
+  s: c.sAlong, t: c.tLateral, heading: c.heading, setSpeed: c.setSpeed, walkSpeed: c.walkSpeed,
   controller: c.controller, laneWidth: c.laneWidth, speedLimit: c.speedLimitLabel,
 })[field];
 
 const groupLabel = (c: Copy, group: Group) => ({
-  position: c.position, behaviour: c.behaviour, geometry: c.geometry, rules: c.rules,
+  position: c.startPosition, behaviour: c.behaviour, geometry: c.geometry, rules: c.rules,
 })[group];
 
 /** One field of the selected object: editable in its own mode, read-only in any other. */
@@ -219,40 +219,74 @@ function FieldRow({ object, field }: { object: SceneObject; field: FieldId }) {
     );
   }
 
-  if (!editable) {
-    return <PropertyRow label={label} value={fmt(Number(committedValue(state, object.id, field)), spec.decimals)} unit={spec.unit} />;
-  }
-  const text = fieldText(state, object.id, field);
-  const problem = fieldProblem(spec, text);
+  const stored = committedValue(state, object.id, field) as number;
+  if (!editable) return <QuantityRow label={label} def={spec.def} value={stored} missingLabel={c.noValue} />;
   // The limit is shown where it applies, and named as fixture data.
-  const limited = field === 'laneWidth' || field === 'speedLimit';
+  const fixtureRange = field === 'laneWidth' || field === 'speedLimit';
+  const related = field === 'setSpeed' ? c.roadLimit(fmt(numberOf(state, 'road', 'speedLimit'), 0)) : undefined;
   return (
     <PropertyRow label={label}>
-      <Field label={label} hideLabel unit={spec.unit} numeric value={text} errorLabel={c.error}
-        error={problem ? problemText(c, problem) : undefined}
-        hint={limited ? c.fixtureLimit(spec.limits.min, spec.limits.max, spec.unit, spec.decimals) : undefined}
-        onChange={(event) => edit(event.target.value)} />
+      <QuantityField label={label} hideLabel def={spec.def} value={stored} draft={draftOf(state, object.id, field)}
+        onDraftChange={(text) => dispatch({ type: 'edit', id: object.id, field, text })}
+        onEnter={() => dispatch({ type: 'apply', id: object.id })}
+        errorLabel={c.error} pendingLabel={c.notApplied} missingLabel={c.noValue} describeProblem={c.problems}
+        hint={fixtureRange ? c.fixtureLimit(spec.def.min!, spec.def.max!, spec.def.unit, spec.def.displayDecimals) : related} />
     </PropertyRow>
   );
 }
 
+/** A link to the road, which owns what is shown here by reference. */
+function RoadReference() {
+  const c = useCopy();
+  const { dispatch, focusSubjectNext } = useStudio();
+  return (
+    <PropertyRow label={c.roadRef} value={(
+      <ReferenceLink mono aria-label={c.openRoad} onClick={() => { focusSubjectNext(); dispatch({ type: 'select', id: 'road' }); }}>road_0412</ReferenceLink>
+    )} />
+  );
+}
+
 /** Where an object sits: references to the objects that own that data. */
-function PlacementRows() {
+function PlacementRows({ object }: { object: SceneObject }) {
   const c = useCopy();
   const { dispatch, focusSubjectNext } = useStudio();
   const open = (id: ObjectId) => {
     focusSubjectNext();
     dispatch({ type: 'select', id });
   };
+  const lane = LANES[object.id];
   return (
     <>
-      <PropertyRow label={c.roadRef}>
-        <Button variant="ghost" className="scr-ref-button datum-mono" aria-label={c.openRoad} onClick={() => open('road')}>road_0412</Button>
-      </PropertyRow>
-      <PropertyRow label={c.lane}>
-        <Button variant="ghost" className="scr-ref-button" aria-label={c.openLane} onClick={() => open('lane')}>−1</Button>
-      </PropertyRow>
+      <RoadReference />
+      {lane === '-1' ? (
+        <PropertyRow label={c.lane} value={<ReferenceLink aria-label={c.openLane} onClick={() => open('lane')}>−1</ReferenceLink>} />
+      ) : (
+        <PropertyRow label={c.lane} value={lane ?? c.offRoad} />
+      )}
     </>
+  );
+}
+
+/** The recording at the clock, on the same columns as the start values. It holds ego only. */
+function ObservedRows({ object }: { object: SceneObject }) {
+  const c = useCopy();
+  const { state } = useStudio();
+  const { t } = useSim(false);
+  const quantity = (field: 's' | 't' | 'heading') => {
+    const spec = FIELDS[field];
+    return spec.type === 'number' ? spec.def : { unit: '', displayDecimals: 0 };
+  };
+  return (
+    <Section title={c.observed}>
+      {object.id === 'ego' ? (
+        <PropertyGrid>
+          <QuantityRow label={c.sAlong} def={quantity('s')} value={recording.s(t)} />
+          <QuantityRow label={c.tLateral} def={quantity('t')} value={recording.lateral(t)} />
+          <QuantityRow label={c.heading} def={quantity('heading')} value={recording.heading(t)} />
+          <QuantityRow label={c.observedSpeed} def={{ unit: 'km/h', displayDecimals: 1 }} value={recording.egoSpeed(t)} />
+        </PropertyGrid>
+      ) : <p className="datum-meta scr-section-note">{c.observedFor(objectName(c, state, 'ego'))}</p>}
+    </Section>
   );
 }
 
@@ -264,12 +298,13 @@ function ObjectSections({ object }: { object: SceneObject }) {
     <>
       {groups.map((group) => (
         <Section key={group} title={groupLabel(c, group)}>
+          {group === 'position' ? <p className="datum-meta scr-section-lead">{c.frameNote}</p> : null}
           <PropertyGrid>
-            {group === 'position' && (object.kind === 'vehicle' || object.kind === 'person') ? <PlacementRows /> : null}
+            {group === 'position' && (object.kind === 'vehicle' || object.kind === 'person') ? <PlacementRows object={object} /> : null}
             {group === 'geometry' ? (
               <>
                 <PropertyRow label={c.laneType} value={c.laneTypeDriving} />
-                <PropertyRow label={c.roadRef} value="road_0412" mono />
+                <RoadReference />
               </>
             ) : null}
             {group === 'rules' ? <PropertyRow label={c.laneCount} value={2} /> : null}
@@ -279,6 +314,7 @@ function ObjectSections({ object }: { object: SceneObject }) {
           </PropertyGrid>
         </Section>
       ))}
+      {object.kind === 'vehicle' || object.kind === 'person' ? <ObservedRows object={object} /> : null}
       <Section key={object.id} title={events.length ? `${c.events} (${events.length})` : c.events} defaultOpen={false}>
         {events.length ? <EventRows events={events} /> : <p className="datum-meta scr-section-note">{c.noEvents}</p>}
       </Section>
@@ -290,17 +326,15 @@ function ObjectSections({ object }: { object: SceneObject }) {
 function InspectorActions({ object }: { object: SceneObject }) {
   const c = useCopy();
   const { state, dispatch } = useStudio();
-  const noteId = useId();
   const id = object.id;
   const pending = pendingFields(state, id).length;
-  const invalid = invalidFields(state, id).length;
-  const message = invalid ? c.fixFirst(invalid) : pending ? c.pendingCount(pending) : state.applied === id ? c.appliedNote : c.noChanges;
+  const blocked = invalidFields(state, id);
+  const invalid = blocked.length;
+  // Named, because the field may be in a closed section.
+  const note = blocked[0] && invalid === 1 ? c.fixField(fieldLabel(c, blocked[0])) : invalid ? c.fixFirst(invalid) : pending ? c.pendingCount(pending) : state.applied === id ? c.appliedNote : c.noChanges;
   return (
-    <>
-      <p id={noteId} role="status" className="datum-meta scr-footer-note">{message}</p>
-      <Button aria-describedby={noteId} unavailable={!canRevert(state, id)} onClick={() => dispatch({ type: 'revert', id })}>{c.reset}</Button>
-      <Button aria-describedby={noteId} variant="primary" unavailable={!canApply(state, id)} onClick={() => dispatch({ type: 'apply', id })}>{c.apply}</Button>
-    </>
+    <CommitBar note={note} applyLabel={c.apply} revertLabel={c.reset} canApply={canApply(state, id)} canRevert={canRevert(state, id)}
+      onApply={() => dispatch({ type: 'apply', id })} onRevert={() => dispatch({ type: 'revert', id })} />
   );
 }
 
@@ -347,7 +381,8 @@ function ObjectMenu({ object }: { object: SceneObject }) {
 export function Inspector({ className, onShowDiagnostics, actions, id }: { className?: string; onShowDiagnostics?: () => void; actions?: ReactNode; id?: string }) {
   const c = useCopy();
   const { state, dispatch, focusSubjectNext, takeFocusRequest } = useStudio();
-  const object = state.selection ? objectOf(state.selection) : null;
+  const active = selected(state);
+  const object = active ? objectOf(active) : null;
   const subject = useRef<HTMLSpanElement>(null);
 
   // A reference or a mode switch replaces the button that was pressed.
@@ -357,18 +392,17 @@ export function Inspector({ className, onShowDiagnostics, actions, id }: { class
 
   if (!object) {
     return (
-      <Panel id={id} title={<span ref={subject} tabIndex={-1} data-tier-focus="" className="datum-panel-subject">{c.noSelection}</span>} className={className} actions={actions}>
+      <Panel id={id} title={<Subject ref={subject} name={c.noSelection} />} className={className} actions={actions}>
         <p className="datum-meta scr-note">{c.noSelectionHint}</p>
       </Panel>
     );
   }
 
   const editable = isEditable(state, object.id);
-  const apply = () => dispatch({ type: 'apply', id: object.id });
   return (
     <Panel id={id} className={className} level={2} aria-labelledby={undefined} aria-label={`${c.inspector}: ${objectName(c, state, object.id)}`}
       actions={<><ObjectMenu object={object} />{actions}</>}
-      title={<><span ref={subject} tabIndex={-1} data-tier-focus="" className="datum-panel-subject">{objectName(c, state, object.id)}</span><span className="datum-panel-meta">{c.kinds[object.kind]}</span></>}
+      title={<Subject ref={subject} name={objectName(c, state, object.id)} kind={c.kinds[object.kind]} />}
       footer={editable ? <InspectorActions object={object} /> : undefined}>
       {editable ? null : (
         <div className="scr-notice">
@@ -377,10 +411,7 @@ export function Inspector({ className, onShowDiagnostics, actions, id }: { class
         </div>
       )}
       <ObjectFindings object={object} onShow={onShowDiagnostics} />
-      {/* Enter commits, as Apply does; the model ignores it while a field is invalid. */}
-      <div onKeyDown={(event) => { if (event.key === 'Enter' && (event.target as HTMLElement).matches('.datum-input')) apply(); }}>
-        <ObjectSections object={object} />
-      </div>
+      <ObjectSections object={object} />
     </Panel>
   );
 }
@@ -407,7 +438,7 @@ export function DiagnosticsTable() {
         {findings.map((finding, i) => {
           const { object } = finding;
           return (
-            <tr key={i} aria-current={object && object === state.selection ? 'true' : undefined}>
+            <tr key={i} aria-current={object && object === selected(state) ? 'true' : undefined}>
               <td><Status tone={TONE[finding.level]}>{c.levels[finding.level]}</Status></td>
               <td className="datum-mono">
                 {object ? (
@@ -435,7 +466,7 @@ function EventRows({ events }: { events: typeof EVENTS }) {
         {events.map((event) => {
           const time = formatClock(event.t);
           return (
-            <tr key={`${event.t}-${event.object}`} aria-current={event.object === state.selection ? 'true' : undefined}>
+            <tr key={`${event.t}-${event.object}`} aria-current={event.object === selected(state) ? 'true' : undefined}>
               <td className="datum-mono">
                 <Button variant="ghost" className="scr-cell-button datum-mono" aria-label={c.seekTo(time)} onClick={() => seek(event.t)}>{time}</Button>
               </td>
@@ -497,7 +528,8 @@ export function SceneAnnouncer() {
   const c = useCopy();
   const { state } = useStudio();
   const findings = diagnostics(state);
-  const object = state.selection ? objectOf(state.selection) : null;
+  const active = selected(state);
+  const object = active ? objectOf(active) : null;
   const readOnly = object && !isEditable(state, object.id) ? c.readOnlyIn(modeLabel(c, state.mode)) : null;
   // A second Undo reads the same: the space toggles, so the text still changes.
   const notice = state.notice ? `${c.notices[state.notice]}${state.past.length % 2 ? '\u00a0' : ''}` : '';
@@ -524,49 +556,47 @@ const ON_ROAD = OBJECTS.filter((object) => object.kind !== 'road' && object.kind
 
 /** Representative traffic for the busy fixture, never selectable. */
 const TRAFFIC: readonly RoadEntity[] = [
-  { id: 'a', along: 0.1, offset: -1.75, shape: 'vehicle', tone: 'text.secondary' },
-  { id: 'b', along: 0.26, offset: 1.75, shape: 'vehicle', tone: 'text.secondary' },
-  { id: 'c', along: 0.34, offset: -1.75, shape: 'vehicle', tone: 'text.secondary' },
-  { id: 'd', along: 0.52, offset: 1.75, shape: 'vehicle', tone: 'text.secondary' },
-  { id: 'e', along: 0.62, offset: 1.75, shape: 'vehicle', tone: 'text.secondary' },
-  { id: 'f', along: 0.88, offset: -1.75, shape: 'vehicle', tone: 'text.secondary' },
-  { id: 'g', along: 0.71, offset: 5.2, shape: 'person', tone: 'text.secondary' },
-  { id: 'h', along: 0.74, offset: 5.4, shape: 'person', tone: 'text.secondary' },
-  { id: 'i', along: 0.45, offset: -5.2, shape: 'person', tone: 'text.secondary' },
+  { id: 'a', along: 0.1, offset: -1.75, heading: 87.5, shape: 'vehicle', tone: 'text.secondary' },
+  { id: 'b', along: 0.26, offset: 1.75, heading: 267.5, shape: 'vehicle', tone: 'text.secondary' },
+  { id: 'c', along: 0.34, offset: -1.75, heading: 87.5, shape: 'vehicle', tone: 'text.secondary' },
+  { id: 'd', along: 0.52, offset: 1.75, heading: 267.5, shape: 'vehicle', tone: 'text.secondary' },
+  { id: 'e', along: 0.62, offset: 1.75, heading: 267.5, shape: 'vehicle', tone: 'text.secondary' },
+  { id: 'f', along: 0.88, offset: -1.75, heading: 87.5, shape: 'vehicle', tone: 'text.secondary' },
+  { id: 'g', along: 0.71, offset: 5.2, heading: 0, shape: 'person', tone: 'text.secondary' },
+  { id: 'h', along: 0.74, offset: 5.4, heading: 0, shape: 'person', tone: 'text.secondary' },
+  { id: 'i', along: 0.45, offset: -5.2, heading: 0, shape: 'person', tone: 'text.secondary' },
 ];
 
 /** The viewport draws the committed scene: an unapplied draft has not happened. */
 export function StudioViewport() {
   const c = useCopy();
   const { state } = useStudio();
-  const { t } = useSim(false);
-  const selection = state.selection;
+  const active = selected(state);
   const entities = useMemo(() => {
     const placed = visibleObjectsOnRoad(state).map((object): RoadEntity => ({
       id: object.id,
       along: (numberOf(state, object.id, 's') - MIN_S) / (MAX_S - MIN_S),
       offset: numberOf(state, object.id, 't'),
+      heading: (committedValue(state, object.id, 'heading') as number | undefined) ?? 0,
       shape: object.kind === 'person' ? 'person' : object.kind === 'prop' ? 'prop' : 'vehicle',
       tone: TONES[object.id] ?? 'text.secondary',
-      selected: object.id === selection,
+      selected: object.id === active,
       ghost: object.hidden,
     }));
     return state.fixture === 'stress' ? [...TRAFFIC, ...placed] : placed;
-  }, [state, selection]);
-  const name = selection ? objectName(c, state, selection) : c.nothing;
+  }, [state, active]);
+  const name = active ? objectName(c, state, active) : c.nothing;
   return (
-    <Viewport kind="road" label={c.viewportLabel(name)}
+    <Viewport kind="road" label={c.viewportLabel(name)} note={c.schematicNote}
       scene={{
         laneWidth: numberOf(state, 'lane', 'laneWidth'),
         entities,
-        highlight: selection === 'road' ? 'road' : selection === 'lane' ? 'lane' : undefined,
-        travelled: t,
+        highlight: active === 'road' ? 'road' : active === 'lane' ? 'lane' : undefined,
         busy: state.fixture === 'stress',
-        tag: selection ? name : undefined,
+        tag: active ? name : undefined,
       }} />
   );
 }
 
 const visibleObjectsOnRoad = (state: StudioState) =>
   ON_ROAD.filter((object) => !isRemoved(state, object.id) && (state.showHidden || !object.hidden));
-

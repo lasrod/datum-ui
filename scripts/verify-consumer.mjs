@@ -1,0 +1,239 @@
+// Prove that the release artifacts work with no monorepo behind them. Installs the
+// tarballs in isolated directories outside this repository, then builds real consumers:
+//
+//   vite     pnpm, Vite, React 19, strict TypeScript: Simulation Studio's shape
+//   next     npm, Next.js 15, a server component: the Translation Lab's shape
+//   vanilla  no installer and no build: the geodata viewer's shape
+//
+//   pnpm release:verify [--keep] [--only vite,next,vanilla]
+//
+// Needs network access for third-party packages. Nothing here is published.
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const version = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).version;
+const release = resolve(root, 'release', version);
+const keep = process.argv.includes('--keep');
+const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : ['vite', 'next', 'vanilla'];
+const NAMES = ['tokens', 'quantity', 'charts', 'css', 'react'];
+
+if (!existsSync(resolve(release, 'manifest.json'))) {
+  console.error(`No release at ${release}. Run pnpm release:pack first.`);
+  process.exit(1);
+}
+const manifest = JSON.parse(readFileSync(resolve(release, 'manifest.json'), 'utf8'));
+console.log(`Verifying ${version} from ${manifest.commit.slice(0, 7)}${manifest.dirty ? ' (dirty)' : ''}`);
+
+const base = mkdtempSync(join(tmpdir(), 'datum-consumer-'));
+if (base.startsWith(root)) throw new Error('The consumer must be outside the repository.');
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  console.log(`${ok ? 'pass' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
+  if (!ok) failed += 1;
+};
+
+function run(command, args, cwd) {
+  const clean = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(npm_|PNPM_|NODE_PATH$)/i.test(key)));
+  const result = spawnSync(command, args, { cwd, encoding: 'utf8', shell: process.platform === 'win32', env: { ...clean, CI: '1', NEXT_TELEMETRY_DISABLED: '1' } });
+  if (result.status !== 0) console.error(`${command} ${args.join(' ')}\n${result.stdout}\n${result.stderr}`);
+  return result.status === 0;
+}
+
+const tarball = (name) => `datum-ui-${name}-${version}.tgz`;
+function vendor(dir) {
+  mkdirSync(join(dir, 'vendor'), { recursive: true });
+  for (const name of NAMES) cpSync(resolve(release, tarball(name)), join(dir, 'vendor', tarball(name)));
+}
+const fileSpecs = () => Object.fromEntries(NAMES.map((name) => [`@datum-ui/${name}`, `file:vendor/${tarball(name)}`]));
+const write = (dir, file, text) => {
+  mkdirSync(dirname(join(dir, file)), { recursive: true });
+  writeFileSync(join(dir, file), text);
+};
+
+/** Every installed DATUM package is a real copy under the consumer, from the release. */
+function checkIsolation(dir, label) {
+  const require = createRequire(join(dir, 'package.json'));
+  for (const name of NAMES) {
+    const file = realpathSync(dirname(require.resolve(`@datum-ui/${name}/package.json`)));
+    const own = JSON.parse(readFileSync(join(file, 'package.json'), 'utf8'));
+    check(`${label}: @datum-ui/${name} resolves inside the consumer, at ${version}`, file.startsWith(realpathSync(dir)) && !file.startsWith(root) && own.version === version, file.slice(realpathSync(dir).length));
+  }
+  for (const lock of ['pnpm-lock.yaml', 'package-lock.json']) {
+    const path = join(dir, lock);
+    if (existsSync(path)) check(`${label}: the lockfile has no path into a monorepo`, !/datum-ui[\\/]packages|link:/.test(readFileSync(path, 'utf8')));
+  }
+}
+
+const SOURCE = `import { useState } from 'react';
+import { Button, ChartGroup, CommitBar, DatumRoot, Panel, PropertyGrid, PropertyRow, QuantityField, QuantityRow, ReferenceLink, Subject, TimeSeriesChart, type QuantityDef } from '@datum-ui/react';
+import { formatQuantity, parseQuantity, stepQuantity } from '@datum-ui/quantity';
+import { createTimeSeriesChart, type ReferenceKind } from '@datum-ui/charts';
+import { cssVar, themes, type SemanticToken } from '@datum-ui/tokens';
+
+const def: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
+const kind: ReferenceKind = 'limit';
+const token: SemanticToken = 'surface.panel';
+
+export function Inspector() {
+  const [draft, setDraft] = useState<string | undefined>();
+  const parsed = parseQuantity('-1.250', def);
+  return (
+    <DatumRoot theme="dark" density="compact">
+      <Panel title={<Subject name="Ego vehicle" kind="Vehicle" />} footer={<CommitBar note="No changes" applyLabel="Apply" revertLabel="Revert" canApply={false} canRevert={false} onApply={() => {}} onRevert={() => {}} />}>
+        <PropertyGrid>
+          <PropertyRow label="Road" value={<ReferenceLink onClick={() => {}}>road_0412</ReferenceLink>} />
+          <QuantityRow label="Observed" def={def} value={parsed.kind === 'value' ? parsed.value : null} />
+          <PropertyRow label="Start"><QuantityField label="Start" hideLabel def={def} value={-1.25} draft={draft} onDraftChange={setDraft} /></PropertyRow>
+        </PropertyGrid>
+        <ChartGroup>
+          <TimeSeriesChart title="Speed" unit="km/h" series={[{ label: 'Ego' }]} references={[{ value: 60, label: 'Limit', kind }]} />
+        </ChartGroup>
+        <Button>{formatQuantity(1204.375, def)} {stepQuantity('1', 1, def)} {themes.dark[token]} {cssVar(token)} {typeof createTimeSeriesChart}</Button>
+      </Panel>
+    </DatumRoot>
+  );
+}
+`;
+
+const CSS = `@layer legacy, datum.tokens, datum.base, datum.components, app;
+@import "@datum-ui/css";
+`;
+
+function verifyVite() {
+  const dir = join(base, 'vite');
+  mkdirSync(dir, { recursive: true });
+  vendor(dir);
+  write(dir, 'package.json', JSON.stringify({
+    name: 'consumer-vite', private: true, type: 'module',
+    dependencies: { ...fileSpecs(), react: '^19.1.0', 'react-dom': '^19.1.0' },
+    devDependencies: { '@types/react': '^19.1.0', '@types/react-dom': '^19.1.0', '@vitejs/plugin-react': '^4.5.2', typescript: '~5.8.3', vite: '^6.3.5' },
+    // A tarball's own dependencies name versions no registry has; this is the one
+    // extra step pnpm needs (docs/integration.md).
+    pnpm: { overrides: fileSpecs() },
+  }, null, 2));
+  write(dir, 'pnpm-workspace.yaml', 'packages: []\n');
+  write(dir, 'tsconfig.json', JSON.stringify({
+    compilerOptions: { target: 'ES2022', lib: ['ES2022', 'DOM', 'DOM.Iterable'], module: 'ESNext', moduleResolution: 'bundler', jsx: 'react-jsx', strict: true, noEmit: true, verbatimModuleSyntax: true, skipLibCheck: false, types: [] },
+    include: ['src'],
+  }, null, 2));
+  write(dir, 'index.html', '<!doctype html><div id="root"></div><script type="module" src="/src/main.tsx"></script>');
+  write(dir, 'src/Inspector.tsx', SOURCE);
+  write(dir, 'src/app.css', CSS);
+  write(dir, 'src/css.d.ts', "declare module '*.css';\n");
+  write(dir, 'src/main.tsx', `import { createRoot } from 'react-dom/client';
+import './app.css';
+import { Inspector } from './Inspector';
+createRoot(document.getElementById('root')!).render(<Inspector />);
+`);
+  check('vite: installs from the tarballs alone', run('pnpm', ['install', '--ignore-workspace'], dir));
+  checkIsolation(dir, 'vite');
+  check('vite: strict TypeScript accepts the published declarations', run('pnpm', ['exec', 'tsc', '--noEmit'], dir));
+  check('vite: builds', run('pnpm', ['exec', 'vite', 'build'], dir));
+  const css = readdirSync(join(dir, 'dist/assets')).find((file) => file.endsWith('.css'));
+  check('vite: the DATUM CSS reached the bundle', css !== undefined && readFileSync(join(dir, 'dist/assets', css), 'utf8').includes('datum-quantity'));
+}
+
+function verifyNext() {
+  const dir = join(base, 'next');
+  mkdirSync(dir, { recursive: true });
+  vendor(dir);
+  write(dir, 'package.json', JSON.stringify({
+    name: 'consumer-next', private: true,
+    dependencies: { ...fileSpecs(), next: '^15.1.6', react: '^19.0.0', 'react-dom': '^19.0.0' },
+    devDependencies: { '@types/node': '^22.0.0', '@types/react': '^19.1.0', '@types/react-dom': '^19.1.0', typescript: '~5.8.3' },
+  }, null, 2));
+  write(dir, 'tsconfig.json', JSON.stringify({
+    compilerOptions: { target: 'ES2022', lib: ['dom', 'dom.iterable', 'ES2022'], allowJs: true, skipLibCheck: true, strict: true, noEmit: true, esModuleInterop: true, module: 'esnext', moduleResolution: 'bundler', resolveJsonModule: true, isolatedModules: true, jsx: 'preserve', incremental: true, plugins: [{ name: 'next' }] },
+    include: ['next-env.d.ts', '**/*.ts', '**/*.tsx', '.next/types/**/*.ts'], exclude: ['node_modules'],
+  }, null, 2));
+  write(dir, 'app/globals.css', CSS);
+  write(dir, 'app/layout.tsx', `import './globals.css';
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <html lang="en"><body>{children}</body></html>;
+}
+`);
+  // A server component that imports client components directly, with no wrapper: this
+  // is what "use client" on the bundle is for.
+  write(dir, 'app/page.tsx', `import { Button, DatumRoot, Panel, PropertyGrid, QuantityRow, Subject } from '@datum-ui/react';
+export default function Page() {
+  return (
+    <DatumRoot theme="light" density="comfortable">
+      <Panel title={<Subject name="Segment 12" kind="Segment" />}>
+        <PropertyGrid><QuantityRow label="Speed" def={{ unit: 'km/h', displayDecimals: 1 }} value={42.3} /></PropertyGrid>
+        <Button>Server rendered</Button>
+      </Panel>
+    </DatumRoot>
+  );
+}
+`);
+  write(dir, 'app/client/page.tsx', `'use client';
+${SOURCE.replace('export function Inspector', 'export default function Inspector')}`);
+  check('next: installs from the tarballs alone', run('npm', ['install', '--no-audit', '--no-fund', '--no-workspaces'], dir));
+  checkIsolation(dir, 'next');
+  check('next: a server component and a client page build, with no transpilePackages', run('npx', ['next', 'build'], dir));
+  const html = join(dir, '.next/server/app/index.html');
+  check('next: the server component was prerendered with its value', existsSync(html) && readFileSync(html, 'utf8').includes('42.3'));
+}
+
+async function verifyVanilla() {
+  const dir = join(base, 'vanilla');
+  mkdirSync(dir, { recursive: true });
+  for (const name of ['css', 'charts', 'quantity']) {
+    mkdirSync(join(dir, name), { recursive: true });
+    cpSync(resolve(release, tarball(name)), join(dir, tarball(name)));
+    // Relative paths: GNU tar reads "C:" as a remote host, and Windows' own tar has no flag for it.
+    check(`vanilla: unpacks ${name}`, run('tar', ['-xzf', tarball(name), '-C', name], dir));
+  }
+  write(dir, 'index.html', `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>consumer</title><link rel="stylesheet" href="css/package/dist/datum-ui.css"></head>
+<body data-datum data-datum-theme="dark" data-datum-density="compact">
+<dl class="datum-property-grid"><div class="datum-property-row"><dt><label for="v">Altitude</label></dt><dd><div class="datum-quantity-cell"><div class="datum-quantity" data-editable><input id="v" class="datum-quantity-input" aria-describedby="u"><span id="u" class="datum-quantity-unit">m</span></div></div></dd></div></dl>
+<div class="datum-chart-plot" id="plot" style="--datum-chart-height: 5rem"></div>
+<script type="module">
+import { createTimeSeriesChart } from './charts/package/dist/datum-charts.js';
+import { bindQuantityInput } from './quantity/package/dist/datum-quantity.js';
+bindQuantityInput(document.getElementById('v'), { def: { unit: 'm', displayDecimals: 0, step: 10 }, value: 1240, onCommit: () => {} });
+const chart = createTimeSeriesChart(document.getElementById('plot'), { label: 'Frame time', series: [{ label: 'Frame' }] });
+chart.push(0, [1]);
+window.ready = true;
+</script></body></html>`);
+  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+  const server = createServer((request, response) => {
+    const path = new URL(request.url, 'http://x').pathname;
+    const file = join(dir, path === '/' ? 'index.html' : path);
+    if (!existsSync(file)) { response.writeHead(404).end(); return; }
+    response.writeHead(200, { 'content-type': types[extname(file)] ?? 'text/plain' }).end(readFileSync(file));
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const { chromium } = createRequire(resolve(root, 'apps/workbench/package.json'))('playwright');
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.waitForFunction(() => window.ready === true, undefined, { timeout: 10000 }).catch(() => {});
+  check('vanilla: the bundles load with no build step', errors.length === 0, errors.join('; '));
+  const field = page.getByRole('spinbutton', { name: 'Altitude' });
+  check('vanilla: a plain input gets the quantity rules', (await field.inputValue()) === '1 240', await field.inputValue());
+  await field.focus();
+  await page.keyboard.press('ArrowUp');
+  check('vanilla: stepping works', (await field.inputValue()) === '1250');
+  await browser.close();
+  server.close();
+}
+
+if (only.includes('vite')) verifyVite();
+if (only.includes('next')) verifyNext();
+if (only.includes('vanilla')) await verifyVanilla();
+
+if (keep) console.log(`Kept ${base}`);
+else rmSync(base, { recursive: true, force: true, maxRetries: 5 });
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);

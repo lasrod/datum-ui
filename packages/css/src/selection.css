@@ -1,6 +1,6 @@
 /* Segmented selector and tabs — the selection family.
  *
- * Both mark the selected item the same way: a 2px indicator on the block-end
+ * Both mark the selected item the same way: a 1px indicator on the block-end
  * edge + selected text. That edge is the "active-edge marker" (DESIGN-SPEC §2)
  * and stays on the same logical edge across the family. These are settings and
  * views, so they do not take selection.surface: that fill is kept for the object
@@ -53,9 +53,9 @@
     margin: 0;
     padding: 0;
     min-inline-size: 0;
-    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    /* No outer box: the dividers and the selected segment describe it (decisions/0015). */
+    border: var(--datum-stroke-structural) solid transparent;
     border-radius: var(--datum-radius-control);
-    background: var(--datum-surface-canvas);
   }
 
   .datum-segmented > label {
@@ -87,7 +87,7 @@
     min-block-size: calc(var(--datum-control-height) - 2 * var(--datum-stroke-structural));
     padding-inline: var(--datum-control-pad-inline);
     color: var(--datum-text-secondary);
-    font-weight: var(--datum-font-weight-medium);
+    font-weight: var(--datum-font-weight-regular);
     white-space: nowrap;
     transition: background-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
   }
@@ -114,9 +114,33 @@
   }
 
   /* Selected and focused: one rectangle. The ring stays on the outline, and the active
-   * edge doubles inside it, so the selection still reads through the ring. */
+   * edge shows just inside it, so the selection still reads through the ring. */
   .datum-segmented > label > input:checked:focus-visible + span {
-    box-shadow: inset 0 calc(-2 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
+    box-shadow: inset 0 calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 var(--datum-selection-indicator);
+  }
+
+  /* There, but not available now. It looks unavailable and stays reachable, so the
+   * reason can be read. */
+  .datum-segmented > label[data-unavailable] {
+    cursor: not-allowed;
+  }
+
+  .datum-segmented > label[data-unavailable] > span,
+  .datum-segmented > label[data-unavailable]:hover > span {
+    background: transparent;
+    color: var(--datum-text-disabled);
+  }
+
+  /* One that is on still says so, in the disabled colour, like an unavailable toggle. */
+  .datum-segmented > label[data-unavailable] > input:checked + span {
+    background: transparent;
+    color: var(--datum-text-disabled);
+    box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
+  }
+
+  /* Focused, it shows just inside the ring, as any selected segment does. */
+  .datum-segmented > label[data-unavailable] > input:checked:focus-visible + span {
+    box-shadow: inset 0 calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 var(--datum-text-disabled);
   }
 
   .datum-segmented > label:has(> input:disabled) {
@@ -172,7 +196,7 @@
     background: transparent;
     color: var(--datum-text-secondary);
     font: inherit;
-    font-weight: var(--datum-font-weight-medium);
+    font-weight: var(--datum-font-weight-regular);
     white-space: nowrap;
     cursor: pointer;
   }
@@ -193,7 +217,7 @@
   }
 
   .datum-tab[aria-selected="true"]:focus-visible {
-    box-shadow: inset 0 calc(-2 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
+    box-shadow: inset 0 calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 var(--datum-selection-indicator);
   }
 
   .datum-tab:disabled,
@@ -201,6 +225,11 @@
     background: transparent;
     color: var(--datum-text-disabled);
     cursor: not-allowed;
+  }
+
+  /* A positioned scroller: visually hidden text inside stays inside, not in the page's scroll. */
+  .datum-tab-panel {
+    position: relative;
   }
 
   .datum-tab-panel:focus-visible {
@@ -211,8 +240,8 @@
   @media (forced-colors: active) {
     .datum-segmented > label > input:checked + span,
     .datum-tab[aria-selected="true"] {
-      outline: var(--datum-stroke-active) solid Highlight;
-      outline-offset: calc(-1 * var(--datum-stroke-active));
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
     }
 
     /* The rule above would leave focus as a 2px shift: focus takes its own form. */
@@ -220,6 +249,13 @@
     .datum-tab[aria-selected="true"]:focus-visible {
       outline: 4px double CanvasText;
       outline-offset: -4px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .datum-segmented > label[data-unavailable] > span,
+    .datum-segmented > label > input:disabled + span {
+      color: GrayText;
     }
   }
 }

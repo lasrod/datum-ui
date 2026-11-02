@@ -2,11 +2,14 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ComponentPropsWithRef,
   type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
 } from 'react';
+import { Button } from './Button';
 import { cx, isRtl, nextIndex } from './internal';
 
 /* --- Toolbar ---------------------------------------------------------------- */
@@ -130,6 +133,83 @@ export function Section({ title, defaultOpen = true, className, children, ...res
   );
 }
 
+/* --- Subject ----------------------------------------------------------------- */
+
+type SubjectProps = {
+  /** The object's name, or what the selection set is, e.g. "3 vehicles". */
+  name: ReactNode;
+  /** The object's kind. A set whose name already says it leaves this out. */
+  kind?: ReactNode;
+  ref?: Ref<HTMLSpanElement>;
+};
+
+/**
+ * What a panel is about: its active subject, or a selection set. It takes focus when an
+ * action replaces the control that was pressed. Goes in a Panel's title.
+ */
+export function Subject({ name, kind, ref }: SubjectProps) {
+  return (
+    <>
+      <span ref={ref} tabIndex={-1} data-tier-focus="" className="datum-panel-subject">{name}</span>
+      {kind ? <span className="datum-panel-meta">{kind}</span> : null}
+    </>
+  );
+}
+
+/* --- Pending changes ------------------------------------------------------------ */
+
+type CommitBarProps = {
+  /** What is pending, or what blocks it. A polite status, mounted from the start. */
+  note: ReactNode;
+  applyLabel: ReactNode;
+  revertLabel: ReactNode;
+  canApply: boolean;
+  canRevert: boolean;
+  onApply: () => void;
+  onRevert: () => void;
+};
+
+/** A pause in typing: how long a note must hold before it is spoken. */
+const SPOKEN_AFTER = 1000;
+
+/**
+ * Commit actions for the visible subject, with their state in words. Actions stay
+ * focusable when unavailable, because using one must not drop focus. The note shows at
+ * once; it is spoken after a pause, so typing is not narrated key by key.
+ */
+export function CommitBar({ note, applyLabel, revertLabel, canApply, canRevert, onApply, onRevert }: CommitBarProps) {
+  const noteId = useId();
+  const [spoken, setSpoken] = useState<ReactNode>(note);
+  useEffect(() => {
+    const timer = setTimeout(() => setSpoken(note), SPOKEN_AFTER);
+    return () => clearTimeout(timer);
+  }, [note]);
+  return (
+    <div className="datum-commit">
+      <p id={noteId} className="datum-meta datum-commit-note">{note}</p>
+      <span role="status" className="datum-visually-hidden">{spoken}</span>
+      <Button aria-describedby={noteId} unavailable={!canRevert} onClick={onRevert}>{revertLabel}</Button>
+      <Button aria-describedby={noteId} variant="primary" unavailable={!canApply} onClick={onApply}>{applyLabel}</Button>
+    </div>
+  );
+}
+
+/* --- Linked reference ------------------------------------------------------------ */
+
+type ReferenceLinkProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
+  children: ReactNode;
+  /** Monospace, for an identifier. */
+  mono?: boolean;
+};
+
+/**
+ * Opens the object that owns this data. In a property panel the accent means
+ * selected, so a reference keeps the text colour and is carried by its underline.
+ */
+export function ReferenceLink({ mono, className, children, ...rest }: ReferenceLinkProps) {
+  return <Button variant="ghost" className={cx('datum-reference', mono && 'datum-mono', className)} {...rest}>{children}</Button>;
+}
+
 /* --- Property grid ---------------------------------------------------------- */
 
 export function PropertyGrid({ className, ...rest }: ComponentPropsWithRef<'dl'>) {
@@ -143,15 +223,18 @@ type PropertyRowProps = {
   unit?: ReactNode;
   /** Monospace for identifiers and codes rather than quantities. */
   mono?: boolean;
-  /** An editable control instead of a read-only value; spans the value and unit columns. */
+  /** Announced for a missing value. Copy is a prop: pass the translation. */
+  missingLabel?: string;
+  /** An editable control instead of a read-only value. A QuantityField keeps the grid's value and unit tracks. */
   children?: ReactNode;
 };
 
 /**
  * One label/value/unit row. Every row in a grid shares the same columns (CSS
- * subgrid), so values right-align and units line up down the panel.
+ * subgrid), so a read-only value and an editable one end at the same coordinate
+ * and units line up down the panel.
  */
-export function PropertyRow({ label, value, unit, mono, children }: PropertyRowProps) {
+export function PropertyRow({ label, value, unit, mono, missingLabel = 'No value', children }: PropertyRowProps) {
   const empty = children === undefined && (value === undefined || value === null || value === '');
   return (
     <div className="datum-property-row">
@@ -159,12 +242,12 @@ export function PropertyRow({ label, value, unit, mono, children }: PropertyRowP
       {children !== undefined ? (
         <dd>{children}</dd>
       ) : (
-        <>
-          <dd className={mono ? 'datum-mono' : undefined} data-empty={empty ? '' : undefined}>
-            {empty ? <span className="datum-visually-hidden">No value</span> : value}
-          </dd>
-          <dd className="datum-unit">{unit}</dd>
-        </>
+        <dd className="datum-quantity">
+          <span className={cx('datum-quantity-value', mono && 'datum-mono')} data-empty={empty ? '' : undefined}>
+            {empty ? <span className="datum-visually-hidden">{missingLabel}</span> : value}
+          </span>
+          {unit ? <span className="datum-quantity-unit">{unit}</span> : null}
+        </dd>
       )}
     </div>
   );

@@ -3,41 +3,61 @@
  * The plot is a <canvas> drawn by @datum-ui/charts; everything a person reads
  * (title, unit, series names, values, cursor time) is HTML, so it wraps,
  * translates and reaches assistive technology. Values are text tokens, never
- * the series colour: the colour lives on the line key beside them.
+ * the series colour: the colour lives on the key beside them.
+ *
+ * Every chart has the same two header lines, so neighbouring plots start level and
+ * no header needs a table of its own:
+ *
+ *   Velocity  km/h                      ● 42.3      quantity, unit, main reading
+ *   ● Ego   ◆ Target 1  46.0   ┄ Road limit  50     series and references
  *
  *   <figure class="datum-chart">
  *     <figcaption class="datum-chart-header">
  *       <span class="datum-chart-title">Velocity</span>
  *       <span class="datum-chart-unit">km/h</span>
- *       <span class="datum-chart-readout">
+ *       <span class="datum-chart-reading" data-series="1">
+ *         <span class="datum-chart-key"></span><span class="datum-chart-value">42.3</span>
+ *       </span>
+ *       <span class="datum-chart-legend">
  *         <span class="datum-chart-item" data-series="1">
  *           <span class="datum-chart-key"></span><span class="datum-chart-name">Ego</span>
- *           <span class="datum-chart-value">45.2</span>
+ *         </span>
+ *         <span class="datum-chart-item" data-series="2">
+ *           <span class="datum-chart-key"></span><span class="datum-chart-name">Target 1</span>
+ *           <span class="datum-chart-value">46.0</span>
+ *         </span>
+ *         <span class="datum-chart-item" data-reference="limit">
+ *           <span class="datum-chart-key"></span><span class="datum-chart-name">Road limit</span>
+ *           <span class="datum-chart-value">50</span>
  *         </span>
  *       </span>
  *     </figcaption>
  *     <div class="datum-chart-plot" style="--datum-chart-height: 6rem"></div>
  *   </figure>
  *
- * One series: omit the key and name — the title already says what is plotted.
- * A reference line is a legend item with data-reference and no value; it goes in a
- * .datum-chart-references beside the readout, because it has no value to line up.
+ * data-reference says what the line is: limit, target or reference. Its key draws the
+ * same dash as the line. data-compact folds the header onto one line, leaving the
+ * names to the assistive text. data-fill hands the plot whatever height is left.
+ * data-inspecting marks readings that belong to an inspected moment.
  * At most three series per plot (docs/decisions/0005); more become small multiples.
  */
 @layer datum.components {
   .datum-chart {
     display: grid;
+    grid-template-rows: auto minmax(0, auto);
     gap: var(--datum-space-4);
     margin: 0;
     min-inline-size: 0;
-    container-type: inline-size;
+    min-block-size: 0;
   }
 
+  /* Two lines: the legend always takes a line of its own, whatever it holds. */
   .datum-chart-header {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--datum-space-4) var(--datum-space-12);
+    align-content: start;
+    gap: 0 var(--datum-space-8);
     min-inline-size: 0;
   }
 
@@ -55,18 +75,37 @@
     white-space: nowrap;
   }
 
-  .datum-chart-readout {
+  /* The main reading: one step stronger than the text around it, no more. Its width is
+   * reserved, so a changing value never moves the title or the plot. */
+  .datum-chart-reading {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: end;
+    min-inline-size: var(--datum-chart-value-width, 7ch);
+    margin-inline-start: auto;
+    gap: var(--datum-space-4);
+    font-size: var(--datum-type-prose-size);
+    line-height: var(--datum-type-prose-line-height);
+    font-weight: var(--datum-font-weight-medium);
+    white-space: nowrap;
+  }
+
+  /* The header's own statement that these are not the latest values. A rule, so it
+   * does not rest on colour, and it takes no space. */
+  .datum-chart[data-inspecting] :is(.datum-chart-reading, .datum-chart-item[data-series]) .datum-chart-value {
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+
+  .datum-chart-legend {
+    flex: 1 0 100%;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--datum-space-4) var(--datum-space-12);
-    margin-inline-start: auto;
-  }
-
-  .datum-chart-references {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--datum-space-4) var(--datum-space-12);
+    gap: 0 var(--datum-space-8);
+    min-inline-size: 0;
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
   }
 
   .datum-chart-item {
@@ -76,39 +115,114 @@
     white-space: nowrap;
   }
 
-  .datum-chart-item[data-series="1"] { --datum-chart-series: var(--datum-data-series-1); }
-  .datum-chart-item[data-series="2"] { --datum-chart-series: var(--datum-data-series-2); }
-  .datum-chart-item[data-series="3"] { --datum-chart-series: var(--datum-data-series-3); }
+  :is(.datum-chart-item, .datum-chart-reading)[data-series="1"] { --datum-chart-series: var(--datum-data-series-1); }
+  :is(.datum-chart-item, .datum-chart-reading)[data-series="2"] { --datum-chart-series: var(--datum-data-series-2); }
+  :is(.datum-chart-item, .datum-chart-reading)[data-series="3"] { --datum-chart-series: var(--datum-data-series-3); }
 
-  /* Line key: mirrors the 2px line mark, not a filled box. */
+  /* A line key, as a reference uses. */
   .datum-chart-key {
+    flex: none;
     align-self: center;
     inline-size: var(--datum-space-12);
     block-size: var(--datum-stroke-active);
     background: var(--datum-chart-series, var(--datum-text-secondary));
   }
 
-  /* A reference line (a limit, a target) in the legend: the same dashed hairline. */
-  .datum-chart-item[data-reference] .datum-chart-key {
-    block-size: var(--datum-stroke-structural);
-    background: repeating-linear-gradient(to right, var(--datum-text-secondary) 0 4px, transparent 4px 7px);
+  /* A series key is the plot's own end mark. A short line beside a number reads as a minus
+   * sign, and a thin one shows too little colour to tell series apart (decisions/0016). */
+  .datum-chart-reading .datum-chart-key,
+  .datum-chart-legend .datum-chart-item[data-series] .datum-chart-key {
+    inline-size: var(--datum-space-8);
+    block-size: var(--datum-space-8);
+    border-radius: 50%;
   }
+
+  /* The same shapes as the plot's end marks: circle, diamond, square. */
+  .datum-chart-legend .datum-chart-item[data-series="2"] .datum-chart-key {
+    border-radius: 0;
+    rotate: 45deg;
+  }
+
+  .datum-chart-legend .datum-chart-item[data-series="3"] .datum-chart-key {
+    border-radius: 0;
+  }
+
+  /* Reference lines in the legend: the same hairline dash as on the plot, which is
+   * REFERENCE_DASH in packages/charts/src/timeSeries.ts. */
+  .datum-chart-item[data-reference] .datum-chart-key {
+    --_on: 2px;
+    --_off: 3px;
+    /* Long enough to show the dash's rhythm, not just one stroke of it. */
+    inline-size: 18px;
+    block-size: var(--datum-stroke-structural);
+    background: repeating-linear-gradient(to right, var(--datum-text-secondary) 0 var(--_on), transparent var(--_on) calc(var(--_on) + var(--_off)));
+  }
+
+  .datum-chart-item[data-reference="limit"] .datum-chart-key { --_on: 4px; }
+  .datum-chart-item[data-reference="target"] .datum-chart-key { --_on: 8px; }
 
   .datum-chart-name {
     color: var(--datum-text-secondary);
   }
 
   .datum-chart-value {
-    /* Live values reserve their width so the header never jumps. */
-    min-inline-size: var(--datum-chart-value-width, 6ch);
     text-align: end;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Live values reserve their width so the header never jumps. */
+  .datum-chart-legend .datum-chart-item[data-series] > .datum-chart-value {
+    min-inline-size: var(--datum-chart-legend-value-width, 4ch);
+  }
+
+  /* One line: quantity, unit, keys and values. The names stay for assistive technology. */
+  .datum-chart[data-compact] > .datum-chart-header {
+    flex-wrap: nowrap;
+    /* Not baseline: a visible legend item would move its title off its neighbours'. */
+    align-items: center;
+  }
+
+  .datum-chart[data-compact] .datum-chart-reading {
+    order: 1;
+    margin-inline-start: 0;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  /* What does not fit wraps out of the one line, so the title and reading always stay.
+   * Other series come first in the order, so references give way before they do, and
+   * they stay in the assistive text. */
+  .datum-chart[data-compact] .datum-chart-legend {
+    flex: 1 1 0;
+    justify-content: end;
+    block-size: 1lh;
+    overflow: hidden;
+  }
+
+  .datum-chart[data-compact] .datum-chart-title,
+  .datum-chart[data-compact] .datum-chart-unit {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .datum-chart[data-compact] .datum-chart-legend .datum-chart-name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* In compact the first series' key is already on the reading. */
+  .datum-chart[data-compact] .datum-chart-legend .datum-chart-item[data-series="1"] {
+    display: none;
   }
 
   .datum-chart-plot {
     position: relative;
     block-size: var(--datum-chart-height, 6rem);
     min-inline-size: 0;
+    min-block-size: 0;
     cursor: crosshair;
     touch-action: pan-y;
   }
@@ -121,10 +235,21 @@
     block-size: 100%;
   }
 
+  /* The plot takes whatever height is left, down to the minimum: two value ticks at
+   * 28px spacing, which is the least that still shows a scale, and the time labels. */
+  .datum-chart[data-fill] {
+    grid-template-rows: auto minmax(var(--datum-chart-min-height, 3.5rem), 1fr);
+    block-size: 100%;
+  }
+
+  .datum-chart[data-fill] > .datum-chart-plot {
+    block-size: 100%;
+  }
+
   /* A chart stands alone, so its focus ring sits outside, clear of the tick labels. */
   .datum-chart-plot:focus-visible {
-    outline: var(--datum-stroke-active) solid var(--datum-focus-ring);
-    outline-offset: var(--datum-stroke-active);
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: var(--datum-focus-width);
   }
 
   .datum-chart-empty {
@@ -139,35 +264,48 @@
     text-align: center;
   }
 
-  /* Too narrow for one line: several series become a table, key | name | value,
-   * so the values share a right-aligned column instead of following their names. */
-  @container (max-width: 30rem) {
-    .datum-chart-readout:has(> .datum-chart-item ~ .datum-chart-item) {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      gap: 0 var(--datum-space-4);
-      flex-basis: 100%;
-      order: 1;
-      margin-inline-start: 0;
-    }
+  /* --- Group ---------------------------------------------------------------- */
+  .datum-chart-group {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--datum-space-4);
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
 
-    /* The readout has dropped to its own rows; references stay on the title's. */
-    .datum-chart-readout:has(> .datum-chart-item ~ .datum-chart-item) + .datum-chart-references {
-      margin-inline-start: auto;
-    }
+  .datum-chart-group[data-fill] {
+    block-size: 100%;
+  }
 
-    .datum-chart-readout:has(> .datum-chart-item ~ .datum-chart-item) > .datum-chart-item {
-      display: contents;
-    }
+  /* Without a time context the charts are the only row. */
+  .datum-chart-group > :first-child:last-child {
+    grid-row: 1 / -1;
+  }
 
-    .datum-chart-readout .datum-chart-key { grid-column: 1; }
+  /* Which moment the numbers belong to. One line in both states. */
+  .datum-time-context {
+    display: flex;
+    align-items: baseline;
+    gap: var(--datum-space-4);
+    margin: 0;
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    color: var(--datum-text-secondary);
+  }
 
-    .datum-chart-readout .datum-chart-name {
-      grid-column: 2;
-      white-space: normal;
-    }
+  .datum-time-context-state {
+    padding-inline: var(--datum-space-4);
+    margin-inline-start: calc(-1 * var(--datum-space-4));
+    border-radius: var(--datum-radius-control);
+  }
 
-    .datum-chart-readout .datum-chart-value { grid-column: 3; }
+  .datum-time-context[data-state="inspected"] {
+    color: var(--datum-text-primary);
+  }
+
+  .datum-time-context[data-state="inspected"] > .datum-time-context-state {
+    outline: var(--datum-stroke-structural) solid var(--datum-line-control);
+    outline-offset: calc(-1 * var(--datum-stroke-structural));
   }
 
   /* Several charts sharing one time axis (small multiples). */
@@ -175,23 +313,41 @@
     display: grid;
     gap: var(--datum-space-12);
     min-inline-size: 0;
+    min-block-size: 0;
   }
 
+  .datum-chart-group[data-fill] > .datum-chart-stack {
+    grid-auto-rows: minmax(min-content, 1fr);
+    gap: var(--datum-space-8);
+  }
+
+  /* The stack shares the last chart's time labels, so the others need less. */
+  .datum-chart-stack > .datum-chart:not(:last-child) {
+    --datum-chart-min-height: 2.5rem;
+  }
+
+  /* Each chart's header and plot sit on the row's own two tracks, so plots stay level
+   * however a header wraps, and their time axes line up. */
   .datum-chart-row {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: var(--datum-space-16);
+    grid-template-columns: repeat(var(--datum-chart-columns, auto-fit), minmax(min(100%, 13rem), 1fr));
+    grid-auto-rows: auto;
+    /* Header to plot: room for a focused plot's ring, which sits outside it. */
+    gap: var(--datum-space-8) var(--datum-space-16);
     min-inline-size: 0;
+    min-block-size: 0;
   }
 
-  /* Side by side, headers wrap to different heights; keep the plots level so
-   * their time axes line up. */
   .datum-chart-row > .datum-chart {
-    grid-template-rows: auto 1fr;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    block-size: auto;
+    /* Take the row's gap: a subgrid's own would remove the room for the ring. */
+    gap: normal;
   }
 
-  .datum-chart-row > .datum-chart > .datum-chart-plot {
-    align-self: end;
+  .datum-chart-group[data-fill] > .datum-chart-row {
+    grid-template-rows: auto minmax(var(--datum-chart-min-height, 3.5rem), 1fr);
   }
 
   @media (forced-colors: active) {
@@ -203,16 +359,28 @@
       background: CanvasText;
     }
 
-    .datum-chart-item[data-series="2"] .datum-chart-key {
+    :is(.datum-chart-item, .datum-chart-reading)[data-series="2"] .datum-chart-key {
       background: repeating-linear-gradient(to right, CanvasText 0 10px, transparent 10px 13px, CanvasText 13px 15px, transparent 15px 18px);
     }
 
-    .datum-chart-item[data-series="3"] .datum-chart-key {
+    :is(.datum-chart-item, .datum-chart-reading)[data-series="3"] .datum-chart-key {
       background: repeating-linear-gradient(to right, CanvasText 0 2px, transparent 2px 5px);
     }
 
+    /* Colour cannot tell marks apart here, so a series keeps its dashed key. */
+    .datum-chart-legend .datum-chart-item[data-series] .datum-chart-key {
+      inline-size: 18px;
+      block-size: var(--datum-stroke-active);
+      border-radius: 0;
+      rotate: none;
+    }
+
+    .datum-chart-reading .datum-chart-key {
+      inline-size: var(--datum-space-8);
+    }
+
     .datum-chart-item[data-reference] .datum-chart-key {
-      background: repeating-linear-gradient(to right, CanvasText 0 4px, transparent 4px 7px);
+      background: repeating-linear-gradient(to right, CanvasText 0 var(--_on), transparent var(--_on) calc(var(--_on) + var(--_off)));
     }
   }
 }

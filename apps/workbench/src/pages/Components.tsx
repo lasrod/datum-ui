@@ -2,7 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { ChevronUp, CircleStop, Copy, Crosshair, PanelLeftOpen, Pause, Play, RotateCcw, Trash2, Video } from 'lucide-react';
 import {
   Button,
+  ChartGroup,
   Checkbox,
+  CommitBar,
   Dialog,
   Field,
   ListBox,
@@ -15,7 +17,10 @@ import {
   ProgressBar,
   PropertyGrid,
   PropertyRow,
+  QuantityField,
+  QuantityRow,
   Rail,
+  ReferenceLink,
   Section,
   SegmentedControl,
   Splitter,
@@ -23,7 +28,9 @@ import {
   StatusBar,
   StatusBarSpacer,
   Steps,
+  Subject,
   Tabs,
+  TimeContext,
   TimeSeriesChart,
   Toolbar,
   ToolbarGroup,
@@ -31,8 +38,15 @@ import {
   Tooltip,
   type ButtonVariant,
   type ChartCursor,
+  type QuantityDef,
 } from '@datum-ui/react';
-import { fmt, formatClock, signals } from '../lib/parts';
+import { fmt, formatClock } from '../lib/parts';
+import { recording } from '../lib/recording';
+
+const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2, max: 5, step: 0.1 };
+const OFFSET: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
+const HEADING: QuantityDef = { unit: '°', displayDecimals: 1, min: 0, max: 360, wrap: true, step: 1 };
+const SPEED: QuantityDef = { unit: 'km/h', displayDecimals: 0, min: 0, max: 130, step: 1 };
 
 const STATES = ['default', 'hover', 'pressed', 'focus', 'disabled'] as const;
 type State = (typeof STATES)[number];
@@ -90,9 +104,9 @@ function Example({ caption, children, force }: { caption: string; children: Reac
 // A recorded, paused 20 s window, so the chart states are still enough to compare.
 const recorded = Array.from({ length: 601 }, (_, i) => {
   const t = 4 + i / 30;
-  return { t, values: [signals.egoSpeed(t), signals.targetSpeed(t)] };
+  return { t, values: [recording.egoSpeed(t), recording.target1Speed(t)] };
 });
-const recordedAcceleration = recorded.map(({ t }) => ({ t, values: [signals.acceleration(t)] }));
+const recordedAcceleration = recorded.map(({ t }) => ({ t, values: [recording.acceleration(t)] }));
 const speedSeries = [{ label: 'Ego' }, { label: 'Target 1' }];
 const chart = { window: 20, height: '5rem', formatTime: (t: number) => formatClock(t) };
 const PINNED: ChartCursor = { at: 'window', fraction: 0.62 };
@@ -226,16 +240,60 @@ export function ComponentsPage() {
         </div>
       </Block>
 
-      <Block title="Field" note="The unit sits inside the boundary and is announced with the value. Errors carry a text prefix, never colour alone.">
+      <Block title="Field" note="Text entry. Errors carry a text prefix, never colour alone. A value with a unit is a quantity, below.">
         <Matrix
           cols={['default', 'hover', 'focus', 'disabled']}
           rows={[
             ['text', (s) => <Field label="Name" defaultValue="Ego" disabled={s === 'disabled'} />],
-            ['quantity', (s) => <Field label="Lane width" unit="m" numeric defaultValue="3.50" disabled={s === 'disabled'} />],
-            ['invalid', (s) => <Field label="Lane width" unit="m" numeric defaultValue="1.20" error="Enter 2.00 m or more." disabled={s === 'disabled'} />],
-            ['hint', (s) => <Field label="Target speed" unit="km/h" numeric defaultValue="50" hint="Speed limit 60 km/h" disabled={s === 'disabled'} />],
+            ['invalid', (s) => <Field label="Name" defaultValue="" error="Enter a name." disabled={s === 'disabled'} />],
+            ['hint', (s) => <Field label="Name" defaultValue="Ego" hint="Shown in the outliner" disabled={s === 'disabled'} />],
           ]}
         />
+      </Block>
+
+      <Block title="Quantity" note="A value and its unit, read-only or editable, on one geometry: the value's end and the unit's start are the same in every state, and neither focus, pending nor invalid moves a digit. At rest a field's text reads exactly like a read-only value. Arrow keys step, Shift ten times, Alt a tenth; Escape returns to the text at focus. A draft has a dashed boundary until it is applied.">
+        <Matrix
+          cols={['default', 'hover', 'focus', 'disabled']}
+          rows={[
+            ['value', (s) => <QuantityField label="Lane width" def={WIDTH} value={3.5} disabled={s === 'disabled'} />],
+            ['negative', (s) => <QuantityField label="t lateral" def={OFFSET} value={-1.25} disabled={s === 'disabled'} />],
+            ['pending', (s) => <QuantityField label="Lane width" def={WIDTH} value={3.5} draft="3.20" disabled={s === 'disabled'} />],
+            ['invalid', (s) => <QuantityField label="Lane width" def={WIDTH} value={3.5} draft="1.20" disabled={s === 'disabled'} />],
+            ['hint', (s) => <QuantityField label="Set speed" def={SPEED} value={50} hint="Road limit 60 km/h" disabled={s === 'disabled'} />],
+            ['missing', (s) => <QuantityField label="Elevation" def={{ ...WIDTH, min: undefined, max: undefined, required: false }} value={null} disabled={s === 'disabled'} />],
+            ['mixed', (s) => <QuantityField label="Set speed" def={SPEED} value={{ state: 'mixed' }} disabled={s === 'disabled'} />],
+            ['unavailable', () => <QuantityField label="Set speed" def={SPEED} value={{ state: 'unavailable', reason: 'The controller is external.' }} />],
+          ]}
+        />
+      </Block>
+
+      <Block title="Subject, commit and reference" note="What a panel is about: one active subject, or a selection set named as such. Commit actions say what is pending and stay focusable when unavailable. A reference opens the object that owns the data, in text colour, with an underline, because the accent means selected here.">
+        <div className="wb-surface wb-examples">
+          <Example caption="one object">
+            <Panel title={<Subject name="Ego vehicle" kind="Vehicle" />} level={3} footer={<CommitBar note="1 change to apply" applyLabel="Apply" revertLabel="Revert" canApply canRevert onApply={() => {}} onRevert={() => {}} />}>
+              <div style={{ padding: 'var(--datum-space-4) var(--datum-space-12) var(--datum-space-12)' }}>
+                <PropertyGrid>
+                  <PropertyRow label="Road" value={<ReferenceLink mono onClick={() => {}}>road_0412</ReferenceLink>} />
+                  <QuantityRow label="Speed" def={{ unit: 'km/h', displayDecimals: 1 }} value={42.3} />
+                </PropertyGrid>
+              </div>
+            </Panel>
+          </Example>
+          <Example caption="a selection set">
+            <Panel title={<Subject name="3 vehicles" />} level={3} footer={<CommitBar note="No changes" applyLabel="Apply" revertLabel="Revert" canApply={false} canRevert={false} onApply={() => {}} onRevert={() => {}} />}>
+              <div style={{ padding: 'var(--datum-space-4) var(--datum-space-12) var(--datum-space-12)' }}>
+                <PropertyGrid>
+                  <QuantityRow label="Set speed" def={SPEED} value={{ state: 'mixed' }} />
+                  <QuantityRow label="Heading" def={HEADING} value={87.5} />
+                </PropertyGrid>
+              </div>
+            </Panel>
+          </Example>
+          <Example caption="time context">
+            <TimeContext state="latest" label="Simulation time" time="00:32.40" />
+            <TimeContext state="inspected" label="Inspecting" time="00:24.40" />
+          </Example>
+        </div>
       </Block>
 
       <Block title="Checkbox">
@@ -288,7 +346,7 @@ export function ComponentsPage() {
         </div>
       </Block>
 
-      <Block title="Selection and focus" note="Only one thing has focus at a time, so each cell here shows one control in one state. The ring stays on the outline and the active edge doubles inside it, so a focused selection is one clean rectangle that still reads as selected. Compare the cells at real size.">
+      <Block title="Selection and focus" note="Only one thing has focus at a time, so each cell here shows one control in one state. The ring stays on the outline and the active edge shows just inside it, so a focused selection is one clean rectangle that still reads as selected. Compare the cells at real size.">
         <div className="wb-surface wb-matrix wb-states" style={{ ['--cols' as string]: 4 }}>
           <span />
           <span className="wb-matrix-head">hover</span>
@@ -362,17 +420,22 @@ export function ComponentsPage() {
         </div>
       </Block>
 
-      <Block title="Time-series chart" note="Live telemetry plots: 2px lines, hairline grid, an end dot on the latest value. Values sit in the header in text colours; the series colour is only on the line key. At most three series per plot. The plot is a slider over time: focus it and use the arrow keys, Home and End to inspect; Escape leaves.">
+      <Block title="Time-series chart" note="Live telemetry plots: thin lines, hairline grid, an end mark on the latest value. Values sit in the header in text colours; the series colour is only on the key. At most three series per plot. The plot is a slider over time: focus it and use the arrow keys, Home and End to inspect; Escape leaves.">
         <div className="wb-surface wb-examples">
           <Example caption="two series + reference">
-            <TimeSeriesChart {...chart} title="Velocity" unit="km/h" series={speedSeries} initialSamples={recorded} references={[{ value: 50, label: 'Limit 50' }]} />
+            <TimeSeriesChart {...chart} title="Velocity" unit="km/h" series={speedSeries} initialSamples={recorded} references={[{ value: 60, label: 'Speed limit', kind: 'limit', displayValue: '60' }, { value: 50, label: 'Set speed', kind: 'target', displayValue: '50' }]} />
           </Example>
           <Example caption="inspecting (cursor)">
             <InspectingChart>
               {(cursor, onChange) => (
-                <TimeSeriesChart {...chart} title="Velocity" unit="km/h" series={speedSeries} initialSamples={recorded} references={[{ value: 50, label: 'Limit 50' }]} cursor={cursor} onCursorChange={onChange} />
+                <TimeSeriesChart {...chart} title="Velocity" unit="km/h" series={speedSeries} initialSamples={recorded} references={[{ value: 60, label: 'Speed limit', kind: 'limit', displayValue: '60' }, { value: 50, label: 'Set speed', kind: 'target', displayValue: '50' }]} cursor={cursor} onCursorChange={onChange} />
               )}
             </InspectingChart>
+          </Example>
+          <Example caption="compact header">
+            <ChartGroup fill>
+              <TimeSeriesChart {...chart} title="Speed" unit="km/h" series={speedSeries} initialSamples={recorded} references={[{ value: 60, label: 'Speed limit', kind: 'limit', displayValue: '60' }]} />
+            </ChartGroup>
           </Example>
           <Example caption="one series, zero line" force="focus">
             <TimeSeriesChart {...chart} title="Acceleration" unit="m/s²" series={[{ label: 'Ego' }]} initialSamples={recordedAcceleration} includeZero formatValue={(v) => fmt(v, 2)} />
@@ -383,7 +446,7 @@ export function ComponentsPage() {
         </div>
       </Block>
 
-      <Block title="Property grid" note="Shared label | value | unit columns, with one fixed label width so separate grids line up. Quantities right-align with tabular digits; minus is U+2212; a missing value is an explicit dash. Words instead of quantities use data-values=&quot;text&quot; and start-align.">
+      <Block title="Property grid" note="Shared label | value | unit columns, with one fixed label width so separate grids line up. Read-only and editable quantities sit on the same tracks, so their digits and units share coordinates. Minus is U+2212; a missing value is an explicit dash. Words instead of quantities use data-values=&quot;text&quot; and start-align.">
         <div className="wb-surface" style={{ padding: 'var(--datum-space-12)', maxInlineSize: '24rem' }}>
           <PropertyGrid>
             <PropertyRow label="Road" value="road_0412" mono />
@@ -392,13 +455,13 @@ export function ComponentsPage() {
             <PropertyRow label="Heading" value="87.5" unit="°" />
             <PropertyRow label="Elevation" unit="m" />
             <PropertyRow label="Lane width">
-              <Field label="Lane width" hideLabel unit="m" numeric defaultValue="3.50" />
+              <QuantityField label="Lane width" hideLabel def={WIDTH} value={3.5} />
             </PropertyRow>
           </PropertyGrid>
         </div>
       </Block>
 
-      <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: raised, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, so labels still align. Arrow keys and typeahead move; Escape closes and returns focus to the trigger.">
+      <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, so labels still align. Arrow keys and typeahead move; Escape closes and returns focus to the trigger.">
         <div className="wb-surface"><MenuDemo /></div>
         <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
           <span />

@@ -1,13 +1,14 @@
 <!doctype html>
 <!--
   DATUM without a framework or a bundler — the geodata viewer's situation.
-  The styles need only dist/datum-ui.css and work from file://. The chart is an
-  ES module (packages/charts/dist/datum-charts.js), and browsers do not load
-  modules from file://, so serve the packages folder for that part:
+  The styles need only dist/datum-ui.css and work from file://. The chart and the
+  quantity rules are ES modules (packages/charts/dist/datum-charts.js and
+  packages/quantity/dist/datum-quantity.js), and browsers do not load modules from
+  file://, so serve the packages folder for that part:
     python -m http.server -d packages 8000  →  http://localhost:8000/css/examples/vanilla.html
   Composite keyboard behaviour (toolbar/tab roving, menu arrow keys) is not included
   here; native controls (buttons, radios, checkboxes, details, the popover attribute,
-  <dialog>) work as-is, and the chart brings its own.
+  <dialog>) work as-is, and the chart and the quantity binding bring their own.
 -->
 <html lang="en">
 <head>
@@ -19,6 +20,7 @@
     .map { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #3a4a3a 0 20px, #445444 20px 40px); }
     .overlay { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; inline-size: 15rem;
       border: 1px solid var(--datum-line-divider); border-radius: var(--datum-radius-overlay); }
+    .overlay { inline-size: 22rem; }
     .overlay.bottom { inset-block-start: auto; inset-block-end: 12px; inset-inline: 12px auto; inline-size: 24rem; padding: 12px;
       display: grid; gap: 12px; background: var(--datum-surface-panel); }
   </style>
@@ -28,7 +30,7 @@
 
   <section class="overlay datum-panel" data-datum data-datum-theme="dark" data-datum-density="compact" aria-labelledby="layers-title">
     <header class="datum-panel-header">
-      <h2 id="layers-title" class="datum-panel-title">Layers</h2>
+      <h2 id="layers-title" class="datum-panel-title"><span class="datum-panel-subject" tabindex="-1">Shibuya station area</span><span class="datum-panel-meta">Area</span></h2>
       <div class="datum-panel-actions">
         <button class="datum-button" data-variant="ghost" popovertarget="layers-menu">Options</button>
         <button class="datum-button" data-variant="ghost" aria-pressed="true">Pin</button>
@@ -70,19 +72,34 @@
         </div>
       </fieldset>
 
+      <!-- Read-only and editable quantities share the grid's tracks, so digits and units line up.
+           One subject, its quantities, and pending changes with their actions. -->
       <dl class="datum-property-grid">
-        <div class="datum-property-row"><dt>Lat</dt><dd>35.659 482</dd><dd class="datum-unit">°N</dd></div>
-        <div class="datum-property-row"><dt>Lon</dt><dd>139.700 554</dd><dd class="datum-unit">°E</dd></div>
-        <div class="datum-property-row"><dt>Ground</dt><dd data-empty><span class="datum-visually-hidden">No value</span></dd><dd class="datum-unit">m</dd></div>
-      </dl>
-
-      <div class="datum-field" style="margin-block-start: 8px">
-        <label class="datum-field-label" for="alt">Camera altitude</label>
-        <div class="datum-input-group">
-          <input id="alt" class="datum-input" data-numeric inputmode="decimal" value="1240" aria-describedby="alt-unit">
-          <span id="alt-unit" class="datum-input-unit">m</span>
+        <div class="datum-property-row">
+          <dt>Lat</dt>
+          <dd class="datum-quantity"><span class="datum-quantity-value">35.659482</span><span class="datum-quantity-unit">°N</span></dd>
         </div>
-      </div>
+        <div class="datum-property-row">
+          <dt>Lon</dt>
+          <dd class="datum-quantity"><span class="datum-quantity-value">139.700554</span><span class="datum-quantity-unit">°E</span></dd>
+        </div>
+        <div class="datum-property-row">
+          <dt>Ground</dt>
+          <dd class="datum-quantity"><span class="datum-quantity-value" data-empty><span class="datum-visually-hidden">No value</span></span><span class="datum-quantity-unit">m</span></dd>
+        </div>
+        <div class="datum-property-row">
+          <dt><label for="alt">Altitude</label></dt>
+          <dd>
+            <div class="datum-quantity-cell">
+              <div class="datum-quantity" data-editable>
+                <input id="alt" class="datum-quantity-input" aria-describedby="alt-unit alt-message">
+                <span id="alt-unit" class="datum-quantity-unit">m</span>
+              </div>
+              <p id="alt-message" class="datum-field-message" data-tone="error" role="status"></p>
+            </div>
+          </dd>
+        </div>
+      </dl>
     </div>
   </section>
 
@@ -94,15 +111,18 @@
       <span class="datum-progress-track"><span class="datum-progress-fill" style="--datum-progress: 75.8%"></span></span>
     </div>
 
-    <figure class="datum-chart">
+    <p class="datum-time-context" id="frame-context" data-state="latest"><span class="datum-time-context-state" id="frame-state">Latest</span><span class="datum-mono" id="frame-time">—</span></p>
+
+    <figure class="datum-chart" id="frame-chart">
       <figcaption class="datum-chart-header">
         <span class="datum-chart-title">Frame time</span>
         <span class="datum-chart-unit">ms</span>
-        <span class="datum-chart-readout">
-          <span class="datum-chart-item" data-series="1"><span class="datum-chart-value" id="frame-value">—</span></span>
+        <span class="datum-chart-reading" data-series="1">
+          <span class="datum-chart-key" aria-hidden="true"></span><span class="datum-chart-value" id="frame-value">—</span>
         </span>
-        <span class="datum-chart-references">
-          <span class="datum-chart-item" data-reference><span class="datum-chart-key" aria-hidden="true"></span><span class="datum-chart-name">60 fps budget</span></span>
+        <span class="datum-chart-legend">
+          <span class="datum-chart-item" data-series="1"><span class="datum-chart-key" aria-hidden="true"></span><span class="datum-chart-name">Viewer</span></span>
+          <span class="datum-chart-item" data-reference="limit"><span class="datum-chart-key" aria-hidden="true"></span><span class="datum-chart-name">60 fps budget</span><span class="datum-chart-value">16.7</span></span>
         </span>
       </figcaption>
       <div class="datum-chart-plot" id="frame-plot" style="--datum-chart-height: 5rem"></div>
@@ -110,24 +130,51 @@
   </section>
 
   <script type="module">
-    import { createTimeSeriesChart, formatNumber } from '../../charts/dist/datum-charts.js';
+    import { createTimeSeriesChart, formatClock, formatNumber } from '../../charts/dist/datum-charts.js';
+    import { bindQuantityInput, describeQuantityProblem } from '../../quantity/dist/datum-quantity.js';
+
+    // The same parsing, stepping, bounds and draft rules as @datum-ui/react.
+    bindQuantityInput(document.getElementById('alt'), {
+      def: { unit: 'm', displayDecimals: 0, min: 120, max: 900000, step: 10 },
+      value: 1240,
+      message: document.getElementById('alt-message'),
+      // A text prefix, so the state does not rest on colour. Copy is the page's.
+      describeProblem: (problem) => `Error: ${describeQuantityProblem(problem)}`,
+      onCommit: (metres) => console.log('Camera altitude', metres),
+    });
 
     const chart = createTimeSeriesChart(document.getElementById('frame-plot'), {
       label: 'Frame time', unit: 'ms', series: [{ label: 'Frame time' }], window: 10, includeZero: true,
-      references: [{ value: 16.7, label: '60 fps budget' }],
+      references: [{ value: 16.7, label: '60 fps budget', kind: 'limit' }],
       formatValue: (v) => formatNumber(v, 1),
       // While someone inspects, the header shows the value under the cursor.
       onInspect: (inspection) => { inspected = inspection; },
     });
     const value = document.getElementById('frame-value');
+    const figure = document.getElementById('frame-chart');
+    const context = document.getElementById('frame-context');
+    const state = document.getElementById('frame-state');
+    const time = document.getElementById('frame-time');
     let inspected = null;
-    let last = performance.now();
-    const start = last;
+    // Times come from the first frame: the frame's timestamp can precede performance.now().
+    let last = null;
+    let start = 0;
     requestAnimationFrame(function tick(now) {
+      if (last === null) {
+        last = start = now;
+        requestAnimationFrame(tick);
+        return;
+      }
       const ms = now - last;
       last = now;
       chart.push((now - start) / 1000, [ms]);
-      value.textContent = formatNumber(inspected ? inspected.values[0] : ms, 1);
+      const past = inspected && inspected.fraction < 1;
+      value.textContent = formatNumber(past ? inspected.values[0] : ms, 1);
+      // Say which moment the reading belongs to.
+      figure.toggleAttribute('data-inspecting', past);
+      context.dataset.state = past ? 'inspected' : 'latest';
+      state.textContent = past ? 'Inspecting' : 'Latest';
+      time.textContent = formatClock(past ? inspected.t : (now - start) / 1000, true);
       requestAnimationFrame(tick);
     });
   </script>

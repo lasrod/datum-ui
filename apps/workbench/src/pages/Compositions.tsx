@@ -1,6 +1,55 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { PropertyGrid, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@datum-ui/react';
+import { useCopy } from '../lib/copy';
 import { CameraControls, PlaybackStrip, SimProvider, StartupPanel, Telemetry, TelemetryCharts } from '../lib/parts';
 import { Inspector, StudioProvider } from '../lib/studio';
+
+const METRES: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
+const STATION: QuantityDef = { unit: 'm', displayDecimals: 3, step: 1 };
+const DEGREES: QuantityDef = { unit: '°', displayDecimals: 1, min: 0, max: 360, wrap: true, step: 1 };
+const SPEED: QuantityDef = { unit: 'km/h', displayDecimals: 0, min: 0, max: 130, step: 1 };
+
+/** Metres, degrees and km/h on one set of tracks, in every state that could move them. */
+function QuantityGroup() {
+  const c = useCopy();
+  const [drafts, setDrafts] = useState<Record<string, string | undefined>>({ pending: '45', invalid: '140' });
+  const field = (key: string, label: string, def: QuantityDef, value: number | null | QuantityValue) => (
+    <div className="datum-property-row" key={key}>
+      <dt>{label}</dt>
+      <dd>
+        <QuantityField label={label} hideLabel def={def} value={value} draft={drafts[key]} errorLabel={c.error} pendingLabel={c.notApplied} describeProblem={c.problems}
+          onDraftChange={(text) => setDrafts((current) => ({ ...current, [key]: text }))} />
+      </dd>
+    </div>
+  );
+  return (
+    <PropertyGrid data-quantity-group="">
+      {field('s', c.sAlong, STATION, 1204.375)}
+      <QuantityRow label={c.sAlong} def={STATION} value={1588.93} />
+      {field('t', c.tLateral, METRES, -1.25)}
+      <QuantityRow label={c.tLateral} def={METRES} value={-1.179} />
+      <QuantityRow label={c.tLateral} def={METRES} value={0} />
+      <QuantityRow label={c.alt} def={METRES} value={null} missingLabel={c.noValue} />
+      {field('heading', c.heading, DEGREES, 87.5)}
+      <QuantityRow label={c.heading} def={DEGREES} value={267.5} />
+      {field('speed', c.setSpeed, SPEED, 50)}
+      {field('pending', c.setSpeed, SPEED, 50)}
+      {field('invalid', c.setSpeed, SPEED, 50)}
+      {field('mixed', c.setSpeed, SPEED, { state: 'mixed' })}
+      <QuantityRow label={c.observedSpeed} def={{ unit: 'km/h', displayDecimals: 1 }} value={35.9} />
+      <QuantityRow label={c.acceleration} def={{ unit: 'm/s²', displayDecimals: 2 }} value={-1.34} />
+    </PropertyGrid>
+  );
+}
+
+/** A dock at a size: the charts take what is left after tabs, headers and the time line. */
+function TelemetryDock({ width, height }: { width: string; height: string }) {
+  return (
+    <div className="wb-surface" style={{ inlineSize: width, maxInlineSize: '100%', blockSize: height, padding: 'var(--datum-space-8) var(--datum-space-12)', overflow: 'auto' }}>
+      <TelemetryCharts layout="auto" fill />
+    </div>
+  );
+}
 
 function Block({ title, note, children }: { title: string; note: ReactNode; children: ReactNode }) {
   return (
@@ -13,6 +62,7 @@ function Block({ title, note, children }: { title: string; note: ReactNode; chil
 }
 
 export function CompositionsPage() {
+  const c = useCopy();
   return (
     <div className="wb-page">
       <header>
@@ -27,8 +77,25 @@ export function CompositionsPage() {
         <div className="wb-surface"><PlaybackStrip /></div>
       </Block>
 
-      <Block title="Camera modes + Recenter" note="Chase / Cockpit / Free are exclusive modes; Recenter is an action that sits alongside them, not inside the group.">
-        <div className="wb-surface wb-row"><CameraControls /></div>
+      <Block title="Camera modes + Recenter" note="Chase / Cockpit / Free are exclusive modes; Recenter is an action that sits alongside them, not inside the group. The second copy shows the controls with no camera behind them: they stay, and say why.">
+        <div className="wb-surface wb-row"><CameraControls /><CameraControls unavailable={c.cameraUnavailable} /></div>
+      </Block>
+
+      <Block title="Quantity group" note="Metres, degrees and km/h in one group: positive, negative, zero and missing, read-only and editable, pending and invalid. Labels share a start, values an end, and units a column sized for the group. The second copy is a narrow panel, where the label stacks over the value and those relationships hold. Edit any field: nothing around it moves.">
+        <div className="wb-grid-2">
+          <div className="wb-surface" data-quantity-panel="wide" style={{ padding: 'var(--datum-space-12)', alignSelf: 'start', containerType: 'inline-size' }}><QuantityGroup /></div>
+          <div className="wb-surface" data-quantity-panel="narrow" style={{ padding: 'var(--datum-space-12)', alignSelf: 'start', inlineSize: '17rem', containerType: 'inline-size' }}><QuantityGroup /></div>
+        </div>
+      </Block>
+
+      <Block title="Telemetry at dock sizes" note="The same three charts in regions of different sizes, on one clock. Enlarging the region enlarges the plots. Headers, the time line and the axis take what they need first, and the plots take the rest, down to a minimum of 3.5rem: two value ticks and the time labels. Below the room for full headers they fold to one line, and below the width for a row they stack.">
+        <SimProvider>
+          <TelemetryDock width="56rem" height="9rem" />
+          <TelemetryDock width="56rem" height="13rem" />
+          <TelemetryDock width="56rem" height="22rem" />
+          <TelemetryDock width="24rem" height="22rem" />
+          <TelemetryDock width="24rem" height="16rem" />
+        </SimProvider>
       </Block>
 
       <Block title="Live telemetry" note="One simulation clock drives the strip, the charts and the values. Press Play to stream; pause to study. Hover or arrow-key any chart and the cursor marks the same moment in all three, with the values at that moment in each header. Stacked charts share the bottom time axis; there is never a second y-axis.">

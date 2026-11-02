@@ -22,11 +22,22 @@ export interface SeriesSpec {
   label: string;
 }
 
+/**
+ * What a reference line is compared as. A limit is a constraint that belongs to
+ * the domain, a target is what something was asked to do, and a plain reference
+ * is any other comparison. The dash says which, so it survives forced colours.
+ */
+export type ReferenceKind = 'limit' | 'target' | 'reference';
+
 export interface Reference {
   /** A fixed value worth comparing against, such as a limit. Drawn as a dashed line. */
   value: number;
-  /** Shown in the legend (the frame's HTML), not on the plot. */
+  /** Names what the line is, without its number. Shown in the legend (the frame's HTML), not on the plot. */
   label: string;
+  /** Default 'reference'. */
+  kind?: ReferenceKind;
+  /** The value as the legend shows it. Defaults to the chart's value format. */
+  displayValue?: string;
 }
 
 export interface Sample {
@@ -95,6 +106,8 @@ export interface TimeSeriesOptions {
   latestLabel?: string;
   /** Spoken for a series with no value at that moment. */
   missingLabel?: string;
+  /** Spoken before values at a moment that is not the latest. */
+  inspectingLabel?: string;
   /** Called whenever the inspected sample changes, including while data scrolls under a still cursor. */
   onInspect?: (inspection: Inspection | null) => void;
 }
@@ -123,11 +136,16 @@ interface Style {
 }
 
 const MAX_SERIES = 3;
-const DOT = 4; // end and cursor dots: 8px across
+const LINE = 1.25; // a series, thinner than a 2px rule and still clear where two cross
+const DOT = 4; // end and cursor marks: about 8px across
 const RING = 2; // surface ring around dots
 // In forced-colours mode every line is CanvasText, so dash patterns carry identity.
 // The legend keys in chart.css draw the same patterns.
 const FORCED_DASH: number[][] = [[], [10, 3, 2, 3], [2, 3]];
+// Reference lines, by what they mean. The legend keys in chart.css draw the same.
+const REFERENCE_DASH: Record<ReferenceKind, number[]> = { limit: [4, 3], target: [8, 3], reference: [2, 3] };
+// Beyond this a taller plot gains resolution, not more rules (DESIGN-SPEC §2).
+const MAX_VALUE_TICKS = 7;
 
 export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOptions): TimeSeriesChart {
   let options: TimeSeriesOptions = { ...initial };
@@ -172,6 +190,10 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
       themeObserver.observe(el, { attributes: true, attributeFilter: ['data-datum-theme', 'data-datum-density'] });
     }
   }
+
+  // Canvas text does not follow a font that arrives late, as DOM text does.
+  const onFonts = () => invalidate();
+  document.fonts?.addEventListener('loadingdone', onFonts);
 
   const resizeObserver = new ResizeObserver(() => {
     const rect = plot.getBoundingClientRect();
@@ -319,7 +341,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     const timeAxis = options.timeAxis ?? true;
     const y0 = Math.ceil(fontPx / 2) + 1;
     const y1 = height - (timeAxis ? fontPx + 6 : Math.ceil(fontPx / 2) + 1);
-    const targetTicks = Math.max(2, Math.floor((y1 - y0) / 28));
+    const targetTicks = Math.min(MAX_VALUE_TICKS, Math.max(2, Math.floor((y1 - y0) / 28)));
     if (options.domain) {
       yDomain = [options.domain[0], options.domain[1]];
     } else {
@@ -336,7 +358,11 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
       yDomain = stableDomain(yDomain, lo, hi, targetTicks, options.includeZero);
     }
     const [d0, d1] = yDomain;
-    const yTicks = ticksFor(d0, d1, targetTicks);
+    const allTicks = ticksFor(d0, d1, targetTicks);
+    // A short plot keeps fewer rules, so labels never touch: every second tick, or third.
+    const tickGap = (y1 - y0) / Math.max(1, allTicks.values.length - 1);
+    const tickStride = Math.max(1, Math.ceil((fontPx + 2) / tickGap));
+    const yTicks = { step: allTicks.step, values: allTicks.values.filter((_, i) => i % tickStride === 0) };
     const tickDecimals = decimalsFor(yTicks.step);
 
     g.font = style.font;
@@ -355,7 +381,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     const yOf = (v: number) => y1 - ((v - d0) / (d1 - d0 || 1)) * (y1 - y0);
     const crisp = (n: number) => Math.round(n) + 0.5;
 
-    // Grid: horizontal at value ticks, vertical at time ticks. Solid hairlines.
+    // Grid: horizontal rules at value ticks only (docs/decisions/0016). Solid hairlines.
     g.lineWidth = 1;
     g.strokeStyle = style.grid;
     g.beginPath();
@@ -363,7 +389,6 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     const tStep = timeStep(span, Math.max(2, Math.floor((x1 - x0) / 72)));
     const timeTicks: number[] = [];
     for (let i = Math.ceil(t0 / tStep); i * tStep <= t1; i++) timeTicks.push(i * tStep);
-    for (const t of timeTicks) { const x = crisp(xOf(t)); g.moveTo(x, y0); g.lineTo(x, y1); }
     g.stroke();
 
     // Zero baseline, when it is inside the domain.
@@ -403,24 +428,31 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
       }
     }
 
-    // References: dashed, which here means "threshold". Their labels are in the
-    // HTML legend, where they cannot collide with the data.
+    // References: dashed, and the dash says what kind. Their labels are in the HTML
+    // legend, where they cannot collide with the data.
     g.strokeStyle = style.text;
-    g.setLineDash([4, 3]);
-    g.beginPath();
     for (const ref of options.references ?? []) {
       const y = crisp(yOf(ref.value));
+      // A reference can lie on a value rule, which would fill its gaps and hide the dash.
+      g.setLineDash([]);
+      g.strokeStyle = style.surface;
+      g.beginPath();
       g.moveTo(x0, y); g.lineTo(x1, y);
+      g.stroke();
+      g.strokeStyle = style.text;
+      g.setLineDash(REFERENCE_DASH[ref.kind ?? 'reference']);
+      g.beginPath();
+      g.moveTo(x0, y); g.lineTo(x1, y);
+      g.stroke();
     }
-    g.stroke();
     g.setLineDash([]);
 
-    // Lines: 2px, round joins, clipped to the plot.
+    // Lines: round joins, clipped to the plot.
     g.save();
     g.beginPath();
     g.rect(x0, y0 - DOT, x1 - x0 + DOT + RING, y1 - y0 + DOT * 2);
     g.clip();
-    g.lineWidth = 2;
+    g.lineWidth = LINE;
     g.lineJoin = 'round';
     g.lineCap = 'round';
     const gap = span / 10;
@@ -443,11 +475,11 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     });
     g.setLineDash([]);
 
-    // Latest value: an end dot with a surface ring.
+    // Latest value: an end mark with a surface ring.
     const lastIndex = times.length - 1;
     values.forEach((series, s) => {
       const v = series[lastIndex];
-      if (v !== undefined && Number.isFinite(v)) dot(g, xOf(t1), yOf(v), style.series[s] as string, style.surface);
+      if (v !== undefined && Number.isFinite(v)) dot(g, xOf(t1), yOf(v), style.series[s] as string, style.surface, s);
     });
 
     // Cursor: a hairline that snaps to the nearest sample, with a dot per series.
@@ -457,7 +489,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
       g.lineWidth = 1;
       g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke();
       inspection.values.forEach((v, s) => {
-        if (Number.isFinite(v)) dot(g, xOf(inspection.t), yOf(v), style.series[s] as string, style.surface);
+        if (Number.isFinite(v)) dot(g, xOf(inspection.t), yOf(v), style.series[s] as string, style.surface, s);
       });
     }
     g.restore();
@@ -479,13 +511,18 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     refreshSpoken();
   }
 
-  function dot(g: CanvasRenderingContext2D, x: number, y: number, fill: string, ring: string) {
-    g.beginPath();
-    g.arc(x, y, DOT + RING, 0, Math.PI * 2);
+  /** A series' mark: circle, diamond, square, so it is not told apart by colour alone. */
+  function dot(g: CanvasRenderingContext2D, x: number, y: number, fill: string, ring: string, shape: number) {
+    const mark = (size: number) => {
+      g.beginPath();
+      if (shape === 0) g.arc(x, y, size, 0, Math.PI * 2);
+      else if (shape === 1) { g.moveTo(x, y - size - 1); g.lineTo(x + size + 1, y); g.lineTo(x, y + size + 1); g.lineTo(x - size - 1, y); g.closePath(); }
+      else g.rect(x - size, y - size, size * 2, size * 2);
+    };
+    mark(DOT + RING);
     g.fillStyle = ring;
     g.fill();
-    g.beginPath();
-    g.arc(x, y, DOT, 0, Math.PI * 2);
+    mark(DOT);
     g.fillStyle = fill;
     g.fill();
   }
@@ -511,7 +548,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
   }
 
   function spokenText(inspection: Inspection | null) {
-    if (inspection) return describe(inspection);
+    if (inspection) return `${inspection.fraction < 1 && options.inspectingLabel ? `${options.inspectingLabel}: ` : ''}${describe(inspection)}`;
     const latest = inspect(LATEST);
     if (!latest) return options.emptyLabel ?? 'Waiting for data';
     return `${options.latestLabel ?? 'Latest'}: ${describe(latest)}`;
@@ -609,6 +646,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       themeObserver.disconnect();
+      document.fonts?.removeEventListener('loadingdone', onFonts);
       forcedQuery.removeEventListener('change', onMedia);
       schemeQuery.removeEventListener('change', onMedia);
       plot.removeEventListener('pointermove', onPointerMove);

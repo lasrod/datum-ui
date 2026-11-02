@@ -11,6 +11,7 @@ It also ships **reusable UI expert agents**, as a Claude Code plugin any project
 ```
 packages/tokens     Design tokens (DTCG-style JSON) → CSS variables, TS values, ImGui header, contrast report
 packages/css        Component styles as plain, layered CSS — works with or without a framework
+packages/quantity   Framework-free quantity rules: parsing, stepping, bounds, drafts, plus a bundled ES module
 packages/charts     Framework-free canvas time-series charts (live telemetry), plus a bundled ES module
 packages/react      React 19 components: markup, ARIA and keyboard over the CSS (React Aria Components inside)
 apps/workbench      Every component in every state, compositions, and product screen mock-ups
@@ -26,6 +27,9 @@ Requires Node 22+, pnpm 10 and Python 3.9+.
 pnpm install
 pnpm dev            # workbench at http://localhost:5180
 pnpm check          # tokens, CSS bundle, plugin copies, typecheck, tests
+pnpm accept         # interaction, vanilla consumer, axe and visual comparison in a real browser
+pnpm release:pack   # versioned tarballs and a manifest, in release/<version>/
+pnpm release:verify # install them outside the repository: Vite, Next.js, no build step
 ```
 
 The workbench's top bar switches between dark, light and both themes side by side; 32, 40
@@ -42,7 +46,8 @@ the workbench chrome. Pages:
 - **Screens**: Simulation Studio, geodata viewer and Translation tool specimens built only
   from DATUM parts. Each responds to the width it has. The Studio and Translation specimens
   run on a small demonstration state, so selection, editing and validation work: its values
-  and limits are fixture data, and the Studio's viewport is a renderer stand-in.
+  and limits are fixture data. Telemetry is mock data, and the Studio's viewport is a schematic
+  standing in for a renderer. This repository holds UI, not simulation logic.
 
 To screenshot pages and run axe-core with the dev server running:
 
@@ -65,7 +70,11 @@ node apps/workbench/scripts/interact.mjs
   fails if any pair falls below its requirement.
 - **Component styles:** edit `packages/css/src/*.css`, then run `pnpm css:bundle` to
   rebuild the single file for framework-free consumers.
+- **Quantity rules and charts:** edit `packages/quantity/src` or `packages/charts/src`, then run
+  `pnpm charts:bundle`, which rebuilds both ES modules.
 - **Design docs** used by the agents: edit `docs/`, then run `pnpm plugin:sync`.
+- **After a visual change,** look at it, then run `pnpm accept --update`. A comparison detects
+  change; a reviewer decides whether it is right.
 
 ## Use the UI agents in any project
 
@@ -91,9 +100,9 @@ The skill `datum-ui-experts:datum-contract` carries the design rules the agents 
 
 ## Status
 
-Draft v0.2, built on the DATUM v0.1.0 starter. Its tokens and spec are kept, and it adds
-hover, pressed and disabled roles, validated chart colours, Japanese font fallbacks, and TS
-and ImGui outputs. There are 20 components so far, including the progress bar, steps, live
-time-series charts, overlays (menu, tooltip, popover, dialog) and resizable panels. Behaviour for complex widgets comes from React
-Aria Components; icons are Lucide (`docs/decisions/`). See `docs/backlog.md` for known gaps
-and `docs/integration.md` for what each product can use.
+Release candidate 0.3.0-rc.1, built on the DATUM v0.1.0 starter. Components so far include
+quantities, the progress bar, steps, live time-series charts, overlays and resizable
+panels. Behaviour for complex widgets comes from React Aria Components, except quantities, which are
+framework-free (`docs/decisions/0011-quantities.md`); icons are Lucide. See `CHANGELOG.md` for what
+changed and how to migrate, `docs/backlog.md` for known gaps and `docs/integration.md` for what each
+product can use. Evidence for this release is in `docs/designs/quantity-telemetry.md`.
