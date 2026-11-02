@@ -22,6 +22,17 @@ const shell = process.platform === 'win32';
 const running = async () => fetch(url).then(() => true, () => false);
 
 let server = null;
+function stopServer() {
+  if (!server) return;
+  const { pid } = server;
+  server = null;
+  if (shell) spawnSync('taskkill', ['/pid', String(pid), '/t', '/f'], { stdio: 'ignore' });
+  else try { process.kill(-pid); } catch { /* It has already gone. */ }
+}
+// However this run ends, a server it started does not outlive it.
+process.on('exit', stopServer);
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(1));
+
 if (!(await running())) {
   server = spawn('pnpm', ['dev'], { cwd: root, stdio: 'ignore', shell, detached: !shell });
   for (let i = 0; i < 60 && !(await running()); i++) await new Promise((done) => setTimeout(done, 500));
@@ -55,10 +66,7 @@ const AXE = [
 AXE.forEach((args, i) => step(`Screens and axe ${i + 1} of ${AXE.length}`, 'node', ['apps/workbench/scripts/shoot.mjs', '--out', `apps/workbench/screenshots/accept-${i}`, ...args]));
 step('Visual comparison', 'pnpm', ['exec', 'playwright', 'test', ...(update ? ['--update-snapshots'] : [])], workbench);
 
-if (server) {
-  if (shell) spawnSync('taskkill', ['/pid', String(server.pid), '/t', '/f'], { stdio: 'ignore' });
-  else process.kill(-server.pid);
-}
+stopServer();
 
 console.log('\n--- Summary');
 for (const [name, ok] of results) console.log(`${ok ? 'pass' : 'FAIL'}  ${name}`);

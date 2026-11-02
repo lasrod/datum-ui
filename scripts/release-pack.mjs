@@ -35,12 +35,17 @@ const text = (command, args, cwd = root) => {
 };
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 
-const dirty = text('git', ['status', '--porcelain']);
-if (dirty && !allowDirty) {
-  console.error('The working tree is not clean. Commit first, or pass --allow-dirty for a trial pack.');
-  console.error(dirty);
-  process.exit(1);
+function treeStatus() {
+  const status = text('git', ['status', '--porcelain']);
+  if (status && !allowDirty) {
+    console.error('The working tree is not clean. Commit first, or pass --allow-dirty for a trial pack.');
+    console.error(status);
+    process.exit(1);
+  }
+  return status;
 }
+
+treeStatus();
 
 const version = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).version;
 for (const name of PACKAGES) {
@@ -52,6 +57,9 @@ for (const name of PACKAGES) {
 }
 
 text('node', ['scripts/build-packages.mjs']);
+
+// The build rewrites committed assets. If they were stale, the tarballs are not this commit.
+const dirty = treeStatus();
 
 const out = resolve(root, 'release', version);
 rmSync(out, { recursive: true, force: true });
