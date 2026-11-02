@@ -71,6 +71,13 @@ export function createQuantityController(options: QuantityControllerOptions) {
   const pendingText = () => options.read().draft ?? refused;
 
   /**
+   * The text is still the stored value that focus opened with. Nobody entered it, so it is
+   * not checked or committed: a stored value can be out of range, missing or hold more
+   * digits than can be typed, and focus and blur alone must not turn that into an edit.
+   */
+  const untouched = (text: string) => text === opening && openingDraft === undefined;
+
+  /**
    * The stored value can change under a focused field: an Apply, or an Undo fired from it.
    * With no draft the text is not the person's work, so it follows the value. Text that was
    * showing the old value is replaced, and what Escape returns to moves either way.
@@ -82,7 +89,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
     if (now === openingStored) return;
     const parsed = parseQuantity(editing, def);
     const next = now === undefined ? '' : editText(now, def.displayDecimals);
-    if (parsed.kind === 'value' && parsed.value === openingStored) editing = next;
+    if (untouched(editing) || (parsed.kind === 'value' && parsed.value === openingStored)) editing = next;
     opening = next;
     openingDraft = undefined;
     openingStored = now;
@@ -118,6 +125,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
   }
 
   function changed(text: string) {
+    if (untouched(text)) return false;
     const { def, value } = options.read();
     const parsed = parseQuantity(text, def);
     const number = stored(value);
@@ -133,6 +141,10 @@ export function createQuantityController(options: QuantityControllerOptions) {
   function commit(text: string) {
     const { def } = options.read();
     if (!options.onCommit) return;
+    if (untouched(text)) {
+      refused = undefined;
+      return;
+    }
     if (quantityProblem(text, def)) {
       refused = text;
       return;
@@ -241,7 +253,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
       const draft = pendingText();
       const focused = editing !== null;
       const text = editing ?? resting();
-      const live = focused ? editing as string : draft;
+      const live = editing !== null && !untouched(editing) ? editing : draft;
       const checked = live === undefined ? null : quantityProblem(live, def);
       // A draft in a field without focus always shows its problem.
       const problem = checked && (!checked.quiet || !focused || revealed) ? checked : null;

@@ -31,9 +31,15 @@ export function formatQuantity(value: number, def: Pick<QuantityDef, 'displayDec
 /** Every digit a double holds, in plain ASCII: never an exponent. */
 export function exactText(value: number): string {
   const text = String(value);
-  if (!/e/i.test(text)) return text;
-  // Below 1e-6 or above 1e21. toFixed is exact to 20 places, then drop what is padding.
-  return Math.abs(value) < 1 ? value.toFixed(20).replace(/0+$/, '') : BigInt(value).toString();
+  const [mantissa = '', exponent] = text.split('e');
+  if (exponent === undefined) return text;
+  // Below 1e-6 or from 1e21. Move the point in the shortest form, which is the one that
+  // reads back as this double: toFixed and BigInt would round it or add digits.
+  const sign = mantissa.startsWith('-') ? '-' : '';
+  const [int = '', frac = ''] = mantissa.replace('-', '').split('.');
+  const point = int.length + Number(exponent);
+  const digits = int + frac;
+  return `${sign}${point <= 0 ? `0.${'0'.repeat(-point)}${digits}` : digits.padEnd(point, '0')}`;
 }
 
 /** A value as editable text, with at least the display decimals. */

@@ -1,4 +1,4 @@
-import { formatNumber } from './format';
+import { exactText, formatNumber } from './format';
 import { parseQuantity, type QuantityDef } from './parse';
 
 export type QuantityProblem =
@@ -7,6 +7,10 @@ export type QuantityProblem =
   | { code: 'min'; min: number; unit: string; decimals: number; quiet: boolean }
   | { code: 'max'; max: number; unit: string; decimals: number; quiet: boolean }
   | { code: 'range'; min: number; max: number; unit: string; decimals: number; quiet: boolean };
+
+/** A bound said at the display's precision could name a value that is refused: 0.14 is not 0.1. */
+const boundDecimals = (def: QuantityDef, ...bounds: number[]) =>
+  Math.max(def.displayDecimals, ...bounds.map((bound) => exactText(bound).split('.')[1]?.length ?? 0));
 
 /**
  * What is wrong with this text as a value of this quantity, if anything. Availability
@@ -24,12 +28,12 @@ export function quantityProblem(text: string, def: QuantityDef): QuantityProblem
     return { code: text.trim() === '' ? 'required' : 'number', quiet: true };
   }
   const { value } = parsed;
-  const detail = { unit: def.unit, decimals: def.displayDecimals, quiet: true };
+  const detail = { unit: def.unit, quiet: true };
   if (def.wrap && def.min !== undefined && def.max !== undefined) {
-    return value < def.min || value >= def.max ? { code: 'range', min: def.min, max: def.max, ...detail } : null;
+    return value < def.min || value >= def.max ? { code: 'range', min: def.min, max: def.max, decimals: boundDecimals(def, def.min, def.max), ...detail } : null;
   }
-  if (def.min !== undefined && value < def.min) return { code: 'min', min: def.min, ...detail };
-  if (def.max !== undefined && value > def.max) return { code: 'max', max: def.max, ...detail };
+  if (def.min !== undefined && value < def.min) return { code: 'min', min: def.min, decimals: boundDecimals(def, def.min), ...detail };
+  if (def.max !== undefined && value > def.max) return { code: 'max', max: def.max, decimals: boundDecimals(def, def.max), ...detail };
   return null;
 }
 

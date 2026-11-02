@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createQuantityController,
+  describeQuantityProblem,
   editText,
   formatNumber,
   formatQuantity,
@@ -86,6 +87,20 @@ describe('formatting', () => {
   });
 });
 
+describe('exact text', () => {
+  it('expands an exponent without rounding, so the text reads back as the same double', () => {
+    for (const [stored, text] of [
+      [1.23456789012345e-7, '0.000000123456789012345'],
+      [-1.5e-7, '-0.00000015'],
+      [1.5e21, '1500000000000000000000'],
+      [-1e21, '-1000000000000000000000'],
+    ] as const) {
+      expect(editText(stored, 0)).toBe(text);
+      expect(Number(text)).toBe(stored);
+    }
+  });
+});
+
 describe('the keypad', () => {
   it('asks for digits only for a whole, unsigned quantity', () => {
     expect(inputModeFor(speed)).toBe('numeric');
@@ -121,6 +136,13 @@ describe('stepping', () => {
     expect(stepQuantity('1.000', 1, metres, -1)).toBe('1.010');
   });
 
+  it('reaches a bound finer than the step or the text', () => {
+    const fine: QuantityDef = { unit: 'm', displayDecimals: 1, min: 0.05, max: 0.95, step: 0.1 };
+    expect(stepQuantity('0.1', -1, fine)).toBe('0.05');
+    expect(stepQuantity('0.9', 1, fine)).toBe('0.95');
+    expect(stepQuantity('0.5', 1, fine)).toBe('0.6');
+  });
+
   it('does nothing from invalid or out-of-range text', () => {
     expect(stepQuantity('abc', 1, metres)).toBeNull();
     expect(stepQuantity('', 1, metres)).toBeNull();
@@ -149,6 +171,15 @@ describe('problems', () => {
     expect(quantityProblem('359.9', heading)).toBeNull();
   });
 
+  it('states a bound exactly, so a message never names a value that is refused', () => {
+    const fine: QuantityDef = { unit: 'm', displayDecimals: 1, min: 0.14, max: 0.96, step: 0.1 };
+    const say = (text: string, def: QuantityDef) => describeQuantityProblem(quantityProblem(text, def)!);
+    expect(say('0.1', fine)).toBe('Enter 0.14 m or more.');
+    expect(say('1', fine)).toBe('Enter 0.96 m or less.');
+    expect(say('1', { ...fine, wrap: true })).toBe('Enter 0.14 m or more, and below 0.96 m.');
+    expect(say('7', metres)).toBe('Enter 6.000 m or less.');
+  });
+
   it('lets an optional quantity be cleared', () => {
     expect(quantityProblem('', { ...metres, required: false })).toBeNull();
   });
@@ -168,6 +199,29 @@ function pendingField(start: number, def = metres) {
 }
 
 describe('the controller, pending mode', () => {
+  it('leaves a stored value alone when it cannot be typed', () => {
+    const { controller, draft } = pendingField(0.1 + 0.2, open);
+    controller.focus();
+    expect(controller.view().text).toBe('0.30000000000000004');
+    expect(controller.view().problem).toBeNull();
+    controller.keyDown({ key: 'Enter' });
+    expect(controller.view().problem).toBeNull();
+    controller.blur();
+    expect(draft()).toBeUndefined();
+    expect(controller.view().problem).toBeNull();
+  });
+
+  it('keeps saying mixed until a value is entered', () => {
+    const value: QuantityValue = { state: 'mixed' };
+    const controller = createQuantityController({ read: () => ({ def: metres, value }), onDraft: () => {} });
+    controller.focus();
+    expect(controller.view().mixed).toBe(true);
+    controller.input('3');
+    expect(controller.view().mixed).toBe(false);
+    controller.input('');
+    expect(controller.view().mixed).toBe(true);
+  });
+
   it('rests in display form and opens plain', () => {
     const { controller } = pendingField(-1.25);
     expect(controller.view().text).toBe('−1.250');
@@ -391,6 +445,39 @@ describe('the controller, immediate mode', () => {
     controller.input('9');
     controller.blur();
     expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('makes no entry from focus and blur alone, whatever is stored', () => {
+    for (const [start, def] of [[null, metres], [9, metres], [0.1 + 0.2, open], [1.23456789012345e-7, open]] as const) {
+      const { controller, onCommit } = immediate(start, def);
+      const resting = controller.view().text;
+      controller.focus();
+      expect(controller.view().problem).toBeNull();
+      controller.blur();
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(controller.view().problem).toBeNull();
+      expect(controller.view().text).toBe(resting);
+    }
+  });
+
+  it('follows an outside update while empty and untouched', () => {
+    let value: QuantityValue = { state: 'missing' };
+    const onCommit = vi.fn();
+    const controller = createQuantityController({ read: () => ({ def: { ...open, required: false }, value }), onCommit });
+    controller.focus();
+    value = { state: 'value', value: 12 };
+    expect(controller.view().text).toBe('12.000');
+    controller.blur();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('still refuses clearing a required value', () => {
+    const { controller, onCommit } = immediate(1);
+    controller.focus();
+    controller.input('');
+    controller.blur();
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(controller.view().problem).toMatchObject({ code: 'required' });
   });
 
   it('keeps a refused entry on show, rather than discarding it', () => {

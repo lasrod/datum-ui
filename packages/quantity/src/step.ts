@@ -37,7 +37,8 @@ export function stepQuantity(text: string, direction: 1 | -1, def: QuantityDef, 
 
   const stepText = exactText(def.step);
   const shift = Math.max(0, -power);
-  const places = Math.max(decimalsOf(parsed.text), decimalsOf(stepText) + shift);
+  const bounds = [def.min, def.max].flatMap((bound) => (bound === undefined ? [] : [decimalsOf(exactText(bound))]));
+  const places = Math.max(decimalsOf(parsed.text), decimalsOf(stepText) + shift, ...bounds);
   const by = scaled(stepText, places) * 10n ** BigInt(Math.max(0, power)) / 10n ** BigInt(shift);
   let next = scaled(parsed.text, places) + (direction === 1 ? by : -by);
 

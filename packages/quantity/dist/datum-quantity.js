@@ -57,8 +57,13 @@ function formatQuantity(value, def) {
 }
 function exactText(value) {
   const text = String(value);
-  if (!/e/i.test(text)) return text;
-  return Math.abs(value) < 1 ? value.toFixed(20).replace(/0+$/, "") : BigInt(value).toString();
+  const [mantissa = "", exponent] = text.split("e");
+  if (exponent === void 0) return text;
+  const sign = mantissa.startsWith("-") ? "-" : "";
+  const [int = "", frac = ""] = mantissa.replace("-", "").split(".");
+  const point = int.length + Number(exponent);
+  const digits = int + frac;
+  return `${sign}${point <= 0 ? `0.${"0".repeat(-point)}${digits}` : digits.padEnd(point, "0")}`;
 }
 function editText(value, displayDecimals) {
   const text = exactText(value);
@@ -95,7 +100,8 @@ function stepQuantity(text, direction, def, power = 0) {
   if (def.max !== void 0 && (def.wrap ? value >= def.max : value > def.max)) return null;
   const stepText = exactText(def.step);
   const shift = Math.max(0, -power);
-  const places = Math.max(decimalsOf(parsed.text), decimalsOf(stepText) + shift);
+  const bounds = [def.min, def.max].flatMap((bound) => bound === void 0 ? [] : [decimalsOf(exactText(bound))]);
+  const places = Math.max(decimalsOf(parsed.text), decimalsOf(stepText) + shift, ...bounds);
   const by = scaled(stepText, places) * 10n ** BigInt(Math.max(0, power)) / 10n ** BigInt(shift);
   let next = scaled(parsed.text, places) + (direction === 1 ? by : -by);
   const low = def.min === void 0 ? void 0 : scaled(exactText(def.min), places);
@@ -117,6 +123,7 @@ function padded(text, decimals) {
 }
 
 // src/problem.ts
+var boundDecimals = (def, ...bounds) => Math.max(def.displayDecimals, ...bounds.map((bound) => exactText(bound).split(".")[1]?.length ?? 0));
 function quantityProblem(text, def) {
   const parsed = parseQuantity(text, def);
   if (parsed.kind === "rejected") {
@@ -127,12 +134,12 @@ function quantityProblem(text, def) {
     return { code: text.trim() === "" ? "required" : "number", quiet: true };
   }
   const { value } = parsed;
-  const detail = { unit: def.unit, decimals: def.displayDecimals, quiet: true };
+  const detail = { unit: def.unit, quiet: true };
   if (def.wrap && def.min !== void 0 && def.max !== void 0) {
-    return value < def.min || value >= def.max ? { code: "range", min: def.min, max: def.max, ...detail } : null;
+    return value < def.min || value >= def.max ? { code: "range", min: def.min, max: def.max, decimals: boundDecimals(def, def.min, def.max), ...detail } : null;
   }
-  if (def.min !== void 0 && value < def.min) return { code: "min", min: def.min, ...detail };
-  if (def.max !== void 0 && value > def.max) return { code: "max", max: def.max, ...detail };
+  if (def.min !== void 0 && value < def.min) return { code: "min", min: def.min, decimals: boundDecimals(def, def.min), ...detail };
+  if (def.max !== void 0 && value > def.max) return { code: "max", max: def.max, decimals: boundDecimals(def, def.max), ...detail };
   return null;
 }
 function describeQuantityProblem(problem) {
@@ -170,6 +177,7 @@ function createQuantityController(options) {
   const stored = (value) => value.state === "value" ? value.value : void 0;
   const notify = () => options.onChange?.();
   const pendingText = () => options.read().draft ?? refused;
+  const untouched = (text) => text === opening && openingDraft === void 0;
   function followStored() {
     if (editing === null || pendingText() !== void 0) return;
     const { def, value } = options.read();
@@ -177,7 +185,7 @@ function createQuantityController(options) {
     if (now === openingStored) return;
     const parsed = parseQuantity(editing, def);
     const next = now === void 0 ? "" : editText(now, def.displayDecimals);
-    if (parsed.kind === "value" && parsed.value === openingStored) editing = next;
+    if (untouched(editing) || parsed.kind === "value" && parsed.value === openingStored) editing = next;
     opening = next;
     openingDraft = void 0;
     openingStored = now;
@@ -206,6 +214,7 @@ function createQuantityController(options) {
     return number === void 0 ? "" : editText(number, def.displayDecimals);
   }
   function changed(text) {
+    if (untouched(text)) return false;
     const { def, value } = options.read();
     const parsed = parseQuantity(text, def);
     const number = stored(value);
@@ -218,6 +227,10 @@ function createQuantityController(options) {
   function commit(text) {
     const { def } = options.read();
     if (!options.onCommit) return;
+    if (untouched(text)) {
+      refused = void 0;
+      return;
+    }
     if (quantityProblem(text, def)) {
       refused = text;
       return;
@@ -321,7 +334,7 @@ function createQuantityController(options) {
       const draft = pendingText();
       const focused = editing !== null;
       const text = editing ?? resting();
-      const live = focused ? editing : draft;
+      const live = editing !== null && !untouched(editing) ? editing : draft;
       const checked = live === void 0 ? null : quantityProblem(live, def);
       const problem = checked && (!checked.quiet || !focused || revealed) ? checked : null;
       const parsed = live === void 0 ? null : parseQuantity(live, def);
