@@ -86,7 +86,7 @@ inline void ApplyImGuiStyle(ImGuiStyle& style, Theme theme) {
         c[ImGuiCol_NavWindowingDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.35f);
     } else {
         c[ImGuiCol_Text] = ImVec4(0.125490f, 0.152941f, 0.145098f, 1.0f);  // text.primary
-        c[ImGuiCol_TextDisabled] = ImVec4(0.596078f, 0.631373f, 0.596078f, 1.0f);  // text.disabled
+        c[ImGuiCol_TextDisabled] = ImVec4(0.478431f, 0.521569f, 0.482353f, 1.0f);  // text.disabled
         c[ImGuiCol_WindowBg] = ImVec4(0.980392f, 0.980392f, 0.964706f, 1.0f);  // surface.panel
         c[ImGuiCol_ChildBg] = ImVec4(0.980392f, 0.980392f, 0.964706f, 1.0f);  // surface.panel
         c[ImGuiCol_PopupBg] = ImVec4(0.909804f, 0.921569f, 0.882353f, 1.0f);  // surface.raised

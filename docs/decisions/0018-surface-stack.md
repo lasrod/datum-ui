@@ -48,6 +48,11 @@ Studio screenshot is a placeholder viewport. The gaps above hold anyway.
    toggle and list row say so at rest. The 1px edge stays; nothing moves, because colour has no width.
    `selection.text` is now checked at 4.5:1 on `selection.surface`, `surface.raised`, `surface.panel`,
    `surface.frame` and `surface.canvas`.
+7. **The light disabled colour darkens** to `#7A857B`. On the new screen the owner read the unavailable
+   Recenter crosshair as white in the light theme and fine in the dark one. Measured: light disabled
+   was 2.5:1 on panel, dark 3.8:1. The new value is 3.7:1 on panel, 3.2:1 on raised and 3.1:1 on the
+   frame, so both themes now say "unavailable" with the same strength. Disabled text is exempt from
+   WCAG 1.4.3; this is a legibility choice, not a conformance one.
 
 ## Why not
 

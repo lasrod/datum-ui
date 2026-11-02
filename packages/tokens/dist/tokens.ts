@@ -97,7 +97,7 @@ export const themes = {
     "surface.panel": "#FAFAF6",
     "surface.pressed": "#E1E5D8",
     "surface.raised": "#E8EBE1",
-    "text.disabled": "#98A198",
+    "text.disabled": "#7A857B",
     "text.link": "#435B16",
     "text.primary": "#202725",
     "text.secondary": "#536159"

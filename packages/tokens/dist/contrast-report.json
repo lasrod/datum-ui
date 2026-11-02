@@ -5,7 +5,7 @@
   "method": "WCAG relative luminance and contrast ratio; opaque exact 8-bit sRGB; unrounded ratios used for pass/fail",
   "scope": "Only the explicitly listed foreground/background pairs and uses. No complete component, state, interaction, or WCAG conformance claim.",
   "source_sha256": {
-    "base": "71b85a6ec82ce2b14fb7ab2ae468347b529ed93841a2984af32d921d4b73966a",
+    "base": "217b8b0b56507fba7eb171c105fce0e930b60d8100683e62b9bf9fe681c80ffd",
     "light": "99c97d939f0043a1c3ee302358d4f8d121788dbe3da2537031ff8bc8a167a1ff",
     "dark": "4c9359d4b3f2639660ea470059223e55b26949bf8f340b426f76b6824f315e02"
   },

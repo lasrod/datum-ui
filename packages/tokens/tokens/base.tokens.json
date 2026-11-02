@@ -416,12 +416,13 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.596078431372549,
-            0.6313725490196078,
-            0.596078431372549
+            0.47843137254901963,
+            0.5215686274509804,
+            0.4823529411764706
           ],
           "alpha": 1
-        }
+        },
+        "$description": "3.7:1 on panel, as the dark theme's disabled is; at 2.5:1 an unavailable icon's stroke washed out. See docs/decisions/0018."
       },
       "series-1": {
         "$value": {
