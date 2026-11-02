@@ -216,7 +216,7 @@ export function PropertyGrid({ className, ...rest }: ComponentPropsWithRef<'dl'>
   return <dl className={cx('datum-property-grid', className)} {...rest} />;
 }
 
-type PropertyRowProps = {
+type PropertyRowProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   label: ReactNode;
   /** Read-only value. Omit (or pass null) to show an explicit "no value" dash. */
   value?: ReactNode;
@@ -234,10 +234,10 @@ type PropertyRowProps = {
  * subgrid), so a read-only value and an editable one end at the same coordinate
  * and units line up down the panel.
  */
-export function PropertyRow({ label, value, unit, mono, missingLabel = 'No value', children }: PropertyRowProps) {
+export function PropertyRow({ label, value, unit, mono, missingLabel = 'No value', children, className, ...rest }: PropertyRowProps) {
   const empty = children === undefined && (value === undefined || value === null || value === '');
   return (
-    <div className="datum-property-row">
+    <div className={cx('datum-property-row', className)} {...rest}>
       <dt>{label}</dt>
       {children !== undefined ? (
         <dd>{children}</dd>

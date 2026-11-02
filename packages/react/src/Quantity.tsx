@@ -4,6 +4,7 @@ import {
   useReducer,
   useRef,
   useState,
+  type InputHTMLAttributes,
   type MouseEvent,
   type ReactNode,
 } from 'react';
@@ -12,17 +13,13 @@ import {
   describeQuantityProblem,
   formatQuantity,
   inputModeFor,
+  toQuantityValue,
   type QuantityDef,
   type QuantityProblem,
   type QuantityValue,
 } from '@datum-ui/quantity';
 import { PropertyRow } from './Layout';
 import { cx } from './internal';
-
-const asValue = (value: number | null | QuantityValue): QuantityValue => {
-  if (value === null) return { state: 'missing' };
-  return typeof value === 'number' ? { state: 'value', value } : value;
-};
 
 export interface QuantityFieldProps {
   label: ReactNode;
@@ -37,8 +34,19 @@ export interface QuantityFieldProps {
   onDraftChange?: (text: string | undefined) => void;
   /** Pending mode: Enter was pressed. */
   onEnter?: () => void;
-  /** Immediate mode: a valid changed value, on Enter, on blur and on each arrow step. */
-  onCommit?: (value: number | null) => void;
+  /**
+   * Immediate mode: a valid changed value, on Enter, on blur and on each arrow step. A null
+   * number with text is accepted text. Return a reason to refuse it: the entry stays, with it.
+   */
+  onCommit?: (value: number | null, text: string | null) => string | void;
+  /** Immediate mode: false holds arrow steps for Enter or blur, as one commit and one undo step. */
+  commitSteps?: boolean;
+  /** Text the grammar refuses and the owner accepts, such as a parameter reference. */
+  acceptText?: (text: string) => boolean;
+  /** The owner's refusal, for a reason that arrives after the commit. */
+  error?: string;
+  /** Passed to the input, for a test id, `title` or `placeholder`. The field's own props win. */
+  inputProps?: InputHTMLAttributes<HTMLInputElement> & { [data: `data-${string}`]: string | undefined };
   /** Helper text below the control. */
   hint?: ReactNode;
   /** Words for a problem. Copy is a prop: pass the translation. */
@@ -74,6 +82,10 @@ export function QuantityField({
   onDraftChange,
   onEnter,
   onCommit,
+  commitSteps,
+  acceptText,
+  error,
+  inputProps,
   hint,
   describeProblem = describeQuantityProblem,
   errorLabel = 'Error',
@@ -93,14 +105,17 @@ export function QuantityField({
   const input = useRef<HTMLInputElement>(null);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
 
-  const stored = asValue(value);
-  const latest = useRef({ def, stored, draft, onDraftChange, onEnter, onCommit });
-  latest.current = { def, stored, draft, onDraftChange, onEnter, onCommit };
+  const stored = toQuantityValue(value);
+  const latest = useRef({ def, stored, draft, onDraftChange, onEnter, onCommit, commitSteps, acceptText, error });
+  latest.current = { def, stored, draft, onDraftChange, onEnter, onCommit, commitSteps, acceptText, error };
   const [controller] = useState(() => createQuantityController({
-    read: () => ({ def: latest.current.def, value: latest.current.stored, draft: latest.current.draft }),
+    read: () => {
+      const { stored: current, onDraftChange: _draft, onEnter: _enter, onCommit: _commit, ...rest } = latest.current;
+      return { ...rest, value: current };
+    },
     onDraft: (text) => latest.current.onDraftChange?.(text),
     onEnter: () => latest.current.onEnter?.(),
-    onCommit: onCommit ? (next) => latest.current.onCommit?.(next) : undefined,
+    onCommit: onCommit ? (next, text) => latest.current.onCommit?.(next, text) : undefined,
     onChange: rerender,
   }));
 
@@ -133,7 +148,7 @@ export function QuantityField({
     );
   }
 
-  const message = view.problem ? describeProblem(view.problem) : hint;
+  const message = view.problem?.code === 'owner' ? view.problem.message : view.problem ? describeProblem(view.problem) : hint;
   const describedBy = [unitId, view.pending ? pendingId : null, message ? messageId : null].filter(Boolean).join(' ');
   const spoken = view.problem ? <>{label}: {errorLabel}: {message}{view.attempts % 2 ? '\u00a0' : ''}</> : null;
   return (
@@ -141,6 +156,7 @@ export function QuantityField({
       <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>{label}</label>
       <div className="datum-quantity" data-editable="" data-state={view.pending ? 'pending' : undefined} onMouseDown={focusFromBoundary}>
         <input
+          {...inputProps}
           ref={input}
           id={inputId}
           className="datum-quantity-input"
@@ -149,13 +165,13 @@ export function QuantityField({
           autoComplete="off"
           spellCheck={false}
           value={view.text}
-          placeholder={view.mixed ? mixedLabel : undefined}
+          placeholder={view.mixed ? mixedLabel : inputProps?.placeholder}
           disabled={disabled}
           aria-invalid={view.problem ? true : undefined}
           aria-describedby={describedBy}
           aria-valuenow={view.valueNow}
           aria-valuetext={view.mixed ? mixedLabel : view.text || missingLabel}
-          aria-valuemin={def.wrap ? undefined : def.min}
+          aria-valuemin={def.wrap || def.minExclusive ? undefined : def.min}
           aria-valuemax={def.wrap ? undefined : def.max}
           onFocus={() => controller.focus()}
           onBlur={() => controller.blur()}
@@ -202,8 +218,9 @@ export function QuantityRow({
   mixedLabel = 'Mixed',
   unavailableLabel = 'Unavailable',
 }: QuantityRowProps) {
-  const stored = asValue(value);
+  const stored = toQuantityValue(value);
   if (stored.state === 'value') return <PropertyRow label={label} value={formatQuantity(stored.value, def)} unit={def.unit} />;
+  if (stored.state === 'text') return <PropertyRow label={label} value={stored.text} unit={def.unit} />;
   if (stored.state === 'unavailable') return <PropertyRow label={label} value={unavailableLabel} />;
   if (stored.state === 'mixed') return <PropertyRow label={label} value={mixedLabel} unit={def.unit} />;
   return <PropertyRow label={label} unit={def.unit} missingLabel={missingLabel} />;

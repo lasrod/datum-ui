@@ -4,6 +4,24 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Added
+
+- Fields an owner governs (`decisions/0017`): a `text` stored value, `acceptText`, a refusal returned
+  from `onCommit`, an `error` prop, `minExclusive`, `commitSteps: false`, `inputProps`, rest props on
+  `PropertyRow`, and `setError` on `bindQuantityInput`.
+
+### Changed
+
+- `onCommit` also receives the typed text. A handler that takes only a number still works.
+- Escape from a field that opened on a refused entry goes to the stored value.
+
+### Migrating
+
+- `QuantityValue` and `QuantityProblem` have new members. An exhaustive `switch` needs `above` and
+  `owner` cases: `above` is new copy, and `owner` carries its own `message`.
+
 ## 0.3.0-rc.1
 
 A release candidate for review. Packages are versioned local tarballs in `release/0.3.0-rc.1/`, and

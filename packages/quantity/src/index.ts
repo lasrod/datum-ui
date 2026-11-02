@@ -1,4 +1,4 @@
-export { inputModeFor, MAX_SIGNIFICANT_DIGITS, normalize, parseQuantity } from './parse';
+export { inputModeFor, MAX_SIGNIFICANT_DIGITS, normalize, parseQuantity, toQuantityValue } from './parse';
 export type { Parsed, QuantityDef, QuantityValue, RejectedCode } from './parse';
 export { editText, exactText, formatNumber, formatQuantity, hasHiddenPrecision } from './format';
 export { stepQuantity } from './step';

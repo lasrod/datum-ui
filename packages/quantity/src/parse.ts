@@ -10,6 +10,8 @@ export interface QuantityDef {
   displayDecimals: number;
   /** Inclusive, or the start of the range for a wrapping quantity. */
   min?: number;
+  /** The minimum itself is refused: "greater than zero". */
+  minExclusive?: boolean;
   /** Inclusive, or the excluded end of the range for a wrapping quantity. */
   max?: number;
   /** A quantity on a circle, such as a heading. Stepping wraps; typing out of range does not. */
@@ -23,12 +25,20 @@ export interface QuantityDef {
 /** A value, or the reason there is not one. */
 export type QuantityValue =
   | { state: 'value'; value: number }
+  /** Text the owner's record holds and this field cannot read as a number, such as $Top. */
+  | { state: 'text'; text: string }
   /** No value exists. */
   | { state: 'missing' }
   /** A value exists but cannot be known now. Never editable. */
   | { state: 'unavailable'; reason?: string }
   /** A selection set disagrees. */
   | { state: 'mixed' };
+
+/** The shorthand a component takes: a number, null for no value, or the full state. */
+export function toQuantityValue(value: number | null | QuantityValue): QuantityValue {
+  if (value === null) return { state: 'missing' };
+  return typeof value === 'number' ? { state: 'value', value } : value;
+}
 
 export type RejectedCode = 'number' | 'comma' | 'unit' | 'precision';
 

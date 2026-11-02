@@ -242,11 +242,17 @@ space groups in threes, and a trailing copy of the unit, so a read-only value ca
 | Refused: unit | `12 km` in a metres field | No silent conversion |
 | Refused: precision | more than 15 significant digits | A double would round it silently |
 
+The owner can admit more with `acceptText`, which is asked only about text that is not already a
+value, so a parameter reference such as `$Top` is held verbatim. A stored value can be that text:
+`{ state: 'text', text }` shows as written, has no `aria-valuenow`, and does not step
+(`decisions/0017-owner-governed-quantities.md`).
+
 **Bounds and step.** Linear bounds are inclusive; a wrapping quantity is half-open. Bounds compare the
 exact parsed value, so 5.000001 fails a limit of 5 although it would display as 5.00. Bounds check
 drafts only: a stored value out of range shows as it is, and can only be a diagnostic. Stepping acts
 from a valid in-range value, in decimal arithmetic, keeps sub-display digits, stops at a linear
-bound, and wraps on a circle. Typing out of range is refused, never clamped or wrapped.
+bound, and wraps on a circle. Typing out of range is refused, never clamped or wrapped. With
+`minExclusive` the minimum itself is refused, and stepping does not act rather than land on it.
 
 **Draft and commit.** Text is the person's until they leave: nothing rewrites it while it has focus.
 
@@ -255,13 +261,19 @@ bound, and wraps on a circle. Typing out of range is refused, never clamped or w
 | Typing | Updates the draft; nothing else changes | Same, until commit |
 | Blur | No commit. A valid draft takes the display form at its typed precision; an invalid one stays verbatim | Valid: commits. Invalid: stays, not committed |
 | Enter | Applies the object's drafts unless one is invalid. Focus stays; a problem here is revealed | Commits this field |
-| Arrow | Updates the draft | Commits each step |
-| Escape | Returns to the text at focus, or to the value of a commit made since then. A second press does nothing and bubbles | Same |
+| Arrow | Updates the draft | Commits each step, or holds them for Enter or blur with `commitSteps: false` |
+| Escape | Returns to the text at focus, or to the value of a commit made since then. A second press does nothing and bubbles | Same, but a field that opened on a refused entry goes on to the stored value first |
 
 A draft exists only if its value differs from the exact stored value. Focus, blur, Tab-through and
 step-and-back leave stored precision alone, and commit writes only pending fields, as the parsed
 value. Do not parse, step or commit during an IME composition: Enter that confirms a conversion is
 not Enter.
+
+**The owner decides what may be written.** `onCommit(value, text)` passes the parsed number and the
+typed digits; accepted text is `(null, text)` and clearing is `(null, null)`. It can return a reason to
+refuse: the entry stays in the field with that reason, and clears when the text changes. An `error`
+prop says the same for a reason that arrives later, or for pending mode. A problem in the text speaks
+first.
 
 **Validation timing.** Availability of commit is never timed: it follows the text. Only the message
 waits, and only for what more typing could fix: an incomplete or out-of-bounds entry stays quiet
@@ -276,8 +288,8 @@ whole, unsigned quantity asks for a numeric keypad: an iOS decimal keypad has no
 comma locale it offers a comma, which the grammar refuses. Not checked on a device.
 
 **Without React.** Style with `.datum-quantity`. Behaviour comes from `bindQuantityInput` in
-`datum-quantity.js`: immediate commit, the same parsing, stepping and messages. A pending editor builds
-on `createQuantityController`.
+`datum-quantity.js`: immediate commit, the same parsing, stepping and messages, with `acceptText`,
+`commitSteps`, a returned refusal and `setError`. A pending editor builds on `createQuantityController`.
 
 ## Data inspection and time context
 
