@@ -186,7 +186,9 @@ async function verifyVanilla() {
   mkdirSync(dir, { recursive: true });
   for (const name of ['css', 'charts', 'quantity']) {
     mkdirSync(join(dir, name), { recursive: true });
-    check(`vanilla: unpacks ${name}`, run('tar', ['-xzf', resolve(release, tarball(name)).replaceAll('\\', '/'), '--force-local', '-C', join(dir, name).replaceAll('\\', '/')], dir));
+    cpSync(resolve(release, tarball(name)), join(dir, tarball(name)));
+    // Relative paths: GNU tar reads "C:" as a remote host, and Windows' own tar has no flag for it.
+    check(`vanilla: unpacks ${name}`, run('tar', ['-xzf', tarball(name), '-C', name], dir));
   }
   write(dir, 'index.html', `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>consumer</title><link rel="stylesheet" href="css/package/dist/datum-ui.css"></head>
