@@ -13,6 +13,12 @@ export interface QuantityControllerOptions {
     value: QuantityValue;
     /** Pending mode: the draft held by the owner, if there is one. */
     draft?: string;
+    /** Text the grammar refuses and the owner accepts, such as a parameter reference. */
+    acceptText?: (text: string) => boolean;
+    /** The owner's refusal, for a reason that arrives after the commit. */
+    error?: string;
+    /** Immediate mode: false holds arrow steps for Enter or blur, as one commit. */
+    commitSteps?: boolean;
   };
   /**
    * Pending mode: the draft changed. `undefined` means nothing is pending, because the
@@ -21,8 +27,12 @@ export interface QuantityControllerOptions {
   onDraft?: (text: string | undefined) => void;
   /** Pending mode: Enter was pressed, and the owner applies. */
   onEnter?: () => void;
-  /** Immediate mode: a valid changed value. Null clears an optional quantity. */
-  onCommit?: (value: number | null) => void;
+  /**
+   * Immediate mode: a valid changed value, as a number and as its text. Both null clears an
+   * optional quantity; a null number with text is accepted text. Return a reason to refuse
+   * it: the entry stays in the field, with that reason.
+   */
+  onCommit?: (value: number | null, text: string | null) => string | void;
   /** Something the view depends on changed. */
   onChange?: () => void;
 }
@@ -57,15 +67,23 @@ export function createQuantityController(options: QuantityControllerOptions) {
   /** The draft at focus, so Escape can return to it. */
   let openingDraft: string | undefined;
   /** The stored value at focus. A commit since then moves what Escape returns to. */
-  let openingStored: number | undefined;
+  let openingStored: number | string | undefined;
   let composing = false;
   let revealed = false;
   let select = false;
   /** Immediate mode has no owner holding drafts, so a refused entry waits here. */
   let refused: string | undefined;
+  /** Why the owner refused it, when it was the owner. */
+  let refusal: string | undefined;
+  /** The refusal at focus, so Escape restores a refused entry with its reason. */
+  let openingRefusal: string | undefined;
   let attempts = 0;
 
   const stored = (value: QuantityValue) => (value.state === 'value' ? value.value : undefined);
+  /** An unavailable value exists but cannot be known now, so nothing may be written over it. */
+  const editable = () => options.read().value.state !== 'unavailable';
+  /** What the owner's record holds, for telling whether it changed. */
+  const recorded = (value: QuantityValue) => (value.state === 'text' ? value.text : stored(value));
   const notify = () => options.onChange?.();
 
   const pendingText = () => options.read().draft ?? refused;
@@ -77,6 +95,19 @@ export function createQuantityController(options: QuantityControllerOptions) {
    */
   const untouched = (text: string) => text === opening && openingDraft === undefined;
 
+  function problemOf(text: string) {
+    const { def, acceptText } = options.read();
+    if (parseQuantity(text, def).kind !== 'value' && acceptText?.(text.trim())) return null;
+    return quantityProblem(text, def);
+  }
+
+  /** The stored value as editable text. */
+  function storedText(value: QuantityValue, def: QuantityDef) {
+    if (value.state === 'text') return value.text;
+    const number = stored(value);
+    return number === undefined ? '' : editText(number, def.displayDecimals);
+  }
+
   /**
    * The stored value can change under a focused field: an Apply, or an Undo fired from it.
    * With no draft the text is not the person's work, so it follows the value. Text that was
@@ -85,13 +116,13 @@ export function createQuantityController(options: QuantityControllerOptions) {
   function followStored() {
     if (editing === null || pendingText() !== undefined) return;
     const { def, value } = options.read();
-    const now = stored(value);
+    const now = recorded(value);
     if (now === openingStored) return;
     const parsed = parseQuantity(editing, def);
-    const next = now === undefined ? '' : editText(now, def.displayDecimals);
+    const next = storedText(value, def);
     if (untouched(editing) || (parsed.kind === 'value' && parsed.value === openingStored)) editing = next;
     opening = next;
-    openingDraft = undefined;
+    openingDraft = openingRefusal = undefined;
     openingStored = now;
   }
 
@@ -100,6 +131,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
     const { def, value } = options.read();
     const draft = pendingText();
     if (draft !== undefined) return draftResting(draft, def);
+    if (value.state === 'text') return value.text;
     const number = stored(value);
     return number === undefined ? '' : formatQuantity(number, def);
   }
@@ -120,8 +152,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
       const parsed = parseQuantity(draft, def);
       return parsed.kind === 'value' ? parsed.text : draft;
     }
-    const number = stored(value);
-    return number === undefined ? '' : editText(number, def.displayDecimals);
+    return storedText(value, def);
   }
 
   function changed(text: string) {
@@ -130,6 +161,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
     const parsed = parseQuantity(text, def);
     const number = stored(value);
     const same = parsed.kind === 'value' ? parsed.value === number
+      : value.state === 'text' ? text.trim() === value.text
       : text.trim() === '' && value.state !== 'value' && number === undefined;
     return !same;
   }
@@ -139,31 +171,47 @@ export function createQuantityController(options: QuantityControllerOptions) {
   }
 
   function commit(text: string) {
-    const { def } = options.read();
     if (!options.onCommit) return;
+    if (!editable()) {
+      refused = refusal = undefined;
+      return;
+    }
+    refusal = undefined;
     if (untouched(text)) {
       refused = undefined;
       return;
     }
-    if (quantityProblem(text, def)) {
+    if (problemOf(text)) {
       refused = text;
       return;
     }
     refused = undefined;
     if (!changed(text)) return;
-    const parsed = parseQuantity(text, def);
-    options.onCommit(parsed.kind === 'value' ? parsed.value : null);
+    const parsed = parseQuantity(text, options.read().def);
+    const reason = parsed.kind === 'value'
+      ? options.onCommit(parsed.value, parsed.text.replace(/\.$/, ''))
+      : options.onCommit(null, text.trim() || null);
+    if (reason) {
+      refused = text;
+      refusal = reason;
+    }
   }
 
   return {
     focus() {
+      // Nothing opens for editing: the field shows that the value is unavailable.
+      if (!editable()) {
+        notify();
+        return;
+      }
       const { def, value } = options.read();
       const draft = pendingText();
       opening = openingText();
       openingDraft = draft;
-      openingStored = stored(value);
+      openingRefusal = refusal;
+      openingStored = recorded(value);
       editing = opening;
-      revealed = draft !== undefined && quantityProblem(draft, def) !== null;
+      revealed = draft !== undefined && problemOf(draft) !== null;
       // The text only changes shape if digits or groups were hidden: select it, so the
       // change cannot strand a caret. A plain value keeps the browser's own behaviour.
       const number = stored(value);
@@ -184,8 +232,13 @@ export function createQuantityController(options: QuantityControllerOptions) {
       this.input(text);
     },
     input(text: string) {
+      if (!editable()) {
+        notify();
+        return;
+      }
       editing = text;
-      if (revealed && !quantityProblem(text, options.read().def)) revealed = false;
+      refusal = undefined;
+      if (revealed && !problemOf(text)) revealed = false;
       if (!composing) report(text);
       notify();
     },
@@ -193,6 +246,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
     keyDown(event: QuantityKey) {
       // Enter that confirms an IME conversion is not Enter.
       if (composing || event.isComposing || event.keyCode === 229) return false;
+      if (!editable()) return false;
       followStored();
       const { def } = options.read();
       const text = editing ?? resting();
@@ -205,10 +259,24 @@ export function createQuantityController(options: QuantityControllerOptions) {
         return true;
       }
       if (event.key === 'Escape') {
-        if (editing === null || editing === opening) return false;
+        if (editing === null) return false;
+        if (editing === opening) {
+          if (refused === undefined) return false;
+          // The field opened on a refused entry, and only this reaches the stored value.
+          const { def, value } = options.read();
+          editing = opening = storedText(value, def);
+          openingDraft = openingRefusal = undefined;
+          openingStored = recorded(value);
+          refused = refusal = undefined;
+          revealed = false;
+          notify();
+          return true;
+        }
         editing = opening;
         revealed = false;
+        // A refused entry comes back with the reason it was refused for.
         refused = options.onCommit ? openingDraft : undefined;
+        refusal = refused === undefined ? undefined : openingRefusal;
         options.onDraft?.(openingDraft);
         notify();
         return true;
@@ -221,8 +289,9 @@ export function createQuantityController(options: QuantityControllerOptions) {
       if (next === null) return true;
       editing = next;
       revealed = false;
-      if (options.onCommit) commit(next);
-      else report(next);
+      refusal = undefined;
+      if (!options.onCommit) report(next);
+      else if (options.read().commitSteps !== false) commit(next);
       notify();
       return true;
     },
@@ -249,14 +318,16 @@ export function createQuantityController(options: QuantityControllerOptions) {
     },
     view(): QuantityView {
       followStored();
-      const { def, value } = options.read();
+      const { def, value, error } = options.read();
       const draft = pendingText();
       const focused = editing !== null;
       const text = editing ?? resting();
       const live = editing !== null && !untouched(editing) ? editing : draft;
-      const checked = live === undefined ? null : quantityProblem(live, def);
+      const checked = live === undefined ? null : problemOf(live);
+      const owner = refusal ?? error;
       // A draft in a field without focus always shows its problem.
-      const problem = checked && (!checked.quiet || !focused || revealed) ? checked : null;
+      const problem = checked && (!checked.quiet || !focused || revealed) ? checked
+        : owner ? { code: 'owner' as const, message: owner, quiet: false as const } : null;
       const parsed = live === undefined ? null : parseQuantity(live, def);
       const number = stored(value);
       return {

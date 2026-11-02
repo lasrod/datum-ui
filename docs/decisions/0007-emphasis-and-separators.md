@@ -1,6 +1,7 @@
 # 0007 — Quieter selection and fewer rules
 
-**Status:** accepted, 31 October 2026
+**Status:** accepted, 31 October 2026. Decision 5 (section heading size) and the rules between regions
+are superseded by [0018](0018-surface-stack.md).
 
 ## Context
 

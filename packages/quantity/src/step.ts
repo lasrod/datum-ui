@@ -32,7 +32,7 @@ export function stepQuantity(text: string, direction: 1 | -1, def: QuantityDef, 
   const parsed = parseQuantity(text, def);
   if (parsed.kind !== 'value') return null;
   const { value } = parsed;
-  if (def.min !== undefined && value < def.min) return null;
+  if (def.min !== undefined && (def.minExclusive ? value <= def.min : value < def.min)) return null;
   if (def.max !== undefined && (def.wrap ? value >= def.max : value > def.max)) return null;
 
   const stepText = exactText(def.step);
@@ -48,6 +48,8 @@ export function stepQuantity(text: string, direction: 1 | -1, def: QuantityDef, 
     const span = high - low;
     next = ((next - low) % span + span) % span + low;
   } else {
+    // There is no last value above an exclusive minimum to stop on.
+    if (low !== undefined && def.minExclusive && next <= low) return null;
     if (low !== undefined && next < low) next = low;
     if (high !== undefined && next > high) next = high;
   }

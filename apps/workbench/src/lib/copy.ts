@@ -136,8 +136,10 @@ const en = {
       case 'precision': return 'Enter at most 15 significant digits.';
       case 'unit': return `Enter this value in ${p.unit}.`;
       case 'min': return `Enter ${num(p.min, p.decimals)} ${p.unit} or more.`;
+      case 'above': return `Enter more than ${num(p.min, p.decimals)} ${p.unit}.`;
       case 'max': return `Enter ${num(p.max, p.decimals)} ${p.unit} or less.`;
       case 'range': return `Enter ${num(p.min, p.decimals)} ${p.unit} or more, and below ${num(p.max, p.decimals)} ${p.unit}.`;
+      case 'owner': return p.message;
     }
   },
   noChanges: 'No changes',
@@ -380,8 +382,10 @@ const ja: Copy = {
       case 'precision': return '有効数字 15 桁以内で入力してください。';
       case 'unit': return `${p.unit} で入力してください。`;
       case 'min': return `${num(p.min, p.decimals)} ${p.unit} 以上を入力してください。`;
+      case 'above': return `${num(p.min, p.decimals)} ${p.unit} より大きい値を入力してください。`;
       case 'max': return `${num(p.max, p.decimals)} ${p.unit} 以下を入力してください。`;
       case 'range': return `${num(p.min, p.decimals)} ${p.unit} 以上 ${num(p.max, p.decimals)} ${p.unit} 未満を入力してください。`;
+      case 'owner': return p.message;
     }
   },
   noChanges: '変更なし',

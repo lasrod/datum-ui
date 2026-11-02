@@ -262,6 +262,8 @@ export function ComponentsPage() {
             ['hint', (s) => <QuantityField label="Set speed" def={SPEED} value={50} hint="Road limit 60 km/h" disabled={s === 'disabled'} />],
             ['missing', (s) => <QuantityField label="Elevation" def={{ ...WIDTH, min: undefined, max: undefined, required: false }} value={null} disabled={s === 'disabled'} />],
             ['mixed', (s) => <QuantityField label="Set speed" def={SPEED} value={{ state: 'mixed' }} disabled={s === 'disabled'} />],
+            ['text value', (s) => <QuantityField label="Set speed" def={SPEED} value={{ state: 'text', text: '$Top' }} acceptText={(text) => text.startsWith('$')} disabled={s === 'disabled'} />],
+            ['refused by owner', (s) => <QuantityField label="Lane width" def={WIDTH} value={3.5} draft="3.20" error="Overlaps the next lane." disabled={s === 'disabled'} />],
             ['unavailable', () => <QuantityField label="Set speed" def={SPEED} value={{ state: 'unavailable', reason: 'The controller is external.' }} />],
           ]}
         />
@@ -532,7 +534,7 @@ export function ComponentsPage() {
         </div>
       </Block>
 
-      <Block title="Splitter and rail" note="A panel's seam keeps its one rule. The splitter adds a hit area and an always-visible grip, so resizing is not found by hovering. A closed panel leaves a rail at the same edge, and all of it opens the panel again.">
+      <Block title="Splitter and rail" note="A panel's seam is the 8px gap between two blocks on the frame. The splitter adds a hit area centred on it and an always-visible grip, so resizing is not found by hovering. A closed panel leaves a rail at the same edge, and all of it opens the panel again.">
         <div className="wb-surface"><SplitterDemo /></div>
         <div className="wb-surface wb-matrix wb-split-states" style={{ ['--cols' as string]: 5 }}>
           <span className="wb-matrix-head">default</span>
@@ -562,7 +564,7 @@ export function ComponentsPage() {
         </div>
       </Block>
 
-      <Block title="Toolbar and status bar" note="Groups are separated by space. The toolbar's buttons are one Tab stop from the first Tab, on the first available button, with arrow keys inside. When the groups do not fit, whole groups wrap: drag the window narrower. Neither hides anything behind a scroll.">
+      <Block title="Toolbar and status bar" note="Groups are separated by space, and neither bar owns a rule: a toolbar heads a block, or sits on the frame with data-frame, and the status bar is the frame's bottom edge. The toolbar's buttons are one Tab stop from the first Tab, on the first available button, with arrow keys inside. When the groups do not fit, whole groups wrap: drag the window narrower. Neither hides anything behind a scroll.">
         <div className="wb-surface">
           <Toolbar label="Example">
             <ToolbarGroup>
@@ -588,7 +590,7 @@ export function ComponentsPage() {
         </div>
       </Block>
 
-      <Block title="Panel and section" note="The title names the region, or the object it shows, as a subject with its kind. The body scrolls; the footer stays. No rule under the header: the title and spacing separate it. Section headings sit between the title and the labels, and a later section owns the rule between two.">
+      <Block title="Panel and section" note="The title names the region, or the object it shows, as a subject with its kind: one semibold anchor per region, the subject at heading size and a region's name at prose size. The body scrolls; the footer stays. No rule under the header: the title and spacing separate it. Section headings sit between the title and the labels, a size and a weight above the labels they head, and a later section owns the rule between two.">
         <Matrix
           cols={['default', 'hover', 'focus']}
           rows={[['section', () => <Section title="Position" defaultOpen={false}><p>Section body</p></Section>]]}

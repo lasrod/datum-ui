@@ -57,11 +57,11 @@
     }
   }
 
-  /* Full application frame: one continuous canvas, no page scroll. */
+  /* Full application frame: the floor the regions sit on, no page scroll. */
   :where(.datum-app) {
     display: grid;
     block-size: 100%;
-    background: var(--datum-surface-canvas);
+    background: var(--datum-surface-frame);
     color: var(--datum-text-primary);
     overflow: hidden;
   }
@@ -94,10 +94,12 @@
     color: var(--datum-text-secondary);
   }
 
+  /* Headings are semibold, one step above the medium of a reading or a primary action
+   * (decisions/0018). */
   :where(.datum-heading) {
     margin: 0;
     font-size: var(--datum-type-heading-size);
     line-height: var(--datum-type-heading-line-height);
-    font-weight: var(--datum-font-weight-medium);
+    font-weight: var(--datum-font-weight-semibold);
   }
 }

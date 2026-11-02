@@ -5,14 +5,24 @@
   "method": "WCAG relative luminance and contrast ratio; opaque exact 8-bit sRGB; unrounded ratios used for pass/fail",
   "scope": "Only the explicitly listed foreground/background pairs and uses. No complete component, state, interaction, or WCAG conformance claim.",
   "source_sha256": {
-    "base": "dde2350c791b54c12a670df5e3a9ec26f1f3aa107c7c65dcdad0c1c79046bdc4",
-    "light": "60bebfc3c2d356f51d946626f770bf8e768946680e4a4dd30bc07f1a42d60a96",
-    "dark": "0428466affa5168b3639f005c1dfc28786a9abfda3a0afb2d31c022ac86f49ac"
+    "base": "217b8b0b56507fba7eb171c105fce0e930b60d8100683e62b9bf9fe681c80ffd",
+    "light": "99c97d939f0043a1c3ee302358d4f8d121788dbe3da2537031ff8bc8a167a1ff",
+    "dark": "4c9359d4b3f2639660ea470059223e55b26949bf8f340b426f76b6824f315e02"
   },
-  "base_token_count": 83,
-  "semantic_token_count_per_theme": 27,
+  "base_token_count": 85,
+  "semantic_token_count_per_theme": 28,
   "themes": {
     "light": [
+      {
+        "foreground": "text.primary",
+        "background": "surface.frame",
+        "foreground_hex": "#202725",
+        "background_hex": "#E4E6DD",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 12.088199,
+        "passes": true
+      },
       {
         "foreground": "text.primary",
         "background": "surface.canvas",
@@ -75,6 +85,16 @@
       },
       {
         "foreground": "text.secondary",
+        "background": "surface.frame",
+        "foreground_hex": "#536159",
+        "background_hex": "#E4E6DD",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.171312,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
         "background": "surface.canvas",
         "foreground_hex": "#536159",
         "background_hex": "#F3F3EC",
@@ -131,6 +151,16 @@
         "intended_use": "ordinary text",
         "required_ratio": 4.5,
         "measured_ratio": 5.090366,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "surface.frame",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E4E6DD",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.066096,
         "passes": true
       },
       {
@@ -206,11 +236,61 @@
       {
         "foreground": "selection.text",
         "background": "selection.surface",
-        "foreground_hex": "#202725",
+        "foreground_hex": "#435B16",
         "background_hex": "#E2EBCB",
         "intended_use": "ordinary selected text",
         "required_ratio": 4.5,
-        "measured_ratio": 12.318787,
+        "measured_ratio": 6.18181,
+        "passes": true
+      },
+      {
+        "foreground": "selection.text",
+        "background": "surface.raised",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E8EBE1",
+        "intended_use": "ordinary selected text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.335559,
+        "passes": true
+      },
+      {
+        "foreground": "selection.text",
+        "background": "surface.panel",
+        "foreground_hex": "#435B16",
+        "background_hex": "#FAFAF6",
+        "intended_use": "ordinary selected text",
+        "required_ratio": 4.5,
+        "measured_ratio": 7.306938,
+        "passes": true
+      },
+      {
+        "foreground": "selection.text",
+        "background": "surface.frame",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E4E6DD",
+        "intended_use": "ordinary selected text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.066096,
+        "passes": true
+      },
+      {
+        "foreground": "selection.text",
+        "background": "surface.canvas",
+        "foreground_hex": "#435B16",
+        "background_hex": "#F3F3EC",
+        "intended_use": "ordinary selected text",
+        "required_ratio": 4.5,
+        "measured_ratio": 6.860069,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "surface.frame",
+        "foreground_hex": "#778477",
+        "background_hex": "#E4E6DD",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 3.113578,
         "passes": true
       },
       {
@@ -271,6 +351,16 @@
         "intended_use": "meaningful control or state indicator",
         "required_ratio": 3.0,
         "measured_ratio": 3.064841,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "surface.frame",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E4E6DD",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 6.066096,
         "passes": true
       },
       {
@@ -354,13 +444,13 @@
         "passes": true
       },
       {
-        "foreground": "selection.text",
-        "background": "surface.raised",
-        "foreground_hex": "#202725",
-        "background_hex": "#E8EBE1",
-        "intended_use": "ordinary selected text",
+        "foreground": "status.success",
+        "background": "surface.frame",
+        "foreground_hex": "#25633D",
+        "background_hex": "#E4E6DD",
+        "intended_use": "ordinary status text",
         "required_ratio": 4.5,
-        "measured_ratio": 12.625171,
+        "measured_ratio": 5.685037,
         "passes": true
       },
       {
@@ -425,6 +515,16 @@
       },
       {
         "foreground": "status.warning",
+        "background": "surface.frame",
+        "foreground_hex": "#79500A",
+        "background_hex": "#E4E6DD",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.619741,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
         "background": "surface.canvas",
         "foreground_hex": "#79500A",
         "background_hex": "#F3F3EC",
@@ -485,6 +585,16 @@
       },
       {
         "foreground": "status.error",
+        "background": "surface.frame",
+        "foreground_hex": "#AD3328",
+        "background_hex": "#E4E6DD",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.078184,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
         "background": "surface.canvas",
         "foreground_hex": "#AD3328",
         "background_hex": "#F3F3EC",
@@ -541,6 +651,16 @@
         "intended_use": "ordinary status text",
         "required_ratio": 4.5,
         "measured_ratio": 4.998695,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "surface.frame",
+        "foreground_hex": "#285B85",
+        "background_hex": "#E4E6DD",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 5.6956,
         "passes": true
       },
       {
@@ -787,6 +907,16 @@
     "dark": [
       {
         "foreground": "text.primary",
+        "background": "surface.frame",
+        "foreground_hex": "#F0F1EB",
+        "background_hex": "#0E1112",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 16.69107,
+        "passes": true
+      },
+      {
+        "foreground": "text.primary",
         "background": "surface.canvas",
         "foreground_hex": "#F0F1EB",
         "background_hex": "#151819",
@@ -847,6 +977,16 @@
       },
       {
         "foreground": "text.secondary",
+        "background": "surface.frame",
+        "foreground_hex": "#B8BFBA",
+        "background_hex": "#0E1112",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 10.111558,
+        "passes": true
+      },
+      {
+        "foreground": "text.secondary",
         "background": "surface.canvas",
         "foreground_hex": "#B8BFBA",
         "background_hex": "#151819",
@@ -903,6 +1043,16 @@
         "intended_use": "ordinary text",
         "required_ratio": 4.5,
         "measured_ratio": 6.380186,
+        "passes": true
+      },
+      {
+        "foreground": "text.link",
+        "background": "surface.frame",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#0E1112",
+        "intended_use": "ordinary text",
+        "required_ratio": 4.5,
+        "measured_ratio": 14.077113,
         "passes": true
       },
       {
@@ -978,11 +1128,61 @@
       {
         "foreground": "selection.text",
         "background": "selection.surface",
-        "foreground_hex": "#F0F1EB",
+        "foreground_hex": "#D0E88A",
         "background_hex": "#303A22",
         "intended_use": "ordinary selected text",
         "required_ratio": 4.5,
-        "measured_ratio": 10.539816,
+        "measured_ratio": 8.889196,
+        "passes": true
+      },
+      {
+        "foreground": "selection.text",
+        "background": "surface.raised",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#252A2B",
+        "intended_use": "ordinary selected text",
+        "required_ratio": 4.5,
+        "measured_ratio": 10.792048,
+        "passes": true
+      },
+      {
+        "foreground": "selection.text",
+        "background": "surface.panel",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#1C2021",
+        "intended_use": "ordinary selected text",
+        "required_ratio": 4.5,
+        "measured_ratio": 12.200578,
+        "passes": true
+      },
+      {
+        "foreground": "selection.text",
+        "background": "surface.frame",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#0E1112",
+        "intended_use": "ordinary selected text",
+        "required_ratio": 4.5,
+        "measured_ratio": 14.077113,
+        "passes": true
+      },
+      {
+        "foreground": "selection.text",
+        "background": "surface.canvas",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#151819",
+        "intended_use": "ordinary selected text",
+        "required_ratio": 4.5,
+        "measured_ratio": 13.25168,
+        "passes": true
+      },
+      {
+        "foreground": "line.control",
+        "background": "surface.frame",
+        "foreground_hex": "#7A8580",
+        "background_hex": "#0E1112",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 4.960542,
         "passes": true
       },
       {
@@ -1043,6 +1243,16 @@
         "intended_use": "meaningful control or state indicator",
         "required_ratio": 3.0,
         "measured_ratio": 3.130001,
+        "passes": true
+      },
+      {
+        "foreground": "focus.ring",
+        "background": "surface.frame",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#0E1112",
+        "intended_use": "meaningful control or state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 14.077113,
         "passes": true
       },
       {
@@ -1126,13 +1336,13 @@
         "passes": true
       },
       {
-        "foreground": "selection.text",
-        "background": "surface.raised",
-        "foreground_hex": "#F0F1EB",
-        "background_hex": "#252A2B",
-        "intended_use": "ordinary selected text",
+        "foreground": "status.success",
+        "background": "surface.frame",
+        "foreground_hex": "#A7D7B5",
+        "background_hex": "#0E1112",
+        "intended_use": "ordinary status text",
         "required_ratio": 4.5,
-        "measured_ratio": 12.796006,
+        "measured_ratio": 11.764782,
         "passes": true
       },
       {
@@ -1197,6 +1407,16 @@
       },
       {
         "foreground": "status.warning",
+        "background": "surface.frame",
+        "foreground_hex": "#F4C56D",
+        "background_hex": "#0E1112",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 11.785938,
+        "passes": true
+      },
+      {
+        "foreground": "status.warning",
         "background": "surface.canvas",
         "foreground_hex": "#F4C56D",
         "background_hex": "#151819",
@@ -1257,6 +1477,16 @@
       },
       {
         "foreground": "status.error",
+        "background": "surface.frame",
+        "foreground_hex": "#FFA394",
+        "background_hex": "#0E1112",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 9.857922,
+        "passes": true
+      },
+      {
+        "foreground": "status.error",
         "background": "surface.canvas",
         "foreground_hex": "#FFA394",
         "background_hex": "#151819",
@@ -1313,6 +1543,16 @@
         "intended_use": "ordinary status text",
         "required_ratio": 4.5,
         "measured_ratio": 6.220147,
+        "passes": true
+      },
+      {
+        "foreground": "status.info",
+        "background": "surface.frame",
+        "foreground_hex": "#A9CBE8",
+        "background_hex": "#0E1112",
+        "intended_use": "ordinary status text",
+        "required_ratio": 4.5,
+        "measured_ratio": 11.190654,
         "passes": true
       },
       {
@@ -1557,6 +1797,6 @@
       }
     ]
   },
-  "pair_count": 154,
+  "pair_count": 178,
   "all_specified_pairs_pass": true
 }

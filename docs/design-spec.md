@@ -15,10 +15,11 @@ Use a **4px module** at the default text size, with an **8px cadence** for large
 | Property | Initial rule |
 | --- | --- |
 | Spacing | 4, 8, 12, 16, 24, 32, 48, 64px; select by relationship |
-| Structural radius | 0px for docks and continuous panels |
-| Control radius | 2px |
-| Overlay radius | 4px |
-| Borders | 1px structural and control rules. Where two neighbours need separating, one of them owns the rule; where space already separates them, there is no rule |
+| Surfaces | Regions are blocks of panel on the frame, 8px apart. Bars that belong to the frame (project bar, status bar) sit on it. The canvas is the work surface inside a region |
+| Structural radius | 6px for docks, panels and the blocks they form |
+| Control radius | 4px |
+| Overlay radius | 8px |
+| Borders | 1px structural and control rules, inside a region only: the step in surface separates regions. Where two neighbours need separating, one of them owns the rule; where space already separates them, there is no rule |
 | Active marker | 1px rule at the same logical edge within each component family |
 | Focus ring | 2px, stronger than any active marker |
 | Minimum control height | 32px compact, 40px standard, 48px touch |
@@ -26,7 +27,7 @@ Use a **4px module** at the default text size, with an **8px cadence** for large
 
 Let text and localization increase component height. Use minimum sizes, flexible layout, and logical properties. Keep headings, field labels, values, and panel separators on shared coordinates; do not force every glyph or fluid column onto an integer grid. Optical corrections are legitimate when documented: a value off the scale is a defect only if nothing says why it is there. Record the reason in a comment beside the value, or as a named token such as `optical.offset-2`.
 
-A rule is information. Separate major regions with one quiet rule, and let spacing separate what sits inside them. Reference geometry, such as a viewport grid, stays below everything drawn on it. Control boundaries are the exception: they are required wherever a control has to be recognised, however many there are.
+A rule is information. Major regions are separated by the step from frame to panel and an 8px gap, not by a rule; inside a region, one quiet rule where it says something, and spacing otherwise. Reference geometry, such as a viewport grid, stays below everything drawn on it. Control boundaries are the exception: they are required wherever a control has to be recognised, however many there are.
 
 Choose layout breakpoints when content stops fitting, and record the observed reason. Dense engineering work can use compact controls; touch and general-purpose workflows need larger targets. Density changes space and minimum size, not the meaning or identity of controls.
 
@@ -48,7 +49,7 @@ Use a small weight vocabulary, normally regular and medium. Keep units in stable
 
 The light theme uses warm chalk surfaces and moss emphasis; the dark theme uses graphite surfaces and a muted lime accent. The token files are the source of truth. Typical anchors are dark canvas `#151819`, dark text `#F0F1EB`, dark accent `#D0E88A`; light canvas `#F3F3EC`, light text `#202725`, and light accent `#435B16`.
 
-Components consume semantic roles: canvas, panel, raised surface, primary/secondary text, subtle rule, control boundary, selected surface, selected content, focus, and action. Primitive palette values feed these roles; components should not choose arbitrary palette values directly.
+Components consume semantic roles: frame, canvas, panel, raised surface, primary/secondary text, subtle rule, control boundary, selected surface, selected content, focus, and action. The frame is the floor the regions sit on; selected content is the accent at rest (`decisions/0018`). Primitive palette values feed these roles; components should not choose arbitrary palette values directly.
 
 An accent identifies interactive emphasis. Selection uses a stable marker plus shape/fill/text treatment; a main action may use a filled treatment. Warning, error, and success retain separate meanings. Brand accent never silently becomes “healthy.” Selected, focused, hovered, and disabled are distinct states.
 
@@ -97,8 +98,8 @@ Accept the pilot when controls align across states; labels survive realistic loc
 Judge the complete screen, not only its parts. Components can each be correct and still compete. A screen is accepted on all four of these, in its normal reference state:
 
 - **Useful work-surface area.** The main surface is the largest region and meets its stated minimum, measured net of whatever covers it.
-- **Cumulative border density.** Rules mark major regions; no rule repeats what spacing or a neighbouring rule already says.
-- **Typography hierarchy.** At a glance: the subject, then the region titles, then sections, then labels and values. Size, weight, and colour agree on that order.
+- **Cumulative border density.** Surface steps and gaps mark major regions; no rule repeats what a surface, spacing or a neighbouring rule already says.
+- **Typography hierarchy.** At a glance: the subject, then the region titles, then sections, then labels and values. Size, weight, and colour agree on that order, with one semibold anchor per region.
 - **Competing selected states.** One object reads as selected; settings stay secondary to it. There is at most one filled action in a task group, and none where no action leads.
 
 Two kinds of screen are not the same evidence. A **reference state** is the normal, internally consistent working screen: nothing is invalid by accident, and panels are open only as the task needs them. A **stress fixture** is deliberately overfull: every panel open, long names, invalid fields, busy content. Stress fixtures prove resilience, so they are judged on whether anything breaks, not on hierarchy. Never make a stressed screen the reference, and keep an error fixture out of the normal state.

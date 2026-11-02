@@ -208,18 +208,20 @@ def contrast_ratio(foreground, background):
 
 def check_pairs(resolved):
     pairs = []
-    surfaces = ("surface.canvas", "surface.panel", "surface.raised", "selection.surface",
+    surfaces = ("surface.frame", "surface.canvas", "surface.panel", "surface.raised", "selection.surface",
                 "surface.hover", "surface.pressed")
     for foreground in ("text.primary", "text.secondary", "text.link"):
         pairs.extend((foreground, background, 4.5, "ordinary text") for background in surfaces)
     pairs.append(("action.primary-text", "action.primary", 4.5, "ordinary button text"))
-    pairs.append(("selection.text", "selection.surface", 4.5, "ordinary selected text"))
+    # Selected labels are the accent (docs/decisions/0018): on the object's tinted row, on a
+    # lifted segment, and on the panel or frame a tab or toggle sits on.
+    for background in ("selection.surface", "surface.raised", "surface.panel", "surface.frame", "surface.canvas"):
+        pairs.append(("selection.text", background, 4.5, "ordinary selected text"))
     for foreground in ("line.control", "focus.ring"):
         pairs.extend((foreground, background, 3.0, "meaningful control or state indicator") for background in surfaces)
     pairs.append(("selection.indicator", "selection.surface", 3.0, "selected-state indicator"))
     # Segments mark selection on surface.raised, not selection.surface (docs/decisions/0007).
     pairs.append(("selection.indicator", "surface.raised", 3.0, "selected-state indicator"))
-    pairs.append(("selection.text", "surface.raised", 4.5, "ordinary selected text"))
     for foreground in ("status.success", "status.warning", "status.error", "status.info"):
         pairs.extend((foreground, background, 4.5, "ordinary status text") for background in surfaces)
     # Chart marks sit on the structural surfaces (and hover, under a docked chart's cursor).

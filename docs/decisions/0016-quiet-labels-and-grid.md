@@ -1,6 +1,7 @@
 # 0016 — Regular control labels, and a grid in one direction
 
-**Status:** accepted, 31 October 2026
+**Status:** accepted, 31 October 2026. Decision 2 is superseded in part by [0018](0018-surface-stack.md):
+selected text is the accent, still without weight.
 
 Extends [0007](0007-emphasis-and-separators.md) and [0012](0012-telemetry-composition.md). The owner
 chose both by flipping options on the same pixels, on a monitor, after side-by-side sheets showed no

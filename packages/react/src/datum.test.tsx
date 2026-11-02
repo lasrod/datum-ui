@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { bindQuantityInput } from '@datum-ui/quantity';
 import { CommitBar, DatumRoot, Dialog, Field, ListBox, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, Rail, SegmentedControl, Splitter, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, ProgressBar, Steps, TimeSeriesChart, ChartGroup, nextIndex } from './index';
 
 describe('nextIndex', () => {
@@ -573,7 +574,7 @@ describe('QuantityField', () => {
     render(<QuantityField label="Altitude" def={{ unit: 'm', displayDecimals: 0, step: 1 }} value={1240} onCommit={onCommit} />);
     await user.tab();
     await user.keyboard('{ArrowUp}{Enter}');
-    expect(onCommit).toHaveBeenCalledWith(1241);
+    expect(onCommit).toHaveBeenCalledWith(1241, '1241');
   });
 
   it('shows an unavailable value read-only, with its reason', () => {
@@ -656,5 +657,168 @@ describe('SegmentedControl, unavailable option', () => {
     await user.click(cockpit);
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByRole('radio', { name: 'Chase' })).toBeChecked();
+  });
+});
+
+describe('QuantityField governed by its owner', () => {
+  const lane = { unit: 'm', displayDecimals: 2, min: 0, minExclusive: true, step: 0.5 };
+
+  it('shows text the grammar refuses, and reads it as the value', async () => {
+    const onCommit = vi.fn();
+    render(<QuantityField label="Width" def={lane} value={{ state: 'text', text: '$Top' }} acceptText={(text) => text.startsWith('$')} onCommit={onCommit} />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    expect(field).toHaveValue('$Top');
+    expect(field).toHaveAttribute('aria-valuetext', '$Top');
+    expect(field).not.toHaveAttribute('aria-valuenow');
+    await userEvent.click(field);
+    await userEvent.tab();
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(field).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('keeps a refused entry with its reason, without passing it through describeProblem', async () => {
+    const describeProblem = vi.fn(() => 'unused');
+    render(<QuantityField label="Width" def={lane} value={3} onCommit={() => 'Overlaps the next lane.'} describeProblem={describeProblem} errorLabel="Error" />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    await userEvent.clear(field);
+    await userEvent.type(field, '4{Enter}');
+    expect(field).toHaveValue('4');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Overlaps the next lane.');
+    expect(describeProblem).not.toHaveBeenCalled();
+  });
+
+  it('shows an outside error', () => {
+    render(<QuantityField label="Width" def={lane} value={3} draft="4" onDraftChange={() => {}} error="Overlaps the next lane." />);
+    expect(screen.getByRole('spinbutton', { name: 'Width' })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Overlaps the next lane.');
+  });
+
+  it('leaves out aria-valuemin for an exclusive minimum', () => {
+    render(<QuantityField label="Width" def={lane} value={3} />);
+    expect(screen.getByRole('spinbutton', { name: 'Width' })).not.toHaveAttribute('aria-valuemin');
+  });
+
+  it('asks for a text keyboard when text is accepted, unless the owner chooses', () => {
+    const whole = { unit: 'm', displayDecimals: 0, min: 0, step: 1 };
+    const { rerender } = render(<QuantityField label="Width" def={whole} value={1} acceptText={() => true} />);
+    expect(screen.getByRole('spinbutton', { name: 'Width' })).toHaveAttribute('inputmode', 'text');
+    rerender(<QuantityField label="Width" def={whole} value={1} acceptText={() => true} inputProps={{ inputMode: 'decimal' }} />);
+    expect(screen.getByRole('spinbutton', { name: 'Width' })).toHaveAttribute('inputmode', 'decimal');
+  });
+
+  it('passes input props, while its own stay', () => {
+    render(<QuantityField label="Width" def={lane} value={null} inputProps={{ 'data-testid': 'width', title: 'Lane width', placeholder: 'Default', role: 'textbox' }} />);
+    const field = screen.getByTestId('width');
+    expect(field).toHaveAttribute('title', 'Lane width');
+    expect(field).toHaveAttribute('placeholder', 'Default');
+    expect(field).toHaveAttribute('role', 'spinbutton');
+  });
+
+  it('commits held steps once', async () => {
+    const onCommit = vi.fn();
+    render(<QuantityField label="Width" def={lane} value={3} onCommit={onCommit} commitSteps={false} />);
+    await userEvent.click(screen.getByRole('spinbutton', { name: 'Width' }));
+    await userEvent.keyboard('{ArrowUp}{ArrowUp}');
+    expect(onCommit).not.toHaveBeenCalled();
+    await userEvent.tab();
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenLastCalledWith(4, '4.00');
+  });
+
+  it('puts rest props on a property row', () => {
+    render(<PropertyGrid><PropertyRow label="Road" value="road_0412" data-testid="row" className="mine" /></PropertyGrid>);
+    expect(screen.getByTestId('row')).toHaveClass('datum-property-row', 'mine');
+  });
+});
+
+describe('bindQuantityInput governed by its page', () => {
+  const lane = { unit: 'm', displayDecimals: 1, min: 0, minExclusive: true, step: 0.5 };
+
+  function bound(options: Partial<Parameters<typeof bindQuantityInput>[1]> = {}) {
+    const input = document.createElement('input');
+    const message = document.createElement('p');
+    document.body.append(input, message);
+    const onCommit = vi.fn();
+    const handle = bindQuantityInput(input, { def: lane, value: 1, onCommit, message, ...options });
+    return { input, message, onCommit, handle };
+  }
+
+  const type = (input: HTMLInputElement, text: string) => {
+    input.focus();
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  it('holds accepted text, and remembers it once committed', () => {
+    const { input, onCommit } = bound({ acceptText: (text) => text.startsWith('$') });
+    type(input, '$Top');
+    input.blur();
+    expect(onCommit).toHaveBeenCalledWith(null, '$Top');
+    expect(input.value).toBe('$Top');
+    expect(input).not.toHaveAttribute('aria-invalid');
+    input.focus();
+    input.blur();
+    expect(onCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an entry the page refuses, with the reason', () => {
+    const { input, message } = bound({ onCommit: () => 'Overlaps the next lane.' });
+    type(input, '2');
+    input.blur();
+    expect(input.value).toBe('2.0');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(message).toHaveTextContent('Overlaps the next lane.');
+  });
+
+  it('shows an outside error, and takes a text value', () => {
+    const { input, message, handle } = bound();
+    handle.setError('Overlaps the next lane.');
+    expect(message).toHaveTextContent('Overlaps the next lane.');
+    handle.setError(undefined);
+    expect(input).not.toHaveAttribute('aria-invalid');
+    handle.setValue({ state: 'text', text: '$Low' });
+    expect(input.value).toBe('$Low');
+  });
+
+  it('keeps aria-valuetext with the text, and asks for a text keyboard when text is accepted', () => {
+    const { input, handle } = bound({ acceptText: (text) => text.startsWith('$') });
+    expect(input).toHaveAttribute('inputmode', 'text');
+    expect(input).toHaveAttribute('aria-valuetext', '1.0');
+    handle.setValue({ state: 'text', text: '$Top' });
+    expect(input).toHaveAttribute('aria-valuetext', '$Top');
+    expect(input).not.toHaveAttribute('aria-valuenow');
+    handle.setValue(null);
+    expect(input).toHaveAttribute('aria-valuetext', 'No value');
+  });
+
+  it('shows an unavailable value read-only with its reason, and commits nothing over it', () => {
+    const { input, message, onCommit, handle } = bound({ value: { state: 'unavailable', reason: 'Not loaded yet.' } });
+    expect(input).toHaveValue('Unavailable');
+    expect(input).toHaveAttribute('readonly');
+    expect(input).toHaveAttribute('aria-valuetext', 'Unavailable');
+    expect(message).toHaveTextContent('Not loaded yet.');
+    type(input, '3');
+    input.blur();
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(input).toHaveValue('Unavailable');
+    handle.setValue(1);
+    expect(input).not.toHaveAttribute('readonly');
+    type(input, '3');
+    handle.setValue({ state: 'unavailable' });
+    input.blur();
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(input).toHaveValue('Unavailable');
+  });
+
+  it('holds arrow steps, and leaves out aria-valuemin for an exclusive minimum', () => {
+    const { input, onCommit } = bound({ commitSteps: false });
+    expect(input).not.toHaveAttribute('aria-valuemin');
+    input.focus();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    expect(onCommit).not.toHaveBeenCalled();
+    input.blur();
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith(1.5, '1.5');
   });
 });

@@ -2,8 +2,13 @@
   "$description": "Datum draft v0.2.0 light semantic theme. Each semantic role is a separate alias even when values currently coincide.",
   "$type": "color",
   "surface": {
+    "frame": {
+      "$value": "{palette.light.frame}",
+      "$description": "The floor the regions sit on. Regions are blocks of surface.panel, separated by space; bars that belong to the frame sit on it."
+    },
     "canvas": {
-      "$value": "{palette.light.canvas}"
+      "$value": "{palette.light.canvas}",
+      "$description": "A work surface inside a region: a viewport's ground, a document column, a field's box."
     },
     "panel": {
       "$value": "{palette.light.panel}"
@@ -66,7 +71,8 @@
       "$value": "{palette.light.accent}"
     },
     "text": {
-      "$value": "{palette.light.text-primary}"
+      "$value": "{palette.light.accent}",
+      "$description": "The label of what is selected. The accent at rest, so a screen says what it is on without being hovered (docs/decisions/0018)."
     }
   },
   "focus": {

@@ -158,6 +158,10 @@
     cursor: not-allowed;
   }
 
+  .datum-quantity-input:disabled::placeholder {
+    color: var(--datum-text-disabled);
+  }
+
   .datum-quantity-input[readonly] {
     color: var(--datum-text-secondary);
   }
@@ -220,7 +224,8 @@
       border-color: Canvas;
     }
 
-    .datum-quantity-input:disabled {
+    .datum-quantity-input:disabled,
+    .datum-quantity-input:disabled::placeholder {
       color: GrayText;
     }
 

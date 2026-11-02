@@ -9,6 +9,7 @@ import {
   parseQuantity,
   quantityProblem,
   stepQuantity,
+  toQuantityValue,
   type QuantityDef,
   type QuantityValue,
 } from './index';
@@ -98,6 +99,169 @@ describe('exact text', () => {
       expect(editText(stored, 0)).toBe(text);
       expect(Number(text)).toBe(stored);
     }
+  });
+});
+
+describe('owner-governed fields', () => {
+  const above: QuantityDef = { unit: 'm', displayDecimals: 1, min: 0, minExclusive: true, step: 0.5 };
+  const symbol = (text: string) => text.startsWith('$') || /^\d+e\d+$/.test(text);
+
+  it('refuses an exclusive minimum, and says so', () => {
+    expect(quantityProblem('0', above)).toMatchObject({ code: 'above' });
+    expect(quantityProblem('-1', above)).toMatchObject({ code: 'above' });
+    expect(quantityProblem('0.1', above)).toBeNull();
+    expect(describeQuantityProblem(quantityProblem('0', above)!)).toBe('Enter more than 0.0 m.');
+  });
+
+  it('never steps onto an exclusive minimum', () => {
+    expect(stepQuantity('0.5', -1, above)).toBeNull();
+    expect(stepQuantity('0.7', -1, above)).toBe('0.2');
+    expect(stepQuantity('0', 1, above)).toBeNull();
+  });
+
+  function field(start: QuantityValue, extra: { commitSteps?: boolean; refuse?: (value: number | null, text: string | null) => string | void } = {}) {
+    const state = { value: start };
+    const onCommit = vi.fn((next: number | null, text: string | null) => {
+      const reason = extra.refuse?.(next, text);
+      if (!reason) state.value = next === null && text !== null ? { state: 'text', text } : toQuantityValue(next);
+      return reason;
+    });
+    const controller = createQuantityController({ read: () => ({ def: above, value: state.value, acceptText: symbol, commitSteps: extra.commitSteps }), onCommit });
+    return { controller, onCommit, state };
+  }
+
+  it('holds text the grammar refuses, verbatim', () => {
+    const { controller, onCommit } = field({ state: 'text', text: '$Top' });
+    expect(controller.view().text).toBe('$Top');
+    controller.focus();
+    expect(controller.view()).toMatchObject({ text: '$Top', problem: null, valueNow: undefined });
+    expect(controller.keyDown({ key: 'ArrowUp' })).toBe(true);
+    expect(controller.view().text).toBe('$Top');
+    controller.blur();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('commits accepted text as text, a number with its typed digits, and clearing as nulls', () => {
+    const { controller, onCommit } = field({ state: 'value', value: 1 });
+    controller.focus();
+    controller.input(' $Top ');
+    controller.keyDown({ key: 'Enter' });
+    expect(onCommit).toHaveBeenLastCalledWith(null, '$Top');
+    controller.input('1e1');
+    controller.keyDown({ key: 'Enter' });
+    expect(onCommit).toHaveBeenLastCalledWith(null, '1e1');
+    controller.input('2.50');
+    controller.keyDown({ key: 'Enter' });
+    expect(onCommit).toHaveBeenLastCalledWith(2.5, '2.50');
+    expect(controller.view().problem).toBeNull();
+    expect(onCommit).toHaveBeenCalledTimes(3);
+  });
+
+  it('still refuses what the owner does not accept', () => {
+    const { controller, onCommit } = field({ state: 'value', value: 1 });
+    controller.focus();
+    controller.input('abc');
+    controller.blur();
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(controller.view().problem).toMatchObject({ code: 'number' });
+  });
+
+  it('follows a text value that changes under focus', () => {
+    const { controller, state } = field({ state: 'text', text: '$Top' });
+    controller.focus();
+    state.value = { state: 'text', text: '$Low' };
+    expect(controller.view().text).toBe('$Low');
+  });
+
+  it('keeps an entry the owner refuses, with the reason, until it changes', () => {
+    const { controller, state } = field({ state: 'value', value: 1 }, { refuse: () => 'Overlaps the next lane.' });
+    controller.focus();
+    controller.input('2');
+    controller.keyDown({ key: 'Enter' });
+    expect(controller.view()).toMatchObject({ text: '2', problem: { code: 'owner', message: 'Overlaps the next lane.' } });
+    controller.blur();
+    expect(controller.view()).toMatchObject({ text: '2.0', problem: { code: 'owner' } });
+    expect(state.value).toEqual({ state: 'value', value: 1 });
+    controller.focus();
+    controller.input('3');
+    expect(controller.view().problem).toBeNull();
+  });
+
+  it('reaches the stored value from a refused entry with Escape', () => {
+    const { controller, onCommit } = field({ state: 'value', value: 1 }, { refuse: () => 'No.' });
+    controller.focus();
+    controller.input('2');
+    controller.blur();
+    controller.focus();
+    expect(controller.keyDown({ key: 'Escape' })).toBe(true);
+    expect(controller.view()).toMatchObject({ text: '1.0', problem: null });
+    expect(controller.keyDown({ key: 'Escape' })).toBe(false);
+    controller.blur();
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(controller.view().text).toBe('1.0');
+  });
+
+  it('keeps the reason when Escape restores a refused entry', () => {
+    const { controller } = field({ state: 'value', value: 1 }, { refuse: () => 'No.' });
+    controller.focus();
+    controller.input('2');
+    controller.blur();
+    controller.focus();
+    controller.input('3');
+    expect(controller.view().problem).toBeNull();
+    expect(controller.keyDown({ key: 'Escape' })).toBe(true);
+    expect(controller.view()).toMatchObject({ text: '2', problem: { code: 'owner', message: 'No.' } });
+  });
+
+  it('neither edits nor commits an unavailable value, even one that arrives under focus', () => {
+    const { controller, onCommit, state } = field({ state: 'unavailable', reason: 'Not loaded.' });
+    controller.focus();
+    controller.input('3');
+    expect(controller.keyDown({ key: 'ArrowUp' })).toBe(false);
+    controller.blur();
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(controller.view()).toMatchObject({ text: '', editable: false });
+    state.value = { state: 'value', value: 1 };
+    controller.focus();
+    controller.input('3');
+    state.value = { state: 'unavailable' };
+    expect(controller.view().editable).toBe(false);
+    controller.blur();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('shows an outside refusal, and lets a problem in the text speak first', () => {
+    let error: string | undefined = 'Overlaps the next lane.';
+    const value: QuantityValue = { state: 'value', value: 1 };
+    const controller = createQuantityController({ read: () => ({ def: above, value, error }), onDraft: () => {} });
+    expect(controller.view().problem).toMatchObject({ code: 'owner', message: error });
+    controller.focus();
+    controller.input('1,5');
+    expect(controller.view().problem).toMatchObject({ code: 'comma' });
+    error = undefined;
+    controller.input('2');
+    expect(controller.view().problem).toBeNull();
+  });
+
+  it('holds arrow steps for one commit', () => {
+    const { controller, onCommit } = field({ state: 'value', value: 1 }, { commitSteps: false });
+    controller.focus();
+    controller.keyDown({ key: 'ArrowUp' });
+    controller.keyDown({ key: 'ArrowUp' });
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(controller.view().text).toBe('2.0');
+    controller.blur();
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenLastCalledWith(2, '2.0');
+  });
+
+  it('returns to the opening text from held steps', () => {
+    const { controller, onCommit } = field({ state: 'value', value: 1 }, { commitSteps: false });
+    controller.focus();
+    controller.keyDown({ key: 'ArrowUp' });
+    controller.keyDown({ key: 'Escape' });
+    controller.blur();
+    expect(onCommit).not.toHaveBeenCalled();
   });
 });
 
@@ -430,10 +594,10 @@ describe('the controller, immediate mode', () => {
     controller.focus();
     controller.input('2');
     controller.keyDown({ key: 'Enter' });
-    expect(onCommit).toHaveBeenLastCalledWith(2);
+    expect(onCommit).toHaveBeenLastCalledWith(2, '2');
     controller.input('3');
     controller.blur();
-    expect(onCommit).toHaveBeenLastCalledWith(3);
+    expect(onCommit).toHaveBeenLastCalledWith(3, '3');
     expect(onCommit).toHaveBeenCalledTimes(2);
   });
 
@@ -492,7 +656,7 @@ describe('the controller, immediate mode', () => {
     expect(controller.view().text).toBe('9');
     controller.input('2');
     controller.blur();
-    expect(onCommit).toHaveBeenLastCalledWith(2);
+    expect(onCommit).toHaveBeenLastCalledWith(2, '2');
     expect(controller.view().problem).toBeNull();
     expect(controller.view().text).toBe('2.000');
   });
@@ -502,7 +666,7 @@ describe('the controller, immediate mode', () => {
     controller.focus();
     controller.keyDown({ key: 'ArrowUp' });
     controller.keyDown({ key: 'ArrowUp' });
-    expect(onCommit).toHaveBeenLastCalledWith(1.2);
+    expect(onCommit).toHaveBeenLastCalledWith(1.2, '1.200');
   });
 
   it('clears an optional quantity to missing', () => {
@@ -510,6 +674,6 @@ describe('the controller, immediate mode', () => {
     controller.focus();
     controller.input('');
     controller.blur();
-    expect(onCommit).toHaveBeenLastCalledWith(null);
+    expect(onCommit).toHaveBeenLastCalledWith(null, null);
   });
 });

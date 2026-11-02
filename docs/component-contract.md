@@ -94,14 +94,21 @@ shows several focused rows at once, which cannot happen and hides the real state
 - Minimum heights come from density: `--datum-control-height` is 32 (compact), 40
   (comfortable) or 48 (touch). These are minimums: text may grow a control. Never set a
   fixed `height`.
-- Radius: 0 for structure (panel, toolbar, dock, status bar), 2px for controls, 4px for
-  overlays.
+- Surfaces: regions are blocks of `surface.panel` on `surface.frame`, 8px apart, and no rule runs
+  between them (`decisions/0018-surface-stack.md`). The project bar (`data-frame`) and the status
+  bar sit on the frame. `surface.canvas` is the work surface inside a region: a viewport's ground, a
+  document column, a field's box.
+- Radius: 6px for structure (panel, dock, rail, and the block a viewport forms), 4px for controls,
+  8px for overlays.
 - Use logical properties only (`inline-size`, `padding-inline`, `inset-inline-start`).
-- Separators: when two neighbours need separating, one element owns the 1px rule, so it is
-  never doubled. This does not put a rule between every pair of neighbours: use spacing
-  where a rule adds no information. A later sibling owns a repeating rule (`label + label`,
-  `.datum-section + .datum-section`). Toolbar groups are separated by space, and panel
-  headers have no rule.
+- Separators, inside a region: when two neighbours need separating, one element owns the 1px
+  rule, so it is never doubled. This does not put a rule between every pair of neighbours: use
+  spacing where a rule adds no information. A later sibling owns a repeating rule
+  (`label + label`, `.datum-section + .datum-section`). Toolbar groups are separated by space,
+  and toolbars, panel headers and status bars have no rule.
+- Type anchors: one per region, semibold. The subject at heading size, a region's name at prose
+  size, section headers and chart titles at control size. Labels stay regular and secondary.
+  Selected text is the accent (`selection.text`), without weight.
 - Control boundaries (`line.control`) are not separators. A control must stay recognisable, and the
   form that does so varies: a button or checkbox keeps its box; a single-line field is a raised fill
   with a bottom line, and its full box returns on hover, pending, invalid and disabled; a segmented
@@ -172,8 +179,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 
 ## Panels
 
-- A boundary between panels is one rule, owned by one of them, and the seam's splitter adds no second
-  line. Controls that act on the whole panel sit at its end, and never scroll away.
+- The seam between panels is the 8px gap on the frame, and the splitter's hit area is centred on it:
+  it fills the gap at compact density and reaches 8px into each block at touch, which both keep clear
+  of controls. Controls that act on the whole panel sit at its end, and never scroll away.
 - A docked panel can be resized on its seam, closed from its own header, and reopened from a rail
   it leaves at the same edge. All three work without a pointer drag.
 - A closed panel leaves its name: a vertical rail turns its label, and a closed dock keeps a
@@ -240,11 +248,17 @@ space groups in threes, and a trailing copy of the unit, so a read-only value ca
 | Refused: unit | `12 km` in a metres field | No silent conversion |
 | Refused: precision | more than 15 significant digits | A double would round it silently |
 
+The owner can admit more with `acceptText`, which is asked only about text that is not already a
+value, so a parameter reference such as `$Top` is held verbatim. A stored value can be that text:
+`{ state: 'text', text }` shows as written, has no `aria-valuenow`, and does not step
+(`decisions/0017-owner-governed-quantities.md`).
+
 **Bounds and step.** Linear bounds are inclusive; a wrapping quantity is half-open. Bounds compare the
 exact parsed value, so 5.000001 fails a limit of 5 although it would display as 5.00. Bounds check
 drafts only: a stored value out of range shows as it is, and can only be a diagnostic. Stepping acts
 from a valid in-range value, in decimal arithmetic, keeps sub-display digits, stops at a linear
-bound, and wraps on a circle. Typing out of range is refused, never clamped or wrapped.
+bound, and wraps on a circle. Typing out of range is refused, never clamped or wrapped. With
+`minExclusive` the minimum itself is refused, and stepping does not act rather than land on it.
 
 **Draft and commit.** Text is the person's until they leave: nothing rewrites it while it has focus.
 
@@ -253,13 +267,19 @@ bound, and wraps on a circle. Typing out of range is refused, never clamped or w
 | Typing | Updates the draft; nothing else changes | Same, until commit |
 | Blur | No commit. A valid draft takes the display form at its typed precision; an invalid one stays verbatim | Valid: commits. Invalid: stays, not committed |
 | Enter | Applies the object's drafts unless one is invalid. Focus stays; a problem here is revealed | Commits this field |
-| Arrow | Updates the draft | Commits each step |
-| Escape | Returns to the text at focus, or to the value of a commit made since then. A second press does nothing and bubbles | Same |
+| Arrow | Updates the draft | Commits each step, or holds them for Enter or blur with `commitSteps: false` |
+| Escape | Returns to the text at focus, or to the value of a commit made since then. A second press does nothing and bubbles | Same, but a field that opened on a refused entry goes on to the stored value first |
 
 A draft exists only if its value differs from the exact stored value. Focus, blur, Tab-through and
 step-and-back leave stored precision alone, and commit writes only pending fields, as the parsed
 value. Do not parse, step or commit during an IME composition: Enter that confirms a conversion is
 not Enter.
+
+**The owner decides what may be written.** `onCommit(value, text)` passes the parsed number and the
+typed digits; accepted text is `(null, text)` and clearing is `(null, null)`. It can return a reason to
+refuse: the entry stays in the field with that reason, and clears when the text changes. An `error`
+prop says the same for a reason that arrives later, or for pending mode. A problem in the text speaks
+first.
 
 **Validation timing.** Availability of commit is never timed: it follows the text. Only the message
 waits, and only for what more typing could fix: an incomplete or out-of-bounds entry stays quiet
@@ -274,8 +294,11 @@ whole, unsigned quantity asks for a numeric keypad: an iOS decimal keypad has no
 comma locale it offers a comma, which the grammar refuses. Not checked on a device.
 
 **Without React.** Style with `.datum-quantity`. Behaviour comes from `bindQuantityInput` in
-`datum-quantity.js`: immediate commit, the same parsing, stepping and messages. A pending editor builds
-on `createQuantityController`.
+`datum-quantity.js`: immediate commit, the same parsing, stepping and messages, with `acceptText`,
+`commitSteps`, a returned refusal and `setError`. It keeps `aria-valuetext` with the text, using
+`missingLabel`, `mixedLabel` and `unavailableLabel` (copy is the page's), and shows an unavailable value
+read-only with its reason: nothing is written over it, even when it becomes unavailable under focus. A
+field that accepts text asks for a text keyboard. A pending editor builds on `createQuantityController`.
 
 ## Data inspection and time context
 
