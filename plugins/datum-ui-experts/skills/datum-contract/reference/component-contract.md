@@ -297,7 +297,10 @@ comma locale it offers a comma, which the grammar refuses. Not checked on a devi
 
 **Without React.** Style with `.datum-quantity`. Behaviour comes from `bindQuantityInput` in
 `datum-quantity.js`: immediate commit, the same parsing, stepping and messages, with `acceptText`,
-`commitSteps`, a returned refusal and `setError`. A pending editor builds on `createQuantityController`.
+`commitSteps`, a returned refusal and `setError`. It keeps `aria-valuetext` with the text, using
+`missingLabel`, `mixedLabel` and `unavailableLabel` (copy is the page's), and shows an unavailable value
+read-only with its reason: nothing is written over it, even when it becomes unavailable under focus. A
+field that accepts text asks for a text keyboard. A pending editor builds on `createQuantityController`.
 
 ## Data inspection and time context
 

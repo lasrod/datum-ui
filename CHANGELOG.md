@@ -14,11 +14,16 @@ break the contract, and this file says how to migrate. See
 
 - `surface.frame` (`decisions/0018`): the floor the regions sit on. `.datum-app` uses it, and
   `data-frame` puts a toolbar on it.
+- `missingLabel`, `mixedLabel` and `unavailableLabel` on `bindQuantityInput`, which now keeps
+  `aria-valuetext` with the text and shows an unavailable value read-only, with its reason.
 
 ### Changed
 
 - `onCommit` also receives the typed text. A handler that takes only a number still works.
-- Escape from a field that opened on a refused entry goes to the stored value.
+- Escape from a field that opened on a refused entry goes to the stored value; Escape from an edit of
+  one restores the refused entry with its reason.
+- A field that accepts text asks for a text keyboard (`inputProps.inputMode` still wins), and an
+  unavailable value cannot be edited or committed over, in React or the vanilla binding.
 - Regions are blocks on the frame, 8px apart, with no rule between them (`decisions/0018`). Toolbars
   and status bars own no rule, and the status bar sits on the frame. Radii are 6/4/8px.
 - One semibold anchor per region: panel titles at prose size, the subject at heading size, section

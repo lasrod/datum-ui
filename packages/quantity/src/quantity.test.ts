@@ -201,6 +201,35 @@ describe('owner-governed fields', () => {
     expect(controller.view().text).toBe('1.0');
   });
 
+  it('keeps the reason when Escape restores a refused entry', () => {
+    const { controller } = field({ state: 'value', value: 1 }, { refuse: () => 'No.' });
+    controller.focus();
+    controller.input('2');
+    controller.blur();
+    controller.focus();
+    controller.input('3');
+    expect(controller.view().problem).toBeNull();
+    expect(controller.keyDown({ key: 'Escape' })).toBe(true);
+    expect(controller.view()).toMatchObject({ text: '2', problem: { code: 'owner', message: 'No.' } });
+  });
+
+  it('neither edits nor commits an unavailable value, even one that arrives under focus', () => {
+    const { controller, onCommit, state } = field({ state: 'unavailable', reason: 'Not loaded.' });
+    controller.focus();
+    controller.input('3');
+    expect(controller.keyDown({ key: 'ArrowUp' })).toBe(false);
+    controller.blur();
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(controller.view()).toMatchObject({ text: '', editable: false });
+    state.value = { state: 'value', value: 1 };
+    controller.focus();
+    controller.input('3');
+    state.value = { state: 'unavailable' };
+    expect(controller.view().editable).toBe(false);
+    controller.blur();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
   it('shows an outside refusal, and lets a problem in the text speak first', () => {
     let error: string | undefined = 'Overlaps the next lane.';
     const value: QuantityValue = { state: 'value', value: 1 };

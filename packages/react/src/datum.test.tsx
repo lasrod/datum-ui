@@ -699,6 +699,14 @@ describe('QuantityField governed by its owner', () => {
     expect(screen.getByRole('spinbutton', { name: 'Width' })).not.toHaveAttribute('aria-valuemin');
   });
 
+  it('asks for a text keyboard when text is accepted, unless the owner chooses', () => {
+    const whole = { unit: 'm', displayDecimals: 0, min: 0, step: 1 };
+    const { rerender } = render(<QuantityField label="Width" def={whole} value={1} acceptText={() => true} />);
+    expect(screen.getByRole('spinbutton', { name: 'Width' })).toHaveAttribute('inputmode', 'text');
+    rerender(<QuantityField label="Width" def={whole} value={1} acceptText={() => true} inputProps={{ inputMode: 'decimal' }} />);
+    expect(screen.getByRole('spinbutton', { name: 'Width' })).toHaveAttribute('inputmode', 'decimal');
+  });
+
   it('passes input props, while its own stay', () => {
     render(<QuantityField label="Width" def={lane} value={null} inputProps={{ 'data-testid': 'width', title: 'Lane width', placeholder: 'Default', role: 'textbox' }} />);
     const field = screen.getByTestId('width');
@@ -771,6 +779,36 @@ describe('bindQuantityInput governed by its page', () => {
     expect(input).not.toHaveAttribute('aria-invalid');
     handle.setValue({ state: 'text', text: '$Low' });
     expect(input.value).toBe('$Low');
+  });
+
+  it('keeps aria-valuetext with the text, and asks for a text keyboard when text is accepted', () => {
+    const { input, handle } = bound({ acceptText: (text) => text.startsWith('$') });
+    expect(input).toHaveAttribute('inputmode', 'text');
+    expect(input).toHaveAttribute('aria-valuetext', '1.0');
+    handle.setValue({ state: 'text', text: '$Top' });
+    expect(input).toHaveAttribute('aria-valuetext', '$Top');
+    expect(input).not.toHaveAttribute('aria-valuenow');
+    handle.setValue(null);
+    expect(input).toHaveAttribute('aria-valuetext', 'No value');
+  });
+
+  it('shows an unavailable value read-only with its reason, and commits nothing over it', () => {
+    const { input, message, onCommit, handle } = bound({ value: { state: 'unavailable', reason: 'Not loaded yet.' } });
+    expect(input).toHaveValue('Unavailable');
+    expect(input).toHaveAttribute('readonly');
+    expect(input).toHaveAttribute('aria-valuetext', 'Unavailable');
+    expect(message).toHaveTextContent('Not loaded yet.');
+    type(input, '3');
+    input.blur();
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(input).toHaveValue('Unavailable');
+    handle.setValue(1);
+    expect(input).not.toHaveAttribute('readonly');
+    type(input, '3');
+    handle.setValue({ state: 'unavailable' });
+    input.blur();
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(input).toHaveValue('Unavailable');
   });
 
   it('holds arrow steps, and leaves out aria-valuemin for an exclusive minimum', () => {

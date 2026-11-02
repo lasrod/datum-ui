@@ -161,7 +161,8 @@ export function QuantityField({
           id={inputId}
           className="datum-quantity-input"
           role="spinbutton"
-          inputMode={inputModeFor(def)}
+          // Accepted text such as $Top needs keys a numeric keypad does not have; the owner may still choose.
+          inputMode={inputProps?.inputMode ?? (acceptText ? 'text' : inputModeFor(def))}
           autoComplete="off"
           spellCheck={false}
           value={view.text}

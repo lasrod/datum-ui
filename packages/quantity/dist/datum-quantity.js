@@ -184,8 +184,10 @@ function createQuantityController(options) {
   let select = false;
   let refused;
   let refusal;
+  let openingRefusal;
   let attempts = 0;
   const stored = (value) => value.state === "value" ? value.value : void 0;
+  const editable = () => options.read().value.state !== "unavailable";
   const recorded = (value) => value.state === "text" ? value.text : stored(value);
   const notify = () => options.onChange?.();
   const pendingText = () => options.read().draft ?? refused;
@@ -209,7 +211,7 @@ function createQuantityController(options) {
     const next = storedText(value, def);
     if (untouched(editing) || parsed.kind === "value" && parsed.value === openingStored) editing = next;
     opening = next;
-    openingDraft = void 0;
+    openingDraft = openingRefusal = void 0;
     openingStored = now;
   }
   function resting() {
@@ -248,6 +250,10 @@ function createQuantityController(options) {
   }
   function commit(text) {
     if (!options.onCommit) return;
+    if (!editable()) {
+      refused = refusal = void 0;
+      return;
+    }
     refusal = void 0;
     if (untouched(text)) {
       refused = void 0;
@@ -268,10 +274,15 @@ function createQuantityController(options) {
   }
   return {
     focus() {
+      if (!editable()) {
+        notify();
+        return;
+      }
       const { def, value } = options.read();
       const draft = pendingText();
       opening = openingText();
       openingDraft = draft;
+      openingRefusal = refusal;
       openingStored = recorded(value);
       editing = opening;
       revealed = draft !== void 0 && problemOf(draft) !== null;
@@ -293,6 +304,10 @@ function createQuantityController(options) {
       this.input(text);
     },
     input(text) {
+      if (!editable()) {
+        notify();
+        return;
+      }
       editing = text;
       refusal = void 0;
       if (revealed && !problemOf(text)) revealed = false;
@@ -302,6 +317,7 @@ function createQuantityController(options) {
     /** Returns true when the key was used, so the owner prevents its default. */
     keyDown(event) {
       if (composing || event.isComposing || event.keyCode === 229) return false;
+      if (!editable()) return false;
       followStored();
       const { def } = options.read();
       const text = editing ?? resting();
@@ -319,7 +335,7 @@ function createQuantityController(options) {
           if (refused === void 0) return false;
           const { def: def2, value } = options.read();
           editing = opening = storedText(value, def2);
-          openingDraft = void 0;
+          openingDraft = openingRefusal = void 0;
           openingStored = recorded(value);
           refused = refusal = void 0;
           revealed = false;
@@ -328,8 +344,8 @@ function createQuantityController(options) {
         }
         editing = opening;
         revealed = false;
-        refusal = void 0;
         refused = options.onCommit ? openingDraft : void 0;
+        refusal = refused === void 0 ? void 0 : openingRefusal;
         options.onDraft?.(openingDraft);
         notify();
         return true;
@@ -399,15 +415,22 @@ function bindQuantityInput(input, options) {
   let error;
   const render = () => {
     const view = controller.view();
-    if (input.value !== view.text) input.value = view.text;
+    const { missingLabel = "No value", mixedLabel = "Mixed", unavailableLabel = "Unavailable" } = options;
+    const text = view.editable ? view.text : unavailableLabel;
+    if (input.value !== text) input.value = text;
+    input.readOnly = !view.editable;
+    if (view.editable) input.removeAttribute("aria-readonly");
+    else input.setAttribute("aria-readonly", "true");
     const { def } = options;
     if (view.valueNow === void 0) input.removeAttribute("aria-valuenow");
     else input.setAttribute("aria-valuenow", String(view.valueNow));
+    input.setAttribute("aria-valuetext", !view.editable ? unavailableLabel : view.mixed ? mixedLabel : view.text || missingLabel);
     if (view.problem) input.setAttribute("aria-invalid", "true");
     else input.removeAttribute("aria-invalid");
     if (options.message) {
-      const text = view.problem ? (options.describeProblem ?? describeQuantityProblem)(view.problem) : "";
-      options.message.textContent = text && view.attempts % 2 ? `${text}\xA0` : text;
+      const reason = value.state === "unavailable" ? value.reason ?? "" : "";
+      const text2 = view.problem ? (options.describeProblem ?? describeQuantityProblem)(view.problem) : reason;
+      options.message.textContent = text2 && view.problem && view.attempts % 2 ? `${text2}\xA0` : text2;
     }
     if (!def.wrap && def.min !== void 0 && !def.minExclusive) input.setAttribute("aria-valuemin", String(def.min));
     if (!def.wrap && def.max !== void 0) input.setAttribute("aria-valuemax", String(def.max));
@@ -423,7 +446,7 @@ function bindQuantityInput(input, options) {
   });
   input.setAttribute("role", "spinbutton");
   input.autocomplete = "off";
-  input.inputMode = inputModeFor(options.def);
+  input.setAttribute("inputmode", options.acceptText ? "text" : inputModeFor(options.def));
   const listeners = [
     ["focus", () => {
       controller.focus();

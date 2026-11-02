@@ -75,9 +75,13 @@ export function createQuantityController(options: QuantityControllerOptions) {
   let refused: string | undefined;
   /** Why the owner refused it, when it was the owner. */
   let refusal: string | undefined;
+  /** The refusal at focus, so Escape restores a refused entry with its reason. */
+  let openingRefusal: string | undefined;
   let attempts = 0;
 
   const stored = (value: QuantityValue) => (value.state === 'value' ? value.value : undefined);
+  /** An unavailable value exists but cannot be known now, so nothing may be written over it. */
+  const editable = () => options.read().value.state !== 'unavailable';
   /** What the owner's record holds, for telling whether it changed. */
   const recorded = (value: QuantityValue) => (value.state === 'text' ? value.text : stored(value));
   const notify = () => options.onChange?.();
@@ -118,7 +122,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
     const next = storedText(value, def);
     if (untouched(editing) || (parsed.kind === 'value' && parsed.value === openingStored)) editing = next;
     opening = next;
-    openingDraft = undefined;
+    openingDraft = openingRefusal = undefined;
     openingStored = now;
   }
 
@@ -168,6 +172,10 @@ export function createQuantityController(options: QuantityControllerOptions) {
 
   function commit(text: string) {
     if (!options.onCommit) return;
+    if (!editable()) {
+      refused = refusal = undefined;
+      return;
+    }
     refusal = undefined;
     if (untouched(text)) {
       refused = undefined;
@@ -191,10 +199,16 @@ export function createQuantityController(options: QuantityControllerOptions) {
 
   return {
     focus() {
+      // Nothing opens for editing: the field shows that the value is unavailable.
+      if (!editable()) {
+        notify();
+        return;
+      }
       const { def, value } = options.read();
       const draft = pendingText();
       opening = openingText();
       openingDraft = draft;
+      openingRefusal = refusal;
       openingStored = recorded(value);
       editing = opening;
       revealed = draft !== undefined && problemOf(draft) !== null;
@@ -218,6 +232,10 @@ export function createQuantityController(options: QuantityControllerOptions) {
       this.input(text);
     },
     input(text: string) {
+      if (!editable()) {
+        notify();
+        return;
+      }
       editing = text;
       refusal = undefined;
       if (revealed && !problemOf(text)) revealed = false;
@@ -228,6 +246,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
     keyDown(event: QuantityKey) {
       // Enter that confirms an IME conversion is not Enter.
       if (composing || event.isComposing || event.keyCode === 229) return false;
+      if (!editable()) return false;
       followStored();
       const { def } = options.read();
       const text = editing ?? resting();
@@ -246,7 +265,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
           // The field opened on a refused entry, and only this reaches the stored value.
           const { def, value } = options.read();
           editing = opening = storedText(value, def);
-          openingDraft = undefined;
+          openingDraft = openingRefusal = undefined;
           openingStored = recorded(value);
           refused = refusal = undefined;
           revealed = false;
@@ -255,8 +274,9 @@ export function createQuantityController(options: QuantityControllerOptions) {
         }
         editing = opening;
         revealed = false;
-        refusal = undefined;
+        // A refused entry comes back with the reason it was refused for.
         refused = options.onCommit ? openingDraft : undefined;
+        refusal = refused === undefined ? undefined : openingRefusal;
         options.onDraft?.(openingDraft);
         notify();
         return true;
