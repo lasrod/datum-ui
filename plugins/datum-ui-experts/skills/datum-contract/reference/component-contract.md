@@ -334,6 +334,8 @@ field that accepts text asks for a text keyboard. A pending editor builds on `cr
   colour. A line key beside a number reads as a minus sign. A reference keeps its dash.
 - Horizontal rules only. A shared cursor aligns moments across plots
   (`decisions/0016-quiet-labels-and-grid.md`).
+- The pointer over a plot is a drawn crosshair in the theme's text colour with a surface halo, not
+  the platform's, which is white on Windows. Forced colours keep the platform's.
 - Plots start level in a row, however a legend wraps. Axes line up.
 - With `fill`, tabs, headers, the time context and axes take what they need, and plots take the
   rest, down to a minimum of 3.5rem, which is two value ticks and the time labels. Enlarging a region

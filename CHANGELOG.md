@@ -24,6 +24,8 @@ break the contract, and this file says how to migrate. See
   one restores the refused entry with its reason.
 - A field that accepts text asks for a text keyboard (`inputProps.inputMode` still wins), and an
   unavailable value cannot be edited or committed over, in React or the vanilla binding.
+- The pointer over a chart plot is a drawn crosshair that follows the theme. The platform's own is
+  white on Windows, which vanished on the light theme.
 - Regions are blocks on the frame, 8px apart, with no rule between them (`decisions/0018`). Toolbars
   and status bars own no rule, and the status bar sits on the frame. Radii are 6/4/8px.
 - One semibold anchor per region: panel titles at prose size, the subject at heading size, section
