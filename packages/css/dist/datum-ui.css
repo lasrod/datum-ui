@@ -2659,13 +2659,35 @@
     display: none;
   }
 
+  /* The pointer over a plot is a crosshair. The platform's own is drawn white on Windows,
+   * which vanishes on the light theme, so this one is drawn: text.primary arms with a
+   * surface.panel halo, the centre pixel left open to see what is under it. A cursor image
+   * cannot read custom properties, so the two themes' values are written out here; the
+   * platform crosshair stays as the fallback. */
   .datum-chart-plot {
+    --_crosshair: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='17' height='17'><path d='M8.5 0v6M8.5 11v6M0 8.5h6M11 8.5h6' stroke='%23FAFAF6' stroke-width='3'/><path d='M8.5 0v6M8.5 11v6M0 8.5h6M11 8.5h6' stroke='%23202725'/></svg>") 8 8;
     position: relative;
     block-size: var(--datum-chart-height, 6rem);
     min-inline-size: 0;
     min-block-size: 0;
-    cursor: crosshair;
+    cursor: var(--_crosshair), crosshair;
     touch-action: pan-y;
+  }
+
+  [data-datum-theme="dark"] .datum-chart-plot {
+    --_crosshair: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='17' height='17'><path d='M8.5 0v6M8.5 11v6M0 8.5h6M11 8.5h6' stroke='%231C2021' stroke-width='3'/><path d='M8.5 0v6M8.5 11v6M0 8.5h6M11 8.5h6' stroke='%23F0F1EB'/></svg>") 8 8;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    [data-datum]:not([data-datum-theme="light"]):not([data-datum-theme="dark"]) .datum-chart-plot {
+      --_crosshair: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='17' height='17'><path d='M8.5 0v6M8.5 11v6M0 8.5h6M11 8.5h6' stroke='%231C2021' stroke-width='3'/><path d='M8.5 0v6M8.5 11v6M0 8.5h6M11 8.5h6' stroke='%23F0F1EB'/></svg>") 8 8;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .datum-chart-plot {
+      cursor: crosshair;
+    }
   }
 
   .datum-chart-plot > canvas {
