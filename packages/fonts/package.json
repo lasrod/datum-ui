@@ -1,0 +1,33 @@
+{
+  "name": "@datum-ui/fonts",
+  "version": "0.3.0-rc.1",
+  "private": true,
+  "description": "The IBM Plex faces and weights DATUM's styles use, as woff2 with one stylesheet. Works offline.",
+  "type": "module",
+  "license": "OFL-1.1",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./dist/datum-fonts.css"
+    },
+    "./datum-fonts.css": {
+      "types": "./index.d.ts",
+      "default": "./dist/datum-fonts.css"
+    },
+    "./files/*": "./dist/files/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.d.ts",
+    "dist"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs --check"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^5.2.5",
+    "@fontsource/ibm-plex-sans": "^5.2.5",
+    "@fontsource/ibm-plex-sans-jp": "^5.2.5"
+  }
+}

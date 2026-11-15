@@ -17,6 +17,9 @@ importers:
       '@datum-ui/css':
         specifier: workspace:*
         version: link:../../packages/css
+      '@datum-ui/fonts':
+        specifier: workspace:*
+        version: link:../../packages/fonts
       '@datum-ui/quantity':
         specifier: workspace:*
         version: link:../../packages/quantity
@@ -26,15 +29,6 @@ importers:
       '@datum-ui/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
-      '@fontsource/ibm-plex-mono':
-        specifier: ^5.2.5
-        version: 5.3.0
-      '@fontsource/ibm-plex-sans':
-        specifier: ^5.2.5
-        version: 5.3.0
-      '@fontsource/ibm-plex-sans-jp':
-        specifier: ^5.2.5
-        version: 5.3.1
       lucide-react:
         specifier: ^0.511.0
         version: 0.511.0(react@19.3.1)
@@ -106,6 +100,18 @@ importers:
       '@datum-ui/tokens':
         specifier: workspace:*
         version: link:../tokens
+
+  packages/fonts:
+    devDependencies:
+      '@fontsource/ibm-plex-mono':
+        specifier: ^5.2.5
+        version: 5.3.0
+      '@fontsource/ibm-plex-sans':
+        specifier: ^5.2.5
+        version: 5.3.0
+      '@fontsource/ibm-plex-sans-jp':
+        specifier: ^5.2.5
+        version: 5.3.1
 
   packages/quantity:
     devDependencies:

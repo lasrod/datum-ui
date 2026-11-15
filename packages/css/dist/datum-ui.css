@@ -563,6 +563,12 @@
     line-height: var(--datum-type-metadata-line-height);
   }
 
+  /* The "Error:" prefix. A browser's own bold is 700, a weight DATUM has no face for, so
+   * it would be drawn as a synthetic bold that differs by platform. */
+  .datum-field-message :is(strong, b) {
+    font-weight: var(--datum-font-weight-semibold);
+  }
+
   /* A status region waiting for its first message: mounted, and taking no row. */
   .datum-field-message:empty {
     position: absolute;

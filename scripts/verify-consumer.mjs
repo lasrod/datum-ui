@@ -21,7 +21,7 @@ const version = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).
 const release = resolve(root, 'release', version);
 const keep = process.argv.includes('--keep');
 const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : ['vite', 'next', 'vanilla'];
-const NAMES = ['tokens', 'quantity', 'charts', 'css', 'react'];
+const NAMES = ['tokens', 'quantity', 'charts', 'css', 'fonts', 'react'];
 
 if (!existsSync(resolve(release, 'manifest.json'))) {
   console.error(`No release at ${release}. Run pnpm release:pack first.`);
@@ -102,6 +102,7 @@ export function Inspector() {
 `;
 
 const CSS = `@layer legacy, datum.tokens, datum.base, datum.components, app;
+@import "@datum-ui/fonts";
 @import "@datum-ui/css";
 `;
 
@@ -137,6 +138,9 @@ createRoot(document.getElementById('root')!).render(<Inspector />);
   check('vite: builds', run('pnpm', ['exec', 'vite', 'build'], dir));
   const css = readdirSync(join(dir, 'dist/assets')).find((file) => file.endsWith('.css'));
   check('vite: the DATUM CSS reached the bundle', css !== undefined && readFileSync(join(dir, 'dist/assets', css), 'utf8').includes('datum-quantity'));
+  const assets = readdirSync(join(dir, 'dist/assets'));
+  const woff2 = assets.filter((file) => file.endsWith('.woff2')).length;
+  check('vite: the fonts reached the bundle, as woff2 only', woff2 > 300 && !assets.some((file) => file.endsWith('.woff')), `${woff2} woff2`);
 }
 
 function verifyNext() {
@@ -184,14 +188,14 @@ ${SOURCE.replace('export function Inspector', 'export default function Inspector
 async function verifyVanilla() {
   const dir = join(base, 'vanilla');
   mkdirSync(dir, { recursive: true });
-  for (const name of ['css', 'charts', 'quantity']) {
+  for (const name of ['css', 'fonts', 'charts', 'quantity']) {
     mkdirSync(join(dir, name), { recursive: true });
     cpSync(resolve(release, tarball(name)), join(dir, tarball(name)));
     // Relative paths: GNU tar reads "C:" as a remote host, and Windows' own tar has no flag for it.
     check(`vanilla: unpacks ${name}`, run('tar', ['-xzf', tarball(name), '-C', name], dir));
   }
   write(dir, 'index.html', `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>consumer</title><link rel="stylesheet" href="css/package/dist/datum-ui.css"></head>
+<html lang="en"><head><meta charset="utf-8"><title>consumer</title><link rel="stylesheet" href="fonts/package/dist/datum-fonts.css"><link rel="stylesheet" href="css/package/dist/datum-ui.css"></head>
 <body data-datum data-datum-theme="dark" data-datum-density="compact">
 <dl class="datum-property-grid"><div class="datum-property-row"><dt><label for="v">Altitude</label></dt><dd><div class="datum-quantity-cell"><div class="datum-quantity" data-editable><input id="v" class="datum-quantity-input" aria-describedby="u"><span id="u" class="datum-quantity-unit">m</span></div></div></dd></div></dl>
 <div class="datum-chart-plot" id="plot" style="--datum-chart-height: 5rem"></div>
@@ -203,7 +207,7 @@ const chart = createTimeSeriesChart(document.getElementById('plot'), { label: 'F
 chart.push(0, [1]);
 window.ready = true;
 </script></body></html>`);
-  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' };
   const server = createServer((request, response) => {
     const path = new URL(request.url, 'http://x').pathname;
     const file = join(dir, path === '/' ? 'index.html' : path);
@@ -225,6 +229,11 @@ window.ready = true;
   await field.focus();
   await page.keyboard.press('ArrowUp');
   check('vanilla: stepping works', (await field.inputValue()) === '1250');
+  const faces = await page.evaluate(async () => {
+    await document.fonts.load('600 16px "IBM Plex Sans"');
+    return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`);
+  });
+  check('vanilla: the fonts load from the unpacked package', faces.some((f) => f.includes('IBM Plex Sans') && f.endsWith('600')), [...new Set(faces)].join(', '));
   await browser.close();
   server.close();
 }
