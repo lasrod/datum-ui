@@ -1735,8 +1735,12 @@
  * family's active edge), with the selected surface and text. This is the full
  * treatment: a list selection names the object being worked on. Use role="listbox"
  * + role="option" for a plain selectable list, or role="tree" + role="treeitem"
- * with aria-level / aria-expanded for an outliner. A flat listbox indents with
- * data-level (aria-level is not valid on role="option").
+ * with aria-level / aria-expanded for an outliner (tree.css). A flat listbox indents
+ * with data-level (aria-level is not valid on role="option").
+ *
+ * Indentation follows --datum-level, 1-based. aria-level and data-level 2 to 4 set it
+ * for you; any deeper row sets it inline: style="--datum-level: 7". It is registered
+ * as non-inherited, so a row inside a nested group does not take its parent's level.
  *
  *   <ul class="datum-list" role="listbox" aria-label="Entities">
  *     <li class="datum-list-item" role="option" aria-selected="true">
@@ -1745,6 +1749,12 @@
  *     </li>
  *   </ul>
  */
+@property --datum-level {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 1;
+}
+
 @layer datum.components {
   .datum-list {
     margin: 0;
@@ -1753,21 +1763,20 @@
   }
 
   .datum-list-item {
-    --_level: 0;
     display: flex;
     align-items: center;
     gap: var(--datum-space-8);
     min-block-size: var(--datum-list-row-height);
     padding-block: 2px; /* Optical: keeps wrapped names off the row edge. */
-    padding-inline: calc(var(--datum-space-12) + var(--_level) * var(--datum-space-16)) var(--datum-space-12);
+    padding-inline: calc(var(--datum-space-12) + (var(--datum-level, 1) - 1) * var(--datum-space-16)) var(--datum-space-12);
     color: var(--datum-text-primary);
     cursor: default;
     user-select: none;
   }
 
-  .datum-list-item:is([aria-level="2"], [data-level="2"]) { --_level: 1; }
-  .datum-list-item:is([aria-level="3"], [data-level="3"]) { --_level: 2; }
-  .datum-list-item:is([aria-level="4"], [data-level="4"]) { --_level: 3; }
+  .datum-list-item:is([aria-level="2"], [data-level="2"]) { --datum-level: 2; }
+  .datum-list-item:is([aria-level="3"], [data-level="3"]) { --datum-level: 3; }
+  .datum-list-item:is([aria-level="4"], [data-level="4"]) { --datum-level: 4; }
 
   .datum-list-item > svg {
     flex: none;
@@ -1776,7 +1785,10 @@
     color: var(--datum-text-secondary);
   }
 
-  /* A name may wrap, never truncate: truncating hides which object this is. */
+  /* A name may wrap, never truncate: truncating hides which object this is. When a row
+   * is short of room, the kind gives way first (below). The name then wraps between its
+   * words, and breaks inside a word only when one is longer than the room left, so it
+   * never pushes the kind out of the row. */
   .datum-list-item-label {
     flex: 1 1 auto;
     min-inline-size: 0;
@@ -1785,8 +1797,11 @@
     line-break: strict;
   }
 
+  /* The kind takes the shrinking first (the weight dwarfs any name's width), down to its
+   * longest word, by wrapping between its own words. */
   .datum-list-item-meta {
-    flex: none;
+    flex: 0 1000 auto;
+    text-align: end;
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
   }
@@ -1834,6 +1849,97 @@
       outline: 4px double CanvasText;
       outline-offset: -4px;
     }
+  }
+}
+/* Tree (outliner with expand and collapse).
+ *
+ * A tree is a vertical collection: its rows are list rows (list.css), with the same
+ * selection edge, focus ring, hover and indentation. This file adds the disclosure mark
+ * and the long-tree rendering hint.
+ *
+ * Rows are siblings in one list, in visible order, each with aria-level, aria-setsize and
+ * aria-posinset. A flat list keeps the DOM the same shape as the rows on screen, so a
+ * product can render only the rows in view.
+ *
+ *   <ul class="datum-list datum-tree" role="tree" aria-label="Argument">
+ *     <li class="datum-list-item" role="treeitem" aria-level="1" aria-setsize="1"
+ *         aria-posinset="1" aria-expanded="true" aria-selected="false" tabindex="0">
+ *       <span class="datum-tree-toggle" aria-hidden="true"></span>
+ *       <span class="datum-list-item-label">G1 System is acceptably safe</span>
+ *       <span class="datum-list-item-meta">goal</span>
+ *     </li>
+ *     <li class="datum-list-item" role="treeitem" aria-level="5" style="--datum-level: 5" …>
+ *       <span class="datum-tree-toggle" aria-hidden="true"></span>  ← a leaf: aligned space
+ *       …
+ *   </ul>
+ *
+ * A branch has aria-expanded; a leaf has none, and its toggle is only space. Keyboard and
+ * expansion are the consumer's without React (WAI-ARIA APG tree pattern).
+ */
+@layer datum.components {
+  /* Skips layout and paint of rows out of view; a remembered size keeps the scrollbar
+   * steady when a long name has wrapped. Rows stay in the accessibility tree. */
+  .datum-tree > .datum-list-item {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--datum-list-row-height);
+  }
+
+  /* The toggle column is one indent step wide, followed by the row's gap, so a child's
+   * mark is centred under the start of its parent's icon or name, whatever the depth. */
+  .datum-tree-toggle {
+    position: relative;
+    flex: none;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--datum-space-16);
+    color: var(--datum-text-secondary);
+  }
+
+  /* The same drawn chevron as a section header, in the quieter text colour. A turned
+   * square's ink is the half on the side it points to, so it is moved back 2px (optical)
+   * to centre the ink in the column. */
+  .datum-list-item[aria-expanded] > .datum-tree-toggle::before {
+    --_nudge: -2px;
+    content: "";
+    inline-size: 6px;
+    block-size: 6px;
+    border-inline-end: var(--datum-stroke-active) solid currentColor;
+    border-block-end: var(--datum-stroke-active) solid currentColor;
+    rotate: -45deg;
+    translate: var(--_nudge) 0;
+    transition-property: rotate, translate;
+    transition-duration: var(--datum-motion-duration-quick);
+    transition-timing-function: var(--datum-motion-ease-standard);
+  }
+
+  .datum-list-item[aria-expanded="true"] > .datum-tree-toggle::before {
+    rotate: 45deg;
+    translate: 0 -2px;
+  }
+
+  /* Right to left, the closed mark points to the inline end, which is the left. */
+  .datum-list-item[aria-expanded]:dir(rtl) > .datum-tree-toggle::before {
+    --_nudge: 2px;
+    rotate: 45deg;
+  }
+
+  .datum-list-item[aria-expanded="true"]:dir(rtl) > .datum-tree-toggle::before {
+    rotate: -45deg;
+  }
+
+  /* A 24px target (WCAG 2.5.8) at every density, reaching into the indent and the gap
+   * after the mark: both belong to the same row, so it takes nothing from a neighbour. */
+  .datum-list-item[aria-expanded] > .datum-tree-toggle::after {
+    content: "";
+    position: absolute;
+    inset-block: -2px; /* The row's optical block padding, so the target is the row's height. */
+    inset-inline: -4px;
+  }
+
+  .datum-list-item[aria-expanded] > .datum-tree-toggle {
+    cursor: pointer;
   }
 }
 /* Overlays: menu, tooltip, popover, dialog.

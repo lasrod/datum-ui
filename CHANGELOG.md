@@ -8,6 +8,11 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `Tree` and `.datum-tree` (`decisions/0019`): an outliner with expand and collapse, on the WAI-ARIA tree
+  pattern, with selection and open branches held by the application. `treeRows` gives the visible rows
+  in order. The Studio outliner is a tree, so `road_0412` and its lane are a hierarchy to a screen reader.
+- List rows indent at any depth: `--datum-level` (registered, not inherited) replaces the private
+  `--_level`. `aria-level` and `data-level` 2 to 4 still set it; deeper rows set it inline.
 - `@datum-ui/fonts` (`decisions/0020`): IBM Plex Sans and Sans JP at 400, 500 and 600, and Plex Mono at
   400, as woff2 unicode-range subsets with one stylesheet. Import it once beside `@datum-ui/css`; it
   replaces a product's `@fontsource` imports. The release now has six tarballs.
@@ -27,6 +32,9 @@ break the contract, and this file says how to migrate. See
   No product loaded a 600 face before, so browsers drew a synthetic bold of the 500 face, which looks
   heavier and differs by platform. The "Error:" prefix of a field message is semibold too, not the
   browser's 700.
+- A list row's name never pushes its kind out of the row, and breaks inside a word only when the word is
+  longer than the room left: the trailing kind wraps between its words first. Before, the name could
+  break mid-word while the kind stayed whole (`decisions/0019`).
 - `onCommit` also receives the typed text. A handler that takes only a number still works.
 - Escape from a field that opened on a refused entry goes to the stored value; Escape from an edit of
   one restores the refused entry with its reason.

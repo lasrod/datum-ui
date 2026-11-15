@@ -92,7 +92,7 @@ test.describe('states a keyboard or pointer reaches', () => {
   test('selected and focused', async ({ page }) => {
     const view: View = { page: 'screen-studio', scale: 2 };
     await open(page, view);
-    await page.locator('.scr-studio [role="option"][aria-selected="true"]').first().focus();
+    await page.locator('.scr-studio [role="treeitem"][aria-selected="true"]').first().focus();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowUp');
     await expect(page.locator('.scr-studio-outliner')).toHaveScreenshot(nameOf({ ...view, page: 'studio-outliner' }, 'selected-focused'));

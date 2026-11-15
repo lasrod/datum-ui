@@ -23,7 +23,7 @@ type ListBoxProps<V extends string> = {
  * Single-selection list (WAI-ARIA listbox): one Tab stop, Up/Down/Home/End move
  * and select. Selection is marked on the inline-start edge.
  *
- * For an expandable hierarchy use a tree pattern instead; `level` here only
+ * For an expandable hierarchy use `Tree`; `level` here only
  * indents a flat list.
  */
 export function ListBox<V extends string>({ label, items, value, onChange, className }: ListBoxProps<V>) {

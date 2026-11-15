@@ -84,6 +84,16 @@ await page.mouse.move(10, 10);
 await page.waitForTimeout(200);
 check('and when it is the latest again', (await page.locator('#frame-context').getAttribute('data-state')) === 'latest');
 
+const indents = await page.evaluate(() => [...document.querySelectorAll('[role="tree"] [role="treeitem"]')]
+  .map((row) => [Number(row.getAttribute('aria-level')), row.querySelector('.datum-tree-toggle').getBoundingClientRect().x]));
+const step = (level) => indents.find(([l]) => l === level)[1] - indents.find(([l]) => l === level - 1)[1];
+check('a tree indents by one step per level, past level 4 too', [2, 3, 4, 5].every((l) => Math.abs(step(l) - 16) <= 0.5),
+  indents.map(([l, x]) => `${l}:${x}`).join(' '));
+check('a branch has a mark and a leaf has none', await page.evaluate(() => {
+  const mark = (el) => getComputedStyle(el.querySelector('.datum-tree-toggle'), '::before').content;
+  const rows = [...document.querySelectorAll('[role="treeitem"]')];
+  return rows.every((row) => (mark(row) !== 'none') === row.hasAttribute('aria-expanded'));
+}));
 const faces = await page.evaluate(() => [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`))]);
 check('the fonts load with no build step, including the semibold title', faces.includes('IBM Plex Sans 600') && faces.includes('IBM Plex Sans 400'), faces.join(', '));
 

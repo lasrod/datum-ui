@@ -4,8 +4,12 @@
  * family's active edge), with the selected surface and text. This is the full
  * treatment: a list selection names the object being worked on. Use role="listbox"
  * + role="option" for a plain selectable list, or role="tree" + role="treeitem"
- * with aria-level / aria-expanded for an outliner. A flat listbox indents with
- * data-level (aria-level is not valid on role="option").
+ * with aria-level / aria-expanded for an outliner (tree.css). A flat listbox indents
+ * with data-level (aria-level is not valid on role="option").
+ *
+ * Indentation follows --datum-level, 1-based. aria-level and data-level 2 to 4 set it
+ * for you; any deeper row sets it inline: style="--datum-level: 7". It is registered
+ * as non-inherited, so a row inside a nested group does not take its parent's level.
  *
  *   <ul class="datum-list" role="listbox" aria-label="Entities">
  *     <li class="datum-list-item" role="option" aria-selected="true">
@@ -14,6 +18,12 @@
  *     </li>
  *   </ul>
  */
+@property --datum-level {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 1;
+}
+
 @layer datum.components {
   .datum-list {
     margin: 0;
@@ -22,21 +32,20 @@
   }
 
   .datum-list-item {
-    --_level: 0;
     display: flex;
     align-items: center;
     gap: var(--datum-space-8);
     min-block-size: var(--datum-list-row-height);
     padding-block: 2px; /* Optical: keeps wrapped names off the row edge. */
-    padding-inline: calc(var(--datum-space-12) + var(--_level) * var(--datum-space-16)) var(--datum-space-12);
+    padding-inline: calc(var(--datum-space-12) + (var(--datum-level, 1) - 1) * var(--datum-space-16)) var(--datum-space-12);
     color: var(--datum-text-primary);
     cursor: default;
     user-select: none;
   }
 
-  .datum-list-item:is([aria-level="2"], [data-level="2"]) { --_level: 1; }
-  .datum-list-item:is([aria-level="3"], [data-level="3"]) { --_level: 2; }
-  .datum-list-item:is([aria-level="4"], [data-level="4"]) { --_level: 3; }
+  .datum-list-item:is([aria-level="2"], [data-level="2"]) { --datum-level: 2; }
+  .datum-list-item:is([aria-level="3"], [data-level="3"]) { --datum-level: 3; }
+  .datum-list-item:is([aria-level="4"], [data-level="4"]) { --datum-level: 4; }
 
   .datum-list-item > svg {
     flex: none;
@@ -45,7 +54,10 @@
     color: var(--datum-text-secondary);
   }
 
-  /* A name may wrap, never truncate: truncating hides which object this is. */
+  /* A name may wrap, never truncate: truncating hides which object this is. When a row
+   * is short of room, the kind gives way first (below). The name then wraps between its
+   * words, and breaks inside a word only when one is longer than the room left, so it
+   * never pushes the kind out of the row. */
   .datum-list-item-label {
     flex: 1 1 auto;
     min-inline-size: 0;
@@ -54,8 +66,11 @@
     line-break: strict;
   }
 
+  /* The kind takes the shrinking first (the weight dwarfs any name's width), down to its
+   * longest word, by wrapping between its own words. */
   .datum-list-item-meta {
-    flex: none;
+    flex: 0 1000 auto;
+    text-align: end;
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
   }

@@ -3,7 +3,7 @@
 # Integrating DATUM into a product
 
 DATUM is meant for Simulation Studio, the Simulation Studio geodata viewer, the Structured
-Translation Lab, and later a web version of Assurance Forge. Their technology differs. This
+Translation Lab, and Assurance Forge. Their technology differs. This
 document records what each one can use, and the limits that places on DATUM itself.
 
 ## What each product can consume
@@ -15,8 +15,7 @@ Surveyed 30 October 2026 from the repositories under `C:\development`.
 | **Simulation Studio** (`simulation-studio/apps/web`) | React 19, Vite 6, Zustand, plain CSS per feature (`shell/tokens.css` + ~5,200 lines of feature CSS), Babylon.js viewport, Ladle stories | tokens (CSS + TS), `@datum-ui/css`, `@datum-ui/charts`, `@datum-ui/react` | — |
 | **Geodata viewer** (`simulation-studio-geodata/src/simstudio_geodata/publish/viewer.{html,js}`) | One static HTML page plus ~15,000 lines of vanilla JS, emitted by a Python pipeline; no bundler, no framework | tokens CSS, `@datum-ui/css` via the single bundled file `packages/css/dist/datum-ui.css`, charts via the ES module `packages/charts/dist/datum-charts.js`, quantities via `packages/quantity/dist/datum-quantity.js`, TS tokens as resolved values | `@datum-ui/react` (no React, no build step) |
 | **Structured Translation Lab** (`structured-translation-lab/apps/web`) | Next.js 15, React 19, a single `globals.css` | tokens, `@datum-ui/css`, `@datum-ui/quantity`, `@datum-ui/charts`, `@datum-ui/react` | — |
-| **Assurance Forge, desktop** (`assurance-forge`) | C++ with Dear ImGui 1.92.9 (docking), via hello_imgui | `packages/tokens/dist/datum_imgui.h`: colours, radii, borders, padding | Every CSS or React layer |
-| **Assurance Forge, web** (future) | Not yet decided; React would match the others | everything | — |
+| **Assurance Forge, desktop** (`assurance-forge`) | Since 15 November 2026: a React interface in a Tauri window (a system WebView). Before that, C++ with Dear ImGui | tokens, `@datum-ui/css`, `@datum-ui/react`; `Tree` for its argument navigation | — |
 
 ## What this means for DATUM — the limitations we accept
 
@@ -161,6 +160,9 @@ needed. Everything in it runs as a client component. A value that must stay on t
 `.datum-quantity` markup with `formatQuantity` from `@datum-ui/quantity`.
 
 ### ImGui specifics
+
+Written for Assurance Forge's earlier Dear ImGui build. No product uses it since that application moved
+to React in a Tauri window; the header is still generated, for any C++ tool that needs it.
 
 ```cpp
 #include "datum_imgui.h"

@@ -60,7 +60,7 @@ const box = (page, selector) => page.locator(selector).first().boundingBox();
 // --- Selection and focus together --------------------------------------------------
 {
   const page = await open(studio);
-  await page.locator('.scr-studio [role="option"][aria-selected="true"]').first().focus();
+  await page.locator('.scr-studio [role="treeitem"][aria-selected="true"]').first().focus();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   const heading = await page.locator('.scr-studio-inspector .datum-panel-subject').textContent();
@@ -76,11 +76,76 @@ const box = (page, selector) => page.locator(selector).first().boundingBox();
   await page.context().close();
 }
 
+// --- Outliner tree ---------------------------------------------------------------------
+{
+  const page = await open(studio);
+  await page.getByRole('radio', { name: 'Road' }).check({ force: true });
+  const lane = page.getByRole('treeitem', { name: /^Lane −1/ });
+  const road = page.getByRole('treeitem', { name: /^road_0412/ });
+  await lane.click();
+  check('tree: a child row is one level deeper', (await lane.getAttribute('aria-level')) === '2');
+  await page.keyboard.press('ArrowLeft');
+  check('tree: Left on a child moves to its parent, and selects it', (await road.getAttribute('aria-selected')) === 'true' && await road.evaluate((el) => el === document.activeElement));
+  await page.keyboard.press('ArrowLeft');
+  check('tree: Left on an open branch closes it', (await road.getAttribute('aria-expanded')) === 'false' && (await lane.count()) === 0);
+  await page.keyboard.press('ArrowRight');
+  check('tree: Right opens it again', (await road.getAttribute('aria-expanded')) === 'true');
+  await lane.click();
+  await road.locator('.datum-tree-toggle').click();
+  check('tree: closing over the focused row moves focus to the branch, not <body>', await road.evaluate((el) => el === document.activeElement), await active(page));
+  check('tree: the mark toggles without selecting', (await road.getAttribute('aria-selected')) === 'false');
+  const target = await road.locator('.datum-tree-toggle').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const after = getComputedStyle(el, '::after');
+    return { width: r.width - 2 * parseFloat(after.insetInlineStart), height: r.height - 2 * parseFloat(after.insetBlockStart) };
+  });
+  check('tree: the mark is a 24px target', target.width >= 24 && target.height >= 24, JSON.stringify(target));
+  await page.context().close();
+}
+
+// --- Long names in narrow rows -------------------------------------------------------
+{
+  const page = await open(hash({ page: 'components' }));
+  const spill = await page.evaluate(() => [...document.querySelectorAll('.datum-list-item')].flatMap((row) => {
+    const r = row.getBoundingClientRect();
+    const label = row.querySelector('.datum-list-item-label')?.getBoundingClientRect();
+    const meta = row.querySelector('.datum-list-item-meta')?.getBoundingClientRect();
+    const out = [];
+    if (label && label.right > r.right + 0.5) out.push(`${row.textContent}: name past the row`);
+    if (meta && meta.right > r.right + 0.5) out.push(`${row.textContent}: kind past the row`);
+    if (label && meta && label.right > meta.left + 0.5) out.push(`${row.textContent}: name over the kind`);
+    return out;
+  }));
+  check('list rows: a long identifier never pushes the name or the kind out of the row', spill.length === 0, spill.join('; '));
+  await page.context().close();
+}
+
+// --- A long tree ----------------------------------------------------------------------
+{
+  const page = await open(hash({ page: 'components', fixture: 'stress' }));
+  const tree = page.getByRole('tree', { name: 'Storyboard' });
+  const rows = await tree.getByRole('treeitem').count();
+  check('long tree: about 1,500 rows', rows >= 1400, String(rows));
+  await tree.locator('[role="treeitem"][tabindex="0"]').focus();
+  const started = Date.now();
+  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowDown');
+  const perKey = (Date.now() - started) / 20;
+  check('long tree: a key press takes well under a frame budget of 100 ms', perKey < 100, `${perKey.toFixed(1)} ms per key`);
+  await page.keyboard.press('End');
+  const last = await page.evaluate(() => document.activeElement?.textContent ?? '');
+  check('long tree: End reaches the last row, and it is in view', last.startsWith('Event 10.10.14') && await page.evaluate(() => {
+    const r = document.activeElement.getBoundingClientRect();
+    const box = document.activeElement.closest('.wb-surface').getBoundingClientRect();
+    return r.top >= box.top && r.bottom <= box.bottom;
+  }), last);
+  await page.context().close();
+}
+
 // --- Edit, validate, apply, by keyboard ----------------------------------------------
 {
   const page = await open(studio);
   await page.getByRole('radio', { name: 'Road' }).check({ force: true });
-  await page.getByRole('option', { name: /^Lane −1/ }).click();
+  await page.getByRole('treeitem', { name: /^Lane −1/ }).click();
   const field = page.getByRole('spinbutton', { name: 'Lane width' });
   await field.fill('1.20');
   const apply = page.getByRole('button', { name: 'Apply' });
@@ -230,8 +295,8 @@ for (const [name, viewport] of [['512 × 384', { width: 512, height: 384 }], ['3
     const style = getComputedStyle(document.activeElement.matches('input') ? document.activeElement.nextElementSibling : document.activeElement);
     return `${style.outlineStyle} ${style.outlineWidth}`;
   });
-  await page.locator('.scr-studio [role="option"][aria-selected="true"]').first().focus();
-  check('forced colours: a focused selected option has its own form', (await ring()).startsWith('double'), await ring());
+  await page.locator('.scr-studio [role="treeitem"][aria-selected="true"]').first().focus();
+  check('forced colours: a focused selected row has its own form', (await ring()).startsWith('double'), await ring());
   await page.keyboard.press('Tab');
   await page.locator('.scr-studio-project input:checked').first().focus();
   check('forced colours: a focused selected segment has its own form', (await ring()).startsWith('double'), await ring());
@@ -340,7 +405,7 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
 // --- A resize never destroys a pending decision --------------------------------------------
 {
   const page = await open(studio);
-  await page.getByRole('option', { name: /^Target 2/ }).click();
+  await page.getByRole('treeitem', { name: /^Target 2/ }).click();
   await page.getByRole('button', { name: 'Object actions' }).click();
   await page.getByRole('menuitem', { name: 'Delete…' }).click();
   await page.waitForTimeout(200);
@@ -399,7 +464,7 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
   await page.waitForTimeout(150);
   check('menu: Escape returns focus to the trigger', (await active(page)) === 'View', await active(page));
 
-  await page.getByRole('option', { name: /^Target 2/ }).click();
+  await page.getByRole('treeitem', { name: /^Target 2/ }).click();
   await page.getByRole('button', { name: 'Object actions' }).click();
   await page.getByRole('menuitem', { name: 'Delete…' }).click();
   await page.waitForTimeout(200);
@@ -443,7 +508,7 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
   const tabs = await page.locator('.scr-studio-dock [role="tab"]').allTextContents();
   check('narrow: the dock offers every view', ['Inspector', 'Outliner'].every((t) => tabs.includes(t)) && tabs.length === 6, tabs.join(', '));
   await page.getByRole('tab', { name: 'Outliner' }).click();
-  await page.getByRole('option', { name: /^Target 1/ }).click();
+  await page.getByRole('treeitem', { name: /^Target 1/ }).click();
   await page.getByRole('tab', { name: 'Inspector' }).click();
   check('narrow: selection carries across tabs', (await page.locator('.datum-panel-subject').textContent()) === 'Target 1');
   await page.context().close();
@@ -480,7 +545,7 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
 // --- Forced colours and reduced motion --------------------------------------------------------
 {
   const page = await open(studio, { forcedColors: 'active' });
-  const selected = await page.locator('.scr-studio [role="option"][aria-selected="true"]').first().evaluate((el) => getComputedStyle(el).outlineStyle);
+  const selected = await page.locator('.scr-studio [role="treeitem"][aria-selected="true"]').first().evaluate((el) => getComputedStyle(el).outlineStyle);
   const segment = await page.locator('.scr-studio-project input:checked + span').first().evaluate((el) => getComputedStyle(el).outlineStyle);
   check('forced colours: outliner and mode selections keep an outline', selected !== 'none' && segment !== 'none', `${selected}, ${segment}`);
   await page.context().close();
@@ -841,7 +906,7 @@ for (const [name, viewport, settings, expect] of [
   const fill = await apply.evaluate((el) => getComputedStyle(el).backgroundColor);
   const rest = await page.getByRole('button', { name: 'Revert' }).evaluate((el) => getComputedStyle(el).backgroundColor);
   check('an unavailable primary has no fill under the pointer', fill === rest, `${fill} vs ${rest}`);
-  await page.getByRole('option', { name: /^road_0412/ }).click();
+  await page.getByRole('treeitem', { name: /^road_0412/ }).click();
   check('nothing observed is offered for a road', !(await page.locator('.scr-studio-inspector').textContent()).includes('Observed at simulation time'));
   await page.context().close();
 }
