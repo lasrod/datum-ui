@@ -1779,22 +1779,22 @@
     color: var(--datum-text-secondary);
   }
 
-  /* A name may wrap, never truncate: truncating hides which object this is. It takes
-   * the room the kind leaves, and never less than its longest word, so it wraps between
-   * words; only a word longer than the whole row is broken (the max size caps that
-   * minimum). */
+  /* A name may wrap, never truncate: truncating hides which object this is. When a row
+   * is short of room, the kind gives way first (below). The name then wraps between its
+   * words, and breaks inside a word only when one is longer than the room left, so it
+   * never pushes the kind out of the row. */
   .datum-list-item-label {
-    flex: 1 1 0;
-    max-inline-size: 100%;
-    overflow-wrap: break-word;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
     word-break: normal;
     line-break: strict;
   }
 
-  /* The kind stays whole, unless the name would have to break inside a word: then it
-   * wraps between its own words to make room. */
+  /* The kind takes the shrinking first (the weight dwarfs any name's width), down to its
+   * longest word, by wrapping between its own words. */
   .datum-list-item-meta {
-    flex: 0 1 auto;
+    flex: 0 1000 auto;
     text-align: end;
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);

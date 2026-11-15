@@ -1,4 +1,4 @@
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { cx, isRtl } from './internal';
 
 export type TreeNode<V extends string> = {
@@ -93,14 +93,18 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
     return null;
   }, [indexOf, parentOf]);
 
-  const tabStop = shown(selected) ?? rows[0]?.node.value ?? null;
+  // While focus is in the tree, the focused row keeps the Tab stop, so Tab leaves the tree
+  // from where it is. Otherwise the Tab stop shows the selection.
+  const [within, setWithin] = useState<V | null>(null);
+  const tabStop = (within !== null && indexOf.has(within) ? within : null) ?? shown(selected) ?? rows[0]?.node.value ?? null;
 
   const latest = useRef({ expanded, onExpandedChange, onSelect });
   latest.current = { expanded, onExpandedChange, onSelect };
 
   const rowElement = (value: V) => ref.current?.querySelector<HTMLElement>(`[role="treeitem"][data-value="${CSS.escape(value)}"]`);
 
-  // If a branch closes over the focused row, focus moves to the branch, never to <body>.
+  // If a branch closes over the focused row, focus moves to the branch. If new data removed
+  // the row and every ancestor, it moves to the Tab stop. Never to <body>.
   const focused = useRef<V | null>(null);
   useLayoutEffect(() => {
     const value = focused.current;
@@ -108,7 +112,7 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
     const active = document.activeElement;
     if (active && active !== document.body && ref.current?.contains(active)) return;
     if (active && active !== document.body) { focused.current = null; return; }
-    const replacement = shown(value);
+    const replacement = shown(value) ?? tabStop;
     focused.current = replacement;
     if (replacement !== null) rowElement(replacement)?.focus();
   });
@@ -187,10 +191,15 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
     <ul ref={ref} role="tree" aria-label={label} className={cx('datum-list', 'datum-tree', className)} onKeyDown={onKeyDown}
       onFocus={(event) => {
         const item = (event.target as HTMLElement).closest<HTMLElement>('[role="treeitem"]');
-        if (item) focused.current = item.dataset.value as V;
+        if (!item) return;
+        focused.current = item.dataset.value as V;
+        setWithin(focused.current);
       }}
       onBlur={(event) => {
-        if (event.relatedTarget && !ref.current?.contains(event.relatedTarget as Node)) focused.current = null;
+        if (event.relatedTarget && !ref.current?.contains(event.relatedTarget as Node)) {
+          focused.current = null;
+          setWithin(null);
+        }
       }}>
       {rows.map((row) => (
         <TreeItem key={row.node.value} row={row} selected={row.node.value === selected}

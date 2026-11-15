@@ -470,6 +470,30 @@ describe('Tree', () => {
     expect(item(/^G1/).tabIndex).toBe(0);
   });
 
+  it('keeps the Tab stop on the focused row after a branch closes and reopens, so Tab leaves the tree', async () => {
+    const user = userEvent.setup();
+    render(<><Demo initial={['g1', 's1']} start="g2" /><button type="button">After</button></>);
+    item(/^G2/).focus();
+    const mark = () => item(/^G1/).querySelector('.datum-tree-toggle')!;
+    await user.click(mark());
+    expect(item(/^G1/)).toHaveFocus();
+    await user.click(mark());
+    expect(item(/^G2/)).toBeInTheDocument();
+    expect(item(/^G1/).tabIndex).toBe(0);
+    expect(item(/^G2/).tabIndex).toBe(-1);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+
+  it('moves focus to the Tab stop when new data removes the focused row and its ancestors', () => {
+    const other: TreeNode<string>[] = [{ value: 'g9', label: 'G9 Hazards are complete', meta: 'goal' }];
+    const props = { label: 'Argument', selected: null, onSelect: () => {}, expanded: new Set(['g1']), onExpandedChange: () => {} };
+    const { rerender } = render(<Tree {...props} nodes={NODES} />);
+    item(/^C1/).focus();
+    rerender(<Tree {...props} nodes={other} />);
+    expect(item(/^G9/)).toHaveFocus();
+  });
+
   it('puts the Tab stop on the visible ancestor of a hidden selection', () => {
     render(<Demo initial={[]} start="g3" />);
     expect(item(/^G1/).tabIndex).toBe(0);
