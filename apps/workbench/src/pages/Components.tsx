@@ -114,6 +114,7 @@ const STORYBOARD: TreeNode<string>[] = [
           { value: 'event', label: 'Start the cut-in when Target 1 is 20 m ahead of Ego in the adjacent lane', meta: 'event', children: [
             leaf('change', 'Change lane to −1', 'action'),
             leaf('speed', 'Slow to 46 km/h', 'action'),
+            leaf('ref', 'road_0412_lane_section_3_left_boundary', 'reference'),
           ] },
         ] },
       ] },

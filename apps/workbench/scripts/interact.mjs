@@ -103,6 +103,23 @@ const box = (page, selector) => page.locator(selector).first().boundingBox();
   await page.context().close();
 }
 
+// --- Long names in narrow rows -------------------------------------------------------
+{
+  const page = await open(hash({ page: 'components' }));
+  const spill = await page.evaluate(() => [...document.querySelectorAll('.datum-list-item')].flatMap((row) => {
+    const r = row.getBoundingClientRect();
+    const label = row.querySelector('.datum-list-item-label')?.getBoundingClientRect();
+    const meta = row.querySelector('.datum-list-item-meta')?.getBoundingClientRect();
+    const out = [];
+    if (label && label.right > r.right + 0.5) out.push(`${row.textContent}: name past the row`);
+    if (meta && meta.right > r.right + 0.5) out.push(`${row.textContent}: kind past the row`);
+    if (label && meta && label.right > meta.left + 0.5) out.push(`${row.textContent}: name over the kind`);
+    return out;
+  }));
+  check('list rows: a long identifier never pushes the name or the kind out of the row', spill.length === 0, spill.join('; '));
+  await page.context().close();
+}
+
 // --- A long tree ----------------------------------------------------------------------
 {
   const page = await open(hash({ page: 'components', fixture: 'stress' }));
