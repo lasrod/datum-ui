@@ -6,7 +6,7 @@
   packages/quantity/dist/datum-quantity.js), and browsers do not load modules from
   file://, so serve the packages folder for that part:
     python -m http.server -d packages 8000  →  http://localhost:8000/css/examples/vanilla.html
-  Composite keyboard behaviour (toolbar/tab roving, menu arrow keys) is not included
+  Composite keyboard behaviour (toolbar/tab roving, menu and tree arrow keys) is not included
   here; native controls (buttons, radios, checkboxes, details, the popover attribute,
   <dialog>) work as-is, and the chart and the quantity binding bring their own.
 -->
@@ -23,6 +23,7 @@
     .overlay { inline-size: 22rem; }
     .overlay.bottom { inset-block-start: auto; inset-block-end: 12px; inset-inline: 12px auto; inline-size: 24rem; padding: 12px;
       display: grid; gap: 12px; background: var(--datum-surface-panel); }
+    .overlay.start { inset-inline: 12px auto; inline-size: 16rem; }
   </style>
 </head>
 <body>
@@ -101,6 +102,28 @@
         </div>
       </dl>
     </div>
+  </section>
+
+  <!-- A tree: list rows with aria-level, a toggle per row (a mark on a branch, space on a
+       leaf), and --datum-level inline beyond level 4. Expanding and arrow keys are the page's. -->
+  <section class="overlay start datum-panel" data-datum data-datum-theme="dark" data-datum-density="compact" aria-labelledby="places-title">
+    <header class="datum-panel-header"><h2 id="places-title" class="datum-panel-title">Places</h2></header>
+    <ul class="datum-list datum-tree" role="tree" aria-labelledby="places-title">
+      <li class="datum-list-item" role="treeitem" aria-level="1" aria-setsize="1" aria-posinset="1" aria-expanded="true" aria-selected="false" tabindex="-1">
+        <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Japan</span><span class="datum-list-item-meta">country</span></li>
+      <li class="datum-list-item" role="treeitem" aria-level="2" aria-setsize="2" aria-posinset="1" aria-expanded="true" aria-selected="false" tabindex="-1">
+        <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Kantō</span><span class="datum-list-item-meta">region</span></li>
+      <li class="datum-list-item" role="treeitem" aria-level="3" aria-setsize="1" aria-posinset="1" aria-expanded="true" aria-selected="false" tabindex="-1">
+        <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Tokyo</span><span class="datum-list-item-meta">prefecture</span></li>
+      <li class="datum-list-item" role="treeitem" aria-level="4" aria-setsize="2" aria-posinset="1" aria-expanded="true" aria-selected="false" tabindex="-1">
+        <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Shibuya</span><span class="datum-list-item-meta">ward</span></li>
+      <li class="datum-list-item" role="treeitem" aria-level="5" style="--datum-level: 5" aria-setsize="1" aria-posinset="1" aria-selected="true" tabindex="0">
+        <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Shibuya station area</span><span class="datum-list-item-meta">area</span></li>
+      <li class="datum-list-item" role="treeitem" aria-level="4" aria-setsize="2" aria-posinset="2" aria-selected="false" tabindex="-1">
+        <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Shinjuku</span><span class="datum-list-item-meta">ward</span></li>
+      <li class="datum-list-item" role="treeitem" aria-level="2" aria-setsize="2" aria-posinset="2" aria-expanded="false" aria-selected="false" tabindex="-1">
+        <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Kansai</span><span class="datum-list-item-meta">region</span></li>
+    </ul>
   </section>
 
   <section class="overlay bottom" data-datum data-datum-theme="dark" data-datum-density="compact" aria-label="Viewer performance">

@@ -125,6 +125,9 @@ shows several focused rows at once, which cannot happen and hides the real state
   playback controls.
 - List rows are `--datum-list-row-height`: control height less 8px when compact or
   comfortable, the full 48px at touch.
+- Rows indent 16px per level, at any depth, through `--datum-level`. A tree's mark takes a 16px column
+  then the row's gap, so a child's mark sits under the start of its parent's name or icon; a leaf keeps
+  the column empty. The mark's target is 24px wide and the row's height.
 - Scale: spacing comes from the token scale. A documented optical correction is allowed: a
   named `optical.*` token, or a value with a comment saying what it corrects. An off-scale
   value is a defect only if it has neither.
@@ -140,6 +143,7 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Tabs | one | ←/→ move and select (automatic activation), Home/End; disabled skipped |
 | Segmented | one per group (native radios) | arrows (native). An `unavailable` option stays in the order, shows its reason on focus and hover, and choosing it does nothing; Escape dismisses the reason. One that is on keeps its edge, in the disabled colour |
 | ListBox | one | ↑/↓ move and select, Home/End |
+| Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`) |
 | Section | one per header | Enter/Space (native `<details>`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |

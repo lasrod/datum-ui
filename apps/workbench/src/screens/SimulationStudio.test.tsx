@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { SimulationStudioScreen } from './SimulationStudio';
 
-const option = (name: RegExp) => screen.getByRole('option', { name });
+const entity = (name: RegExp) => screen.getByRole('treeitem', { name });
 const inspectorTitle = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
 const applyButton = () => screen.getByRole('button', { name: 'Apply' });
 const revertButton = () => screen.getByRole('button', { name: 'Revert' });
@@ -16,9 +16,9 @@ describe('selection', () => {
     render(<SimulationStudioScreen />);
     expect(inspectorTitle().join()).toContain('Ego vehicle');
 
-    await user.click(option(/^Target 1/));
+    await user.click(entity(/^Target 1/));
 
-    expect(option(/^Target 1/)).toHaveAttribute('aria-selected', 'true');
+    expect(entity(/^Target 1/)).toHaveAttribute('aria-selected', 'true');
     expect(inspectorTitle().join()).toContain('Target 1');
     expect(inspectorTitle().join()).not.toContain('Ego vehicle');
     expect(screen.getByRole('img', { name: /Selected: Target 1/ })).toBeInTheDocument();
@@ -27,7 +27,7 @@ describe('selection', () => {
   it('keeps telemetry labelled as ego while another object is selected', async () => {
     const user = userEvent.setup();
     render(<SimulationStudioScreen />);
-    await user.click(option(/^Target 1/));
+    await user.click(entity(/^Target 1/));
     expect(screen.getByRole('tab', { name: 'Ego vehicle telemetry' })).toBeInTheDocument();
   });
 
@@ -36,7 +36,7 @@ describe('selection', () => {
     render(<SimulationStudioScreen fixture="stress" />);
     const opener = screen.getByRole('button', { name: /^road_0412 lane −1: open Lane −1/ });
     await user.click(opener);
-    expect(option(/^Lane −1/)).toHaveAttribute('aria-selected', 'true');
+    expect(entity(/^Lane −1/)).toHaveAttribute('aria-selected', 'true');
     const row = opener.closest('tr')!;
     expect(row).toHaveAttribute('aria-current', 'true');
   });
@@ -53,7 +53,7 @@ describe('focus', () => {
   it('moves to the subject when a mode switch replaces the pressed button', async () => {
     const user = userEvent.setup();
     render(<SimulationStudioScreen />);
-    await user.click(option(/^Lane −1/));
+    await user.click(entity(/^Lane −1/));
     await user.click(screen.getByRole('button', { name: 'Switch to Road' }));
     expect(screen.getByText('Lane −1', { selector: '.datum-panel-subject' })).toHaveFocus();
   });
@@ -71,12 +71,12 @@ describe('panels', () => {
     const user = userEvent.setup();
     render(<SimulationStudioScreen />);
     await user.click(screen.getByRole('button', { name: 'Hide Outliner' }));
-    expect(screen.queryByRole('listbox', { name: 'Outliner' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tree', { name: 'Outliner' })).not.toBeInTheDocument();
     const rail = screen.getByRole('button', { name: 'Outliner' });
     expect(rail).toHaveFocus();
 
     await user.click(rail);
-    expect(screen.getByRole('listbox', { name: 'Outliner' })).toBeInTheDocument();
+    expect(screen.getByRole('tree', { name: 'Outliner' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hide Outliner' })).toHaveFocus();
   });
 
@@ -98,7 +98,7 @@ describe('panels', () => {
     await user.click(screen.getByRole('menuitemcheckbox', { name: 'Inspector' }));
     await user.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: 'Inspector' })).toBeInTheDocument();
-    expect(option(/^Ego vehicle/)).toHaveAttribute('aria-selected', 'true');
+    expect(entity(/^Ego vehicle/)).toHaveAttribute('aria-selected', 'true');
   });
 
   it('closes a panel with Enter on its splitter', async () => {
@@ -126,19 +126,19 @@ describe('panel sizes without dragging', () => {
     render(<SimulationStudioScreen />);
     await user.click(screen.getByRole('button', { name: 'View' }));
     await user.click(screen.getByRole('menuitem', { name: 'Viewport only' }));
-    expect(screen.queryByRole('listbox', { name: 'Outliner' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tree', { name: 'Outliner' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tablist', { name: 'Bottom dock' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'View' }));
     await user.click(screen.getByRole('menuitem', { name: 'Default layout' }));
-    expect(screen.getByRole('listbox', { name: 'Outliner' })).toBeInTheDocument();
+    expect(screen.getByRole('tree', { name: 'Outliner' })).toBeInTheDocument();
     expect(screen.getByRole('tablist', { name: 'Bottom dock' })).toBeInTheDocument();
   });
 });
 
 describe('deleting from the inspector', () => {
   async function askToDelete(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(option(/^Target 2/));
+    await user.click(entity(/^Target 2/));
     await user.click(screen.getByRole('button', { name: 'Object actions' }));
     await user.click(screen.getByRole('menuitem', { name: 'Delete…' }));
   }
@@ -151,7 +151,7 @@ describe('deleting from the inspector', () => {
     expect(dialog).toHaveAccessibleDescription(/removed from the scene/);
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(option(/^Target 2/)).toBeInTheDocument();
+    expect(entity(/^Target 2/)).toBeInTheDocument();
   });
 
   it('removes the object everywhere, and Undo brings it back', async () => {
@@ -159,16 +159,16 @@ describe('deleting from the inspector', () => {
     render(<SimulationStudioScreen />);
     await askToDelete(user);
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(screen.queryByRole('option', { name: /^Target 2/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('treeitem', { name: /^Target 2/ })).not.toBeInTheDocument();
     expect(screen.getByText('Nothing selected')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(option(/^Target 2/)).toBeInTheDocument();
+    expect(entity(/^Target 2/)).toBeInTheDocument();
   });
 
   it('keeps a reason readable when only Delete is out of reach', async () => {
     const user = userEvent.setup();
     render(<SimulationStudioScreen />);
-    await user.click(option(/^Target 1/));
+    await user.click(entity(/^Target 1/));
     await user.click(screen.getByRole('radio', { name: 'Scenario' }));
     const field = screen.getByRole('spinbutton', { name: 's along road' });
     await user.clear(field);
@@ -193,7 +193,7 @@ describe('announcements', () => {
     expect(count).toHaveTextContent('1 warning');
 
     await user.click(screen.getByRole('radio', { name: 'Road' }));
-    await user.click(option(/^Lane −1/));
+    await user.click(entity(/^Lane −1/));
     const field = screen.getByRole('spinbutton', { name: 'Lane width' });
     await user.clear(field);
     await user.type(field, '2.20{Enter}');
@@ -209,7 +209,7 @@ describe('mode', () => {
   it('shows an object from another mode read-only, with a way to switch', async () => {
     const user = userEvent.setup();
     render(<SimulationStudioScreen />);
-    await user.click(option(/^Lane −1/));
+    await user.click(entity(/^Lane −1/));
 
     expect(screen.queryByRole('spinbutton', { name: 'Lane width' })).not.toBeInTheDocument();
     expect(screen.getByText('Read-only in Scenario mode.', { selector: '.datum-meta' })).toBeInTheDocument();
@@ -218,7 +218,7 @@ describe('mode', () => {
 
     expect(screen.getByRole('radio', { name: 'Road' })).toBeChecked();
     expect(screen.getByRole('spinbutton', { name: 'Lane width' })).toBeInTheDocument();
-    expect(option(/^Lane −1/)).toHaveAttribute('aria-selected', 'true');
+    expect(entity(/^Lane −1/)).toHaveAttribute('aria-selected', 'true');
   });
 });
 
@@ -227,7 +227,7 @@ describe('editing', () => {
     const user = userEvent.setup();
     render(<SimulationStudioScreen />);
     await user.click(screen.getByRole('radio', { name: 'Road' }));
-    await user.click(option(/^Lane −1/));
+    await user.click(entity(/^Lane −1/));
     return { user, field: screen.getByRole('spinbutton', { name: 'Lane width' }) };
   }
 
@@ -265,11 +265,11 @@ describe('editing', () => {
     const { user, field } = await openLane();
     await user.clear(field);
     await user.type(field, '3.20');
-    expect(option(/^Lane −1.*edited/)).toBeInTheDocument();
+    expect(entity(/^Lane −1.*edited/)).toBeInTheDocument();
 
     await user.click(applyButton());
 
-    expect(option(/^Lane −1/)).not.toHaveTextContent('edited');
+    expect(entity(/^Lane −1/)).not.toHaveTextContent('edited');
     expect(field).toHaveValue('3.20');
     expect(applyButton()).toHaveFocus();
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
@@ -320,14 +320,14 @@ describe('view preferences', () => {
   it('lists a hidden entity only when asked, and drops the selection if it goes', async () => {
     const user = userEvent.setup();
     render(<SimulationStudioScreen />);
-    expect(screen.queryByRole('option', { name: /^Parked car/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('treeitem', { name: /^Parked car/ })).not.toBeInTheDocument();
 
     const toggle = screen.getByRole('checkbox', { name: 'Show hidden entities' });
     await user.click(toggle);
-    await user.click(option(/^Parked car/));
+    await user.click(entity(/^Parked car/));
     await user.click(toggle);
 
-    expect(screen.queryByRole('option', { name: /^Parked car/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('treeitem', { name: /^Parked car/ })).not.toBeInTheDocument();
     expect(screen.getByText('Nothing selected')).toBeInTheDocument();
   });
 });

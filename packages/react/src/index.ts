@@ -24,6 +24,7 @@ export {
   type Tone,
 } from './Layout';
 export { ListBox, type ListItem } from './List';
+export { Tree, treeRows, type TreeNode, type TreeRow } from './Tree';
 export { Dialog, Menu, MenuItem, MenuSection, MenuSeparator, Popover, Tooltip } from './Overlay';
 export { Rail, Splitter } from './Splitter';
 export { ProgressBar, type ProgressBarProps } from './Progress';

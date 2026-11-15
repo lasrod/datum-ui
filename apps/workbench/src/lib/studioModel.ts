@@ -81,6 +81,14 @@ export const OBJECTS: readonly SceneObject[] = [
 
 export const objectOf = (id: ObjectId) => OBJECTS.find((o) => o.id === id)!;
 
+/** The object an outliner row sits under: the nearest earlier object at a lower level. */
+export function parentOf(id: ObjectId): ObjectId | null {
+  const index = OBJECTS.findIndex((o) => o.id === id);
+  const level = OBJECTS[index]?.level ?? 1;
+  for (let i = index - 1; i >= 0; i--) if ((OBJECTS[i]!.level ?? 1) < level) return OBJECTS[i]!.id;
+  return null;
+}
+
 type Values = Partial<Record<FieldId, number | Controller>>;
 /** Deletion is part of the scene, so one undo step brings an object back. */
 export type Scene = Record<ObjectId, Values & { removed?: boolean }>;
@@ -114,6 +122,8 @@ export interface StudioState {
   mode: Mode;
   subject: Subject;
   showHidden: boolean;
+  /** Open branches in the outliner. Selecting an object opens the branches above it. */
+  expanded: ReadonlySet<ObjectId>;
   scene: Scene;
   drafts: Drafts;
   /** Scenes before and after the current one, one entry per Apply. */
@@ -131,7 +141,7 @@ export const selected = (state: StudioState) => state.subject.active;
 
 export function initialState(fixture: Fixture = 'reference'): StudioState {
   const base: StudioState = {
-    fixture, mode: 'scenario', subject: subjectOf('ego'), showHidden: false, scene: SCENE, drafts: {},
+    fixture, mode: 'scenario', subject: subjectOf('ego'), showHidden: false, expanded: new Set(['road']), scene: SCENE, drafts: {},
     past: [], future: [], saved: true, applied: null, notice: null,
   };
   if (fixture === 'validation') {
@@ -242,6 +252,7 @@ export type Action =
   | { type: 'select'; id: ObjectId | null }
   | { type: 'mode'; mode: Mode }
   | { type: 'showHidden'; show: boolean }
+  | { type: 'expanded'; ids: ReadonlySet<ObjectId> }
   /** `text` undefined removes the draft: the field is back to its stored value. */
   | { type: 'edit'; id: ObjectId; field: FieldId; text: string | undefined }
   | { type: 'apply'; id: ObjectId }
@@ -266,8 +277,14 @@ function committedFrom(spec: FieldSpec, text: string): number | Controller {
 
 export function studioReducer(state: StudioState, action: Action): StudioState {
   switch (action.type) {
-    case 'select':
-      return { ...state, subject: subjectOf(action.id), applied: null };
+    case 'select': {
+      const expanded = new Set(state.expanded);
+      for (let up = action.id && parentOf(action.id); up; up = parentOf(up)) expanded.add(up);
+      const opened = expanded.size !== state.expanded.size;
+      return { ...state, subject: subjectOf(action.id), expanded: opened ? expanded : state.expanded, applied: null };
+    }
+    case 'expanded':
+      return { ...state, expanded: action.ids };
     case 'mode':
       return { ...state, mode: action.mode, applied: null };
     case 'showHidden': {

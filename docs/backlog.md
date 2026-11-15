@@ -21,8 +21,10 @@ Known gaps, found while building v0.2. Highest value first.
 - Panels in the Translation tool: resizing and rails are only in the Studio so far.
 - Remember panel sizes between sessions. They reset on reload, which keeps screenshots repeatable;
   a product would persist them.
-- Tree (outliner with expand/collapse). `ListBox` only indents a flat list, so `road_0412`
-  and its lane are a flat list to a screen reader today (`aria-level` is invalid on `option`).
+- Windowing for `Tree`: render only the rows in view. Rows are flat and `treeRows` gives their order,
+  so it fits without a change to the markup; until then `content-visibility` skips their layout. Names
+  wrap, so a windowed tree must measure rows rather than assume one height.
+- Tree: multiple selection, drag and drop, renaming in the row, a context menu (not needed yet).
 - Data table: sortable, resizable, virtualised. The geodata and diagnostics views need it.
 - Slider/range, select/combobox, toast/notification, empty and error states.
 - Icon component and SVG sprite for Lucide (`decisions/0004`).

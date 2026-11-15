@@ -190,3 +190,16 @@ describe('fixtures', () => {
     expect(countOf(diagnostics(state), 'warning')).toBeGreaterThan(1);
   });
 });
+
+describe('the outliner', () => {
+  it('opens the branches above an object selected from elsewhere', () => {
+    const closed = run(initialState(), { type: 'expanded', ids: new Set() });
+    expect(closed.expanded.has('road')).toBe(false);
+    expect(run(closed, { type: 'select', id: 'lane' }).expanded.has('road')).toBe(true);
+  });
+
+  it('keeps the same set when nothing needs opening', () => {
+    const state = initialState();
+    expect(run(state, { type: 'select', id: 't1' }).expanded).toBe(state.expanded);
+  });
+});

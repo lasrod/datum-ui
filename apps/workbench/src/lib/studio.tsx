@@ -8,7 +8,6 @@ import {
   Checkbox,
   CommitBar,
   Dialog,
-  ListBox,
   Menu,
   MenuItem,
   MenuSeparator,
@@ -24,7 +23,9 @@ import {
   Status,
   Subject,
   Tooltip,
+  Tree,
   type Tone,
+  type TreeNode,
 } from '@datum-ui/react';
 import { useCopy, type Copy } from './copy';
 import { fmt, formatClock, useSim } from './parts';
@@ -153,19 +154,30 @@ const TONE: Record<Level, Tone> = { error: 'error', warning: 'warning', info: 'i
 export function OutlinerBody() {
   const c = useCopy();
   const { state, dispatch } = useStudio();
+  // The model lists objects flat, with a level; the outliner nests each under the
+  // nearest earlier object at a lower level.
+  const roots: TreeNode<ObjectId>[] = [];
+  const open: Array<{ level: number; children: TreeNode<ObjectId>[] }> = [{ level: 0, children: roots }];
+  for (const object of visibleObjects(state)) {
+    const level = object.level ?? 1;
+    while (open.length > 1 && open[open.length - 1]!.level >= level) open.pop();
+    const node: TreeNode<ObjectId> = {
+      value: object.id,
+      label: objectName(c, state, object.id),
+      icon: KIND_ICON[object.kind],
+      meta: [
+        c.kinds[object.kind],
+        object.hidden ? c.hidden : null,
+        pendingFields(state, object.id).length ? c.edited : null,
+      ].filter(Boolean).join(' · '),
+      children: [],
+    };
+    open[open.length - 1]!.children.push(node);
+    open.push({ level, children: node.children as TreeNode<ObjectId>[] });
+  }
   return (
-    <ListBox label={c.outliner} value={selected(state)} onChange={(id) => dispatch({ type: 'select', id })}
-      items={visibleObjects(state).map((object) => ({
-        value: object.id,
-        label: objectName(c, state, object.id),
-        icon: KIND_ICON[object.kind],
-        level: object.level,
-        meta: [
-          c.kinds[object.kind],
-          object.hidden ? c.hidden : null,
-          pendingFields(state, object.id).length ? c.edited : null,
-        ].filter(Boolean).join(' · '),
-      }))} />
+    <Tree label={c.outliner} nodes={roots} selected={selected(state)} onSelect={(id) => dispatch({ type: 'select', id })}
+      expanded={state.expanded} onExpandedChange={(ids) => dispatch({ type: 'expanded', ids })} />
   );
 }
 

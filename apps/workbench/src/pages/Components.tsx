@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ChevronUp, CircleStop, Copy, Crosshair, PanelLeftOpen, Pause, Play, RotateCcw, Trash2, Video } from 'lucide-react';
 import {
   Button,
@@ -36,9 +36,11 @@ import {
   ToolbarGroup,
   ToolbarSpacer,
   Tooltip,
+  Tree,
   type ButtonVariant,
   type ChartCursor,
   type QuantityDef,
+  type TreeNode,
 } from '@datum-ui/react';
 import { fmt, formatClock } from '../lib/parts';
 import { recording } from '../lib/recording';
@@ -100,6 +102,55 @@ function Example({ caption, children, force }: { caption: string; children: Reac
     </div>
   );
 }
+
+// A scenario's structure, seven levels deep: plain demonstration data.
+const leaf = (value: string, label: string, meta: string): TreeNode<string> => ({ value, label, meta });
+const STORYBOARD: TreeNode<string>[] = [
+  { value: 'init', label: 'Init', meta: 'init', children: [leaf('init-ego', 'Teleport Ego', 'action'), leaf('init-t1', 'Teleport Target 1', 'action')] },
+  { value: 'story', label: 'Cut-in', meta: 'story', children: [
+    { value: 'act', label: 'Approach and cut in', meta: 'act', children: [
+      { value: 'group', label: 'Target 1 group', meta: 'maneuver group', children: [
+        { value: 'maneuver', label: 'Lane change', meta: 'maneuver', children: [
+          { value: 'event', label: 'Start the cut-in when Target 1 is 20 m ahead of Ego in the adjacent lane', meta: 'event', children: [
+            leaf('change', 'Change lane to −1', 'action'),
+            leaf('speed', 'Slow to 46 km/h', 'action'),
+          ] },
+        ] },
+      ] },
+    ] },
+  ] },
+  leaf('stop', 'Stop after 40 s', 'trigger'),
+];
+
+/** About 1,500 rows when every branch is open: the length the products reach. */
+function longStoryboard(): TreeNode<string>[] {
+  return Array.from({ length: 10 }, (_, a) => ({
+    value: `a${a}`, label: `Act ${a + 1}`, meta: 'act',
+    children: Array.from({ length: 10 }, (_, m) => ({
+      value: `a${a}m${m}`, label: `Maneuver ${a + 1}.${m + 1}`, meta: 'maneuver',
+      children: Array.from({ length: 14 }, (_, e) => leaf(`a${a}m${m}e${e}`, `Event ${a + 1}.${m + 1}.${e + 1}`, 'event')),
+    })),
+  }));
+}
+
+function TreeDemo({ long }: { long: boolean }) {
+  const nodes = useMemo(() => (long ? longStoryboard() : STORYBOARD), [long]);
+  const [selected, setSelected] = useState<string | null>(long ? 'a0m0e0' : 'change');
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(long
+    ? nodes.flatMap((act) => [act.value, ...(act.children ?? []).map((m) => m.value)])
+    : ['story', 'act', 'group', 'maneuver', 'event']));
+  return (
+    <div className="wb-surface" style={{ maxInlineSize: '24rem', ...(long ? { maxBlockSize: '28rem', overflow: 'auto' } : null) }}>
+      <Tree label="Storyboard" nodes={nodes} selected={selected} onSelect={setSelected} expanded={expanded} onExpandedChange={setExpanded} />
+    </div>
+  );
+}
+
+const ONE_BRANCH: TreeNode<string>[] = [{ value: 'a', label: 'road_0412', meta: 'Road', children: [leaf('b', 'Lane −1', 'Lane')] }];
+const NONE: ReadonlySet<string> = new Set();
+const treeCell = (label: string, selected: string | null) => (
+  <Tree label={label} nodes={ONE_BRANCH} selected={selected} onSelect={() => {}} expanded={NONE} onExpandedChange={() => {}} />
+);
 
 // A recorded, paused 20 s window, so the chart states are still enough to compare.
 const recorded = Array.from({ length: 601 }, (_, i) => {
@@ -200,7 +251,7 @@ function SplitterDemo() {
   );
 }
 
-export function ComponentsPage() {
+export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference' | 'stress' }) {
   const [camera, setCamera] = useState<'chase' | 'cockpit' | 'free'>('chase');
   const [entity, setEntity] = useState<string | null>('ego');
   const [toggle, setToggle] = useState(true);
@@ -348,6 +399,12 @@ export function ComponentsPage() {
         </div>
       </Block>
 
+      <Block title="Tree" note={fixture === 'stress'
+        ? 'Stress: about 1,500 rows, every act and maneuver open. Rows out of view are not laid out or painted.'
+        : 'An outliner: the same rows, edge and indent as a list, with a mark for each branch and aligned space for a leaf. Indentation has no depth limit. ↑/↓ move and select, → opens or goes to the first child, ← closes or goes to the parent, Home/End, * opens the siblings, and typing a name moves to it. The mark toggles without selecting.'}>
+        <TreeDemo key={fixture} long={fixture === 'stress'} />
+      </Block>
+
       <Block title="Selection and focus" note="Only one thing has focus at a time, so each cell here shows one control in one state. The ring stays on the outline and the active edge shows just inside it, so a focused selection is one clean rectangle that still reads as selected. Compare the cells at real size.">
         <div className="wb-surface wb-matrix wb-states" style={{ ['--cols' as string]: 4 }}>
           <span />
@@ -360,6 +417,11 @@ export function ComponentsPage() {
           <ListBox label="Selected" value="a" onChange={() => {}} items={[{ value: 'a', label: 'Ego vehicle', meta: 'Vehicle' }]} />
           <div data-force="focus"><ListBox label="Focused" value={null} onChange={() => {}} items={[{ value: 'a', label: 'Ego vehicle', meta: 'Vehicle' }]} /></div>
           <div data-force="focus"><ListBox label="Selected and focused" value="a" onChange={() => {}} items={[{ value: 'a', label: 'Ego vehicle', meta: 'Vehicle' }]} /></div>
+          <span className="wb-matrix-head">tree</span>
+          <div data-force="hover">{treeCell('Hover', null)}</div>
+          {treeCell('Selected', 'a')}
+          <div data-force="focus">{treeCell('Focused', null)}</div>
+          <div data-force="focus">{treeCell('Selected and focused', 'a')}</div>
           <span className="wb-matrix-head">tab</span>
           <div className="datum-tabs" role="tablist" aria-label="Hover" data-force="hover"><button type="button" role="tab" className="datum-tab" aria-selected="false">Telemetry</button></div>
           <div className="datum-tabs" role="tablist" aria-label="Selected"><button type="button" role="tab" className="datum-tab" aria-selected="true">Telemetry</button></div>

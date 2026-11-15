@@ -8,6 +8,12 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `Tree` and `.datum-tree` (`decisions/0019`): an outliner with expand and collapse, on the WAI-ARIA tree
+  pattern, with selection and open branches held by the application. `treeRows` gives the visible rows
+  in order. The Studio outliner is a tree, so `road_0412` and its lane are a hierarchy to a screen reader.
+- List rows indent at any depth: `--datum-level` (registered, not inherited) replaces the private
+  `--_level`. `aria-level` and `data-level` 2 to 4 still set it; deeper rows set it inline.
+
 - Fields an owner governs (`decisions/0017`): a `text` stored value, `acceptText`, a refusal returned
   from `onCommit`, an `error` prop, `minExclusive`, `commitSteps: false`, `inputProps`, rest props on
   `PropertyRow`, and `setError` on `bindQuantityInput`.
@@ -19,6 +25,8 @@ break the contract, and this file says how to migrate. See
 
 ### Changed
 
+- A list row's name never breaks inside a word unless the word is wider than the row. The trailing kind
+  wraps between its words first, where before the name could break mid-word (`decisions/0019`).
 - `onCommit` also receives the typed text. A handler that takes only a number still works.
 - Escape from a field that opened on a refused entry goes to the stored value; Escape from an edit of
   one restores the refused entry with its reason.

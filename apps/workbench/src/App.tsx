@@ -40,7 +40,10 @@ const STRESS = { value: 'stress', label: 'Stress' } as const;
 
 const PAGES: readonly Page[] = [
   { value: 'foundations', label: 'Foundations', meta: 'tokens', render: () => <FoundationsPage /> },
-  { value: 'components', label: 'Components', meta: 'states', render: () => <ComponentsPage /> },
+  {
+    value: 'components', label: 'Components', meta: 'states', fixtures: [REFERENCE, STRESS],
+    render: (fixture) => <ComponentsPage fixture={fixture === 'stress' ? 'stress' : 'reference'} />,
+  },
   { value: 'compositions', label: 'Compositions', meta: 'together', render: () => <CompositionsPage /> },
   {
     value: 'screen-startup', label: 'Studio startup', meta: 'screen', specimen: true,
