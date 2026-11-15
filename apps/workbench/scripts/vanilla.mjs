@@ -15,7 +15,7 @@ const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
 );
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../packages');
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' };
 const server = createServer((request, response) => {
   const file = resolve(root, `.${new URL(request.url, 'http://x').pathname}`);
   if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) {
@@ -94,6 +94,8 @@ check('a branch has a mark and a leaf has none', await page.evaluate(() => {
   const rows = [...document.querySelectorAll('[role="treeitem"]')];
   return rows.every((row) => (mark(row) !== 'none') === row.hasAttribute('aria-expanded'));
 }));
+const faces = await page.evaluate(() => [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`))]);
+check('the fonts load with no build step, including the semibold title', faces.includes('IBM Plex Sans 600') && faces.includes('IBM Plex Sans 400'), faces.join(', '));
 
 if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla.png') });
 check('no console errors', errors.length === 0, errors.join('; '));

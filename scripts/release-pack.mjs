@@ -13,13 +13,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const allowDirty = process.argv.includes('--allow-dirty');
-const PACKAGES = ['tokens', 'quantity', 'charts', 'css', 'react'];
+const PACKAGES = ['tokens', 'quantity', 'charts', 'css', 'fonts', 'react'];
 const ASSETS = [
   'packages/tokens/dist/datum.css',
   'packages/tokens/dist/tokens.ts',
   'packages/tokens/dist/datum_imgui.h',
   'packages/tokens/dist/contrast-report.json',
   'packages/css/dist/datum-ui.css',
+  'packages/fonts/dist/datum-fonts.css',
   'packages/charts/dist/datum-charts.js',
   'packages/quantity/dist/datum-quantity.js',
 ];

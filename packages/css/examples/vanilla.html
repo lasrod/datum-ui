@@ -1,7 +1,8 @@
 <!doctype html>
 <!--
   DATUM without a framework or a bundler — the geodata viewer's situation.
-  The styles need only dist/datum-ui.css and work from file://. The chart and the
+  The styles need only dist/datum-ui.css, and the faces packages/fonts/dist/datum-fonts.css
+  (woff2, no script). The styles work from file://. The chart and the
   quantity rules are ES modules (packages/charts/dist/datum-charts.js and
   packages/quantity/dist/datum-quantity.js), and browsers do not load modules from
   file://, so serve the packages folder for that part:
@@ -14,6 +15,7 @@
 <head>
   <meta charset="utf-8">
   <title>DATUM — vanilla HTML</title>
+  <link rel="stylesheet" href="../../fonts/dist/datum-fonts.css">
   <link rel="stylesheet" href="../dist/datum-ui.css">
   <style>
     body { margin: 0; height: 100vh; background: #555; font-family: sans-serif; }

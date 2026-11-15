@@ -7,6 +7,8 @@
   "scripts": {
     "tokens": "python packages/tokens/scripts/build.py",
     "tokens:check": "python packages/tokens/scripts/build.py --check",
+    "fonts": "node packages/fonts/scripts/build.mjs",
+    "fonts:check": "node packages/fonts/scripts/build.mjs --check",
     "css:bundle": "node packages/css/scripts/bundle.mjs",
     "css:check": "node packages/css/scripts/bundle.mjs --check",
     "charts:bundle": "pnpm --filter @datum-ui/quantity build && pnpm --filter @datum-ui/charts build",
@@ -16,7 +18,7 @@
     "build": "pnpm --filter @datum-ui/workbench build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "check": "pnpm tokens:check && pnpm css:check && pnpm plugin:check && pnpm typecheck && pnpm test",
+    "check": "pnpm tokens:check && pnpm fonts:check && pnpm css:check && pnpm plugin:check && pnpm typecheck && pnpm test",
     "quantity:bundle": "pnpm --filter @datum-ui/quantity build",
     "packages:build": "node scripts/build-packages.mjs",
     "release:pack": "node scripts/release-pack.mjs",

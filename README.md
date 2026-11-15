@@ -11,6 +11,7 @@ It also ships **reusable UI expert agents**, as a Claude Code plugin any project
 ```
 packages/tokens     Design tokens (DTCG-style JSON) → CSS variables, TS values, ImGui header, contrast report
 packages/css        Component styles as plain, layered CSS — works with or without a framework
+packages/fonts      The IBM Plex faces and weights the styles use: woff2 files and one stylesheet
 packages/quantity   Framework-free quantity rules: parsing, stepping, bounds, drafts, plus a bundled ES module
 packages/charts     Framework-free canvas time-series charts (live telemetry), plus a bundled ES module
 packages/react      React 19 components: markup, ARIA and keyboard over the CSS (React Aria Components inside)
