@@ -13,12 +13,10 @@
   },
   "dependencies": {
     "@datum-ui/css": "workspace:*",
+    "@datum-ui/fonts": "workspace:*",
     "@datum-ui/quantity": "workspace:*",
     "@datum-ui/react": "workspace:*",
     "@datum-ui/tokens": "workspace:*",
-    "@fontsource/ibm-plex-mono": "^5.2.5",
-    "@fontsource/ibm-plex-sans": "^5.2.5",
-    "@fontsource/ibm-plex-sans-jp": "^5.2.5",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

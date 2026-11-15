@@ -10,6 +10,7 @@ use.
 - `pnpm dev`: workbench on http://localhost:5180
 - `pnpm tokens`: rebuild tokens after editing `packages/tokens/tokens/*.json`
 - `pnpm css:bundle`: rebuild `packages/css/dist/datum-ui.css` after editing CSS
+- `pnpm fonts`: rebuild `packages/fonts/dist` after a font-weight token or a fontsource version changes
 - `pnpm charts:bundle`: rebuild `packages/charts/dist/datum-charts.js` and `packages/quantity/dist/datum-quantity.js` after editing either package's `src`
 - `pnpm plugin:sync`: copy `docs/` into the agents' plugin after editing docs
 - `pnpm check`: types, tests and generated-file checks. Run it before saying work is done.
@@ -24,7 +25,7 @@ use.
 ## Rules
 
 - Generated files are committed and never edited by hand: `packages/tokens/dist/*`,
-  `packages/css/dist/*`, `packages/charts/dist/*`, `packages/quantity/dist/*`, and
+  `packages/css/dist/*`, `packages/fonts/dist/*`, `packages/charts/dist/*`, `packages/quantity/dist/*`, and
   `plugins/datum-ui-experts/skills/datum-contract/reference/*`.
 - Every component works as plain HTML plus `@datum-ui/css`, because the geodata viewer has
   no framework. React adds behaviour only. Numerical rules live in `@datum-ui/quantity`, never in

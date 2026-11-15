@@ -53,7 +53,7 @@ These steps apply to any web product.
 
 1. **Depend on the release artifacts.** Packages are versioned as one and are local tarballs
    for now (`decisions/0013-distribution.md`). Copy a release folder into the product, for example
-   `vendor/datum-ui/`, with its `manifest.json`, and depend on the five tarballs with `file:` specs.
+   `vendor/datum-ui/`, with its `manifest.json`, and depend on the six tarballs with `file:` specs.
 
    ```json
    {
@@ -63,7 +63,7 @@ These steps apply to any web product.
    ```
 
    A tarball's own dependencies name versions no registry has. npm resolves them from the top level
-   if all five are listed. pnpm needs an override for each of the five, at the workspace root. No
+   if all six are listed. pnpm needs an override for each of the six, at the workspace root. No
    TypeScript transpile is needed, and nothing resolves back to this repository.
 2. **Fix the cascade before importing anything.** DATUM's styles sit in
    `@layer datum.tokens, datum.base, datum.components`. CSS outside any layer beats every
@@ -86,6 +86,10 @@ These steps apply to any web product.
 
    Import `@datum-ui/css/bundle.css` if the product has no CSS `@import` resolver, or the plain
    `@datum-ui/css` if it does. Both resolve under `noUncheckedSideEffectImports`.
+
+   Load the faces from `@datum-ui/fonts`, once, beside the styles: `import '@datum-ui/fonts'`, or
+   `<link rel="stylesheet" href="…/fonts/dist/datum-fonts.css">` without a bundler. Remove any
+   `@fontsource` imports the product had (see **Fonts** below).
 3. **Enable one region.** Put `data-datum` (or `<DatumRoot>`) on the region being migrated,
    with `data-datum-theme` and `data-datum-density`. Nothing outside it changes.
 4. **Alias legacy variables.** Inside the region, point the product's old variables at DATUM
@@ -97,6 +101,40 @@ These steps apply to any web product.
 6. **Verify.** Run the product's own suites, take before/after screenshots in both themes,
    and do a keyboard pass. The `datum-ui-experts:ui-integration-engineer` agent follows
    exactly this recipe.
+
+### Fonts
+
+`@datum-ui/fonts` holds exactly the faces DATUM's styles use, so every product ships the same ones
+(`decisions/0020-fonts.md`):
+
+| Family | Weights | Why |
+| --- | --- | --- |
+| IBM Plex Sans | 400, 500, 600 | The three font-weight tokens: labels, readings and the primary action, type anchors |
+| IBM Plex Sans JP | 400, 500, 600 | The same roles in Japanese: the UI stack falls through to it for kana and kanji |
+| IBM Plex Mono | 400 | Identifiers, coordinates and references; monospace is never medium or bold |
+
+Nothing is italic. Every face is woff2 only: every WebView and browser the products target reads
+it, and fontsource's own stylesheets also name a woff fallback, which a bundler copies too. The
+package is 392 files, 4.7 MB, almost all Japanese, and one 318 kB stylesheet. Measured on 15 November
+2026, the same faces imported from `@fontsource` as the workbench did were about 490 files and 8 MB,
+because of the woff copies, and they lacked the 600 faces.
+
+The Japanese faces stay in unicode-range subsets, even offline. Measured in Chromium from a local
+server, median of five, with 400, 500 and 600 and the workbench's 326 Japanese characters:
+
+| | Files at start | Fonts ready | A name with new kanji | Stylesheet |
+| --- | --- | --- | --- | --- |
+| unicode-range subsets | 71 | 224 ms | 6 more files | 311 kB |
+| One complete file per face (IBM's own) | 3 | 439 ms | none | 0.5 kB |
+
+A page decodes only the slices its text uses, so it renders sooner, and the subsets are smaller on
+disk too (about 1.4 MB against 2.3 MB per Japanese weight). The cost is the stylesheet and a short
+load when unseen kanji first appear. Do not install IBM's `@ibm/plex-*` packages for this: they run
+a telemetry script on install.
+
+A weight with no face is not an error: the browser draws a synthetic bold from the nearest face,
+which looks heavier and differs by platform. Until this package, every DATUM type anchor was drawn
+that way, because no product loaded 600. Use only the weight tokens.
 
 ### Geodata viewer specifics
 

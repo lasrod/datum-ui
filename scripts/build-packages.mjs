@@ -53,6 +53,7 @@ function declarations(name, entry, rootDir, siblings = []) {
 run('pnpm', ['tokens']);
 run('pnpm', ['charts:bundle']);
 run('pnpm', ['css:bundle']);
+run('pnpm', ['fonts']);
 
 // --- Tokens: dist/tokens.ts becomes JavaScript and a declaration.
 clean('tokens');

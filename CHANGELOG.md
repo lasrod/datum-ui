@@ -8,6 +8,10 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `@datum-ui/fonts` (`decisions/0020`): IBM Plex Sans and Sans JP at 400, 500 and 600, and Plex Mono at
+  400, as woff2 unicode-range subsets with one stylesheet. Import it once beside `@datum-ui/css`; it
+  replaces a product's `@fontsource` imports. The release now has six tarballs.
+
 - Fields an owner governs (`decisions/0017`): a `text` stored value, `acceptText`, a refusal returned
   from `onCommit`, an `error` prop, `minExclusive`, `commitSteps: false`, `inputProps`, rest props on
   `PropertyRow`, and `setError` on `bindQuantityInput`.
@@ -19,6 +23,10 @@ break the contract, and this file says how to migrate. See
 
 ### Changed
 
+- Type anchors (subject, region names, section and chart headings) are drawn in the real Plex SemiBold.
+  No product loaded a 600 face before, so browsers drew a synthetic bold of the 500 face, which looks
+  heavier and differs by platform. The "Error:" prefix of a field message is semibold too, not the
+  browser's 700.
 - `onCommit` also receives the typed text. A handler that takes only a number still works.
 - Escape from a field that opened on a refused entry goes to the stored value; Escape from an edit of
   one restores the refused entry with its reason.
