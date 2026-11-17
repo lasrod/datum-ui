@@ -60,5 +60,6 @@ names Plex Sans first, so interface Latin is Plex Sans.
   Latin with the measured Plex Sans and Japanese with the measured Plex Sans JP, telling the two
   apart by the 4.7% difference.
 - The interface's Plex Sans comes from fontsource 5.x and the measured one from IBM 1.1.0. They are
-  the same design; a product must not mix them in one layout, which their different family names
-  prevent.
+  the same design: measured in Chromium at 100px on three Latin lines, widths are identical at 400
+  and differ by at most 0.2px in 2,476px at 600. That is close enough to look the same, and not the
+  same bytes, so a layout must use the measured families only, which their own names make easy.
