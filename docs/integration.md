@@ -27,8 +27,11 @@ Surveyed 30 October 2026 from the repositories under `C:\development`.
    header from the same source.
 3. **React 19 is the floor** for `@datum-ui/react`, because all three React consumers are
    already on it.
-4. **WebGL and canvas surfaces** (the Babylon viewport, map renderers) read resolved colours
-   from `@datum-ui/tokens`, not from CSS. They must re-read on a theme change.
+4. **Canvas and WebGL surfaces** with an element in the page (the Babylon viewport, map
+   renderers, Assurance Forge's diagram) read resolved values from the custom properties on that
+   element, with `watchCanvasStyle` from `@datum-ui/charts`, which also says when to draw again.
+   That way they follow the region's theme, density and forced colours as the HTML around them
+   does. `@datum-ui/tokens` values are for surfaces with no element: ImGui, a worker, a file export.
 5. **ImGui gets a style, not components.** `datum_imgui.h` maps semantic roles onto
    `ImGuiStyle`. ImGui has no focus-visible/hover distinction, per-control radius, logical
    properties or forced-colours mode. Assurance Forge desktop will feel related, not

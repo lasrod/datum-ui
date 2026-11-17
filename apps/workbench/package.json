@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@datum-ui/charts": "workspace:*",
     "@datum-ui/css": "workspace:*",
     "@datum-ui/fonts": "workspace:*",
     "@datum-ui/quantity": "workspace:*",

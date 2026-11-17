@@ -16,6 +16,7 @@ import {
   ticksFor,
   timeStep,
 } from './scale';
+import { watchCanvasStyle } from './canvasStyle';
 
 export interface SeriesSpec {
   /** Name shown in the legend and read out on inspection. */
@@ -177,31 +178,23 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
   let ownGutter = 0;
   let spokenAt = 0;
 
-  const forcedQuery = matchMedia('(forced-colors: active)');
-  const schemeQuery = matchMedia('(prefers-color-scheme: dark)');
-  const onMedia = () => api.refreshStyle();
-  forcedQuery.addEventListener('change', onMedia);
-  schemeQuery.addEventListener('change', onMedia);
+  // Theme, density, colour scheme, forced colours, late fonts and the pixel ratio.
+  const styleWatch = watchCanvasStyle(plot, (_style, causes) => {
+    if (causes.has('dpr')) sizeBackingStore();
+    api.refreshStyle();
+  });
 
-  // Follow theme switches on any enclosing DATUM root.
-  const themeObserver = new MutationObserver(onMedia);
-  for (let el: Element | null = plot; el; el = el.parentElement) {
-    if (el.hasAttribute('data-datum')) {
-      themeObserver.observe(el, { attributes: true, attributeFilter: ['data-datum-theme', 'data-datum-density'] });
-    }
+  function sizeBackingStore() {
+    const dpr = devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.round(width * dpr));
+    canvas.height = Math.max(1, Math.round(height * dpr));
   }
-
-  // Canvas text does not follow a font that arrives late, as DOM text does.
-  const onFonts = () => invalidate();
-  document.fonts?.addEventListener('loadingdone', onFonts);
 
   const resizeObserver = new ResizeObserver(() => {
     const rect = plot.getBoundingClientRect();
     width = rect.width;
     height = rect.height;
-    const dpr = devicePixelRatio || 1;
-    canvas.width = Math.max(1, Math.round(width * dpr));
-    canvas.height = Math.max(1, Math.round(height * dpr));
+    sizeBackingStore();
     // The plot is sized in rem, so a text-size change arrives here too.
     style = readStyle();
     draw();
@@ -645,10 +638,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     destroy() {
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
-      themeObserver.disconnect();
-      document.fonts?.removeEventListener('loadingdone', onFonts);
-      forcedQuery.removeEventListener('change', onMedia);
-      schemeQuery.removeEventListener('change', onMedia);
+      styleWatch.dispose();
       plot.removeEventListener('pointermove', onPointerMove);
       plot.removeEventListener('pointerdown', onPointerMove);
       plot.removeEventListener('pointerleave', onPointerLeave);

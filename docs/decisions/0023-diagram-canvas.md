@@ -1,0 +1,82 @@
+# 0023 — Diagram canvas: text on the canvas, roles, reading tokens, navigation
+
+**Status:** accepted, 17 November 2026. Answers issue #10. The owner chose the bindings (scroll pans,
+tree keys, Shift+1/2/0) from a written comparison, and the visual options from the specimen on the
+Components page, where each could be switched in place. Builds on [0006](0006-time-series-charts.md),
+[0014](0014-line-weights.md), [0019](0019-tree.md) and [0021](0021-measured-fonts.md).
+
+## Context
+
+Assurance Forge's main view is a GSN diagram: shaped nodes holding wrapped text, joined by
+connectors with arrowheads, drawn on a Canvas 2D surface from geometry computed in Rust. Its spike
+measured SVG at 7 to 50 frames a second with 7,500 nodes, because every text element is redrawn on
+each zoom; a canvas stays at full rate. The contract's chart rule ("marks only on the canvas; text is
+HTML") cannot hold for it, and DATUM had no guidance for a canvas that draws text and is selected and
+navigated. The renderer stays in the product; the issue asks for the language it draws in.
+
+Two things in the repository disagreed: `integration.md` told canvas surfaces to read colours from
+the TS tokens, while `@datum-ui/charts` read custom properties, and the workbench's viewport stand-in
+claimed a canvas cannot read them.
+
+## Decision
+
+1. **A diagram may draw its text.** Everything around it stays HTML: toolbar, zoom field, legend,
+   tooltips, details.
+2. **Text** at 100% is `type.control` (14/20px at the default text size), regular, `text.primary`,
+   with the identifier in Plex Mono at metadata size in `text.secondary`. 100% resolves the token, so
+   it follows the user's text size. Laid out outside the browser, it uses the measured faces in the
+   interface's order (0021). The line box is the token's; the face sets only the baseline.
+3. **Roles map onto existing tokens; there are no `diagram.*` tokens.** Ground and node fill
+   `surface.canvas` (the outline does the work); outline, connector and arrowhead `line.control`
+   (3:1 on every surface it meets, where `line.divider` is 1.3 to 1.8); hover `surface.hover`;
+   selected `selection.surface` with a `selection.indicator` outline, the list's object treatment;
+   focus a 2px `focus.ring` 3px outside the shape; status a glyph and words. Every role already has
+   a meaning a diagram shares, so a new token would only be an alias to keep in step.
+4. **Lines keep their screen width.** Outlines and connectors are 1px at every zoom, as in CAD line
+   weight display and SVG's `non-scaling-stroke`; shapes, text and arrowheads scale. A line that
+   scaled would be 4px at 400% and vanish below 100%. Straight lines snap to device pixels.
+5. **Zoomed far out** (node text under 7px on screen), only identifiers are drawn, at metadata size,
+   where they fit: enough to keep one's place, and cheapest to draw.
+6. **Every canvas reads custom properties,** on its own element, through `watchCanvasStyle` in
+   `@datum-ui/charts`, which also says when to draw again: theme or density on an enclosing root,
+   colour scheme, forced colours, a face loading, and a device pixel ratio change. Charts use it,
+   which fixes their missing redraw on a pixel-ratio-only change. TS token values are for surfaces
+   with no element. It lives in charts rather than a new package, because charts already ships a
+   framework-free bundle to every product, including the vanilla viewer.
+7. **Bindings, chosen by the owner.** Scroll pans on both axes, because it is the only binding with
+   which a laptop touchpad pans both ways; Ctrl or ⌘ with the wheel, and a pinch, zoom about the
+   pointer. Drag pans. Arrow keys follow the Tree (`role="tree"` on the canvas, the active node by
+   `aria-activedescendant`), so the canvas and its outline move alike, and selection follows. Shift+1,
+   Shift+2 and Shift+0 fit all, fit the selection and return to 100%, by key position, which leaves
+   letters to typeahead. Ctrl or ⌘ with + − 0 stays the browser's.
+8. **The accessible structure** is one item per node, in the page, over the node, drawing nothing:
+   a screen reader names the active one, and a magnifier follows it.
+
+## Not chosen
+
+- **12px or 16px text.** 12px is marginal for Japanese; 16px makes nodes about 30% larger.
+- **A lifted node fill** (`surface.panel` or `surface.raised`). Panel lifts by 1.07 to 1.09:1, too
+  little to read; raised sinks in the light theme, where it is darker than canvas.
+- **Corner brackets for selection,** which crowd small nodes with the focus ring outside them, and
+  **an accent outline alone,** which differs from the normal outline by 1.95:1 in light: colour alone.
+- **Scaled or clamped lines.**
+- **Greeked text when far out,** which draws more and tells less than identifiers.
+- **Wheel zooms.** Mouse users like it, but touchpad users lose panning. A product may offer it as a
+  preference; the default is the same everywhere.
+- **Spatial arrow keys** (↑ parent, ←/→ siblings by position): intuitive on the picture, but a
+  custom pattern that a screen reader cannot announce as a tree.
+
+## Consequences
+
+- Simulation Studio's 3D viewport differs where it must (a drag orbits, the wheel dollies) and should
+  adopt the rest: middle drag pans (it orbits today), + and − zoom, Shift+1 as an alias for its F. Its
+  WASD and F are window-wide single-character keys, which WCAG 2.1.4 allows only while the viewport
+  has focus, and which will collide with the outliner's typeahead now that it is a Tree.
+- The workbench draws a demonstration diagram over plain fixture geometry, with a state matrix and a
+  composition in a `Workspace`. `interact.mjs` checks the Tab stop, the tree keys, scroll and Ctrl
+  zoom, Shift+1 and Shift+0, redrawing on a theme change, and that a redraw after a pixel-ratio
+  change uses the new ratio.
+- Not checked: a real screen reader on `aria-activedescendant` in a canvas, WebKit's `gesture*`
+  events for a pinch in Safari or a Tauri WebView, touch on a device, and moving a window to a screen
+  with another scale: Chrome's emulation fires no resolution media query, which is what starts that
+  redraw.

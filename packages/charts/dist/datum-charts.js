@@ -90,6 +90,121 @@ function roundTo(value, step) {
   return Number(value.toFixed(d));
 }
 
+// src/canvasStyle.ts
+function tokenProperty(token) {
+  return token.startsWith("--") ? token : `--datum-${token.replaceAll(".", "-")}`;
+}
+function parseLength(value, rootPx) {
+  const m = /^(-?[\d.]+)(px|rem)?$/.exec(value.trim());
+  if (!m) return null;
+  const n = Number(m[1]);
+  return m[2] === "rem" ? n * rootPx : n;
+}
+function readCanvasStyle(el) {
+  const cs = getComputedStyle(el);
+  const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  let probe = null;
+  const withProbe = (apply) => {
+    if (!probe) {
+      probe = document.createElement("span");
+      probe.setAttribute("aria-hidden", "true");
+      probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;forced-color-adjust:none;inline-size:0;block-size:0";
+      (el instanceof HTMLCanvasElement && el.parentElement ? el.parentElement : el).appendChild(probe);
+      queueMicrotask(() => {
+        probe?.remove();
+        probe = null;
+      });
+    }
+    return apply(probe);
+  };
+  const colors = /* @__PURE__ */ new Map();
+  const read = {
+    value: (token) => cs.getPropertyValue(tokenProperty(token)).trim(),
+    color(token) {
+      const property = tokenProperty(token);
+      let resolved = colors.get(property);
+      if (resolved === void 0) {
+        resolved = withProbe((p) => {
+          p.style.color = `var(${property})`;
+          return getComputedStyle(p).color;
+        });
+        colors.set(property, resolved);
+      }
+      return resolved;
+    },
+    px(token) {
+      const raw = read.value(token);
+      const direct = parseLength(raw, rootPx);
+      if (direct !== null) return direct;
+      return withProbe((p) => {
+        p.style.inlineSize = `var(${tokenProperty(token)})`;
+        return parseFloat(getComputedStyle(p).inlineSize) || 0;
+      });
+    },
+    fontFamily: cs.fontFamily,
+    forced: matchMedia("(forced-colors: active)").matches,
+    // Live, not a reading: a redraw for any other reason must still use the current ratio.
+    get dpr() {
+      return devicePixelRatio || 1;
+    }
+  };
+  return read;
+}
+function watchCanvasStyle(el, onChange) {
+  let style = readCanvasStyle(el);
+  let pending = null;
+  let disposed = false;
+  const notify = (cause) => {
+    if (disposed) return;
+    if (pending) {
+      pending.add(cause);
+      return;
+    }
+    pending = /* @__PURE__ */ new Set([cause]);
+    queueMicrotask(() => {
+      const causes = pending;
+      pending = null;
+      if (disposed) return;
+      style = readCanvasStyle(el);
+      onChange(style, causes);
+    });
+  };
+  const theme = new MutationObserver(() => notify("theme"));
+  for (let node = el; node; node = node.parentElement) {
+    if (node.hasAttribute("data-datum")) {
+      theme.observe(node, { attributes: true, attributeFilter: ["data-datum-theme", "data-datum-density"] });
+    }
+  }
+  const media = ["(prefers-color-scheme: dark)", "(forced-colors: active)", "(prefers-contrast: more)"].map((q) => matchMedia(q));
+  const onMedia = () => notify("media");
+  for (const q of media) q.addEventListener("change", onMedia);
+  const onFonts = () => notify("fonts");
+  document.fonts?.addEventListener("loadingdone", onFonts);
+  let dprQuery = null;
+  const onDpr = () => {
+    notify("dpr");
+    armDpr();
+  };
+  const armDpr = () => {
+    dprQuery?.removeEventListener("change", onDpr);
+    dprQuery = matchMedia(`(resolution: ${devicePixelRatio || 1}dppx)`);
+    dprQuery.addEventListener("change", onDpr);
+  };
+  armDpr();
+  return {
+    get style() {
+      return style;
+    },
+    dispose() {
+      disposed = true;
+      theme.disconnect();
+      for (const q of media) q.removeEventListener("change", onMedia);
+      document.fonts?.removeEventListener("loadingdone", onFonts);
+      dprQuery?.removeEventListener("change", onDpr);
+    }
+  };
+}
+
 // src/timeSeries.ts
 var LATEST = { at: "window", fraction: 1 };
 var MAX_SERIES = 3;
@@ -126,26 +241,20 @@ function createTimeSeriesChart(plot, initial) {
   let plotRect = { x0: 0, x1: 0, y0: 0, y1: 0 };
   let ownGutter = 0;
   let spokenAt = 0;
-  const forcedQuery = matchMedia("(forced-colors: active)");
-  const schemeQuery = matchMedia("(prefers-color-scheme: dark)");
-  const onMedia = () => api.refreshStyle();
-  forcedQuery.addEventListener("change", onMedia);
-  schemeQuery.addEventListener("change", onMedia);
-  const themeObserver = new MutationObserver(onMedia);
-  for (let el = plot; el; el = el.parentElement) {
-    if (el.hasAttribute("data-datum")) {
-      themeObserver.observe(el, { attributes: true, attributeFilter: ["data-datum-theme", "data-datum-density"] });
-    }
+  const styleWatch = watchCanvasStyle(plot, (_style, causes) => {
+    if (causes.has("dpr")) sizeBackingStore();
+    api.refreshStyle();
+  });
+  function sizeBackingStore() {
+    const dpr = devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.round(width * dpr));
+    canvas.height = Math.max(1, Math.round(height * dpr));
   }
-  const onFonts = () => invalidate();
-  document.fonts?.addEventListener("loadingdone", onFonts);
   const resizeObserver = new ResizeObserver(() => {
     const rect = plot.getBoundingClientRect();
     width = rect.width;
     height = rect.height;
-    const dpr = devicePixelRatio || 1;
-    canvas.width = Math.max(1, Math.round(width * dpr));
-    canvas.height = Math.max(1, Math.round(height * dpr));
+    sizeBackingStore();
     style = readStyle();
     draw();
   });
@@ -563,10 +672,7 @@ function createTimeSeriesChart(plot, initial) {
     destroy() {
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
-      themeObserver.disconnect();
-      document.fonts?.removeEventListener("loadingdone", onFonts);
-      forcedQuery.removeEventListener("change", onMedia);
-      schemeQuery.removeEventListener("change", onMedia);
+      styleWatch.dispose();
       plot.removeEventListener("pointermove", onPointerMove);
       plot.removeEventListener("pointerdown", onPointerMove);
       plot.removeEventListener("pointerleave", onPointerLeave);
@@ -595,5 +701,7 @@ function clamp01(n) {
 export {
   createTimeSeriesChart,
   formatClock,
-  formatNumber
+  formatNumber,
+  readCanvasStyle,
+  watchCanvasStyle
 };
