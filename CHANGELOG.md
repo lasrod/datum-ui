@@ -6,6 +6,14 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Added
+
+- Measured faces in `@datum-ui/fonts` (`decisions/0021`), for text laid out outside the browser and drawn
+  on a canvas, such as Assurance Forge's diagram shaped in Rust: whole TrueType files of IBM Plex Sans
+  and Plex Sans JP at 400 and 600, in `measured/`, with `measured.css` declaring them as
+  `DATUM Measured Sans` and `DATUM Measured Sans JP`. The interface's faces are unchanged, and a
+  bundle that does not import the measured faces gains nothing.
+
 ## 0.4.0-rc.1
 
 A release candidate with `Tree` and `@datum-ui/fonts`, for Assurance Forge (#12). It is a minor version

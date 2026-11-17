@@ -9,8 +9,6 @@ Known gaps, found while building v0.2. Highest value first.
 - **Charts in a real run.** Not attempted. From reading, `TimeSeriesChart` would not fit Studio's
   telemetry: `sample` is a per-step React prop, against its ADR-0044, more than three series throws,
   it takes one unit where default plots mix units, and it has no playhead or off-screen pause.
-- **Fonts.** Tokens name IBM Plex, but no package ships it, so a product region falls back to the
-  system face until it loads the fonts itself.
 - **`Panel`'s `<header>`** raises axe's moderate `landmark-no-duplicate-banner` in a product, where the
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 

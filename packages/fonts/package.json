@@ -2,7 +2,7 @@
   "name": "@datum-ui/fonts",
   "version": "0.4.0-rc.1",
   "private": true,
-  "description": "The IBM Plex faces and weights DATUM's styles use, as woff2 with one stylesheet. Works offline.",
+  "description": "The IBM Plex faces and weights DATUM's styles use, as woff2 with one stylesheet, and whole TrueType faces for text measured outside the browser. Works offline.",
   "type": "module",
   "license": "OFL-1.1",
   "exports": {
@@ -14,7 +14,12 @@
       "types": "./index.d.ts",
       "default": "./dist/datum-fonts.css"
     },
+    "./measured.css": {
+      "types": "./index.d.ts",
+      "default": "./dist/measured.css"
+    },
     "./files/*": "./dist/files/*",
+    "./measured/*": "./dist/measured/*",
     "./package.json": "./package.json"
   },
   "files": [
@@ -28,6 +33,8 @@
   "devDependencies": {
     "@fontsource/ibm-plex-mono": "^5.2.5",
     "@fontsource/ibm-plex-sans": "^5.2.5",
-    "@fontsource/ibm-plex-sans-jp": "^5.2.5"
+    "@fontsource/ibm-plex-sans-jp": "^5.2.5",
+    "@ibm/plex-sans": "1.1.0",
+    "@ibm/plex-sans-jp": "3.0.0"
   }
 }
