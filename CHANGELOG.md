@@ -6,6 +6,12 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+## 0.4.0-rc.1
+
+A release candidate with `Tree` and `@datum-ui/fonts`, for Assurance Forge (#12). It is a minor version
+because it breaks the contract of 0.3.0-rc.1: see Migrating. Packages are versioned local tarballs in
+`release/0.4.0-rc.1/`, with a `manifest.json` that ties them to a commit.
+
 ### Added
 
 - `Tree` and `.datum-tree` (`decisions/0019`): an outliner with expand and collapse, on the WAI-ARIA tree
@@ -16,11 +22,9 @@ break the contract, and this file says how to migrate. See
 - `@datum-ui/fonts` (`decisions/0020`): IBM Plex Sans and Sans JP at 400, 500 and 600, and Plex Mono at
   400, as woff2 unicode-range subsets with one stylesheet. Import it once beside `@datum-ui/css`; it
   replaces a product's `@fontsource` imports. The release now has six tarballs.
-
 - Fields an owner governs (`decisions/0017`): a `text` stored value, `acceptText`, a refusal returned
   from `onCommit`, an `error` prop, `minExclusive`, `commitSteps: false`, `inputProps`, rest props on
   `PropertyRow`, and `setError` on `bindQuantityInput`.
-
 - `surface.frame` (`decisions/0018`): the floor the regions sit on. `.datum-app` uses it, and
   `data-frame` puts a toolbar on it.
 - `missingLabel`, `mixedLabel` and `unavailableLabel` on `bindQuantityInput`, which now keeps
