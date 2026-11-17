@@ -2610,10 +2610,13 @@
     flex: none;
   }
 
+  /* A view's body is a size container, as a panel's is, so a narrow dock stacks property labels
+     over their values here too. */
   .datum-workspace-tabs > .datum-tab-panel {
     flex: 1 1 auto;
     min-block-size: 0;
     overflow: auto;
+    container-type: inline-size;
   }
 
   /* A view in a tab fills it: a panel with its own title, or a body over a footer. */
@@ -2632,6 +2635,7 @@
     flex: 1 1 auto;
     min-block-size: 0;
     overflow: auto;
+    container-type: inline-size;
   }
 
   /* --- Sizes without dragging ------------------------------------------------ */
