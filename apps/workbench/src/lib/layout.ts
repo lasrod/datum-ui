@@ -1,17 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export type Tier = 'wide' | 'medium' | 'narrow';
 
-export interface RegionSizes {
-  outliner: number;
-  inspector: number;
-  dock: number;
-  viewportWidth: number;
-  viewportHeight: number;
-}
-
 /** Where focus goes when a tier change removes it, in order: the subject, then a view. */
-const FOCUS_ORDER = ['[data-tier-focus]', '[role="tab"][aria-selected="true"]', '.datum-quantity-input', '.datum-input', '.datum-list-item[tabindex="0"]', '[data-rail-open]', '.datum-button[tabindex="0"]'];
+const FOCUS_ORDER = ['[data-tier-focus]', '[role="tab"][aria-selected="true"]', '.datum-quantity-input', '.datum-input', '.datum-list-item[tabindex="0"]', '[data-workspace-show]', '.datum-button[tabindex="0"]'];
 
 /** Focus in an overlay counts as inside: an overlay is portalled out of the specimen. */
 const OVERLAYS = '.datum-popover, .datum-dialog-scrim';
@@ -27,6 +19,7 @@ const OVERLAYS = '.datum-popover, .datum-dialog-scrim';
  * regions, the hook also catches focus that a tier change drops, and hands it on
  * rather than leaving it on <body>. It acts only if focus was inside the specimen
  * at the moment of the change, so it never takes focus someone had already moved.
+ * `Workspace` does the same for its docks; this is for a screen composed by hand.
  */
 export function useTier<E extends HTMLElement>(wideRem: number, mediumRem: number) {
   const ref = useRef<E>(null);
@@ -60,39 +53,4 @@ export function useTier<E extends HTMLElement>(wideRem: number, mediumRem: numbe
   }, [tier]);
 
   return [ref, tier] as const;
-}
-
-/**
- * What each region of a frame actually measures, in rem, read from the regions rather
- * than from what was asked for: the grid may have given a panel less.
- */
-export function useRegionSizes(root: RefObject<HTMLElement | null>, selectors: Record<keyof RegionSizes, string>, layoutKey: string) {
-  const [sizes, setSizes] = useState<RegionSizes>({ outliner: 0, inspector: 0, dock: 0, viewportWidth: 0, viewportHeight: 0 });
-  useLayoutEffect(() => {
-    const element = root.current;
-    if (!element) return;
-    const measure = () => {
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      const box = (selector: string) => element.querySelector(selector)?.getBoundingClientRect();
-      const viewport = box(selectors.viewportWidth);
-      setSizes({
-        outliner: (box(selectors.outliner)?.width ?? 0) / rem,
-        inspector: (box(selectors.inspector)?.width ?? 0) / rem,
-        dock: (box(selectors.dock)?.height ?? 0) / rem,
-        viewportWidth: (viewport?.width ?? 0) / rem,
-        viewportHeight: (viewport?.height ?? 0) / rem,
-      });
-    };
-    measure();
-    // Each region, not just the frame: when the stage scrolls, a region can change size
-    // while the frame does not. The key re-subscribes when regions mount or unmount.
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    for (const selector of Object.values(selectors)) {
-      const region = element.querySelector(selector);
-      if (region) observer.observe(region);
-    }
-    return () => observer.disconnect();
-  }, [root, selectors, layoutKey]);
-  return sizes;
 }

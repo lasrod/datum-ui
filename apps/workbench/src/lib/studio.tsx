@@ -26,6 +26,7 @@ import {
   Tree,
   type Tone,
   type TreeNode,
+  type WorkspaceView,
 } from '@datum-ui/react';
 import { useCopy, type Copy } from './copy';
 import { fmt, formatClock, useSim } from './parts';
@@ -191,13 +192,9 @@ export function OutlinerPreferences() {
   );
 }
 
-export function Outliner({ className, actions, id }: { className?: string; actions?: ReactNode; id?: string }) {
-  const c = useCopy();
-  return (
-    <Panel id={id} title={c.outliner} className={className} actions={actions} footer={<OutlinerPreferences />}>
-      <OutlinerBody />
-    </Panel>
-  );
+/** The outliner as a workspace view: the dock draws its header, Hide and rail. */
+export function outlinerView(c: Copy): WorkspaceView {
+  return { id: 'outliner', label: c.outliner, footer: <OutlinerPreferences />, content: <OutlinerBody /> };
 }
 
 /* --- Inspector -------------------------------------------------------------- */
@@ -389,41 +386,64 @@ function ObjectMenu({ object }: { object: SceneObject }) {
   );
 }
 
-/** The selected object: its name, what can be done to it now, and its properties. */
-export function Inspector({ className, onShowDiagnostics, actions, id }: { className?: string; onShowDiagnostics?: () => void; actions?: ReactNode; id?: string }) {
+/**
+ * The inspector's title: the subject. It takes focus when a reference or a mode switch
+ * replaces the button that was pressed, so the request waits until it is on screen.
+ */
+function InspectorSubject() {
   const c = useCopy();
-  const { state, dispatch, focusSubjectNext, takeFocusRequest } = useStudio();
+  const { state, takeFocusRequest } = useStudio();
   const active = selected(state);
   const object = active ? objectOf(active) : null;
   const subject = useRef<HTMLSpanElement>(null);
-
-  // A reference or a mode switch replaces the button that was pressed.
   useEffect(() => {
     if (takeFocusRequest()) subject.current?.focus();
   });
+  return object
+    ? <Subject ref={subject} name={objectName(c, state, object.id)} kind={c.kinds[object.kind]} />
+    : <Subject ref={subject} name={c.noSelection} />;
+}
 
+/** The selected object as a workspace view: its name, what can be done to it now, and its properties. */
+export function useInspectorView(onShowDiagnostics?: () => void): WorkspaceView {
+  const c = useCopy();
+  const { state, dispatch, focusSubjectNext } = useStudio();
+  const active = selected(state);
+  const object = active ? objectOf(active) : null;
+  const title = <InspectorSubject />;
   if (!object) {
-    return (
-      <Panel id={id} title={<Subject ref={subject} name={c.noSelection} />} className={className} actions={actions}>
-        <p className="datum-meta scr-note">{c.noSelectionHint}</p>
-      </Panel>
-    );
+    return { id: 'inspector', label: c.inspector, title, content: <p className="datum-meta scr-note">{c.noSelectionHint}</p> };
   }
-
   const editable = isEditable(state, object.id);
+  return {
+    id: 'inspector',
+    label: c.inspector,
+    title,
+    regionLabel: `${c.inspector}: ${objectName(c, state, object.id)}`,
+    actions: <ObjectMenu object={object} />,
+    footer: editable ? <InspectorActions object={object} /> : undefined,
+    content: (
+      <>
+        {editable ? null : (
+          <div className="scr-notice">
+            <span className="datum-meta">{c.readOnlyIn(modeLabel(c, state.mode))}</span>
+            <Button onClick={() => { focusSubjectNext(); dispatch({ type: 'mode', mode: object.mode }); }}>{c.switchTo(modeLabel(c, object.mode))}</Button>
+          </div>
+        )}
+        <ObjectFindings object={object} onShow={onShowDiagnostics} />
+        <ObjectSections object={object} />
+      </>
+    ),
+  };
+}
+
+/** The inspector on its own, outside a workspace: the same view in a panel. */
+export function Inspector({ onShowDiagnostics }: { onShowDiagnostics?: () => void }) {
+  const view = useInspectorView(onShowDiagnostics);
   return (
-    <Panel id={id} className={className} level={2} aria-labelledby={undefined} aria-label={`${c.inspector}: ${objectName(c, state, object.id)}`}
-      actions={<><ObjectMenu object={object} />{actions}</>}
-      title={<Subject ref={subject} name={objectName(c, state, object.id)} kind={c.kinds[object.kind]} />}
-      footer={editable ? <InspectorActions object={object} /> : undefined}>
-      {editable ? null : (
-        <div className="scr-notice">
-          <span className="datum-meta">{c.readOnlyIn(modeLabel(c, state.mode))}</span>
-          <Button onClick={() => { focusSubjectNext(); dispatch({ type: 'mode', mode: object.mode }); }}>{c.switchTo(modeLabel(c, object.mode))}</Button>
-        </div>
-      )}
-      <ObjectFindings object={object} onShow={onShowDiagnostics} />
-      <ObjectSections object={object} />
+    <Panel title={view.title} actions={view.actions} footer={view.footer}
+      {...(view.regionLabel ? { 'aria-label': view.regionLabel, 'aria-labelledby': undefined } : {})}>
+      {view.content}
     </Panel>
   );
 }
