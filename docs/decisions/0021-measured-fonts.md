@@ -1,6 +1,7 @@
 # 0021 — Measured faces, for text laid out outside the browser
 
-**Status:** proposed, 17 November 2026. Answers issue #9.
+**Status:** accepted, 17 November 2026. Answers issue #9. The owner chose the interface's order
+(point 2) from the diagram specimen, over Plex Sans JP alone.
 
 ## Context
 
