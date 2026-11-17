@@ -344,6 +344,25 @@
     align-self: center;
   }
 
+  /* Workspace examples: each on the frame, with the 8px edge a product's frame gives it. */
+  .wb-workspace-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--datum-space-24);
+  }
+
+  .wb-workspace-cell {
+    max-inline-size: 100%;
+    padding: var(--datum-space-8);
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .wb-workspace-note {
+    margin: 0;
+    padding: var(--datum-space-12);
+  }
+
   .wb-rails {
     align-items: stretch;
     min-block-size: 10rem;
