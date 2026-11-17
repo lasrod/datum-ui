@@ -54,8 +54,8 @@ These steps apply to any web product.
 
    ```json
    {
-     "dependencies": { "@datum-ui/react": "file:vendor/datum-ui/datum-ui-react-0.3.0-rc.1.tgz" },
-     "pnpm": { "overrides": { "@datum-ui/tokens": "file:vendor/datum-ui/datum-ui-tokens-0.3.0-rc.1.tgz" } }
+     "dependencies": { "@datum-ui/react": "file:vendor/datum-ui/datum-ui-react-0.4.0-rc.1.tgz" },
+     "pnpm": { "overrides": { "@datum-ui/tokens": "file:vendor/datum-ui/datum-ui-tokens-0.4.0-rc.1.tgz" } }
    }
    ```
 

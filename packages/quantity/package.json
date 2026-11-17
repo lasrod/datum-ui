@@ -1,6 +1,6 @@
 {
   "name": "@datum-ui/quantity",
-  "version": "0.3.0-rc.1",
+  "version": "0.4.0-rc.1",
   "private": true,
   "description": "Framework-free quantity rules for DATUM: parsing, formatting, stepping, bounds and a small input binding.",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@datum-ui/react",
-  "version": "0.3.0-rc.1",
+  "version": "0.4.0-rc.1",
   "private": true,
   "description": "React 19 components for DATUM. Thin: markup, ARIA and keyboard behaviour over @datum-ui/css, with React Aria Components for complex widgets.",
   "type": "module",
