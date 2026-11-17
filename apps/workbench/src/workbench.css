@@ -439,8 +439,9 @@
      * at 20rem the Controller's segments wrap. */
     --datum-workspace-end-default: calc(15rem + 3 * var(--datum-control-height));
     /* Tall enough for the tab list and one row of charts at any density, with plots that
-     * can show a scale: the charts take whatever this leaves. On a short stage it gives way. */
-    --datum-workspace-bottom-default: min(calc(10rem + 2 * var(--datum-control-height)), 28%);
+     * can show a scale: the charts take whatever this leaves. On a short stage it gives way:
+     * 28% of the stage (the size container), as before the Workspace. */
+    --datum-workspace-bottom-default: min(calc(10rem + 2 * var(--datum-control-height)), 28cqb);
     /* Narrow, the dock holds the inspector. Eight control heights: tabs, subject, commit
      * actions and the first fields, at any density. */
     --datum-workspace-stacked-min: max(18rem, 8 * var(--datum-control-height));

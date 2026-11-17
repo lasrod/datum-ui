@@ -2442,9 +2442,10 @@
     --_base: initial;
     display: grid;
     grid-template-columns: var(--_lead,) [centre] minmax(var(--_centre-min-inline), 1fr) [end] var(--_trail,);
-    /* The centre's row keeps its content's minimum: the surface's, plus any bars. */
-    grid-template-rows: [centre] 1fr [bottom] var(--_base,);
-    gap: var(--datum-space-8);
+    /* The centre's bars, then its surface, which takes what is left down to its minimum.
+     * The bottom dock has its own 8px track, so an absent bar leaves no gap. */
+    grid-template-rows: [centre] max-content 1fr max-content [bottom-gap] var(--_base,);
+    column-gap: var(--datum-space-8);
     min-inline-size: 0;
     block-size: 100%;
     background: var(--datum-surface-frame);
@@ -2452,17 +2453,19 @@
 
   .datum-workspace[data-start] { --_lead: var(--_start); }
   .datum-workspace[data-end] { --_trail: var(--_end); }
-  .datum-workspace[data-bottom] { --_base: var(--_bottom); }
+  .datum-workspace[data-bottom] { --_base: var(--datum-space-8) [bottom] var(--_bottom); }
 
   .datum-workspace[data-tier="medium"] {
     --_centre-min-inline: var(--datum-workspace-centre-min-inline-medium, 24rem);
   }
 
-  /* Narrow: one column, and the dock below holds every view, so it takes a share of the
-   * height rather than a fixed size, down to a floor that still shows a field. */
+  /* Narrow: one column, and the dock below holds every view, so it takes half the height
+   * rather than a fixed size, down to a floor that still shows a field. Half, not 1fr: with
+   * two flexible rows a grid whose height is not yet known (as when its parent sizes a 1fr
+   * row around it) gives both the larger minimum, and the frame would scroll for nothing. */
   .datum-workspace[data-tier="narrow"] {
     --_centre-min-inline: 0px;
-    --_bottom: minmax(var(--datum-workspace-stacked-min, 18rem), var(--datum-workspace-bottom-size, 1fr));
+    --_bottom: minmax(var(--datum-workspace-stacked-min, 18rem), var(--datum-workspace-bottom-size, 50%));
   }
 
   /* A closed dock's track is its rail, at every tier. */
@@ -2491,7 +2494,7 @@
 
   /* Full: the bottom dock runs under the side docks, which end above it. */
   .datum-workspace[data-bottom-span="full"]:not([data-tier="narrow"]) > :is(.datum-workspace-dock, .datum-rail, .datum-splitter):is([data-dock="start"], [data-dock="end"]) {
-    grid-row: centre / bottom;
+    grid-row: centre / bottom-gap;
   }
 
   .datum-workspace[data-bottom-span="full"]:not([data-tier="narrow"]) > :is(.datum-workspace-dock, .datum-rail, .datum-splitter)[data-dock="bottom"] {
@@ -2523,23 +2526,24 @@
   }
 
   /* --- The centre ----------------------------------------------------------- */
-  /* One block: the surface and any bars above and below it. It clips rather than
-   * scrolls, so its row still keeps the surface's minimum. */
+  /* One block: the surface and any bars above and below it, on the workspace's rows
+   * (subgrid), so only the surface shares the height with a stacked dock. It clips
+   * rather than scrolls, so its rows still keep the surface's minimum. */
   .datum-workspace-centre {
     grid-column: centre / end;
-    grid-row: centre / bottom;
-    display: flex;
-    flex-direction: column;
+    grid-row: centre / bottom-gap;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
     overflow: clip;
     background: var(--datum-surface-panel);
     border-radius: var(--datum-radius-structural);
   }
 
-  .datum-workspace-centre-header,
-  .datum-workspace-centre-footer {
-    flex: none;
-  }
+  .datum-workspace-centre-header { grid-row: 1; }
+  .datum-workspace-surface { grid-row: 2; }
+  .datum-workspace-centre-footer { grid-row: 3; }
 
   /* The work surface. Its size comes from the grid, never from its content (size
    * containment): a canvas inside at position: absolute; inset: 0 follows it without
@@ -2547,7 +2551,6 @@
   .datum-workspace-surface {
     position: relative;
     contain: size;
-    flex: 1 1 0;
     min-inline-size: var(--_centre-min-inline);
     min-block-size: var(--datum-workspace-centre-min-block, 13rem);
     overflow: hidden;
@@ -2650,7 +2653,7 @@
    * small scroller inside a scroller, and there is nothing to resize. */
   @container (block-size < 40rem) {
     .datum-workspace[data-tier="narrow"] {
-      grid-template-rows: [centre] max-content [bottom] max-content;
+      grid-template-rows: [centre] max-content max-content max-content [bottom-gap] var(--datum-space-8) [bottom] max-content;
     }
 
     .datum-workspace[data-tier="narrow"] > .datum-splitter {

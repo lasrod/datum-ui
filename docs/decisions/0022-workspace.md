@@ -49,7 +49,11 @@ own copy (`apps/web/src/shell/DockLayout.tsx`) has drifted already (below).
 7. **Tiers as the Studio had them.** Wide (default 70rem and up): both side docks. Medium (44rem): the
    side docks become one dock of tabs at the end, the end dock's views first. Narrow: one dock below the
    centre holds every view, end, start then bottom, at a floor that still shows a field
-   (`--datum-workspace-stacked-min`, default 18rem). Nothing is removed at any tier. The end dock leads
+   (`--datum-workspace-stacked-min`, default 18rem). It asks for half the workspace's height, so the
+   centre block (surface and bars) and the dock share it equally; before, the viewport and the dock
+   shared what the playback strip left, so the Studio's viewport at 640 × 800 is 216px tall where it was
+   228px (the minimum is 208px). Two flexible rows would have kept the old split, but a grid whose
+   height is not yet known gives both rows the larger minimum, and the frame then scrolled for nothing. Nothing is removed at any tier. The end dock leads
    because it usually holds the subject's properties, which a tier opens on (contract, Composition).
    Short and narrow (a size container under 40rem tall) the dock takes its content's height and the
    container scrolls ([0010](0010-resizable-panels.md).7).
