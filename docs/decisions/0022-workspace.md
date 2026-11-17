@@ -1,7 +1,7 @@
 # 0022 — Workspace: docks around a centre surface, shared
 
-**Status:** proposed, 17 November 2026. Answers issue #11. The name, the bottom span and controlled
-state are the owner's choices. Builds on [0010](0010-resizable-panels.md)
+**Status:** accepted, 17 November 2026. Answers issue #11. The name, the bottom span and controlled
+state are the owner's choices, and the owner accepted the narrow tier's 12px below. Builds on [0010](0010-resizable-panels.md)
 and [0018](0018-surface-stack.md).
 
 ## Context
