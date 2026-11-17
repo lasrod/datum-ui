@@ -16,7 +16,10 @@ Known gaps, found while building v0.2. Highest value first.
 - Submenus and a menu bar (File, Edit, View). The menu has neither yet.
 - Context menu on the outliner and viewport. React Aria has no trigger for it, so it needs its own
   pointer and keyboard handling.
-- Panels in the Translation tool: resizing and rails are only in the Studio so far.
+- Panels in the Translation tool: resizing and rails are only in the Studio so far. It could be a
+  `Workspace` with an end dock.
+- `Workspace` in Simulation Studio and Assurance Forge (`decisions/0022` lists what Studio changes).
+  Not yet in either product.
 - Remember panel sizes between sessions. They reset on reload, which keeps screenshots repeatable;
   a product would persist them.
 - Windowing for `Tree`: render only the rows in view. Rows are flat and `treeRows` gives their order,
@@ -51,6 +54,13 @@ Known gaps, found while building v0.2. Highest value first.
   reason needs a persistent `aria-describedby` target. Segments are fine.
 - **Screen reader noise in browse mode:** a property row meets its name three times, and `Subject`
   focuses a generic span where the heading would say "heading level 2".
+
+- **A panel title breaks inside a word** when its dock is narrow ("Navigat/or"): `.datum-panel-title`
+  has `overflow-wrap: anywhere` for identifiers, which also splits ordinary words. Seen in the Workspace
+  examples at their minimum before their demonstration sizes were raised.
+- **A side seam's hit area at touch** reaches 8px into the start of the bottom dock's first tab when the
+  bottom dock runs between the side docks: the tab row's inset is 0 at touch. It was so before
+  `Workspace`; the touch check tests only the vertical overlap.
 
 ## To verify
 - A `QuantityField` on a real iPhone set to a comma locale such as Swedish, and iOS radio focus on tap.

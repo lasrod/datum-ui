@@ -38,8 +38,8 @@ Surveyed 30 October 2026 from the repositories under `C:\development`.
 6. **Headless behaviour library: React Aria Components**, inside `@datum-ui/react` only
    (`decisions/0003-headless-library.md`). Simple controls stay native elements. It is
    React-only. The vanilla viewer gets the same overlay styles through the native `popover`
-   attribute and `<dialog>`, which bring dismissal and focus return; menu arrow keys and splitter
-   dragging are its own to add. Quantities are the exception to "React only": they need complex
+   attribute and `<dialog>`, which bring dismissal and focus return; menu arrow keys, splitter
+   dragging and moving a workspace's views between tiers are its own to add. Quantities are the exception to "React only": they need complex
    behaviour everywhere, so that one is framework-free (`decisions/0011-quantities.md`).
 7. **Charts are framework-free.** `@datum-ui/charts` draws live time series on canvas and
    reads its colours from the DATUM custom properties, so every web product, including the
@@ -172,6 +172,16 @@ one build must be drawn with the same build. Their OFL licences are beside them 
 A weight with no face is not an error: the browser draws a synthetic bold from the nearest face,
 which looks heavier and differs by platform. Until this package, every DATUM type anchor was drawn
 that way, because no product loaded 600. Use only the weight tokens.
+
+### Docks
+
+A product with docks around a main surface uses `Workspace` (`decisions/0022-workspace.md`), not its
+own grid of `Panel`, `Splitter` and `Rail`. Keep the layout in the product's store, where it persists
+it, and pass it in as `layout` with `onLayoutChange`; give each dock its views, and host
+`WorkspaceSizes` in the product's View menu or a dialog. Simulation Studio's `shell/DockLayout.tsx` maps
+to it directly with `bottomSpan="full"`; the decision lists what changes on the way (sizes in rem with a
+centre minimum, DATUM's splitter, named rails, focus moves, no store inside). Assurance Forge can start on
+it. A page without React uses `.datum-workspace` and adds dragging and keys itself.
 
 ### Geodata viewer specifics
 

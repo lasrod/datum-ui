@@ -13,6 +13,13 @@ break the contract, and this file says how to migrate. See
   and Plex Sans JP at 400 and 600, in `measured/`, with `measured.css` declaring them as
   `DATUM Measured Sans` and `DATUM Measured Sans JP`. The interface's faces are unchanged, and a
   bundle that does not import the measured faces gains nothing.
+- `Workspace` and `.datum-workspace` (`decisions/0022`, #11): a centre surface with docks at the start,
+  end and bottom, for Simulation Studio and Assurance Forge alike. Which docks are open and their sizes
+  are the application's (`layout`, `onLayoutChange`); the workspace draws each dock's header with Hide,
+  the splitters and the rails, keeps the centre's minimum, measures what each dock got, moves focus,
+  and changes tier as the Studio screen did. `bottomSpan` is `centre` (default) or `full`.
+  `WorkspaceSizes` gives the stepper rows that need no dragging. `Splitter` passes `data-*` attributes
+  through. The Studio screen is built on it.
 
 ## 0.4.0-rc.1
 

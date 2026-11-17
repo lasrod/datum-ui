@@ -21,11 +21,12 @@ Every DATUM component meets these rules. The `ui-component-engineer` agent build
 | --- | --- | --- |
 | Workbench chrome | `App.tsx`, `workbench.css` `.wb-*` | Page list, theme, density, copy, fixture and specimen controls. Not product. It stays quieter than a specimen, and its look never sets a rule for one. |
 | Shared components | `packages/css`, `packages/react` | Controls and their states. A fix that any product would want goes here. |
-| Product composition | `screens/`, `workbench.css` `.scr-*` | How one product arranges those parts: regions, docks, tiers, what is open. |
+| Product composition | `screens/`, `workbench.css` `.scr-*` | How one product arranges those parts: which docks it has and what is in them, what is open, its bars. |
 | Demonstration data | `lib/*Model.ts`, `lib/recording.ts`, `lib/copy.ts` | Fixture values, limits and mock signals. Never a design rule, and never a product requirement. Keep it plain data: this repository proves UI, and simulation or domain logic belongs in the products. |
 
-A composition's own grid, docking and tier CSS is legitimate and needs no new component.
-Overriding a shared control's look from a screen is not: fix the component, or add a
+A composition's own grid and tier CSS is legitimate while one product has that arrangement. An
+arrangement a second product needs becomes a shared component, so its behaviour is written once:
+docks around a centre surface are `Workspace` (below, Panels). Overriding a shared control's look from a screen is not: fix the component, or add a
 documented state to it. Scoping a token inside a region, as the workbench chrome does for
 `selection.indicator`, is allowed because every control there stays intact.
 
@@ -206,6 +207,37 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - Opening or closing a panel moves focus to the control that replaced the one pressed.
 - State that must outlive a layout change, such as an open confirmation, lives above the tier
   split, so resizing a window never closes a question.
+
+### Workspace
+
+Docks at the start, end and bottom of a centre surface, for any product that has them
+(`decisions/0022-workspace.md`). Use it rather than composing `Panel`, `Splitter` and `Rail` again.
+
+- **The application holds the layout.** Which docks are open and their sizes (rem, or `null` for the
+  CSS default) come in as `layout` and go back through `onLayoutChange(next, { dock, kind })`; the
+  workspace keeps nothing a product would persist.
+- **The workspace draws each dock**: one view is a `Panel` with Hide among its actions, several are
+  `Tabs` with Hide at the end of the row. A view gives a label (its tab and rail button, with any
+  count in it), and optionally a title, actions and a footer. A closed dock leaves a rail named after
+  the dock, with a button per view; a closed bottom dock also has Show.
+- **`bottomSpan`**: `centre` (default) runs the bottom dock between the side docks; `full` under them.
+- **The centre** is a surface, with optional bars above and below it in the same block. Its minimum
+  is the surface's (36rem × 13rem, 24rem wide at the medium tier). The surface and the docks are
+  size-contained, so content never sizes them: a canvas at `position: absolute; inset: 0` follows the
+  surface, and `onCentreSize` gives its pixels and pixel ratio.
+- **Bounds are measured.** A splitter states what the grid gave, never more than the centre can give
+  up. `onMeasure` reports it, for the product's View menu and for `WorkspaceSizes`, the steppers that
+  are the route without dragging, which the product hosts in its own dialog or menu.
+- **Tiers.** Wide, both side docks; medium, one side dock of tabs at the end; narrow, every view in
+  one dock below. Nothing is removed. Thresholds and minimums are props and custom properties in rem.
+- **Focus.** Closing moves to the rail button; opening to the selected tab, or Hide for one view; a tier
+  change rescues focus that fell to `<body>`. `ref.focus(dock)` moves into a dock the application opened.
+- **Without React**, the arrangement is `.datum-workspace` with `data-tier`, `data-bottom-span`,
+  `data-start`, `data-end` and `data-bottom` (`open` or `closed`), and sizes as custom properties
+  (`--datum-workspace-start-min`, `-start-size`, `-start-default`, and the same for end and bottom).
+  Docks, splitters and rails carry `data-dock`. Markup is in `workspace.css` and
+  `packages/css/examples/workspace.html`. Dragging, keys, moving views between tiers and focus are the
+  page's.
 
 ## Quantities
 
