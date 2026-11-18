@@ -14,6 +14,9 @@ importers:
 
   apps/workbench:
     dependencies:
+      '@datum-ui/charts':
+        specifier: workspace:*
+        version: link:../../packages/charts
       '@datum-ui/css':
         specifier: workspace:*
         version: link:../../packages/css

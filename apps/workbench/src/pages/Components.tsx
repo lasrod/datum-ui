@@ -46,6 +46,7 @@ import {
 } from '@datum-ui/react';
 import { fmt, formatClock } from '../lib/parts';
 import { recording } from '../lib/recording';
+import { DiagramLive, DiagramMatrix, DiagramZooms } from '../lib/diagramDemo';
 
 const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2, max: 5, step: 0.1 };
 const OFFSET: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
@@ -468,6 +469,12 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <div data-force="focus"><SegmentedControl legend="Focused" value="b" onChange={() => {}} options={[{ value: 'a', label: 'Scenario' }]} /></div>
           <div data-force="focus"><SegmentedControl legend="Selected and focused" value="a" onChange={() => {}} options={[{ value: 'a', label: 'Scenario' }]} /></div>
         </div>
+      </Block>
+
+      <Block title="Diagram canvas" note="A node-and-connector diagram draws its own text, because the text belongs to its node and moves with it. Ground surface.canvas, outlines and connectors line.control, text text.primary; selected, focused, hovered and status stay four separate things. Strokes keep 1px on screen at every zoom; shapes, text and arrowheads scale. Scroll pans on both axes, Ctrl or ⌘ with the wheel and a pinch zoom about the pointer, drag pans, arrows move between nodes as in a tree, Shift+1 fits, Shift+2 fits the selection, Shift+0 is 100%. A demonstration renderer over plain fixture geometry.">
+        <DiagramMatrix />
+        <DiagramZooms stress={fixture === 'stress'} />
+        <DiagramLive stress={fixture === 'stress'} />
       </Block>
 
       <Block title="Status" note="Shape plus text, so status survives greyscale and forced colours. The brand accent is never used to mean healthy.">

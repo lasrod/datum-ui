@@ -924,4 +924,119 @@
       outline-offset: calc(-1 * var(--datum-focus-width));
     }
   }
+
+  /* Diagram canvas (lib/DiagramCanvas.tsx): a viewport's block of surface.canvas. The canvas
+     draws everything; the items over it are the accessible structure and draw nothing. */
+  .wb-diagram {
+    position: relative;
+    overflow: hidden;
+    background: var(--datum-surface-canvas);
+    border-radius: var(--datum-radius-structural);
+    touch-action: none;
+    user-select: none;
+  }
+
+  .wb-diagram > canvas {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .wb-diagram-world {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  .wb-diagram-world > [role='treeitem'] {
+    position: absolute;
+  }
+
+  /* With an active node the ring is drawn on it; with none, the canvas shows its own. */
+  .wb-diagram:focus-visible {
+    outline: none;
+  }
+
+  .wb-diagram:not([data-active]):focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .wb-diagram-matrix {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+    gap: var(--datum-space-12) var(--datum-space-16);
+    padding: var(--datum-space-16);
+  }
+
+  .wb-diagram-cell {
+    display: grid;
+    gap: var(--datum-space-4);
+    align-content: start;
+  }
+
+  .wb-diagram-cell:has(.wb-diagram-cell-wide) {
+    grid-column: span 2;
+  }
+
+  .wb-diagram-cell-canvas,
+  .wb-diagram-cell-wide {
+    block-size: 7.5rem;
+  }
+
+  .wb-diagram-zooms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(22.5rem, 1fr));
+    gap: var(--datum-space-12) var(--datum-space-16);
+    padding: var(--datum-space-16);
+  }
+
+  .wb-diagram-zoom {
+    block-size: 16rem;
+  }
+
+  .wb-diagram-zooms[data-stress] .wb-diagram-zoom {
+    block-size: 28rem;
+  }
+
+  .wb-diagram-live {
+    display: grid;
+    gap: var(--datum-space-8);
+    padding: var(--datum-space-8);
+  }
+
+  .wb-diagram-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-4);
+  }
+
+  .wb-diagram-bar .datum-quantity-cell {
+    inline-size: 6rem;
+  }
+
+  .wb-diagram-main {
+    block-size: 32rem;
+  }
+
+  /* The diagram in a Workspace: the canvas fills the centre without feeding back into its size. */
+  .wb-diagram-workspace {
+    block-size: 40rem;
+    padding: var(--datum-space-8);
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .wb-diagram-statement {
+    margin: 0 0 var(--datum-space-8);
+    overflow-wrap: break-word;
+  }
+
+  .wb-diagram-fill {
+    position: absolute;
+    inset: 0;
+  }
 }

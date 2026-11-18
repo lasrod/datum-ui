@@ -1086,6 +1086,99 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.context().close();
 }
 
+// --- Diagram canvas: one Tab stop, tree keys, scroll pans, Ctrl zooms, it follows the theme ----------
+{
+  const page = await open(hash({ page: 'components' }));
+  const diagram = page.getByRole('tree', { name: 'Assurance diagram' });
+  await diagram.scrollIntoViewIfNeeded();
+  const world = page.locator('.wb-diagram-main .wb-diagram-world');
+  const view = async () => {
+    const m = /translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([-\d.]+)\)/.exec(await world.getAttribute('style'));
+    return { x: Number(m[1]), y: Number(m[2]), zoom: Number(m[3]) };
+  };
+  const stops = await diagram.evaluate((el) => [el, ...el.querySelectorAll('*')].filter((n) => n.tabIndex >= 0).length);
+  check('diagram: one Tab stop for the whole canvas', stops === 1, `${stops}`);
+
+  await diagram.focus();
+  const named = async () => diagram.evaluate((el) => document.getElementById(el.getAttribute('aria-activedescendant'))?.getAttribute('aria-label'));
+  const first = await named();
+  await page.keyboard.press('ArrowDown');
+  const second = await named();
+  await page.keyboard.press('ArrowLeft');
+  const back = await named();
+  check('diagram: ↓ moves to the next node, ← to its parent, and each is named by its text first', first?.startsWith('The braking system') && second?.startsWith('Urban roads') && back === first, `${first} → ${second} → ${back}`);
+  await page.keyboard.press('End');
+  const selected = await diagram.evaluate((el) => document.getElementById(el.getAttribute('aria-activedescendant'))?.getAttribute('aria-selected'));
+  check('diagram: selection follows the keyboard, and a status is spoken', selected === 'true' && (await named())?.endsWith('No evidence linked'), await named());
+
+  const rect = await diagram.boundingBox();
+  await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  const before = await view();
+  await page.mouse.wheel(40, 60);
+  await page.waitForTimeout(50);
+  const panned = await view();
+  check('diagram: scroll pans on both axes, and does not zoom', panned.x === before.x - 40 && panned.y === before.y - 60 && panned.zoom === before.zoom, JSON.stringify(panned));
+
+  // Pointer events land on whole pixels, so measure from where the pointer really is.
+  const px = Math.round(rect.x + rect.width * 0.3) - rect.x;
+  const py = Math.round(rect.y + rect.height * 0.4) - rect.y;
+  await page.mouse.move(rect.x + px, rect.y + py);
+  const at = await view();
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -40);
+  await page.keyboard.up('Control');
+  await page.waitForTimeout(50);
+  const zoomed = await view();
+  const under = (v) => [(px - v.x) / v.zoom, (py - v.y) / v.zoom];
+  const drift = Math.hypot(under(zoomed)[0] - under(at)[0], under(zoomed)[1] - under(at)[1]);
+  check('diagram: Ctrl with the wheel zooms, and the point under the pointer stays', zoomed.zoom > at.zoom && drift < 0.01, `${at.zoom.toFixed(2)} → ${zoomed.zoom.toFixed(2)}, drift ${drift.toFixed(3)}`);
+
+  await diagram.focus();
+  await page.keyboard.press('Shift+Digit1');
+  await page.waitForTimeout(50);
+  const fitted = await page.evaluate(() => {
+    const host = document.querySelector('.wb-diagram-main').getBoundingClientRect();
+    return [...document.querySelectorAll('.wb-diagram-main [role=treeitem]')].every((item) => {
+      const r = item.getBoundingClientRect();
+      return r.left >= host.left && r.right <= host.right && r.top >= host.top && r.bottom <= host.bottom;
+    });
+  });
+  check('diagram: Shift+1 fits every node in the view', fitted);
+  await page.keyboard.press('Shift+Digit0');
+  await page.waitForTimeout(50);
+  check('diagram: Shift+0 returns to 100%', (await view()).zoom === 1);
+
+  // The ground is drawn from surface.canvas, so a theme change must reach the pixels.
+  const ground = () => page.evaluate(() => {
+    const canvas = document.querySelector('.wb-diagram-main canvas');
+    const [r, g, b] = canvas.getContext('2d').getImageData(2, 2, 1, 1).data;
+    return `${r},${g},${b}`;
+  });
+  const dark = await ground();
+  await page.evaluate(() => { location.hash = location.hash.replace('theme=dark', 'theme=light'); });
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('.wb-diagram-main canvas');
+    return canvas?.getContext('2d').getImageData(2, 2, 1, 1).data[3] === 255;
+  }, undefined, { timeout: 3000 }).catch(() => {});
+  const light = await ground();
+  check('diagram: a theme change redraws the canvas in the new theme', dark === '21,24,25' && light === '243,243,236', `${dark} → ${light}`);
+
+  // A redraw after the pixel ratio changes uses the new ratio, not the one read at the last theme
+  // change. Chrome's emulation fires no resolution media query, so the event that starts a redraw
+  // when a window moves to another screen is not reached here: a scroll starts this one.
+  const cdp = await page.context().newCDPSession(page);
+  const width = () => page.evaluate(() => document.querySelector('.wb-diagram-main canvas').width);
+  const one = await width();
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, deviceScaleFactor: 2, mobile: false });
+  const host = await page.locator('.wb-diagram-main').boundingBox();
+  await page.mouse.move(host.x + host.width / 2, host.y + host.height / 2);
+  await page.mouse.wheel(0, 10);
+  await page.waitForFunction((before) => document.querySelector('.wb-diagram-main canvas').width !== before, one, { timeout: 3000 }).catch(() => {});
+  const two = await width();
+  check('diagram: a redraw after a pixel ratio change sizes the backing store for it', two === one * 2, `${one} → ${two}`);
+  await page.context().close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

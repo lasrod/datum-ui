@@ -24,8 +24,8 @@ Read the reference that matches the task:
    `--datum-line-*`, `--datum-selection-*`, `--datum-focus-ring`, `--datum-status-*`,
    `--datum-action-*`. Never a palette value, never a literal hex, never a new colour
    without a documented need.
-2. **Geometry.** 4px module, 8px cadence. Radius: 0 structural (docks, panels, toolbars),
-   2px controls, 4px overlays. When two neighbours need separating, one owns the 1px rule, so
+2. **Geometry.** 4px module, 8px cadence. Radius: 6px structure (panels, docks, rails, a
+   viewport's block), 4px controls, 8px overlays (`decisions/0018`). When two neighbours need separating, one owns the 1px rule, so
    it is never doubled; where space already separates them, use no rule. Documented optical
    corrections are allowed: only an unexplained off-scale value is a defect.
 3. **Selection** = a 1px indicator on the family's edge (block-end for segmented/tabs/toggles,

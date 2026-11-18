@@ -20,6 +20,23 @@ break the contract, and this file says how to migrate. See
   and changes tier as the Studio screen did. `bottomSpan` is `centre` (default) or `full`.
   `WorkspaceSizes` gives the stepper rows that need no dragging. `Splitter` passes `data-*` attributes
   through. The Studio screen is built on it.
+- Rules for a diagram canvas (`decisions/0023`, #10): a node-and-connector diagram may draw its text,
+  in `type.control`; its roles map onto existing tokens (no `diagram.*` tokens); lines keep 1px on
+  screen at every zoom; scroll pans, Ctrl or ⌘ with the wheel and a pinch zoom, arrows move as in a
+  tree, Shift+1/2/0 fit and reset; an item per node in the page carries the accessible structure. The
+  workbench shows it as a state matrix and a Diagram workspace composition.
+- `watchCanvasStyle` and `readCanvasStyle` in `@datum-ui/charts`: any canvas reads resolved tokens from
+  its own element and learns when to draw again.
+
+### Fixed
+
+- A chart redraws its backing store when only the device pixel ratio changes, such as when a window
+  moves to a screen with another scale.
+
+### Changed
+
+- Canvas surfaces with an element in the page read tokens from custom properties, not the TS values
+  (`integration.md`), which were a copy that could not follow a region's theme or forced colours.
 
 ## 0.4.0-rc.1
 
