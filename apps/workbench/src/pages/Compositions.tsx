@@ -116,7 +116,7 @@ export function CompositionsPage() {
         </div>
       </Block>
 
-      <Block title="Diagram workspace" note="Assurance Forge's arrangement with plain fixture data: an outline, the diagram, the selected node's details and its problems, in a Workspace. The outline and the canvas share one selection, so the outline is the canvas's parallel structure. Scroll pans, Ctrl or ⌘ with the wheel zooms, arrows move between nodes, Shift+1 fits.">
+      <Block title="Diagram workspace" note="Assurance Forge's arrangement with plain fixture data: a menu bar on the frame, and a Workspace whose start dock stacks the cases above the outline, with the diagram, the selected node's details and its problems. Drag the seam between the two stacked views, hide either from its own header, and bring it back from the rail it leaves. The View menu's Panels are that same layout; the other commands have nothing behind them, and the status bar says so. The outline and the canvas share one selection, so the outline is the canvas's parallel structure. Scroll pans, Ctrl or ⌘ with the wheel zooms, arrows move between nodes, Shift+1 fits.">
         <DiagramWorkspace />
       </Block>
 

@@ -62,6 +62,33 @@
  * - --datum-workspace-stacked-min: the bottom dock's minimum at the narrow tier, where it
  *   holds every view (18rem).
  *
+ * A dock can show its views stacked rather than as tabs (decisions/0024): each view a block of
+ * its own along the dock, 8px apart, with a splitter on each seam.
+ *
+ *   <div class="datum-workspace-dock" data-dock="start" data-arrangement="stacked">
+ *     <div class="datum-workspace-stack" data-axis="block">
+ *       <div class="datum-workspace-stack-view" id="ws-cases" data-view="cases" data-sized
+ *            style="--datum-workspace-view-size: 14rem">
+ *         <section class="datum-panel" aria-labelledby="…">…header with Hide, body…</section>
+ *       </div>
+ *       <div class="datum-splitter" role="separator" tabindex="0" data-orientation="horizontal"
+ *            aria-orientation="horizontal" aria-controls="ws-cases" aria-label="Resize Cases" …></div>
+ *       <div class="datum-workspace-stack-view" data-view="arguments">…</div>
+ *       <div class="datum-rail" role="group" aria-label="Explorer" data-orientation="horizontal">
+ *         <button class="datum-button" data-variant="ghost" aria-expanded="false">Evidence</button>
+ *       </div>
+ *     </div>
+ *   </div>
+ *
+ * - data-axis: "block" in a side dock, where the views are one above another; "inline" in the
+ *   bottom dock, where they are side by side and the splitters and rails are vertical.
+ * - A view takes an equal share. With data-sized it asks for --datum-workspace-view-size
+ *   instead, and the views without it take what is left. Leave the last view showing unsized,
+ *   so the stack always fills the dock.
+ * - --datum-workspace-view-min on a view: its minimum along the dock (8rem).
+ * - A hidden view leaves a rail in its place, across the dock. Hide the last one by closing
+ *   the dock. Below the wide tier, show the views as tabs instead.
+ *
  * The workspace has no padding: the frame around it gives the 8px edge, so its bars and
  * the blocks share one inset. A short stacked workspace (narrow, in a size container under
  * 40rem tall) gives the dock its content's height, and the container scrolls instead.
@@ -273,6 +300,123 @@
     min-block-size: 0;
     overflow: auto;
     container-type: inline-size;
+  }
+
+  /* --- Stacked views ---------------------------------------------------------- */
+  /* Every view is a block of its own, so the dock draws nothing: the frame shows in the
+   * seams between the views, as it does between docks. */
+  .datum-workspace-dock[data-arrangement="stacked"] {
+    padding-block: 0;
+    background: transparent;
+    border-radius: 0;
+  }
+
+  /* Below the views' minimums the stack scrolls: no view slides out of reach. */
+  .datum-workspace-stack {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    overflow: auto;
+  }
+
+  .datum-workspace-stack[data-axis="inline"] {
+    flex-direction: row;
+  }
+
+  /* An equal share, down to the view's minimum. A view someone sized asks for that size
+   * instead, and gives it up before the others go below their minimums. */
+  .datum-workspace-stack-view {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-inline-size: 0;
+    min-block-size: var(--datum-workspace-view-min, 8rem);
+    overflow: hidden;
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .datum-workspace-stack[data-axis="inline"] > .datum-workspace-stack-view {
+    min-inline-size: var(--datum-workspace-view-min, 8rem);
+    min-block-size: 0;
+  }
+
+  .datum-workspace-stack-view[data-sized] {
+    flex: 0 1 var(--datum-workspace-view-size, 0px);
+  }
+
+  .datum-workspace-stack-view > * {
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+
+  .datum-workspace-stack > .datum-rail {
+    flex: none;
+  }
+
+  /* The seam is the 8px gap, and the splitter is that gap: its hit area is centred on it,
+   * so at touch it reaches 8px into each neighbour. Where no splitter sits, the gap is a margin. */
+  .datum-workspace-stack[data-axis="block"] > .datum-splitter {
+    margin-block: calc((var(--datum-space-8) - var(--datum-splitter-hit)) / 2);
+  }
+
+  .datum-workspace-stack[data-axis="inline"] > .datum-splitter {
+    margin-inline: calc((var(--datum-space-8) - var(--datum-splitter-hit)) / 2);
+  }
+
+  .datum-workspace-stack[data-axis="block"] > :not(.datum-splitter) + :not(.datum-splitter) {
+    margin-block-start: var(--datum-space-8);
+  }
+
+  .datum-workspace-stack[data-axis="inline"] > :not(.datum-splitter) + :not(.datum-splitter) {
+    margin-inline-start: var(--datum-space-8);
+  }
+
+  /* Both sides of a seam keep its hit area clear of their controls: a view inside its
+   * block, a rail by standing off, because all of a rail is a button. */
+  .datum-workspace-stack[data-axis="block"] > .datum-splitter + .datum-workspace-stack-view {
+    padding-block-start: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
+  }
+
+  .datum-workspace-stack[data-axis="block"] > .datum-workspace-stack-view:has(+ .datum-splitter) {
+    padding-block-end: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
+  }
+
+  .datum-workspace-stack[data-axis="block"] > .datum-splitter + .datum-rail {
+    margin-block-start: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
+  }
+
+  .datum-workspace-stack[data-axis="inline"] > .datum-splitter + .datum-workspace-stack-view {
+    padding-inline-start: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
+  }
+
+  .datum-workspace-stack[data-axis="inline"] > .datum-workspace-stack-view:has(+ .datum-splitter) {
+    padding-inline-end: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
+  }
+
+  .datum-workspace-stack[data-axis="inline"] > .datum-splitter + .datum-rail {
+    margin-inline-start: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
+  }
+
+  /* The dock's own seam: what the dock kept clear of it, each of its blocks now keeps. */
+  .datum-workspace-dock[data-dock="bottom"] > .datum-workspace-stack > .datum-workspace-stack-view {
+    padding-block-start: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
+  }
+
+  .datum-workspace-dock[data-dock="bottom"] > .datum-workspace-stack > .datum-rail {
+    margin-block-start: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
+  }
+
+  .datum-workspace[data-bottom-span="full"][data-bottom="open"]:not([data-tier="narrow"]) > .datum-workspace-dock[data-arrangement="stacked"]:is([data-dock="start"], [data-dock="end"]) {
+    padding-block-end: 0;
+  }
+
+  .datum-workspace[data-bottom-span="full"][data-bottom="open"]:not([data-tier="narrow"]) > .datum-workspace-dock:is([data-dock="start"], [data-dock="end"]) > .datum-workspace-stack > .datum-workspace-stack-view:last-child {
+    padding-block-end: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
+  }
+
+  .datum-workspace[data-bottom-span="full"][data-bottom="open"]:not([data-tier="narrow"]) > .datum-workspace-dock:is([data-dock="start"], [data-dock="end"]) > .datum-workspace-stack > .datum-rail:last-child {
+    margin-block-end: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
   }
 
   /* --- Sizes without dragging ------------------------------------------------ */

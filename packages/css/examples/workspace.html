@@ -5,6 +5,9 @@
   splitter's keys, moving views between tiers and focus are the page's to add: React's
   Workspace does them (decisions/0022). Open it from file:// or a server.
   Change data-bottom-span to "full" to run the bottom dock under the side docks.
+  The start dock stacks two views (decisions/0024): the first asks for a size, the last takes
+  the rest, and a third is hidden to a rail. Above it, a menu bar on the frame (decisions/0025),
+  its menu a native popover: arrow keys, moving between menus and aria-expanded are the page's.
 -->
 <html lang="en">
 <head>
@@ -14,27 +17,55 @@
   <link rel="stylesheet" href="../dist/datum-ui.css">
   <style>
     html, body { margin: 0; height: 100%; }
-    /* The product's frame: the 8px edge, and the workspace filling it. */
-    .frame { box-sizing: border-box; height: 100%; padding: 8px; }
+    /* The product's frame: its surface, the menu bar on it, and the 8px edge around the workspace. */
+    .frame { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; background: var(--datum-surface-frame); }
+    .frame > .datum-workspace { flex: 1 1 0; min-height: 0; margin: 0 8px 8px; }
   </style>
 </head>
 <body>
   <div class="frame" data-datum data-datum-theme="dark" data-datum-density="compact">
+    <div class="datum-menubar" role="menubar" aria-label="Application">
+      <button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="0" popovertarget="file-menu">File</button>
+      <button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">View</button>
+    </div>
+    <div class="datum-popover" popover id="file-menu" data-kind="menu" style="position: fixed; inset: 32px auto auto 4px">
+      <div class="datum-menu" role="menu" aria-label="File">
+        <div class="datum-menu-item" role="menuitem" tabindex="0"><span class="datum-menu-item-label">Open…</span><kbd class="datum-menu-shortcut">Ctrl+O</kbd></div>
+        <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-disabled="true"><span class="datum-menu-item-label">Save<span class="datum-menu-item-note">Nothing has changed</span></span><kbd class="datum-menu-shortcut">Ctrl+S</kbd></div>
+        <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false"><span class="datum-menu-item-label">Export</span></div>
+      </div>
+    </div>
     <div class="datum-workspace" id="workspace" data-tier="wide" data-bottom-span="centre"
          data-start="open" data-end="closed" data-bottom="open"
          style="--datum-workspace-start-min: 11rem; --datum-workspace-start-default: 14rem;
                 --datum-workspace-end-min: 17rem; --datum-workspace-bottom-min: 10rem;
                 --datum-workspace-bottom-default: 12rem">
-      <div class="datum-workspace-dock" data-dock="start" id="ws-start">
-        <section class="datum-panel" aria-labelledby="ws-start-title">
-          <header class="datum-panel-header">
-            <h2 id="ws-start-title" class="datum-panel-title">Layers</h2>
-            <div class="datum-panel-actions">
-              <button type="button" class="datum-button" data-variant="ghost" aria-expanded="true">Hide</button>
-            </div>
-          </header>
-          <div class="datum-panel-body"><p class="datum-meta" style="margin: 0; padding: 12px">Start dock</p></div>
-        </section>
+      <div class="datum-workspace-dock" data-dock="start" id="ws-start" data-arrangement="stacked">
+        <div class="datum-workspace-stack" data-axis="block">
+          <div class="datum-workspace-stack-view" id="ws-layers" data-view="layers" data-sized style="--datum-workspace-view-size: 12rem">
+            <section class="datum-panel" aria-labelledby="ws-layers-title">
+              <header class="datum-panel-header">
+                <h2 id="ws-layers-title" class="datum-panel-title">Layers</h2>
+                <div class="datum-panel-actions">
+                  <button type="button" class="datum-button" data-variant="ghost" aria-expanded="true">Hide</button>
+                </div>
+              </header>
+              <div class="datum-panel-body"><p class="datum-meta" style="margin: 0; padding: 12px">First view: asks for 12rem</p></div>
+            </section>
+          </div>
+          <div class="datum-splitter" role="separator" tabindex="0" data-orientation="horizontal"
+               aria-orientation="horizontal" aria-controls="ws-layers" aria-label="Resize Layers"
+               aria-valuenow="12" aria-valuemin="8" aria-valuemax="30"></div>
+          <div class="datum-workspace-stack-view" id="ws-sources" data-view="sources">
+            <section class="datum-panel" aria-labelledby="ws-sources-title">
+              <header class="datum-panel-header"><h2 id="ws-sources-title" class="datum-panel-title">Sources</h2></header>
+              <div class="datum-panel-body"><p class="datum-meta" style="margin: 0; padding: 12px">Last view: takes the rest</p></div>
+            </section>
+          </div>
+          <div class="datum-rail" role="group" aria-label="Layers" data-orientation="horizontal" id="ws-legend-rail">
+            <button type="button" class="datum-button" data-variant="ghost" aria-expanded="false">Legend</button>
+          </div>
+        </div>
       </div>
       <div class="datum-splitter" role="separator" tabindex="0" data-dock="start" data-orientation="vertical"
            aria-orientation="vertical" aria-controls="ws-start" aria-label="Resize Layers"

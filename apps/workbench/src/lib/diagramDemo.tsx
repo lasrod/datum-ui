@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, Maximize, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
-  Button, ListBox, PropertyGrid, PropertyRow, QuantityField, Section, Tooltip, Tree, Workspace,
+  Button, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, PropertyGrid, PropertyRow, QuantityField, Section,
+  StatusBar, Submenu, Tooltip, Tree, Workspace,
   type QuantityDef, type TreeNode, type WorkspaceLayout,
 } from '@datum-ui/react';
 import { COPY, useCopy } from './copy';
@@ -127,14 +128,37 @@ function ZoomBar({ view, setView, size, onFit }: {
 }
 
 const WORDS = {
-  en: { diagram: 'Diagram', name: 'Assurance diagram', outline: 'Outline', details: 'Details', node: 'Node', problems: 'Problems', ident: 'Identifier', kind: 'Kind', statement: 'Statement', status: 'Status', none: 'No problems', nothing: 'No node selected' },
-  ja: { diagram: 'ダイアグラム', name: 'アシュアランスダイアグラム', outline: 'アウトライン', details: '詳細', node: 'ノード', problems: '問題', ident: '識別子', kind: '種類', statement: '記述', status: '状態', none: '問題なし', nothing: 'ノードが選択されていません' },
+  en: {
+    diagram: 'Diagram', name: 'Assurance diagram', outline: 'Outline', details: 'Details', node: 'Node', problems: 'Problems', ident: 'Identifier', kind: 'Kind', statement: 'Statement', status: 'Status', none: 'No problems', nothing: 'No node selected',
+    explorer: 'Explorer', cases: 'Cases', casesInText: 'cases', outlineInText: 'outline',
+    application: 'Application', file: 'File', edit: 'Edit', view: 'View', newCase: 'New case…', open: 'Open…', save: 'Save', saveNote: 'Nothing has changed',
+    exportAs: 'Export', pdf: 'PDF…', svg: 'SVG…', gsn: 'GSN exchange file…', undo: 'Undo', undoNote: 'Nothing to undo', redo: 'Redo', redoNote: 'Nothing to redo',
+    selectAll: 'Select all', panels: 'Panels', appearance: 'Appearance', theme: 'Theme', dark: 'Dark', light: 'Light', language: 'Language',
+    idle: 'Demonstration: commands are named here and do nothing more.', chose: (command: string) => `Demonstration: ${command} has nothing behind it here.`,
+  },
+  ja: {
+    diagram: 'ダイアグラム', name: 'アシュアランスダイアグラム', outline: 'アウトライン', details: '詳細', node: 'ノード', problems: '問題', ident: '識別子', kind: '種類', statement: '記述', status: '状態', none: '問題なし', nothing: 'ノードが選択されていません',
+    explorer: 'エクスプローラー', cases: 'ケース', casesInText: 'ケース', outlineInText: 'アウトライン',
+    application: 'アプリケーション', file: 'ファイル', edit: '編集', view: '表示', newCase: '新規ケース…', open: '開く…', save: '保存', saveNote: '変更はありません',
+    exportAs: 'エクスポート', pdf: 'PDF…', svg: 'SVG…', gsn: 'GSN交換ファイル…', undo: '元に戻す', undoNote: '元に戻す操作はありません', redo: 'やり直す', redoNote: 'やり直す操作はありません',
+    selectAll: 'すべて選択', panels: 'パネル', appearance: '外観', theme: 'テーマ', dark: 'ダーク', light: 'ライト', language: '言語',
+    idle: 'デモ：コマンドはここに表示されるだけで、何も実行しません。', chose: (command: string) => `デモ：「${command}」はここでは何も実行しません。`,
+  },
 };
 
+/** Plain demonstration data: the cases a product would list. */
+const CASES = [
+  { value: 'braking', label: { en: 'Braking system', ja: 'ブレーキシステム' }, meta: 'AEB-2' },
+  { value: 'steering', label: { en: 'Steering assistance', ja: '操舵支援' }, meta: 'LKA-1' },
+  { value: 'perception', label: { en: 'Perception', ja: '認識' }, meta: 'PER-4' },
+];
+
 /**
- * Assurance Forge's arrangement, with plain fixture data: an outline, the diagram, the selected
- * node's details and its problems, in a Workspace. The outline and the canvas share one selection,
- * so the outline is the canvas's parallel structure.
+ * Assurance Forge's arrangement, with plain fixture data: a menu bar on the frame, and under it a
+ * Workspace with the cases stacked above the outline, the diagram, the selected node's details and
+ * its problems. The outline and the canvas share one selection, so the outline is the canvas's
+ * parallel structure. The View menu's panel items are the workspace's layout; the other commands
+ * have nothing behind them, and the status bar says so.
  */
 export function DiagramWorkspace() {
   const lang = useLang();
@@ -146,6 +170,10 @@ export function DiagramWorkspace() {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [fit, setFit] = useState(0);
   const [layout, setLayout] = useState<WorkspaceLayout>({ open: { start: true, end: true, bottom: true }, size: {} });
+  const [openCase, setOpenCase] = useState('braking');
+  const [theme, setTheme] = useState(['dark']);
+  const [language, setLanguage] = useState(['en']);
+  const [said, setSaid] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(fixture.nodes.filter((n) => n.children?.length).map((n) => n.id)));
   const onSize = useCallback((s: { width: number; height: number }) => setSize(s), []);
   // Open on the whole diagram, once the centre has a size.
@@ -172,17 +200,83 @@ export function DiagramWorkspace() {
     </Section>
   ) : <p className="datum-meta">{w.nothing}</p>;
 
+  // The View menu shows the layout and writes it: a panel is a view in the stacked dock, or a dock.
+  const STACKED = ['cases', 'outline'];
+  const panels = [
+    { id: 'cases', name: w.cases }, { id: 'outline', name: w.outline }, { id: 'end', name: w.details }, { id: 'bottom', name: w.problems },
+  ];
+  const shown = (id: string) => (STACKED.includes(id)
+    ? layout.open.start && !layout.hidden?.includes(id)
+    : layout.open[id as 'end' | 'bottom']);
+  const setPanels = (ids: string[]) => {
+    const hidden = STACKED.filter((id) => !ids.includes(id));
+    setLayout({
+      ...layout,
+      open: { start: hidden.length < STACKED.length, end: ids.includes('end'), bottom: ids.includes('bottom') },
+      // With the dock closed, what was hidden in it stays as it was, for when it opens again.
+      hidden: hidden.length < STACKED.length ? hidden : layout.hidden,
+    });
+  };
+  const say = (command: string) => setSaid(command);
+
   return (
     <div className="wb-diagram-workspace">
+      <MenuBar label={w.application}>
+        <MenuBarMenu id="file" label={w.file}>
+          <MenuItem id="new" shortcut="Ctrl+N" onAction={() => say(w.newCase)}>{w.newCase}</MenuItem>
+          <MenuItem id="open" shortcut="Ctrl+O" onAction={() => say(w.open)}>{w.open}</MenuItem>
+          <MenuItem id="save" shortcut="Ctrl+S" unavailable note={w.saveNote}>{w.save}</MenuItem>
+          <MenuSeparator />
+          <Submenu id="export" label={w.exportAs}>
+            <MenuItem id="pdf" onAction={() => say(`${w.exportAs}: ${w.pdf}`)}>{w.pdf}</MenuItem>
+            <MenuItem id="svg" onAction={() => say(`${w.exportAs}: ${w.svg}`)}>{w.svg}</MenuItem>
+            <MenuItem id="gsn" onAction={() => say(`${w.exportAs}: ${w.gsn}`)}>{w.gsn}</MenuItem>
+          </Submenu>
+        </MenuBarMenu>
+        <MenuBarMenu id="edit" label={w.edit}>
+          <MenuItem id="undo" shortcut="Ctrl+Z" unavailable note={w.undoNote}>{w.undo}</MenuItem>
+          <MenuItem id="redo" shortcut="Ctrl+Y" unavailable note={w.redoNote}>{w.redo}</MenuItem>
+          <MenuSeparator />
+          <MenuItem id="all" shortcut="Ctrl+A" onAction={() => say(w.selectAll)}>{w.selectAll}</MenuItem>
+        </MenuBarMenu>
+        <MenuBarMenu id="view" label={w.view}>
+          <MenuSection title={w.panels} selection="multiple" selected={panels.filter((panel) => shown(panel.id)).map((panel) => panel.id)} onSelectionChange={setPanels}>
+            {panels.map((panel) => <MenuItem key={panel.id} id={panel.id}>{panel.name}</MenuItem>)}
+          </MenuSection>
+          <MenuSeparator />
+          <Submenu id="appearance" label={w.appearance}>
+            <Submenu id="theme" label={w.theme}>
+              <MenuSection label={w.theme} selection="single" selected={theme}
+                onSelectionChange={(next) => { if (next[0]) { setTheme(next); say(`${w.theme}: ${next[0] === 'dark' ? w.dark : w.light}`); } }}>
+                <MenuItem id="dark">{w.dark}</MenuItem>
+                <MenuItem id="light">{w.light}</MenuItem>
+              </MenuSection>
+            </Submenu>
+            <Submenu id="language" label={w.language}>
+              <MenuSection label={w.language} selection="single" selected={language}
+                onSelectionChange={(next) => { if (next[0]) { setLanguage(next); say(`${w.language}: ${next[0] === 'en' ? 'English' : '日本語'}`); } }}>
+                <MenuItem id="en">English</MenuItem>
+                <MenuItem id="ja">日本語</MenuItem>
+              </MenuSection>
+            </Submenu>
+          </Submenu>
+        </MenuBarMenu>
+      </MenuBar>
       <Workspace
         centreLabel={w.diagram}
         layout={layout}
         onLayoutChange={setLayout}
         centreHeader={<ZoomBar view={view} setView={setView} size={size} onFit={() => setFit((n) => n + 1)} />}
-        start={{ name: w.outline, min: 14, icons: { hide: <PanelLeftClose />, show: <PanelLeftOpen /> },
-          views: [{ id: 'outline', label: w.outline, content: (
-            <Tree label={w.outline} nodes={tree} selected={selection.active} onSelect={select} expanded={expanded} onExpandedChange={setExpanded} />
-          ) }] }}
+        start={{ name: w.explorer, arrangement: 'stacked', min: 14, icons: { hide: <PanelLeftClose />, show: <PanelLeftOpen /> },
+          views: [
+            { id: 'cases', label: w.cases, nameInText: w.casesInText, min: 7, content: (
+              <ListBox label={w.cases} value={openCase} onChange={(id) => { if (id) setOpenCase(id); }}
+                items={CASES.map((item) => ({ value: item.value, label: item.label[lang], meta: item.meta }))} />
+            ) },
+            { id: 'outline', label: w.outline, nameInText: w.outlineInText, content: (
+              <Tree label={w.outline} nodes={tree} selected={selection.active} onSelect={select} expanded={expanded} onExpandedChange={setExpanded} />
+            ) },
+          ] }}
         end={{ name: w.details, min: 14, icons: { hide: <PanelRightClose />, show: <PanelRightOpen /> },
           views: [{ id: 'details', label: w.details, content: details(active) }] }}
         bottom={{ name: w.problems, min: 7, icons: { hide: <ChevronDown />, show: <ChevronUp /> },
@@ -195,6 +289,7 @@ export function DiagramWorkspace() {
         <DiagramCanvas label={w.name} fixture={fixture} lang={lang} selection={selection} onSelectionChange={setSelection}
           view={view} onViewChange={setView} onSize={onSize} fitAll={fit} className="wb-diagram-fill" />
       </Workspace>
+      <StatusBar><span role="status">{said === null ? w.idle : w.chose(said)}</span></StatusBar>
     </div>
   );
 }

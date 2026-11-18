@@ -9,6 +9,8 @@ import {
   Field,
   ListBox,
   Menu,
+  MenuBar,
+  MenuBarMenu,
   MenuItem,
   MenuSection,
   MenuSeparator,
@@ -29,6 +31,7 @@ import {
   StatusBarSpacer,
   Steps,
   Subject,
+  Submenu,
   Tabs,
   TimeContext,
   TimeSeriesChart,
@@ -177,11 +180,83 @@ function StaticMenu({ force, children }: { force?: string; children: ReactNode }
   return <div className="datum-menu" role="menu" aria-label="Example" data-force={force}>{children}</div>;
 }
 
-function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut }: { role?: string; checked?: boolean; disabled?: boolean; danger?: boolean; children: ReactNode; shortcut?: string }) {
+function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note }: {
+  role?: string; checked?: boolean; disabled?: boolean; danger?: boolean; children: ReactNode; shortcut?: string;
+  /** Opens a submenu: `open` while it shows. */
+  submenu?: 'closed' | 'open';
+  note?: string;
+}) {
   return (
-    <div className="datum-menu-item" role={role} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}>
-      <span className="datum-menu-item-label">{children}</span>
+    <div className="datum-menu-item" role={role} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
+      aria-haspopup={submenu ? 'menu' : undefined} aria-expanded={submenu ? submenu === 'open' : undefined}>
+      <span className="datum-menu-item-label">
+        {children}
+        {note ? <span className="datum-menu-item-note">{note}</span> : null}
+      </span>
       {shortcut ? <kbd className="datum-menu-shortcut">{shortcut}</kbd> : null}
+    </div>
+  );
+}
+
+/** A menu bar as plain HTML: the CSS contract, one forced state per cell. */
+function StaticBar({ force, open }: { force?: string; open?: boolean }) {
+  return (
+    <div className="datum-menubar" role="menubar" aria-label="Example" data-force={force}>
+      <button type="button" className="datum-menubar-item" role="menuitem" aria-haspopup="menu" aria-expanded={!!open} tabIndex={-1}>File</button>
+    </div>
+  );
+}
+
+/** A File, Edit, View bar: plain demonstration commands, with the last one named beside it. */
+function MenuBarDemo() {
+  const [panels, setPanels] = useState(['cases', 'outline']);
+  const [theme, setTheme] = useState(['dark']);
+  const [language, setLanguage] = useState(['en']);
+  const [last, setLast] = useState('none yet');
+  return (
+    <div className="wb-menubar-demo">
+      <MenuBar label="Application">
+        <MenuBarMenu id="file" label="File" onAction={setLast}>
+          <MenuItem id="new" shortcut="Ctrl+N">New case…</MenuItem>
+          <MenuItem id="open" shortcut="Ctrl+O">Open…</MenuItem>
+          <MenuItem id="save" shortcut="Ctrl+S" unavailable note="Nothing has changed">Save</MenuItem>
+          <MenuSeparator />
+          <Submenu id="export" label="Export">
+            <MenuItem id="export-pdf">PDF…</MenuItem>
+            <MenuItem id="export-svg">SVG…</MenuItem>
+            <MenuItem id="export-gsn">GSN exchange file…</MenuItem>
+          </Submenu>
+        </MenuBarMenu>
+        <MenuBarMenu id="edit" label="Edit" onAction={setLast}>
+          <MenuItem id="undo" shortcut="Ctrl+Z" unavailable note="Nothing to undo">Undo</MenuItem>
+          <MenuItem id="redo" shortcut="Ctrl+Y" unavailable note="Nothing to redo">Redo</MenuItem>
+          <MenuSeparator />
+          <MenuItem id="delete" icon={<Trash2 />} danger>Delete…</MenuItem>
+        </MenuBarMenu>
+        <MenuBarMenu id="view" label="View" onAction={setLast}>
+          <MenuSection title="Panels" selection="multiple" selected={panels} onSelectionChange={setPanels}>
+            <MenuItem id="cases">Cases</MenuItem>
+            <MenuItem id="outline">Outline</MenuItem>
+            <MenuItem id="details">Details</MenuItem>
+          </MenuSection>
+          <MenuSeparator />
+          <Submenu id="appearance" label="Appearance">
+            <Submenu id="theme" label="Theme">
+              <MenuSection label="Theme" selection="single" selected={theme} onSelectionChange={(next) => { if (next[0]) setTheme(next); }}>
+                <MenuItem id="dark">Dark</MenuItem>
+                <MenuItem id="light">Light</MenuItem>
+              </MenuSection>
+            </Submenu>
+            <Submenu id="language" label="Language">
+              <MenuSection label="Language" selection="single" selected={language} onSelectionChange={(next) => { if (next[0]) setLanguage(next); }}>
+                <MenuItem id="en">English</MenuItem>
+                <MenuItem id="ja">日本語</MenuItem>
+              </MenuSection>
+            </Submenu>
+          </Submenu>
+        </MenuBarMenu>
+      </MenuBar>
+      <span className="datum-meta">Last command: {last}. Panels: {panels.join(', ') || 'none'}. Theme: {theme[0]}. Language: {language[0]}.</span>
     </div>
   );
 }
@@ -194,7 +269,12 @@ function MenuDemo() {
     <div className="wb-row">
       <Menu label="Example" onAction={setLast} trigger={<Button>Actions</Button>}>
         <MenuItem id="duplicate" icon={<Copy />} shortcut="Ctrl+D">Duplicate</MenuItem>
-        <MenuItem id="locked" disabled>Unavailable</MenuItem>
+        <MenuItem id="locked" disabled>Disabled: skipped</MenuItem>
+        <MenuItem id="paste" shortcut="Ctrl+V" unavailable note="The clipboard is empty">Paste</MenuItem>
+        <Submenu id="move" label="Move to">
+          <MenuItem id="move-front">Front</MenuItem>
+          <MenuItem id="move-back">Back</MenuItem>
+        </Submenu>
         <MenuSeparator />
         <MenuItem id="delete" icon={<Trash2 />} danger>Delete…</MenuItem>
       </Menu>
@@ -259,15 +339,18 @@ function SplitterDemo() {
 /** Demonstration content only: plain text in each view, so the arrangement is what shows. */
 const note = (text: string) => <p className="datum-meta wb-workspace-note">{text}</p>;
 
-function WorkspaceDemo({ open = { start: true, end: true, bottom: true }, span = 'centre', width, height = 20, long = false }: {
+function WorkspaceDemo({ open = { start: true, end: true, bottom: true }, span = 'centre', width, height = 20, long = false, stacked, hidden }: {
   open?: WorkspaceLayout['open'];
   span?: 'centre' | 'full';
   /** rem. The tier follows it: these examples set small tier widths, so each fits the page. */
   width: number;
   height?: number;
   long?: boolean;
+  /** The dock that shows its views stacked, with a second view in the start dock to stack. */
+  stacked?: 'start' | 'bottom';
+  hidden?: string[];
 }) {
-  const [layout, setLayout] = useState<WorkspaceLayout>({ open, size: {} });
+  const [layout, setLayout] = useState<WorkspaceLayout>({ open, size: {}, hidden });
   const [surface, setSurface] = useState('');
   const problems = long ? 'Problems in the selected argument (12)' : 'Problems (2)';
   return (
@@ -275,12 +358,16 @@ function WorkspaceDemo({ open = { start: true, end: true, bottom: true }, span =
       <Workspace centreLabel="Canvas" layout={layout} onLayoutChange={setLayout} bottomSpan={span}
         tiers={{ wide: 36, medium: 24 }} centreMin={{ inline: 10, inlineMedium: 8, block: 5 }} stackedMin={8}
         onCentreSize={(size) => setSurface(`${Math.round(size.inline)} × ${Math.round(size.block)} px`)}
-        start={{ name: long ? 'Argument navigator for the whole case' : 'Navigator', views: [{ id: 'nav', label: 'Navigator', content: note('Start dock') }], min: 11,
+        start={{ name: long ? 'Argument navigator for the whole case' : 'Navigator', min: 11, arrangement: stacked === 'start' ? 'stacked' : 'tabs',
+          views: stacked === 'start'
+            ? [{ id: 'cases', label: long ? 'Cases in this project' : 'Cases', nameInText: 'cases', min: 5, content: note('First view') },
+              { id: 'nav', label: 'Navigator', nameInText: 'navigator', min: 5, content: note('Second view') }]
+            : [{ id: 'nav', label: 'Navigator', content: note('Start dock') }],
           icons: { hide: <PanelLeftClose />, show: <PanelLeftOpen /> } }}
         end={{ name: 'Properties', views: [{ id: 'props', label: 'Properties', content: note('End dock') }], min: 10,
           icons: { hide: <PanelRightClose />, show: <PanelRightOpen /> } }}
-        bottom={{ name: 'Output', nameInText: 'output', min: 7, icons: { hide: <ChevronDown />, show: <ChevronUp /> },
-          views: [{ id: 'log', label: 'Log', content: note('Bottom dock') }, { id: 'problems', label: problems, content: note('None to show') }] }}>
+        bottom={{ name: 'Output', nameInText: 'output', min: 7, icons: { hide: <ChevronDown />, show: <ChevronUp /> }, arrangement: stacked === 'bottom' ? 'stacked' : 'tabs',
+          views: [{ id: 'log', label: 'Log', nameInText: 'log', content: note('Bottom dock') }, { id: 'problems', label: problems, nameInText: 'problems', content: note('None to show') }] }}>
         <p className="datum-meta wb-workspace-note">Centre surface: {surface}</p>
       </Workspace>
     </div>
@@ -600,6 +687,36 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <StaticMenu force="hover active"><StaticItem danger>Delete…</StaticItem></StaticMenu>
           <StaticMenu force="focus"><StaticItem danger>Delete…</StaticItem></StaticMenu>
           <StaticMenu><StaticItem danger disabled>Delete…</StaticItem></StaticMenu>
+          <span className="wb-matrix-head">submenu</span>
+          <StaticMenu><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
+          <StaticMenu force="hover"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
+          <StaticMenu force="hover active"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
+          <StaticMenu force="focus"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
+          <StaticMenu><StaticItem submenu="closed" disabled>Export</StaticItem></StaticMenu>
+          <span className="wb-matrix-head">submenu open; unavailable</span>
+          <StaticMenu><StaticItem submenu="open">Export</StaticItem></StaticMenu>
+          <span />
+          <span />
+          <StaticMenu force="focus"><StaticItem disabled shortcut="Ctrl+S" note="Nothing has changed">Save</StaticItem></StaticMenu>
+          <StaticMenu><StaticItem disabled shortcut="Ctrl+S" note="Nothing has changed">Save</StaticItem></StaticMenu>
+        </div>
+      </Block>
+
+      <Block title="Menu bar" note="The application's commands under titles that stay in view, drawn in the page so it is the same in a browser and a desktop shell. One Tab stop: ← and → move between titles, Enter, Space or ↓ opens a menu on its first item, and Escape returns to the title. In an open menu ← and → open the neighbouring menu, → on an item with a mark opens its submenu, and pointing at another title opens that one. An unavailable item keeps its place and says why; a shortcut is text only. An open title takes the pressed surface: it is not a selection, so it has no edge.">
+        <div className="wb-surface"><MenuBarDemo /></div>
+        <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
+          <span />
+          <span className="wb-matrix-head">default</span>
+          <span className="wb-matrix-head">hover</span>
+          <span className="wb-matrix-head">pressed</span>
+          <span className="wb-matrix-head">focus</span>
+          <span className="wb-matrix-head">open</span>
+          <span className="wb-matrix-head">title</span>
+          <StaticBar />
+          <StaticBar force="hover" />
+          <StaticBar force="hover active" />
+          <StaticBar force="focus" />
+          <StaticBar open />
         </div>
       </Block>
 
@@ -668,7 +785,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Workspace" note="A centre surface with docks at its start, end and bottom. Each dock resizes on its seam, closes from its own header and leaves a rail at the same edge that keeps its name and a button per view. Which docks are open and their sizes belong to the application. The bottom dock runs between the side docks, or under them with bottomSpan full. As the workspace narrows, the side docks become one dock of tabs, then every view moves to the dock below: nothing is removed. These examples set small tier widths so each fits here; the Studio screen shows the real ones.">
+      <Block title="Workspace" note="A centre surface with docks at its start, end and bottom. Each dock resizes on its seam, closes from its own header and leaves a rail at the same edge that keeps its name and a button per view. Which docks are open and their sizes belong to the application. The bottom dock runs between the side docks, or under them with bottomSpan full. A dock with several views shows them as tabs, or stacked: each a block of its own along the dock, with a splitter on the seam between two, its own Hide, and a rail in its place when hidden. As the workspace narrows, the side docks become one dock of tabs, then every view moves to the dock below, and stacked views are tabs again: nothing is removed. These examples set small tier widths so each fits here; the Studio screen shows the real ones.">
         <div className="wb-workspace-grid">
           <Example caption="open, bottom between the side docks"><WorkspaceDemo width={40} long={fixture === 'stress'} /></Example>
           <Example caption="open, bottom under the side docks (full)"><WorkspaceDemo width={40} span="full" long={fixture === 'stress'} /></Example>
@@ -676,6 +793,10 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <Example caption="all closed, full"><WorkspaceDemo width={40} span="full" open={{ start: false, end: false, bottom: false }} long={fixture === 'stress'} /></Example>
           <Example caption="medium: side docks as tabs"><WorkspaceDemo width={30} long={fixture === 'stress'} /></Example>
           <Example caption="narrow: every view below"><WorkspaceDemo width={20} height={24} long={fixture === 'stress'} /></Example>
+          <Example caption="start dock stacked: two views, a seam between"><WorkspaceDemo width={40} height={24} stacked="start" long={fixture === 'stress'} /></Example>
+          <Example caption="stacked, one view hidden: a rail in its place"><WorkspaceDemo width={40} height={24} stacked="start" hidden={['nav']} long={fixture === 'stress'} /></Example>
+          <Example caption="bottom dock stacked: side by side"><WorkspaceDemo width={52} height={24} stacked="bottom" long={fixture === 'stress'} /></Example>
+          <Example caption="stacked at the medium tier: tabs again"><WorkspaceDemo width={30} height={24} stacked="start" long={fixture === 'stress'} /></Example>
         </div>
       </Block>
 

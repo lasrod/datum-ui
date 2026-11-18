@@ -178,6 +178,10 @@ that way, because no product loaded 600. Use only the weight tokens.
 
 ### Docks
 
+A product with a menu bar uses `MenuBar` (`decisions/0025-menu-bar.md`), drawn in the page in a
+browser and in a desktop shell alike; bind the shortcuts its items show yourself. A dock that shows two
+panels at once, one above the other, is `arrangement: 'stacked'` (`decisions/0024-stacked-dock-views.md`).
+
 A product with docks around a main surface uses `Workspace` (`decisions/0022-workspace.md`), not its
 own grid of `Panel`, `Splitter` and `Rail`. Keep the layout in the product's store, where it persists
 it, and pass it in as `layout` with `onLayoutChange`; give each dock its views, and host

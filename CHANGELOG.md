@@ -25,6 +25,19 @@ break the contract, and this file says how to migrate. See
   screen at every zoom; scroll pans, Ctrl or ⌘ with the wheel and a pinch zoom, arrows move as in a
   tree, Shift+1/2/0 fit and reset; an item per node in the page carries the accessible structure. The
   workbench shows it as a state matrix and a Diagram workspace composition.
+- `MenuBar`, `MenuBarMenu` and `.datum-menubar` (`decisions/0025`, #18): the WAI-ARIA menu bar, drawn in
+  the page, built from the existing menu parts. One Tab stop; arrow keys move between titles and, in an
+  open menu, to the neighbouring menu; Escape returns to the title; pointing at another title opens it.
+- `Submenu`: an item that opens a further menu beside it, in a `Menu` or a menu bar. Its items report to
+  the menu's `onAction`.
+- `MenuItem unavailable`: `aria-disabled` and still reachable by the arrow keys, so its `note` is read;
+  choosing it does nothing. `disabled` is unchanged and still skipped.
+- `WorkspaceDock.arrangement: 'stacked'` (`decisions/0024`, #19): a dock shows its views along its
+  length, each a block with its own header and Hide, with a `Splitter` on each seam. A hidden view
+  leaves a rail in its place; hiding the last closes the dock. `WorkspaceLayout` gains optional
+  `hidden` and `viewSize`, `WorkspaceChange` an optional `view`, `WorkspaceMeasure` the views that can
+  be resized, and `WorkspaceSizes` a stepper row for each. `WorkspaceView` gains `nameInText` and `min`.
+  Below the wide tier the views are tabs.
 - `watchCanvasStyle` and `readCanvasStyle` in `@datum-ui/charts`: any canvas reads resolved tokens from
   its own element and learns when to draw again.
 
@@ -35,6 +48,8 @@ break the contract, and this file says how to migrate. See
 
 ### Changed
 
+- `Menu`'s `onAction` also reports items in its submenus. `Workspace` passes fields it does not know
+  through `onLayoutChange` unchanged, so a layout that carries `hidden` or `viewSize` keeps them.
 - Canvas surfaces with an element in the page read tokens from custom properties, not the TS values
   (`integration.md`), which were a copy that could not follow a region's theme or forced colours.
 
