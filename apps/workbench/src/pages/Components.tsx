@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { ChevronUp, CircleStop, Copy, Crosshair, PanelLeftOpen, Pause, Play, RotateCcw, Trash2, Video } from 'lucide-react';
+import { ChevronDown, ChevronUp, CircleStop, Copy, Crosshair, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, Trash2, Video } from 'lucide-react';
 import {
   Button,
   ChartGroup,
@@ -37,10 +37,12 @@ import {
   ToolbarSpacer,
   Tooltip,
   Tree,
+  Workspace,
   type ButtonVariant,
   type ChartCursor,
   type QuantityDef,
   type TreeNode,
+  type WorkspaceLayout,
 } from '@datum-ui/react';
 import { fmt, formatClock } from '../lib/parts';
 import { recording } from '../lib/recording';
@@ -248,6 +250,38 @@ function SplitterDemo() {
         <Rail label="Panels"><Button variant="ghost" icon={<PanelLeftOpen />} aria-expanded={false} onClick={() => setOpen(true)}>Panel</Button></Rail>
       )}
       <div className="wb-split-rest"><span className="datum-meta">Drag the grip, or focus it and use the arrow keys. Shift for bigger steps, Enter to close, double-click to reset. Drag well past the minimum and the panel closes.</span></div>
+    </div>
+  );
+}
+
+
+/** Demonstration content only: plain text in each view, so the arrangement is what shows. */
+const note = (text: string) => <p className="datum-meta wb-workspace-note">{text}</p>;
+
+function WorkspaceDemo({ open = { start: true, end: true, bottom: true }, span = 'centre', width, height = 20, long = false }: {
+  open?: WorkspaceLayout['open'];
+  span?: 'centre' | 'full';
+  /** rem. The tier follows it: these examples set small tier widths, so each fits the page. */
+  width: number;
+  height?: number;
+  long?: boolean;
+}) {
+  const [layout, setLayout] = useState<WorkspaceLayout>({ open, size: {} });
+  const [surface, setSurface] = useState('');
+  const problems = long ? 'Problems in the selected argument (12)' : 'Problems (2)';
+  return (
+    <div className="wb-workspace-cell" style={{ inlineSize: `${width}rem`, blockSize: `${height}rem` }}>
+      <Workspace centreLabel="Canvas" layout={layout} onLayoutChange={setLayout} bottomSpan={span}
+        tiers={{ wide: 36, medium: 24 }} centreMin={{ inline: 10, inlineMedium: 8, block: 5 }} stackedMin={8}
+        onCentreSize={(size) => setSurface(`${Math.round(size.inline)} × ${Math.round(size.block)} px`)}
+        start={{ name: long ? 'Argument navigator for the whole case' : 'Navigator', views: [{ id: 'nav', label: 'Navigator', content: note('Start dock') }], min: 11,
+          icons: { hide: <PanelLeftClose />, show: <PanelLeftOpen /> } }}
+        end={{ name: 'Properties', views: [{ id: 'props', label: 'Properties', content: note('End dock') }], min: 10,
+          icons: { hide: <PanelRightClose />, show: <PanelRightOpen /> } }}
+        bottom={{ name: 'Output', nameInText: 'output', min: 7, icons: { hide: <ChevronDown />, show: <ChevronUp /> },
+          views: [{ id: 'log', label: 'Log', content: note('Bottom dock') }, { id: 'problems', label: problems, content: note('None to show') }] }}>
+        <p className="datum-meta wb-workspace-note">Centre surface: {surface}</p>
+      </Workspace>
     </div>
   );
 }
@@ -624,6 +658,17 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
             <ToolbarSpacer />
             <Button variant="ghost" iconOnly icon={<ChevronUp />} aria-label="Show dock" aria-expanded={false} />
           </Rail>
+        </div>
+      </Block>
+
+      <Block title="Workspace" note="A centre surface with docks at its start, end and bottom. Each dock resizes on its seam, closes from its own header and leaves a rail at the same edge that keeps its name and a button per view. Which docks are open and their sizes belong to the application. The bottom dock runs between the side docks, or under them with bottomSpan full. As the workspace narrows, the side docks become one dock of tabs, then every view moves to the dock below: nothing is removed. These examples set small tier widths so each fits here; the Studio screen shows the real ones.">
+        <div className="wb-workspace-grid">
+          <Example caption="open, bottom between the side docks"><WorkspaceDemo width={40} long={fixture === 'stress'} /></Example>
+          <Example caption="open, bottom under the side docks (full)"><WorkspaceDemo width={40} span="full" long={fixture === 'stress'} /></Example>
+          <Example caption="start and bottom closed: rails"><WorkspaceDemo width={40} open={{ start: false, end: true, bottom: false }} long={fixture === 'stress'} /></Example>
+          <Example caption="all closed, full"><WorkspaceDemo width={40} span="full" open={{ start: false, end: false, bottom: false }} long={fixture === 'stress'} /></Example>
+          <Example caption="medium: side docks as tabs"><WorkspaceDemo width={30} long={fixture === 'stress'} /></Example>
+          <Example caption="narrow: every view below"><WorkspaceDemo width={20} height={24} long={fixture === 'stress'} /></Example>
         </div>
       </Block>
 

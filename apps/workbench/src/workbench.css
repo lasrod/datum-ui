@@ -344,6 +344,25 @@
     align-self: center;
   }
 
+  /* Workspace examples: each on the frame, with the 8px edge a product's frame gives it. */
+  .wb-workspace-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--datum-space-24);
+  }
+
+  .wb-workspace-cell {
+    max-inline-size: 100%;
+    padding: var(--datum-space-8);
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .wb-workspace-note {
+    margin: 0;
+    padding: var(--datum-space-12);
+  }
+
   .wb-rails {
     align-items: stretch;
     min-block-size: 10rem;
@@ -400,113 +419,32 @@
     overflow: auto;
   }
 
-  .scr-studio-fill {
-    display: flex;
-    flex-direction: column;
-    block-size: 100%;
-    min-block-size: 0;
-  }
-
-  /* Simulation Studio. The viewport is the work surface: its column and row take
-   * what is left, and the docks are sized to their content. Its minimum is 36rem by
-   * 13rem at the wide tier, and the width it has by 13rem below that. The tier
-   * (screen file) changes the structure before it gets there. Bars are max-content:
-   * when they wrap they must grow, never slide under the viewport.
-   * The regions are blocks on the frame, 8px apart (decisions/0018): the gap is the
-   * seam, and the project bar and status bar sit on the frame above and below them. */
+  /* Simulation Studio. The docks are a Workspace (decisions/0022), which keeps the
+   * viewport's minimum and moves the docks between tiers. The frame puts the project bar
+   * above it and the status bar below, on the frame's surface. Bars are max-content:
+   * when they wrap they must grow, never slide under the viewport. */
   .scr-studio {
-    --scr-outliner: minmax(11rem, var(--scr-outliner-size, 14rem));
-    /* Wide enough for a three-way segmented control beside a label, at every density:
-     * at 20rem the Controller's segments wrap. */
-    --scr-inspector: minmax(17rem, var(--scr-inspector-size, calc(15rem + 3 * var(--datum-control-height))));
-    /* Tall enough for the tab list and one row of charts at any density, with plots
-     * that can show a scale: the charts take whatever this leaves. */
-    --scr-dock: calc(10rem + 2 * var(--datum-control-height));
     display: grid;
     block-size: 100%;
     background: var(--datum-surface-frame);
-    column-gap: var(--datum-space-8);
     padding-inline: var(--datum-space-8);
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: max-content minmax(13rem, 1fr) max-content max-content max-content;
-    grid-template-areas: 'project' 'viewport' 'strip' 'dock' 'status';
+    grid-template-rows: max-content 1fr max-content;
   }
 
-  /* Panels ask for a size; a grid track's maximum gives it only while the viewport
-   * keeps its minimum, so a narrower window takes the room back. A closed panel's
-   * track is its rail. */
-  .scr-studio[data-tier='wide'] {
-    grid-template-columns: var(--scr-outliner) minmax(36rem, 1fr) var(--scr-inspector);
-    grid-template-areas:
-      'project project project'
-      'outliner viewport inspector'
-      'outliner strip inspector'
-      'outliner dock inspector'
-      'status status status';
-  }
-
-  .scr-studio[data-tier='medium'] {
-    grid-template-columns: minmax(24rem, 1fr) var(--scr-inspector);
-    grid-template-areas:
-      'project project'
-      'viewport inspector'
-      'strip inspector'
-      'dock inspector'
-      'status status';
-  }
-
-  .scr-studio[data-tier='wide']:not([data-outliner]) {
-    --scr-outliner: max-content;
-  }
-
-  .scr-studio:not([data-side]) {
-    --scr-inspector: max-content;
-  }
-
-  /* The splitters share a region's grid area, centred on the 8px gap beside it: the hit
-   * area fills the gap at compact density, and at touch it reaches 8px into each block,
-   * which both keep clear of controls. */
-  .scr-split-outliner {
-    grid-area: outliner;
-    justify-self: end;
-    margin-inline-end: calc(-0.5 * (var(--datum-space-8) + var(--datum-splitter-hit)));
-  }
-
-  .scr-split-inspector {
-    grid-area: inspector;
-    justify-self: start;
-    margin-inline-start: calc(-0.5 * (var(--datum-space-8) + var(--datum-splitter-hit)));
-  }
-
-  /* The dock's gap is inside its area (its margin), so the seam is 4px below the top. */
-  .scr-split-dock {
-    grid-area: dock;
-    align-self: start;
-    margin-block-start: calc(-0.5 * (var(--datum-splitter-hit) - var(--datum-space-8)));
-  }
-
-  .scr-rail-outliner {
-    grid-area: outliner;
-  }
-
-  .scr-rail-inspector {
-    grid-area: inspector;
-  }
-
-  .scr-rail-dock {
-    grid-area: dock;
-    margin-block-start: var(--datum-space-8);
-  }
-
-  .scr-size-stepper {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--datum-space-8);
-  }
-
-  .scr-size-stepper > output {
-    min-inline-size: 4rem;
-    text-align: center;
+  /* What each dock asks for before anyone resizes it. */
+  .scr-studio-workspace {
+    --datum-workspace-start-default: 14rem;
+    /* Wide enough for a three-way segmented control beside a label, at every density:
+     * at 20rem the Controller's segments wrap. */
+    --datum-workspace-end-default: calc(15rem + 3 * var(--datum-control-height));
+    /* Tall enough for the tab list and one row of charts at any density, with plots that
+     * can show a scale: the charts take whatever this leaves. On a short stage it gives way:
+     * 28% of the stage (the size container), as before the Workspace. */
+    --datum-workspace-bottom-default: min(calc(10rem + 2 * var(--datum-control-height)), 28cqb);
+    /* Narrow, the dock holds the inspector. Eight control heights: tabs, subject, commit
+     * actions and the first fields, at any density. */
+    --datum-workspace-stacked-min: max(18rem, 8 * var(--datum-control-height));
   }
 
   .scr-findings {
@@ -523,41 +461,14 @@
     gap: var(--datum-space-8);
   }
 
-  /* Narrow: one column, so the dock gets a share of the height, not a fixed size.
-   * It holds every view that had a place of its own at wider tiers. */
-  .scr-studio[data-tier='narrow'][data-dock] {
-    --scr-dock: auto;
-    /* Eight control heights: tabs, subject, commit actions and the first fields, at any density. */
-    grid-template-rows: max-content minmax(13rem, 1fr) max-content minmax(max(18rem, 8 * var(--datum-control-height)), 1fr) max-content;
-  }
-
-  .scr-studio[data-tier='narrow'][data-dock][data-dock-sized] {
-    grid-template-rows: max-content minmax(13rem, 1fr) max-content max(18rem, min(var(--scr-dock-size), 100cqb - 18rem)) max-content;
-  }
-
   /* The bars' own 4px padding plus this margin puts their content 8px from the blocks. */
-  .scr-studio-project { grid-area: project; margin-block-end: var(--datum-space-4); }
-  .scr-studio-outliner { grid-area: outliner; }
-  .scr-studio-inspector { grid-area: inspector; min-block-size: 0; }
-  .scr-studio-strip { grid-area: strip; }
-  .scr-studio-status { grid-area: status; margin-block-start: var(--datum-space-4); }
+  .scr-studio-project { margin-block-end: var(--datum-space-4); }
+  .scr-studio-status { margin-block-start: var(--datum-space-4); }
 
-  /* Side docks are blocks whatever they hold: a panel at the wide tier, tabs at medium. */
-  .scr-studio-outliner,
-  .scr-studio-inspector {
-    overflow: hidden;
-    background: var(--datum-surface-panel);
-    border-radius: var(--datum-radius-structural);
-  }
-
-  /* The viewport and the playback strip under it are one block. */
+  /* The viewport fills the workspace's surface; the playback strip is the block's footer. */
   .scr-studio-viewport {
-    grid-area: viewport;
-    position: relative;
-    min-block-size: 0;
-    overflow: hidden;
-    border-start-start-radius: var(--datum-radius-structural);
-    border-start-end-radius: var(--datum-radius-structural);
+    position: absolute;
+    inset: 0;
   }
 
   .scr-viewport-canvas {
@@ -603,56 +514,6 @@
    * leaves that much clear of controls: a control keeps its full height. */
   .scr-studio-strip > .datum-toolbar {
     padding-block-end: max(var(--datum-space-4), calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
-    border-end-start-radius: var(--datum-radius-structural);
-    border-end-end-radius: var(--datum-radius-structural);
-  }
-
-  /* On a short stage the dock gives way too: its panel scrolls, its tabs stay. */
-  .scr-studio-dock {
-    grid-area: dock;
-    block-size: min(var(--scr-dock), 28cqb);
-    min-block-size: 0;
-    margin-block-start: var(--datum-space-8);
-    padding-block-start: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
-    overflow: hidden;
-    background: var(--datum-surface-panel);
-    border-radius: var(--datum-radius-structural);
-  }
-
-  /* A size someone chose may pass the default's share of the height, and gives way
-   * again when the stage gets too short for it. */
-  .scr-studio[data-dock-sized] .scr-studio-dock {
-    block-size: min(var(--scr-dock-size), max(10rem, 100cqb - 18rem));
-  }
-
-  .scr-studio[data-tier='narrow'] .scr-studio-dock {
-    block-size: auto;
-  }
-
-  /* Short and narrow: the stage scrolls, so the dock takes its content's height rather
-   * than being a small scroller inside a scroller. */
-  @container (block-size < 40rem) {
-    .scr-studio[data-tier='narrow'][data-dock],
-    .scr-studio[data-tier='narrow'][data-dock][data-dock-sized] {
-      grid-template-rows: max-content minmax(13rem, 1fr) max-content max-content max-content;
-    }
-
-    /* The dock takes its content's height here, so there is nothing to resize. */
-    .scr-studio[data-tier='narrow'] .scr-split-dock {
-      display: none;
-    }
-
-    .scr-studio[data-tier='narrow'] .scr-studio-dock {
-      overflow: visible;
-    }
-
-    .scr-studio[data-tier='narrow'] :is(.scr-tabs-fill, .scr-studio-fill) {
-      block-size: auto;
-    }
-
-    .scr-studio[data-tier='narrow'] :is(.datum-tab-panel, .datum-panel-body) {
-      overflow: visible;
-    }
   }
 
   /* The telemetry region: charts fill it, and it scrolls only below their minimums. */
@@ -687,12 +548,6 @@
     margin-inline-end: var(--datum-space-8);
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
-  }
-
-  .scr-tab-footer {
-    margin-block-start: auto;
-    padding-inline: var(--datum-space-12);
-    border-block-start: 1px solid var(--datum-line-divider);
   }
 
   /* A note about the object as a whole, between its title and its properties. */

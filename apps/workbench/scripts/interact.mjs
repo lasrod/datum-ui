@@ -318,19 +318,19 @@ for (const [name, viewport] of [['512 × 384', { width: 512, height: 384 }], ['3
   };
 
   const before = await width('.scr-studio-outliner');
-  await dragBy('.scr-split-outliner', 64, 0);
+  await dragBy('.datum-workspace > .datum-splitter[data-dock="start"]', 64, 0);
   check('drag: the outliner follows the pointer', Math.abs((await width('.scr-studio-outliner')) - (before + 64)) <= 2, `${before} -> ${await width('.scr-studio-outliner')}`);
 
-  await dragBy('.scr-split-inspector', -900, 0);
+  await dragBy('.datum-workspace > .datum-splitter[data-dock="end"]', -900, 0);
   check('drag: the inspector cannot take the viewport below its minimum', (await width('.scr-studio-viewport')) >= 576, `${await width('.scr-studio-viewport')}`);
 
   const dock = (await box(page, '.scr-studio-dock')).height;
-  await dragBy('.scr-split-dock', 0, -80);
+  await dragBy('.datum-workspace > .datum-splitter[data-dock="bottom"]', 0, -80);
   check('drag: the dock grows upward', (await box(page, '.scr-studio-dock')).height > dock + 70, `${dock} -> ${(await box(page, '.scr-studio-dock')).height}`);
 
   await page.setViewportSize({ width: 1300, height: 1000 });
   await page.waitForTimeout(250);
-  const inTier = await page.locator('.scr-studio').getAttribute('data-tier');
+  const inTier = await page.locator('.datum-workspace').getAttribute('data-tier');
   check('window narrows: panels give the room back first', (await width('.scr-studio-viewport')) >= 384, `${inTier}, ${await width('.scr-studio-viewport')}`);
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.waitForTimeout(250);
@@ -343,14 +343,14 @@ for (const [name, viewport] of [['512 × 384', { width: 512, height: 384 }], ['3
   check('keyboard: an arrow key resizes', Number(await splitter.getAttribute('aria-valuenow')) === value - 1, `${value} -> ${await splitter.getAttribute('aria-valuenow')}`);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(100);
-  check('keyboard: Enter closes, and focus lands on the rail', await page.evaluate(() => document.activeElement?.dataset.railOpen === 'outliner'), await active(page));
+  check('keyboard: Enter closes, and focus lands on the rail', await page.evaluate(() => document.activeElement?.dataset.workspaceShow === 'start'), await active(page));
   await page.keyboard.press('Enter');
   await page.waitForTimeout(100);
-  check('keyboard: the rail reopens it, and focus lands on its close button', await page.evaluate(() => document.activeElement?.dataset.panelClose === 'outliner'), await active(page));
+  check('keyboard: the rail reopens it, and focus lands on its close button', await page.evaluate(() => document.activeElement?.dataset.workspaceHide === 'start'), await active(page));
 
-  await dragBy('.scr-split-outliner', -400, 0);
-  check('drag: well past the minimum closes the panel', (await page.locator('[data-rail-open="outliner"]').count()) === 1);
-  await page.locator('[data-rail-open="outliner"]').click();
+  await dragBy('.datum-workspace > .datum-splitter[data-dock="start"]', -400, 0);
+  check('drag: well past the minimum closes the panel', (await page.locator('[data-workspace-show="start"]').count()) === 1);
+  await page.locator('[data-workspace-show="start"]').click();
 
   await page.getByRole('button', { name: 'Hide bottom dock' }).click();
   await page.waitForTimeout(100);
@@ -423,7 +423,7 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
   await page.getByRole('button', { name: 'View' }).click();
   await page.getByRole('menuitem', { name: 'Viewport only' }).click();
   await page.waitForTimeout(200);
-  await page.locator('[data-rail-open="outliner"]').focus();
+  await page.locator('[data-workspace-show="start"]').focus();
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.waitForTimeout(300);
   check('tier change: with every panel closed, focus still lands somewhere', await page.evaluate(() => document.activeElement !== document.body), await active(page));
@@ -517,13 +517,13 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
 // --- Text enlargement: the tier follows the rem ------------------------------------------
 {
   const page = await open(studio);
-  const before = await page.locator('.scr-studio').getAttribute('data-tier');
+  const before = await page.locator('.datum-workspace').getAttribute('data-tier');
   await page.addStyleTag({ content: 'html { font-size: 32px; }' });
   await page.waitForTimeout(200);
   await page.evaluate(() => dispatchEvent(new Event('resize')));
   await page.setViewportSize({ width: 1599, height: 1000 });
   await page.waitForTimeout(200);
-  const after = await page.locator('.scr-studio').getAttribute('data-tier');
+  const after = await page.locator('.datum-workspace').getAttribute('data-tier');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   check('200% text: moves to a simpler tier, no page overflow', before === 'wide' && after !== 'wide' && !overflow, `${before} -> ${after}`);
   await page.context().close();
@@ -714,7 +714,7 @@ const plots = (page) => page.evaluate(() => [...document.querySelectorAll('.scr-
 }));
 
 const dragDock = async (page, dy) => {
-  const handle = await box(page, '.scr-split-dock');
+  const handle = await box(page, '.datum-workspace > .datum-splitter[data-dock="bottom"]');
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + dy, { steps: 8 });

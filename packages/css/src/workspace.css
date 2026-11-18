@@ -1,0 +1,317 @@
+/* Workspace: a centre surface with docks at its start, end and bottom (decisions/0022).
+ *
+ * Each dock is a block on the frame, 8px from its neighbours. It is resized on its seam
+ * (a splitter in the gap), closed from its own header, and leaves a rail at the same edge
+ * when closed. The docks ask for a size; the grid decides, so the centre keeps its
+ * minimum whatever was asked for, and a narrower window takes the room back from the docks.
+ *
+ *   <div class="datum-workspace" data-tier="wide" data-bottom-span="centre"
+ *        data-start="open" data-end="closed" data-bottom="open"
+ *        style="--datum-workspace-start-min: 11rem; --datum-workspace-end-min: 17rem;
+ *               --datum-workspace-bottom-min: 10rem; --datum-workspace-start-size: 18rem">
+ *     <div class="datum-workspace-dock" data-dock="start" id="ws-start">
+ *       <section class="datum-panel" aria-labelledby="ws-start-title">
+ *         <header class="datum-panel-header">
+ *           <h2 id="ws-start-title" class="datum-panel-title">Outliner</h2>
+ *           <div class="datum-panel-actions">
+ *             <button class="datum-button" data-variant="ghost" data-icon-only
+ *                     aria-label="Hide Outliner" aria-expanded="true">…icon…</button>
+ *           </div>
+ *         </header>
+ *         <div class="datum-panel-body">…</div>
+ *       </section>
+ *     </div>
+ *     <div class="datum-splitter" role="separator" tabindex="0" data-dock="start"
+ *          data-orientation="vertical" aria-orientation="vertical" aria-controls="ws-start"
+ *          aria-label="Resize Outliner" aria-valuenow="14" aria-valuemin="11" aria-valuemax="30"></div>
+ *     <section class="datum-workspace-centre" aria-label="Viewport">
+ *       <div class="datum-workspace-centre-header">…a toolbar…</div>      optional
+ *       <div class="datum-workspace-surface">…a canvas at position: absolute; inset: 0…</div>
+ *       <div class="datum-workspace-centre-footer">…a toolbar…</div>      optional
+ *     </section>
+ *     <div class="datum-rail" role="group" aria-label="Inspector" data-dock="end"
+ *          data-orientation="vertical">
+ *       <button class="datum-button" data-variant="ghost" aria-expanded="false">Inspector</button>
+ *     </div>
+ *     <div class="datum-splitter" role="separator" data-dock="bottom" data-orientation="horizontal" …></div>
+ *     <div class="datum-workspace-dock" data-dock="bottom">
+ *       <div class="datum-workspace-tabs">
+ *         <div class="datum-tabs-bar">…tabs… <div class="datum-tabs-actions">…Hide…</div></div>
+ *         <div class="datum-tab-panel" role="tabpanel">…</div>
+ *       </div>
+ *     </div>
+ *   </div>
+ *
+ * Attributes, all set by the React component and by hand without it:
+ * - data-start, data-end, data-bottom: "open" or "closed" for each dock that is there.
+ * - data-bottom-span: "centre" (default) runs the bottom dock between the side docks;
+ *   "full" runs it under them.
+ * - data-tier: "wide", "medium" or "narrow". Measure the workspace's width in rem and
+ *   move the docks' views yourself: medium puts the start dock's views into the end dock
+ *   as tabs, and narrow puts every view into the bottom dock. That is a change of
+ *   structure, which CSS cannot make. Nothing is removed at any tier.
+ *
+ * Sizes, in custom properties on the workspace (rem, so they follow the text size):
+ * - --datum-workspace-{start,end,bottom}-min: each dock's minimum. Set them.
+ * - --datum-workspace-{start,end,bottom}-size: a size someone chose. Absent, a dock asks
+ *   for --datum-workspace-{start,end,bottom}-default, which a product sets, and without
+ *   that for its minimum. A dock's content never sizes it: the grid does.
+ * - --datum-workspace-centre-min-inline (36rem), -centre-min-inline-medium (24rem) and
+ *   -centre-min-block (13rem): what the centre surface keeps. Bars above and below it
+ *   come on top of the block minimum.
+ * - --datum-workspace-stacked-min: the bottom dock's minimum at the narrow tier, where it
+ *   holds every view (18rem).
+ *
+ * The workspace has no padding: the frame around it gives the 8px edge, so its bars and
+ * the blocks share one inset. A short stacked workspace (narrow, in a size container under
+ * 40rem tall) gives the dock its content's height, and the container scrolls instead.
+ * Dragging, keys, rails and focus come from the React component or the consumer.
+ */
+@layer datum.components {
+  .datum-workspace {
+    --_start: minmax(var(--datum-workspace-start-min, 0px), var(--datum-workspace-start-size, var(--datum-workspace-start-default, var(--datum-workspace-start-min, 0px))));
+    --_end: minmax(var(--datum-workspace-end-min, 0px), var(--datum-workspace-end-size, var(--datum-workspace-end-default, var(--datum-workspace-end-min, 0px))));
+    --_bottom: minmax(var(--datum-workspace-bottom-min, 0px), var(--datum-workspace-bottom-size, var(--datum-workspace-bottom-default, var(--datum-workspace-bottom-min, 0px))));
+    --_centre-min-inline: var(--datum-workspace-centre-min-inline, 36rem);
+    /* Present only for the docks that are there, so an absent dock leaves no gap. */
+    --_lead: initial;
+    --_trail: initial;
+    --_base: initial;
+    display: grid;
+    grid-template-columns: var(--_lead,) [centre] minmax(var(--_centre-min-inline), 1fr) [end] var(--_trail,);
+    /* The centre's bars, then its surface, which takes what is left down to its minimum.
+     * The bottom dock has its own 8px track, so an absent bar leaves no gap. */
+    grid-template-rows: [centre] max-content 1fr max-content [bottom-gap] var(--_base,);
+    column-gap: var(--datum-space-8);
+    min-inline-size: 0;
+    block-size: 100%;
+    background: var(--datum-surface-frame);
+  }
+
+  .datum-workspace[data-start] { --_lead: var(--_start); }
+  .datum-workspace[data-end] { --_trail: var(--_end); }
+  .datum-workspace[data-bottom] { --_base: var(--datum-space-8) [bottom] var(--_bottom); }
+
+  .datum-workspace[data-tier="medium"] {
+    --_centre-min-inline: var(--datum-workspace-centre-min-inline-medium, 24rem);
+  }
+
+  /* Narrow: one column, and the dock below holds every view, so it takes half the height
+   * rather than a fixed size, down to a floor that still shows a field. Half, not 1fr: with
+   * two flexible rows a grid whose height is not yet known (as when its parent sizes a 1fr
+   * row around it) gives both the larger minimum, and the frame would scroll for nothing. */
+  .datum-workspace[data-tier="narrow"] {
+    --_centre-min-inline: 0px;
+    --_bottom: minmax(var(--datum-workspace-stacked-min, 18rem), var(--datum-workspace-bottom-size, 50%));
+  }
+
+  /* A closed dock's track is its rail, at every tier. */
+  .datum-workspace[data-start="closed"] { --_start: max-content; }
+  .datum-workspace[data-end="closed"] { --_end: max-content; }
+  .datum-workspace[data-bottom="closed"] { --_bottom: max-content; }
+
+  /* --- Placement ------------------------------------------------------------ */
+  /* A dock, its splitter and its rail share the dock's place. The splitters sit in the
+   * 8px gap beside it: the hit area fills the gap at compact density, and at touch it
+   * reaches 8px into each block, which both keep clear of controls. */
+  .datum-workspace > :is(.datum-workspace-dock, .datum-rail, .datum-splitter)[data-dock="start"] {
+    grid-column: 1 / centre;
+    grid-row: 1 / -1;
+  }
+
+  .datum-workspace > :is(.datum-workspace-dock, .datum-rail, .datum-splitter)[data-dock="end"] {
+    grid-column: end / -1;
+    grid-row: 1 / -1;
+  }
+
+  .datum-workspace > :is(.datum-workspace-dock, .datum-rail, .datum-splitter)[data-dock="bottom"] {
+    grid-column: centre / end;
+    grid-row: bottom / -1;
+  }
+
+  /* Full: the bottom dock runs under the side docks, which end above it. */
+  .datum-workspace[data-bottom-span="full"]:not([data-tier="narrow"]) > :is(.datum-workspace-dock, .datum-rail, .datum-splitter):is([data-dock="start"], [data-dock="end"]) {
+    grid-row: centre / bottom-gap;
+  }
+
+  .datum-workspace[data-bottom-span="full"]:not([data-tier="narrow"]) > :is(.datum-workspace-dock, .datum-rail, .datum-splitter)[data-dock="bottom"] {
+    grid-column: 1 / -1;
+  }
+
+  /* Narrow: whichever dock holds the views is below the centre. */
+  .datum-workspace[data-tier="narrow"] > :is(.datum-workspace-dock, .datum-rail, .datum-splitter) {
+    grid-column: 1 / -1;
+    grid-row: bottom / -1;
+  }
+
+  .datum-workspace > .datum-splitter[data-dock="start"] {
+    justify-self: end;
+    margin-inline-end: calc(-0.5 * (var(--datum-space-8) + var(--datum-splitter-hit)));
+  }
+
+  .datum-workspace > .datum-splitter[data-dock="end"] {
+    justify-self: start;
+    margin-inline-start: calc(-0.5 * (var(--datum-space-8) + var(--datum-splitter-hit)));
+  }
+
+  .datum-workspace > .datum-splitter[data-dock="bottom"],
+  .datum-workspace[data-tier="narrow"] > .datum-splitter {
+    align-self: start;
+    justify-self: stretch;
+    margin-inline: 0;
+    margin-block-start: calc(-0.5 * (var(--datum-space-8) + var(--datum-splitter-hit)));
+  }
+
+  /* --- The centre ----------------------------------------------------------- */
+  /* One block: the surface and any bars above and below it, on the workspace's rows
+   * (subgrid), so only the surface shares the height with a stacked dock. It clips
+   * rather than scrolls, so its rows still keep the surface's minimum. */
+  .datum-workspace-centre {
+    grid-column: centre / end;
+    grid-row: centre / bottom-gap;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    overflow: clip;
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .datum-workspace-centre-header { grid-row: 1; }
+  .datum-workspace-surface { grid-row: 2; }
+  .datum-workspace-centre-footer { grid-row: 3; }
+
+  /* The work surface. Its size comes from the grid, never from its content (size
+   * containment): a canvas inside at position: absolute; inset: 0 follows it without
+   * stretching, and a canvas laid out in flow cannot push the grid either. */
+  .datum-workspace-surface {
+    position: relative;
+    contain: size;
+    min-inline-size: var(--_centre-min-inline);
+    min-block-size: var(--datum-workspace-centre-min-block, 13rem);
+    overflow: hidden;
+    background: var(--datum-surface-canvas);
+  }
+
+  /* --- Docks ---------------------------------------------------------------- */
+  /* A dock's size comes from the grid, never from its content. Without size containment a
+   * long panel would set the rows' size whenever the workspace's height is not yet known,
+   * as when its parent sizes a 1fr row around it. */
+  .datum-workspace-dock {
+    display: flex;
+    flex-direction: column;
+    contain: size;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: hidden;
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  /* What the grid reads back as a dock's minimum is the same value the track uses. */
+  .datum-workspace-dock[data-dock="start"] { min-inline-size: var(--datum-workspace-start-min, 0px); }
+  .datum-workspace-dock[data-dock="end"] { min-inline-size: var(--datum-workspace-end-min, 0px); }
+  .datum-workspace-dock[data-dock="bottom"] { min-block-size: var(--datum-workspace-bottom-min, 0px); }
+
+  .datum-workspace[data-tier="narrow"] > .datum-workspace-dock {
+    min-inline-size: 0;
+    min-block-size: var(--datum-workspace-stacked-min, 18rem);
+  }
+
+  .datum-workspace-dock > * {
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+
+  /* At touch the seam's hit area reaches past the gap into the dock below it, so the dock
+   * keeps that much clear above its tabs: a tab keeps its full height. */
+  .datum-workspace-dock[data-dock="bottom"],
+  .datum-workspace[data-tier="narrow"] > .datum-workspace-dock {
+    padding-block-start: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
+  }
+
+  /* Full span: the bottom seam runs under the side docks too, so they keep it clear. */
+  .datum-workspace[data-bottom-span="full"][data-bottom="open"]:not([data-tier="narrow"]) > .datum-workspace-dock:is([data-dock="start"], [data-dock="end"]) {
+    padding-block-end: max(0px, calc((var(--datum-splitter-hit) - var(--datum-space-8)) / 2));
+  }
+
+  /* Tabs that fill the dock: the list stays, the panel scrolls. */
+  .datum-workspace-tabs {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  .datum-workspace-tabs > :is(.datum-tabs, .datum-tabs-bar) {
+    flex: none;
+  }
+
+  /* A view's body is a size container, as a panel's is, so a narrow dock stacks property labels
+     over their values here too. */
+  .datum-workspace-tabs > .datum-tab-panel {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: auto;
+    container-type: inline-size;
+  }
+
+  /* A view in a tab fills it: a panel with its own title, or a body over a footer. */
+  .datum-workspace-tabs > .datum-tab-panel > :is(.datum-panel, .datum-workspace-view) {
+    block-size: 100%;
+  }
+
+  .datum-workspace-view {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  .datum-workspace-view-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: auto;
+    container-type: inline-size;
+  }
+
+  /* --- Sizes without dragging ------------------------------------------------ */
+  /* − value + per dock: the route that needs no dragging (WCAG 2.5.7). */
+  .datum-workspace-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+  }
+
+  /* Wide enough for the largest size, so the + button never moves. */
+  .datum-workspace-stepper > output {
+    min-inline-size: 4rem;
+    text-align: center;
+  }
+
+  /* --- Short and stacked ------------------------------------------------------ */
+  /* The container scrolls, so the dock takes its content's height rather than being a
+   * small scroller inside a scroller, and there is nothing to resize. */
+  @container (block-size < 40rem) {
+    .datum-workspace[data-tier="narrow"] {
+      grid-template-rows: [centre] max-content max-content max-content [bottom-gap] var(--datum-space-8) [bottom] max-content;
+    }
+
+    .datum-workspace[data-tier="narrow"] > .datum-splitter {
+      display: none;
+    }
+
+    .datum-workspace[data-tier="narrow"] > .datum-workspace-dock {
+      contain: none;
+      overflow: visible;
+    }
+
+    .datum-workspace[data-tier="narrow"] > .datum-workspace-dock :is(.datum-workspace-tabs, .datum-panel, .datum-workspace-view) {
+      block-size: auto;
+    }
+
+    .datum-workspace[data-tier="narrow"] > .datum-workspace-dock :is(.datum-tab-panel, .datum-panel-body, .datum-workspace-view-body) {
+      overflow: visible;
+    }
+  }
+}

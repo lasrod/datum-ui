@@ -23,6 +23,8 @@ type SplitterProps = {
   /** How to use it, shown on hover and focus. Localise it. */
   hint?: string;
   className?: string;
+  /** Hooks for a composition's placement, such as `data-dock` in a workspace. */
+  [data: `data-${string}`]: string | undefined;
 };
 
 /** rem per arrow key press, and with Shift. */
@@ -36,7 +38,7 @@ const COLLAPSE_PAST = 3;
  * keys resize, Shift takes bigger steps, Home and End go to the limits, and Enter
  * closes the panel. Sizes are in rem, so they follow the text size.
  */
-export function Splitter({ label, orientation, value, min, max, grow = 'forward', onChange, onCollapse, onReset, controls, hint, className }: SplitterProps) {
+export function Splitter({ label, orientation, value, min, max, grow = 'forward', onChange, onCollapse, onReset, controls, hint, className, ...data }: SplitterProps) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ from: number; size: number; rem: number; sign: number; reached: number } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -98,6 +100,7 @@ export function Splitter({ label, orientation, value, min, max, grow = 'forward'
   const shown = clamp(value);
   const line = (
     <div
+      {...data}
       ref={ref}
       role="separator"
       tabIndex={0}

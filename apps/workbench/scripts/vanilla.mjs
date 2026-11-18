@@ -97,6 +97,28 @@ check('a branch has a mark and a leaf has none', await page.evaluate(() => {
 const faces = await page.evaluate(() => [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`))]);
 check('the fonts load with no build step, including the semibold title', faces.includes('IBM Plex Sans 600') && faces.includes('IBM Plex Sans 400'), faces.join(', '));
 
+// The workspace in plain HTML: placement, the centre's minimum and both spans come from CSS alone.
+{
+  const plain = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  plain.on('pageerror', (e) => errors.push(String(e)));
+  await plain.goto(url.replace('vanilla.html', 'workspace.html'));
+  await plain.waitForLoadState('networkidle');
+  const boxes = () => plain.evaluate(() => Object.fromEntries(['#ws-start', '.datum-workspace-centre', '.datum-workspace-surface', '.datum-rail', '#ws-bottom']
+    .map((s) => [s, document.querySelector(s).getBoundingClientRect().toJSON()])));
+  let b = await boxes();
+  check('workspace: the start dock asks for its default, and gets it', Math.round(b['#ws-start'].width) === 224, `${b['#ws-start'].width}`);
+  check('workspace: a closed dock leaves its rail at the edge', b['.datum-rail'].left > b['.datum-workspace-centre'].right);
+  check('workspace: the bottom dock runs between the side docks', Math.abs(b['#ws-bottom'].left - b['.datum-workspace-centre'].left) < 1 && b['#ws-bottom'].top >= b['.datum-workspace-centre'].bottom + 7);
+  await plain.evaluate(() => { document.querySelector('#workspace').dataset.bottomSpan = 'full'; });
+  b = await boxes();
+  check('workspace: full runs it under the side docks', b['#ws-bottom'].left <= b['#ws-start'].left + 1 && b['#ws-start'].bottom <= b['#ws-bottom'].top);
+  await plain.evaluate(() => document.querySelector('#workspace').style.setProperty('--datum-workspace-start-size', '60rem'));
+  b = await boxes();
+  check('workspace: a size that would squeeze the centre stops at its minimum', b['.datum-workspace-surface'].width >= 575, `${b['.datum-workspace-surface'].width}`);
+  if (args.out) await plain.screenshot({ path: resolve(args.out, 'workspace.png') });
+  await plain.context().close();
+}
+
 if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla.png') });
 check('no console errors', errors.length === 0, errors.join('; '));
 

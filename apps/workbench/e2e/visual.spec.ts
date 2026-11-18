@@ -134,7 +134,7 @@ test.describe('states a keyboard or pointer reaches', () => {
     const view: View = { page: 'screen-studio', scale: 2 };
     await open(page, view);
     await expect(page.locator('.scr-studio-dock')).toHaveScreenshot(nameOf({ ...view, page: 'studio-dock' }, 'default'));
-    const handle = (await page.locator('.scr-split-dock').boundingBox())!;
+    const handle = (await page.locator('.datum-workspace > .datum-splitter[data-dock="bottom"]').boundingBox())!;
     await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
     await page.mouse.down();
     await page.mouse.move(handle.x + handle.width / 2, handle.y - 200, { steps: 8 });

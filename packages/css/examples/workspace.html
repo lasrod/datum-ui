@@ -1,0 +1,63 @@
+<!doctype html>
+<!--
+  A Workspace without a framework: only dist/datum-ui.css. The arrangement, both bottom
+  spans, closed docks and the sizes are attributes and custom properties. Dragging, the
+  splitter's keys, moving views between tiers and focus are the page's to add: React's
+  Workspace does them (decisions/0022). Open it from file:// or a server.
+  Change data-bottom-span to "full" to run the bottom dock under the side docks.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DATUM — workspace in plain HTML</title>
+  <link rel="stylesheet" href="../../fonts/dist/datum-fonts.css">
+  <link rel="stylesheet" href="../dist/datum-ui.css">
+  <style>
+    html, body { margin: 0; height: 100%; }
+    /* The product's frame: the 8px edge, and the workspace filling it. */
+    .frame { box-sizing: border-box; height: 100%; padding: 8px; }
+  </style>
+</head>
+<body>
+  <div class="frame" data-datum data-datum-theme="dark" data-datum-density="compact">
+    <div class="datum-workspace" id="workspace" data-tier="wide" data-bottom-span="centre"
+         data-start="open" data-end="closed" data-bottom="open"
+         style="--datum-workspace-start-min: 11rem; --datum-workspace-start-default: 14rem;
+                --datum-workspace-end-min: 17rem; --datum-workspace-bottom-min: 10rem;
+                --datum-workspace-bottom-default: 12rem">
+      <div class="datum-workspace-dock" data-dock="start" id="ws-start">
+        <section class="datum-panel" aria-labelledby="ws-start-title">
+          <header class="datum-panel-header">
+            <h2 id="ws-start-title" class="datum-panel-title">Layers</h2>
+            <div class="datum-panel-actions">
+              <button type="button" class="datum-button" data-variant="ghost" aria-expanded="true">Hide</button>
+            </div>
+          </header>
+          <div class="datum-panel-body"><p class="datum-meta" style="margin: 0; padding: 12px">Start dock</p></div>
+        </section>
+      </div>
+      <div class="datum-splitter" role="separator" tabindex="0" data-dock="start" data-orientation="vertical"
+           aria-orientation="vertical" aria-controls="ws-start" aria-label="Resize Layers"
+           aria-valuenow="14" aria-valuemin="11" aria-valuemax="30"></div>
+      <section class="datum-workspace-centre" aria-label="Map">
+        <div class="datum-workspace-surface"><canvas aria-label="Map canvas" style="position: absolute; inset: 0; width: 100%; height: 100%"></canvas></div>
+        <div class="datum-workspace-centre-footer">
+          <div class="datum-toolbar" role="toolbar" aria-label="Time"><button type="button" class="datum-button">Play</button></div>
+        </div>
+      </section>
+      <div class="datum-rail" role="group" aria-label="Properties" data-dock="end" data-orientation="vertical">
+        <button type="button" class="datum-button" data-variant="ghost" aria-expanded="false">Properties</button>
+      </div>
+      <div class="datum-splitter" role="separator" tabindex="0" data-dock="bottom" data-orientation="horizontal"
+           aria-orientation="horizontal" aria-controls="ws-bottom" aria-label="Resize output"
+           aria-valuenow="12" aria-valuemin="10" aria-valuemax="30"></div>
+      <div class="datum-workspace-dock" data-dock="bottom" id="ws-bottom">
+        <section class="datum-panel" aria-labelledby="ws-bottom-title">
+          <header class="datum-panel-header"><h2 id="ws-bottom-title" class="datum-panel-title">Output</h2></header>
+          <div class="datum-panel-body"><p class="datum-meta" style="margin: 0; padding: 12px">Bottom dock</p></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
