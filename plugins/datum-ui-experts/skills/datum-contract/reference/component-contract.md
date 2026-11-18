@@ -151,7 +151,8 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Section | one per header | Enter/Space (native `<details>`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
-| Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓ and typeahead move; Enter chooses; Escape closes and returns focus |
+| Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓ and typeahead move; Enter chooses; Escape closes and returns focus. On an item with a submenu, → or Enter opens it on its first item, and ← or Escape returns to the item |
+| Menu bar | one for its titles (`role="menubar"`); it returns to the last focused | ←/→ move between titles and wrap, Home/End, a letter moves to the next title that starts with it. Enter, Space or ↓ opens a menu on its first item, ↑ on its last. In an open menu ←/→ open the neighbouring menu, and Escape returns to the title (mirrored in RTL; `decisions/0025-menu-bar.md`) |
 | Popover, Dialog | focus moves in | Tab inside; Escape closes and returns focus. A dialog holds focus inside until it closes |
 | Tooltip | none of its own | shows on focus and hover of its trigger; Escape dismisses |
 | Diagram canvas | one (`role="tree"`, the active node by `aria-activedescendant`) | ↑/↓ the previous or next node in tree order, → the first child, ← the parent, Home/End, typing a name or identifier moves to it; selection follows. + and − zoom, Shift+1 fits all, Shift+2 fits the selection, Shift+0 is 100% (`decisions/0023-diagram-canvas.md`) |
@@ -182,6 +183,16 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   safe choice, and clicking away does not dismiss it.
 - Menu items that hold options are `menuitemcheckbox` or `menuitemradio`, with a mark in a reserved
   column. A disabled item says why in its label where the reason is not obvious.
+- A menu item that will become available is `unavailable`, not `disabled`: it keeps its place in the
+  arrow-key order, so its reason is read, and choosing it does nothing. A disabled item is skipped.
+- A submenu is an item with a drawn chevron at its end (`Submenu`). It stays marked while its submenu
+  is open, and the submenu shares its parent's boundary. Keep to two levels where you can. A shortcut
+  on an item is text: binding the key is the application's.
+- A menu bar (`MenuBar`) holds the application's commands under titles that stay in view, drawn in the
+  page so it is the same in a browser and a desktop shell (`decisions/0025-menu-bar.md`). It sits on
+  the frame and draws no surface; its titles wrap rather than scroll. An open title takes
+  `surface.pressed` and no edge: it is not a selection. With one menu open, pointing at another title
+  opens that one.
 - Use a Tooltip, not `title`, on icon-only controls: a sighted keyboard user never sees a `title`.
 - Without React, use the native `popover` attribute and `<dialog>`: they stay in the DOM, so they
   inherit the theme, and they bring dismissal and focus return. Menu arrow keys are the consumer's.
@@ -223,6 +234,12 @@ Docks at the start, end and bottom of a centre surface, for any product that has
   `Tabs` with Hide at the end of the row. A view gives a label (its tab and rail button, with any
   count in it), and optionally a title, actions and a footer. A closed dock leaves a rail named after
   the dock, with a button per view; a closed bottom dock also has Show.
+- **A dock can stack its views** instead (`arrangement: 'stacked'`, `decisions/0024-stacked-dock-views.md`):
+  each a block of its own along the dock, 8px apart, with its own header and Hide, and a `Splitter` on
+  the seam between two. A view takes an equal share until someone sizes it, and the last one showing
+  takes what is left. A hidden view leaves a rail in its place; hiding the last closes the dock. Which
+  views are hidden and their sizes are the application's too (`layout.hidden`, `layout.viewSize`), and
+  a change says which view it was. Below the wide tier the views are tabs.
 - **`bottomSpan`**: `centre` (default) runs the bottom dock between the side docks; `full` under them.
 - **The centre** is a surface, with optional bars above and below it in the same block. Its minimum
   is the surface's (36rem × 13rem, 24rem wide at the medium tier). The surface and the docks are
@@ -235,12 +252,15 @@ Docks at the start, end and bottom of a centre surface, for any product that has
   one dock below. Nothing is removed. Thresholds and minimums are props and custom properties in rem.
 - **Focus.** Closing moves to the rail button; opening to the selected tab, or Hide for one view; a tier
   change rescues focus that fell to `<body>`. `ref.focus(dock)` moves into a dock the application opened.
+  In a stacked dock, hiding a view moves to the rail button it left, and showing it to its Hide.
 - **Without React**, the arrangement is `.datum-workspace` with `data-tier`, `data-bottom-span`,
   `data-start`, `data-end` and `data-bottom` (`open` or `closed`), and sizes as custom properties
   (`--datum-workspace-start-min`, `-start-size`, `-start-default`, and the same for end and bottom).
-  Docks, splitters and rails carry `data-dock`. Markup is in `workspace.css` and
-  `packages/css/examples/workspace.html`. Dragging, keys, moving views between tiers and focus are the
-  page's.
+  Docks, splitters and rails carry `data-dock`. A stacked dock has `data-arrangement="stacked"` and a
+  `.datum-workspace-stack` with `data-axis`, holding `.datum-workspace-stack-view` blocks (`data-sized`
+  and `--datum-workspace-view-size` for one someone sized), splitters and rails. Markup is in
+  `workspace.css` and `packages/css/examples/workspace.html`. Dragging, keys, moving views between tiers
+  and focus are the page's.
 
 ## Quantities
 

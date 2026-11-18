@@ -13,7 +13,11 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
-- Submenus and a menu bar (File, Edit, View). The menu has neither yet.
+- Menu bar: access keys (Alt+F), if a product needs them, and a way to keep the bar exposed to
+  assistive technology while a menu is open (`decisions/0025`). An `unavailable` option in a
+  `MenuSection` with `selection` would still change the selection.
+- Stacked dock views (`decisions/0024`): a default size for a view from CSS, as docks have
+  `--datum-workspace-start-default`; today a product passes `layout.viewSize`.
 - Context menu on the outliner and viewport. React Aria has no trigger for it, so it needs its own
   pointer and keyboard handling.
 - Panels in the Translation tool: resizing and rails are only in the Studio so far. It could be a
@@ -63,6 +67,9 @@ Known gaps, found while building v0.2. Highest value first.
   `Workspace`; the touch check tests only the vertical overlap.
 
 ## To verify
+- The menu bar and submenus with NVDA and VoiceOver, on a touch device (a tap on another title while a
+  menu is open), in Firefox and Safari, and in right-to-left text. A stacked dock's rails with a screen
+  reader: a group named after the dock holding one button named after the view.
 - A `QuantityField` on a real iPhone set to a comma locale such as Swedish, and iOS radio focus on tap.
 - Real screen readers: NVDA and VoiceOver on charts (slider value text), progress and live
   regions. Only Chromium's accessibility tree has been checked so far.

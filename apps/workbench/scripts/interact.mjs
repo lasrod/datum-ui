@@ -1179,6 +1179,174 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.context().close();
 }
 
+// --- Menu bar: titles, menus, submenus and unavailable items, by keyboard and pointer ----------------
+{
+  const page = await open(hash({ page: 'components' }));
+  const bar = page.locator('.wb-menubar-demo');
+  await bar.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  const said = () => page.evaluate(() => {
+    const el = document.activeElement;
+    return `${el?.getAttribute('role')}:${el?.querySelector('.datum-menu-item-label')?.firstChild?.textContent ?? el?.textContent?.trim()}`;
+  });
+  const menus = () => page.locator('.datum-popover [role=menu]').count();
+  const titleOf = (name) => bar.locator('.datum-menubar-item', { hasText: name });
+
+  check('menu bar: one Tab stop among its titles', (await bar.locator('.datum-menubar-item[tabindex="0"]').count()) === 1);
+  await titleOf('File').focus();
+  await page.keyboard.press('ArrowRight');
+  const second = await said();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  check('menu bar: → moves between titles, and Enter opens a menu on its first item', second === 'menuitem:Edit' && (await said()) === 'menuitem:New case…', `${second}, ${await said()}`);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  const unavailable = await page.evaluate(() => [document.activeElement.getAttribute('aria-disabled'), document.activeElement.textContent]);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(100);
+  check('menu bar: an unavailable item is reached and says why, and choosing it does nothing',
+    unavailable[0] === 'true' && unavailable[1].includes('Nothing has changed') && (await menus()) === 1 && (await bar.locator('.datum-meta').textContent()).includes('none yet'), unavailable.join(' '));
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+  const inSubmenu = await said();
+  const geometry = await page.evaluate(() => {
+    const [parent, child] = [...document.querySelectorAll('.datum-popover[data-kind="menu"]')].map((menu) => menu.getBoundingClientRect());
+    const item = document.querySelector('.datum-popover .datum-menu-item[aria-expanded=true]').getBoundingClientRect();
+    return { overlap: parent.right - child.left, level: document.activeElement.getBoundingClientRect().top - item.top };
+  });
+  check('submenu: → opens it on its first item, level with the item, sharing the boundary of its parent',
+    inSubmenu === 'menuitem:PDF…' && geometry.overlap > 0 && geometry.overlap <= 2 && Math.abs(geometry.level) < 0.6, `${inSubmenu} ${JSON.stringify(geometry)}`);
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(150);
+  check('submenu: ← returns to its item, and the menu stays', (await said()) === 'menuitem:Export' && (await menus()) === 1, await said());
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(150);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+  const next = await said();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+  check('menu bar: in a menu, → opens the neighbouring menu on its first item, from a submenu too', next === 'menuitem:Undo' && (await said()) === 'menuitemcheckbox:Cases', `${next}, ${await said()}`);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  const ring = await titleOf('View').evaluate((el) => [document.activeElement === el, getComputedStyle(el).outlineStyle]);
+  check('menu bar: Escape returns to the title of the menu that was open, with its ring', ring[0] && ring[1] === 'solid', ring.join(' '));
+
+  await page.mouse.move(5, 5);
+  await titleOf('File').click();
+  await page.waitForTimeout(150);
+  const edit = await titleOf('Edit').boundingBox();
+  await page.mouse.move(edit.x + edit.width / 2, edit.y + edit.height / 2, { steps: 4 });
+  await page.waitForTimeout(200);
+  check('menu bar: with a menu open, pointing at another title opens that one', await page.getByRole('menu', { name: 'Edit' }).isVisible());
+  const view = await titleOf('View').boundingBox();
+  await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2, { steps: 4 });
+  await page.waitForTimeout(200);
+  await page.getByRole('menuitem', { name: 'Appearance' }).hover();
+  await page.waitForTimeout(400);
+  await page.getByRole('menuitem', { name: 'Theme' }).hover();
+  await page.waitForTimeout(400);
+  await page.getByRole('menuitemradio', { name: 'Light' }).click();
+  await page.waitForTimeout(250);
+  const quiet = await titleOf('View').evaluate((el) => [document.activeElement === el, getComputedStyle(el).outlineStyle]);
+  check('menu bar: a choice two submenus deep is made, every menu closes, and focus returns without a ring',
+    (await bar.locator('.datum-meta').textContent()).includes('Theme: light') && (await menus()) === 0 && quiet[0] && quiet[1] === 'none', quiet.join(' '));
+  await titleOf('File').click();
+  await page.waitForTimeout(150);
+  await page.mouse.click(1200, 800);
+  await page.waitForTimeout(200);
+  check('menu bar: a click away closes the menu', (await menus()) === 0);
+  await page.context().close();
+}
+
+// --- Stacked dock: the seam, hiding a view to a rail, and the View menu on the same layout ----------
+{
+  const page = await open(hash({ page: 'compositions' }));
+  const frame = page.locator('.wb-diagram-workspace');
+  await frame.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  const parts = () => frame.evaluate((el) => Object.fromEntries([...el.querySelectorAll('.datum-workspace-stack > *')]
+    .map((node) => [`${node.dataset.view}:${node.classList.contains('datum-rail') ? 'rail' : node.classList.contains('datum-splitter') ? 'seam' : 'view'}`, node.getBoundingClientRect().toJSON()])));
+  let b = await parts();
+  const cases = b['cases:view'];
+  const outline = b['outline:view'];
+  check('stacked dock: two blocks, one above the other, 8px apart, in equal shares',
+    Math.abs(outline.top - cases.bottom - 8) < 0.6 && Math.abs(cases.left - outline.left) < 0.6 && Math.abs(cases.height - outline.height) < 1.5, `${cases.height} ${outline.height}`);
+  const seam = frame.locator('.datum-workspace-stack > .datum-splitter');
+  const grip = b['cases:seam'];
+  check('stacked dock: the hit area of the seam is centred on the gap', Math.abs(grip.y + grip.height / 2 - (cases.bottom + 4)) < 0.6, `${grip.y} ${grip.height}`);
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 48, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  b = await parts();
+  check('stacked dock: dragging the seam resizes the view before it, and the other takes the rest',
+    Math.abs(b['cases:view'].height - cases.height - 48) < 2 && Math.abs(b['outline:view'].height - outline.height + 48) < 2, `${b['cases:view'].height} ${b['outline:view'].height}`);
+  await seam.focus();
+  await page.keyboard.press('End');
+  await page.waitForTimeout(150);
+  b = await parts();
+  const atEnd = b['outline:view'].height / rem;
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(150);
+  b = await parts();
+  check('stacked dock: End leaves the other view its minimum, and Home goes to this one\'s',
+    Math.abs(atEnd - 8) < 0.6 && Math.abs(b['cases:view'].height / rem - Number(await seam.getAttribute('aria-valuemin'))) < 0.6, `${atEnd} ${b['cases:view'].height / rem}`);
+  await seam.dblclick();
+  await page.waitForTimeout(150);
+  b = await parts();
+  check('stacked dock: double-click returns to equal shares', Math.abs(b['cases:view'].height - b['outline:view'].height) < 1.5);
+
+  await frame.locator('[data-workspace-hide-view="outline"]').click();
+  await page.waitForTimeout(200);
+  b = await parts();
+  check('stacked dock: a hidden view leaves a rail in its place, the other takes the room, and focus moves to the rail',
+    !!b['outline:rail'] && Math.abs(b['outline:rail'].top - b['cases:view'].bottom - 8) < 0.6 && b['cases:view'].height > cases.height + outline.height - 60
+    && (await page.evaluate(() => document.activeElement.dataset.workspaceShowView)) === 'outline');
+  await frame.locator('.datum-menubar-item').nth(2).click();
+  await page.waitForTimeout(200);
+  const panels = await page.locator('.datum-popover [role=menuitemcheckbox]').evaluateAll((items) => items.map((item) => item.getAttribute('aria-checked')).join(' '));
+  await page.locator('.datum-popover [role=menuitemcheckbox]').nth(1).click();
+  await page.waitForTimeout(200);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  b = await parts();
+  check('stacked dock: the View menu shows the same layout, and checking a panel shows the view again', panels === 'true false true true' && !!b['outline:view'], panels);
+  await frame.locator('[data-workspace-hide-view="cases"]').click();
+  await page.waitForTimeout(150);
+  await frame.locator('[data-workspace-hide-view="outline"]').click();
+  await page.waitForTimeout(200);
+  const rail = frame.locator('.datum-workspace > .datum-rail[data-dock="start"] .datum-button');
+  const names = await rail.allTextContents();
+  await rail.nth(1).click();
+  await page.waitForTimeout(200);
+  b = await parts();
+  check('stacked dock: hiding the last view closes the dock to a rail with a button per view, which opens on the one chosen',
+    names.length === 2 && !!b['outline:view'] && !!b['cases:rail'], `${names.join(' | ')} → ${Object.keys(b).join(' ')}`);
+  await page.context().close();
+
+  // Touch: the seam's hit area reaches into both blocks, and both keep it clear of their controls.
+  const touch = await open(hash({ page: 'compositions', density: 'touch' }));
+  const clear = await touch.locator('.wb-diagram-workspace').evaluate((el) => {
+    const seam = el.querySelector('.datum-workspace-stack > .datum-splitter').getBoundingClientRect();
+    const controls = [...el.querySelectorAll('.datum-workspace-stack :is(.datum-button, .datum-list-item)')].map((node) => node.getBoundingClientRect());
+    return { height: seam.height, overlaps: controls.filter((box) => box.bottom > seam.top + 0.5 && box.top < seam.bottom - 0.5).length };
+  });
+  check('stacked dock: at touch the seam is a 24px target that covers no control', clear.height === 24 && clear.overlaps === 0, JSON.stringify(clear));
+
+  // Narrower than the wide tier, the stacked views are tabs.
+  const medium = await open(hash({ page: 'compositions' }), { viewport: { width: 1024, height: 900 } });
+  const tabs = await medium.locator('.wb-diagram-workspace').evaluate((el) => ({
+    tier: el.querySelector('.datum-workspace').dataset.tier, stacks: el.querySelectorAll('.datum-workspace-stack').length, tabs: [...el.querySelectorAll('[role=tab]')].map((tab) => tab.textContent),
+  }));
+  check('stacked dock: below the wide tier its views are tabs', tabs.tier !== 'wide' && tabs.stacks === 0 && tabs.tabs.includes('Cases') && tabs.tabs.includes('Outline'), JSON.stringify(tabs));
+  await touch.context().close();
+  await medium.context().close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

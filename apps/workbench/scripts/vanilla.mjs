@@ -103,11 +103,11 @@ check('the fonts load with no build step, including the semibold title', faces.i
   plain.on('pageerror', (e) => errors.push(String(e)));
   await plain.goto(url.replace('vanilla.html', 'workspace.html'));
   await plain.waitForLoadState('networkidle');
-  const boxes = () => plain.evaluate(() => Object.fromEntries(['#ws-start', '.datum-workspace-centre', '.datum-workspace-surface', '.datum-rail', '#ws-bottom']
+  const boxes = () => plain.evaluate(() => Object.fromEntries(['#ws-start', '.datum-workspace-centre', '.datum-workspace-surface', '.datum-rail[data-dock="end"]', '#ws-bottom']
     .map((s) => [s, document.querySelector(s).getBoundingClientRect().toJSON()])));
   let b = await boxes();
   check('workspace: the start dock asks for its default, and gets it', Math.round(b['#ws-start'].width) === 224, `${b['#ws-start'].width}`);
-  check('workspace: a closed dock leaves its rail at the edge', b['.datum-rail'].left > b['.datum-workspace-centre'].right);
+  check('workspace: a closed dock leaves its rail at the edge', b['.datum-rail[data-dock="end"]'].left > b['.datum-workspace-centre'].right);
   check('workspace: the bottom dock runs between the side docks', Math.abs(b['#ws-bottom'].left - b['.datum-workspace-centre'].left) < 1 && b['#ws-bottom'].top >= b['.datum-workspace-centre'].bottom + 7);
   await plain.evaluate(() => { document.querySelector('#workspace').dataset.bottomSpan = 'full'; });
   b = await boxes();
@@ -115,6 +115,25 @@ check('the fonts load with no build step, including the semibold title', faces.i
   await plain.evaluate(() => document.querySelector('#workspace').style.setProperty('--datum-workspace-start-size', '60rem'));
   b = await boxes();
   check('workspace: a size that would squeeze the centre stops at its minimum', b['.datum-workspace-surface'].width >= 575, `${b['.datum-workspace-surface'].width}`);
+  // A stacked dock and a menu bar, from CSS alone.
+  await plain.evaluate(() => document.querySelector('#workspace').style.removeProperty('--datum-workspace-start-size'));
+  const stack = await plain.evaluate(() => Object.fromEntries(['#ws-layers', '#ws-start .datum-splitter', '#ws-sources', '#ws-legend-rail', '#ws-start']
+    .map((s) => [s, document.querySelector(s).getBoundingClientRect().toJSON()])));
+  check('workspace: a stacked view someone sized gets that size', Math.round(stack['#ws-layers'].height) === 192, `${stack['#ws-layers'].height}`);
+  check('workspace: stacked blocks are 8px apart, with the splitter on the seam',
+    Math.abs(stack['#ws-sources'].top - stack['#ws-layers'].bottom - 8) < 0.6 && Math.abs(stack['#ws-start .datum-splitter'].top - stack['#ws-layers'].bottom) < 0.6
+    && Math.abs(stack['#ws-legend-rail'].top - stack['#ws-sources'].bottom - 8) < 0.6, `${stack['#ws-sources'].top - stack['#ws-layers'].bottom}`);
+  check('workspace: the last view takes the rest, and the stack fills the dock', Math.abs(stack['#ws-legend-rail'].bottom - stack['#ws-start'].bottom) < 0.6 && stack['#ws-sources'].height > 128);
+  const title = await plain.evaluate(() => {
+    const item = document.querySelector('.datum-menubar-item');
+    return item.getBoundingClientRect().left + parseFloat(getComputedStyle(item).paddingLeft);
+  });
+  check('menu bar: the text of a title sits on the 12px inset of the frame', Math.abs(title - 12) < 0.6, `${title}`);
+  await plain.locator('.datum-menubar-item').first().click();
+  check('menu bar: a native popover opens its menu, and a submenu item draws its mark', await plain.locator('#file-menu').evaluate((el) =>
+    el.matches(':popover-open') && getComputedStyle(el.querySelector('[aria-haspopup]'), '::after').content !== 'none'));
+  if (args.out) await plain.screenshot({ path: resolve(args.out, 'workspace-menu.png') });
+  await plain.keyboard.press('Escape');
   if (args.out) await plain.screenshot({ path: resolve(args.out, 'workspace.png') });
   await plain.context().close();
 }

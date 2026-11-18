@@ -33,6 +33,13 @@ export interface WorkspaceView {
   /** Stays in view below the scrolling body: commit actions, view preferences. */
   footer?: ReactNode;
   content: ReactNode;
+  /**
+   * The view's name inside a sentence, for its own Hide and seam in a stacked dock: "Hide case
+   * explorer". Defaults to the label when that is text, and to the dock's name when it is not.
+   */
+  nameInText?: string;
+  /** Its smallest size along a stacked dock, in rem. Default 8, or the CSS's. */
+  min?: number;
 }
 
 export interface WorkspaceDock {
@@ -41,7 +48,13 @@ export interface WorkspaceDock {
   /** The name inside a sentence, where a language changes it: "Hide bottom dock". Defaults to `name`. */
   nameInText?: string;
   views: WorkspaceView[];
-  /** The view shown when the dock has several. Without it the dock keeps its own. */
+  /**
+   * How a dock shows several views. `tabs` (default) shows one at a time. `stacked` shows them
+   * all along the dock, divided by splitters, each with its own header and Hide. Stacked is for
+   * the wide tier: narrower, the views are tabs, as they are when docks merge.
+   */
+  arrangement?: 'tabs' | 'stacked';
+  /** The view shown when the dock has several as tabs. Without it the dock keeps its own. */
   activeView?: string;
   onActiveViewChange?: (id: string) => void;
   /** Its smallest size in rem: a width at the side, a height at the bottom. */
@@ -56,11 +69,29 @@ export interface WorkspaceDock {
 export interface WorkspaceLayout {
   open: Record<WorkspaceDockId, boolean>;
   size: Partial<Record<WorkspaceDockId, number | null>>;
+  /** The views hidden in a stacked dock, by id. The others share the dock. */
+  hidden?: string[];
+  /**
+   * The sizes people chose along a stacked dock, in rem, by view id. Null or absent: an equal
+   * share. The last view showing takes what is left, whatever it has here.
+   */
+  viewSize?: Record<string, number | null>;
 }
 
 export interface WorkspaceChange {
   dock: WorkspaceDockId;
   kind: 'open' | 'close' | 'resize' | 'reset';
+  /** The view in a stacked dock that was hidden, shown or resized. Absent: the dock itself. */
+  view?: string;
+}
+
+/** A view in a stacked dock that has a seam after it, as measured. */
+export interface WorkspaceViewMeasure {
+  id: string;
+  name: string;
+  size: number;
+  min: number;
+  max: number;
 }
 
 /** What the grid gave each dock this tier shows, in rem, measured rather than requested. */
@@ -70,7 +101,16 @@ export interface WorkspaceMeasure {
    * The docks this tier shows, in order, by the id whose layout they use: at the medium tier the
    * side docks are one, under `end`, and at the narrow tier every view is under `bottom`.
    */
-  docks: Array<{ id: WorkspaceDockId; name: string; open: boolean; size: number; min: number; max: number }>;
+  docks: Array<{
+    id: WorkspaceDockId;
+    name: string;
+    open: boolean;
+    size: number;
+    min: number;
+    max: number;
+    /** An open stacked dock: the views that can be resized, in order. The last one showing takes the rest. */
+    views?: WorkspaceViewMeasure[];
+  }>;
   /** The centre surface, net of any bars above and below it. */
   centre: { inline: number; block: number };
 }
@@ -135,6 +175,7 @@ interface Host {
   name: string;
   nameInText: string;
   views: WorkspaceView[];
+  arrangement?: 'tabs' | 'stacked';
   activeView?: string;
   onActiveViewChange?: (id: string) => void;
   min: number;
@@ -161,6 +202,9 @@ function merge(id: WorkspaceDockId, docks: Array<[WorkspaceDockId, WorkspaceDock
   return { ...merged, name: title, nameInText: inText, views: present.flatMap(([, dock]) => dock.views) };
 }
 
+/** Below the wide tier a dock's views are tabs, whether or not it merged with another. */
+const asTabs = (host: Host | undefined): Host | undefined => host && { ...host, arrangement: 'tabs' };
+
 function arrange(tier: WorkspaceTier, docks: Pick<WorkspaceProps, 'start' | 'end' | 'bottom'>, copy: WorkspaceCopy): Arrangement {
   const { start, end, bottom } = docks;
   if (tier === 'wide') {
@@ -168,11 +212,11 @@ function arrange(tier: WorkspaceTier, docks: Pick<WorkspaceProps, 'start' | 'end
   }
   if (tier === 'medium') {
     const side = merge('end', [['end', end], ['start', start]], () => [copy.sideDock, copy.sideDockInText]);
-    return { [side?.id === 'start' ? 'start' : 'end']: side, bottom: bottom && asHost('bottom', bottom) };
+    return { [side?.id === 'start' ? 'start' : 'end']: asTabs(side), bottom: asTabs(bottom && asHost('bottom', bottom)) };
   }
   const all = merge('bottom', [['end', end], ['start', start], ['bottom', bottom]], () =>
     bottom ? [bottom.name, bottom.nameInText ?? bottom.name] : [copy.sideDock, copy.sideDockInText]);
-  return { bottom: all };
+  return { bottom: asTabs(all) };
 }
 
 /** Where focus goes when a tier change removes it, in order: the subject, then a view. */
@@ -183,12 +227,18 @@ const OVERLAYS = '.datum-popover, .datum-dialog-scrim';
 interface Box { size: number; min: number }
 interface Measured {
   docks: Partial<Record<WorkspaceDockId, Box>>;
+  /** The views showing in stacked docks, by id, along their dock. */
+  views: Record<string, Box>;
   surface: { inline: number; block: number; minInline: number; minBlock: number };
 }
-const NOTHING: Measured = { docks: {}, surface: { inline: 0, block: 0, minInline: 0, minBlock: 0 } };
+const NOTHING: Measured = { docks: {}, views: {}, surface: { inline: 0, block: 0, minInline: 0, minBlock: 0 } };
 
 const remOf = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 const round = (value: number) => Math.round(value * 100) / 100;
+/** A stacked view's minimum along its dock, in rem, when the CSS gives none to read. */
+const VIEW_MIN = 8;
+const byAttribute = (root: Element, attribute: string, value: string) =>
+  [...root.querySelectorAll<HTMLElement>(`[${attribute}]`)].find((element) => element.getAttribute(attribute) === value);
 const lengthOf = (value: string, rem: number) => {
   const px = parseFloat(value);
   return Number.isFinite(px) ? px / rem : NaN;
@@ -204,6 +254,10 @@ const lengthOf = (value: string, rem: number) => {
  * its minimum, and each splitter states what was measured. The layout follows the width the
  * workspace has, in rem: wide, both side docks; medium, one side dock holding both as tabs; narrow,
  * one dock below holding every view. Nothing is removed at any tier.
+ *
+ * A dock with `arrangement: 'stacked'` shows its views along its length at the wide tier, each
+ * a block with its own header and Hide, with a splitter on each seam (decisions/0024). A hidden
+ * view leaves a rail in its place; hiding the last one closes the dock.
  */
 export function Workspace({
   centreLabel,
@@ -240,6 +294,13 @@ export function Workspace({
     return host ? [{ position, host }] : [];
   });
   const isOpen = (host: Host) => layout.open[host.id];
+  const isStacked = (host: Host) => host.arrangement === 'stacked' && host.views.length > 1;
+  /** The views a stacked dock shows. One always shows: an open dock is never empty. */
+  const shownOf = (host: Host) => {
+    const shown = host.views.filter((view) => !layout.hidden?.includes(view.id));
+    return shown.length > 0 ? shown : host.views.slice(0, 1);
+  };
+  const viewName = (host: Host, view: WorkspaceView) => view.nameInText ?? (typeof view.label === 'string' ? view.label : host.nameInText);
   const axisOf = (position: Position) => (position === 'bottom' ? 'block' : 'inline');
 
   // The tier, from the width the workspace actually has: a comparison column is narrower
@@ -275,11 +336,14 @@ export function Workspace({
   // What each region measures, read from the regions rather than from what was asked for:
   // the grid may have given a dock less. Every region is observed, not only the frame,
   // because a region can change size while the frame does not.
-  const regionKey = hosts.map(({ position, host }) => `${position}:${host.id}:${isOpen(host)}`).join(' ');
+  const regionKey = hosts.map(({ position, host }) =>
+    `${position}:${host.id}:${isOpen(host)}:${isStacked(host) ? shownOf(host).map((view) => view.id).join(',') : ''}`).join(' ');
   const centreSize = useRef(onCentreSize);
   centreSize.current = onCentreSize;
   const fallbackMin = useRef<Partial<Record<WorkspaceDockId, number>>>({});
   fallbackMin.current = Object.fromEntries(hosts.map(({ host }) => [host.id, tier === 'narrow' ? stackedMin ?? 18 : host.min]));
+  const viewMin = useRef<Record<string, number>>({});
+  viewMin.current = Object.fromEntries(hosts.flatMap(({ host }) => host.views.map((view) => [view.id, view.min ?? VIEW_MIN])));
   useLayoutEffect(() => {
     const element = root.current;
     if (!element) return;
@@ -295,11 +359,21 @@ export function Workspace({
         const min = lengthOf(block ? style.minHeight : style.minWidth, rem);
         docks[id] = { size: round((block ? box.height : box.width) / rem), min: round(Number.isFinite(min) ? min : fallbackMin.current[id] ?? 0) };
       });
+      const views: Measured['views'] = {};
+      element.querySelectorAll<HTMLElement>('.datum-workspace-stack-view').forEach((view) => {
+        const id = view.dataset.view ?? '';
+        const block = view.parentElement?.dataset.axis !== 'inline';
+        const box = view.getBoundingClientRect();
+        const style = getComputedStyle(view);
+        const min = lengthOf(block ? style.minHeight : style.minWidth, rem);
+        views[id] = { size: round((block ? box.height : box.width) / rem), min: round(Number.isFinite(min) ? min : viewMin.current[id] ?? VIEW_MIN) };
+      });
       const area = surface.current;
       const box = area?.getBoundingClientRect();
       const style = area ? getComputedStyle(area) : null;
       const next: Measured = {
         docks,
+        views,
         surface: {
           inline: round((box?.width ?? 0) / rem),
           block: round((box?.height ?? 0) / rem),
@@ -320,7 +394,7 @@ export function Workspace({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    element.querySelectorAll(':scope > .datum-workspace-dock, .datum-workspace-surface').forEach((region) => observer.observe(region));
+    element.querySelectorAll(':scope > .datum-workspace-dock, .datum-workspace-surface, .datum-workspace-stack-view').forEach((region) => observer.observe(region));
     return () => observer.disconnect();
   }, [regionKey, tier]);
 
@@ -336,9 +410,33 @@ export function Workspace({
     return { size, min, max: size + spare[axisOf(position)] };
   };
 
+  // A stacked view may grow only by what the views that flex can give up: the last one
+  // showing, and any that nobody has sized.
+  const flexes = (host: Host, view: WorkspaceView) => {
+    const shown = shownOf(host);
+    return shown[shown.length - 1] === view || (layout.viewSize?.[view.id] ?? null) === null;
+  };
+  const viewBoundsOf = (host: Host, view: WorkspaceView) => {
+    const box = (other: WorkspaceView) => measured.views[other.id] ?? { size: 0, min: other.min ?? VIEW_MIN };
+    const { size, min } = box(view);
+    const give = shownOf(host).filter((other) => other !== view && flexes(host, other))
+      .reduce((sum, other) => sum + Math.max(0, box(other).size - box(other).min), 0);
+    return { size, min, max: round(size + give) };
+  };
+  /** The views with a seam after them: all that show but the last. */
+  const sizable = (host: Host) => (isStacked(host) && isOpen(host) ? shownOf(host).slice(0, -1) : []);
+
   const measure: WorkspaceMeasure = {
     tier,
-    docks: hosts.map(({ position, host }) => ({ id: host.id, name: host.name, open: isOpen(host), ...boundsOf(position, host) })),
+    docks: hosts.map(({ position, host }) => ({
+      id: host.id,
+      name: host.name,
+      open: isOpen(host),
+      ...boundsOf(position, host),
+      ...(isStacked(host) && isOpen(host)
+        ? { views: sizable(host).map((view) => ({ id: view.id, name: typeof view.label === 'string' ? view.label : viewName(host, view), ...viewBoundsOf(host, view) })) }
+        : {}),
+    })),
     centre: { inline: measured.surface.inline, block: measured.surface.block },
   };
   const measureKey = JSON.stringify(measure);
@@ -353,13 +451,18 @@ export function Workspace({
 
   // Opening or closing removes the button that was pressed, so focus moves to the one that
   // replaced it. An object, because the same target can repeat.
-  const [focusTarget, setFocusTarget] = useState<{ dock: WorkspaceDockId } | null>(null);
+  // In a stacked dock the same holds for one view: its Hide, or the rail it left.
+  const [focusTarget, setFocusTarget] = useState<{ dock: WorkspaceDockId; view?: string } | null>(null);
   useEffect(() => {
     const element = root.current;
     if (!focusTarget || !element) return;
-    const { dock } = focusTarget;
-    const target = element.querySelector<HTMLElement>(`:scope > .datum-workspace-dock[data-dock="${dock}"] [role="tab"][aria-selected="true"]`)
+    const { dock, view } = focusTarget;
+    const ofView = view === undefined ? undefined
+      : byAttribute(element, 'data-workspace-hide-view', view) ?? byAttribute(element, 'data-workspace-show-view', view);
+    const target = ofView
+      ?? element.querySelector<HTMLElement>(`:scope > .datum-workspace-dock[data-dock="${dock}"] [role="tab"][aria-selected="true"]`)
       ?? element.querySelector<HTMLElement>(`[data-workspace-hide="${dock}"]`)
+      ?? (view === undefined ? undefined : byAttribute(element, 'data-workspace-rail-view', view))
       ?? element.querySelector<HTMLElement>(`[data-workspace-show="${dock}"]`);
     target?.focus();
   }, [focusTarget]);
@@ -374,21 +477,41 @@ export function Workspace({
     },
   }));
 
-  const change = (dock: WorkspaceDockId, kind: WorkspaceChange['kind'], next: { open?: boolean; size?: number | null }) =>
+  const change = (dock: WorkspaceDockId, kind: WorkspaceChange['kind'], next: { open?: boolean; size?: number | null; hidden?: string[] }, view?: string) =>
     onLayoutChange({
+      ...layout,
       open: next.open === undefined ? layout.open : { ...layout.open, [dock]: next.open },
       size: next.size === undefined ? layout.size : { ...layout.size, [dock]: next.size },
-    }, { dock, kind });
+      ...(next.hidden === undefined ? {} : { hidden: next.hidden }),
+    }, view === undefined ? { dock, kind } : { dock, kind, view });
+  const without = (view: string) => (layout.hidden ?? []).filter((id) => id !== view);
+  // Opening a stacked dock from a view's rail button shows that view with it.
   const open = (host: Host, view?: string) => {
-    if (view) select(host, view);
-    setFocusTarget({ dock: host.id });
-    change(host.id, 'open', { open: true });
+    const stacked = isStacked(host);
+    if (view && !stacked) select(host, view);
+    setFocusTarget({ dock: host.id, view: stacked ? view : undefined });
+    change(host.id, 'open', { open: true, hidden: stacked && view && layout.hidden?.includes(view) ? without(view) : undefined });
   };
-  const close = (host: Host) => {
-    setFocusTarget({ dock: host.id });
+  const close = (host: Host, view?: string) => {
+    setFocusTarget({ dock: host.id, view });
     change(host.id, 'close', { open: false });
   };
   const resize = (host: Host, value: number | null) => change(host.id, value === null ? 'reset' : 'resize', { size: value });
+  // Hiding the last view showing closes the dock: its rail then has a button per view.
+  const hideView = (host: Host, view: WorkspaceView) => {
+    if (shownOf(host).length <= 1) {
+      close(host, view.id);
+      return;
+    }
+    setFocusTarget({ dock: host.id, view: view.id });
+    change(host.id, 'close', { hidden: [...without(view.id), view.id] }, view.id);
+  };
+  const showView = (host: Host, view: WorkspaceView) => {
+    setFocusTarget({ dock: host.id, view: view.id });
+    change(host.id, 'open', { hidden: without(view.id) }, view.id);
+  };
+  const resizeView = (host: Host, view: WorkspaceView, value: number | null) =>
+    onLayoutChange({ ...layout, viewSize: { ...layout.viewSize, [view.id]: value } }, { dock: host.id, kind: value === null ? 'reset' : 'resize', view: view.id });
 
   const activeOf = (host: Host) => {
     const chosen = host.activeView ?? ownViews[host.id];
@@ -427,6 +550,55 @@ export function Workspace({
     );
   };
 
+  // Stacked: every view is its own block along the dock, with a seam after each one that has
+  // another showing after it. A hidden view leaves a rail where it was, across the dock.
+  const stackOf = (position: Position, host: Host) => {
+    const shown = shownOf(host);
+    const last = shown[shown.length - 1];
+    const along = position === 'bottom' ? 'inline' : 'block';
+    return (
+      <div className="datum-workspace-stack" data-axis={along}>
+        {host.views.map((view) => {
+          const name = viewName(host, view);
+          if (!shown.includes(view)) {
+            return (
+              <Rail key={view.id} label={host.name} orientation={along === 'block' ? 'horizontal' : 'vertical'} data-view={view.id}>
+                <Button variant="ghost" icon={host.icons.show} aria-expanded={false} data-workspace-show-view={view.id}
+                  onClick={() => showView(host, view)}>{view.label}</Button>
+              </Rail>
+            );
+          }
+          const id = `${baseId}-view-${view.id}`;
+          const text = copy.hide(name);
+          const sized = view !== last && (layout.viewSize?.[view.id] ?? null) !== null;
+          const bounds = viewBoundsOf(host, view);
+          const vars = {
+            '--datum-workspace-view-min': rem(view.min),
+            '--datum-workspace-view-size': sized ? rem(layout.viewSize?.[view.id]) : undefined,
+          } as CSSProperties;
+          return [
+            <div key={view.id} id={id} className="datum-workspace-stack-view" data-view={view.id} data-sized={sized ? '' : undefined} style={vars}>
+              {panelOf(view, view.title ?? view.label, (
+                <>
+                  {view.actions}
+                  <Tooltip text={text}>
+                    <Button variant="ghost" iconOnly icon={host.icons.hide} aria-label={text} aria-expanded data-workspace-hide-view={view.id}
+                      data-workspace-hide={view === shown[0] ? host.id : undefined} onClick={() => hideView(host, view)} />
+                  </Tooltip>
+                </>
+              ))}
+            </div>,
+            view === last ? null : (
+              <Splitter key={`${view.id}-seam`} data-view={view.id} label={copy.resize(name)} orientation={along === 'block' ? 'horizontal' : 'vertical'}
+                controls={id} hint={copy.splitterHint} value={bounds.size} min={Math.min(bounds.min, bounds.size)} max={bounds.max}
+                onChange={(value) => resizeView(host, view, value)} onCollapse={() => hideView(host, view)} onReset={() => resizeView(host, view, null)} />
+            ),
+          ];
+        })}
+      </div>
+    );
+  };
+
   const dockOf = (position: Position, host: Host) => {
     const id = `${baseId}-${host.id}`;
     const bounds = boundsOf(position, host);
@@ -434,8 +606,8 @@ export function Workspace({
     return (
       <>
         {position === 'start' ? null : splitterOf(position, host, id, bounds)}
-        <div id={id} className={cx('datum-workspace-dock', host.className)} data-dock={host.id}>
-          {only ? (
+        <div id={id} className={cx('datum-workspace-dock', host.className)} data-dock={host.id} data-arrangement={isStacked(host) ? 'stacked' : undefined}>
+          {isStacked(host) ? stackOf(position, host) : only ? (
             panelOf(only, only.title ?? host.name, <>{only.actions}{hideButton(host)}</>)
           ) : (
             <Tabs label={host.name} className="datum-workspace-tabs" value={activeOf(host)} onChange={(view) => select(host, view)}
@@ -462,7 +634,7 @@ export function Workspace({
         <Rail label={host.name} data-dock={host.id}>
           {host.views.map((view, i) => (
             <Button key={view.id} variant="ghost" icon={i === 0 ? host.icons.show : undefined} aria-expanded={false}
-              data-workspace-show={i === 0 ? host.id : undefined} onClick={() => open(host, view.id)}>{view.label}</Button>
+              data-workspace-show={i === 0 ? host.id : undefined} data-workspace-rail-view={view.id} onClick={() => open(host, view.id)}>{view.label}</Button>
           ))}
         </Rail>
       );
@@ -472,7 +644,7 @@ export function Workspace({
       <Rail label={host.name} orientation="horizontal" data-dock={host.id}>
         {host.views.map((view, i) => (
           <Button key={view.id} variant="ghost" aria-expanded={false} data-workspace-show={i === 0 ? host.id : undefined}
-            onClick={() => open(host, view.id)}>{view.label}</Button>
+            data-workspace-rail-view={view.id} onClick={() => open(host, view.id)}>{view.label}</Button>
         ))}
         <ToolbarSpacer />
         <Tooltip text={text}>
@@ -492,7 +664,9 @@ export function Workspace({
     const host = arranged[position];
     return host ? (isOpen(host) ? 'open' : 'closed') : undefined;
   };
-  const rem = (value: number | null | undefined) => (value === null || value === undefined ? undefined : `${value}rem`);
+  function rem(value: number | null | undefined) {
+    return value === null || value === undefined ? undefined : `${value}rem`;
+  }
   const sizeOf = (position: Position) => {
     const host = arranged[position];
     return host ? rem(layout.size[host.id]) : undefined;
@@ -551,7 +725,7 @@ export type WorkspaceSizesProps = {
 };
 
 /**
- * Sizes each open dock with single clicks: the route that needs no dragging (WCAG 2.5.7), and
+ * Sizes each open dock, and each view in a stacked one, with single clicks: the route that needs no dragging (WCAG 2.5.7), and
  * the equivalent for the splitter's 8px hit area at compact density (WCAG 2.5.8). The product
  * hosts it, in its own dialog or menu.
  */
@@ -560,20 +734,23 @@ export function WorkspaceSizes({ measure, layout, onLayoutChange, step = 2, icon
   const docks = measure?.docks.filter((dock) => dock.open) ?? [];
   return (
     <PropertyGrid>
-      {docks.map((dock) => {
-        const set = (by: number) => {
-          const value = Math.max(dock.min, Math.min(dock.max, dock.size + by));
-          onLayoutChange({ open: layout.open, size: { ...layout.size, [dock.id]: value } }, { dock: dock.id, kind: 'resize' });
-        };
-        return (
-          <PropertyRow key={dock.id} label={dock.name}>
+      {docks.flatMap((dock) => {
+        const to = (item: { size: number; min: number; max: number }, by: number) => Math.max(item.min, Math.min(item.max, item.size + by));
+        const row = (key: string, item: { name: string; size: number; min: number; max: number }, set: (by: number) => void) => (
+          <PropertyRow key={key} label={item.name}>
             <span className="datum-workspace-stepper">
-              <Button iconOnly icon={icons.smaller} aria-label={copy.smaller(dock.name)} unavailable={dock.size <= dock.min} onClick={() => set(-step)} />
-              <output className="datum-num">{copy.size(Math.round(dock.size))}</output>
-              <Button iconOnly icon={icons.larger} aria-label={copy.larger(dock.name)} unavailable={dock.size >= dock.max} onClick={() => set(step)} />
+              <Button iconOnly icon={icons.smaller} aria-label={copy.smaller(item.name)} unavailable={item.size <= item.min} onClick={() => set(-step)} />
+              <output className="datum-num">{copy.size(Math.round(item.size))}</output>
+              <Button iconOnly icon={icons.larger} aria-label={copy.larger(item.name)} unavailable={item.size >= item.max} onClick={() => set(step)} />
             </span>
           </PropertyRow>
         );
+        return [
+          row(dock.id, dock, (by) => onLayoutChange({ ...layout, size: { ...layout.size, [dock.id]: to(dock, by) } }, { dock: dock.id, kind: 'resize' })),
+          // A stacked dock's seams, after the dock they are in.
+          ...(dock.views ?? []).map((view) => row(`${dock.id}-${view.id}`, view, (by) =>
+            onLayoutChange({ ...layout, viewSize: { ...layout.viewSize, [view.id]: to(view, by) } }, { dock: dock.id, kind: 'resize', view: view.id }))),
+        ];
       })}
     </PropertyGrid>
   );

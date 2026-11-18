@@ -358,6 +358,17 @@
     border-radius: var(--datum-radius-structural);
   }
 
+  /* The bar on the frame, as a product has it, with the demonstration's note under it. */
+  .wb-menubar-demo {
+    display: grid;
+    gap: var(--datum-space-8);
+  }
+
+  .wb-menubar-demo > .datum-menubar {
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
   .wb-workspace-note {
     margin: 0;
     padding: var(--datum-space-12);
@@ -1023,11 +1034,18 @@
   }
 
   /* The diagram in a Workspace: the canvas fills the centre without feeding back into its size. */
+  /* The frame: the menu bar and the status bar sit on it, at its edges, and the workspace
+     between them keeps the 8px edge a product's frame gives it. */
   .wb-diagram-workspace {
-    block-size: 40rem;
-    padding: var(--datum-space-8);
+    display: grid;
+    grid-template-rows: max-content minmax(0, 1fr) max-content;
+    block-size: 42rem;
     background: var(--datum-surface-frame);
     border-radius: var(--datum-radius-structural);
+  }
+
+  .wb-diagram-workspace > .datum-workspace {
+    padding-inline: var(--datum-space-8);
   }
 
   .wb-diagram-statement {

@@ -1,0 +1,254 @@
+import { useState } from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { Button, DatumRoot, Menu, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Submenu } from './index';
+
+/** A File, Edit, View bar, as a desktop application has: plain demonstration commands. */
+function Bar({ onAction }: { onAction?: (id: string) => void }) {
+  const [panels, setPanels] = useState(['explorer']);
+  const [theme, setTheme] = useState(['dark']);
+  return (
+    <>
+      <MenuBar label="Application">
+        <MenuBarMenu id="file" label="File" onAction={onAction}>
+          <MenuItem id="open" shortcut="Ctrl+O">Open…</MenuItem>
+          <MenuItem id="save" unavailable note="Nothing has changed">Save</MenuItem>
+          <Submenu id="export" label="Export">
+            <MenuItem id="export-pdf">PDF…</MenuItem>
+            <MenuItem id="export-svg">SVG…</MenuItem>
+          </Submenu>
+          <MenuSeparator />
+          <MenuItem id="quit">Quit</MenuItem>
+        </MenuBarMenu>
+        <MenuBarMenu id="edit" label="Edit" onAction={onAction}>
+          <MenuItem id="undo">Undo</MenuItem>
+          <MenuItem id="redo" disabled>Redo</MenuItem>
+        </MenuBarMenu>
+        <MenuBarMenu id="view" label="View" onAction={onAction}>
+          <MenuSection title="Panels" selection="multiple" selected={panels} onSelectionChange={setPanels}>
+            <MenuItem id="explorer">Case explorer</MenuItem>
+            <MenuItem id="navigator">Argument navigator</MenuItem>
+          </MenuSection>
+          <Submenu id="appearance" label="Appearance">
+            <Submenu id="theme" label="Theme">
+              <MenuSection label="Theme" selection="single" selected={theme} onSelectionChange={setTheme}>
+                <MenuItem id="dark">Dark</MenuItem>
+                <MenuItem id="light">Light</MenuItem>
+              </MenuSection>
+            </Submenu>
+          </Submenu>
+        </MenuBarMenu>
+      </MenuBar>
+      <button type="button">After</button>
+    </>
+  );
+}
+
+// An open menu hides the rest of the page from assistive technology, the bar included.
+const title = (name: string) => screen.getByRole('menuitem', { name, hidden: true });
+
+describe('MenuBar', () => {
+  it('is a named menubar of titles that say they open a menu, and one Tab stop', async () => {
+    const user = userEvent.setup();
+    render(<Bar />);
+    const bar = screen.getByRole('menubar', { name: 'Application' });
+    expect(bar).toBeInTheDocument();
+    expect(title('File')).toHaveAttribute('aria-haspopup');
+    expect(title('File')).toHaveAttribute('aria-expanded', 'false');
+    await user.tab();
+    expect(title('File')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+
+  it('moves between titles with the arrow keys, Home, End and a letter, and returns to the last one', async () => {
+    const user = userEvent.setup();
+    render(<Bar />);
+    await user.tab();
+    await user.keyboard('{ArrowRight}');
+    expect(title('Edit')).toHaveFocus();
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(title('File')).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(title('View')).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(title('File')).toHaveFocus();
+    await user.keyboard('e');
+    expect(title('Edit')).toHaveFocus();
+    await user.tab();
+    await user.tab({ shift: true });
+    expect(title('Edit')).toHaveFocus();
+  });
+
+  it('opens on the first item with Enter, Space or ↓, on the last with ↑, and Escape returns to the title', async () => {
+    const user = userEvent.setup();
+    render(<Bar />);
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(title('File')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: /Open…/ })).toHaveFocus());
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await waitFor(() => expect(title('File')).toHaveFocus());
+
+    await user.keyboard('{ArrowUp}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Quit' })).toHaveFocus());
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(title('File')).toHaveFocus());
+
+    await user.keyboard(' ');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: /Open…/ })).toHaveFocus());
+    await user.keyboard('{Escape}');
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: /Open…/ })).toHaveFocus());
+  });
+
+  it('inside a menu, ← and → open the neighbouring menu on its first item', async () => {
+    const user = userEvent.setup();
+    render(<Bar />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: /Open…/ })).toHaveFocus());
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('menu', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.queryByRole('menu', { name: 'File' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Undo' })).toHaveFocus());
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(screen.getByRole('menu', { name: 'View' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('menuitemcheckbox', { name: 'Case explorer' })).toHaveFocus());
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(title('View')).toHaveFocus());
+  });
+
+  it('opens a submenu with →, returns with ←, and reports a choice from it to the menu', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<Bar onAction={onAction} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    const parent = screen.getByRole('menuitem', { name: 'Export' });
+    expect(parent).toHaveFocus();
+    expect(parent).toHaveAttribute('aria-haspopup', 'menu');
+    await user.keyboard('{ArrowRight}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'PDF…' })).toHaveFocus());
+    expect(parent).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
+
+    await user.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(parent).toHaveFocus());
+    expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
+
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'PDF…' })).toHaveFocus());
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onAction).toHaveBeenCalledWith('export-svg');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await waitFor(() => expect(title('File')).toHaveFocus());
+  });
+
+  it('keeps an unavailable item in reach, with its reason, and choosing it does nothing', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<Bar onAction={onAction} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    const save = screen.getByRole('menuitem', { name: /Save/ });
+    expect(save).toHaveFocus();
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+    expect(save).toHaveTextContent('Nothing has changed');
+    await user.keyboard('{Enter}');
+    await user.click(save);
+    expect(onAction).not.toHaveBeenCalled();
+    expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
+  });
+
+  it('skips a disabled item, as a menu does', async () => {
+    const user = userEvent.setup();
+    render(<Bar />);
+    await user.click(title('Edit'));
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Undo' })).toHaveFocus();
+    expect(screen.getByRole('menuitem', { name: 'Redo' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('announces a checkable item and a radio group with their state, in a submenu too', async () => {
+    const user = userEvent.setup();
+    render(<Bar />);
+    await user.click(title('View'));
+    const navigator = screen.getByRole('menuitemcheckbox', { name: 'Argument navigator' });
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Case explorer' })).toBeChecked();
+    expect(navigator).not.toBeChecked();
+    await user.click(navigator);
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Argument navigator' })).toBeChecked();
+
+    await user.click(screen.getByRole('menuitem', { name: 'Appearance' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Theme' }));
+    expect(await screen.findByRole('menuitemradio', { name: 'Dark' })).toBeChecked();
+    await user.click(screen.getByRole('menuitemradio', { name: 'Light' }));
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await user.click(title('View'));
+    await user.click(screen.getByRole('menuitem', { name: 'Appearance' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Theme' }));
+    expect(await screen.findByRole('menuitemradio', { name: 'Light' })).toBeChecked();
+  });
+
+  it('opens from a click, reports the choice and closes', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<Bar onAction={onAction} />);
+    await user.click(title('File'));
+    expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: /Open…/ }));
+    expect(onAction).toHaveBeenCalledWith('open');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('with a menu open, pointing at another title opens that one', async () => {
+    const user = userEvent.setup();
+    render(<Bar />);
+    await user.click(title('File'));
+    const box = { x: 100, y: 0, left: 100, top: 0, right: 150, bottom: 30, width: 50, height: 30, toJSON() {} } as DOMRect;
+    const spy = vi.spyOn(title('Edit'), 'getBoundingClientRect').mockReturnValue(box);
+    document.dispatchEvent(new MouseEvent('pointermove', { clientX: 120, clientY: 10, bubbles: true }));
+    await waitFor(() => expect(screen.getByRole('menu', { name: 'Edit' })).toBeInTheDocument());
+    expect(screen.queryByRole('menu', { name: 'File' })).not.toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it('carries the theme of its root into each menu and submenu', async () => {
+    const user = userEvent.setup();
+    render(<DatumRoot theme="light" density="touch" lang="ja"><Bar /></DatumRoot>);
+    await user.click(title('File'));
+    await user.click(screen.getByRole('menuitem', { name: 'Export' }));
+    const surfaces = (await screen.findAllByRole('menu')).map((menu) => menu.closest('.datum-popover')!);
+    expect(surfaces).toHaveLength(2);
+    for (const surface of surfaces) {
+      expect(surface).toHaveAttribute('data-datum-theme', 'light');
+      expect(surface).toHaveAttribute('data-datum-density', 'touch');
+    }
+  });
+});
+
+describe('Menu, with a submenu and an unavailable item', () => {
+  it('reports a choice in a submenu to the menu, and never an unavailable one', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(
+      <Menu label="Actions" onAction={onAction} trigger={<Button>Actions</Button>}>
+        <MenuItem id="paste" unavailable note="The clipboard is empty">Paste</MenuItem>
+        <Submenu id="more" label="More">
+          <MenuItem id="archive">Archive</MenuItem>
+        </Submenu>
+      </Menu>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    await user.click(screen.getByRole('menuitem', { name: /Paste/ }));
+    expect(onAction).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('menuitem', { name: 'More' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Archive' }));
+    expect(onAction).toHaveBeenCalledWith('archive');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+  });
+});

@@ -25,7 +25,7 @@ export {
 } from './Layout';
 export { ListBox, type ListItem } from './List';
 export { Tree, treeRows, type TreeNode, type TreeRow } from './Tree';
-export { Dialog, Menu, MenuItem, MenuSection, MenuSeparator, Popover, Tooltip } from './Overlay';
+export { Dialog, Menu, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Popover, Submenu, Tooltip } from './Overlay';
 export { Rail, Splitter } from './Splitter';
 export {
   Workspace,
@@ -42,6 +42,7 @@ export {
   type WorkspaceSizesProps,
   type WorkspaceTier,
   type WorkspaceView,
+  type WorkspaceViewMeasure,
 } from './Workspace';
 export { ProgressBar, type ProgressBarProps } from './Progress';
 export { Steps, type StepsProps, type StepState } from './Steps';
