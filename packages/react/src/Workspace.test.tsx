@@ -250,8 +250,10 @@ describe('Workspace, a dock that stacks its views', () => {
     expect(screen.getByRole('region', { name: 'Case explorer' })).toBeInTheDocument();
     expect(screen.queryByRole('separator', { name: 'Resize case explorer' })).not.toBeInTheDocument();
 
-    const rail = screen.getByRole('group', { name: 'Explorer' });
-    const reopen = within(rail).getByRole('button', { name: 'Argument navigator' });
+    // One button named by its view: no group around it to repeat a name.
+    expect(screen.queryByRole('group', { name: 'Explorer' })).not.toBeInTheDocument();
+    const reopen = screen.getByRole('button', { name: 'Argument navigator' });
+    expect(reopen.closest('.datum-rail')).toHaveAttribute('data-view', 'arguments');
     expect(reopen).toHaveAttribute('aria-expanded', 'false');
     expect(reopen).toHaveFocus();
 
@@ -307,8 +309,37 @@ describe('Workspace, a dock that stacks its views', () => {
     const onMeasure = vi.fn();
     render(<Stacked onMeasure={onMeasure} />);
     const measure = onMeasure.mock.lastCall![0] as WorkspaceMeasure;
-    expect(measure.docks[0]!.views).toEqual([{ id: 'cases', name: 'Case explorer', size: 12, min: 8, max: 24 }]);
-    expect(measure.docks[1]!.views).toBeUndefined();
+    expect(measure.docks[0]!.resizable).toEqual([{ id: 'cases', name: 'Case explorer', size: 12, min: 8, max: 24 }]);
+    expect(measure.docks[1]!.resizable).toBeUndefined();
+  });
+
+  it('with three views, a seam moves only the end of its view: the ones before keep what they measure', async () => {
+    const user = userEvent.setup();
+    layoutOf({ root: 1600, start: 224, surface: [800, 600], views: { a: 160, b: 160, c: 320 } });
+    const onChange = vi.fn();
+    render(
+      <Workspace centreLabel="Diagram" layout={ALL_OPEN} onLayoutChange={onChange}
+        start={{ name: 'Explorer', arrangement: 'stacked', min: 14, icons, views: [view('a', 'A'), view('b', 'B'), view('c', 'C')] }}>x</Workspace>,
+    );
+    const seam = screen.getByRole('separator', { name: 'Resize B' });
+    // B may take what C can give up, and nothing from A, which is before it.
+    expect(seam).toHaveAttribute('aria-valuemax', '22');
+    act(() => seam.focus());
+    await user.keyboard('{ArrowDown}');
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ viewSize: { a: 10, b: 11 } }), { dock: 'start', kind: 'resize', view: 'b' });
+    fireEvent.doubleClick(seam);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ viewSize: { b: null } }), { dock: 'start', kind: 'reset', view: 'b' });
+  });
+
+  it('when every view is listed as hidden, shows the first, and showing another does not hide it', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Stacked initial={{ ...ALL_OPEN, hidden: ['cases', 'arguments'] }} onChange={onChange} />);
+    expect(screen.getByRole('region', { name: 'Case explorer' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Argument navigator' }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...ALL_OPEN, hidden: [] }, { dock: 'start', kind: 'open', view: 'arguments' });
+    expect(screen.getByRole('region', { name: 'Case explorer' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Argument navigator' })).toBeInTheDocument();
   });
 
   it('falls back to tabs below the wide tier, with every view, hidden or not', () => {
@@ -327,13 +358,87 @@ describe('Workspace, a dock that stacks its views', () => {
   });
 });
 
+describe('Workspace, for a product\'s View menu', () => {
+  const shownOf = (measure: WorkspaceMeasure) => Object.fromEntries(measure.docks.map((dock) => [dock.id, dock.views.map((v) => `${v.id}:${v.shown}`).join(' ')]));
+
+  it('reports which dock holds each view at this tier, and whether it shows', () => {
+    layoutOf({ root: 1600 });
+    const onMeasure = vi.fn();
+    render(<Stacked onMeasure={onMeasure} initial={{ ...ALL_OPEN, hidden: ['arguments'], open: { start: true, end: false, bottom: true } }} />);
+    expect(shownOf(onMeasure.mock.lastCall![0])).toEqual({
+      start: 'cases:true arguments:false', end: 'inspector:false', bottom: 'telemetry:true diagnostics:false',
+    });
+  });
+
+  it('reports the merged docks below the wide tier: a tab shows only while it is selected', () => {
+    layoutOf({ root: 50 * 16 });
+    const onMeasure = vi.fn();
+    render(<Stacked onMeasure={onMeasure} initial={{ ...ALL_OPEN, hidden: ['arguments'] }} />);
+    expect(shownOf(onMeasure.mock.lastCall![0])).toEqual({ end: 'inspector:true cases:false arguments:false', bottom: 'telemetry:true diagnostics:false' });
+  });
+
+  it('shows and hides a stacked view on request, as its rail and its Hide do, without taking focus', () => {
+    layoutOf({ root: 1600 });
+    const handle = createRef<WorkspaceHandle>();
+    const onChange = vi.fn();
+    render(<><button type="button">Menu</button><Stacked handle={handle} onChange={onChange} /></>);
+    screen.getByRole('button', { name: 'Menu' }).focus();
+    act(() => handle.current!.hideView('arguments'));
+    expect(onChange).toHaveBeenLastCalledWith({ ...ALL_OPEN, hidden: ['arguments'] }, { dock: 'start', kind: 'close', view: 'arguments' });
+    expect(screen.queryByRole('region', { name: 'Argument navigator' })).not.toBeInTheDocument();
+    act(() => handle.current!.hideView('cases'));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ open: { start: false, end: true, bottom: true } }), { dock: 'start', kind: 'close' });
+    act(() => handle.current!.showView('arguments'));
+    expect(onChange).toHaveBeenLastCalledWith({ ...ALL_OPEN, hidden: [] }, { dock: 'start', kind: 'open' });
+    expect(screen.getByRole('region', { name: 'Argument navigator' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
+  });
+
+  it('shows a tab by opening its dock and selecting it, and hides it by closing the dock only while it is selected', () => {
+    layoutOf({ root: 1600 });
+    const handle = createRef<WorkspaceHandle>();
+    const onChange = vi.fn();
+    render(<Demo handle={handle} onChange={onChange} initial={{ ...ALL_OPEN, open: { start: true, end: true, bottom: false } }} />);
+    act(() => handle.current!.showView('diagnostics'));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ open: { start: true, end: true, bottom: true } }), { dock: 'bottom', kind: 'open' });
+    expect(screen.getByRole('tab', { name: 'Diagnostics (2)' })).toHaveAttribute('aria-selected', 'true');
+    onChange.mockClear();
+    act(() => handle.current!.hideView('telemetry'));
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => handle.current!.hideView('diagnostics'));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ open: { start: true, end: true, bottom: false } }), { dock: 'bottom', kind: 'close' });
+  });
+
+  it('below the wide tier, shows a view in the dock that holds it there, and tells the dock it belongs to', () => {
+    layoutOf({ root: 50 * 16 });
+    const handle = createRef<WorkspaceHandle>();
+    const onChange = vi.fn();
+    const onStartView = vi.fn();
+    const { end, bottom } = docks();
+    function Medium() {
+      const [layout, setLayout] = useState<WorkspaceLayout>({ ...ALL_OPEN, open: { start: true, end: false, bottom: true } });
+      return (
+        <Workspace ref={handle} centreLabel="Diagram" layout={layout} onLayoutChange={(next, change) => { onChange(next, change); setLayout(next); }}
+          start={{ name: 'Explorer', arrangement: 'stacked', min: 14, icons, onActiveViewChange: onStartView, views: [view('cases', 'Case explorer'), view('arguments', 'Argument navigator')] }}
+          end={end} bottom={bottom}>x</Workspace>
+      );
+    }
+    render(<Medium />);
+    act(() => handle.current!.showView('arguments'));
+    // The side docks are one at this tier, under the end dock's layout.
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ open: { start: true, end: true, bottom: true } }), { dock: 'end', kind: 'open' });
+    expect(onStartView).toHaveBeenLastCalledWith('arguments');
+    expect(screen.getByRole('tab', { name: 'Argument navigator' })).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
 describe('WorkspaceSizes', () => {
   const measure: WorkspaceMeasure = {
     tier: 'wide',
     docks: [
-      { id: 'start', name: 'Outliner', open: true, size: 11, min: 11, max: 20 },
-      { id: 'end', name: 'Inspector', open: false, size: 0, min: 17, max: 0 },
-      { id: 'bottom', name: 'Bottom dock', open: true, size: 14, min: 10, max: 15 },
+      { id: 'start', name: 'Outliner', open: true, size: 11, min: 11, max: 20, views: [{ id: 'outliner', shown: true }] },
+      { id: 'end', name: 'Inspector', open: false, size: 0, min: 17, max: 0, views: [{ id: 'inspector', shown: false }] },
+      { id: 'bottom', name: 'Bottom dock', open: true, size: 14, min: 10, max: 15, views: [{ id: 'telemetry', shown: true }, { id: 'diagnostics', shown: false }] },
     ],
     centre: { inline: 40, block: 20 },
   };
@@ -356,11 +461,23 @@ describe('WorkspaceSizes', () => {
     const onChange = vi.fn();
     const stacked: WorkspaceMeasure = {
       ...measure,
-      docks: [{ ...measure.docks[0]!, name: 'Explorer', views: [{ id: 'cases', name: 'Case explorer', size: 12, min: 8, max: 13 }] }, ...measure.docks.slice(1)],
+      docks: [{ ...measure.docks[0]!, name: 'Explorer', resizable: [{ id: 'cases', name: 'Case explorer', size: 12, min: 8, max: 13 }] }, ...measure.docks.slice(1)],
     };
     const { container } = render(<WorkspaceSizes measure={stacked} layout={ALL_OPEN} onLayoutChange={onChange} icons={{ smaller: <svg />, larger: <svg /> }} />);
     expect([...container.querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Explorer', 'Case explorer', 'Bottom dock']);
     await user.click(screen.getByRole('button', { name: 'Make Case explorer larger' }));
     expect(onChange).toHaveBeenLastCalledWith({ ...ALL_OPEN, viewSize: { cases: 13 } }, { dock: 'start', kind: 'resize', view: 'cases' });
+  });
+
+  it('holds the views before the one stepped at what they measure, so only its own seam moves', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const stacked: WorkspaceMeasure = {
+      ...measure,
+      docks: [{ ...measure.docks[0]!, resizable: [{ id: 'a', name: 'A', size: 10, min: 8, max: 14 }, { id: 'b', name: 'B', size: 10, min: 8, max: 14 }] }, ...measure.docks.slice(1)],
+    };
+    render(<WorkspaceSizes measure={stacked} layout={ALL_OPEN} onLayoutChange={onChange} icons={{ smaller: <svg />, larger: <svg /> }} />);
+    await user.click(screen.getByRole('button', { name: 'Make B larger' }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...ALL_OPEN, viewSize: { a: 10, b: 12 } }, { dock: 'start', kind: 'resize', view: 'b' });
   });
 });

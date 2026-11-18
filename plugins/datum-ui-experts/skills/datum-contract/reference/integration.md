@@ -181,6 +181,9 @@ that way, because no product loaded 600. Use only the weight tokens.
 A product with a menu bar uses `MenuBar` (`decisions/0025-menu-bar.md`), drawn in the page in a
 browser and in a desktop shell alike; bind the shortcuts its items show yourself. A dock that shows two
 panels at once, one above the other, is `arrangement: 'stacked'` (`decisions/0024-stacked-dock-views.md`).
+A View menu that checks and toggles panels reads each view's `shown` from `onMeasure` and calls
+`ref.showView` and `ref.hideView` (`decisions/0026-workspace-view-placement.md`): do not copy the tier
+rule, or what `hidden` means, into the product.
 
 A product with docks around a main surface uses `Workspace` (`decisions/0022-workspace.md`), not its
 own grid of `Panel`, `Splitter` and `Rail`. Keep the layout in the product's store, where it persists

@@ -1,10 +1,10 @@
 // The diagram canvas on the Components page: a state matrix, the zoom levels, and a live canvas.
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, Maximize, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
   Button, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, PropertyGrid, PropertyRow, QuantityField, Section,
   StatusBar, Submenu, Tooltip, Tree, Workspace,
-  type QuantityDef, type TreeNode, type WorkspaceLayout,
+  type QuantityDef, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@datum-ui/react';
 import { COPY, useCopy } from './copy';
 import { DIAGRAM, stressDiagram, type DiagramFixture, type DiagramLang, type DiagramNode } from './diagramModel';
@@ -200,22 +200,19 @@ export function DiagramWorkspace() {
     </Section>
   ) : <p className="datum-meta">{w.nothing}</p>;
 
-  // The View menu shows the layout and writes it: a panel is a view in the stacked dock, or a dock.
-  const STACKED = ['cases', 'outline'];
+  // The View menu's panels are the workspace's views. The workspace says which show, at whatever
+  // tier it is in, and shows or hides one: the menu holds no copy of where a view lives.
+  const workspace = useRef<WorkspaceHandle>(null);
+  const [measure, setMeasure] = useState<WorkspaceMeasure | null>(null);
   const panels = [
-    { id: 'cases', name: w.cases }, { id: 'outline', name: w.outline }, { id: 'end', name: w.details }, { id: 'bottom', name: w.problems },
+    { id: 'cases', name: w.cases }, { id: 'outline', name: w.outline }, { id: 'details', name: w.details }, { id: 'problems', name: w.problems },
   ];
-  const shown = (id: string) => (STACKED.includes(id)
-    ? layout.open.start && !layout.hidden?.includes(id)
-    : layout.open[id as 'end' | 'bottom']);
+  const showing = measure?.docks.flatMap((dock) => dock.views.filter((item) => item.shown).map((item) => item.id)) ?? [];
   const setPanels = (ids: string[]) => {
-    const hidden = STACKED.filter((id) => !ids.includes(id));
-    setLayout({
-      ...layout,
-      open: { start: hidden.length < STACKED.length, end: ids.includes('end'), bottom: ids.includes('bottom') },
-      // With the dock closed, what was hidden in it stays as it was, for when it opens again.
-      hidden: hidden.length < STACKED.length ? hidden : layout.hidden,
-    });
+    const change = panels.find((panel) => ids.includes(panel.id) !== showing.includes(panel.id));
+    if (!change) return;
+    if (ids.includes(change.id)) workspace.current?.showView(change.id);
+    else workspace.current?.hideView(change.id);
   };
   const say = (command: string) => setSaid(command);
 
@@ -240,7 +237,7 @@ export function DiagramWorkspace() {
           <MenuItem id="all" shortcut="Ctrl+A" onAction={() => say(w.selectAll)}>{w.selectAll}</MenuItem>
         </MenuBarMenu>
         <MenuBarMenu id="view" label={w.view}>
-          <MenuSection title={w.panels} selection="multiple" selected={panels.filter((panel) => shown(panel.id)).map((panel) => panel.id)} onSelectionChange={setPanels}>
+          <MenuSection title={w.panels} selection="multiple" selected={panels.filter((panel) => showing.includes(panel.id)).map((panel) => panel.id)} onSelectionChange={setPanels}>
             {panels.map((panel) => <MenuItem key={panel.id} id={panel.id}>{panel.name}</MenuItem>)}
           </MenuSection>
           <MenuSeparator />
@@ -263,9 +260,11 @@ export function DiagramWorkspace() {
         </MenuBarMenu>
       </MenuBar>
       <Workspace
+        ref={workspace}
         centreLabel={w.diagram}
         layout={layout}
         onLayoutChange={setLayout}
+        onMeasure={setMeasure}
         centreHeader={<ZoomBar view={view} setView={setView} size={size} onFit={() => setFit((n) => n + 1)} />}
         start={{ name: w.explorer, arrangement: 'stacked', min: 14, icons: { hide: <PanelLeftClose />, show: <PanelLeftOpen /> },
           views: [

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { Button, DatumRoot, Menu, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Submenu } from './index';
+import { Button, DatumRoot, Dialog, Menu, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Submenu } from './index';
 
 /** A File, Edit, View bar, as a desktop application has: plain demonstration commands. */
 function Bar({ onAction }: { onAction?: (id: string) => void }) {
@@ -214,6 +214,68 @@ describe('MenuBar', () => {
     document.dispatchEvent(new MouseEvent('pointermove', { clientX: 120, clientY: 10, bubbles: true }));
     await waitFor(() => expect(screen.getByRole('menu', { name: 'Edit' })).toBeInTheDocument());
     expect(screen.queryByRole('menu', { name: 'File' })).not.toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it('leaves focus in a dialog that a command opened, and returns it to the title when the dialog closes', async () => {
+    const user = userEvent.setup();
+    function Opens() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <MenuBar label="Application">
+            <MenuBarMenu id="file" label="File">
+              <MenuItem id="export" onAction={() => setOpen(true)}>Export…</MenuItem>
+            </MenuBarMenu>
+          </MenuBar>
+          <Dialog title="Export" open={open} onOpenChange={setOpen} actions={(close) => <Button onClick={close}>Cancel</Button>}>Choose a format.</Dialog>
+        </>
+      );
+    }
+    render(<Opens />);
+    await user.click(title('File'));
+    await user.click(screen.getByRole('menuitem', { name: 'Export…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Export' });
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    await new Promise((done) => setTimeout(done, 100));
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(title('File')).toHaveFocus());
+  });
+
+  it('does not open a title that lies under the open menu', async () => {
+    const user = userEvent.setup();
+    render(<Bar />);
+    await user.click(title('File'));
+    const box = { x: 0, y: 0, left: 0, top: 0, right: 500, bottom: 500, width: 500, height: 500, toJSON() {} } as DOMRect;
+    const spy = vi.spyOn(title('Edit'), 'getBoundingClientRect').mockReturnValue(box);
+    // The pointer is over an item of the open menu, which covers that title.
+    screen.getByRole('menuitem', { name: /Open…/ }).dispatchEvent(new MouseEvent('pointermove', { clientX: 120, clientY: 10, bubbles: true }));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it('forgets an open menu that leaves the bar', async () => {
+    const user = userEvent.setup();
+    function Leaves() {
+      const [extra, setExtra] = useState(true);
+      return (
+        <MenuBar label="Application">
+          <MenuBarMenu id="file" label="File"><MenuItem id="open">Open…</MenuItem></MenuBarMenu>
+          {extra ? <MenuBarMenu id="mode" label="Mode"><MenuItem id="leave" onAction={() => setExtra(false)}>Leave this mode</MenuItem></MenuBarMenu> : null}
+        </MenuBar>
+      );
+    }
+    render(<Leaves />);
+    await user.click(title('Mode'));
+    await user.click(screen.getByRole('menuitem', { name: 'Leave this mode' }));
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    const box = { x: 0, y: 0, left: 0, top: 0, right: 50, bottom: 30, width: 50, height: 30, toJSON() {} } as DOMRect;
+    const spy = vi.spyOn(title('File'), 'getBoundingClientRect').mockReturnValue(box);
+    document.dispatchEvent(new MouseEvent('pointermove', { clientX: 20, clientY: 10, bubbles: true }));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     spy.mockRestore();
   });
 

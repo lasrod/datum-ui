@@ -22,8 +22,10 @@ screen reader user never met the reason it gave.
    wrap, Home and End jump, and a letter moves to the next title starting with it. Enter, Space or ↓
    opens a menu on its first item, and ↑ on its last. In an open menu ← and → open the neighbouring
    menu on its first item, unless the item under focus uses the key for a submenu. Escape closes the
-   menu and returns to its title, which after ← or → is not the title focus left. With one menu open,
-   pointing at another title opens that one, and a tap on it does in one step.
+   menu and returns to its title, which after ← or → is not the title focus left. Focus returns only
+   when it has nowhere else to be: a command that opened a dialog keeps it there. With one menu open,
+   pointing at another title opens that one, and a tap on it does in one step. A title that lies under
+   the open menu, as one can when the titles wrap to a second row, is not pointed at.
 2. **`Submenu`**: an item that opens a further menu beside it. → or Enter opens it on its first item,
    ← or Escape returns to the item, hovering opens it, and the pointer may cross to it diagonally (React
    Aria's `SubmenuTrigger`). The item draws the tree's closed-branch chevron at its end, from

@@ -190,8 +190,10 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   on an item is text: binding the key is the application's.
 - A menu bar (`MenuBar`) holds the application's commands under titles that stay in view, drawn in the
   page so it is the same in a browser and a desktop shell (`decisions/0025-menu-bar.md`). It sits on
-  the frame and draws no surface; its titles wrap rather than scroll. An open title takes
-  `surface.pressed` and no edge: it is not a selection. With one menu open, pointing at another title
+  the frame and draws no surface; its titles wrap rather than scroll. A title is a menu row's height
+  and stands 4px clear of the bar's edges, so its hover and open surface is a mark inside the bar. An
+  open title takes `surface.pressed` and no edge: it is not a selection. Closing a menu returns focus to
+  its title only if a command has not put it somewhere else. With one menu open, pointing at another title
   opens that one.
 - Use a Tooltip, not `title`, on icon-only controls: a sighted keyboard user never sees a `title`.
 - Without React, use the native `popover` attribute and `<dialog>`: they stay in the DOM, so they
@@ -237,17 +239,23 @@ Docks at the start, end and bottom of a centre surface, for any product that has
 - **A dock can stack its views** instead (`arrangement: 'stacked'`, `decisions/0024-stacked-dock-views.md`):
   each a block of its own along the dock, 8px apart, with its own header and Hide, and a `Splitter` on
   the seam between two. A view takes an equal share until someone sizes it, and the last one showing
-  takes what is left. A hidden view leaves a rail in its place; hiding the last closes the dock. Which
-  views are hidden and their sizes are the application's too (`layout.hidden`, `layout.viewSize`), and
-  a change says which view it was. Below the wide tier the views are tabs.
+  takes what is left. A seam moves only the end of its view. A hidden view leaves a rail in its place, one
+  button named by the view; hiding the last closes the dock. Which views are hidden and their sizes are
+  the application's too (`layout.hidden`, `layout.viewSize`), and a change says which view it was.
+  Below the wide tier the views are tabs.
+- **A View menu asks the workspace** (`decisions/0026-workspace-view-placement.md`). `onMeasure` gives
+  each dock's `views` as this tier arranges them, each with `shown`: the selected tab, a stacked view
+  that is not hidden, or an only view, in an open dock. `ref.showView(id)` and `ref.hideView(id)` show
+  and hide one wherever it is, through `onLayoutChange`, without moving focus. Never copy the tier rule
+  into a product.
 - **`bottomSpan`**: `centre` (default) runs the bottom dock between the side docks; `full` under them.
 - **The centre** is a surface, with optional bars above and below it in the same block. Its minimum
   is the surface's (36rem × 13rem, 24rem wide at the medium tier). The surface and the docks are
   size-contained, so content never sizes them: a canvas at `position: absolute; inset: 0` follows the
   surface, and `onCentreSize` gives its pixels and pixel ratio.
 - **Bounds are measured.** A splitter states what the grid gave, never more than the centre can give
-  up. `onMeasure` reports it, for the product's View menu and for `WorkspaceSizes`, the steppers that
-  are the route without dragging, which the product hosts in its own dialog or menu.
+  up. `onMeasure` reports it, for `WorkspaceSizes`, the steppers that are the route without dragging,
+  which the product hosts in its own dialog or menu.
 - **Tiers.** Wide, both side docks; medium, one side dock of tabs at the end; narrow, every view in
   one dock below. Nothing is removed. Thresholds and minimums are props and custom properties in rem.
 - **Focus.** Closing moves to the rail button; opening to the selected tab, or Hide for one view; a tier

@@ -21,23 +21,27 @@ tabs or build the column itself, which is what 0022 exists to prevent.
    The dock draws no surface; the frame shows in the seams. Each view is a `Panel` titled with the
    view's title or label, with the view's own Hide at the end of its header.
 3. **DATUM's `Splitter` sits on each seam** that has a view showing on both sides, with its keys,
-   double-click reset, drag-past-to-close and hint. It resizes the view before it. A view takes an equal
+   double-click reset, drag-past-to-close and hint. It moves the end of the view before it, and only
+   that: the views before that one which nobody has sized are given the size they measure, or they
+   would give up room too and the seam would move at half the pointer's speed. A view takes an equal
    share until someone sizes it; then it asks for that size in rem, and the views nobody sized share
    what is left. The last view showing always takes what is left, whatever size it has stored, so the
    stack fills the dock. Panels ask, the layout decides ([0010](0010-resizable-panels.md).5): each view
    keeps a minimum (`WorkspaceView.min`, default 8rem, or `--datum-workspace-view-min`), a sized view
    gives up its size before another goes below its minimum, and a splitter states what was measured and
-   lets a view grow only by what the views that flex can give up. Below the views' minimums the stack
+   lets a view grow only by what the views after it that flex can give up. Below the views' minimums the stack
    scrolls.
 4. **A hidden view leaves a rail in its place**, across the dock: a horizontal rail in a side dock, a
-   vertical one in the bottom dock, named after the dock, with one button carrying the view's label.
+   vertical one in the bottom dock, holding one button with the view's label. It is not a group: a group
+   around one button would repeat a name, and two hidden views would be two groups with the same one.
    The other views take the room. Hiding the last view showing closes the dock, whose own rail already
    has a button per view; opening the dock from one of those shows that view with it.
 5. **Controlled state, in `WorkspaceLayout`**, both optional so existing layouts are unchanged:
    `hidden`, the ids of the views hidden, and `viewSize`, the sizes people chose by view id (rem, `null`
    for an equal share). `onLayoutChange`'s second argument gains `view` when the change is one view's:
    `{ dock: 'start', kind: 'close', view: 'outline' }`. View ids were already unique across a workspace,
-   because docks merge into one set of tabs.
+   because docks merge into one set of tabs. If `hidden` lists every view of a dock, the first shows,
+   and the next change leaves it out of `hidden`.
 6. **The wide tier only.** At the medium and narrow tiers a stacked dock's views are tabs, hidden or not,
    as they are when docks merge: nothing is removed, and a narrower dock has no room to divide.
 7. **Focus.** Hiding a view moves focus to the rail button that replaced its Hide; showing it moves focus
@@ -71,5 +75,10 @@ tabs or build the column itself, which is what 0022 exists to prevent.
   keys, hiding and focus remain the page's.
 - The Diagram workspace composition stacks its cases above its outline, and its View menu's panel items
   read and write the same layout.
-- A hidden view's rail is a group named after the dock holding one button named after the view, so a
-  screen reader hears both names. Not tested with a screen reader, with users, or in a product.
+- Not tested with a screen reader, with users, or in a product.
+- A product's View menu asks the workspace which views show, and shows or hides one, rather than reading
+  `hidden` itself ([0026](0026-workspace-view-placement.md)).
+
+Points 3 and 4 were corrected on 19 November 2026 after a code review of the first version: a seam in a
+stack of three or more moved at half the pointer's speed, and a hidden view's rail was a group named
+after its dock.
