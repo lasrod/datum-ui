@@ -16,6 +16,8 @@ Known gaps, found while building v0.2. Highest value first.
 - Menu bar: access keys (Alt+F), if a product needs them, and a way to keep the bar exposed to
   assistive technology while a menu is open (`decisions/0025`). An `unavailable` option in a
   `MenuSection` with `selection` would still change the selection.
+- Menu bar and toolbar: the one Tab stop is set on the DOM in an effect, so a title or button mounted
+  without its bar rendering again can leave the bar with none until it does. Hold the stop in state.
 - Stacked dock views (`decisions/0024`): a default size for a view from CSS, as docks have
   `--datum-workspace-start-default`; today a product passes `layout.viewSize`.
 - Context menu on the outliner and viewport. React Aria has no trigger for it, so it needs its own
@@ -68,8 +70,7 @@ Known gaps, found while building v0.2. Highest value first.
 
 ## To verify
 - The menu bar and submenus with NVDA and VoiceOver, on a touch device (a tap on another title while a
-  menu is open), in Firefox and Safari, and in right-to-left text. A stacked dock's rails with a screen
-  reader: a group named after the dock holding one button named after the view.
+  menu is open), in Firefox and Safari, and in right-to-left text.
 - A `QuantityField` on a real iPhone set to a comma locale such as Swedish, and iOS radio focus on tap.
 - Real screen readers: NVDA and VoiceOver on charts (slider value text), progress and live
   regions. Only Chromium's accessibility tree has been checked so far.

@@ -228,7 +228,7 @@ type MenuBarState = {
    * so it starts on its first item; a menu opened from its own title decides for itself.
    */
   open: { id: string; focus?: 'first' } | null;
-  setOpen: (next: MenuBarState['open']) => void;
+  setOpen: (next: MenuBarState['open'] | ((current: MenuBarState['open']) => MenuBarState['open'])) => void;
 };
 
 const MenuBarContext = createContext<MenuBarState | null>(null);
@@ -277,8 +277,13 @@ export function MenuBar({ label, children, className }: MenuBarProps) {
   // title that focus left.
   const openId = open?.id;
   const previous = useRef<string | undefined>(undefined);
+  // Only when focus has nowhere else to be: a command that opened a dialog or moved focus
+  // into a panel keeps it.
   useEffect(() => {
-    if (openId === undefined && previous.current !== undefined) items().find((item) => item.dataset.menu === previous.current)?.focus();
+    const active = document.activeElement;
+    // Adrift: on nothing, on a title, or still in the menu that is closing.
+    const adrift = !active || active === document.body || !!ref.current?.contains(active) || !!active.closest('.datum-popover[data-kind="menu"]');
+    if (openId === undefined && previous.current !== undefined && adrift) items().find((item) => item.dataset.menu === previous.current)?.focus();
     previous.current = openId;
   }, [openId]);
 
@@ -286,10 +291,11 @@ export function MenuBar({ label, children, className }: MenuBarProps) {
   // surface covers the page, so the titles are found by where they are, not by an event on them.
   useEffect(() => {
     if (openId === undefined) return;
-    const under = (event: PointerEvent) => items().find((item) => {
+    // A title under an open menu is not under the pointer: titles wrap, and a menu may cover a row of them.
+    const under = (event: PointerEvent) => ((event.target as Element | null)?.closest?.('.datum-popover') ? undefined : items().find((item) => {
       const box = item.getBoundingClientRect();
       return event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom;
-    });
+    }));
     const onMove = (event: PointerEvent) => {
       const id = event.pointerType === 'touch' ? undefined : under(event)?.dataset.menu;
       if (id !== undefined && id !== openId) setOpen({ id });
@@ -364,11 +370,15 @@ export function MenuBarMenu({ id, label, onAction, children }: MenuBarMenuProps)
   if (!bar) throw new Error('MenuBarMenu must be inside a MenuBar.');
   const root = useOverlayRoot();
   const isOpen = bar.open?.id === id;
+  const { setOpen } = bar;
+  // Closing clears only this menu: another may have opened in the same moment.
+  const closed = (current: MenuBarState['open']) => (current?.id === id ? null : current);
   const change = (next: boolean) => {
-    if (next) bar.setOpen({ id });
-    else if (isOpen) bar.setOpen(null);
+    setOpen(next ? { id } : closed);
     quietFocusReturn(next);
   };
+  // A menu that leaves the bar while open does not leave the bar thinking one is open.
+  useEffect(() => () => setOpen((current) => (current?.id === id ? null : current)), [id, setOpen]);
   return (
     <MenuActionContext.Provider value={onAction}>
       <MenuTrigger isOpen={isOpen} onOpenChange={change}>

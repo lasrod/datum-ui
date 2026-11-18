@@ -1347,6 +1347,57 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await medium.context().close();
 }
 
+// --- Three stacked views: a seam moves only the end of its view -------------------------------------
+{
+  const page = await open(hash({ page: 'components' }));
+  const example = page.locator('.wb-example', { hasText: 'three stacked views' });
+  await example.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const edges = () => example.evaluate((el) => Object.fromEntries([...el.querySelectorAll('.datum-workspace-stack-view')].map((view) => [view.dataset.view, view.getBoundingClientRect().toJSON()])));
+  const before = await edges();
+  const seam = await example.locator('.datum-workspace-stack > .datum-splitter[data-view="nav"]').boundingBox();
+  await page.mouse.move(seam.x + seam.width / 2, seam.y + seam.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(seam.x + seam.width / 2, seam.y + seam.height / 2 + 40, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  const after = await edges();
+  check('stacked dock: with three views, the second seam follows the pointer, and the first seam stays',
+    Math.abs(after.nav.bottom - before.nav.bottom - 40) < 2 && Math.abs(after.cases.bottom - before.cases.bottom) < 1,
+    `seam moved ${after.nav.bottom - before.nav.bottom}, the one before it ${after.cases.bottom - before.cases.bottom}`);
+  await page.context().close();
+}
+
+// --- A View menu asks the workspace: right at the wide tier and below it ---------------------------
+{
+  const marks = (page) => page.locator('.datum-popover [role=menuitemcheckbox]').evaluateAll((items) => items.map((item) => `${item.textContent.trim()}:${item.getAttribute('aria-checked')}`).join(' '));
+  const openView = async (page) => {
+    await page.locator('.wb-diagram-workspace .datum-menubar-item').nth(2).click();
+    await page.waitForTimeout(200);
+  };
+  const medium = await open(hash({ page: 'compositions' }), { viewport: { width: 1024, height: 900 } });
+  const frame = medium.locator('.wb-diagram-workspace');
+  await frame.scrollIntoViewIfNeeded();
+  await medium.waitForTimeout(300);
+  await openView(medium);
+  const first = await marks(medium);
+  await medium.locator('.datum-popover [role=menuitemcheckbox]').nth(1).click();
+  await medium.waitForTimeout(250);
+  const selected = await frame.locator('[role=tab][aria-selected=true]').first().textContent();
+  const second = await marks(medium);
+  check('view menu: below the wide tier it marks the tab that shows, and checking a panel selects its tab',
+    first === 'Cases:false Outline:false Details:true Problems:true' && selected === 'Outline' && second === 'Cases:false Outline:true Details:false Problems:true', `${first} → ${second}, tab ${selected}`);
+  await medium.locator('.datum-popover [role=menuitemcheckbox]').nth(0).click();
+  await medium.waitForTimeout(250);
+  const third = await marks(medium);
+  await medium.locator('.datum-popover [role=menuitemcheckbox]').nth(0).click();
+  await medium.waitForTimeout(250);
+  const closed = await frame.locator('.datum-workspace').getAttribute('data-end');
+  check('view menu: unchecking the tab that shows closes the dock it is in, and every panel in it is unmarked',
+    third === 'Cases:true Outline:false Details:false Problems:true' && closed === 'closed' && (await marks(medium)) === 'Cases:false Outline:false Details:false Problems:true', `${third} → ${await marks(medium)}, ${closed}`);
+  await medium.context().close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

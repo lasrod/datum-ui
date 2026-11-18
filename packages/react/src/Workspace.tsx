@@ -108,8 +108,13 @@ export interface WorkspaceMeasure {
     size: number;
     min: number;
     max: number;
+    /**
+     * The views this tier puts in the dock, in order, and whether each shows now: its dock is
+     * open, and it is the selected tab, a stacked view that is not hidden, or the only view.
+     */
+    views: Array<{ id: string; shown: boolean }>;
     /** An open stacked dock: the views that can be resized, in order. The last one showing takes the rest. */
-    views?: WorkspaceViewMeasure[];
+    resizable?: WorkspaceViewMeasure[];
   }>;
   /** The centre surface, net of any bars above and below it. */
   centre: { inline: number; block: number };
@@ -118,6 +123,17 @@ export interface WorkspaceMeasure {
 export interface WorkspaceHandle {
   /** Moves focus into a dock after the next render: its selected tab or Hide, or its rail when closed. */
   focus: (dock: WorkspaceDockId) => void;
+  /**
+   * Shows a view wherever this tier holds it, for a product's View menu: opens its dock, and
+   * selects its tab or shows it in a stack. It goes through `onLayoutChange` and
+   * `onActiveViewChange`, as the rail and the tab do, and does not move focus.
+   */
+  showView: (view: string) => void;
+  /**
+   * Hides a view that shows: a stacked view goes to its rail, and the last one showing, a selected
+   * tab or an only view closes its dock, as Hide does. A tab that is not selected is left alone.
+   */
+  hideView: (view: string) => void;
 }
 
 export interface WorkspaceCopy {
@@ -181,6 +197,8 @@ interface Host {
   min: number;
   icons: { hide: ReactNode; show: ReactNode };
   className?: string;
+  /** Holds the views of several docks at this tier. */
+  merged?: boolean;
 }
 
 type Position = 'start' | 'end' | 'bottom';
@@ -199,7 +217,7 @@ function merge(id: WorkspaceDockId, docks: Array<[WorkspaceDockId, WorkspaceDock
   const merged = asHost(host[0], host[1]);
   if (present.length === 1) return merged;
   const [title, inText] = name();
-  return { ...merged, name: title, nameInText: inText, views: present.flatMap(([, dock]) => dock.views) };
+  return { ...merged, name: title, nameInText: inText, views: present.flatMap(([, dock]) => dock.views), merged: true };
 }
 
 /** Below the wide tier a dock's views are tabs, whether or not it merged with another. */
@@ -237,8 +255,11 @@ const remOf = () => parseFloat(getComputedStyle(document.documentElement).fontSi
 const round = (value: number) => Math.round(value * 100) / 100;
 /** A stacked view's minimum along its dock, in rem, when the CSS gives none to read. */
 const VIEW_MIN = 8;
+/** An element of this workspace, not of one nested inside it. */
 const byAttribute = (root: Element, attribute: string, value: string) =>
-  [...root.querySelectorAll<HTMLElement>(`[${attribute}]`)].find((element) => element.getAttribute(attribute) === value);
+  [...root.querySelectorAll<HTMLElement>(`[${attribute}]`)]
+    .find((element) => element.getAttribute(attribute) === value && element.closest('.datum-workspace') === root);
+const STACK_VIEWS = ':scope > .datum-workspace-dock > .datum-workspace-stack > .datum-workspace-stack-view';
 const lengthOf = (value: string, rem: number) => {
   const px = parseFloat(value);
   return Number.isFinite(px) ? px / rem : NaN;
@@ -287,6 +308,7 @@ export function Workspace({
   const [tier, setTier] = useState<WorkspaceTier>('wide');
   const [measured, setMeasured] = useState<Measured>(NOTHING);
   const [ownViews, setOwnViews] = useState<Partial<Record<WorkspaceDockId, string>>>({});
+  const [mergedView, setMergedView] = useState<string>();
   const hadFocus = useRef(false);
   const arranged = arrange(tier, { start, end, bottom }, copy);
   const hosts = (['start', 'end', 'bottom'] as const).flatMap((position) => {
@@ -299,6 +321,12 @@ export function Workspace({
   const shownOf = (host: Host) => {
     const shown = host.views.filter((view) => !layout.hidden?.includes(view.id));
     return shown.length > 0 ? shown : host.views.slice(0, 1);
+  };
+  // What is hidden, as it is drawn: a view that shows only because every view of its dock was
+  // listed is not hidden, so the next change does not hide it.
+  const hiddenNow = () => {
+    const kept = hosts.flatMap(({ host }) => (isStacked(host) && host.views.every((view) => layout.hidden?.includes(view.id)) ? host.views.slice(0, 1) : []));
+    return (layout.hidden ?? []).filter((id) => !kept.some((view) => view.id === id));
   };
   const viewName = (host: Host, view: WorkspaceView) => view.nameInText ?? (typeof view.label === 'string' ? view.label : host.nameInText);
   const axisOf = (position: Position) => (position === 'bottom' ? 'block' : 'inline');
@@ -360,7 +388,7 @@ export function Workspace({
         docks[id] = { size: round((block ? box.height : box.width) / rem), min: round(Number.isFinite(min) ? min : fallbackMin.current[id] ?? 0) };
       });
       const views: Measured['views'] = {};
-      element.querySelectorAll<HTMLElement>('.datum-workspace-stack-view').forEach((view) => {
+      element.querySelectorAll<HTMLElement>(STACK_VIEWS).forEach((view) => {
         const id = view.dataset.view ?? '';
         const block = view.parentElement?.dataset.axis !== 'inline';
         const box = view.getBoundingClientRect();
@@ -394,7 +422,7 @@ export function Workspace({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    element.querySelectorAll(':scope > .datum-workspace-dock, .datum-workspace-surface, .datum-workspace-stack-view').forEach((region) => observer.observe(region));
+    element.querySelectorAll(`:scope > .datum-workspace-dock, :scope > .datum-workspace-centre > .datum-workspace-surface, ${STACK_VIEWS}`).forEach((region) => observer.observe(region));
     return () => observer.disconnect();
   }, [regionKey, tier]);
 
@@ -410,19 +438,22 @@ export function Workspace({
     return { size, min, max: size + spare[axisOf(position)] };
   };
 
-  // A stacked view may grow only by what the views that flex can give up: the last one
-  // showing, and any that nobody has sized.
+  // A seam moves the end of the view before it, so that view may grow only by what the views
+  // after it that flex can give up: the last one showing, and any that nobody has sized.
   const flexes = (host: Host, view: WorkspaceView) => {
     const shown = shownOf(host);
     return shown[shown.length - 1] === view || (layout.viewSize?.[view.id] ?? null) === null;
   };
+  const viewBoxOf = (view: WorkspaceView) => measured.views[view.id] ?? { size: 0, min: view.min ?? VIEW_MIN };
   const viewBoundsOf = (host: Host, view: WorkspaceView) => {
-    const box = (other: WorkspaceView) => measured.views[other.id] ?? { size: 0, min: other.min ?? VIEW_MIN };
-    const { size, min } = box(view);
-    const give = shownOf(host).filter((other) => other !== view && flexes(host, other))
-      .reduce((sum, other) => sum + Math.max(0, box(other).size - box(other).min), 0);
+    const shown = shownOf(host);
+    const { size, min } = viewBoxOf(view);
+    const give = shown.slice(shown.indexOf(view) + 1).filter((other) => flexes(host, other))
+      .reduce((sum, other) => sum + Math.max(0, viewBoxOf(other).size - viewBoxOf(other).min), 0);
     return { size, min, max: round(size + give) };
   };
+  const showsNow = (host: Host, view: WorkspaceView) => isOpen(host)
+    && (isStacked(host) ? shownOf(host).includes(view) : host.views.length === 1 || activeOf(host) === view.id);
   /** The views with a seam after them: all that show but the last. */
   const sizable = (host: Host) => (isStacked(host) && isOpen(host) ? shownOf(host).slice(0, -1) : []);
 
@@ -433,8 +464,9 @@ export function Workspace({
       name: host.name,
       open: isOpen(host),
       ...boundsOf(position, host),
+      views: host.views.map((view) => ({ id: view.id, shown: showsNow(host, view) })),
       ...(isStacked(host) && isOpen(host)
-        ? { views: sizable(host).map((view) => ({ id: view.id, name: typeof view.label === 'string' ? view.label : viewName(host, view), ...viewBoundsOf(host, view) })) }
+        ? { resizable: sizable(host).map((view) => ({ id: view.id, name: typeof view.label === 'string' ? view.label : viewName(host, view), ...viewBoundsOf(host, view) })) }
         : {}),
     })),
     centre: { inline: measured.surface.inline, block: measured.surface.block },
@@ -470,10 +502,30 @@ export function Workspace({
   // The dock that shows a product dock's views at this tier.
   const hostOf = (dock: WorkspaceDockId) => (tier === 'narrow' ? arranged.bottom
     : tier === 'medium' && dock !== 'bottom' ? arranged.end ?? arranged.start : arranged[dock]);
+  const holding = (id: string) => {
+    for (const { host } of hosts) {
+      const view = host.views.find((candidate) => candidate.id === id);
+      if (view) return { host, view };
+    }
+    return undefined;
+  };
   useImperativeHandle(ref, () => ({
     focus: (dock) => {
       const host = hostOf(dock);
       if (host) setFocusTarget({ dock: host.id });
+    },
+    showView: (id) => {
+      const found = holding(id);
+      if (!found || showsNow(found.host, found.view)) return;
+      if (isOpen(found.host) && isStacked(found.host)) showView(found.host, found.view, false);
+      else if (isOpen(found.host)) select(found.host, id);
+      else open(found.host, id, false);
+    },
+    hideView: (id) => {
+      const found = holding(id);
+      if (!found || !showsNow(found.host, found.view)) return;
+      if (isStacked(found.host)) hideView(found.host, found.view, false);
+      else close(found.host, undefined, false);
     },
   }));
 
@@ -484,41 +536,56 @@ export function Workspace({
       size: next.size === undefined ? layout.size : { ...layout.size, [dock]: next.size },
       ...(next.hidden === undefined ? {} : { hidden: next.hidden }),
     }, view === undefined ? { dock, kind } : { dock, kind, view });
-  const without = (view: string) => (layout.hidden ?? []).filter((id) => id !== view);
-  // Opening a stacked dock from a view's rail button shows that view with it.
-  const open = (host: Host, view?: string) => {
+  const without = (view: string) => hiddenNow().filter((id) => id !== view);
+  // Opening a stacked dock from a view's rail button shows that view with it. `focus` is false
+  // when the application asked, through the handle: its own control keeps focus.
+  const open = (host: Host, view?: string, focus = true) => {
     const stacked = isStacked(host);
     if (view && !stacked) select(host, view);
-    setFocusTarget({ dock: host.id, view: stacked ? view : undefined });
+    if (focus) setFocusTarget({ dock: host.id, view: stacked ? view : undefined });
     change(host.id, 'open', { open: true, hidden: stacked && view && layout.hidden?.includes(view) ? without(view) : undefined });
   };
-  const close = (host: Host, view?: string) => {
-    setFocusTarget({ dock: host.id, view });
+  const close = (host: Host, view?: string, focus = true) => {
+    if (focus) setFocusTarget({ dock: host.id, view });
     change(host.id, 'close', { open: false });
   };
   const resize = (host: Host, value: number | null) => change(host.id, value === null ? 'reset' : 'resize', { size: value });
   // Hiding the last view showing closes the dock: its rail then has a button per view.
-  const hideView = (host: Host, view: WorkspaceView) => {
+  const hideView = (host: Host, view: WorkspaceView, focus = true) => {
     if (shownOf(host).length <= 1) {
-      close(host, view.id);
+      close(host, view.id, focus);
       return;
     }
-    setFocusTarget({ dock: host.id, view: view.id });
+    if (focus) setFocusTarget({ dock: host.id, view: view.id });
     change(host.id, 'close', { hidden: [...without(view.id), view.id] }, view.id);
   };
-  const showView = (host: Host, view: WorkspaceView) => {
-    setFocusTarget({ dock: host.id, view: view.id });
+  const showView = (host: Host, view: WorkspaceView, focus = true) => {
+    if (focus) setFocusTarget({ dock: host.id, view: view.id });
     change(host.id, 'open', { hidden: without(view.id) }, view.id);
   };
-  const resizeView = (host: Host, view: WorkspaceView, value: number | null) =>
-    onLayoutChange({ ...layout, viewSize: { ...layout.viewSize, [view.id]: value } }, { dock: host.id, kind: value === null ? 'reset' : 'resize', view: view.id });
-
-  const activeOf = (host: Host) => {
-    const chosen = host.activeView ?? ownViews[host.id];
-    return host.views.some((view) => view.id === chosen) ? chosen! : host.views[0]?.id ?? '';
+  // A seam moves the end of its view only. The views before it that nobody has sized would
+  // otherwise give up room too, and the seam would lag the pointer: they keep what they measure.
+  const resizeView = (host: Host, view: WorkspaceView, value: number | null) => {
+    const shown = shownOf(host);
+    const held = value === null ? [] : shown.slice(0, shown.indexOf(view))
+      .filter((before) => (layout.viewSize?.[before.id] ?? null) === null && measured.views[before.id])
+      .map((before) => [before.id, measured.views[before.id]!.size] as const);
+    onLayoutChange({ ...layout, viewSize: { ...layout.viewSize, ...Object.fromEntries(held), [view.id]: value } },
+      { dock: host.id, kind: value === null ? 'reset' : 'resize', view: view.id });
   };
+
+  // A dock that holds several docks' views keeps its own selected tab, and tells the dock
+  // the view belongs to: no one dock's `activeView` can name a view of another.
+  const ownersOf = (id: string) => [start, end, bottom].find((dock) => dock?.views.some((view) => view.id === id));
+  function activeOf(host: Host) {
+    const chosen = host.merged ? mergedView ?? host.activeView : host.activeView ?? ownViews[host.id];
+    return host.views.some((view) => view.id === chosen) ? chosen! : host.views[0]?.id ?? '';
+  }
   function select(host: Host, view: string) {
-    if (host.onActiveViewChange) host.onActiveViewChange(view);
+    if (host.merged) {
+      setMergedView(view);
+      ownersOf(view)?.onActiveViewChange?.(view);
+    } else if (host.onActiveViewChange) host.onActiveViewChange(view);
     else setOwnViews((current) => ({ ...current, [host.id]: view }));
   }
 
@@ -561,8 +628,9 @@ export function Workspace({
         {host.views.map((view) => {
           const name = viewName(host, view);
           if (!shown.includes(view)) {
+            // One button, named by its view: a group around it would only repeat a name.
             return (
-              <Rail key={view.id} label={host.name} orientation={along === 'block' ? 'horizontal' : 'vertical'} data-view={view.id}>
+              <Rail key={view.id} label="" role={undefined} aria-label={undefined} orientation={along === 'block' ? 'horizontal' : 'vertical'} data-view={view.id}>
                 <Button variant="ghost" icon={host.icons.show} aria-expanded={false} data-workspace-show-view={view.id}
                   onClick={() => showView(host, view)}>{view.label}</Button>
               </Rail>
@@ -748,8 +816,11 @@ export function WorkspaceSizes({ measure, layout, onLayoutChange, step = 2, icon
         return [
           row(dock.id, dock, (by) => onLayoutChange({ ...layout, size: { ...layout.size, [dock.id]: to(dock, by) } }, { dock: dock.id, kind: 'resize' })),
           // A stacked dock's seams, after the dock they are in.
-          ...(dock.views ?? []).map((view) => row(`${dock.id}-${view.id}`, view, (by) =>
-            onLayoutChange({ ...layout, viewSize: { ...layout.viewSize, [view.id]: to(view, by) } }, { dock: dock.id, kind: 'resize', view: view.id }))),
+          // A step moves the end of its view only, so the views before it keep what they measure.
+          ...(dock.resizable ?? []).map((view, i, all) => row(`${dock.id}-${view.id}`, view, (by) => {
+            const held = all.slice(0, i).filter((before) => (layout.viewSize?.[before.id] ?? null) === null).map((before) => [before.id, before.size] as const);
+            onLayoutChange({ ...layout, viewSize: { ...layout.viewSize, ...Object.fromEntries(held), [view.id]: to(view, by) } }, { dock: dock.id, kind: 'resize', view: view.id });
+          })),
         ];
       })}
     </PropertyGrid>

@@ -36,8 +36,12 @@ break the contract, and this file says how to migrate. See
   length, each a block with its own header and Hide, with a `Splitter` on each seam. A hidden view
   leaves a rail in its place; hiding the last closes the dock. `WorkspaceLayout` gains optional
   `hidden` and `viewSize`, `WorkspaceChange` an optional `view`, `WorkspaceMeasure` the views that can
-  be resized, and `WorkspaceSizes` a stepper row for each. `WorkspaceView` gains `nameInText` and `min`.
-  Below the wide tier the views are tabs.
+  be resized (`resizable`), and `WorkspaceSizes` a stepper row for each. `WorkspaceView` gains
+  `nameInText` and `min`. Below the wide tier the views are tabs.
+- `WorkspaceMeasure.docks[].views`, and `showView` and `hideView` on `WorkspaceHandle` (`decisions/0026`,
+  #20): a product's View menu asks the workspace which dock holds each view at this tier and whether it
+  shows, and shows or hides one, without copying the tier rule. A dock that holds several docks' views
+  keeps its own selected tab and tells the dock a view belongs to.
 - `watchCanvasStyle` and `readCanvasStyle` in `@datum-ui/charts`: any canvas reads resolved tokens from
   its own element and learns when to draw again.
 
