@@ -126,8 +126,46 @@ server, median of five, with 400, 500 and 600 and the workbench's 326 Japanese c
 
 A page decodes only the slices its text uses, so it renders sooner, and the subsets are smaller on
 disk too (about 1.4 MB against 2.3 MB per Japanese weight). The cost is the stylesheet and a short
-load when unseen kanji first appear. Do not install IBM's `@ibm/plex-*` packages for this: they run
-a telemetry script on install.
+load when unseen kanji first appear. A product needs none of IBM's `@ibm/plex-*` packages: they run
+a telemetry script on install. DATUM builds the measured faces below from them, with that script
+blocked (`pnpm.ignoredBuiltDependencies`).
+
+#### Measured faces, for text laid out outside the browser
+
+A canvas that draws text whose layout was computed elsewhere, such as Assurance Forge's diagram
+shaped in Rust, needs the exact file the canvas draws with, whole and as OpenType. The subsets
+above cannot serve: a shaper does not read woff2, kerning is lost between characters in different
+subsets, and the browser chooses which subsets load. `@datum-ui/fonts/measured.css` declares the
+whole faces under families of their own, so the interface's faces are untouched
+(`decisions/0021-measured-fonts.md`):
+
+| Family | Weights | File | Size |
+| --- | --- | --- | --- |
+| DATUM Measured Sans | 400, 600 | `measured/IBMPlexSans-Regular.ttf`, `-SemiBold.ttf` | 0.2 MB each |
+| DATUM Measured Sans JP | 400, 600 | `measured/IBMPlexSansJP-Regular.ttf`, `-SemiBold.ttf` | 5.7 MB each |
+
+Name both families, in this order: `'DATUM Measured Sans', 'DATUM Measured Sans JP'`. The order is
+the interface's: Latin comes from Plex Sans, and anything Plex Sans lacks, kana and kanji,
+from Plex Sans JP. Plex Sans JP has Latin of its own, about 5% wider, so a layout must make the same
+choice per character: **a character comes from the first face whose character map has it.** Lay out
+a run of characters from one face at a time; kerning applies within a run, never across a change of
+face. The browser does the same with this stack.
+
+Load each file once and hand the same bytes to both sides:
+
+```js
+import url from '@datum-ui/fonts/measured/IBMPlexSansJP-Regular.ttf?url'; // a bundler's URL import
+const bytes = await (await fetch(url)).arrayBuffer();
+layout.addFont(new Uint8Array(bytes));                                    // the shaper's copy
+const face = new FontFace('DATUM Measured Sans JP', bytes, { weight: '400' });
+document.fonts.add(await face.load());                                    // the canvas's copy
+```
+
+Or import `measured.css` and let the browser fetch the same URLs, which then come from its cache.
+Either way, wait for `document.fonts.load()` before the first draw, because a canvas does not redraw
+when a face arrives. The faces are IBM's own builds, pinned to `@ibm/plex-sans` 1.1.0 and
+`@ibm/plex-sans-jp` 3.0.0, and they change only in a release that says so: a layout measured with
+one build must be drawn with the same build. Their OFL licences are beside them in `measured/`.
 
 A weight with no face is not an error: the browser draws a synthetic bold from the nearest face,
 which looks heavier and differs by platform. Until this package, every DATUM type anchor was drawn

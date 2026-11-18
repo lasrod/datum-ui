@@ -141,6 +141,13 @@ createRoot(document.getElementById('root')!).render(<Inspector />);
   const assets = readdirSync(join(dir, 'dist/assets'));
   const woff2 = assets.filter((file) => file.endsWith('.woff2')).length;
   check('vite: the fonts reached the bundle, as woff2 only', woff2 > 300 && !assets.some((file) => file.endsWith('.woff')), `${woff2} woff2`);
+  // The measured faces are not imported by the interface stylesheet, so they cost a bundle
+  // nothing until a product asks for them, by path (decisions/0021).
+  check('vite: the measured faces stay out of a bundle that does not ask for them', !assets.some((file) => file.endsWith('.ttf')));
+  const consumer = createRequire(join(dir, 'package.json'));
+  const measured = ['measured.css', 'measured/IBMPlexSans-Regular.ttf', 'measured/IBMPlexSansJP-SemiBold.ttf']
+    .map((path) => { try { return realpathSync(consumer.resolve(`@datum-ui/fonts/${path}`)); } catch { return null; } });
+  check('vite: the measured faces resolve by package path', measured.every((file) => file && !file.startsWith(root)));
 }
 
 function verifyNext() {
@@ -195,7 +202,7 @@ async function verifyVanilla() {
     check(`vanilla: unpacks ${name}`, run('tar', ['-xzf', tarball(name), '-C', name], dir));
   }
   write(dir, 'index.html', `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>consumer</title><link rel="stylesheet" href="fonts/package/dist/datum-fonts.css"><link rel="stylesheet" href="css/package/dist/datum-ui.css"></head>
+<html lang="en"><head><meta charset="utf-8"><title>consumer</title><link rel="stylesheet" href="fonts/package/dist/datum-fonts.css"><link rel="stylesheet" href="fonts/package/dist/measured.css"><link rel="stylesheet" href="css/package/dist/datum-ui.css"></head>
 <body data-datum data-datum-theme="dark" data-datum-density="compact">
 <dl class="datum-property-grid"><div class="datum-property-row"><dt><label for="v">Altitude</label></dt><dd><div class="datum-quantity-cell"><div class="datum-quantity" data-editable><input id="v" class="datum-quantity-input" aria-describedby="u"><span id="u" class="datum-quantity-unit">m</span></div></div></dd></div></dl>
 <div class="datum-chart-plot" id="plot" style="--datum-chart-height: 5rem"></div>
@@ -207,7 +214,7 @@ const chart = createTimeSeriesChart(document.getElementById('plot'), { label: 'F
 chart.push(0, [1]);
 window.ready = true;
 </script></body></html>`);
-  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' };
+  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
   const server = createServer((request, response) => {
     const path = new URL(request.url, 'http://x').pathname;
     const file = join(dir, path === '/' ? 'index.html' : path);
@@ -234,6 +241,28 @@ window.ready = true;
     return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`);
   });
   check('vanilla: the fonts load from the unpacked package', faces.some((f) => f.includes('IBM Plex Sans') && f.endsWith('600')), [...new Set(faces)].join(', '));
+  // A canvas measures with the whole faces: Plex Sans JP's Latin is about 5% wider than Plex
+  // Sans's, so each family is told apart by width, and Japanese falls through to the JP face.
+  const widths = await page.evaluate(async () => {
+    const stack = "'DATUM Measured Sans', 'DATUM Measured Sans JP'";
+    for (const w of [400, 600]) await Promise.all([document.fonts.load(`${w} 16px 'DATUM Measured Sans'`), document.fonts.load(`${w} 16px 'DATUM Measured Sans JP'`, '安全')]);
+    const ctx = document.createElement('canvas').getContext('2d');
+    const measure = (font, text) => { ctx.font = font; return ctx.measureText(text).width; };
+    return {
+      loaded: [...document.fonts].filter((f) => f.status === 'loaded' && f.family.includes('Measured')).length,
+      sans: measure("400 100px 'DATUM Measured Sans', monospace", 'Hypothesis'),
+      jp: measure("400 100px 'DATUM Measured Sans JP', monospace", 'Hypothesis'),
+      stackLatin: measure(`400 100px ${stack}`, 'Hypothesis'),
+      stackKanji: measure(`400 100px ${stack}`, '安全性'),
+      jpKanji: measure("400 100px 'DATUM Measured Sans JP', monospace", '安全性'),
+      semibold: measure(`600 100px ${stack}`, 'Hypothesis'),
+    };
+  });
+  const ratio = widths.jp / widths.sans;
+  check('vanilla: the measured faces load', widths.loaded === 4, `${widths.loaded} of 4`);
+  check('vanilla: a canvas measures Latin with the measured Plex Sans', widths.stackLatin === widths.sans && ratio > 1.03 && ratio < 1.07, `Plex Sans JP's Latin is ${ratio.toFixed(3)}× as wide`);
+  check('vanilla: a canvas measures Japanese with the measured Plex Sans JP', widths.stackKanji === widths.jpKanji && widths.jpKanji > 0);
+  check('vanilla: the measured semibold is its own face', widths.semibold > widths.sans);
   await browser.close();
   server.close();
 }
