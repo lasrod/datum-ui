@@ -30,6 +30,7 @@
       "esbuild"
     ],
     "ignoredBuiltDependencies": [
+      "@ibm/plex-mono",
       "@ibm/plex-sans",
       "@ibm/plex-sans-jp",
       "@ibm/telemetry-js"

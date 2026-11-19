@@ -13,6 +13,9 @@ break the contract, and this file says how to migrate. See
   and Plex Sans JP at 400 and 600, in `measured/`, with `measured.css` declaring them as
   `DATUM Measured Sans` and `DATUM Measured Sans JP`. The interface's faces are unchanged, and a
   bundle that does not import the measured faces gains nothing.
+- `DATUM Measured Mono` in `@datum-ui/fonts` (`decisions/0027`, #17): a whole TrueType IBM Plex Mono at
+  400, `measured/IBMPlexMono-Regular.ttf`, for a diagram node's identifier laid out outside the
+  browser. Name it before the other two measured families, which give what it lacks.
 - `Workspace` and `.datum-workspace` (`decisions/0022`, #11): a centre surface with docks at the start,
   end and bottom, for Simulation Studio and Assurance Forge alike. Which docks are open and their sizes
   are the application's (`layout`, `onLayoutChange`); the workspace draws each dock's header with Hide,
