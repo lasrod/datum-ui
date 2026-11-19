@@ -25,7 +25,8 @@ claimed a canvas cannot read them.
 2. **Text** at 100% is `type.control` (14/20px at the default text size), regular, `text.primary`,
    with the identifier in Plex Mono at metadata size in `text.secondary`. 100% resolves the token, so
    it follows the user's text size. Laid out outside the browser, it uses the measured faces in the
-   interface's order (0021). The line box is the token's; the face sets only the baseline.
+   interface's order (0021), and the identifier the measured Plex Mono
+   ([0027](0027-measured-mono.md)). The line box is the token's; the face sets only the baseline.
 3. **Roles map onto existing tokens; there are no `diagram.*` tokens.** Ground and node fill
    `surface.canvas` (the outline does the work); outline, connector and arrowhead `line.control`
    (3:1 on every surface it meets, where `line.divider` is 1.3 to 1.8); hover `surface.hover`;

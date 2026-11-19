@@ -18,6 +18,8 @@ const PAD_BLOCK = 8;
 const DRAG_SLOP = 4;
 /** The measured faces, in the interface's order (decisions/0021). */
 const FAMILY = "'DATUM Measured Sans', 'DATUM Measured Sans JP'";
+/** An identifier's face, with the others after it for a character it lacks (decisions/0027). */
+const MONO = `'DATUM Measured Mono', ${FAMILY}`;
 
 interface Box { node: DiagramNode; x0: number; y0: number; w: number; h: number; lines: string[]; statusLines: string[] }
 
@@ -80,7 +82,7 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       if (causes.has('fonts')) setFontEpoch((n) => n + 1);
     });
     setStyle(watch.style);
-    Promise.all(['400', '600'].map((w) => document.fonts.load(`${w} 14px ${FAMILY}`, 'Aa安全'))).then(() => setFontEpoch((n) => n + 1), () => {});
+    Promise.all([...['400', '600'].map((w) => document.fonts.load(`${w} 14px ${FAMILY}`, 'Aa安全')), document.fonts.load(`400 12px ${MONO}`, 'G1')]).then(() => setFontEpoch((n) => n + 1), () => {});
     return () => watch.dispose();
   }, []);
 
@@ -103,7 +105,7 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       metaSize: style.px('type.metadata.size'),
       metaLine: style.px('type.metadata.line-height'),
       family: FAMILY,
-      mono: style.value('font.family.mono'),
+      mono: MONO,
     };
   }, [style]);
 

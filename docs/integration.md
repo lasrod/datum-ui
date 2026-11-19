@@ -146,6 +146,7 @@ whole faces under families of their own, so the interface's faces are untouched
 | --- | --- | --- | --- |
 | DATUM Measured Sans | 400, 600 | `measured/IBMPlexSans-Regular.ttf`, `-SemiBold.ttf` | 0.2 MB each |
 | DATUM Measured Sans JP | 400, 600 | `measured/IBMPlexSansJP-Regular.ttf`, `-SemiBold.ttf` | 5.7 MB each |
+| DATUM Measured Mono | 400 | `measured/IBMPlexMono-Regular.ttf` | 0.16 MB |
 
 Name both families, in this order: `'DATUM Measured Sans', 'DATUM Measured Sans JP'`. The order is
 the interface's: Latin comes from Plex Sans, and anything Plex Sans lacks, kana and kanji,
@@ -153,6 +154,11 @@ from Plex Sans JP. Plex Sans JP has Latin of its own, about 5% wider, so a layou
 choice per character: **a character comes from the first face whose character map has it.** Lay out
 a run of characters from one face at a time; kerning applies within a run, never across a change of
 face. The browser does the same with this stack.
+
+A diagram node's identifier is set in the monospace face (`decisions/0027-measured-mono.md`):
+`'DATUM Measured Mono', 'DATUM Measured Sans', 'DATUM Measured Sans JP'`, by the same rule. Plex Mono
+has no kana or kanji, and the interface's monospace stack ends in system faces a layout cannot
+measure, so the other two measured families follow it. There is no 600: monospace is only regular.
 
 Load each file once and hand the same bytes to both sides:
 
@@ -166,8 +172,8 @@ document.fonts.add(await face.load());                                    // the
 
 Or import `measured.css` and let the browser fetch the same URLs, which then come from its cache.
 Either way, wait for `document.fonts.load()` before the first draw, because a canvas does not redraw
-when a face arrives. The faces are IBM's own builds, pinned to `@ibm/plex-sans` 1.1.0 and
-`@ibm/plex-sans-jp` 3.0.0, and they change only in a release that says so: a layout measured with
+when a face arrives. The faces are IBM's own builds, pinned to `@ibm/plex-sans` 1.1.0,
+`@ibm/plex-sans-jp` 3.0.0 and `@ibm/plex-mono` 1.1.0, and they change only in a release that says so: a layout measured with
 one build must be drawn with the same build. Their OFL licences are beside them in `measured/`.
 
 A weight with no face is not an error: the browser draws a synthetic bold from the nearest face,

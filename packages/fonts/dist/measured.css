@@ -3,6 +3,9 @@
  * (decisions/0021-measured-fonts.md). Name both families, in this order:
  *   font-family: 'DATUM Measured Sans', 'DATUM Measured Sans JP';
  * A character comes from the first family that has a glyph for it, as in the interface's stack.
+ * An identifier is set in the monospace face, with the other two after it for what it lacks
+ * (decisions/0027-measured-mono.md):
+ *   font-family: 'DATUM Measured Mono', 'DATUM Measured Sans', 'DATUM Measured Sans JP';
  * The interface's own faces are in datum-fonts.css and are unchanged.
  * SIL Open Font License 1.1: see the licence files beside these faces. */
 
@@ -40,4 +43,14 @@
   font-display: block;
   font-weight: 600;
   src: url(./measured/IBMPlexSansJP-SemiBold.ttf) format('truetype');
+}
+
+/* --- @ibm/plex-mono 1.1.0 --- */
+
+@font-face {
+  font-family: 'DATUM Measured Mono';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(./measured/IBMPlexMono-Regular.ttf) format('truetype');
 }

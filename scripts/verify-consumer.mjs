@@ -145,7 +145,7 @@ createRoot(document.getElementById('root')!).render(<Inspector />);
   // nothing until a product asks for them, by path (decisions/0021).
   check('vite: the measured faces stay out of a bundle that does not ask for them', !assets.some((file) => file.endsWith('.ttf')));
   const consumer = createRequire(join(dir, 'package.json'));
-  const measured = ['measured.css', 'measured/IBMPlexSans-Regular.ttf', 'measured/IBMPlexSansJP-SemiBold.ttf']
+  const measured = ['measured.css', 'measured/IBMPlexSans-Regular.ttf', 'measured/IBMPlexSansJP-SemiBold.ttf', 'measured/IBMPlexMono-Regular.ttf']
     .map((path) => { try { return realpathSync(consumer.resolve(`@datum-ui/fonts/${path}`)); } catch { return null; } });
   check('vite: the measured faces resolve by package path', measured.every((file) => file && !file.startsWith(root)));
 }
@@ -246,6 +246,8 @@ window.ready = true;
   const widths = await page.evaluate(async () => {
     const stack = "'DATUM Measured Sans', 'DATUM Measured Sans JP'";
     for (const w of [400, 600]) await Promise.all([document.fonts.load(`${w} 16px 'DATUM Measured Sans'`), document.fonts.load(`${w} 16px 'DATUM Measured Sans JP'`, '安全')]);
+    await document.fonts.load("400 16px 'DATUM Measured Mono'");
+    const mono = "'DATUM Measured Mono', 'DATUM Measured Sans', 'DATUM Measured Sans JP'";
     const ctx = document.createElement('canvas').getContext('2d');
     const measure = (font, text) => { ctx.font = font; return ctx.measureText(text).width; };
     return {
@@ -256,13 +258,18 @@ window.ready = true;
       stackKanji: measure(`400 100px ${stack}`, '安全性'),
       jpKanji: measure("400 100px 'DATUM Measured Sans JP', monospace", '安全性'),
       semibold: measure(`600 100px ${stack}`, 'Hypothesis'),
+      // Plex Mono's advance is 600 units in 1000 for every glyph, so 100px text is 60px a character.
+      mono: measure("400 100px 'DATUM Measured Mono', serif", 'G1.il'),
+      monoKanji: measure(`400 100px ${mono}`, '安全性'),
     };
   });
   const ratio = widths.jp / widths.sans;
-  check('vanilla: the measured faces load', widths.loaded === 4, `${widths.loaded} of 4`);
+  check('vanilla: the measured faces load', widths.loaded === 5, `${widths.loaded} of 5`);
   check('vanilla: a canvas measures Latin with the measured Plex Sans', widths.stackLatin === widths.sans && ratio > 1.03 && ratio < 1.07, `Plex Sans JP's Latin is ${ratio.toFixed(3)}× as wide`);
   check('vanilla: a canvas measures Japanese with the measured Plex Sans JP', widths.stackKanji === widths.jpKanji && widths.jpKanji > 0);
   check('vanilla: the measured semibold is its own face', widths.semibold > widths.sans);
+  check('vanilla: a canvas measures an identifier with the measured Plex Mono', Math.abs(widths.mono - 300) < 0.01, `${widths.mono}px for five characters at 100px`);
+  check('vanilla: what the measured Plex Mono lacks comes from the measured Plex Sans JP', widths.monoKanji === widths.jpKanji);
   await browser.close();
   server.close();
 }
