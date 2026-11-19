@@ -82,7 +82,8 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       if (causes.has('fonts')) setFontEpoch((n) => n + 1);
     });
     setStyle(watch.style);
-    Promise.all([...['400', '600'].map((w) => document.fonts.load(`${w} 14px ${FAMILY}`, 'Aa安全')), document.fonts.load(`400 12px ${MONO}`, 'G1')]).then(() => setFontEpoch((n) => n + 1), () => {});
+    // Settled, not all: one face that fails to load must not keep the others from being laid out.
+    Promise.allSettled([...['400', '600'].map((w) => document.fonts.load(`${w} 14px ${FAMILY}`, 'Aa安全')), document.fonts.load(`400 12px ${MONO}`, 'G1')]).then(() => setFontEpoch((n) => n + 1));
     return () => watch.dispose();
   }, []);
 
@@ -104,8 +105,6 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       line: style.px('type.control.line-height'),
       metaSize: style.px('type.metadata.size'),
       metaLine: style.px('type.metadata.line-height'),
-      family: FAMILY,
-      mono: MONO,
     };
   }, [style]);
 
@@ -113,7 +112,7 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
   const boxes = useMemo<Box[]>(() => {
     if (!type) return [];
     const g = document.createElement('canvas').getContext('2d')!;
-    g.font = `400 ${type.size}px ${type.family}`;
+    g.font = `400 ${type.size}px ${FAMILY}`;
     const wrap = (text: string, width: number) => {
       const out: string[] = [];
       let line = '';
@@ -253,11 +252,11 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
         };
         let top = b.y0 + PAD_BLOCK + (b.node.shape === 'round' ? 8 : 0);
         const x = b.x0 + PAD_INLINE + inset;
-        g.font = `400 ${type.metaSize}px ${type.mono}`;
+        g.font = `400 ${type.metaSize}px ${MONO}`;
         g.fillStyle = secondary;
         g.fillText(b.node.ident, x, baseline(top, type.metaLine));
         top += type.metaLine;
-        g.font = `400 ${type.size}px ${type.family}`;
+        g.font = `400 ${type.size}px ${FAMILY}`;
         g.fillStyle = text;
         for (const l of b.lines) { g.fillText(l, x, baseline(top, type.line)); top += type.line; }
         if (b.node.status) {
@@ -272,7 +271,7 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
         g.restore();
       } else {
         // Only the identifier, at metadata size on screen, where it fits inside the node.
-        g.font = `400 ${type.metaSize}px ${type.mono}`;
+        g.font = `400 ${type.metaSize}px ${MONO}`;
         const w = g.measureText(b.node.ident).width;
         if (w + 4 < b.w * zoom && type.metaSize <= b.h * zoom) {
           g.fillStyle = secondary;

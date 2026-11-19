@@ -42,7 +42,7 @@ with the interface's `font.family.mono`, woff2 slices a layout cannot read.
 - Plex Mono's line metrics are Plex Sans's (1025/−275), so an identifier and a name at one size share
   a baseline.
 - `release:verify` loads the family from the unpacked tarball and checks that a canvas measures five
-  characters at 100px as 300px, and that kanji in the identifier's stack measure as in the measured
-  Plex Sans JP.
+  characters at 100px as 300px, and that an identifier with a kanji in it measures as its Plex Mono
+  characters plus the measured Plex Sans JP's kanji.
 - The workbench's diagram specimen draws identifiers with it.
 - Assurance Forge removes its workaround. Not used in a product yet.

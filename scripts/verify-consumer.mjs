@@ -260,7 +260,9 @@ window.ready = true;
       semibold: measure(`600 100px ${stack}`, 'Hypothesis'),
       // Plex Mono's advance is 600 units in 1000 for every glyph, so 100px text is 60px a character.
       mono: measure("400 100px 'DATUM Measured Mono', serif", 'G1.il'),
-      monoKanji: measure(`400 100px ${mono}`, '安全性'),
+      // Two characters from Plex Mono, then one it lacks.
+      monoMixed: measure(`400 100px ${mono}`, 'G1安'),
+      jpOne: measure("400 100px 'DATUM Measured Sans JP', monospace", '安'),
     };
   });
   const ratio = widths.jp / widths.sans;
@@ -269,7 +271,7 @@ window.ready = true;
   check('vanilla: a canvas measures Japanese with the measured Plex Sans JP', widths.stackKanji === widths.jpKanji && widths.jpKanji > 0);
   check('vanilla: the measured semibold is its own face', widths.semibold > widths.sans);
   check('vanilla: a canvas measures an identifier with the measured Plex Mono', Math.abs(widths.mono - 300) < 0.01, `${widths.mono}px for five characters at 100px`);
-  check('vanilla: what the measured Plex Mono lacks comes from the measured Plex Sans JP', widths.monoKanji === widths.jpKanji);
+  check('vanilla: in an identifier, Plex Mono draws what it has and the measured Plex Sans JP the rest', widths.jpOne > 0 && Math.abs(widths.monoMixed - 120 - widths.jpOne) < 0.01, `${widths.monoMixed}px, of which the kanji is ${widths.jpOne}px`);
   await browser.close();
   server.close();
 }

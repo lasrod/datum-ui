@@ -148,7 +148,8 @@ whole faces under families of their own, so the interface's faces are untouched
 | DATUM Measured Sans JP | 400, 600 | `measured/IBMPlexSansJP-Regular.ttf`, `-SemiBold.ttf` | 5.7 MB each |
 | DATUM Measured Mono | 400 | `measured/IBMPlexMono-Regular.ttf` | 0.16 MB |
 
-Name both families, in this order: `'DATUM Measured Sans', 'DATUM Measured Sans JP'`. The order is
+For a name or a statement, name the two sans families, in this order:
+`'DATUM Measured Sans', 'DATUM Measured Sans JP'`. The order is
 the interface's: Latin comes from Plex Sans, and anything Plex Sans lacks, kana and kanji,
 from Plex Sans JP. Plex Sans JP has Latin of its own, about 5% wider, so a layout must make the same
 choice per character: **a character comes from the first face whose character map has it.** Lay out
