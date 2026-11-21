@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, CircleStop, Copy, Crosshair, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, Trash2, Video } from 'lucide-react';
 import {
   Button,
@@ -180,20 +180,44 @@ function StaticMenu({ force, children }: { force?: string; children: ReactNode }
   return <div className="datum-menu" role="menu" aria-label="Example" data-force={force}>{children}</div>;
 }
 
-function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note }: {
+function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note, force }: {
   role?: string; checked?: boolean; disabled?: boolean; danger?: boolean; children: ReactNode; shortcut?: string;
   /** Opens a submenu: `open` while it shows. */
   submenu?: 'closed' | 'open';
+  /** Why it cannot be chosen: a line under the name, and the item's description. */
   note?: string;
+  /** One item in a forced state, in a whole menu. */
+  force?: string;
 }) {
+  const noteId = useId();
   return (
     <div className="datum-menu-item" role={role} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
-      aria-haspopup={submenu ? 'menu' : undefined} aria-expanded={submenu ? submenu === 'open' : undefined}>
+      aria-haspopup={submenu ? 'menu' : undefined} aria-expanded={submenu ? submenu === 'open' : undefined}
+      aria-describedby={note ? noteId : undefined} data-force={force}>
       <span className="datum-menu-item-label">
-        {children}
-        {note ? <span className="datum-menu-item-note">{note}</span> : null}
+        <span>{children}</span>
+        {note ? <span className="datum-menu-item-note" id={noteId}>{note}</span> : null}
       </span>
       {shortcut ? <kbd className="datum-menu-shortcut">{shortcut}</kbd> : null}
+    </div>
+  );
+}
+
+/** A whole context menu shown in place, as it opens on a node: what can be added there, and why not. */
+function StaticContextMenu({ label, refused, focus }: { label: string; refused: Partial<Record<string, string>>; focus?: string }) {
+  const adds = ['Goal', 'Strategy', 'Solution', 'Context', 'Assumption', 'Justification'];
+  return (
+    <div className="datum-popover wb-static-overlay wb-context-specimen" data-kind="menu">
+      <div className="datum-menu" role="menu" aria-label={label}>
+        <div role="group" aria-label="Add">
+          <div className="datum-menu-heading" role="presentation">Add</div>
+          {adds.map((kind) => (
+            <StaticItem key={kind} disabled={!!refused[kind]} note={refused[kind]} force={focus === kind ? 'focus' : undefined}>Add {kind}</StaticItem>
+          ))}
+        </div>
+        <hr className="datum-menu-separator" />
+        <StaticItem shortcut="Shift+1">Fit all</StaticItem>
+      </div>
     </div>
   );
 }
@@ -720,6 +744,13 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <StaticBar force="hover active" />
           <StaticBar force="focus" />
           <StaticBar open />
+        </div>
+      </Block>
+
+      <Block title="Context menu" note="A menu opened at a point rather than from a button: a right click opens it at the pointer, and the menu key or Shift+F10 at a point the product gives, such as the selected node on a canvas. Its items, keys and look are a menu's, and a click or scroll outside, a wheel or a window blur closes it. An item that cannot be chosen here stays in reach and says why, on a line under its name that is also its description, so the reason is read and not only hovered. Near an edge it opens back from the point. Try it on the live diagram above, and in the Diagram workspace composition.">
+        <div className="wb-surface wb-row wb-context-specimens">
+          <StaticContextMenu label="Strategy S1" focus="Solution" refused={{ Solution: 'A Strategy is supported by goals: add a Goal first.' }} />
+          <StaticContextMenu label="Solution Sn1" refused={Object.fromEntries(['Goal', 'Strategy', 'Solution', 'Context', 'Assumption', 'Justification'].map((kind) => [kind, 'A Solution is a leaf: nothing goes under it.']))} />
         </div>
       </Block>
 

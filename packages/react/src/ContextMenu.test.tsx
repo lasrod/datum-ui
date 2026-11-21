@@ -1,0 +1,269 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  ContextMenu, DatumRoot, MenuItem, MenuSection, MenuSeparator, Submenu, useContextMenu,
+  type ContextMenuPosition, type ContextMenuRequest,
+} from './index';
+
+const LEAF = 'A Solution is a leaf: nothing goes under it.';
+
+/**
+ * A diagram canvas with no DOM node per item, as Assurance Forge's is: right-clicking it, or the
+ * menu key while it has focus, lists what can be added. Plain demonstration commands.
+ */
+function Diagram({ onAction, onOpen, keyboardPosition = () => ({ x: 120, y: 80 }), inside = false }: {
+  onAction?: (id: string) => void;
+  onOpen?: (request: ContextMenuRequest) => boolean | void;
+  keyboardPosition?: ((element: HTMLElement) => ContextMenuPosition | null) | null;
+  /** Render the menu inside the element it belongs to, which the docs advise against. */
+  inside?: boolean;
+}) {
+  const menu = useContextMenu({ keyboardPosition: keyboardPosition ?? undefined, onOpen });
+  const items = (
+    <ContextMenu label="Goal G3" {...menu.menuProps} onAction={onAction}>
+      <MenuSection title="Add">
+        <MenuItem id="goal">Add Goal</MenuItem>
+        <MenuItem id="strategy">Add Strategy</MenuItem>
+        <MenuItem id="solution" unavailable note={LEAF}>Add Solution</MenuItem>
+        <MenuItem id="justification" disabled note="Only a strategy or a goal takes one.">Add Justification</MenuItem>
+        <MenuItem id="context">Add Context</MenuItem>
+      </MenuSection>
+      <MenuSeparator />
+      <Submenu id="more" label="More">
+        <MenuItem id="copy">Copy identifier</MenuItem>
+      </Submenu>
+      <MenuItem id="delete" danger>Delete</MenuItem>
+    </ContextMenu>
+  );
+  return (
+    <>
+      <button type="button">Before</button>
+      {inside ? (
+        <div tabIndex={0} aria-label="Diagram" role="application" {...menu.triggerProps}>{items}</div>
+      ) : (
+        <>
+          <canvas tabIndex={0} aria-label="Diagram" {...menu.triggerProps} />
+          {items}
+        </>
+      )}
+    </>
+  );
+}
+
+// An open menu hides the rest of the page from assistive technology.
+const canvas = () => screen.getByLabelText('Diagram', { selector: 'canvas, [role=application]' });
+const menu = () => screen.queryByRole('menu', { name: 'Goal G3' });
+const item = (name: string) => screen.getByRole('menuitem', { name });
+
+describe('ContextMenu', () => {
+  it('opens at the pointer on a contextmenu event, in place of the browser\'s menu, on the menu itself', async () => {
+    const onOpen = vi.fn();
+    render(<Diagram onOpen={onOpen} />);
+    const target = canvas();
+    const shown = fireEvent.contextMenu(target, { clientX: 40, clientY: 60 });
+    expect(shown).toBe(false);
+    expect(menu()).toBeInTheDocument();
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ x: 40, y: 60, source: 'pointer', element: target, target }));
+    await waitFor(() => expect(menu()).toHaveFocus());
+    // Where it lands is checked in a real browser (interact.mjs): jsdom has no layout.
+    expect(menu()!.closest('.datum-popover')).toHaveAttribute('data-kind', 'menu');
+  });
+
+  it('moves with the arrow keys and typeahead, skips a disabled item, and Escape returns focus to the element', async () => {
+    const user = userEvent.setup();
+    render(<Diagram />);
+    // Focus was on the page, not the canvas: opening focuses the canvas, so Escape returns there.
+    fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
+    await waitFor(() => expect(menu()).toHaveFocus());
+    await user.keyboard('{ArrowDown}');
+    expect(item('Add Goal')).toHaveFocus();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(item('Add Solution')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(item('Add Context')).toHaveFocus();
+    await user.keyboard('d');
+    expect(item('Delete')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(menu()).not.toBeInTheDocument();
+    await waitFor(() => expect(canvas()).toHaveFocus());
+  });
+
+  it('opens from Shift+F10 and the context-menu key at the point the product gives, on the first item', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    const keyboardPosition = vi.fn(() => ({ x: 120, y: 80 }));
+    render(<Diagram onOpen={onOpen} keyboardPosition={keyboardPosition} />);
+    await user.tab();
+    await user.tab();
+    expect(canvas()).toHaveFocus();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    expect(keyboardPosition).toHaveBeenCalledWith(canvas());
+    expect(onOpen).toHaveBeenLastCalledWith(expect.objectContaining({ x: 120, y: 80, source: 'keyboard' }));
+    await waitFor(() => expect(item('Add Goal')).toHaveFocus());
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(canvas()).toHaveFocus());
+
+    await user.keyboard('{ContextMenu}');
+    await waitFor(() => expect(item('Add Goal')).toHaveFocus());
+    expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+
+  it('chooses with Enter, reports the id, closes and returns focus', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<Diagram onAction={onAction} />);
+    canvas().focus();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    await waitFor(() => expect(item('Add Goal')).toHaveFocus());
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onAction).toHaveBeenCalledWith('strategy');
+    expect(menu()).not.toBeInTheDocument();
+    await waitFor(() => expect(canvas()).toHaveFocus());
+  });
+
+  it('keeps an unavailable item in reach, saying why on the item and in its description, and choosing it does nothing', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<Diagram onAction={onAction} />);
+    fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
+    const solution = item('Add Solution');
+    expect(solution).toHaveAttribute('aria-disabled', 'true');
+    expect(solution).toHaveTextContent(LEAF);
+    expect(solution).toHaveAccessibleDescription(LEAF);
+    await user.click(solution);
+    expect(onAction).not.toHaveBeenCalled();
+    expect(menu()).toBeInTheDocument();
+
+    // A disabled item is skipped by the keys, but still says why.
+    const justification = item('Add Justification');
+    expect(justification).toHaveAttribute('aria-disabled', 'true');
+    expect(justification).toHaveAccessibleDescription('Only a strategy or a goal takes one.');
+  });
+
+  it('opens a submenu and reports a choice from it', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<Diagram onAction={onAction} />);
+    canvas().focus();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    await waitFor(() => expect(item('Add Goal')).toHaveFocus());
+    await user.keyboard('{End}{ArrowUp}{ArrowRight}');
+    await waitFor(() => expect(item('Copy identifier')).toHaveFocus());
+    await user.keyboard('{Enter}');
+    expect(onAction).toHaveBeenCalledWith('copy');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await waitFor(() => expect(canvas()).toHaveFocus());
+  });
+
+  it.each([
+    ['a click outside', async () => { await userEvent.setup().click(screen.getByRole('button', { name: 'Before', hidden: true })); }],
+    ['a scroll', () => { fireEvent.scroll(document); }],
+    ['a scroll of a container', () => { fireEvent.scroll(canvas().parentElement!); }],
+    ['a wheel over the canvas', () => { fireEvent.wheel(canvas()); }],
+    ['a window blur', () => { fireEvent.blur(window); }],
+    ['a right press elsewhere', () => { fireEvent.mouseDown(screen.getByRole('button', { name: 'Before', hidden: true }), { button: 2 }); }],
+  ])('closes on %s', async (_, act) => {
+    render(<Diagram />);
+    fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
+    expect(menu()).toBeInTheDocument();
+    await act();
+    await waitFor(() => expect(menu()).not.toBeInTheDocument());
+  });
+
+  it('stays open for a scroll or a wheel inside it', async () => {
+    render(<Diagram />);
+    fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
+    fireEvent.scroll(menu()!);
+    fireEvent.wheel(item('Add Goal'));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(menu()).toBeInTheDocument();
+  });
+
+  it('gives no browser menu and no second menu for a right click on itself', () => {
+    const onOpen = vi.fn();
+    render(<Diagram onOpen={onOpen} />);
+    fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
+    expect(fireEvent.contextMenu(item('Add Goal'))).toBe(false);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(menu()).toBeInTheDocument();
+  });
+
+  it('opens again where a new right click lands', async () => {
+    const onOpen = vi.fn();
+    render(<Diagram onOpen={onOpen} />);
+    fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
+    fireEvent.mouseDown(canvas(), { button: 2 });
+    await waitFor(() => expect(menu()).not.toBeInTheDocument());
+    fireEvent.contextMenu(canvas(), { clientX: 200, clientY: 90 });
+    expect(onOpen).toHaveBeenLastCalledWith(expect.objectContaining({ x: 200, y: 90 }));
+    expect(menu()).toBeInTheDocument();
+  });
+
+  it('stays closed when the product declines, and leaves the browser its menu', () => {
+    render(<Diagram onOpen={() => false} />);
+    expect(fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 })).toBe(true);
+    expect(menu()).not.toBeInTheDocument();
+  });
+
+  it('takes the contextmenu event that follows the key as the key, and does not move the menu', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    render(<Diagram onOpen={onOpen} />);
+    canvas().focus();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    await waitFor(() => expect(item('Add Goal')).toHaveFocus());
+    expect(fireEvent.contextMenu(canvas(), { clientX: 5, clientY: 5 })).toBe(false);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(item('Add Goal')).toHaveFocus();
+  });
+
+  it('opens from the keyboard below the active descendant when the product gives no point', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    function Tree() {
+      const tree = useContextMenu({ onOpen });
+      return (
+        <>
+          <div role="tree" aria-label="Outline" tabIndex={0} aria-activedescendant="row-2" {...tree.triggerProps}>
+            <div role="treeitem" id="row-1" aria-selected="false">G1</div>
+            <div role="treeitem" id="row-2" aria-selected="true">G2</div>
+          </div>
+          <ContextMenu label="G2" {...tree.menuProps}><MenuItem id="goal">Add Goal</MenuItem></ContextMenu>
+        </>
+      );
+    }
+    render(<Tree />);
+    const box = (left: number, top: number, right: number, bottom: number) =>
+      ({ x: left, y: top, left, top, right, bottom, width: right - left, height: bottom - top, toJSON() {} }) as DOMRect;
+    const tree = screen.getByRole('tree');
+    vi.spyOn(tree, 'getBoundingClientRect').mockReturnValue(box(10, 10, 410, 300));
+    vi.spyOn(document.getElementById('row-2')!, 'getBoundingClientRect').mockReturnValue(box(26, 42, 410, 66));
+    tree.focus();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ x: 26, y: 66, source: 'keyboard' }));
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Add Goal' })).toHaveFocus());
+  });
+
+  it('ignores the keys and events of a menu rendered inside its element', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    render(<Diagram onOpen={onOpen} inside />);
+    canvas().focus();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    await waitFor(() => expect(item('Add Goal')).toHaveFocus());
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    fireEvent.contextMenu(item('Add Goal'));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(item('Add Goal')).toHaveFocus();
+  });
+
+  it('carries the theme, density and language of its root', () => {
+    render(<DatumRoot theme="light" density="touch" lang="ja"><Diagram /></DatumRoot>);
+    fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
+    const surface = menu()!.closest('.datum-popover')!;
+    expect(surface).toHaveAttribute('data-datum-theme', 'light');
+    expect(surface).toHaveAttribute('data-datum-density', 'touch');
+    expect(surface).toHaveAttribute('lang', 'ja');
+  });
+});

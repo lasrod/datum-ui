@@ -1,14 +1,14 @@
 // The diagram canvas on the Components page: a state matrix, the zoom levels, and a live canvas.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronDown, ChevronUp, Maximize, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
-  Button, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, PropertyGrid, PropertyRow, QuantityField, Section,
-  StatusBar, Submenu, Tooltip, Tree, Workspace,
+  Button, ContextMenu, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, PropertyGrid, PropertyRow, QuantityField, Section,
+  StatusBar, Submenu, Tooltip, Tree, useContextMenu, Workspace,
   type QuantityDef, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@datum-ui/react';
 import { COPY, useCopy } from './copy';
 import { DIAGRAM, stressDiagram, type DiagramFixture, type DiagramLang, type DiagramNode } from './diagramModel';
-import { DiagramCanvas, zoomAbout, ZOOM_MAX, ZOOM_MIN, type DiagramSelection, type DiagramView } from './DiagramCanvas';
+import { DiagramCanvas, zoomAbout, ZOOM_MAX, ZOOM_MIN, type DiagramCanvasHandle, type DiagramSelection, type DiagramView } from './DiagramCanvas';
 
 const ZOOM: QuantityDef = { unit: '%', displayDecimals: 0, min: ZOOM_MIN * 100, max: ZOOM_MAX * 100, step: 10 };
 
@@ -91,6 +91,9 @@ export function DiagramLive({ stress = false }: { stress?: boolean }) {
   const [fit, setFit] = useState(0);
   const onSize = useCallback((s: { width: number; height: number }) => setSize(s), []);
   const zoomBy = (factor: number) => setView((v) => zoomAbout(v, factor, size.width / 2, size.height / 2));
+  const canvas = useRef<DiagramCanvasHandle>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const menu = useDiagramMenu({ lang, fixture, canvas, selection, setSelection, onFit: () => setFit((n) => n + 1), say: setSaid });
   return (
     <div className="wb-surface wb-diagram-live">
       <div className="wb-diagram-bar">
@@ -102,10 +105,77 @@ export function DiagramLive({ stress = false }: { stress?: boolean }) {
           <Button variant="ghost" iconOnly icon={<Maximize />} aria-label="Fit all" onClick={() => setFit((n) => n + 1)} />
         </Tooltip>
       </div>
-      <DiagramCanvas label="Assurance diagram" fixture={fixture} lang={lang}
+      <DiagramCanvas label="Assurance diagram" fixture={fixture} lang={lang} handle={canvas} contextMenu={menu.trigger}
         selection={selection} onSelectionChange={setSelection} view={view} onViewChange={setView} onSize={onSize} fitAll={fit} className="wb-diagram-main" />
+      {menu.element}
+      <span className="datum-meta" role="status">{said === null ? WORDS[lang].menuIdle : WORDS[lang].chose(said)}</span>
     </div>
   );
+}
+
+/** Demonstration data, not a notation's rules: what each kind of node takes is the product's to say. */
+const ADDS = ['goal', 'strategy', 'solution', 'context', 'assumption', 'justification'] as const;
+type Add = (typeof ADDS)[number];
+type Words = (typeof WORDS)['en'];
+const refused = (node: DiagramNode | undefined, add: Add, w: Words): string | undefined => {
+  if (!node) return add === 'goal' ? undefined : w.chooseFirst;
+  if (node.kind.en === 'Solution' || node.kind.en === 'Context') return w.leaf(node.kind[w.lang]);
+  if (node.kind.en === 'Strategy' && add === 'solution') return w.strategyGoals;
+  return undefined;
+};
+
+/**
+ * The diagram's context menu: a right click on a node selects it and lists what can be added under
+ * it, and the menu key or Shift+F10 opens it at the active node. Adding has nothing behind it here.
+ */
+function useDiagramMenu({ lang, fixture, canvas, selection, setSelection, onFit, say }: {
+  lang: DiagramLang;
+  fixture: DiagramFixture;
+  canvas: RefObject<DiagramCanvasHandle | null>;
+  selection: DiagramSelection;
+  setSelection: (next: DiagramSelection) => void;
+  onFit: () => void;
+  say: (command: string) => void;
+}) {
+  const w = WORDS[lang];
+  const byId = useMemo(() => new Map(fixture.nodes.map((n) => [n.id, n])), [fixture]);
+  const [about, setAbout] = useState<string | null>(null);
+  const menu = useContextMenu({
+    onOpen: (request) => {
+      const id = request.source === 'pointer' ? canvas.current?.nodeAt(request.x, request.y) ?? null : selection.active;
+      // A right click on a node outside the selection selects it, so the menu is about what is selected.
+      if (id && !selection.ids.includes(id)) setSelection({ ids: [id], active: id });
+      setAbout(id);
+    },
+    // Below the start of the active node, kept on the canvas; with none, at the canvas's centre.
+    keyboardPosition: () => {
+      const box = canvas.current?.box();
+      if (!box) return null;
+      const node = selection.active ? canvas.current?.nodeBox(selection.active) : null;
+      if (!node) return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+      return { x: clamp(node.left, box.left, box.right), y: clamp(node.bottom, box.top, box.bottom) };
+    },
+  });
+  const node = about ? byId.get(about) : undefined;
+  const label = node ? `${node.kind[lang]} ${node.ident}` : w.diagram;
+  const element = (
+    <ContextMenu label={label} {...menu.menuProps}>
+      <MenuSection title={w.add}>
+        {ADDS.map((add) => {
+          const reason = refused(node, add, w);
+          return (
+            <MenuItem key={add} id={add} unavailable={!!reason} note={reason} onAction={() => say(`${label}: ${w.adds[add]}`)}>
+              {w.adds[add]}
+            </MenuItem>
+          );
+        })}
+      </MenuSection>
+      <MenuSeparator />
+      <MenuItem id="fit" shortcut="Shift+1" onAction={onFit}>{w.fitAll}</MenuItem>
+    </ContextMenu>
+  );
+  return { trigger: menu.triggerProps, element };
 }
 
 /** The zoom controls a diagram's centre carries: the route that needs no drag or wheel. */
@@ -135,6 +205,12 @@ const WORDS = {
     exportAs: 'Export', pdf: 'PDF…', svg: 'SVG…', gsn: 'GSN exchange file…', undo: 'Undo', undoNote: 'Nothing to undo', redo: 'Redo', redoNote: 'Nothing to redo',
     selectAll: 'Select all', panels: 'Panels', appearance: 'Appearance', theme: 'Theme', dark: 'Dark', light: 'Light', language: 'Language',
     idle: 'Demonstration: commands are named here and do nothing more.', chose: (command: string) => `Demonstration: ${command} has nothing behind it here.`,
+    lang: 'en' as DiagramLang, add: 'Add', fitAll: 'Fit all',
+    adds: { goal: 'Add Goal', strategy: 'Add Strategy', solution: 'Add Solution', context: 'Add Context', assumption: 'Add Assumption', justification: 'Add Justification' },
+    leaf: (kind: string) => `A ${kind} is a leaf: nothing goes under it.`,
+    strategyGoals: 'A Strategy is supported by goals: add a Goal first.',
+    chooseFirst: 'Choose a node first: this goes under one.',
+    menuIdle: 'Right-click a node or the ground, or press Shift+F10 or the menu key: a context menu lists what can be added there.',
   },
   ja: {
     diagram: 'ダイアグラム', name: 'アシュアランスダイアグラム', outline: 'アウトライン', details: '詳細', node: 'ノード', problems: '問題', ident: '識別子', kind: '種類', statement: '記述', status: '状態', none: '問題なし', nothing: 'ノードが選択されていません',
@@ -143,6 +219,12 @@ const WORDS = {
     exportAs: 'エクスポート', pdf: 'PDF…', svg: 'SVG…', gsn: 'GSN交換ファイル…', undo: '元に戻す', undoNote: '元に戻す操作はありません', redo: 'やり直す', redoNote: 'やり直す操作はありません',
     selectAll: 'すべて選択', panels: 'パネル', appearance: '外観', theme: 'テーマ', dark: 'ダーク', light: 'ライト', language: '言語',
     idle: 'デモ：コマンドはここに表示されるだけで、何も実行しません。', chose: (command: string) => `デモ：「${command}」はここでは何も実行しません。`,
+    lang: 'ja' as DiagramLang, add: '追加', fitAll: '全体を表示',
+    adds: { goal: 'ゴールを追加', strategy: '戦略を追加', solution: 'ソリューションを追加', context: 'コンテキストを追加', assumption: '前提を追加', justification: '正当化を追加' },
+    leaf: (kind: string) => `${kind}は末端です。下には何も置けません。`,
+    strategyGoals: '戦略はゴールで支えます。先にゴールを追加してください。',
+    chooseFirst: '先にノードを選んでください。これはノードの下に置きます。',
+    menuIdle: 'ノードか余白を右クリックするか、Shift+F10またはメニューキーを押すと、そこに追加できるものがコンテキストメニューに表示されます。',
   },
 };
 
@@ -215,6 +297,8 @@ export function DiagramWorkspace() {
     else workspace.current?.hideView(change.id);
   };
   const say = (command: string) => setSaid(command);
+  const canvas = useRef<DiagramCanvasHandle>(null);
+  const menu = useDiagramMenu({ lang, fixture, canvas, selection, setSelection, onFit: () => setFit((n) => n + 1), say });
 
   return (
     <div className="wb-diagram-workspace">
@@ -286,8 +370,9 @@ export function DiagramWorkspace() {
           ) }] }}
       >
         <DiagramCanvas label={w.name} fixture={fixture} lang={lang} selection={selection} onSelectionChange={setSelection}
-          view={view} onViewChange={setView} onSize={onSize} fitAll={fit} className="wb-diagram-fill" />
+          handle={canvas} contextMenu={menu.trigger} view={view} onViewChange={setView} onSize={onSize} fitAll={fit} className="wb-diagram-fill" />
       </Workspace>
+      {menu.element}
       <StatusBar><span role="status">{said === null ? w.idle : w.chose(said)}</span></StatusBar>
     </div>
   );

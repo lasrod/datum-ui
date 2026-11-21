@@ -1188,7 +1188,8 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
     const el = document.activeElement;
     return `${el?.getAttribute('role')}:${el?.querySelector('.datum-menu-item-label')?.firstChild?.textContent ?? el?.textContent?.trim()}`;
   });
-  const menus = () => page.locator('.datum-popover [role=menu]').count();
+  // Open menus only: the Context menu block draws whole menus in place, on the same surface.
+  const menus = () => page.locator('.datum-popover:not(.wb-static-overlay) [role=menu]').count();
   const titleOf = (name) => bar.locator('.datum-menubar-item', { hasText: name });
 
   check('menu bar: one Tab stop among its titles', (await bar.locator('.datum-menubar-item[tabindex="0"]').count()) === 1);
@@ -1211,7 +1212,7 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.waitForTimeout(200);
   const inSubmenu = await said();
   const geometry = await page.evaluate(() => {
-    const [parent, child] = [...document.querySelectorAll('.datum-popover[data-kind="menu"]')].map((menu) => menu.getBoundingClientRect());
+    const [parent, child] = [...document.querySelectorAll('.datum-popover[data-kind="menu"]:not(.wb-static-overlay)')].map((menu) => menu.getBoundingClientRect());
     const item = document.querySelector('.datum-popover .datum-menu-item[aria-expanded=true]').getBoundingClientRect();
     return { overlap: parent.right - child.left, level: document.activeElement.getBoundingClientRect().top - item.top };
   });
@@ -1396,6 +1397,165 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   check('view menu: unchecking the tab that shows closes the dock it is in, and every panel in it is unmarked',
     third === 'Cases:true Outline:false Details:false Problems:true' && closed === 'closed' && (await marks(medium)) === 'Cases:false Outline:false Details:false Problems:true', `${third} → ${await marks(medium)}, ${closed}`);
   await medium.context().close();
+}
+
+// --- Context menu: at the pointer, from the keyboard at the node, near the edges, and what closes it ---
+{
+  const page = await open(hash({ page: 'compositions' }));
+  const frame = page.locator('.wb-diagram-workspace');
+  await frame.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  const canvas = frame.locator('.wb-diagram[role=tree]');
+  const node = (ident) => canvas.locator(`[role=treeitem][aria-label*=", "][aria-label$="${ident}"], [role=treeitem][aria-label*=" ${ident}."]`).first();
+  const surface = () => page.evaluate(() => {
+    const menus = [...document.querySelectorAll('.datum-popover[data-kind="menu"]')];
+    const menu = menus[0];
+    if (!menu) return null;
+    const box = menu.getBoundingClientRect();
+    return { left: box.left, top: box.top, right: box.right, bottom: box.bottom, count: menus.length, name: menu.querySelector('[role=menu]')?.getAttribute('aria-label') };
+  });
+  const focused = () => page.evaluate(() => {
+    const el = document.activeElement;
+    const label = el?.matches('[role^=menuitem]') ? el.querySelector('[slot=label]')?.textContent : undefined;
+    return `${el?.getAttribute('role')}:${label ?? el?.getAttribute('aria-label')}`;
+  });
+  const prevented = () => page.evaluate(() => window.__wbPrevented);
+  await page.evaluate(() => document.addEventListener('contextmenu', (event) => { window.__wbPrevented = event.defaultPrevented; }));
+  const viewport = page.viewportSize();
+
+  const g3 = await node('G3').boundingBox();
+  const at = { x: g3.x + g3.width / 2, y: g3.y + g3.height / 2 };
+  await page.mouse.click(at.x, at.y, { button: 'right' });
+  await page.waitForTimeout(250);
+  let s = await surface();
+  check('context menu: a right click on a node opens it at the pointer, named for the node, and not the browser\'s',
+    s && Math.abs(s.left - at.x) < 1.5 && Math.abs(s.top - at.y) < 1.5 && s.name === 'Goal G3' && (await prevented()) === true, JSON.stringify({ at, s }));
+  check('context menu: opened by the pointer, it has focus itself', (await focused()) === 'menu:Goal G3', await focused());
+  await page.keyboard.press('ArrowDown');
+  const first = await focused();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  check('context menu: ↓ reaches the first item, and Escape closes it and returns focus to the canvas',
+    first === 'menuitem:Add Goal' && (await surface()) === null && (await focused()) === 'tree:Assurance diagram', `${first}, ${await focused()}`);
+
+  const sn1 = await node('Sn1').boundingBox();
+  await page.mouse.click(sn1.x + sn1.width / 2, sn1.y + sn1.height / 2, { button: 'right' });
+  await page.waitForTimeout(250);
+  await page.keyboard.press('ArrowDown');
+  const leaf = await page.evaluate(() => {
+    const el = document.activeElement;
+    const note = document.getElementById(el.getAttribute('aria-describedby') ?? '');
+    const box = note?.getBoundingClientRect();
+    return { name: el.querySelector('[slot=label]')?.textContent, disabled: el.getAttribute('aria-disabled'), note: note?.textContent, shown: !!box && box.height > 0, items: document.querySelectorAll('.datum-popover [role=menuitem][aria-disabled=true]').length };
+  });
+  check('context menu: on a leaf, each Add item stays in reach and says why, on the item and as its description',
+    leaf.name === 'Add Goal' && leaf.disabled === 'true' && leaf.note === 'A Solution is a leaf: nothing goes under it.' && leaf.shown && leaf.items === 6, JSON.stringify(leaf));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  check('context menu: choosing an unavailable item does nothing and leaves the menu open', (await surface()) !== null && (await frame.locator('.datum-statusbar [role=status]').textContent()).includes('do nothing more'));
+  check('context menu: a right click on a node selects it', (await node('Sn1').getAttribute('aria-selected')) === 'true');
+
+  // A right click elsewhere while it is open opens it there.
+  const g1 = await node('G1').boundingBox();
+  await page.mouse.click(g1.x + 10, g1.y + 10, { button: 'right' });
+  await page.waitForTimeout(250);
+  s = await surface();
+  check('context menu: a right click elsewhere while it is open opens it there, once', s && s.name === 'Goal G1' && s.count === 1 && Math.abs(s.left - g1.x - 10) < 1.5, JSON.stringify(s));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+
+  // Near the end edge of the viewport it opens back from the point; near the bottom, above it. The canvas
+  // does not reach the viewport's edges here, so the event comes to it with a point that does.
+  const box = await canvas.boundingBox();
+  const contextAt = (x, y) => canvas.evaluate((el, [cx, cy]) => el.dispatchEvent(new MouseEvent('contextmenu', { clientX: cx, clientY: cy, button: 2, bubbles: true, cancelable: true })), [x, y]);
+  const edge = { x: viewport.width - 20, y: box.y + 40 };
+  await contextAt(edge.x, edge.y);
+  await page.waitForTimeout(250);
+  s = await surface();
+  check('context menu: near the end edge it opens back from the point, inside the viewport',
+    s && Math.abs(s.right - edge.x) < 1.5 && s.left >= 0 && s.right <= viewport.width, JSON.stringify({ edge, s }));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  const low = { x: box.x + 40, y: viewport.height - 6 };
+  await contextAt(low.x, low.y);
+  await page.waitForTimeout(250);
+  s = await surface();
+  check('context menu: near the bottom it opens above the point, inside the viewport',
+    s && Math.abs(s.bottom - low.y) < 1.5 && s.top >= 0, JSON.stringify({ low, s }));
+  check('context menu: on the ground it is the diagram\'s, and only a goal can be added', s?.name === 'Diagram'
+    && (await page.locator('.datum-popover [role=menuitem]:not([aria-disabled])').allTextContents()).join('|').startsWith('Add Goal|Fit all'));
+
+  // What closes it.
+  await page.mouse.move(box.x + 200, box.y + 200);
+  await page.mouse.wheel(0, 40);
+  await page.waitForTimeout(200);
+  check('context menu: a wheel over the canvas closes it', (await surface()) === null);
+  await page.mouse.click(at.x, at.y, { button: 'right' });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.waitForTimeout(200);
+  check('context menu: a window blur closes it', (await surface()) === null);
+  await page.mouse.click(at.x, at.y, { button: 'right' });
+  await page.waitForTimeout(200);
+  await page.mouse.click(5, 5);
+  await page.waitForTimeout(200);
+  check('context menu: a click outside closes it', (await surface()) === null);
+
+  // From the keyboard, at the active node, on the first item.
+  await canvas.focus();
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(150);
+  const active = await node('G1').boundingBox();
+  await page.keyboard.press('Shift+F10');
+  await page.waitForTimeout(250);
+  s = await surface();
+  check('context menu: Shift+F10 opens it below the start of the active node, on its first item',
+    s && Math.abs(s.left - active.x) < 1.5 && Math.abs(s.top - active.y - active.height) < 1.5 && (await focused()) === 'menuitem:Add Goal', `${JSON.stringify({ active, s })} ${await focused()}`);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  check('context menu: Enter chooses, the menu closes, and focus is back on the canvas',
+    (await surface()) === null && (await focused()) === 'tree:Assurance diagram' && (await frame.locator('.datum-statusbar [role=status]').textContent()).includes('Add Strategy'));
+  await page.keyboard.press('ContextMenu');
+  await page.waitForTimeout(250);
+  check('context menu: the context-menu key opens it too', (await surface())?.name === 'Goal G1' && (await focused()) === 'menuitem:Add Goal', await focused());
+  // The workbench page scrolls in its main column, not the document.
+  await page.evaluate(() => document.querySelector('.wb-main').scrollBy(0, 30));
+  await page.waitForTimeout(200);
+  check('context menu: a scroll of the page closes it', (await surface()) === null);
+  await page.context().close();
+}
+
+// --- Context menu in the light theme and in forced colours ------------------------------------------
+{
+  const page = await open(hash({ page: 'compositions', theme: 'light' }));
+  const frame = page.locator('.wb-diagram-workspace');
+  await frame.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  const canvas = frame.locator('.wb-diagram[role=tree]');
+  const box = await canvas.boundingBox();
+  await page.mouse.click(box.x + 60, box.y + 60, { button: 'right' });
+  await page.waitForTimeout(250);
+  const theme = await page.locator('.datum-popover[data-kind="menu"]').getAttribute('data-datum-theme');
+  check('context menu: in the light theme it is light', theme === 'light', theme);
+  await page.context().close();
+
+  const forced = await open(hash({ page: 'compositions' }), { forcedColors: 'active' });
+  const f = forced.locator('.wb-diagram-workspace');
+  await f.scrollIntoViewIfNeeded();
+  await forced.waitForTimeout(500);
+  await f.locator('.wb-diagram[role=tree]').focus();
+  await forced.keyboard.press('Home');
+  await forced.keyboard.press('c');
+  await forced.keyboard.press('Shift+F10');
+  await forced.waitForTimeout(250);
+  const ring = await forced.evaluate(() => {
+    const el = document.activeElement;
+    const style = getComputedStyle(el);
+    return [el.getAttribute('aria-disabled'), style.outlineStyle, style.color];
+  });
+  check('context menu: in forced colours a focused unavailable item keeps a visible outline', ring[0] === 'true' && ring[1] !== 'none', ring.join(' '));
+  await forced.context().close();
 }
 
 await browser.close();

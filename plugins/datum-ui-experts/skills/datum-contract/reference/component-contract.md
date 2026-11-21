@@ -152,6 +152,7 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
 | Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓ and typeahead move; Enter chooses; Escape closes and returns focus. On an item with a submenu, → or Enter opens it on its first item, and ← or Escape returns to the item |
+| Context menu | none of its own: the element it belongs to keeps its stop | the context-menu key or Shift+F10 opens it at the point the product gives (the selected node), on its first item; a right click at the pointer, on the menu. Then a menu's keys; Escape returns focus to the element (`decisions/0028-context-menu.md`) |
 | Menu bar | one for its titles (`role="menubar"`); it returns to the last focused | ←/→ move between titles and wrap, Home/End, a letter moves to the next title that starts with it. Enter, Space or ↓ opens a menu on its first item, ↑ on its last. In an open menu ←/→ open the neighbouring menu, and Escape returns to the title (mirrored in RTL; `decisions/0025-menu-bar.md`) |
 | Popover, Dialog | focus moves in | Tab inside; Escape closes and returns focus. A dialog holds focus inside until it closes |
 | Tooltip | none of its own | shows on focus and hover of its trigger; Escape dismisses |
@@ -182,7 +183,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A destructive confirmation is an `alertdialog`: its title says what happens, it starts on the
   safe choice, and clicking away does not dismiss it.
 - Menu items that hold options are `menuitemcheckbox` or `menuitemradio`, with a mark in a reserved
-  column. A disabled item says why in its label where the reason is not obvious.
+  column. A disabled or unavailable item says why in its `note` where the reason is not obvious: a line
+  under its name that is also its accessible description, so it is read after the name, not in it. A
+  shortcut describes its item too.
 - A menu item that will become available is `unavailable`, not `disabled`: it keeps its place in the
   arrow-key order, so its reason is read, and choosing it does nothing. A disabled item is skipped.
 - A submenu is an item with a drawn chevron at its end (`Submenu`). It stays marked while its submenu
@@ -195,6 +198,12 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   open title takes `surface.pressed` and no edge: it is not a selection. Closing a menu returns focus to
   its title only if a command has not put it somewhere else. With one menu open, pointing at another title
   opens that one.
+- A context menu (`ContextMenu`, `useContextMenu`) is a menu opened at a point: the pointer, or for
+  the context-menu key and Shift+F10 the point the product gives, such as the selected node on a canvas.
+  It works on any element, since the product says what is under the point. It opens below and after the
+  point, back from it near the end edge, and stays inside the viewport. A click or a scroll outside it, a
+  wheel, Escape and a window blur close it. Items a node cannot take are `unavailable` with a `note`,
+  so a keyboard user meets the reason (`decisions/0028-context-menu.md`).
 - Use a Tooltip, not `title`, on icon-only controls: a sighted keyboard user never sees a `title`.
 - Without React, use the native `popover` attribute and `<dialog>`: they stay in the DOM, so they
   inherit the theme, and they bring dismissal and focus return. Menu arrow keys are the consumer's.

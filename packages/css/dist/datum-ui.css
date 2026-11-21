@@ -1971,7 +1971,18 @@
  * An item with aria-haspopup opens a submenu, and draws the mark that says so; the submenu is
  * another .datum-popover[data-kind="menu"], placed beside the item. An item with
  * aria-disabled="true" that keeps a tabindex is unavailable rather than skipped: put the
- * reason in a .datum-menu-item-note inside its label.
+ * reason in a .datum-menu-item-note inside its label, after the name in a span of its own, and
+ * point the item's aria-describedby at the note, so the reason is its description:
+ *
+ *   <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-disabled="true" aria-describedby="why">
+ *     <span class="datum-menu-item-label"><span>Add Solution</span>
+ *       <span class="datum-menu-item-note" id="why">A Solution is a leaf: nothing goes under it.</span></span>
+ *   </div>
+ *
+ * A context menu is the same menu, opened at a point: a popover="manual" placed by the page with
+ * position: fixed at the pointer (inset: auto, then left and top from clientX and clientY), or
+ * below the focused item for the context-menu key and Shift+F10. Keeping it in the viewport,
+ * and closing it on a click outside, Escape, a scroll, a wheel and a window blur, are the page's.
  *
  *   <div class="datum-menubar" role="menubar" aria-label="Application">
  *     <button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu"
@@ -2290,6 +2301,12 @@
     .datum-menu-item[aria-disabled="true"] {
       color: GrayText;
       outline: none;
+    }
+
+    /* An unavailable item takes focus, so its reason is read: where focus is must still show. */
+    .datum-menu-item[aria-disabled="true"]:focus {
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
     }
 
     .datum-menu-item[aria-haspopup]::after {

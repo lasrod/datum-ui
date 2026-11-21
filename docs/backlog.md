@@ -20,8 +20,9 @@ Known gaps, found while building v0.2. Highest value first.
   without its bar rendering again can leave the bar with none until it does. Hold the stop in state.
 - Stacked dock views (`decisions/0024`): a default size for a view from CSS, as docks have
   `--datum-workspace-start-default`; today a product passes `layout.viewSize`.
-- Context menu on the outliner and viewport. React Aria has no trigger for it, so it needs its own
-  pointer and keyboard handling.
+- Context menu (`decisions/0028`): a long press on iOS, which sends no `contextmenu` event, and the
+  Studio's outliner and viewport, which do not use it yet. A menu where every item is unavailable for one
+  reason repeats it on each item; a product may want it said once.
 - Panels in the Translation tool: resizing and rails are only in the Studio so far. It could be a
   `Workspace` with an end dock.
 - `Workspace` in Simulation Studio and Assurance Forge (`decisions/0022` lists what Studio changes).
@@ -31,7 +32,8 @@ Known gaps, found while building v0.2. Highest value first.
 - Windowing for `Tree`: render only the rows in view. Rows are flat and `treeRows` gives their order,
   so it fits without a change to the markup; until then `content-visibility` skips their layout. Names
   wrap, so a windowed tree must measure rows rather than assume one height.
-- Tree: multiple selection, drag and drop, renaming in the row, a context menu (not needed yet).
+- Tree: multiple selection, drag and drop, renaming in the row. A context menu works on it through
+  `useContextMenu`, below the focused row from the keyboard, but no screen wires one yet.
 - Data table: sortable, resizable, virtualised. The geodata and diagnostics views need it.
 - Slider/range, select/combobox, toast/notification, empty and error states.
 - Icon component and SVG sprite for Lucide (`decisions/0004`).

@@ -291,6 +291,15 @@
     grid-template-columns: 6rem repeat(5, minmax(9rem, 1fr));
   }
 
+  /* Whole context menus in place, top-aligned, at the width a menu takes. */
+  .wb-context-specimens {
+    align-items: start;
+  }
+
+  .wb-context-specimen {
+    inline-size: min(18rem, 100%);
+  }
+
   /* Two blocks on the frame, and the splitter in the 8px gap between them. */
   .wb-split-demo {
     display: flex;

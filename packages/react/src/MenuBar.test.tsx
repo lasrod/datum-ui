@@ -89,6 +89,8 @@ describe('MenuBar', () => {
     expect(title('File')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('menuitem', { name: /Open…/ })).toHaveFocus());
+    // The shortcut describes the item; its name is the label alone.
+    expect(screen.getByRole('menuitem', { name: 'Open…' })).toHaveAccessibleDescription('Ctrl+O');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     await waitFor(() => expect(title('File')).toHaveFocus());
@@ -154,10 +156,11 @@ describe('MenuBar', () => {
     render(<Bar onAction={onAction} />);
     await user.tab();
     await user.keyboard('{ArrowDown}{ArrowDown}');
-    const save = screen.getByRole('menuitem', { name: /Save/ });
+    const save = screen.getByRole('menuitem', { name: 'Save' });
     expect(save).toHaveFocus();
     expect(save).toHaveAttribute('aria-disabled', 'true');
     expect(save).toHaveTextContent('Nothing has changed');
+    expect(save).toHaveAccessibleDescription('Nothing has changed');
     await user.keyboard('{Enter}');
     await user.click(save);
     expect(onAction).not.toHaveBeenCalled();
