@@ -54,7 +54,7 @@ Selected, focused, hovered and disabled must look different from each other.
 | Family | Members | Selected treatment |
 | --- | --- | --- |
 | Horizontal selection | segmented, tabs, toggle buttons | 1px `selection.indicator` on the **block-end** edge + `selection.text`. A segment that needs to read as lifted uses `surface.raised` |
-| Vertical collections | list, outliner, tree | `selection.surface` + 1px indicator on the **inline-start** edge + `selection.text` |
+| Vertical collections | list, outliner, tree, table rows | `selection.surface` + 1px indicator on the **inline-start** edge + `selection.text` |
 
 The two families differ on purpose. A vertical collection usually names the object being
 worked on, so it gets the full treatment, and there is normally one on a screen. Horizontal
@@ -146,6 +146,7 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Segmented | one per group (native radios) | arrows (native). An `unavailable` option stays in the order, shows its reason on focus and hover, and choosing it does nothing; Escape dismisses the reason. One that is on keeps its edge, in the disabled colour |
 | ListBox | one | ↑/↓ move and select, Home/End |
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`) |
+| Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action. ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`) |
 | Section | one per header | Enter/Space (native `<details>`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
@@ -276,6 +277,21 @@ Docks at the start, end and bottom of a centre surface, for any product that has
   and `--datum-workspace-view-size` for one someone sized), splitters and rails. Markup is in
   `workspace.css` and `packages/css/examples/workspace.html`. Dragging, keys, moving views between tiers
   and focus are the page's.
+
+## Table
+
+Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisions/0029-table.md`).
+
+- **One grid per row** on `--datum-table-columns`, so the heading row and every row share their columns.
+  A column is a length or `minmax(<length>, <n>fr)`, never a bare `fr`, `auto` or `max-content`.
+- **The product sorts.** A heading reports a request; `aria-sort` is `none` on a sortable column that is
+  not sorted, and absent on one that does not sort. The result is said in a polite region.
+- **A cell wraps** as a list row's name does. A column of paths may truncate: the whole text stays in the
+  row's name, and a tooltip shows it on hover and on the focused row.
+- **Rules:** one `line.divider` under the heading row and between rows, owned by the later row; none
+  between columns, which a 16px gap separates.
+- **No control in a cell** yet: a cell would then need focus of its own.
+- The heading row sticks in the region's scroller; the table has none of its own.
 
 ## Quantities
 

@@ -32,6 +32,7 @@ import {
   Steps,
   Subject,
   Submenu,
+  Table,
   Tabs,
   TimeContext,
   TimeSeriesChart,
@@ -44,6 +45,8 @@ import {
   type ButtonVariant,
   type ChartCursor,
   type QuantityDef,
+  type TableColumn,
+  type TableSort,
   type TreeNode,
   type WorkspaceLayout,
 } from '@datum-ui/react';
@@ -152,6 +155,106 @@ function TreeDemo({ long }: { long: boolean }) {
     </div>
   );
 }
+
+// Records for the table: plain demonstration data, sorted here as a product would.
+type EvidenceRecord = { id: string; ident: string; name: string; kind: string; size: number; path: string };
+const RECORDS: EvidenceRecord[] = [
+  { id: 'e1', ident: 'E1', name: 'Brake test report', kind: 'Test result', size: 412, path: 'reports/2026/brake/run-0412.pdf' },
+  { id: 'e2', ident: 'E2', name: 'Hazard log', kind: 'Analysis', size: 96, path: 'safety/hazards/hazard-log.xlsx' },
+  { id: 'e3', ident: 'E3', name: 'Fault tree analysis of the electronic stability control under a sensor fault', kind: 'Analysis', size: 1280, path: 'safety/fta/esc-sensor-fault.fta' },
+  { id: 'e4', ident: 'E4', name: 'Code review record', kind: 'Review', size: 18, path: 'reviews/2026-11/esc-controller.md' },
+  { id: 'e5', ident: 'E5', name: 'Unit test results', kind: 'Test result', size: 2048, path: 'ci/runs/8812/junit.xml' },
+  { id: 'e6', ident: 'E6', name: 'Requirements trace', kind: 'Trace', size: 340, path: 'requirements/trace/esc.csv' },
+  { id: 'e7', ident: 'E7', name: 'Field data summary', kind: 'Observation', size: 75, path: 'field/2026/q3/summary.pdf' },
+  { id: 'e8', ident: 'E8', name: 'Independent assessment', kind: 'Review', size: 220, path: 'assessments/independent/esc-v2.pdf' },
+];
+const RECORDS_JA: EvidenceRecord[] = [
+  { id: 'j1', ident: 'E1', name: 'ブレーキ試験報告書', kind: '試験結果', size: 412, path: 'reports/2026/brake/run-0412.pdf' },
+  { id: 'j2', ident: 'E2', name: 'ハザードログ', kind: '分析', size: 96, path: 'safety/hazards/hazard-log.xlsx' },
+  { id: 'j3', ident: 'E3', name: 'センサー故障時の横滑り防止装置のフォールトツリー解析', kind: '分析', size: 1280, path: 'safety/fta/esc-sensor-fault.fta' },
+];
+const recordColumns = (heads: { ident: string; name: string; kind: string; size: string; path: string }): TableColumn<EvidenceRecord>[] => [
+  { id: 'ident', header: heads.ident, cell: (r) => r.ident, width: '3.5rem', sortable: true, className: 'datum-mono' },
+  { id: 'name', header: heads.name, cell: (r) => r.name, share: 2, minWidth: '10rem', sortable: true, rowHeader: true },
+  { id: 'kind', header: heads.kind, cell: (r) => r.kind, minWidth: '6rem', sortable: true },
+  { id: 'size', header: heads.size, cell: (r) => fmt(r.size, 0), width: '5rem', align: 'end', sortable: true },
+  { id: 'path', header: heads.path, cell: (r) => r.path, minWidth: '8rem', truncate: true },
+];
+const EN_COLUMNS = recordColumns({ ident: 'ID', name: 'Name', kind: 'Kind', size: 'Size (KB)', path: 'Location' });
+// A narrow dock: the name and the location give way to their minimums, and the location truncates.
+const NARROW_COLUMNS = EN_COLUMNS.filter((column) => column.id !== 'size' && column.id !== 'kind')
+  .map((column) => (column.id === 'name' ? { ...column, minWidth: '8rem' } : column.id === 'path' ? { ...column, minWidth: '6rem' } : column));
+const JA_COLUMNS = recordColumns({ ident: 'ID', name: '名前', kind: '種類', size: 'サイズ (KB)', path: '場所' });
+const collator = new Intl.Collator(undefined, { numeric: true });
+function sortRecords(rows: ReadonlyArray<EvidenceRecord>, sort: TableSort | null): EvidenceRecord[] {
+  if (!sort) return [...rows];
+  const key = sort.column as keyof EvidenceRecord;
+  const sign = sort.direction === 'ascending' ? 1 : -1;
+  return [...rows].sort((a, b) => sign * (typeof a[key] === 'number' ? (a[key] as number) - (b[key] as number) : collator.compare(String(a[key]), String(b[key]))));
+}
+function stressRecords(): EvidenceRecord[] {
+  return Array.from({ length: 300 }, (_, i) => {
+    const base = RECORDS[i % RECORDS.length]!;
+    return { ...base, id: `s${i}`, ident: `E${i + 1}`, name: `${base.name} ${Math.floor(i / RECORDS.length) + 1}` };
+  });
+}
+
+function TableDemo({ long }: { long: boolean }) {
+  const source = useMemo(() => (long ? stressRecords() : RECORDS), [long]);
+  const [sort, setSort] = useState<TableSort | null>({ column: 'ident', direction: 'ascending' });
+  const rows = useMemo(() => sortRecords(source, sort), [source, sort]);
+  const [selected, setSelected] = useState<string | null>(long ? 's4' : 'e3');
+  const [acted, setActed] = useState<string | null>(null);
+  return (
+    <>
+      <div className="wb-surface" data-table-demo="live" style={{ maxInlineSize: '44rem', blockSize: long ? '28rem' : '12rem', overflow: 'auto', padding: 0 }}>
+        <Table label="Evidence" columns={EN_COLUMNS} rows={rows} getRowId={(r) => r.id} selected={selected} onSelect={setSelected}
+          sort={sort} onSortChange={setSort} onAction={setActed} actionHint="Enter shows the evidence on the diagram" />
+      </div>
+      <p className="wb-note">{acted ? `Row action on ${rows.find((r) => r.id === acted)?.ident ?? acted} (nothing behind it here).` : 'Enter or a double click is the row’s action.'}</p>
+      <div className="wb-examples">
+        <Example caption="Empty">
+          <div className="wb-surface" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>
+            <Table label="Empty" columns={EN_COLUMNS} rows={[]} getRowId={(r) => r.id} selected={null} onSelect={() => {}}
+              sort={sort} onSortChange={() => {}} emptyLabel="No evidence yet" />
+          </div>
+        </Example>
+        <Example caption="Narrow: the location truncates, the name wraps">
+          <div className="wb-surface" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>
+            <Table label="Narrow" columns={NARROW_COLUMNS} rows={RECORDS.slice(0, 3)} getRowId={(r) => r.id} selected="e3" onSelect={() => {}} sort={sort} onSortChange={() => {}} />
+          </div>
+        </Example>
+        <Example caption="日本語">
+          <div className="wb-surface" lang="ja" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>
+            <Table label="エビデンス" columns={JA_COLUMNS} rows={RECORDS_JA} getRowId={(r) => r.id} selected="j3" onSelect={() => {}}
+              sort={{ column: 'name', direction: 'descending' }} onSortChange={() => {}} emptyLabel="エビデンスはまだありません" />
+          </div>
+        </Example>
+      </div>
+    </>
+  );
+}
+
+/** One row of a table in one state, the state forced on the row itself: forcing it on a wrapper would force the heading row too. */
+function StaticTable({ label, selected = false, force }: { label: string; selected?: boolean; force?: string }) {
+  return (
+    <table className="datum-table" role="grid" aria-label={label} style={{ ['--datum-table-columns' as string]: '3.5rem minmax(8rem, 1fr)' }}>
+      <thead className="datum-table-head" role="rowgroup">
+        <tr className="datum-table-row" role="row">
+          <th className="datum-table-heading" role="columnheader">ID</th>
+          <th className="datum-table-heading" role="columnheader">Name</th>
+        </tr>
+      </thead>
+      <tbody className="datum-table-body" role="rowgroup">
+        <tr className="datum-table-row" role="row" aria-selected={selected} tabIndex={-1} data-force={force}>
+          <td className="datum-table-cell datum-mono" role="gridcell"><span className="datum-table-cell-text">E2</span></td>
+          <th className="datum-table-cell" role="rowheader" scope="row"><span className="datum-table-cell-text">Hazard log</span></th>
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+const tableCell = (label: string, selected: boolean, force?: string) => <StaticTable label={label} selected={selected} force={force} />;
 
 const ONE_BRANCH: TreeNode<string>[] = [{ value: 'a', label: 'road_0412', meta: 'Road', children: [leaf('b', 'Lane −1', 'Lane')] }];
 const NONE: ReadonlySet<string> = new Set();
@@ -555,6 +658,12 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         <TreeDemo key={fixture} long={fixture === 'stress'} />
       </Block>
 
+      <Block title="Table" note={fixture === 'stress'
+        ? 'Stress: 300 rows. Rows out of view are not laid out or painted; the heading row stays at the top of the scroller.'
+        : 'Records in rows under named columns, read-only. One Tab stop: ↑/↓ move and select a row, Home/End, PageUp/PageDown; ↑ from the first row goes to the headings, where ←/→ move, Enter sorts and ↓ returns. Enter on a row is its action. A heading sorts the rows, and the product does the sorting; a column is a fixed width or a share of the rest. Cells wrap between words; a column of paths truncates.'}>
+        <TableDemo key={fixture} long={fixture === 'stress'} />
+      </Block>
+
       <Block title="Selection and focus" note="Only one thing has focus at a time, so each cell here shows one control in one state. The ring stays on the outline and the active edge shows just inside it, so a focused selection is one clean rectangle that still reads as selected. Compare the cells at real size.">
         <div className="wb-surface wb-matrix wb-states" style={{ ['--cols' as string]: 4 }}>
           <span />
@@ -572,6 +681,11 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           {treeCell('Selected', 'a')}
           <div data-force="focus">{treeCell('Focused', null)}</div>
           <div data-force="focus">{treeCell('Selected and focused', 'a')}</div>
+          <span className="wb-matrix-head">table row</span>
+          {tableCell('Hover', false, 'hover')}
+          {tableCell('Selected', true)}
+          {tableCell('Focused', false, 'focus')}
+          {tableCell('Selected and focused', true, 'focus')}
           <span className="wb-matrix-head">tab</span>
           <div className="datum-tabs" role="tablist" aria-label="Hover" data-force="hover"><button type="button" role="tab" className="datum-tab" aria-selected="false">Telemetry</button></div>
           <div className="datum-tabs" role="tablist" aria-label="Selected"><button type="button" role="tab" className="datum-tab" aria-selected="true">Telemetry</button></div>

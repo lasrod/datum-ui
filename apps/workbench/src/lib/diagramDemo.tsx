@@ -3,8 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type
 import { ChevronDown, ChevronUp, Maximize, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
   Button, ContextMenu, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, PropertyGrid, PropertyRow, QuantityField, Section,
-  StatusBar, Submenu, Tooltip, Tree, useContextMenu, Workspace,
-  type QuantityDef, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
+  StatusBar, Submenu, Table, Tooltip, Tree, useContextMenu, Workspace,
+  type QuantityDef, type TableColumn, type TableSort, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@datum-ui/react';
 import { COPY, useCopy } from './copy';
 import { DIAGRAM, stressDiagram, type DiagramFixture, type DiagramLang, type DiagramNode } from './diagramModel';
@@ -199,6 +199,7 @@ function ZoomBar({ view, setView, size, onFit }: {
 
 const WORDS = {
   en: {
+    evidence: 'Evidence', evidenceName: 'Name', supports: 'Supports', location: 'Location', evidenceNone: 'No evidence yet', evidenceHint: 'Enter shows the evidence', showEvidence: (ident: string) => `Show ${ident}`,
     diagram: 'Diagram', name: 'Assurance diagram', outline: 'Outline', details: 'Details', node: 'Node', problems: 'Problems', ident: 'Identifier', kind: 'Kind', statement: 'Statement', status: 'Status', none: 'No problems', nothing: 'No node selected',
     explorer: 'Explorer', cases: 'Cases', casesInText: 'cases', outlineInText: 'outline',
     application: 'Application', file: 'File', edit: 'Edit', view: 'View', newCase: 'New case…', open: 'Open…', save: 'Save', saveNote: 'Nothing has changed',
@@ -213,6 +214,7 @@ const WORDS = {
     menuIdle: 'Right-click a node or the ground, or press Shift+F10 or the menu key: a context menu lists what can be added there.',
   },
   ja: {
+    evidence: 'エビデンス', evidenceName: '名前', supports: '支える対象', location: '場所', evidenceNone: 'エビデンスはまだありません', evidenceHint: 'Enter でエビデンスを表示', showEvidence: (ident: string) => `${ident}を表示`,
     diagram: 'ダイアグラム', name: 'アシュアランスダイアグラム', outline: 'アウトライン', details: '詳細', node: 'ノード', problems: '問題', ident: '識別子', kind: '種類', statement: '記述', status: '状態', none: '問題なし', nothing: 'ノードが選択されていません',
     explorer: 'エクスプローラー', cases: 'ケース', casesInText: 'ケース', outlineInText: 'アウトライン',
     application: 'アプリケーション', file: 'ファイル', edit: '編集', view: '表示', newCase: '新規ケース…', open: '開く…', save: '保存', saveNote: '変更はありません',
@@ -227,6 +229,26 @@ const WORDS = {
     menuIdle: 'ノードか余白を右クリックするか、Shift+F10またはメニューキーを押すと、そこに追加できるものがコンテキストメニューに表示されます。',
   },
 };
+
+/** Plain demonstration data: where each piece of evidence is kept. */
+const EVIDENCE_PATHS: Record<string, string> = {
+  sn1: 'safety/fta/FTA-12-loss-of-braking.fta',
+  sn2: 'reports/2026/hil/brake-hil-run-0412.pdf',
+};
+
+type EvidenceRow = { id: string; ident: string; name: string; supports: string; path: string };
+
+/** The evidence register's columns, in the language shown. */
+function evidenceColumns(w: (typeof WORDS)['en'] | (typeof WORDS)['ja']): TableColumn<EvidenceRow>[] {
+  return [
+    { id: 'ident', header: w.ident, cell: (r) => r.ident, width: '4.5rem', sortable: true, className: 'datum-mono' },
+    { id: 'name', header: w.evidenceName, cell: (r) => r.name, share: 2, minWidth: '8rem', sortable: true, rowHeader: true },
+    { id: 'supports', header: w.supports, cell: (r) => r.supports, width: '6rem', sortable: true, className: 'datum-mono' },
+    { id: 'path', header: w.location, cell: (r) => r.path, minWidth: '8rem', truncate: true },
+  ];
+}
+
+const evidenceCollator = new Intl.Collator(undefined, { numeric: true });
 
 /** Plain demonstration data: the cases a product would list. */
 const CASES = [
@@ -269,6 +291,20 @@ export function DiagramWorkspace() {
   const tree = fixture.roots.map(toTree);
   const active = selection.active ? byId.get(selection.active) : undefined;
   const problems = fixture.nodes.filter((n) => n.status);
+  // The evidence register: each Solution, what it supports and where it is kept. Sorted here, as a
+  // product sorts; a row selects its node in the shared selection.
+  const [evidenceSort, setEvidenceSort] = useState<TableSort | null>({ column: 'ident', direction: 'ascending' });
+  const columns = useMemo(() => evidenceColumns(w), [w]);
+  const evidence = useMemo(() => {
+    const parentOf = new Map(fixture.nodes.flatMap((n) => (n.children ?? []).map((child) => [child, n] as const)));
+    const rows: EvidenceRow[] = fixture.nodes.filter((n) => n.shape === 'round').map((n) => ({
+      id: n.id, ident: n.ident, name: n.text[lang], supports: parentOf.get(n.id)?.ident ?? '', path: EVIDENCE_PATHS[n.id] ?? '',
+    }));
+    if (!evidenceSort) return rows;
+    const key = evidenceSort.column as keyof EvidenceRow;
+    const sign = evidenceSort.direction === 'ascending' ? 1 : -1;
+    return rows.sort((a, b) => sign * evidenceCollator.compare(a[key], b[key]));
+  }, [fixture, lang, evidenceSort]);
   const select = (id: string) => setSelection({ ids: [id], active: id });
   // The statement is prose, so it is a paragraph that wraps, not a property value.
   const details = (n: DiagramNode | undefined) => n ? (
@@ -287,7 +323,7 @@ export function DiagramWorkspace() {
   const workspace = useRef<WorkspaceHandle>(null);
   const [measure, setMeasure] = useState<WorkspaceMeasure | null>(null);
   const panels = [
-    { id: 'cases', name: w.cases }, { id: 'outline', name: w.outline }, { id: 'details', name: w.details }, { id: 'problems', name: w.problems },
+    { id: 'cases', name: w.cases }, { id: 'outline', name: w.outline }, { id: 'details', name: w.details }, { id: 'problems', name: w.problems }, { id: 'evidence', name: w.evidence },
   ];
   const showing = measure?.docks.flatMap((dock) => dock.views.filter((item) => item.shown).map((item) => item.id)) ?? [];
   const setPanels = (ids: string[]) => {
@@ -367,6 +403,11 @@ export function DiagramWorkspace() {
             <ListBox label={w.problems} value={problems.some((p) => p.id === selection.active) ? selection.active : null}
               onChange={(id) => { if (id) select(id); }}
               items={problems.map((p) => ({ value: p.id, label: `${p.ident}: ${p.status![lang]}`, meta: p.kind[lang] }))} />
+          ) }, { id: 'evidence', label: `${w.evidence} (${evidence.length})`, content: (
+            <Table label={w.evidence} columns={columns} rows={evidence} getRowId={(r) => r.id}
+              selected={evidence.some((r) => r.id === selection.active) ? selection.active : null} onSelect={select}
+              sort={evidenceSort} onSortChange={setEvidenceSort} emptyLabel={w.evidenceNone}
+              onAction={(id) => say(w.showEvidence(byId.get(id)?.ident ?? id))} actionHint={w.evidenceHint} />
           ) }] }}
       >
         <DiagramCanvas label={w.name} fixture={fixture} lang={lang} selection={selection} onSelectionChange={setSelection}

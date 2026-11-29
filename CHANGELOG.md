@@ -8,6 +8,14 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `Table` and `.datum-table` (`decisions/0029`, #26): a read-only table of records as a WAI-ARIA grid,
+  with one Tab stop. A column is a fixed width or a share of the rest (`tableColumns`); a heading sorts
+  through `sort` and `onSortChange`, with `aria-sort` and a spoken result, and the product does the
+  sorting; one selected row with the list's edge; ↑/↓, Home/End, PageUp/PageDown, and Enter or a double
+  click for `onAction`; ↑ from the first row reaches the headings. The heading row sticks in the region's
+  scroller; cells wrap as a list row's name, or truncate with the full text in a tooltip on hover and on
+  the focused row; an empty table keeps its headings. The workbench shows it on the Components page and
+  as an Evidence tab in the Diagram workspace's bottom dock, and the plain-HTML example has one.
 - Measured faces in `@datum-ui/fonts` (`decisions/0021`), for text laid out outside the browser and drawn
   on a canvas, such as Assurance Forge's diagram shaped in Rust: whole TrueType files of IBM Plex Sans
   and Plex Sans JP at 400 and 600, in `measured/`, with `measured.css` declaring them as

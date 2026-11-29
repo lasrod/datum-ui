@@ -1315,7 +1315,7 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   b = await parts();
-  check('stacked dock: the View menu shows the same layout, and checking a panel shows the view again', panels === 'true false true true' && !!b['outline:view'], panels);
+  check('stacked dock: the View menu shows the same layout, and checking a panel shows the view again', panels === 'true false true true false' && !!b['outline:view'], panels);
   await frame.locator('[data-workspace-hide-view="cases"]').click();
   await page.waitForTimeout(150);
   await frame.locator('[data-workspace-hide-view="outline"]').click();
@@ -1387,7 +1387,7 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   const selected = await frame.locator('[role=tab][aria-selected=true]').first().textContent();
   const second = await marks(medium);
   check('view menu: below the wide tier it marks the tab that shows, and checking a panel selects its tab',
-    first === 'Cases:false Outline:false Details:true Problems:true' && selected === 'Outline' && second === 'Cases:false Outline:true Details:false Problems:true', `${first} → ${second}, tab ${selected}`);
+    first === 'Cases:false Outline:false Details:true Problems:true Evidence:false' && selected === 'Outline' && second === 'Cases:false Outline:true Details:false Problems:true Evidence:false', `${first} → ${second}, tab ${selected}`);
   await medium.locator('.datum-popover [role=menuitemcheckbox]').nth(0).click();
   await medium.waitForTimeout(250);
   const third = await marks(medium);
@@ -1395,7 +1395,7 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await medium.waitForTimeout(250);
   const closed = await frame.locator('.datum-workspace').getAttribute('data-end');
   check('view menu: unchecking the tab that shows closes the dock it is in, and every panel in it is unmarked',
-    third === 'Cases:true Outline:false Details:false Problems:true' && closed === 'closed' && (await marks(medium)) === 'Cases:false Outline:false Details:false Problems:true', `${third} → ${await marks(medium)}, ${closed}`);
+    third === 'Cases:true Outline:false Details:false Problems:true Evidence:false' && closed === 'closed' && (await marks(medium)) === 'Cases:false Outline:false Details:false Problems:true Evidence:false', `${third} → ${await marks(medium)}, ${closed}`);
   await medium.context().close();
 }
 
@@ -1555,6 +1555,103 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
     return [el.getAttribute('aria-disabled'), style.outlineStyle, style.color];
   });
   check('context menu: in forced colours a focused unavailable item keeps a visible outline', ring[0] === 'true' && ring[1] !== 'none', ring.join(' '));
+  await forced.context().close();
+}
+
+// --- Table: one Tab stop, rows, headings, sort, the sticky head, cut cells ----------------------
+{
+  const page = await open(hash({ page: 'components' }));
+  const surface = page.locator('[data-table-demo="live"]');
+  const grid = surface.getByRole('grid', { name: 'Evidence' });
+  // Every row, the heading row too, has the same columns.
+  const xs = await grid.evaluate((table) => [...table.querySelectorAll('[role="row"]')]
+    .map((row) => [...row.children].map((cell) => Math.round(cell.getBoundingClientRect().left * 2) / 2)));
+  check('table: a column starts at one x in the heading row and every row', xs.every((row) => row.every((x, i) => Math.abs(x - xs[0][i]) <= 0.5)), JSON.stringify(xs[0]));
+  // The selected row is the Tab stop, and keys move from it.
+  await page.keyboard.press('Tab');
+  await grid.locator('[tabindex="0"]').focus();
+  await page.keyboard.press('ArrowDown');
+  const second = await page.evaluate(() => document.activeElement?.getAttribute('aria-selected'));
+  check('table: ↓ moves the focus and the selection together', second === 'true', String(second));
+  // A focused selection keeps its edge inside the ring, as a list's does.
+  const ring = await page.evaluate(() => {
+    const style = getComputedStyle(document.activeElement);
+    return { offset: style.outlineOffset, edge: style.boxShadow };
+  });
+  check('table: a focused selection shows its edge inside the ring', ring.offset === '-2px' && ring.edge.includes('3px 0px 0px 0px inset'), JSON.stringify(ring));
+  // Up from the first row reaches the sorted heading; Enter sorts.
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowUp');
+  const onHeading = await page.evaluate(() => document.activeElement?.closest('[role="columnheader"]')?.getAttribute('aria-sort'));
+  check('table: ↑ from the first row goes to the sorted heading', onHeading === 'ascending', String(onHeading));
+  await page.keyboard.press('Enter');
+  const flipped = await grid.locator('[role="columnheader"][aria-sort="descending"]').count();
+  check('table: Enter on a heading flips its direction', flipped === 1);
+  await page.keyboard.press('Enter');
+  // The heading row stays at the top of the scroller, and End leaves the focused row below it.
+  await surface.evaluate((el) => { el.scrollTop = 0; });
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('End');
+  const placed = await surface.evaluate((el) => {
+    const head = el.querySelector('.datum-table-head').getBoundingClientRect();
+    const row = document.activeElement.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return { headTop: head.top - box.top, headBottom: head.bottom, rowTop: row.top, rowBottom: row.bottom, boxBottom: box.bottom, scrolled: el.scrollTop };
+  });
+  check('table: the heading row sticks to the top of the scroller', placed.scrolled > 0 && Math.abs(placed.headTop) <= 1, JSON.stringify(placed));
+  check('table: End leaves the focused row in view, below the heading row', placed.rowTop >= placed.headBottom - 0.5 && placed.rowBottom <= placed.boxBottom + 0.5, JSON.stringify(placed));
+  // Up a row at a time from the end: a row that would pass under the heading row is brought
+  // out from under it, though it is still inside the scroller.
+  const hidden = [];
+  const rowCount = await grid.locator('tbody [role="row"]').count();
+  for (let i = 0; i < rowCount - 1; i++) {
+    await page.keyboard.press('ArrowUp');
+    const under = await surface.evaluate((el) => {
+      const head = el.querySelector('.datum-table-head').getBoundingClientRect();
+      return document.activeElement.getBoundingClientRect().top < head.bottom - 0.5;
+    });
+    if (under) hidden.push(i);
+  }
+  check('table: moving up never leaves the focused row under the heading row', hidden.length === 0, hidden.join(','));
+  await page.keyboard.press('Home');
+  // A cut cell shows its full text on the focused row, and Escape closes it.
+  const cut = await grid.evaluate((table) => {
+    const rows = [...table.querySelectorAll('tbody [role="row"]')];
+    return rows.findIndex((row) => [...row.querySelectorAll('[data-truncate] .datum-table-cell-text')].some((t) => t.scrollWidth > t.clientWidth));
+  });
+  for (let i = 0; i < cut; i++) await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(900);
+  const tip = page.locator('.datum-table-tooltip');
+  const tipText = await tip.textContent().catch(() => null);
+  const full = await page.evaluate(() => document.activeElement.querySelector('[data-truncate] .datum-table-cell-text')?.textContent);
+  check('table: the focused row shows its cut cell in full', tipText === full, `${tipText} / ${full}`);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  check('table: Escape closes it, and the row keeps the focus', (await tip.count()) === 0 && await page.evaluate(() => document.activeElement?.getAttribute('role') === 'row'));
+  // 300 rows: a key press stays well inside a frame budget.
+  await page.context().close();
+  const stress = await open(hash({ page: 'components', fixture: 'stress' }));
+  const long = stress.locator('[data-table-demo="live"]').getByRole('grid');
+  check('long table: 300 rows', (await long.locator('tbody [role="row"]').count()) === 300);
+  await long.locator('[tabindex="0"]').focus();
+  const started = Date.now();
+  for (let i = 0; i < 20; i++) await stress.keyboard.press('ArrowDown');
+  const perKey = (Date.now() - started) / 20;
+  check('long table: a key press takes well under a frame budget of 100 ms', perKey < 100, `${perKey.toFixed(1)} ms per key`);
+  await stress.context().close();
+  // Right to left, the selected row's edge is on its inline start, the right.
+  const rtl = await open(hash({ page: 'components' }));
+  const edge = await rtl.evaluate(() => {
+    const row = document.querySelector('[data-table-demo="live"] [aria-selected="true"]');
+    row.closest('table').setAttribute('dir', 'rtl');
+    return getComputedStyle(row).boxShadow;
+  });
+  check('table: right to left, the selected edge is on the right', edge.includes('-1px 0px 0px 0px inset'), edge);
+  await rtl.context().close();
+  // In forced colours a selected row keeps an outline.
+  const forced = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+  const outline = await forced.evaluate(() => getComputedStyle(document.querySelector('[data-table-demo="live"] [aria-selected="true"]')).outlineStyle);
+  check('table: in forced colours a selected row keeps an outline', outline !== 'none', outline);
   await forced.context().close();
 }
 

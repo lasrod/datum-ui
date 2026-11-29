@@ -25,6 +25,7 @@ export {
 } from './Layout';
 export { ListBox, type ListItem } from './List';
 export { Tree, treeRows, type TreeNode, type TreeRow } from './Tree';
+export { Table, tableColumns, type TableColumn, type TableSort, type TableSortDirection } from './Table';
 export {
   ContextMenu,
   Dialog,

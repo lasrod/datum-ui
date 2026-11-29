@@ -1,0 +1,180 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { Table, tableColumns, type TableColumn, type TableSort } from './index';
+
+type Row = { id: string; ident: string; name: string; size: number };
+const ROWS: Row[] = [
+  { id: 'a', ident: 'E1', name: 'Brake test report', size: 412 },
+  { id: 'b', ident: 'E2', name: 'Hazard log', size: 96 },
+  { id: 'c', ident: 'E3', name: 'Code review record', size: 18 },
+];
+const COLUMNS: TableColumn<Row>[] = [
+  { id: 'ident', header: 'ID', cell: (r) => r.ident, width: '4rem', sortable: true },
+  { id: 'name', header: 'Name', cell: (r) => r.name, share: 2, rowHeader: true, sortable: true },
+  { id: 'kind', header: 'Kind', cell: () => 'Report' },
+  { id: 'size', header: 'Size', cell: (r) => String(r.size), width: '5rem', align: 'end', sortable: true },
+];
+
+function Demo({ start = 'a', rows = ROWS, onAction, onSort }: {
+  start?: string | null; rows?: Row[]; onAction?: (id: string) => void; onSort?: (sort: TableSort) => void;
+}) {
+  const [selected, setSelected] = useState<string | null>(start);
+  const [sort, setSort] = useState<TableSort | null>({ column: 'ident', direction: 'ascending' });
+  const sorted = [...rows].sort((x, y) => {
+    const key = (sort?.column ?? 'ident') as keyof Row;
+    const sign = sort?.direction === 'descending' ? -1 : 1;
+    return sign * String(x[key]).localeCompare(String(y[key]), undefined, { numeric: true });
+  });
+  return (
+    <Table label="Evidence" columns={COLUMNS} rows={sorted} getRowId={(r) => r.id} selected={selected} onSelect={setSelected}
+      sort={sort} onSortChange={(next) => { setSort(next); onSort?.(next); }} onAction={onAction}
+      actionHint={onAction ? 'Enter shows the evidence' : undefined} emptyLabel="No evidence yet" />
+  );
+}
+
+const row = (name: RegExp) => screen.getByRole('row', { name });
+const heading = (name: string) => screen.getByRole('columnheader', { name: new RegExp(`^${name}`) });
+
+describe('Table', () => {
+  it('builds its column tracks from widths and shares', () => {
+    expect(tableColumns([{ width: '4rem' }, { share: 2 }, {}, { share: 1, minWidth: '8rem' }]))
+      .toBe('4rem minmax(6rem, 2fr) minmax(6rem, 1fr) minmax(8rem, 1fr)');
+  });
+
+  it('exposes a grid with headings, a row header and one Tab stop', async () => {
+    const user = userEvent.setup();
+    render(<Demo />);
+    const grid = screen.getByRole('grid', { name: 'Evidence' });
+    expect(within(grid).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['ID', 'Name', 'Kind', 'Size']);
+    expect(screen.getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['Brake test report', 'Hazard log', 'Code review record']);
+    expect(heading('ID')).toHaveAttribute('aria-sort', 'ascending');
+    expect(heading('Name')).toHaveAttribute('aria-sort', 'none');
+    expect(heading('Kind')).not.toHaveAttribute('aria-sort');
+    expect(within(heading('Kind')).queryByRole('button')).toBeNull();
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(rows.map((r) => r.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
+    const stops = [...grid.querySelectorAll<HTMLElement>('[tabindex]')].filter((el) => el.tabIndex === 0);
+    expect(stops).toHaveLength(1);
+    await user.tab();
+    expect(row(/E1/)).toHaveFocus();
+    await user.tab();
+    expect(grid).not.toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it('moves and selects with the arrows, without wrapping, and goes to the ends', async () => {
+    const user = userEvent.setup();
+    render(<Demo />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(row(/E2/)).toHaveFocus();
+    expect(row(/E2/)).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{End}');
+    expect(row(/E3/)).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(row(/E3/)).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(row(/E1/)).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{Control>}{End}{/Control}');
+    expect(row(/E3/)).toHaveFocus();
+  });
+
+  it('goes up from the first row to the sorted heading, along the sortable ones, and back down', async () => {
+    const user = userEvent.setup();
+    render(<Demo />);
+    await user.tab();
+    await user.keyboard('{ArrowUp}');
+    const id = within(heading('ID')).getByRole('button');
+    expect(id).toHaveFocus();
+    expect(row(/E1/)).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{ArrowRight}');
+    expect(within(heading('Name')).getByRole('button')).toHaveFocus();
+    // Kind does not sort: it is passed over.
+    await user.keyboard('{ArrowRight}');
+    expect(within(heading('Size')).getByRole('button')).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(within(heading('Size')).getByRole('button')).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(id).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(row(/E1/)).toHaveFocus();
+  });
+
+  it('sorts from a heading: ascending on a new column, flipping on the same one, and says so', async () => {
+    const user = userEvent.setup();
+    const onSort = vi.fn();
+    render(<Demo onSort={onSort} />);
+    await user.click(within(heading('Size')).getByRole('button'));
+    expect(onSort).toHaveBeenLastCalledWith({ column: 'size', direction: 'ascending' });
+    expect(heading('Size')).toHaveAttribute('aria-sort', 'ascending');
+    expect(heading('ID')).toHaveAttribute('aria-sort', 'none');
+    expect(screen.getByRole('status')).toHaveTextContent('Sorted by Size, ascending');
+    expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('Code review record');
+    await user.keyboard('{Enter}');
+    expect(onSort).toHaveBeenLastCalledWith({ column: 'size', direction: 'descending' });
+    expect(screen.getByRole('status')).toHaveTextContent('Sorted by Size, descending');
+    // The selection is kept by id, wherever its row went.
+    expect(row(/E1/)).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('calls the row action on Enter and on a double click, and describes it', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<Demo onAction={onAction} />);
+    expect(screen.getByRole('grid')).toHaveAccessibleDescription('Enter shows the evidence');
+    await user.tab();
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onAction).toHaveBeenLastCalledWith('b');
+    await user.dblClick(row(/E3/));
+    expect(onAction).toHaveBeenLastCalledWith('c');
+    expect(row(/E3/)).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('lets Enter bubble without a row action', async () => {
+    const user = userEvent.setup();
+    const outer = vi.fn();
+    render(<div onKeyDown={(e) => e.key === 'Enter' && outer(e.defaultPrevented)}><Demo /></div>);
+    expect(screen.getByRole('grid')).not.toHaveAttribute('aria-describedby');
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(outer).toHaveBeenCalledWith(false);
+  });
+
+  it('keeps its headings when empty, says so, and puts the Tab stop on a heading', async () => {
+    const user = userEvent.setup();
+    render(<Demo rows={[]} start={null} />);
+    expect(screen.getByRole('gridcell')).toHaveTextContent('No evidence yet');
+    expect(screen.queryAllByRole('row').filter((r) => r.hasAttribute('aria-selected'))).toHaveLength(0);
+    await user.tab();
+    expect(within(heading('ID')).getByRole('button')).toHaveFocus();
+  });
+
+  it('puts the Tab stop on the selected row, else the first', () => {
+    const { unmount } = render(<Demo start="c" />);
+    expect(row(/E3/)).toHaveAttribute('tabindex', '0');
+    unmount();
+    render(<Demo start={null} />);
+    expect(row(/E1/)).toHaveAttribute('tabindex', '0');
+  });
+
+  it('moves focus to the Tab stop when the focused row goes, never to the body', async () => {
+    const user = userEvent.setup();
+    function Removing() {
+      const [rows, setRows] = useState(ROWS);
+      return (
+        <>
+          <button type="button" onClick={() => setRows((r) => r.slice(1))}>Remove first</button>
+          <Demo rows={rows} start="b" />
+        </>
+      );
+    }
+    render(<Removing />);
+    await user.tab();
+    await user.tab();
+    await user.keyboard('{Home}');
+    expect(row(/E1/)).toHaveFocus();
+    // Removed by the application while it has focus.
+    screen.getByRole('button', { name: 'Remove first' }).click();
+    expect(await screen.findByRole('row', { name: /E2/ })).toHaveFocus();
+  });
+});
