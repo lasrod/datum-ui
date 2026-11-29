@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useOverlayRoot } from './DatumRoot';
 import { cx, isRtl } from './internal';
@@ -94,6 +94,9 @@ export function Table<R, K extends string>({
   const withinColumn = within && 'column' in within && sortable.some((c) => c.id === within.column) ? within.column : null;
   const rowStop = withinColumn !== null ? null : withinRow ?? (selected !== null && indexOf.has(selected) ? selected : ids[0] ?? null);
   const headingStop = withinColumn ?? (rowStop === null ? sortable[0]?.id ?? null : null);
+  // An empty table with no heading that sorts: its one row, which says so, is the stop.
+  const emptyStop = ids.length === 0 && headingStop === null;
+  const emptyRow = useRef<HTMLTableRowElement>(null);
   // The heading Up goes to: the sorted column's, else the last one used, else the first.
   const lastHeading = useRef<string | null>(null);
 
@@ -119,6 +122,7 @@ export function Table<R, K extends string>({
     focused.current = rowStop;
     if (rowStop !== null) rowElement(rowStop)?.focus();
     else if (headingStop !== null) headingButton(headingStop)?.focus();
+    else emptyRow.current?.focus();
   });
 
   // A row brought into view stops below the heading row, however its headings wrap.
@@ -156,10 +160,15 @@ export function Table<R, K extends string>({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
-    if (event.key === 'Escape' && tip) {
-      event.preventDefault();
+    // Escape closes the tooltip, and stops one that is waiting to open. Only a tooltip that
+    // shows takes the key; otherwise it goes on to do what it does.
+    if (event.key === 'Escape' && pending.current) {
+      const shown = tip !== null;
       hide(true);
-      return;
+      if (shown) {
+        event.preventDefault();
+        return;
+      }
     }
     if (event.altKey || event.metaKey) return;
     const target = event.target as HTMLElement;
@@ -214,17 +223,28 @@ export function Table<R, K extends string>({
     if (handled) event.preventDefault();
   };
 
-  // A sort's result is said once, in a region mounted from the start.
-  const [said, setSaid] = useState('');
   const chooseSort = (column: TableColumn<R>) => {
     if (!onSortChange) return;
     const direction: TableSortDirection = sort?.column === column.id && sort.direction === 'ascending' ? 'descending' : 'ascending';
     lastHeading.current = column.id;
     onSortChange({ column: column.id, direction });
-    setSaid(sortedLabel(column.header, direction));
   };
 
-  const hintId = useRef(`datum-table-hint-${Math.random().toString(36).slice(2)}`).current;
+  // A sort is said once it is made: when `sort` changes, not when a heading asks, since the
+  // product may not sort. In a region mounted from the start.
+  const [said, setSaid] = useState('');
+  const spoken = useRef({ columns, sortedLabel });
+  spoken.current = { columns, sortedLabel };
+  const previousSort = useRef(sort);
+  useEffect(() => {
+    const before = previousSort.current;
+    previousSort.current = sort;
+    if (!sort || (before?.column === sort.column && before.direction === sort.direction)) return;
+    const header = spoken.current.columns.find((column) => column.id === sort.column)?.header;
+    if (header) setSaid(spoken.current.sortedLabel(header, sort.direction));
+  }, [sort?.column, sort?.direction]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const hintId = `${useId()}-hint`;
 
   // The full text of a truncated cell that is cut (decisions/0029): on hover of the cell, and
   // on the row that has keyboard focus, one line per cut cell. It opens after the tooltip
@@ -233,6 +253,8 @@ export function Table<R, K extends string>({
   const [tip, setTip] = useState<{ anchor: HTMLElement; lines: string[] } | null>(null);
   const anchor = useRef<HTMLElement | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  // The tooltip shown or waiting to show: its cell, and whether the pointer or the focus asked.
+  const pending = useRef<{ anchor: HTMLElement; source: 'hover' | 'focus' } | null>(null);
   const later = (ms: number, then: () => void) => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(then, ms);
@@ -242,35 +264,52 @@ export function Table<R, K extends string>({
     const text = cell.querySelector<HTMLElement>('.datum-table-cell-text');
     return text !== null && text.scrollWidth > text.clientWidth;
   };
-  const show = (at: HTMLElement, cells: HTMLElement[], labelled: boolean) => {
+  const show = (at: HTMLElement, cells: HTMLElement[], labelled: boolean, source: 'hover' | 'focus') => {
     const lines = cells.filter(cut).map((cell) => {
       const text = cell.querySelector('.datum-table-cell-text')?.textContent ?? '';
       const header = columns.find((column) => column.id === cell.dataset.column)?.header;
       return labelled && header ? `${header}: ${text}` : text;
     });
     if (lines.length === 0) return;
+    pending.current = { anchor: at, source };
     later(TOOLTIP_DELAY, () => {
       anchor.current = at;
       setTip({ anchor: at, lines });
     });
   };
   const hide = (now = false) => {
+    const close = () => {
+      pending.current = null;
+      setTip(null);
+    };
     if (now) {
       window.clearTimeout(timer.current);
-      setTip(null);
-    } else later(TOOLTIP_CLOSE_DELAY, () => setTip(null));
+      close();
+    } else later(TOOLTIP_CLOSE_DELAY, close);
   };
+  // A tooltip the pointer opened is not the focus's: Escape closes it wherever the focus is.
+  useEffect(() => {
+    if (!tip) return;
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) hide(true);
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, [tip]); // eslint-disable-line react-hooks/exhaustive-deps
   const onPointerOver = (event: PointerEvent<HTMLTableElement>) => {
     const cell = (event.target as HTMLElement).closest<HTMLElement>('[data-truncate]');
     if (!cell || cell === tip?.anchor) {
       if (cell) window.clearTimeout(timer.current);
       return;
     }
-    show(cell, [cell], false);
+    // The focused row's tooltip stays while the pointer passes over other cells.
+    if (pending.current?.source === 'focus') return;
+    show(cell, [cell], false, 'hover');
   };
+  // Leaving the cell the pointer opened a tooltip for closes it, shown or waiting.
   const onPointerOut = (event: PointerEvent<HTMLTableElement>) => {
     const cell = (event.target as HTMLElement).closest('[data-truncate]');
-    if (cell && !cell.contains(event.relatedTarget as Node)) hide();
+    if (cell && !cell.contains(event.relatedTarget as Node) && pending.current?.source === 'hover' && pending.current.anchor === cell) hide();
   };
   const tipState = { isOpen: tip !== null, shouldSkipAnimation: true, open: () => {}, close: () => hide(true) };
   // A row that has keyboard focus shows its cut cells, labelled by their headings.
@@ -278,7 +317,7 @@ export function Table<R, K extends string>({
     if (!row.matches(':focus-visible')) return;
     const cells = [...row.querySelectorAll<HTMLElement>('[data-truncate]')];
     const first = cells.find(cut);
-    if (first) show(first, cells, cells.filter(cut).length > 1);
+    if (first) show(first, cells, cells.filter(cut).length > 1, 'focus');
     else hide(true);
   };
 
@@ -297,13 +336,19 @@ export function Table<R, K extends string>({
           if (row?.dataset.id) {
             focused.current = row.dataset.id as K;
             setWithin({ row: row.dataset.id as K });
-            if (tip && !row.contains(tip.anchor)) hide(true);
+            if (pending.current && !row.contains(pending.current.anchor)) hide(true);
             tipRow(row);
           }
         }}
         onBlur={(event) => {
-          if (tip && !(event.relatedTarget instanceof Node && tip.anchor.closest('[role="row"]')?.contains(event.relatedTarget))) hide(true);
-          if (event.relatedTarget && !ref.current?.contains(event.relatedTarget as Node)) {
+          const next = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+          // The focused row's tooltip, shown or waiting, goes with the focus.
+          const own = pending.current;
+          if (own?.source === 'focus' && !(next && own.anchor.closest('[role="row"]')?.contains(next))) hide(true);
+          // Focus that leaves the table forgets the row it was on, so the Tab stop shows the
+          // selection again. A row removed with the focus on it is not left: the rescue above
+          // moves the focus to the Tab stop.
+          if (next ? !ref.current?.contains(next) : (event.target as Element).isConnected) {
             focused.current = null;
             setWithin(null);
           }
@@ -329,7 +374,7 @@ export function Table<R, K extends string>({
         </thead>
         <tbody className="datum-table-body" role="rowgroup">
           {rows.length === 0 ? (
-            <tr className="datum-table-row datum-table-empty" role="row">
+            <tr ref={emptyRow} className="datum-table-row datum-table-empty" role="row" tabIndex={emptyStop ? 0 : undefined}>
               <td className="datum-table-cell" role="gridcell" aria-colspan={columns.length}>{emptyLabel}</td>
             </tr>
           ) : rows.map((row, index) => {
@@ -344,7 +389,8 @@ export function Table<R, K extends string>({
       {/* A tooltip with no trigger of its own: the state a TooltipTrigger would give it is the table's. */}
       <TooltipTriggerStateContext.Provider value={tipState}>
         <AriaTooltip {...root} className="datum-tooltip datum-table-tooltip" triggerRef={anchor} placement="bottom start" offset={4}
-          onPointerEnter={() => window.clearTimeout(timer.current)} onPointerLeave={() => hide()}>
+          onPointerEnter={() => window.clearTimeout(timer.current)}
+          onPointerLeave={() => { if (pending.current?.source === 'hover') hide(); }}>
           {tip?.lines.map((line, index) => <div key={index}>{line}</div>)}
         </AriaTooltip>
       </TooltipTriggerStateContext.Provider>

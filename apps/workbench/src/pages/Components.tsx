@@ -184,6 +184,7 @@ const EN_COLUMNS = recordColumns({ ident: 'ID', name: 'Name', kind: 'Kind', size
 // A narrow dock: the name and the location give way to their minimums, and the location truncates.
 const NARROW_COLUMNS = EN_COLUMNS.filter((column) => column.id !== 'size' && column.id !== 'kind')
   .map((column) => (column.id === 'name' ? { ...column, minWidth: '8rem' } : column.id === 'path' ? { ...column, minWidth: '6rem' } : column));
+const NARROW_RECORDS = RECORDS.slice(0, 3);
 const JA_COLUMNS = recordColumns({ ident: 'ID', name: '名前', kind: '種類', size: 'サイズ (KB)', path: '場所' });
 const collator = new Intl.Collator(undefined, { numeric: true });
 function sortRecords(rows: ReadonlyArray<EvidenceRecord>, sort: TableSort | null): EvidenceRecord[] {
@@ -198,6 +199,19 @@ function stressRecords(): EvidenceRecord[] {
     return { ...base, id: `s${i}`, ident: `E${i + 1}`, name: `${base.name} ${Math.floor(i / RECORDS.length) + 1}` };
   });
 }
+
+/** A table with its own sort and selection, so every control in it does what it says. */
+function ExampleTable({ label, columns, records, start, initialSort, emptyLabel }: {
+  label: string; columns: TableColumn<EvidenceRecord>[]; records: EvidenceRecord[]; start: string | null; initialSort: TableSort; emptyLabel?: string;
+}) {
+  const [sort, setSort] = useState<TableSort | null>(initialSort);
+  const [selected, setSelected] = useState<string | null>(start);
+  const rows = useMemo(() => sortRecords(records, sort), [records, sort]);
+  return <Table label={label} columns={columns} rows={rows} getRowId={(r) => r.id} selected={selected} onSelect={setSelected}
+    sort={sort} onSortChange={setSort} emptyLabel={emptyLabel} />;
+}
+
+const NO_RECORDS: EvidenceRecord[] = [];
 
 function TableDemo({ long }: { long: boolean }) {
   const source = useMemo(() => (long ? stressRecords() : RECORDS), [long]);
@@ -215,19 +229,19 @@ function TableDemo({ long }: { long: boolean }) {
       <div className="wb-examples">
         <Example caption="Empty">
           <div className="wb-surface" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>
-            <Table label="Empty" columns={EN_COLUMNS} rows={[]} getRowId={(r) => r.id} selected={null} onSelect={() => {}}
-              sort={sort} onSortChange={() => {}} emptyLabel="No evidence yet" />
+            <ExampleTable label="Empty" columns={EN_COLUMNS} records={NO_RECORDS} start={null}
+              initialSort={{ column: 'ident', direction: 'ascending' }} emptyLabel="No evidence yet" />
           </div>
         </Example>
         <Example caption="Narrow: the location truncates, the name wraps">
           <div className="wb-surface" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>
-            <Table label="Narrow" columns={NARROW_COLUMNS} rows={RECORDS.slice(0, 3)} getRowId={(r) => r.id} selected="e3" onSelect={() => {}} sort={sort} onSortChange={() => {}} />
+            <ExampleTable label="Narrow" columns={NARROW_COLUMNS} records={NARROW_RECORDS} start="e3" initialSort={{ column: 'ident', direction: 'ascending' }} />
           </div>
         </Example>
         <Example caption="日本語">
           <div className="wb-surface" lang="ja" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>
-            <Table label="エビデンス" columns={JA_COLUMNS} rows={RECORDS_JA} getRowId={(r) => r.id} selected="j3" onSelect={() => {}}
-              sort={{ column: 'name', direction: 'descending' }} onSortChange={() => {}} emptyLabel="エビデンスはまだありません" />
+            <ExampleTable label="エビデンス" columns={JA_COLUMNS} records={RECORDS_JA} start="j3"
+              initialSort={{ column: 'name', direction: 'descending' }} emptyLabel="エビデンスはまだありません" />
           </div>
         </Example>
       </div>

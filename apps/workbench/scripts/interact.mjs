@@ -1628,8 +1628,45 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.keyboard.press('Escape');
   await page.waitForTimeout(250);
   check('table: Escape closes it, and the row keeps the focus', (await tip.count()) === 0 && await page.evaluate(() => document.activeElement?.getAttribute('role') === 'row'));
-  // 300 rows: a key press stays well inside a frame budget.
+  // A tooltip waiting to open goes when the focus leaves its row before it opens.
+  const firstCut = grid.locator('tbody [role="row"]').nth(cut);
+  await firstCut.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(900);
+  check('table: a tooltip waiting to open goes when the focus leaves the row', (await tip.count()) === 0);
+  // The focused row's tooltip stays while the pointer passes over other cells.
+  await firstCut.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(900);
+  const before = await tip.count();
+  const others = grid.locator('tbody [role="row"]').nth(cut + 3).locator('[data-truncate]');
+  await others.hover();
+  await page.mouse.move(5, 5, { steps: 4 });
+  await page.waitForTimeout(400);
+  check('table: the focused row\'s tooltip stays while the pointer passes over other cells', before === 1 && (await tip.count()) === 1, `${before}`);
+  await page.keyboard.press('Escape');
+  // A tooltip the pointer opened closes on Escape though the focus is elsewhere.
+  await page.evaluate(() => document.activeElement?.blur());
+  await grid.locator('tbody [role="row"]').nth(cut).locator('[data-truncate]').hover();
+  await page.waitForTimeout(900);
+  const opened = await tip.count();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  check('table: Escape closes a tooltip the pointer opened, wherever the focus is', opened === 1 && (await tip.count()) === 0, `${opened}`);
+  // The selected row keeps its surface under the pointer.
+  const selectedRow = grid.locator('tbody [aria-selected="true"]');
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(100);
+  const rest = await selectedRow.evaluate((row) => getComputedStyle(row).backgroundColor);
+  await selectedRow.hover();
+  await page.waitForTimeout(100);
+  const hovered = await selectedRow.evaluate((row) => getComputedStyle(row).backgroundColor);
+  check('table: the selected row keeps its surface under the pointer', rest === hovered, `${rest} / ${hovered}`);
   await page.context().close();
+  // 300 rows: a key press stays well inside a frame budget.
   const stress = await open(hash({ page: 'components', fixture: 'stress' }));
   const long = stress.locator('[data-table-demo="live"]').getByRole('grid');
   check('long table: 300 rows', (await long.locator('tbody [role="row"]').count()) === 300);

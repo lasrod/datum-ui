@@ -95,6 +95,21 @@ column, disabled rows, a loading state, truncating at the start or the middle of
 text in a cell. The Studio's `.scr-table`s hold buttons in their cells, so they stay as they are until a
 cell can hold a control.
 
+## Found in review
+
+The code review of the first version found, and the second fixed, each with a check that failed
+without it:
+
+- Focus that left the table for nothing (a click on a canvas that takes no focus) kept the row it had
+  left, so the rescue took focus back when that row went. A blur to nothing now forgets the row, unless
+  the row was removed with the focus on it.
+- A tooltip waiting to open was not cancelled when the focus left its row or on Escape, so it opened on
+  a row without focus. Escape closes a tooltip the pointer opened wherever the focus is, and the pointer
+  passing over other cells no longer closes the focused row's.
+- The hover rule outranked the selected one, so a selected row lost its surface under the pointer.
+- An empty table with no heading that sorts had no Tab stop; its row is now the stop.
+- The sort was said when a heading asked, before the product sorted; it is now said when `sort` changes.
+
 ## Checked
 
 Unit tests for the roles, the one Tab stop, the keys, the headings' navigation, sorting and its spoken

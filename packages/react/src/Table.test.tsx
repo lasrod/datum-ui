@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { Table, tableColumns, type TableColumn, type TableSort } from './index';
@@ -176,5 +176,42 @@ describe('Table', () => {
     // Removed by the application while it has focus.
     screen.getByRole('button', { name: 'Remove first' }).click();
     expect(await screen.findByRole('row', { name: /E2/ })).toHaveFocus();
+  });
+
+  it('does not take focus back after the user has left it, when a row it was on goes', async () => {
+    const user = userEvent.setup();
+    let remove = () => {};
+    function Removing() {
+      const [rows, setRows] = useState(ROWS);
+      remove = () => setRows((r) => r.slice(1));
+      return <Demo rows={rows} start="a" />;
+    }
+    render(<Removing />);
+    await user.tab();
+    expect(row(/E1/)).toHaveFocus();
+    // Focus goes to nothing, as a click on a canvas that takes none does.
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+    act(() => remove());
+    expect(document.activeElement).toBe(document.body);
+    // And the Tab stop is the selection's again, not the row it was on.
+    expect(screen.getAllByRole('row').filter((r) => r.tabIndex === 0)).toHaveLength(1);
+  });
+
+  it('keeps a Tab stop when empty with no heading that sorts', async () => {
+    const user = userEvent.setup();
+    render(<Table label="Plain" columns={COLUMNS.map((c) => ({ ...c, sortable: false }))} rows={[] as Row[]} getRowId={(r) => r.id}
+      selected={null} onSelect={() => {}} emptyLabel="No evidence yet" />);
+    await user.tab();
+    expect(screen.getByRole('row', { name: 'No evidence yet' })).toHaveFocus();
+  });
+
+  it('says a sort only once the product has made it', async () => {
+    const user = userEvent.setup();
+    render(<Table label="Refusing" columns={COLUMNS} rows={ROWS} getRowId={(r) => r.id} selected={null} onSelect={() => {}}
+      sort={{ column: 'ident', direction: 'ascending' }} onSortChange={() => {}} />);
+    await user.click(within(heading('Name')).getByRole('button'));
+    expect(screen.getByRole('status')).toHaveTextContent('');
+    expect(heading('Name')).toHaveAttribute('aria-sort', 'none');
   });
 });

@@ -2161,7 +2161,8 @@
     rotate: 180deg;
   }
 
-  .datum-table-body > .datum-table-row:hover {
+  /* A selected row keeps its surface under the pointer, as a list row does. */
+  .datum-table-body > .datum-table-row:not([aria-selected="true"]):hover {
     background: var(--datum-surface-hover);
   }
 
