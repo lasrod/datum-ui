@@ -713,7 +713,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Diagram canvas" note="A node-and-connector diagram draws its own text, because the text belongs to its node and moves with it. Ground surface.canvas, outlines and connectors line.control, text text.primary; selected, focused, hovered and status stay four separate things. Strokes keep 1px on screen at every zoom; shapes, text and arrowheads scale. Scroll pans on both axes, Ctrl or ⌘ with the wheel and a pinch zoom about the pointer, drag pans, arrows move between nodes as in a tree, Shift+1 fits, Shift+2 fits the selection, Shift+0 is 100%. A demonstration renderer over plain fixture geometry.">
+      <Block title="Diagram canvas" note="A node-and-connector diagram draws its own text, because the text belongs to its node and moves with it. Ground surface.canvas, outlines and connectors line.control, text text.primary; selected, focused, hovered and status stay four separate things. Strokes keep 1px on screen at every zoom; shapes, text and arrowheads scale. Scroll pans on both axes, Ctrl or ⌘ with the wheel and a pinch zoom about the pointer, drag pans, arrows move between nodes as in a tree, Shift+1 fits, Shift+2 fits the selection, Shift+0 is 100%. A term of the glossary has a quiet 1px line in text.secondary, 2px in text.primary under the pointer, and its definition opens after 300 ms at the term; in the Diagram workspace composition, the node's details list the same definitions. A demonstration renderer over plain fixture geometry.">
         <DiagramMatrix />
         <DiagramZooms stress={fixture === 'stress'} />
         <DiagramLive stress={fixture === 'stress'} />
@@ -882,7 +882,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Tooltip" note="Names or explains a control, on hover and on keyboard focus. Plain text only, and never the only route to something essential. Escape dismisses it.">
+      <Block title="Tooltip" note="Names or explains a control, on hover and on keyboard focus. Plain text only, and never the only route to something essential. Escape dismisses it. A target with no element, such as a term drawn on a canvas, has an AnchoredTooltip at a rectangle instead, timed by useAnchoredTooltip from what the product's hit test reports: see the defined terms in the diagram canvas above.">
         <div className="wb-surface wb-row">
           <Tooltip text="Undo"><Button variant="ghost" iconOnly icon={<RotateCcw />} aria-label="Undo" /></Tooltip>
           <Tooltip text="Nothing to redo"><Button unavailable>Redo</Button></Tooltip>

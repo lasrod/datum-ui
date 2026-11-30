@@ -8,6 +8,21 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `AnchoredTooltip` and `useAnchoredTooltip` (`decisions/0030`, #27): a tooltip at a rectangle in client
+  pixels, for a target with no element, such as a term drawn on a canvas. `Tooltip`'s surface and rules;
+  below and start-aligned, above where it does not fit. The hook times it from what the product's hit test
+  reports: a delay the product sets, at once within 300 ms of one closing, hoverable with a 200 ms close
+  delay, and closed by a press, a wheel or scroll, a blur or a key; Escape keeps focus where it is.
+- A rule for text with a definition on a diagram canvas (`decisions/0030`, #27): a 1px line in
+  `text.secondary` at the baseline plus 2px, 2px in `text.primary` under the pointer, none far out. The
+  workbench's diagram marks a demonstration glossary, shows the definitions in a tooltip, and lists them
+  in the node's details.
+- A rule for a product's own mark with motion (`decisions/0031`, #28): an intro once per start under a
+  second, a busy state in place of an indeterminate progress indicator with the state also in text, and
+  motion on pointing or focus only on a mark that is a link or a button; motion tokens, still under reduced
+  motion, identity never status. `design-spec.md` §6 names it as the exception to "no decorative startup
+  animation". The accent's tonal steps are mixed from `brand.mark`, with no new tokens, and DATUM ships
+  no mark slot until a second product needs one.
 - `Table` and `.datum-table` (`decisions/0029`, #26): a read-only table of records as a WAI-ARIA grid,
   with one Tab stop. A column is a fixed width or a share of the rest (`tableColumns`); a heading sorts
   through `sort` and `onSortChange`, with `aria-sort` and a spoken result, and the product does the

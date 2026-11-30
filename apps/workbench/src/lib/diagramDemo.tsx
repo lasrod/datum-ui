@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronDown, ChevronUp, Maximize, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
-  Button, ContextMenu, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, PropertyGrid, PropertyRow, QuantityField, Section,
-  StatusBar, Submenu, Table, Tooltip, Tree, useContextMenu, Workspace,
+  AnchoredTooltip, Button, ContextMenu, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, PropertyGrid, PropertyRow, QuantityField, Section,
+  StatusBar, Submenu, Table, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
   type QuantityDef, type TableColumn, type TableSort, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@datum-ui/react';
 import { COPY, useCopy } from './copy';
-import { DIAGRAM, stressDiagram, type DiagramFixture, type DiagramLang, type DiagramNode } from './diagramModel';
-import { DiagramCanvas, zoomAbout, ZOOM_MAX, ZOOM_MIN, type DiagramCanvasHandle, type DiagramSelection, type DiagramView } from './DiagramCanvas';
+import { DIAGRAM, GLOSSARY, stressDiagram, termUses, type DiagramFixture, type DiagramLang, type DiagramNode } from './diagramModel';
+import { DiagramCanvas, zoomAbout, ZOOM_MAX, ZOOM_MIN, type DiagramCanvasHandle, type DiagramSelection, type DiagramTermTarget, type DiagramView } from './DiagramCanvas';
 
 const ZOOM: QuantityDef = { unit: '%', displayDecimals: 0, min: ZOOM_MIN * 100, max: ZOOM_MAX * 100, step: 10 };
 
@@ -18,7 +18,23 @@ const only = (...ids: string[]): DiagramFixture => ({
   roots: [ids[0]!],
   nodes: DIAGRAM.nodes.filter((n) => ids.includes(n.id)).map((n, i) => ({ ...n, x: 0, y: 0, children: undefined, ...(i ? { x: n.width + 24 } : {}) })),
   edges: [],
+  terms: DIAGRAM.terms,
 });
+
+/** Demonstration delay: the one Assurance Forge chose for definitions, over a control's 600 ms. */
+const DEFINITION_DELAY = 300;
+const termById = new Map(GLOSSARY.map((t) => [t.id, t]));
+
+/**
+ * A definition for the term under the pointer: the canvas reports what it is on, the hook times it,
+ * and the tooltip stands at the term's line box. Never the only route: the node's details list them.
+ */
+function useDefinitions(lang: DiagramLang) {
+  const tip = useAnchoredTooltip<DiagramTermTarget>({ delay: DEFINITION_DELAY });
+  const term = tip.target ? termById.get(tip.target.term) : undefined;
+  const element = <AnchoredTooltip {...tip.tooltipProps} text={term?.definition[lang] ?? ''} />;
+  return { onTermHover: tip.hover, element };
+}
 
 function Cell({ head, children }: { head: string; children: ReactNode }) {
   return (
@@ -35,7 +51,7 @@ export function DiagramMatrix() {
   const g1 = only('g1');
   const pair = only('g2', 'g3');
   const view = { x: 136, y: 12, zoom: 1 };
-  const cell = (fixture: DiagramFixture, selection: DiagramSelection, forced?: { hover?: string; focus?: boolean }, v: DiagramView = view, wide = false) => (
+  const cell = (fixture: DiagramFixture, selection: DiagramSelection, forced?: { hover?: string; focus?: boolean; term?: string }, v: DiagramView = view, wide = false) => (
     <DiagramCanvas
       label="Diagram state" fixture={fixture} lang={lang} interactive={false}
       selection={selection} view={v} forced={forced} className={wide ? 'wb-diagram-cell-wide' : 'wb-diagram-cell-canvas'}
@@ -53,6 +69,13 @@ export function DiagramMatrix() {
       <Cell head="selected + hover">{cell(g1, g1sel, { hover: 'g1' })}</Cell>
       <Cell head="two selected, one active and focused">{cell(pair, { ids: ['g2', 'g3'], active: 'g3' }, { focus: true }, { x: 136, y: 12, zoom: 1 }, true)}</Cell>
       <Cell head="status: shape and words">{cell(only('g3'), none)}</Cell>
+      <Cell head="defined terms, selected">{cell(only('g3'), { ids: ['g3'], active: 'g3' })}</Cell>
+      <Cell head="defined term hovered">{cell(only('g3'), none, { term: 'g3:2' })}</Cell>
+      <Cell head="defined term hovered, wrapped, with its definition">
+        <DiagramCanvas label="Diagram state" fixture={g1} lang={lang} interactive={false} selection={none} view={view}
+          forced={{ term: 'g1:1', tip: termById.get(termUses(g1.nodes[0]!.text[lang], lang, GLOSSARY)[1]!.term)!.definition[lang] }}
+          className="wb-diagram-cell-tip" />
+      </Cell>
     </div>
   );
 }
@@ -60,7 +83,7 @@ export function DiagramMatrix() {
 /** The same diagram at four zooms: strokes, arrowheads and far-out text. */
 export function DiagramZooms({ stress = false }: { stress?: boolean }) {
   const lang = useLang();
-  const fixture = stress ? stressDiagram() : DIAGRAM;
+  const fixture = useMemo(() => (stress ? stressDiagram() : DIAGRAM), [stress]);
   const levels = stress ? [0.1, 0.25] : [0.25, 0.5, 1, 4];
   const at = (zoom: number): DiagramView => {
     if (stress) return { zoom, x: 8, y: 8 };
@@ -84,8 +107,10 @@ export function DiagramZooms({ stress = false }: { stress?: boolean }) {
 /** A live canvas: scroll pans, Ctrl or ⌘ with the wheel zooms, arrows move between nodes. */
 export function DiagramLive({ stress = false }: { stress?: boolean }) {
   const lang = useLang();
-  const fixture = stress ? stressDiagram() : DIAGRAM;
-  const [selection, setSelection] = useState<DiagramSelection>({ ids: ['g1'], active: 'g1' });
+  // Made once: a new fixture would lay out every node again.
+  const fixture = useMemo(() => (stress ? stressDiagram() : DIAGRAM), [stress]);
+  const root = fixture.roots[0]!;
+  const [selection, setSelection] = useState<DiagramSelection>({ ids: [root], active: root });
   const [view, setView] = useState<DiagramView>({ x: 400, y: 24, zoom: 1 });
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [fit, setFit] = useState(0);
@@ -94,6 +119,7 @@ export function DiagramLive({ stress = false }: { stress?: boolean }) {
   const canvas = useRef<DiagramCanvasHandle>(null);
   const [said, setSaid] = useState<string | null>(null);
   const menu = useDiagramMenu({ lang, fixture, canvas, selection, setSelection, onFit: () => setFit((n) => n + 1), say: setSaid });
+  const definitions = useDefinitions(lang);
   return (
     <div className="wb-surface wb-diagram-live">
       <div className="wb-diagram-bar">
@@ -105,9 +131,10 @@ export function DiagramLive({ stress = false }: { stress?: boolean }) {
           <Button variant="ghost" iconOnly icon={<Maximize />} aria-label="Fit all" onClick={() => setFit((n) => n + 1)} />
         </Tooltip>
       </div>
-      <DiagramCanvas label="Assurance diagram" fixture={fixture} lang={lang} handle={canvas} contextMenu={menu.trigger}
+      <DiagramCanvas label="Assurance diagram" fixture={fixture} lang={lang} handle={canvas} contextMenu={menu.trigger} onTermHover={definitions.onTermHover}
         selection={selection} onSelectionChange={setSelection} view={view} onViewChange={setView} onSize={onSize} fitAll={fit} className="wb-diagram-main" />
       {menu.element}
+      {definitions.element}
       <span className="datum-meta" role="status">{said === null ? WORDS[lang].menuIdle : WORDS[lang].chose(said)}</span>
     </div>
   );
@@ -178,6 +205,31 @@ function useDiagramMenu({ lang, fixture, canvas, selection, setSelection, onFit,
   return { trigger: menu.triggerProps, element };
 }
 
+/**
+ * The terms a node's statement uses, with their definitions: the route to a definition that needs no
+ * pointer, so the tooltip on the canvas is never the only one. Prose, so a list of terms, not properties.
+ */
+function Terms({ node, lang, title }: { node: DiagramNode; lang: DiagramLang; title: string }) {
+  const ids = [...new Set(termUses(node.text[lang], lang, GLOSSARY).map((use) => use.term))];
+  if (!ids.length) return null;
+  return (
+    <>
+      <h4 className="datum-meta wb-diagram-terms-title">{title}</h4>
+      <dl className="wb-diagram-terms">
+        {ids.map((id) => {
+          const term = termById.get(id)!;
+          return (
+            <div key={id}>
+              <dt>{term.name[lang]}</dt>
+              <dd>{term.definition[lang]}</dd>
+            </div>
+          );
+        })}
+      </dl>
+    </>
+  );
+}
+
 /** The zoom controls a diagram's centre carries: the route that needs no drag or wheel. */
 function ZoomBar({ view, setView, size, onFit }: {
   view: DiagramView;
@@ -206,7 +258,7 @@ const WORDS = {
     exportAs: 'Export', pdf: 'PDF…', svg: 'SVG…', gsn: 'GSN exchange file…', undo: 'Undo', undoNote: 'Nothing to undo', redo: 'Redo', redoNote: 'Nothing to redo',
     selectAll: 'Select all', panels: 'Panels', appearance: 'Appearance', theme: 'Theme', dark: 'Dark', light: 'Light', language: 'Language',
     idle: 'Demonstration: commands are named here and do nothing more.', chose: (command: string) => `Demonstration: ${command} has nothing behind it here.`,
-    lang: 'en' as DiagramLang, add: 'Add', fitAll: 'Fit all',
+    lang: 'en' as DiagramLang, add: 'Add', fitAll: 'Fit all', terms: 'Terms',
     adds: { goal: 'Add Goal', strategy: 'Add Strategy', solution: 'Add Solution', context: 'Add Context', assumption: 'Add Assumption', justification: 'Add Justification' },
     leaf: (kind: string) => `A ${kind} is a leaf: nothing goes under it.`,
     strategyGoals: 'A Strategy is supported by goals: add a Goal first.',
@@ -221,7 +273,7 @@ const WORDS = {
     exportAs: 'エクスポート', pdf: 'PDF…', svg: 'SVG…', gsn: 'GSN交換ファイル…', undo: '元に戻す', undoNote: '元に戻す操作はありません', redo: 'やり直す', redoNote: 'やり直す操作はありません',
     selectAll: 'すべて選択', panels: 'パネル', appearance: '外観', theme: 'テーマ', dark: 'ダーク', light: 'ライト', language: '言語',
     idle: 'デモ：コマンドはここに表示されるだけで、何も実行しません。', chose: (command: string) => `デモ：「${command}」はここでは何も実行しません。`,
-    lang: 'ja' as DiagramLang, add: '追加', fitAll: '全体を表示',
+    lang: 'ja' as DiagramLang, add: '追加', fitAll: '全体を表示', terms: '用語',
     adds: { goal: 'ゴールを追加', strategy: '戦略を追加', solution: 'ソリューションを追加', context: 'コンテキストを追加', assumption: '前提を追加', justification: '正当化を追加' },
     leaf: (kind: string) => `${kind}は末端です。下には何も置けません。`,
     strategyGoals: '戦略はゴールで支えます。先にゴールを追加してください。',
@@ -315,6 +367,7 @@ export function DiagramWorkspace() {
         <PropertyRow label={w.kind} value={n.kind[lang]} />
         <PropertyRow label={w.status} value={n.status?.[lang]} missingLabel={w.none} />
       </PropertyGrid>
+      <Terms node={n} lang={lang} title={w.terms} />
     </Section>
   ) : <p className="datum-meta">{w.nothing}</p>;
 
@@ -335,6 +388,7 @@ export function DiagramWorkspace() {
   const say = (command: string) => setSaid(command);
   const canvas = useRef<DiagramCanvasHandle>(null);
   const menu = useDiagramMenu({ lang, fixture, canvas, selection, setSelection, onFit: () => setFit((n) => n + 1), say });
+  const definitions = useDefinitions(lang);
 
   return (
     <div className="wb-diagram-workspace">
@@ -411,9 +465,10 @@ export function DiagramWorkspace() {
           ) }] }}
       >
         <DiagramCanvas label={w.name} fixture={fixture} lang={lang} selection={selection} onSelectionChange={setSelection}
-          handle={canvas} contextMenu={menu.trigger} view={view} onViewChange={setView} onSize={onSize} fitAll={fit} className="wb-diagram-fill" />
+          handle={canvas} contextMenu={menu.trigger} onTermHover={definitions.onTermHover} view={view} onViewChange={setView} onSize={onSize} fitAll={fit} className="wb-diagram-fill" />
       </Workspace>
       {menu.element}
+      {definitions.element}
       <StatusBar><span role="status">{said === null ? w.idle : w.chose(said)}</span></StatusBar>
     </div>
   );

@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { watchCanvasStyle, type CanvasStyle } from '@datum-ui/charts';
 import type { ContextMenuTrigger } from '@datum-ui/react';
-import { diagramOrder, type DiagramFixture, type DiagramLang, type DiagramNode } from './diagramModel';
+import { diagramOrder, termUses, type DiagramFixture, type DiagramLang, type DiagramNode } from './diagramModel';
 
 /** Screen = diagram × zoom + (x, y), in CSS px. */
 export interface DiagramView { x: number; y: number; zoom: number }
@@ -22,7 +22,22 @@ const FAMILY = "'DATUM Measured Sans', 'DATUM Measured Sans JP'";
 /** An identifier's face, with the others after it for a character it lacks (decisions/0027). */
 const MONO = `'DATUM Measured Mono', ${FAMILY}`;
 
-interface Box { node: DiagramNode; x0: number; y0: number; w: number; h: number; lines: string[]; statusLines: string[] }
+/** One line's piece of a defined term, in diagram units: its line box, and the text's baseline. */
+interface TermSegment { x0: number; x1: number; top: number; bottom: number; baseline: number }
+/** A statement's use of a glossary term: `id` is the node and the use's index, as `g3:1`. */
+interface TermUse { id: string; term: string; segments: TermSegment[] }
+interface Box { node: DiagramNode; x0: number; y0: number; w: number; h: number; lines: string[]; statusLines: string[]; uses: TermUse[] }
+
+/** The box around every line of a term. */
+const termBox = (use: TermUse) => ({
+  x0: Math.min(...use.segments.map((s) => s.x0)),
+  x1: Math.max(...use.segments.map((s) => s.x1)),
+  top: Math.min(...use.segments.map((s) => s.top)),
+  bottom: Math.max(...use.segments.map((s) => s.bottom)),
+});
+
+/** The defined term under the pointer: a use, its glossary term, its node, and the line box under the pointer. */
+export interface DiagramTermTarget { id: string; term: string; node: string; rect: DOMRect }
 
 export interface DiagramCanvasProps {
   label: string;
@@ -32,8 +47,13 @@ export interface DiagramCanvasProps {
   onSelectionChange?: (next: DiagramSelection) => void;
   view: DiagramView;
   onViewChange?: (next: DiagramView) => void;
-  /** Show a state without a pointer or focus, for a matrix cell. */
-  forced?: { hover?: string; focus?: boolean };
+  /**
+   * Show a state without a pointer or focus, for a matrix cell. `term` is a use's id (`g3:0`), drawn
+   * hovered; `tip` draws a tooltip in place under it, which a matrix cannot float.
+   */
+  forced?: { hover?: string; focus?: boolean; term?: string; tip?: string };
+  /** The defined term the pointer is on, or `null`: for `useAnchoredTooltip`'s `hover`. */
+  onTermHover?: (target: DiagramTermTarget | null) => void;
   /** A matrix cell draws only; it takes no input and no Tab stop. */
   interactive?: boolean;
   /** Reports the drawable size, so a toolbar can fit. */
@@ -77,13 +97,14 @@ export function zoomAbout(view: DiagramView, factor: number, px: number, py: num
 }
 
 export function DiagramCanvas(props: DiagramCanvasProps) {
-  const { label, fixture, lang, selection, onSelectionChange, view, onViewChange, forced, interactive = true, onSize, fitAll, contextMenu, handle, className } = props;
+  const { label, fixture, lang, selection, onSelectionChange, view, onViewChange, forced, interactive = true, onSize, fitAll, contextMenu, handle, onTermHover, className } = props;
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [style, setStyle] = useState<CanvasStyle | null>(null);
   const [fontEpoch, setFontEpoch] = useState(0);
   const [hover, setHover] = useState<string | null>(null);
+  const [hoverTerm, setHoverTerm] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const order = useMemo(() => diagramOrder(fixture), [fixture]);
   const idBase = useId();
@@ -127,32 +148,59 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
     if (!type) return [];
     const g = document.createElement('canvas').getContext('2d')!;
     g.font = `400 ${type.size}px ${FAMILY}`;
+    // Each line keeps where it starts in the text, so a defined term can be found on it.
     const wrap = (text: string, width: number) => {
-      const out: string[] = [];
+      const out: Array<{ text: string; start: number }> = [];
       let line = '';
+      let start = 0;
+      let at = 0;
       // Break between words, and anywhere between CJK characters (UAX #14, roughly).
       const tokens = text.match(/[　-ヿ㐀-鿿＀-￯][）」、。]?|[^\s　-ヿ㐀-鿿＀-￯]+\s*|\s+/g) ?? [text];
       for (const token of tokens) {
-        const next = line + token;
-        if (line && g.measureText(next.trimEnd()).width > width) { out.push(line.trimEnd()); line = token.trimStart(); }
-        else line = next;
+        if (line && g.measureText((line + token).trimEnd()).width > width) { out.push({ text: line.trimEnd(), start }); line = ''; }
+        if (line) line += token;
+        else {
+          const trimmed = token.trimStart();
+          start = at + token.length - trimmed.length;
+          line = trimmed;
+        }
+        at += token.length;
       }
-      if (line.trim()) out.push(line.trimEnd());
+      if (line.trim()) out.push({ text: line.trimEnd(), start });
       return out;
     };
+    // The baseline in a line box, as drawn below: the box is the token's, the face sets the baseline.
+    const m = g.measureText('Hg');
+    const baseline = (type.line - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
     return fixture.nodes.map((node) => {
       const inner = node.width - 2 * PAD_INLINE - (node.shape === 'slant' ? 24 : 0);
-      const lines = wrap(node.text[lang], inner);
-      const statusLines = node.status ? wrap(node.status[lang], inner - type.metaLine - 4) : [];
-      let h = 2 * PAD_BLOCK + type.metaLine + lines.length * type.line + statusLines.length * type.line;
+      const wrapped = wrap(node.text[lang], inner);
+      const statusLines = node.status ? wrap(node.status[lang], inner - type.metaLine - 4).map((l) => l.text) : [];
+      let h = 2 * PAD_BLOCK + type.metaLine + wrapped.length * type.line + statusLines.length * type.line;
       if (node.shape === 'round') h += 16;
-      return { node, x0: node.x - node.width / 2, y0: node.y, w: node.width, h, lines, statusLines };
+      const x0 = node.x - node.width / 2;
+      // Where the statement's lines are drawn.
+      const textX = x0 + PAD_INLINE + (node.shape === 'slant' ? 12 : 0);
+      const textTop = node.y + PAD_BLOCK + (node.shape === 'round' ? 8 : 0) + type.metaLine;
+      const uses = termUses(node.text[lang], lang, fixture.terms).map((use, k) => ({
+        id: `${node.id}:${k}`,
+        term: use.term,
+        segments: wrapped.flatMap((l, i) => {
+          const a = Math.max(use.start, l.start) - l.start;
+          const e = Math.min(use.end, l.start + l.text.length) - l.start;
+          if (a >= e) return [];
+          const top = textTop + i * type.line;
+          return [{ x0: textX + g.measureText(l.text.slice(0, a)).width, x1: textX + g.measureText(l.text.slice(0, e)).width, top, bottom: top + type.line, baseline: top + baseline }];
+        }),
+      }));
+      return { node, x0, y0: node.y, w: node.width, h, lines: wrapped.map((l) => l.text), statusLines, uses };
     });
     // fontEpoch: widths change when a face finishes loading.
   }, [fixture, lang, type, fontEpoch]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = useMemo(() => new Map(boxes.map((b) => [b.node.id, b])), [boxes]);
 
   const hovered = forced?.hover ?? hover;
+  const hoveredTerm = forced?.term ?? hoverTerm;
   const showFocus = forced?.focus ?? focused;
 
   // ---- Drawing -------------------------------------------------------------------
@@ -283,6 +331,17 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
           for (const l of b.statusLines) { g.fillText(l, x + s + 4, baseline(top, type.line)); top += type.line; }
         }
         g.restore();
+        // A term with a definition: a quiet line under it, 1px on screen at every zoom, 2px below the
+        // baseline at 100%. Under the pointer it goes to 2px in the text's colour, on every line of it.
+        for (const use of b.uses) {
+          const on = use.id === hoveredTerm;
+          g.fillStyle = on ? text : secondary;
+          const thick = Math.max(1, Math.round((on ? 2 : 1) * dpr)) / dpr;
+          for (const seg of use.segments) {
+            const y = Math.round((sy(seg.baseline) + 2 * zoom) * dpr) / dpr;
+            g.fillRect(sx(seg.x0), y, (seg.x1 - seg.x0) * zoom, thick);
+          }
+        }
       } else {
         // Only the identifier, at metadata size on screen, where it fits inside the node.
         g.font = `400 ${type.metaSize}px ${MONO}`;
@@ -310,7 +369,7 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
         g.stroke();
       }
     }
-  }, [style, type, size, view, boxes, byId, fixture.edges, selection, hovered, showFocus]);
+  }, [style, type, size, view, boxes, byId, fixture.edges, selection, hovered, hoveredTerm, showFocus]);
 
   // ---- Input ----------------------------------------------------------------------
   const viewRef = useRef(view);
@@ -327,6 +386,45 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
     }
     return null;
   }, [boxes]);
+
+  // The defined term under a point: its line box is the hit area. Far out nothing is underlined, so
+  // nothing is hit.
+  const hitTerm = useCallback((px: number, py: number) => {
+    const { x, y, zoom } = viewRef.current;
+    if (!type || type.size * zoom < FAR_PX) return null;
+    const wx = (px - x) / zoom;
+    const wy = (py - y) / zoom;
+    for (let i = boxes.length - 1; i >= 0; i--) {
+      const b = boxes[i]!;
+      if (wx < b.x0 || wx > b.x0 + b.w || wy < b.y0 || wy > b.y0 + b.h) continue;
+      for (const use of b.uses) {
+        const seg = use.segments.find((s) => wx >= s.x0 && wx <= s.x1 && wy >= s.top && wy < s.bottom);
+        if (seg) return { use, seg, node: b.node.id };
+      }
+      return null; // the node on top hides what is under it
+    }
+    return null;
+  }, [boxes, type]);
+
+  // Report the term under the pointer when it changes, with the line box it is on in client pixels.
+  const termRef = useRef<string | null>(null);
+  const reportTerm = useCallback((px: number | null, py = 0) => {
+    const found = px === null ? null : hitTerm(px, py);
+    const id = found?.use.id ?? null;
+    if (id === termRef.current) return;
+    termRef.current = id;
+    setHoverTerm(id);
+    if (!found || !id) { onTermHover?.(null); return; }
+    // The term's whole box, every line of it, so its definition never covers a part of it.
+    const rect = hostRef.current!.getBoundingClientRect();
+    const { x, y, zoom } = viewRef.current;
+    const box = termBox(found.use);
+    onTermHover?.({
+      id, term: found.use.term, node: found.node,
+      rect: new DOMRect(rect.left + box.x0 * zoom + x, rect.top + box.top * zoom + y, (box.x1 - box.x0) * zoom, (box.bottom - box.top) * zoom),
+    });
+  }, [hitTerm, onTermHover]);
+  const pointerAt = useRef<{ x: number; y: number } | null>(null);
 
   // Scroll pans, on both axes; Ctrl or ⌘ with the wheel, and a touchpad pinch, zoom.
   useEffect(() => {
@@ -374,7 +472,13 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
     if (!interactive) return;
     const p = local(e);
     const g = gesture.current;
-    if (!g) { setHover(hit(p.x, p.y)); return; }
+    // A touch has no hover, so it shows no definition.
+    pointerAt.current = e.pointerType === 'touch' ? null : p;
+    if (!g) {
+      setHover(hit(p.x, p.y));
+      reportTerm(e.pointerType === 'touch' ? null : p.x, p.y);
+      return;
+    }
     pointers.current.set(e.pointerId, p);
     if (g.pinch && pointers.current.size >= 2) {
       const [a, b] = [...pointers.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
@@ -386,6 +490,7 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       return;
     }
     if (!g.panning && Math.hypot(p.x - g.startX, p.y - g.startY) > DRAG_SLOP) g.panning = true;
+    if (g.panning) reportTerm(null);
     if (g.panning) setView({ ...g.view, x: g.view.x + p.x - g.startX, y: g.view.y + p.y - g.startY });
   };
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -405,6 +510,14 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       onSelectionChange?.({ ids, active: has ? ids[ids.length - 1] ?? null : id });
     } else onSelectionChange?.({ ids: [id], active: id });
   };
+
+  // What is under a resting pointer changes when the view moves under it: a scroll, a zoom.
+  useEffect(() => {
+    const p = pointerAt.current;
+    if (!interactive || !p || gesture.current) return;
+    setHover(hit(p.x, p.y));
+    reportTerm(p.x, p.y);
+  }, [view, boxes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useImperativeHandle(handle, () => ({
     nodeAt(clientX, clientY) {
@@ -497,6 +610,7 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       aria-activedescendant={interactive && selection.active ? `${idBase}-${selection.active}` : undefined}
       tabIndex={interactive ? 0 : undefined}
       data-active={selection.active ? '' : undefined}
+      data-term={hoverTerm ?? undefined}
       onKeyDown={onKeyDown}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
@@ -504,12 +618,13 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onPointerLeave={() => setHover(null)}
+      onPointerLeave={() => { pointerAt.current = null; setHover(null); reportTerm(null); }}
       onAuxClick={(e) => e.preventDefault()}
       onContextMenu={interactive ? contextMenu?.onContextMenu : undefined}
       style={{ cursor: gesture.current?.panning ? 'grabbing' : hovered && interactive ? 'pointer' : undefined }}
     >
       <canvas ref={canvasRef} aria-hidden="true" />
+      {forced?.tip && forced.term ? <StaticTip boxes={boxes} use={forced.term} view={view} text={forced.tip} /> : null}
       {/* The accessible structure: one item per node, over the node, so a screen reader names it
           and a magnifier follows it. It draws nothing. */}
       <div className="wb-diagram-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}>
@@ -532,5 +647,16 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
         })}
       </div>
     </div>
+  );
+}
+
+/** A matrix cell's tooltip, drawn in place: under the term's box, start-aligned, 4px clear. */
+function StaticTip({ boxes, use, view, text }: { boxes: Box[]; use: string; view: DiagramView; text: string }) {
+  const found = boxes.flatMap((b) => b.uses).find((u) => u.id === use);
+  if (!found?.segments.length) return null;
+  const box = termBox(found);
+  return (
+    <span className="datum-tooltip wb-diagram-tip" aria-hidden="true"
+      style={{ left: box.x0 * view.zoom + view.x, top: box.bottom * view.zoom + view.y + 4 }}>{text}</span>
   );
 }

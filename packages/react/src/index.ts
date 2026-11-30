@@ -46,6 +46,17 @@ export {
   type ContextMenuTrigger,
   type UseContextMenuOptions,
 } from './Overlay';
+export {
+  AnchoredTooltip,
+  TOOLTIP_WARM,
+  useAnchoredTooltip,
+  type AnchorRect,
+  type AnchoredTooltipPlacement,
+  type AnchoredTooltipProps,
+  type AnchoredTooltipState,
+  type AnchoredTooltipTarget,
+  type UseAnchoredTooltipOptions,
+} from './AnchoredTooltip';
 export { Rail, Splitter } from './Splitter';
 export {
   Workspace,
