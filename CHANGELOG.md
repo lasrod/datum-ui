@@ -45,16 +45,26 @@ break the contract, and this file says how to migrate. See
   #20): a product's View menu asks the workspace which dock holds each view at this tier and whether it
   shows, and shows or hides one, without copying the tier rule. A dock that holds several docks' views
   keeps its own selected tab and tells the dock a view belongs to.
+- `ContextMenu` and `useContextMenu` (`decisions/0028`, #24): a menu opened at a point, on any element,
+  a canvas included. A `contextmenu` event opens it at the pointer, and the context-menu key or Shift+F10
+  at `keyboardPosition`, on its first item; `onOpen` lets the product hit-test the point first. Its items
+  are the menu's. It opens back from the point near the end edge, stays in the viewport, and closes on a
+  click or scroll outside, a wheel, Escape and a window blur.
 - `watchCanvasStyle` and `readCanvasStyle` in `@datum-ui/charts`: any canvas reads resolved tokens from
   its own element and learns when to draw again.
 
 ### Fixed
 
+- In forced colours a focused unavailable menu item kept no outline, so focus vanished on it.
 - A chart redraws its backing store when only the device pixel ratio changes, such as when a window
   moves to a screen with another scale.
 
 ### Changed
 
+- A `MenuItem`'s `note` and `shortcut` are its accessible description, no longer part of its name:
+  "Save", described by "Nothing has changed" and "Ctrl+S". A test that finds an item by a name that
+  includes its note or shortcut now matches the label alone. Plain HTML points `aria-describedby` at the
+  note (`overlay.css`).
 - `Menu`'s `onAction` also reports items in its submenus. `Workspace` passes fields it does not know
   through `onLayoutChange` unchanged, so a layout that carries `hidden` or `viewSize` keeps them.
 - Canvas surfaces with an element in the page read tokens from custom properties, not the TS values

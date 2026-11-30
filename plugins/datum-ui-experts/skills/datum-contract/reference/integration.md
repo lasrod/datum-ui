@@ -192,6 +192,12 @@ A View menu that checks and toggles panels reads each view's `shown` from `onMea
 `ref.showView` and `ref.hideView` (`decisions/0026-workspace-view-placement.md`): do not copy the tier
 rule, or what `hidden` means, into the product.
 
+A context menu on a canvas or a tree is `ContextMenu` with `useContextMenu`
+(`decisions/0028-context-menu.md`). Spread `triggerProps` on the element, calling them from its own
+`onKeyDown` first if it has one; in `onOpen`, hit-test the point and select what is there; give
+`keyboardPosition` the selected node's point in client pixels; render the menu beside the element, not
+inside it. Items the target cannot take are `unavailable` with a `note` that says why.
+
 A product with docks around a main surface uses `Workspace` (`decisions/0022-workspace.md`), not its
 own grid of `Panel`, `Splitter` and `Rail`. Keep the layout in the product's store, where it persists
 it, and pass it in as `layout` with `onLayoutChange`; give each dock its views, and host

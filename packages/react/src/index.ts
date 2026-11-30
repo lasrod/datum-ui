@@ -25,7 +25,26 @@ export {
 } from './Layout';
 export { ListBox, type ListItem } from './List';
 export { Tree, treeRows, type TreeNode, type TreeRow } from './Tree';
-export { Dialog, Menu, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Popover, Submenu, Tooltip } from './Overlay';
+export {
+  ContextMenu,
+  Dialog,
+  Menu,
+  MenuBar,
+  MenuBarMenu,
+  MenuItem,
+  MenuSection,
+  MenuSeparator,
+  Popover,
+  Submenu,
+  Tooltip,
+  useContextMenu,
+  type ContextMenuPosition,
+  type ContextMenuProps,
+  type ContextMenuRequest,
+  type ContextMenuSource,
+  type ContextMenuTrigger,
+  type UseContextMenuOptions,
+} from './Overlay';
 export { Rail, Splitter } from './Splitter';
 export {
   Workspace,

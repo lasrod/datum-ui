@@ -2,8 +2,9 @@
 // nodes so the diagram canvas rules (component contract, "Diagram canvas") can be seen, checked
 // and compared. A product draws its own geometry; what it shares with this is the roles, the
 // way it reads them (watchCanvasStyle), the bindings and the accessible structure.
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { watchCanvasStyle, type CanvasStyle } from '@datum-ui/charts';
+import type { ContextMenuTrigger } from '@datum-ui/react';
 import { diagramOrder, type DiagramFixture, type DiagramLang, type DiagramNode } from './diagramModel';
 
 /** Screen = diagram × zoom + (x, y), in CSS px. */
@@ -39,7 +40,20 @@ export interface DiagramCanvasProps {
   onSize?: (size: { width: number; height: number }) => void;
   /** Change it to fit the whole diagram, as Shift+1 does: for a toolbar's Fit button. */
   fitAll?: number;
+  /** A context menu's handlers (`useContextMenu`): a right click, the menu key or Shift+F10. */
+  contextMenu?: ContextMenuTrigger['triggerProps'];
+  /** What a product asks its renderer: the node under a point, and where a node is on screen. */
+  handle?: Ref<DiagramCanvasHandle>;
   className?: string;
+}
+
+export interface DiagramCanvasHandle {
+  /** The node under a point in client pixels, or null for the ground. */
+  nodeAt(clientX: number, clientY: number): string | null;
+  /** A node's box in client pixels, as drawn now. */
+  nodeBox(id: string): DOMRect | null;
+  /** The canvas's own box in client pixels. */
+  box(): DOMRect | null;
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -63,7 +77,7 @@ export function zoomAbout(view: DiagramView, factor: number, px: number, py: num
 }
 
 export function DiagramCanvas(props: DiagramCanvasProps) {
-  const { label, fixture, lang, selection, onSelectionChange, view, onViewChange, forced, interactive = true, onSize, fitAll, className } = props;
+  const { label, fixture, lang, selection, onSelectionChange, view, onViewChange, forced, interactive = true, onSize, fitAll, contextMenu, handle, className } = props;
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -392,6 +406,21 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
     } else onSelectionChange?.({ ids: [id], active: id });
   };
 
+  useImperativeHandle(handle, () => ({
+    nodeAt(clientX, clientY) {
+      const rect = hostRef.current?.getBoundingClientRect();
+      return rect ? hit(clientX - rect.left, clientY - rect.top) : null;
+    },
+    nodeBox(id) {
+      const rect = hostRef.current?.getBoundingClientRect();
+      const b = byId.get(id);
+      if (!rect || !b) return null;
+      const { x, y, zoom } = viewRef.current;
+      return new DOMRect(rect.left + b.x0 * zoom + x, rect.top + b.y0 * zoom + y, b.w * zoom, b.h * zoom);
+    },
+    box: () => hostRef.current?.getBoundingClientRect() ?? null,
+  }), [hit, byId]);
+
   useEffect(() => {
     if (fitAll) setView(fitView(boxes, size.width, size.height));
   }, [fitAll]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -414,6 +443,9 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
   const typed = useRef({ text: '', at: 0 });
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!interactive) return;
+    // The menu key and Shift+F10 open the context menu; the canvas's own keys come after.
+    contextMenu?.onKeyDown(e);
+    if (e.defaultPrevented) return;
     const index = order.findIndex((r) => r.node.id === selection.active);
     const row = order[index];
     const go = (id: string | undefined | null) => {
@@ -474,6 +506,7 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       onPointerCancel={onPointerUp}
       onPointerLeave={() => setHover(null)}
       onAuxClick={(e) => e.preventDefault()}
+      onContextMenu={interactive ? contextMenu?.onContextMenu : undefined}
       style={{ cursor: gesture.current?.panning ? 'grabbing' : hovered && interactive ? 'pointer' : undefined }}
     >
       <canvas ref={canvasRef} aria-hidden="true" />
