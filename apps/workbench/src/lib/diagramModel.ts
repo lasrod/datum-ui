@@ -33,6 +33,64 @@ export interface DiagramFixture {
   nodes: readonly DiagramNode[];
   edges: readonly DiagramEdge[];
   roots: readonly string[];
+  /** The case's glossary: where a statement uses one of these words, it is marked as defined. */
+  terms?: readonly DiagramTerm[];
+}
+
+/**
+ * A glossary entry. Which words a statement uses is matched here by plain text, for the demonstration;
+ * a product knows it from its own model.
+ */
+export interface DiagramTerm {
+  id: string;
+  name: { en: string; ja: string };
+  definition: { en: string; ja: string };
+  /** The forms that appear in statements, longest first. */
+  forms: { en: readonly string[]; ja: readonly string[] };
+}
+
+/** Demonstration definitions: plain text, not a standard's wording. */
+export const GLOSSARY: readonly DiagramTerm[] = [
+  { id: 'acceptably-safe', name: { en: 'Acceptably safe', ja: '許容できる安全性' },
+    forms: { en: ['acceptably safe'], ja: ['許容できる安全性'] },
+    definition: {
+      en: 'Free from unreasonable risk, judged against the criteria agreed for this case. It does not mean that no risk remains.',
+      ja: 'このケースで合意した基準に照らして、不合理なリスクがないこと。リスクがまったく残らないという意味ではありません。',
+    } },
+  { id: 'braking-system', name: { en: 'Braking system', ja: 'ブレーキシステム' },
+    forms: { en: ['braking system'], ja: ['ブレーキシステム'] },
+    definition: {
+      en: 'The service brake, its controller and the sensors it reads, as one item. The parking brake is outside it.',
+      ja: '常用ブレーキ、その制御装置、読み取るセンサーをひとつのアイテムとしたもの。パーキングブレーキは含みません。',
+    } },
+  { id: 'hazard', name: { en: 'Hazard', ja: 'ハザード' },
+    forms: { en: ['hazard'], ja: ['ハザード'] },
+    definition: { en: 'A potential source of harm caused by the item behaving wrongly.', ja: 'アイテムの誤った振る舞いによって生じる、危害の潜在的な原因。' } },
+  { id: 'mitigated', name: { en: 'Mitigated', ja: '軽減' },
+    forms: { en: ['mitigated'], ja: ['軽減'] },
+    definition: { en: 'Reduced to an acceptable level by a measure that has evidence behind it.', ja: '根拠のある対策によって、許容できる水準まで下げられていること。' } },
+  { id: 'unintended-braking', name: { en: 'Unintended braking', ja: '意図しない制動' },
+    forms: { en: ['unintended braking'], ja: ['意図しない制動'] },
+    definition: { en: 'Braking that the driver did not ask for and the situation did not need.', ja: '運転者が求めておらず、状況も必要としていない制動。' } },
+];
+
+/** A glossary term's use in a statement: characters [start, end) of the text in that language. */
+export interface DiagramTermUse { term: string; start: number; end: number }
+
+/** Where a statement uses the glossary's terms, without overlaps, in reading order. */
+export function termUses(text: string, lang: DiagramLang, terms: readonly DiagramTerm[] = []): DiagramTermUse[] {
+  const lower = text.toLocaleLowerCase(lang);
+  const found: DiagramTermUse[] = [];
+  for (const term of terms) {
+    for (const form of term.forms[lang]) {
+      const f = form.toLocaleLowerCase(lang);
+      for (let i = lower.indexOf(f); i >= 0; i = lower.indexOf(f, i + f.length)) {
+        const end = i + f.length;
+        if (!found.some((u) => i < u.end && end > u.start)) found.push({ term: term.id, start: i, end });
+      }
+    }
+  }
+  return found.sort((a, b) => a.start - b.start);
 }
 
 const GOAL = { en: 'Goal', ja: 'ゴール' };
@@ -67,6 +125,7 @@ export const DIAGRAM: DiagramFixture = {
     { from: 'g2', to: 'sn1', head: 'filled' },
     { from: 'g2', to: 'sn2', head: 'filled' },
   ],
+  terms: GLOSSARY,
 };
 
 /** About 1,500 nodes, for judging the diagram zoomed out: the small fixture, repeated on a grid. */
@@ -89,7 +148,7 @@ export function stressDiagram(): DiagramFixture {
     }
     for (const e of DIAGRAM.edges) edges.push({ ...e, from: id(e.from), to: id(e.to) });
   }
-  return { nodes, edges, roots };
+  return { nodes, edges, roots, terms: DIAGRAM.terms };
 }
 
 /** Depth-first order, which keyboard navigation follows (the Tree pattern). */

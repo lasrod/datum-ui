@@ -77,7 +77,7 @@ Every number on a screen is one kind of thing: a configuration, a pending edit, 
 
 State whether an edit is immediate or pending. A pending edit is a draft until it is committed. A problem with a draft belongs on its field, blocks the commit, and says what to enter. A problem with the committed state is a diagnostic, stays in the diagnostics view, and blocks nothing. Keep the two apart, and derive both from the data rather than writing them into a screen. Thresholds in a mock-up are fixture data, not product rules, unless a product requirement backs them.
 
-Use short, restrained transitions when they explain a state change. Avoid delayed feedback, decorative startup animation, and motion on every numeric update. Respect reduced-motion preferences.
+Use short, restrained transitions when they explain a state change. Avoid delayed feedback, decorative startup animation, and motion on every numeric update. Respect reduced-motion preferences. The one exception is a product's own mark, within limits: an intro once per start, under a second, that delays nothing; a busy state that stands in for an indeterminate progress indicator, with the state also in text; motion on pointing or focus only where the mark is a link or a button. It takes the motion tokens, stops under reduced motion, and stays identity, never status (`decisions/0031-product-mark-motion.md`).
 
 **Keep across products:** token roles, spacing relationships, type roles, icon construction, state language, focus behavior, numerical treatment, and the active-edge convention.
 

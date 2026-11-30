@@ -1007,6 +1007,21 @@
     block-size: 7.5rem;
   }
 
+  /* A defined term with its definition, drawn in place: room under the node for the tooltip. */
+  .wb-diagram-cell:has(.wb-diagram-cell-tip) {
+    grid-column: span 2;
+  }
+
+  .wb-diagram-cell-tip {
+    block-size: 11rem;
+  }
+
+  .wb-diagram-tip {
+    position: absolute;
+    inline-size: max-content;
+    pointer-events: none;
+  }
+
   .wb-diagram-zooms {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(22.5rem, 1fr));
@@ -1059,6 +1074,28 @@
 
   .wb-diagram-statement {
     margin: 0 0 var(--datum-space-8);
+    overflow-wrap: break-word;
+  }
+
+  /* The terms a node uses, with their definitions: prose under a small heading. */
+  .wb-diagram-terms-title {
+    margin: var(--datum-space-16) 0 var(--datum-space-4);
+    font-weight: 400;
+  }
+
+  .wb-diagram-terms {
+    display: grid;
+    gap: var(--datum-space-8);
+    margin: 0;
+  }
+
+  .wb-diagram-terms dt {
+    color: var(--datum-text-primary);
+  }
+
+  .wb-diagram-terms dd {
+    margin: 0;
+    color: var(--datum-text-secondary);
     overflow-wrap: break-word;
   }
 
