@@ -34,7 +34,11 @@ Known gaps, found while building v0.2. Highest value first.
   wrap, so a windowed tree must measure rows rather than assume one height.
 - Tree: multiple selection, drag and drop, renaming in the row. A context menu works on it through
   `useContextMenu`, below the focused row from the keyboard, but no screen wires one yet.
-- Data table: sortable, resizable, virtualised. The geodata and diagnostics views need it.
+- Table (`decisions/0029`): windowing (with `aria-rowcount` and `aria-rowindex`), multiple selection,
+  resizing and reordering columns, a cell that holds a control and → into the cells, editing a cell,
+  typeahead on the row-header column, disabled rows, a loading state, truncating at the start or middle
+  of a path. The Studio's `.scr-table`s wait on a cell that holds a control. To check: NVDA and
+  VoiceOver on row focus and on sorting, WebKit, and right to left beyond the selected edge.
 - Slider/range, select/combobox, toast/notification, empty and error states.
 - Icon component and SVG sprite for Lucide (`decisions/0004`).
 - Charts: a table view for recorded (not live) runs, once the data table exists; min/max
@@ -42,6 +46,8 @@ Known gaps, found while building v0.2. Highest value first.
   collisions); right-to-left time axis if a consumer needs it (`decisions/0006`).
 
 ## Known defects
+- **List and tree rows right to left:** the selected edge is drawn with a physical x offset, so right to
+  left it is on the inline end. The table's rows mirror it (`decisions/0029`); `list.css` does not yet.
 - **Primary pressed state:** it looks almost the same as hover (`color-mix` derived); it
   should get its own token or a clearer step.
 

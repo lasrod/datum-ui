@@ -631,7 +631,7 @@ export function useContextMenu(options: UseContextMenuOptions = {}): ContextMenu
 
 /* --- Tooltip ---------------------------------------------------------------- */
 
-const TOOLTIP_DELAY = 600;
+export const TOOLTIP_DELAY = 600;
 /** Long enough to move the pointer onto the tooltip, which keeps it open (WCAG 1.4.13). */
 export const TOOLTIP_CLOSE_DELAY = 200;
 const TOOLTIP_OFFSET = 4;

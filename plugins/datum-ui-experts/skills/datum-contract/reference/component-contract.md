@@ -56,7 +56,7 @@ Selected, focused, hovered and disabled must look different from each other.
 | Family | Members | Selected treatment |
 | --- | --- | --- |
 | Horizontal selection | segmented, tabs, toggle buttons | 1px `selection.indicator` on the **block-end** edge + `selection.text`. A segment that needs to read as lifted uses `surface.raised` |
-| Vertical collections | list, outliner, tree | `selection.surface` + 1px indicator on the **inline-start** edge + `selection.text` |
+| Vertical collections | list, outliner, tree, table rows | `selection.surface` + 1px indicator on the **inline-start** edge + `selection.text` |
 
 The two families differ on purpose. A vertical collection usually names the object being
 worked on, so it gets the full treatment, and there is normally one on a screen. Horizontal
@@ -148,6 +148,7 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Segmented | one per group (native radios) | arrows (native). An `unavailable` option stays in the order, shows its reason on focus and hover, and choosing it does nothing; Escape dismisses the reason. One that is on keeps its edge, in the disabled colour |
 | ListBox | one | ↑/↓ move and select, Home/End |
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`) |
+| Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action. ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`) |
 | Section | one per header | Enter/Space (native `<details>`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
@@ -204,6 +205,13 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   point, back from it near the end edge, and stays inside the viewport. A click or a scroll outside it, a
   wheel, Escape and a window blur close it. Items a node cannot take are `unavailable` with a `note`,
   so a keyboard user meets the reason (`decisions/0028-context-menu.md`).
+- A tooltip for a target with no element, such as a term drawn on a canvas, is `AnchoredTooltip` at a
+  rectangle in client pixels, timed by `useAnchoredTooltip`: the product reports what its hit test finds
+  under the pointer. It opens after a delay the product sets (600 ms by default), at once within 300 ms of
+  one closing, and stays while the pointer is on it, closing 200 ms after it leaves. A press, a wheel or
+  scroll, a window blur and a key close it; Escape does without moving focus. Below the rectangle,
+  start-aligned, 4px clear, above where it does not fit; it does not follow the pointer. The same text is
+  in a panel too (`decisions/0030-anchored-tooltip-and-defined-terms.md`).
 - Use a Tooltip, not `title`, on icon-only controls: a sighted keyboard user never sees a `title`.
 - Without React, use the native `popover` attribute and `<dialog>`: they stay in the DOM, so they
   inherit the theme, and they bring dismissal and focus return. Menu arrow keys are the consumer's.
@@ -278,6 +286,21 @@ Docks at the start, end and bottom of a centre surface, for any product that has
   and `--datum-workspace-view-size` for one someone sized), splitters and rails. Markup is in
   `workspace.css` and `packages/css/examples/workspace.html`. Dragging, keys, moving views between tiers
   and focus are the page's.
+
+## Table
+
+Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisions/0029-table.md`).
+
+- **One grid per row** on `--datum-table-columns`, so the heading row and every row share their columns.
+  A column is a length or `minmax(<length>, <n>fr)`, never a bare `fr`, `auto` or `max-content`.
+- **The product sorts.** A heading reports a request; `aria-sort` is `none` on a sortable column that is
+  not sorted, and absent on one that does not sort. The result is said in a polite region.
+- **A cell wraps** as a list row's name does. A column of paths may truncate: the whole text stays in the
+  row's name, and a tooltip shows it on hover and on the focused row.
+- **Rules:** one `line.divider` under the heading row and between rows, owned by the later row; none
+  between columns, which a 16px gap separates.
+- **No control in a cell** yet: a cell would then need focus of its own.
+- The heading row sticks in the region's scroller; the table has none of its own.
 
 ## Quantities
 
@@ -459,6 +482,14 @@ the rules it draws to.
   selected node the selection stays inside, so a focused selection still reads as selected.
 - **Status** is a status glyph and words on the node, and in its accessible name. Never a recoloured
   outline, and the accent never means healthy.
+- **Text with a definition,** such as a term of the case's glossary, has a quiet line under it: 1px on
+  screen at every zoom, at the baseline plus 2px at 100% (the offset scales with the text), in
+  `text.secondary`, so a statement full of terms stays readable. Under the pointer the whole term, every
+  line of it, takes 2px in `text.primary`. The hit area is the text's line box; far out, where only
+  identifiers are drawn, there is no line and no hit. Its definition is an `AnchoredTooltip` at the term's
+  box, and is also in a panel, such as the node's details, which is the route for touch and the keyboard.
+  Dashes and status colours stay for status. A linked reference keeps a link's underline in the text's own
+  colour (`decisions/0030`).
 - **Lines keep their screen width.** Outlines and connectors are 1px at every zoom, the focus ring
   2px; shapes, text and arrowheads scale. Snap straight lines to whole device pixels.
 - **Zoomed far out,** when node text would be under 7px on screen, draw only each node's identifier at
@@ -501,6 +532,22 @@ the rules it draws to.
   fill.
 - Failure keeps the bar where it stopped, uses `tone="error"`, and gives a text-prefixed
   reason and a way forward.
+
+## Product mark
+
+A product's own mark and its drawing are the product's; DATUM sets the limits on its motion
+(`decisions/0031-product-mark-motion.md`).
+
+- **Intro:** once per start, under one second, only where the mark is already shown; it never delays
+  the first interaction and does not loop.
+- **Busy:** may stand in for an indeterminate progress indicator. It runs while the work does and stops
+  with it, and the state is also in text (`role="status"` or a label), as `ProgressBar`'s is. Where
+  progress is known, use the bar.
+- **Interactive:** only on a mark that is a link or a button, on top of its states; the focus ring stays.
+- Durations and easing from the motion tokens; nothing flashes more than three times a second. With
+  `prefers-reduced-motion: reduce` the mark is still in every state.
+- Tonal steps of the accent, mixed from `brand.mark` with `color-mix()` (there are no step tokens), so a
+  change of accent reaches it. Identity, never status: it never takes a status colour. Named with the product's name where it is an image, `aria-hidden` beside the name in text.
 
 ## Selection and subject
 

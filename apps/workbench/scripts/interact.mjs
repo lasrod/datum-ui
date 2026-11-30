@@ -1315,7 +1315,7 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   b = await parts();
-  check('stacked dock: the View menu shows the same layout, and checking a panel shows the view again', panels === 'true false true true' && !!b['outline:view'], panels);
+  check('stacked dock: the View menu shows the same layout, and checking a panel shows the view again', panels === 'true false true true false' && !!b['outline:view'], panels);
   await frame.locator('[data-workspace-hide-view="cases"]').click();
   await page.waitForTimeout(150);
   await frame.locator('[data-workspace-hide-view="outline"]').click();
@@ -1387,7 +1387,7 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   const selected = await frame.locator('[role=tab][aria-selected=true]').first().textContent();
   const second = await marks(medium);
   check('view menu: below the wide tier it marks the tab that shows, and checking a panel selects its tab',
-    first === 'Cases:false Outline:false Details:true Problems:true' && selected === 'Outline' && second === 'Cases:false Outline:true Details:false Problems:true', `${first} → ${second}, tab ${selected}`);
+    first === 'Cases:false Outline:false Details:true Problems:true Evidence:false' && selected === 'Outline' && second === 'Cases:false Outline:true Details:false Problems:true Evidence:false', `${first} → ${second}, tab ${selected}`);
   await medium.locator('.datum-popover [role=menuitemcheckbox]').nth(0).click();
   await medium.waitForTimeout(250);
   const third = await marks(medium);
@@ -1395,7 +1395,7 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await medium.waitForTimeout(250);
   const closed = await frame.locator('.datum-workspace').getAttribute('data-end');
   check('view menu: unchecking the tab that shows closes the dock it is in, and every panel in it is unmarked',
-    third === 'Cases:true Outline:false Details:false Problems:true' && closed === 'closed' && (await marks(medium)) === 'Cases:false Outline:false Details:false Problems:true', `${third} → ${await marks(medium)}, ${closed}`);
+    third === 'Cases:true Outline:false Details:false Problems:true Evidence:false' && closed === 'closed' && (await marks(medium)) === 'Cases:false Outline:false Details:false Problems:true Evidence:false', `${third} → ${await marks(medium)}, ${closed}`);
   await medium.context().close();
 }
 
@@ -1555,6 +1555,287 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
     return [el.getAttribute('aria-disabled'), style.outlineStyle, style.color];
   });
   check('context menu: in forced colours a focused unavailable item keeps a visible outline', ring[0] === 'true' && ring[1] !== 'none', ring.join(' '));
+  await forced.context().close();
+}
+
+// --- A definition on a canvas: a tooltip at a rectangle, its timing, and what closes it ---------
+{
+  const page = await open(hash({ page: 'compositions' }));
+  const frame = page.locator('.wb-diagram-workspace');
+  await frame.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  const canvas = frame.locator('.wb-diagram[role=tree]');
+  const node = (ident) => canvas.locator(`[role=treeitem][aria-label*=" ${ident}"]`).first();
+  const term = () => canvas.getAttribute('data-term');
+  const tip = () => page.evaluate(() => {
+    const el = document.querySelector('[role=tooltip]');
+    if (!el) return null;
+    const box = el.getBoundingClientRect();
+    return { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, text: el.textContent, theme: el.getAttribute('data-datum-theme') };
+  });
+  // The terms on a node's first statement line, found as the pointer finds them: where the canvas
+  // says a term is under it. The line is the identifier's line plus half a line down, at the zoom.
+  const termsOn = async (ident) => {
+    const b = await node(ident).boundingBox();
+    const zoom = b.width / 240;
+    const y = b.y + (8 + 16 + 10) * zoom;
+    const found = [];
+    for (let x = b.x + 4; x < b.x + b.width - 4; x += 1) {
+      await page.mouse.move(x, y);
+      const id = await term();
+      const last = found[found.length - 1];
+      if (id && last?.id === id) last.right = x;
+      else if (id) found.push({ id, left: x, right: x, y, lineBottom: b.y + (8 + 16 + 20) * zoom, lineTop: b.y + (8 + 16) * zoom });
+    }
+    await page.mouse.move(b.x + b.width + 40, y);
+    return { found, zoom };
+  };
+  const { found: g3, zoom } = await termsOn('G3');
+  check('definitions: G3\'s first line has its terms under the pointer, as the line boxes of the text', g3.length >= 2 && g3[0].id === 'g3:0', JSON.stringify(g3.map((t) => [t.id, Math.round(t.left), Math.round(t.right)])));
+  const [hazard, unintended] = g3;
+  await page.waitForTimeout(400);
+
+  // Opens after the delay the product set (300 ms), below the term, start-aligned, 4px clear.
+  await page.mouse.move(hazard.left + 6, hazard.y);
+  await page.waitForTimeout(200);
+  const early = await tip();
+  await page.waitForTimeout(250);
+  let t = await tip();
+  check('definitions: none before the delay, then the definition, after 300 ms', early === null && t?.text?.startsWith('A potential source of harm'), JSON.stringify({ early, t }));
+  check('definitions: below the term\'s line box, start-aligned with the term, 4px clear',
+    t && Math.abs(t.left - hazard.left) <= 1.5 && Math.abs(t.top - (hazard.lineBottom + 4)) <= 1.5, JSON.stringify({ t, hazard }));
+  check('definitions: plain text on the tooltip surface, through the overlay root', await page.evaluate(() => document.querySelector('[role=tooltip]')?.matches('.datum-tooltip[data-datum]')) === true);
+  const hovered = await canvas.evaluate((el) => el.dataset.term);
+  check('definitions: the term under the pointer is drawn hovered', hovered === 'g3:0', hovered);
+
+  // It does not follow the pointer, and it stays while the pointer crosses to it and rests on it.
+  await page.mouse.move(hazard.right - 2, hazard.y);
+  const same = await tip();
+  await page.mouse.move(t.left + 20, (t.top + t.bottom) / 2, { steps: 4 });
+  await page.waitForTimeout(600);
+  const kept = await tip();
+  // The way down to it crosses the statement's next line, and a term there does not take over.
+  check('definitions: it does not follow the pointer along the term, and stays while the pointer crosses to it and rests on it (WCAG 1.4.13)',
+    same && Math.abs(same.left - t.left) < 0.5 && kept?.text === t.text && Math.abs(kept.top - t.top) < 0.5, JSON.stringify({ same, kept }));
+  await page.mouse.move(t.right + 300, t.bottom + 200);
+  await page.waitForTimeout(150);
+  const bridging = await tip();
+  await page.waitForTimeout(150);
+  check('definitions: it closes 200 ms after the pointer leaves it', bridging !== null && (await tip()) === null);
+
+  // Within 300 ms of one closing, the next opens at once.
+  await page.mouse.move(unintended.left + 6, unintended.y);
+  await page.waitForTimeout(60);
+  t = await tip();
+  check('definitions: within 300 ms of one closing, the next term\'s opens at once', t?.text?.startsWith('Braking that the driver'), JSON.stringify(t));
+  // While one is open, another term takes over when it closes, 200 ms later.
+  await page.mouse.move(hazard.left + 6, hazard.y);
+  await page.waitForTimeout(100);
+  const still = await tip();
+  await page.waitForTimeout(160);
+  t = await tip();
+  check('definitions: while one is open, another term takes over after the close delay', still?.text?.startsWith('Braking that') && t?.text?.startsWith('A potential source of harm'), JSON.stringify({ still: still?.text, t: t?.text }));
+
+  // Escape dismisses it without moving focus, and the canvas keeps its own Escape for later.
+  await canvas.focus();
+  const before = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(50);
+  const after = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  check('definitions: Escape dismisses it, and focus stays where it was', (await tip()) === null && before === after && after === 'Assurance diagram', `${before} → ${after}`);
+  await page.mouse.move(hazard.left + 9, hazard.y);
+  await page.waitForTimeout(500);
+  check('definitions: dismissed, it stays closed while the pointer stays on that term', (await tip()) === null);
+
+  // A press, a wheel, a window blur close it.
+  const reopen = async () => {
+    await page.mouse.move(hazard.left - 30, hazard.y + 200);
+    await page.waitForTimeout(400);
+    await page.mouse.move(hazard.left + 6, hazard.y);
+    await page.waitForTimeout(400);
+    return (await tip()) !== null;
+  };
+  let opened = await reopen();
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(50);
+  check('definitions: a pointer press closes it', opened && (await tip()) === null);
+  opened = await reopen();
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.waitForTimeout(50);
+  check('definitions: a window blur closes it', opened && (await tip()) === null);
+  opened = await reopen();
+  await page.mouse.wheel(0, 40);
+  await page.waitForTimeout(50);
+  check('definitions: a wheel closes it', opened && (await tip()) === null);
+
+  // The same text is in a panel: the details list the terms the selected node uses.
+  const listed = await frame.locator('.wb-diagram-terms dt').allTextContents();
+  check('definitions: never the only route: the node\'s details list its terms with their definitions',
+    listed.includes('Hazard') && listed.includes('Mitigated') && (await frame.locator('.wb-diagram-terms dd').first().textContent()).length > 20, listed.join(', '));
+
+  // Near the bottom of the viewport it goes above the term.
+  const { found: again } = await termsOn('G3');
+  const first = again[0];
+  const viewport = page.viewportSize();
+  await page.evaluate((dy) => document.querySelector('main').scrollBy(0, dy), first.lineBottom - (viewport.height - 24));
+  const { found: low } = await termsOn('G3');
+  await page.waitForTimeout(400);
+  await page.mouse.move(low[0].left + 6, low[0].y);
+  await page.waitForTimeout(400);
+  t = await tip();
+  check('definitions: where it does not fit below, it goes above the term, inside the viewport',
+    t && t.bottom <= low[0].lineTop - 3 && t.top >= 0, JSON.stringify({ t, term: low[0] }));
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(300);
+
+  // Far out, where only identifiers are drawn, there is no underline and no hit.
+  await canvas.focus();
+  for (let i = 0; i < 6; i++) await page.keyboard.press('-');
+  await page.waitForTimeout(200);
+  const far = await node('G3').boundingBox();
+  let any = null;
+  for (let x = far.x; x < far.x + far.width; x += 2) {
+    for (let y = far.y; y < far.y + far.height; y += 2) {
+      await page.mouse.move(x, y);
+      any = any ?? (await term());
+    }
+  }
+  check('definitions: far out, where only identifiers are drawn, a term is not hit', any === null, `${any}, zoom ${(far.width / 240).toFixed(2)}`);
+  await page.context().close();
+}
+
+// --- Table: one Tab stop, rows, headings, sort, the sticky head, cut cells ----------------------
+{
+  const page = await open(hash({ page: 'components' }));
+  const surface = page.locator('[data-table-demo="live"]');
+  const grid = surface.getByRole('grid', { name: 'Evidence' });
+  // Every row, the heading row too, has the same columns.
+  const xs = await grid.evaluate((table) => [...table.querySelectorAll('[role="row"]')]
+    .map((row) => [...row.children].map((cell) => Math.round(cell.getBoundingClientRect().left * 2) / 2)));
+  check('table: a column starts at one x in the heading row and every row', xs.every((row) => row.every((x, i) => Math.abs(x - xs[0][i]) <= 0.5)), JSON.stringify(xs[0]));
+  // The selected row is the Tab stop, and keys move from it.
+  await page.keyboard.press('Tab');
+  await grid.locator('[tabindex="0"]').focus();
+  await page.keyboard.press('ArrowDown');
+  const second = await page.evaluate(() => document.activeElement?.getAttribute('aria-selected'));
+  check('table: ↓ moves the focus and the selection together', second === 'true', String(second));
+  // A focused selection keeps its edge inside the ring, as a list's does.
+  const ring = await page.evaluate(() => {
+    const style = getComputedStyle(document.activeElement);
+    return { offset: style.outlineOffset, edge: style.boxShadow };
+  });
+  check('table: a focused selection shows its edge inside the ring', ring.offset === '-2px' && ring.edge.includes('3px 0px 0px 0px inset'), JSON.stringify(ring));
+  // Up from the first row reaches the sorted heading; Enter sorts.
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowUp');
+  const onHeading = await page.evaluate(() => document.activeElement?.closest('[role="columnheader"]')?.getAttribute('aria-sort'));
+  check('table: ↑ from the first row goes to the sorted heading', onHeading === 'ascending', String(onHeading));
+  await page.keyboard.press('Enter');
+  const flipped = await grid.locator('[role="columnheader"][aria-sort="descending"]').count();
+  check('table: Enter on a heading flips its direction', flipped === 1);
+  await page.keyboard.press('Enter');
+  // The heading row stays at the top of the scroller, and End leaves the focused row below it.
+  await surface.evaluate((el) => { el.scrollTop = 0; });
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('End');
+  const placed = await surface.evaluate((el) => {
+    const head = el.querySelector('.datum-table-head').getBoundingClientRect();
+    const row = document.activeElement.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return { headTop: head.top - box.top, headBottom: head.bottom, rowTop: row.top, rowBottom: row.bottom, boxBottom: box.bottom, scrolled: el.scrollTop };
+  });
+  check('table: the heading row sticks to the top of the scroller', placed.scrolled > 0 && Math.abs(placed.headTop) <= 1, JSON.stringify(placed));
+  check('table: End leaves the focused row in view, below the heading row', placed.rowTop >= placed.headBottom - 0.5 && placed.rowBottom <= placed.boxBottom + 0.5, JSON.stringify(placed));
+  // Up a row at a time from the end: a row that would pass under the heading row is brought
+  // out from under it, though it is still inside the scroller.
+  const hidden = [];
+  const rowCount = await grid.locator('tbody [role="row"]').count();
+  for (let i = 0; i < rowCount - 1; i++) {
+    await page.keyboard.press('ArrowUp');
+    const under = await surface.evaluate((el) => {
+      const head = el.querySelector('.datum-table-head').getBoundingClientRect();
+      return document.activeElement.getBoundingClientRect().top < head.bottom - 0.5;
+    });
+    if (under) hidden.push(i);
+  }
+  check('table: moving up never leaves the focused row under the heading row', hidden.length === 0, hidden.join(','));
+  await page.keyboard.press('Home');
+  // A cut cell shows its full text on the focused row, and Escape closes it.
+  const cut = await grid.evaluate((table) => {
+    const rows = [...table.querySelectorAll('tbody [role="row"]')];
+    return rows.findIndex((row) => [...row.querySelectorAll('[data-truncate] .datum-table-cell-text')].some((t) => t.scrollWidth > t.clientWidth));
+  });
+  for (let i = 0; i < cut; i++) await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(900);
+  const tip = page.locator('.datum-table-tooltip');
+  const tipText = await tip.textContent().catch(() => null);
+  const full = await page.evaluate(() => document.activeElement.querySelector('[data-truncate] .datum-table-cell-text')?.textContent);
+  check('table: the focused row shows its cut cell in full', tipText === full, `${tipText} / ${full}`);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  check('table: Escape closes it, and the row keeps the focus', (await tip.count()) === 0 && await page.evaluate(() => document.activeElement?.getAttribute('role') === 'row'));
+  // A tooltip waiting to open goes when the focus leaves its row before it opens.
+  const firstCut = grid.locator('tbody [role="row"]').nth(cut);
+  await firstCut.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(900);
+  check('table: a tooltip waiting to open goes when the focus leaves the row', (await tip.count()) === 0);
+  // The focused row's tooltip stays while the pointer passes over other cells.
+  await firstCut.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(900);
+  const before = await tip.count();
+  const others = grid.locator('tbody [role="row"]').nth(cut + 3).locator('[data-truncate]');
+  await others.hover();
+  await page.mouse.move(5, 5, { steps: 4 });
+  await page.waitForTimeout(400);
+  check('table: the focused row\'s tooltip stays while the pointer passes over other cells', before === 1 && (await tip.count()) === 1, `${before}`);
+  await page.keyboard.press('Escape');
+  // A tooltip the pointer opened closes on Escape though the focus is elsewhere.
+  await page.evaluate(() => document.activeElement?.blur());
+  await grid.locator('tbody [role="row"]').nth(cut).locator('[data-truncate]').hover();
+  await page.waitForTimeout(900);
+  const opened = await tip.count();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  check('table: Escape closes a tooltip the pointer opened, wherever the focus is', opened === 1 && (await tip.count()) === 0, `${opened}`);
+  // The selected row keeps its surface under the pointer.
+  const selectedRow = grid.locator('tbody [aria-selected="true"]');
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(100);
+  const rest = await selectedRow.evaluate((row) => getComputedStyle(row).backgroundColor);
+  await selectedRow.hover();
+  await page.waitForTimeout(100);
+  const hovered = await selectedRow.evaluate((row) => getComputedStyle(row).backgroundColor);
+  check('table: the selected row keeps its surface under the pointer', rest === hovered, `${rest} / ${hovered}`);
+  await page.context().close();
+  // 300 rows: a key press stays well inside a frame budget.
+  const stress = await open(hash({ page: 'components', fixture: 'stress' }));
+  const long = stress.locator('[data-table-demo="live"]').getByRole('grid');
+  check('long table: 300 rows', (await long.locator('tbody [role="row"]').count()) === 300);
+  await long.locator('[tabindex="0"]').focus();
+  const started = Date.now();
+  for (let i = 0; i < 20; i++) await stress.keyboard.press('ArrowDown');
+  const perKey = (Date.now() - started) / 20;
+  check('long table: a key press takes well under a frame budget of 100 ms', perKey < 100, `${perKey.toFixed(1)} ms per key`);
+  await stress.context().close();
+  // Right to left, the selected row's edge is on its inline start, the right.
+  const rtl = await open(hash({ page: 'components' }));
+  const edge = await rtl.evaluate(() => {
+    const row = document.querySelector('[data-table-demo="live"] [aria-selected="true"]');
+    row.closest('table').setAttribute('dir', 'rtl');
+    return getComputedStyle(row).boxShadow;
+  });
+  check('table: right to left, the selected edge is on the right', edge.includes('-1px 0px 0px 0px inset'), edge);
+  await rtl.context().close();
+  // In forced colours a selected row keeps an outline.
+  const forced = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+  const outline = await forced.evaluate(() => getComputedStyle(document.querySelector('[data-table-demo="live"] [aria-selected="true"]')).outlineStyle);
+  check('table: in forced colours a selected row keeps an outline', outline !== 'none', outline);
   await forced.context().close();
 }
 

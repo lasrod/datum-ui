@@ -94,6 +94,21 @@ check('a branch has a mark and a leaf has none', await page.evaluate(() => {
   const rows = [...document.querySelectorAll('[role="treeitem"]')];
   return rows.every((row) => (mark(row) !== 'none') === row.hasAttribute('aria-expanded'));
 }));
+// The table in plain HTML: every row, the heading row too, has the same columns, from the
+// one custom property; the sort buttons are Tab stops with no script.
+const columns = await page.evaluate(() => [...document.querySelectorAll('#sources [role="row"]')]
+  .map((row) => [...row.children].map((cell) => Math.round(cell.getBoundingClientRect().x * 2) / 2)));
+check('a table\'s columns start at one x in every row, the heading row too',
+  columns.every((xs) => xs.every((x, i) => x === columns[0][i])), JSON.stringify(columns));
+check('a table\'s selected row has its edge', await page.evaluate(() =>
+  getComputedStyle(document.querySelector('#sources [aria-selected="true"]')).boxShadow.includes('inset')));
+check('a table\'s path truncates on one line', await page.evaluate(() => {
+  const text = document.querySelector('#sources [aria-selected="true"] [data-truncate] .datum-table-cell-text');
+  return text.scrollWidth > text.clientWidth && getComputedStyle(text).whiteSpace === 'nowrap';
+}));
+check('a table\'s sort buttons are Tab stops without script', await page.evaluate(() =>
+  [...document.querySelectorAll('#sources .datum-table-sort')].every((button) => button.tabIndex === 0)));
+
 const faces = await page.evaluate(() => [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`))]);
 check('the fonts load with no build step, including the semibold title', faces.includes('IBM Plex Sans 600') && faces.includes('IBM Plex Sans 400'), faces.join(', '));
 
