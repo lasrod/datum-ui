@@ -76,6 +76,29 @@
         </div>
       </fieldset>
 
+      <!-- A select: a field-like button and a listbox in a native popover, placed under the field
+           by anchor positioning. Escape, click-away and focus return come from the browser; arrow
+           keys and choosing are the page's (the script below chooses on a click). An option that
+           cannot be chosen keeps aria-disabled and its reason as its description. -->
+      <div class="datum-field" style="margin-block-end: 8px">
+        <span class="datum-field-label" id="sky-label">Sky</span>
+        <button type="button" class="datum-select" id="sky" aria-haspopup="listbox" aria-expanded="false"
+                aria-labelledby="sky-value sky-label" popovertarget="sky-list" style="anchor-name: --sky">
+          <span class="datum-select-value" id="sky-value"><span class="datum-select-value-text">Scattered clouds</span></span>
+        </button>
+      </div>
+      <div class="datum-popover" popover id="sky-list" data-kind="listbox"
+           style="position: fixed; position-anchor: --sky; position-area: block-end span-inline-end; inset: auto; margin: 4px 0 0; min-inline-size: anchor-size(inline)">
+        <div class="datum-select-list" role="listbox" aria-labelledby="sky-label">
+          <div class="datum-select-option" role="option" aria-selected="false" tabindex="-1"><span class="datum-select-option-label"><span>Clear</span></span></div>
+          <div class="datum-select-option" role="option" aria-selected="true" tabindex="0"><span class="datum-select-option-label"><span>Scattered clouds</span></span></div>
+          <div class="datum-select-option" role="option" aria-selected="false" tabindex="-1"><span class="datum-select-option-label"><span>Overcast</span></span></div>
+          <div class="datum-select-option" role="option" aria-selected="false" tabindex="-1" aria-disabled="true" aria-describedby="sky-why">
+            <span class="datum-select-option-label"><span>Observed</span><span class="datum-select-option-note" id="sky-why">No cloud data for this date</span></span>
+          </div>
+        </div>
+      </div>
+
       <!-- Read-only and editable quantities share the grid's tracks, so digits and units line up.
            One subject, its quantities, and pending changes with their actions. -->
       <dl class="datum-property-grid">
@@ -190,6 +213,23 @@
   <script type="module">
     import { createTimeSeriesChart, formatClock, formatNumber } from '../../charts/dist/datum-charts.js';
     import { bindQuantityInput, describeQuantityProblem } from '../../quantity/dist/datum-quantity.js';
+
+    // The select: aria-expanded follows the popover, and a click on an option that can be chosen
+    // chooses it. Arrow keys and typeahead would be the page's too.
+    const sky = document.getElementById('sky');
+    const skyList = document.getElementById('sky-list');
+    skyList.addEventListener('toggle', (event) => {
+      sky.setAttribute('aria-expanded', String(event.newState === 'open'));
+      if (event.newState === 'open') skyList.querySelector('[aria-selected="true"]')?.focus();
+    });
+    skyList.addEventListener('click', (event) => {
+      const option = event.target.closest('[role="option"]');
+      if (!option || option.getAttribute('aria-disabled') === 'true') return;
+      skyList.querySelectorAll('[role="option"]').forEach((o) => o.setAttribute('aria-selected', String(o === option)));
+      sky.querySelector('.datum-select-value-text').textContent = option.querySelector('.datum-select-option-label > span').textContent;
+      skyList.hidePopover();
+      sky.focus();
+    });
 
     // The same parsing, stepping, bounds and draft rules as @datum-ui/react.
     bindQuantityInput(document.getElementById('alt'), {

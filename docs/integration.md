@@ -196,6 +196,12 @@ A context menu on a canvas or a tree is `ContextMenu` with `useContextMenu`
 `keyboardPosition` the selected node's point in client pixels; render the menu beside the element, not
 inside it. Items the target cannot take are `unavailable` with a `note` that says why.
 
+A form value from a list longer than a segmented control holds is `Select`
+(`decisions/0032-select.md`), not a styled `<select>`, whose popup ignores the theme. Give an option that
+cannot be chosen now its reason in `unavailable`; put a count in `detail`; group options in sections to set
+one apart, as "All modules" is. A page without React writes the `.datum-select` markup and a native popover
+(`vanilla.html`), and adds the keys itself.
+
 A product with docks around a main surface uses `Workspace` (`decisions/0022-workspace.md`), not its
 own grid of `Panel`, `Splitter` and `Rail`. Keep the layout in the product's store, where it persists
 it, and pass it in as `layout` with `onLayoutChange`; give each dock its views, and host

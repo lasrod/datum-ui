@@ -74,10 +74,13 @@ const blocks: Array<View & { title: string }> = [
   { page: 'components', title: 'Selection and focus' },
   { page: 'components', title: 'Table' },
   { page: 'components', title: 'Table', theme: 'light', density: 'touch' },
+  { page: 'components', title: 'Select' },
+  { page: 'components', title: 'Select', theme: 'light', density: 'touch' },
   { page: 'compositions', title: 'Quantity group' },
   { page: 'compositions', title: 'Quantity group', locale: 'ja' },
   { page: 'compositions', title: 'Telemetry at dock sizes' },
   { page: 'compositions', title: 'Telemetry at dock sizes', theme: 'light', density: 'touch' },
+  { page: 'compositions', title: 'Choosing from a long list', locale: 'ja' },
 ];
 
 for (const view of blocks) {

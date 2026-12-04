@@ -39,7 +39,10 @@ Known gaps, found while building v0.2. Highest value first.
   typeahead on the row-header column, disabled rows, a loading state, truncating at the start or middle
   of a path. The Studio's `.scr-table`s wait on a cell that holds a control. To check: NVDA and
   VoiceOver on row focus and on sorting, WebKit, and right to left beyond the selected edge.
-- Slider/range, select/combobox, toast/notification, empty and error states.
+- Slider/range, toast/notification, empty and error states.
+- Select (`decisions/0032`): a searchable combobox and multiple selection, if a product needs them;
+  windowing for hundreds of options; the cut value's tooltip on touch (the open list shows the name
+  whole). To check: NVDA and VoiceOver on an unavailable option's description, Firefox and WebKit.
 - Icon component and SVG sprite for Lucide (`decisions/0004`).
 - Charts: a table view for recorded (not live) runs, once the data table exists; min/max
   decimation for long windows; an event/marker lane on the time axis (scenario events,

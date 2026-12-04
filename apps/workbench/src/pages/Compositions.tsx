@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { PropertyGrid, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@datum-ui/react';
 import { useCopy } from '../lib/copy';
+import { AwayGoalSpecimen } from '../lib/awayGoal';
 import { DiagramWorkspace } from '../lib/diagramDemo';
 import { CameraControls, PlaybackStrip, SimProvider, StartupPanel, Telemetry, TelemetryCharts } from '../lib/parts';
 import { Inspector, StudioProvider } from '../lib/studio';
@@ -118,6 +119,10 @@ export function CompositionsPage() {
 
       <Block title="Diagram workspace" note="Assurance Forge's arrangement with plain fixture data: a menu bar on the frame, and a Workspace whose start dock stacks the cases above the outline, with the diagram, the selected node's details and its problems. Drag the seam between the two stacked views, hide either from its own header, and bring it back from the rail it leaves. The View menu's Panels ask the workspace which views show and tell it to show or hide one, so they stay right when the window narrows and the views become tabs; the other commands have nothing behind them, and the status bar says so. The outline and the canvas share one selection, so the outline is the canvas's parallel structure. Scroll pans, Ctrl or ⌘ with the wheel zooms, arrows move between nodes, Shift+1 fits.">
         <DiagramWorkspace />
+      </Block>
+
+      <Block title="Choosing from a long list" note="Assurance Forge's Add an away goal dialog, as it opens, with plain fixture data: a module from a list of twelve, a filter beside it, and the goals that match in a table. All modules is set apart from the modules by a rule. A module with nothing to cite stays in the list, and says why on a line under its name that a keyboard reaches; choosing it does nothing. A module name too long for the field ends in an ellipsis, and shows whole in a tooltip on hover and keyboard focus. The same dialog opens from the Diagram workspace's Edit menu, where Add has nothing behind it.">
+        <div className="wb-surface wb-row"><AwayGoalSpecimen /></div>
       </Block>
 
       <Block title="Inspector" note="The selected object, its sections and its commit actions. The left one is a working state: edit a value and Revert and Apply become available. The right one is a deliberate error fixture: the lane width entry is outside the fixture's range, so Apply is unavailable and the field says what to enter. Values and units align across sections because every grid shares the same column template.">

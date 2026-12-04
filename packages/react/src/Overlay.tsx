@@ -49,7 +49,7 @@ type FocusableElement = ComponentProps<typeof Focusable>['children'];
  * so after pointer input the trigger keeps focus without it, until a key is pressed. */
 let lastInput: 'pointer' | 'keyboard' = 'keyboard';
 
-function useInputTracking() {
+export function useInputTracking() {
   useEffect(() => {
     const pointer = () => { lastInput = 'pointer'; };
     const keyboard = () => { lastInput = 'keyboard'; };
@@ -62,11 +62,11 @@ function useInputTracking() {
   }, []);
 }
 
-function quietFocusReturn(open: boolean) {
+export function quietFocusReturn(open: boolean) {
   if (open || lastInput !== 'pointer') return;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const element = document.activeElement;
-    if (!(element instanceof HTMLElement) || !element.matches('.datum-button, .datum-statusbar-button, .datum-menubar-item')) return;
+    if (!(element instanceof HTMLElement) || !element.matches('.datum-button, .datum-statusbar-button, .datum-menubar-item, .datum-select')) return;
     element.dataset.quietFocus = '';
     const clear = () => {
       delete element.dataset.quietFocus;
@@ -634,8 +634,8 @@ export function useContextMenu(options: UseContextMenuOptions = {}): ContextMenu
 export const TOOLTIP_DELAY = 600;
 /** Long enough to move the pointer onto the tooltip, which keeps it open (WCAG 1.4.13). */
 export const TOOLTIP_CLOSE_DELAY = 200;
-const TOOLTIP_OFFSET = 4;
-const OVERLAY_OFFSET = 4;
+export const TOOLTIP_OFFSET = 4;
+export const OVERLAY_OFFSET = 4;
 /**
  * A submenu shares its parent's boundary, and its first item is level with the item that opened
  * it: the menu's 4px padding from the item, and its padding and 1px boundary across.

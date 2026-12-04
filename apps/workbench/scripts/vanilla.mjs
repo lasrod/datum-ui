@@ -109,6 +109,29 @@ check('a table\'s path truncates on one line', await page.evaluate(() => {
 check('a table\'s sort buttons are Tab stops without script', await page.evaluate(() =>
   [...document.querySelectorAll('#sources .datum-table-sort')].every((button) => button.tabIndex === 0)));
 
+// The select in plain HTML: the field is a field, its list opens under it at least as wide,
+// a click chooses, and an option that cannot be chosen does nothing.
+{
+  const sky = page.locator('#sky');
+  const closed = await sky.evaluate((el) => ({ line: getComputedStyle(el).borderBottomStyle, chevron: getComputedStyle(el, '::after').rotate }));
+  check('a select is a field with a bottom line and a chevron', closed.line === 'solid' && closed.chevron === '45deg', JSON.stringify(closed));
+  await sky.click();
+  // The popover's toggle event comes a task later.
+  await page.waitForTimeout(50);
+  const placed = await page.evaluate(() => {
+    const field = document.getElementById('sky').getBoundingClientRect();
+    const list = document.getElementById('sky-list').getBoundingClientRect();
+    return { gap: list.top - field.bottom, start: list.left - field.left, wider: list.width >= field.width - 0.5, expanded: document.getElementById('sky').getAttribute('aria-expanded') };
+  });
+  check("a select's list opens under the field, from its start, at least as wide", Math.abs(placed.gap - 4) <= 1 && Math.abs(placed.start) <= 1 && placed.wider && placed.expanded === 'true', JSON.stringify(placed));
+  await page.locator('#sky-list [aria-disabled="true"]').click({ force: true });
+  check("a select's unavailable option does nothing", await page.locator('#sky-list').evaluate((el) => el.matches(':popover-open')));
+  await page.locator('#sky-list [role="option"]', { hasText: 'Overcast' }).click();
+  await page.waitForTimeout(50);
+  const chosen = await page.evaluate(() => ({ text: document.querySelector('#sky .datum-select-value-text').textContent, open: document.getElementById('sky-list').matches(':popover-open'), expanded: document.getElementById('sky').getAttribute('aria-expanded') }));
+  check("a select's option is chosen by a click, and the list closes", chosen.text === 'Overcast' && !chosen.open && chosen.expanded === 'false', JSON.stringify(chosen));
+}
+
 const faces = await page.evaluate(() => [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`))]);
 check('the fonts load with no build step, including the semibold title', faces.includes('IBM Plex Sans 600') && faces.includes('IBM Plex Sans 400'), faces.join(', '));
 

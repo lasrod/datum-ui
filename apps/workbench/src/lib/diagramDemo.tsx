@@ -6,6 +6,7 @@ import {
   StatusBar, Submenu, Table, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
   type QuantityDef, type TableColumn, type TableSort, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@datum-ui/react';
+import { awayGoalWords, AwayGoalDialog } from './awayGoal';
 import { COPY, useCopy } from './copy';
 import { DIAGRAM, GLOSSARY, stressDiagram, termUses, type DiagramFixture, type DiagramLang, type DiagramNode } from './diagramModel';
 import { DiagramCanvas, zoomAbout, ZOOM_MAX, ZOOM_MIN, type DiagramCanvasHandle, type DiagramSelection, type DiagramTermTarget, type DiagramView } from './DiagramCanvas';
@@ -330,6 +331,7 @@ export function DiagramWorkspace() {
   const [theme, setTheme] = useState(['dark']);
   const [language, setLanguage] = useState(['en']);
   const [said, setSaid] = useState<string | null>(null);
+  const [away, setAway] = useState(false);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(fixture.nodes.filter((n) => n.children?.length).map((n) => n.id)));
   const onSize = useCallback((s: { width: number; height: number }) => setSize(s), []);
   // Open on the whole diagram, once the centre has a size.
@@ -409,6 +411,8 @@ export function DiagramWorkspace() {
           <MenuItem id="redo" shortcut="Ctrl+Y" unavailable note={w.redoNote}>{w.redo}</MenuItem>
           <MenuSeparator />
           <MenuItem id="all" shortcut="Ctrl+A" onAction={() => say(w.selectAll)}>{w.selectAll}</MenuItem>
+          <MenuSeparator />
+          <MenuItem id="away" onAction={() => setAway(true)}>{awayGoalWords[lang].open}</MenuItem>
         </MenuBarMenu>
         <MenuBarMenu id="view" label={w.view}>
           <MenuSection title={w.panels} selection="multiple" selected={panels.filter((panel) => showing.includes(panel.id)).map((panel) => panel.id)} onSelectionChange={setPanels}>
@@ -469,6 +473,7 @@ export function DiagramWorkspace() {
       </Workspace>
       {menu.element}
       {definitions.element}
+      <AwayGoalDialog open={away} onOpenChange={setAway} onAdd={(ident) => say(`${awayGoalWords[lang].title}: ${ident}`)} />
       <StatusBar><span role="status">{said === null ? w.idle : w.chose(said)}</span></StatusBar>
     </div>
   );

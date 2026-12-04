@@ -1103,4 +1103,44 @@
     position: absolute;
     inset: 0;
   }
+
+  /* Add an away goal: the module and the filter side by side, and below them the goals in a
+     scroller of their own, where the table's heading row sticks. */
+  .wb-away-goal {
+    display: grid;
+    gap: var(--datum-space-12);
+  }
+
+  .wb-away-goal-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    align-items: start;
+    gap: var(--datum-space-12);
+  }
+
+  .wb-away-goal-table {
+    max-block-size: 15rem;
+    overflow: auto;
+  }
+
+  .wb-away-goal-specimen {
+    inline-size: min(28rem, 100%);
+  }
+
+  /* Select specimens: fields at a form's width, and a list shown in place. */
+  .wb-select-states {
+    grid-template-columns: 6rem repeat(5, minmax(10rem, 1fr));
+  }
+
+  .wb-select-specimen {
+    inline-size: min(18rem, 100%);
+  }
+
+  .wb-select-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    align-items: start;
+    gap: var(--datum-space-16);
+    padding: var(--datum-space-16);
+  }
 }
