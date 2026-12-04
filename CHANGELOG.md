@@ -8,6 +8,14 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `Select` and `.datum-select` (`decisions/0032`, #33): one value from a list, as a field-like button
+  that opens a listbox in the root's theme, with React Aria's select keys. Options are `Option<V>` with a
+  `detail` at the row's end, such as a count, in optional sections set apart by a rule. An `unavailable`
+  option stays in the arrow-key order with its reason on a line under its name, which is its description,
+  and choosing it does nothing; a `disabled` one is skipped. The field takes its container's width; a long
+  value ends in an ellipsis and shows whole in a tooltip. A label, hint and error as `Field` has them. The
+  workbench shows it on the Components page and as Assurance Forge's "Add an away goal" dialog in the
+  Compositions page and the Diagram workspace's Edit menu; the plain-HTML example has one.
 - `AnchoredTooltip` and `useAnchoredTooltip` (`decisions/0030`, #27): a tooltip at a rectangle in client
   pixels, for a target with no element, such as a term drawn on a canvas. `Tooltip`'s surface and rules;
   below and start-aligned, above where it does not fit. The hook times it from what the product's hit test

@@ -7,6 +7,7 @@ export { Field, Checkbox } from './Field';
 export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowProps } from './Quantity';
 export type { QuantityDef, QuantityProblem, QuantityValue } from '@datum-ui/quantity';
 export { SegmentedControl, Tabs, type Option } from './Selection';
+export { Select, type SelectItem, type SelectOption, type SelectProps, type SelectSection } from './Select';
 export {
   Toolbar,
   ToolbarGroup,

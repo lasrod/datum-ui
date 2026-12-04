@@ -147,6 +147,7 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Tabs | one | ←/→ move and select (automatic activation), Home/End; disabled skipped |
 | Segmented | one per group (native radios) | arrows (native). An `unavailable` option stays in the order, shows its reason on focus and hover, and choosing it does nothing; Escape dismisses the reason. One that is on keeps its edge, in the disabled colour |
 | ListBox | one | ↑/↓ move and select, Home/End |
+| Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`) |
 | Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action. ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`) |
 | Section | one per header | Enter/Space (native `<details>`) |
@@ -205,6 +206,13 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   point, back from it near the end edge, and stays inside the viewport. A click or a scroll outside it, a
   wheel, Escape and a window blur close it. Items a node cannot take are `unavailable` with a `note`,
   so a keyboard user meets the reason (`decisions/0028-context-menu.md`).
+- A select (`Select`) picks one value from a longer list: a field that opens a listbox in a popover, in
+  the root's theme. The field is an open field with a chevron, takes its container's width, and a value too
+  long for it ends in an ellipsis and shows whole in a tooltip. The chosen option has a menu's check mark,
+  not a list's edge: a value is a setting. Options wrap, and may have a `detail` at the end, such as a
+  count. A later group owns the rule between two. An option that cannot be chosen now is `unavailable`, with
+  its reason on a line under its name that is its description, and stays in the arrow-key order
+  (`decisions/0032-select.md`). For a few modes use a segmented control; for commands, a menu.
 - A tooltip for a target with no element, such as a term drawn on a canvas, is `AnchoredTooltip` at a
   rectangle in client pixels, timed by `useAnchoredTooltip`: the product reports what its hit test finds
   under the pointer. It opens after a delay the product sets (600 ms by default), at once within 300 ms of

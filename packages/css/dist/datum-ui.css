@@ -1277,6 +1277,309 @@
     }
   }
 }
+/* Select: one value from a list, shown as a field-like button that opens a listbox.
+ *
+ *   <div class="datum-field">
+ *     <span class="datum-field-label" id="m-label">Module</span>
+ *     <button type="button" class="datum-select" id="m" aria-haspopup="listbox" aria-expanded="false"
+ *             aria-labelledby="m-value m-label" popovertarget="m-list">
+ *       <span class="datum-select-value" id="m-value"><span class="datum-select-value-text">All modules</span></span>
+ *     </button>
+ *     <p class="datum-field-message">Goals from every module are listed.</p>
+ *   </div>
+ *
+ *   <div class="datum-popover" popover id="m-list" data-kind="listbox">
+ *     <div class="datum-select-list" role="listbox" aria-labelledby="m-label">
+ *       <div class="datum-select-section" role="group">
+ *         <div class="datum-select-option" role="option" aria-selected="true" tabindex="-1">
+ *           <span class="datum-select-option-label"><span>All modules</span></span>
+ *           <span class="datum-select-option-detail">37 goals</span>
+ *         </div>
+ *       </div>
+ *       <div class="datum-select-section" role="group" aria-labelledby="m-mods">
+ *         <div class="datum-select-heading" id="m-mods">Modules</div>
+ *         <div class="datum-select-option" role="option" aria-selected="false" tabindex="-1"
+ *              aria-disabled="true" aria-describedby="m-why">
+ *           <span class="datum-select-option-label"><span>Braking</span>
+ *             <span class="datum-select-option-note" id="m-why">No goals</span></span>
+ *         </div>
+ *       </div>
+ *     </div>
+ *   </div>
+ *
+ * The trigger is a field: a raised fill with a bottom line, whose full box returns on hover,
+ * while open, invalid and disabled (decisions/0015), and a chevron at its end. It takes the
+ * width of its container, and a long value ends in an ellipsis on one line; give its full text
+ * in a tooltip, as the React wrapper does. data-invalid on the trigger draws the error boundary.
+ *
+ * The list is a menu's surface, rows and keys. The chosen option has a mark in a reserved
+ * column, as a menu's checked item does: a value is a setting, so it takes no list edge. An
+ * option that cannot be chosen now has aria-disabled="true", keeps its place in the arrow-key
+ * order, and says why in a .datum-select-option-note that is its description. Options wrap.
+ * A later section owns the rule between two. Keys, placement and dismissal are the page's
+ * without React (decisions/0032).
+ */
+@layer datum.components {
+  /* --- Trigger -------------------------------------------------------------- */
+  .datum-select {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--datum-control-height);
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--datum-space-8);
+    border: var(--datum-stroke-structural) solid transparent;
+    border-block-end-color: var(--datum-line-control);
+    border-radius: var(--datum-radius-control);
+    background: var(--datum-surface-raised);
+    color: var(--datum-text-primary);
+    font: inherit;
+    font-weight: var(--datum-font-weight-regular);
+    text-align: start;
+    cursor: default;
+    transition: border-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  /* The chevron of a closed branch, turned to point down: the list opens below. Raised 2px
+   * (optical), so the turned square's point sits on the text's centre. */
+  .datum-select::after {
+    content: "";
+    flex: none;
+    inline-size: 6px;
+    block-size: 6px;
+    margin-inline: var(--datum-space-4);
+    border-inline-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
+    border-block-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
+    rotate: 45deg;
+    translate: 0 -2px;
+  }
+
+  /* Right to left the drawn sides are mirrored, so the turn is too. */
+  .datum-select:dir(rtl)::after {
+    rotate: -45deg;
+  }
+
+  .datum-select:hover,
+  .datum-select[aria-expanded="true"] {
+    border-color: var(--datum-text-secondary);
+  }
+
+  .datum-select:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-stroke-structural));
+  }
+
+  .datum-select[data-quiet-focus]:focus-visible {
+    outline: none;
+  }
+
+  .datum-select[data-invalid] {
+    border-color: var(--datum-status-error);
+  }
+
+  /* The ring moves outside, so a focused invalid field keeps its error boundary. */
+  .datum-select[data-invalid]:focus-visible {
+    outline-offset: var(--datum-optical-offset-1);
+  }
+
+  .datum-select:disabled {
+    border-color: var(--datum-line-divider);
+    background: var(--datum-surface-panel);
+    color: var(--datum-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .datum-select:disabled::after {
+    border-color: currentColor;
+  }
+
+  .datum-select-value {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  .datum-select-value > svg {
+    flex: none;
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-icon-size-small);
+    color: var(--datum-text-secondary);
+  }
+
+  /* One line: the field keeps its height in a form. The whole text is the trigger's name, and
+   * a tooltip shows it where it is cut. */
+  .datum-select-value-text {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .datum-select-value[data-placeholder] {
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-select:disabled .datum-select-value {
+    color: inherit;
+  }
+
+  /* --- List ------------------------------------------------------------------ */
+  /* At least as wide as the field, and wider for longer options, up to a popover's width. */
+  .datum-popover[data-kind="listbox"] {
+    min-inline-size: var(--trigger-width, 11rem);
+    max-inline-size: max(var(--trigger-width, 0px), min(24rem, calc(100vw - 2 * var(--datum-space-8))));
+  }
+
+  .datum-select-list {
+    padding: var(--datum-space-4);
+    outline: none;
+  }
+
+  /* A later section owns the rule, as a menu's separator: 4px of space on either side. */
+  .datum-select-section + .datum-select-section {
+    margin-block-start: var(--datum-space-4);
+    padding-block-start: var(--datum-space-4);
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .datum-select-heading {
+    padding: var(--datum-space-4) var(--datum-space-8);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    font-weight: var(--datum-font-weight-medium);
+  }
+
+  .datum-select-option {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+    min-block-size: var(--datum-list-row-height);
+    padding-block: 2px; /* Optical: keeps a wrapped name or a note off the row edge, as a list row. */
+    padding-inline: var(--datum-space-8);
+    border-radius: var(--datum-radius-control);
+    color: var(--datum-text-primary);
+    cursor: default;
+    outline: none;
+    user-select: none;
+  }
+
+  /* The chosen value's mark, in a column every option keeps, so every label aligns. */
+  .datum-select-option::before {
+    content: "";
+    flex: none;
+    inline-size: 12px;
+    block-size: 12px;
+    background: currentColor;
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    visibility: hidden;
+  }
+
+  .datum-select-option[aria-selected="true"]::before {
+    visibility: visible;
+  }
+
+  .datum-select-option > svg {
+    flex: none;
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-icon-size-small);
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-select-option-label {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  .datum-select-option-note {
+    display: block;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  /* A count at the row's end, on one line: the name wraps first, so "7 goals" never breaks. */
+  .datum-select-option-detail {
+    flex: none;
+    white-space: nowrap;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  .datum-select-option:hover,
+  .datum-select-option:focus {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-select-option:active {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-select-option:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .datum-select-option[aria-disabled="true"] {
+    background: transparent;
+    color: var(--datum-text-disabled);
+  }
+
+  .datum-select-option[aria-disabled="true"] > :is(svg, .datum-select-option-detail) {
+    color: inherit;
+  }
+
+  @media (forced-colors: active) {
+    .datum-select::after {
+      border-color: CanvasText;
+    }
+
+    .datum-select-option::before {
+      background: CanvasText;
+    }
+
+    .datum-select:disabled {
+      border-color: GrayText;
+      color: GrayText;
+    }
+
+    .datum-select:disabled::after {
+      border-color: GrayText;
+    }
+
+    .datum-select-option:hover,
+    .datum-select-option:focus {
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+
+    .datum-select-option[aria-disabled="true"] {
+      color: GrayText;
+      outline: none;
+    }
+
+    /* An unavailable option takes focus, so its reason is read: where focus is must still show. */
+    .datum-select-option[aria-disabled="true"]:focus {
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+
+    .datum-select-option[aria-disabled="true"]::before {
+      background: GrayText;
+    }
+  }
+}
 /* Structure: toolbar, panel (dock), section, property grid, status bar, status text.
  *
  * Regions are blocks of surface.panel on the frame (surface.frame), with the
