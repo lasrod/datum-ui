@@ -35,6 +35,8 @@ where hand-rolled focus and dismissal go wrong, which is why React Aria Componen
 - **Native `popover` and `<dialog>` in React too.** They would unify the two consumers, but have no
   positioning that works in every target browser, and no menu keyboard behaviour.
 - **A shadow token.** Worth adding only if a boundary proves insufficient over real viewport imagery.
+  A notice, which arrives on its own rather than beside what opened it, has one: `shadow.floating`
+  ([0033](0033-notice.md)).
 
 ## Limits
 

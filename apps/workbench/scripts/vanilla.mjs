@@ -132,6 +132,39 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
   check("a select's option is chosen by a click, and the list closes", chosen.text === 'Overcast' && !chosen.open && chosen.expanded === 'false', JSON.stringify(chosen));
 }
 
+// The notice in plain HTML: in the page before its text, no focus taken, F6 in and back, Escape.
+{
+  // A fresh load, before the notice's second is up.
+  const fresh = await page.context().newPage();
+  await fresh.goto(url, { waitUntil: 'domcontentloaded' });
+  const empty = await fresh.evaluate(() => {
+    const n = document.getElementById('notice');
+    return n.hasAttribute('data-open') ? 'already open' : n.querySelector('[role="status"]').textContent;
+  });
+  await fresh.close();
+  check("a notice's live region is in the page, empty, before it opens", empty === '', empty);
+  const field = page.locator('#alt');
+  await field.focus();
+  await page.waitForSelector('#notice[data-open]');
+  const arrived = await page.evaluate(() => {
+    const n = document.getElementById('notice');
+    const r = n.getBoundingClientRect();
+    const sources = document.querySelector('.overlay.sources').getBoundingClientRect();
+    return { focus: document.activeElement.id, shadow: getComputedStyle(n).boxShadow, border: getComputedStyle(n).borderTopStyle,
+      inside: r.right <= innerWidth && r.bottom <= innerHeight, clear: r.bottom <= sources.top };
+  });
+  check('a notice arrives without taking focus, above the sources, with a boundary and a shadow',
+    arrived.focus === 'alt' && arrived.shadow.includes('16px') && arrived.border === 'solid' && arrived.inside && arrived.clear, JSON.stringify(arrived));
+  await page.keyboard.press('F6');
+  check('F6 moves to the notice', await page.evaluate(() => document.activeElement.textContent === 'Not now'));
+  await page.keyboard.press('F6');
+  check('F6 again goes back', await page.evaluate(() => document.activeElement.id === 'alt'));
+  await page.keyboard.press('F6');
+  await page.keyboard.press('Escape');
+  const closed = await page.evaluate(() => ({ open: document.getElementById('notice').hasAttribute('data-open'), focus: document.activeElement.id }));
+  check('Escape closes the notice and returns focus', !closed.open && closed.focus === 'alt', JSON.stringify(closed));
+}
+
 const faces = await page.evaluate(() => [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family} ${f.weight}`))]);
 check('the fonts load with no build step, including the semibold title', faces.includes('IBM Plex Sans 600') && faces.includes('IBM Plex Sans 400'), faces.join(', '));
 

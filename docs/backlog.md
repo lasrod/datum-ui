@@ -39,7 +39,10 @@ Known gaps, found while building v0.2. Highest value first.
   typeahead on the row-header column, disabled rows, a loading state, truncating at the start or middle
   of a path. The Studio's `.scr-table`s wait on a cell that holds a control. To check: NVDA and
   VoiceOver on row focus and on sorting, WebKit, and right to left beyond the selected edge.
-- Slider/range, toast/notification, empty and error states.
+- Slider/range, empty and error states.
+- Notice (`decisions/0033`): its shadow over a 3D viewport and in dark, where it is faint; a region
+  that cycles with F6 among the workspace's regions, not only into the notice. To check: NVDA and
+  VoiceOver on the announcement, F6 in a browser window and in a desktop shell, Firefox and WebKit.
 - Select (`decisions/0032`): a searchable combobox and multiple selection, if a product needs them;
   windowing for hundreds of options; the cut value's tooltip on touch (the open list shows the name
   whole). To check: NVDA and VoiceOver on an unavailable option's description, Firefox and WebKit.

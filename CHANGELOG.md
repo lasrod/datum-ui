@@ -8,6 +8,12 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `Notice` and `.datum-notice` (`decisions/0033`, #31): something that happened which the person did not
+  do, with one or two actions, at the end corner above the status bar, on an overlay's surface with a
+  shadow from a new colour role, `shadow.floating`. It takes no focus. Its message is a polite live region already in the page; F6 moves to its first
+  action and back, Escape inside dismisses, and focus returns. One at a time, no timeout. The stand-in's API,
+  with `contained` for a corner of a host. The workbench shows it on the Components page and in the Diagram
+  workspace; the plain-HTML example has one.
 - `Select` and `.datum-select` (`decisions/0032`, #33): one value from a list, as a field-like button
   that opens a listbox in the root's theme, with React Aria's select keys. Options are `Option<V>` with a
   `detail` at the row's end, such as a count, in optional sections set apart by a rule. An `unavailable`

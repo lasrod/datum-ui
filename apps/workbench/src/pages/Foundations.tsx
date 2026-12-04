@@ -9,6 +9,7 @@ const ROLE_NOTES: Partial<Record<SemanticToken, string>> = {
   'line.control': 'Boundary required to recognise a control (3:1).',
   'text.disabled': 'Inactive controls only; exempt from contrast, never for content.',
   'brand.mark': 'Identity. Not action, focus, selection or status.',
+  'shadow.floating': 'Under a notice only, at a strength the component sets. Not for anchored overlays.',
   'focus.ring': 'Measured against the listed surfaces only.',
   'data.series-1': 'Not yet validated for charts.',
   'data.series-2': 'Not yet validated for charts.',

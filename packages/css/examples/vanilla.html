@@ -210,6 +210,13 @@
     </figure>
   </section>
 
+  <!-- A notice: in the page from the start, empty, so its message is announced when it is filled.
+       Above the sources table here, since the viewer has no status bar. -->
+  <div class="datum-notice" id="notice" data-datum data-datum-theme="dark" data-datum-density="compact"
+       style="--datum-notice-offset: calc(12rem + 24px)">
+    <div class="datum-notice-message" role="status" aria-live="polite"></div>
+  </div>
+
   <script type="module">
     import { createTimeSeriesChart, formatClock, formatNumber } from '../../charts/dist/datum-charts.js';
     import { bindQuantityInput, describeQuantityProblem } from '../../quantity/dist/datum-quantity.js';
@@ -230,6 +237,49 @@
       skyList.hidePopover();
       sky.focus();
     });
+
+    // The notice: something the person did not do. It arrives without taking focus; F6 moves to its
+    // first action and back, Escape inside dismisses, and focus returns to where it was.
+    const notice = document.getElementById('notice');
+    let noticeFrom = null;
+    const closeNotice = () => {
+      const inside = notice.contains(document.activeElement);
+      notice.removeAttribute('data-open');
+      notice.removeAttribute('role');
+      notice.removeAttribute('aria-label');
+      notice.querySelector('.datum-notice-message').textContent = '';
+      notice.querySelector('.datum-notice-actions')?.remove();
+      if (inside) noticeFrom?.focus();
+      noticeFrom = null;
+    };
+    const openNotice = (text, actions) => {
+      notice.setAttribute('data-open', '');
+      notice.setAttribute('role', 'region');
+      notice.setAttribute('aria-label', 'Notice');
+      notice.querySelector('.datum-notice-message').textContent = text;
+      const row = document.createElement('div');
+      row.className = 'datum-notice-actions';
+      for (const { label, primary } of actions) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'datum-button';
+        if (primary) button.dataset.variant = 'primary';
+        button.textContent = label;
+        button.addEventListener('click', closeNotice);
+        row.append(button);
+      }
+      notice.append(row);
+    };
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'F6' || !notice.hasAttribute('data-open')) return;
+      event.preventDefault();
+      if (notice.contains(document.activeElement)) { noticeFrom?.focus(); noticeFrom = null; return; }
+      noticeFrom = document.activeElement;
+      notice.querySelector('.datum-button').focus();
+    }, true);
+    notice.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeNotice(); });
+    // Loading has nothing behind it in this example.
+    setTimeout(() => openNotice('New aerial imagery is available for this area. Load it now?', [{ label: 'Not now' }, { label: 'Load', primary: true }]), 1000);
 
     // The same parsing, stepping, bounds and draft rules as @datum-ui/react.
     bindQuantityInput(document.getElementById('alt'), {
