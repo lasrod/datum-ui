@@ -287,6 +287,40 @@
     inline-size: min(24rem, 100%);
   }
 
+  /* A notice in place, open: the component's surface and rows, out of its corner. */
+  .wb-static-notice.datum-notice {
+    position: static;
+    inline-size: auto;
+    max-inline-size: 22rem;
+  }
+
+  .wb-notice-states {
+    grid-template-columns: repeat(4, minmax(14rem, 22rem));
+    align-items: start;
+  }
+
+  /* The live notice's host: a corner to arrive in, with a field to be typing in. */
+  .wb-notice-host {
+    position: relative;
+    block-size: 15rem;
+    padding: var(--datum-space-16);
+    box-sizing: border-box;
+    --datum-notice-offset: var(--datum-space-8);
+  }
+
+  .wb-notice-host-work {
+    display: grid;
+    gap: var(--datum-space-12);
+    max-inline-size: 22rem;
+  }
+
+  .wb-notice-host-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-12);
+  }
+
   .wb-menu-states {
     grid-template-columns: 6rem repeat(5, minmax(9rem, 1fr));
   }
@@ -1061,6 +1095,7 @@
   /* The frame: the menu bar and the status bar sit on it, at its edges, and the workspace
      between them keeps the 8px edge a product's frame gives it. */
   .wb-diagram-workspace {
+    position: relative;
     display: grid;
     grid-template-rows: max-content minmax(0, 1fr) max-content;
     block-size: 42rem;

@@ -76,6 +76,8 @@ const blocks: Array<View & { title: string }> = [
   { page: 'components', title: 'Table', theme: 'light', density: 'touch' },
   { page: 'components', title: 'Select' },
   { page: 'components', title: 'Select', theme: 'light', density: 'touch' },
+  { page: 'components', title: 'Notice' },
+  { page: 'components', title: 'Notice', theme: 'light', density: 'touch' },
   { page: 'compositions', title: 'Quantity group' },
   { page: 'compositions', title: 'Quantity group', locale: 'ja' },
   { page: 'compositions', title: 'Telemetry at dock sizes' },

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronDown, ChevronUp, Maximize, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
-  AnchoredTooltip, Button, ContextMenu, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, PropertyGrid, PropertyRow, QuantityField, Section,
+  AnchoredTooltip, Button, ContextMenu, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
   StatusBar, Submenu, Table, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
   type QuantityDef, type TableColumn, type TableSort, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@datum-ui/react';
@@ -265,6 +265,7 @@ const WORDS = {
     strategyGoals: 'A Strategy is supported by goals: add a Goal first.',
     chooseFirst: 'Choose a node first: this goes under one.',
     menuIdle: 'Right-click a node or the ground, or press Shift+F10 or the menu key: a context menu lists what can be added there.',
+    notice: 'Notice', filed: 'Route checker filed a finding on G2 for you to review. View it now?', notNow: 'Not now', viewIt: 'View', viewed: 'View the finding on G2',
   },
   ja: {
     evidence: 'エビデンス', evidenceName: '名前', supports: '支える対象', location: '場所', evidenceNone: 'エビデンスはまだありません', evidenceHint: 'Enter でエビデンスを表示', showEvidence: (ident: string) => `${ident}を表示`,
@@ -280,6 +281,7 @@ const WORDS = {
     strategyGoals: '戦略はゴールで支えます。先にゴールを追加してください。',
     chooseFirst: '先にノードを選んでください。これはノードの下に置きます。',
     menuIdle: 'ノードか余白を右クリックするか、Shift+F10またはメニューキーを押すと、そこに追加できるものがコンテキストメニューに表示されます。',
+    notice: 'お知らせ', filed: 'Route checker が G2 に所見を登録しました。今すぐ確認しますか？', notNow: '後で', viewIt: '表示', viewed: 'G2 の所見を表示',
   },
 };
 
@@ -332,6 +334,10 @@ export function DiagramWorkspace() {
   const [language, setLanguage] = useState(['en']);
   const [said, setSaid] = useState<string | null>(null);
   const [away, setAway] = useState(false);
+  // A finding filed by an agent, which the person did not do. It arrives after the first paint, into a
+  // live region that is already in the page, as a product's would. Plain demonstration data.
+  const [filed, setFiled] = useState(false);
+  useEffect(() => { setFiled(true); }, []);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(fixture.nodes.filter((n) => n.children?.length).map((n) => n.id)));
   const onSize = useCallback((s: { width: number; height: number }) => setSize(s), []);
   // Open on the whole diagram, once the centre has a size.
@@ -473,6 +479,10 @@ export function DiagramWorkspace() {
       </Workspace>
       {menu.element}
       {definitions.element}
+      <Notice open={filed} contained label={w.notice} onDismiss={() => setFiled(false)} actions={[
+        { label: w.notNow, onClick: () => setFiled(false) },
+        { label: w.viewIt, primary: true, onClick: () => { setFiled(false); select('g2'); say(w.viewed); } },
+      ]}>{w.filed}</Notice>
       <AwayGoalDialog open={away} onOpenChange={setAway} onAdd={(ident) => say(`${awayGoalWords[lang].title}: ${ident}`)} />
       <StatusBar><span role="status">{said === null ? w.idle : w.chose(said)}</span></StatusBar>
     </div>

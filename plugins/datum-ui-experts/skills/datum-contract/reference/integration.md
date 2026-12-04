@@ -204,6 +204,12 @@ cannot be chosen now its reason in `unavailable`; put a count in `detail`; group
 one apart, as "All modules" is. A page without React writes the `.datum-select` markup and a native popover
 (`vanilla.html`), and adds the keys itself.
 
+Something that happened which the person did not do, such as an agent's filing, is a `Notice`
+(`decisions/0033-notice.md`), with the stand-in's API: `open`, the message, `actions` and `onDismiss`. Mount
+it with the frame and switch `open`, so its live region is in the page before its text, and merge several
+filings into one message. Close it in its actions. A page without React keeps the `.datum-notice` element
+in the page, toggles `data-open`, fills `.datum-notice-message`, and adds F6 and Escape itself.
+
 A product with docks around a main surface uses `Workspace` (`decisions/0022-workspace.md`), not its
 own grid of `Panel`, `Splitter` and `Rail`. Keep the layout in the product's store, where it persists
 it, and pass it in as `layout` with `onLayoutChange`; give each dock its views, and host

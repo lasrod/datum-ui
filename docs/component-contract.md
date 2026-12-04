@@ -156,6 +156,7 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Menu bar | one for its titles (`role="menubar"`); it returns to the last focused | ←/→ move between titles and wrap, Home/End, a letter moves to the next title that starts with it. Enter, Space or ↓ opens a menu on its first item, ↑ on its last. In an open menu ←/→ open the neighbouring menu, and Escape returns to the title (mirrored in RTL; `decisions/0025-menu-bar.md`) |
 | Popover, Dialog | focus moves in | Tab inside; Escape closes and returns focus. A dialog holds focus inside until it closes |
 | Tooltip | none of its own | shows on focus and hover of its trigger; Escape dismisses |
+| Notice | its actions, reached by F6 | takes no focus when it arrives; F6 moves to its first action and back to where focus was, Tab between actions, Escape dismisses and returns focus (`decisions/0033-notice.md`) |
 | Diagram canvas | one (`role="tree"`, the active node by `aria-activedescendant`) | ↑/↓ the previous or next node in tree order, → the first child, ← the parent, Home/End, typing a name or identifier moves to it; selection follows. + and − zoom, Shift+1 fits all, Shift+2 fits the selection, Shift+0 is 100% (`decisions/0023-diagram-canvas.md`) |
 | Splitter | one per seam (`role="separator"`) | arrows resize, Shift for bigger steps, Home/End go to the limits, Enter closes the panel |
 | Quantity field | one per field (`role="spinbutton"`) | ↑/↓ step, Shift or PageUp/PageDown ×10, Alt ÷10, Enter commits or applies, Escape returns to the text at focus. Home/End stay text keys (`decisions/0011-quantities.md`) |
@@ -211,6 +212,12 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   count. A later group owns the rule between two. An option that cannot be chosen now is `unavailable`, with
   its reason on a line under its name that is its description, and stays in the arrow-key order
   (`decisions/0032-select.md`). For a few modes use a segmented control; for commands, a menu.
+- A notice (`Notice`) says that something happened which the person did not do, with one or two things to
+  do about it, such as an agent's proposal to review. It is non-modal, at the end corner above the status
+  bar, on an overlay's surface, and takes no focus. Its message is a polite live region that is in the page
+  before its text; the actions are outside it. There is only ever one, and it does not time out: a product
+  with several things to say says them in one (`decisions/0033-notice.md`). For the result of the person's
+  own action, use the status bar.
 - A tooltip for a target with no element, such as a term drawn on a canvas, is `AnchoredTooltip` at a
   rectangle in client pixels, timed by `useAnchoredTooltip`: the product reports what its hit test finds
   under the pointer. It opens after a delay the product sets (600 ms by default), at once within 300 ms of

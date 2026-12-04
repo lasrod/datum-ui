@@ -8,6 +8,7 @@ export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowPr
 export type { QuantityDef, QuantityProblem, QuantityValue } from '@datum-ui/quantity';
 export { SegmentedControl, Tabs, type Option } from './Selection';
 export { Select, type SelectItem, type SelectOption, type SelectProps, type SelectSection } from './Select';
+export { Notice, type NoticeAction, type NoticeProps } from './Notice';
 export {
   Toolbar,
   ToolbarGroup,

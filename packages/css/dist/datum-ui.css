@@ -2912,6 +2912,80 @@
     }
   }
 }
+/* Notice: something happened that the person did not do, and one or two things to do about it.
+ *
+ *   <div class="datum-notice" role="region" aria-label="Notice" data-open>
+ *     <div class="datum-notice-message" role="status">Route checker proposed P1 for you to review.</div>
+ *     <div class="datum-notice-actions">
+ *       <button type="button" class="datum-button">Not now</button>
+ *       <button type="button" class="datum-button" data-variant="primary">View</button>
+ *     </div>
+ *   </div>
+ *
+ * Non-modal, at the end corner of the window, above its status bar. It takes no focus when it
+ * arrives: the person may be typing. Keep the element in the page from the start, empty and
+ * without data-open, and put the text into the message when the notice opens, or a screen reader
+ * may not announce it: a live region added together with its text usually is not. The message is
+ * the live region and the actions are not, so the announcement is the text alone.
+ *
+ * The page gives it a keyboard route (F6 in, and back), closes it on Escape with focus inside, and
+ * returns focus to where it came from. There is only ever one: a product that has several things to
+ * say says them in one notice. It does not time out. data-contained places it at the end corner of
+ * its nearest positioned ancestor instead of the window. --datum-notice-offset is the space below
+ * it, the status bar's height and a gap by default.
+ */
+@layer datum.components {
+  .datum-notice {
+    position: fixed;
+    inset-inline-end: var(--datum-space-8);
+    inset-block-end: var(--datum-notice-offset, calc(24px + var(--datum-space-8)));
+    z-index: 50;
+    inline-size: min(22rem, calc(100% - 2 * var(--datum-space-8)));
+    box-sizing: border-box;
+  }
+
+  .datum-notice[data-contained] {
+    position: absolute;
+  }
+
+  /* Closed, it is only the empty live region: no surface, nothing in the way. */
+  .datum-notice:not([data-open]) {
+    pointer-events: none;
+  }
+
+  /* Open, an overlay's surface (decisions/0009): no shadow, the boundary separates it. */
+  .datum-notice[data-open] {
+    display: grid;
+    gap: var(--datum-space-12);
+    padding: var(--datum-space-12);
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-overlay);
+    background: var(--datum-surface-panel);
+    color: var(--datum-text-primary);
+    outline: none;
+  }
+
+  .datum-notice-message {
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  .datum-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--datum-space-8);
+  }
+
+  @media (forced-colors: active) {
+    .datum-notice[data-open] {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+    }
+  }
+}
 /* Splitter and rail: resizing a docked panel, and what stays of one when it closes.
  *
  * The splitter sits on the seam between two regions: the 8px gap between two blocks on

@@ -1942,6 +1942,62 @@ for (const density of ['compact', 'touch']) {
   await page.context().close();
 }
 
+// --- Notice: arrives without focus, F6 in and back, Escape, and inside its corner ------------------
+{
+  const page = await open(hash({ page: 'components', theme: 'light', density: 'touch' }));
+  const live = page.locator('[data-notice-demo="live"]');
+  await live.scrollIntoViewIfNeeded();
+  const status = live.locator('.datum-notice [role="status"]');
+  check('notice: its live region is in the page before it opens, and empty', (await status.count()) === 1 && (await status.textContent()) === '');
+  await live.getByRole('button', { name: 'Arrive in 2 seconds' }).click();
+  const name = live.getByRole('textbox', { name: 'Name' });
+  await name.click();
+  await page.keyboard.type(' renamed');
+  await page.waitForSelector('[data-notice-demo="live"] .datum-notice[data-open]', { timeout: 4000 });
+  await page.keyboard.type(' again');
+  check('notice: typing goes on in the field as it arrives', (await name.inputValue()) === 'Target 2 renamed again' && await name.evaluate((el) => el === document.activeElement), await name.inputValue());
+  check('notice: its message fills the region that was there', ((await status.textContent()) ?? '').startsWith('Route checker proposed P1'));
+  const placed = await live.evaluate((host) => {
+    const h = host.getBoundingClientRect();
+    const n = host.querySelector('.datum-notice').getBoundingClientRect();
+    return { end: Math.round(h.right - n.right), bottom: Math.round(h.bottom - n.bottom), shadow: getComputedStyle(host.querySelector('.datum-notice')).boxShadow };
+  });
+  check('notice: at the end corner of its host, 8px in, with no shadow', placed.end === 8 && placed.bottom === 8 && placed.shadow === 'none', JSON.stringify(placed));
+  await page.keyboard.press('F6');
+  check('notice: F6 moves to its first action', (await active(page)) === 'Not now', await active(page));
+  await page.keyboard.press('F6');
+  check('notice: F6 again returns to the field', await name.evaluate((el) => el === document.activeElement), await active(page));
+  await page.keyboard.press('F6');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Escape');
+  const after = await live.evaluate((host) => ({ open: host.querySelector('.datum-notice').hasAttribute('data-open'), said: host.querySelector('.datum-meta[role="status"]').textContent }));
+  check('notice: Escape inside dismisses it and focus returns to the field', !after.open && await name.evaluate((el) => el === document.activeElement), JSON.stringify(after));
+  await page.context().close();
+
+  // In the Diagram workspace: inside the workspace above its status bar, at full width and narrow.
+  for (const width of [1600, 720]) {
+    const comp = await open(hash({ page: 'compositions' }), { viewport: { width, height: 1000 } });
+    const ws = comp.locator('.wb-diagram-workspace');
+    await ws.scrollIntoViewIfNeeded();
+    await comp.waitForSelector('.wb-diagram-workspace .datum-notice[data-open]');
+    const fit = await ws.evaluate((el) => {
+      const w = el.getBoundingClientRect();
+      const n = el.querySelector('.datum-notice').getBoundingClientRect();
+      const bar = el.querySelector('.datum-statusbar').getBoundingClientRect();
+      return { inside: n.left >= w.left && n.right <= w.right, aboveBar: Math.round(bar.top - n.bottom), width: Math.round(n.width) };
+    });
+    check(`notice (${width}px): inside the workspace, 8px above its status bar`, fit.inside && fit.aboveBar === 8, JSON.stringify(fit));
+    if (width === 1600) {
+      await comp.keyboard.press('F6');
+      await comp.keyboard.press('Tab');
+      await comp.keyboard.press('Enter');
+      const viewed = await ws.evaluate((el) => ({ open: el.querySelector('.datum-notice').hasAttribute('data-open'), said: el.querySelector('.datum-statusbar').textContent }));
+      check('notice: View in the workspace selects G2 and closes it', !viewed.open && viewed.said.includes('G2'), JSON.stringify(viewed));
+    }
+    await comp.context().close();
+  }
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
