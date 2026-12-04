@@ -1927,6 +1927,21 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await comp.context().close();
 }
 
+// --- A dialog's body: its paragraphs, and what follows them, are apart ---------------------------
+for (const density of ['compact', 'touch']) {
+  const page = await open(hash({ page: 'components', density }));
+  const body = page.locator('[data-testid="dialog-paragraphs"] .datum-dialog-body');
+  await body.scrollIntoViewIfNeeded();
+  const spacing = await body.evaluate((el) => {
+    const kids = [...el.children].map((child) => child.getBoundingClientRect());
+    const gaps = kids.slice(1).map((r, i) => Math.round(r.top - kids[i].bottom));
+    return { gaps, checkbox: Math.round(kids.at(-1).width), body: Math.round(el.getBoundingClientRect().width) };
+  });
+  check(`dialog body (${density}): 8px between paragraphs and before the checkbox`, spacing.gaps.length === 3 && spacing.gaps.every((g) => g === 8), JSON.stringify(spacing.gaps));
+  check(`dialog body (${density}): a checkbox keeps its own width`, spacing.checkbox < spacing.body, `${spacing.checkbox} of ${spacing.body}`);
+  await page.context().close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

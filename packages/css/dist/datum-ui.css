@@ -2574,7 +2574,7 @@
  *   <dialog class="datum-dialog">
  *     <div class="datum-dialog-content">
  *       <h2 class="datum-dialog-title">Delete Target 2?</h2>
- *       <div class="datum-dialog-body">…</div>
+ *       <div class="datum-dialog-body"><p>…</p><p>…</p></div>
  *       <div class="datum-dialog-actions">…</div>
  *     </div>
  *   </dialog>
@@ -2838,9 +2838,16 @@
     line-break: strict;
   }
 
-  .datum-dialog-body > p {
+  /* Paragraphs, and whatever follows them, such as a checkbox or a field, are 8px apart: less than
+     the 12px between the title, the body and the actions, so the body still reads as one part. Flow,
+     not a grid, so a button or a checkbox in the body keeps its own width. */
+  :where(.datum-dialog-body) > p {
     margin: 0;
     color: var(--datum-text-secondary);
+  }
+
+  .datum-dialog-body > * + * {
+    margin-block-start: var(--datum-space-8);
   }
 
   .datum-dialog-actions {

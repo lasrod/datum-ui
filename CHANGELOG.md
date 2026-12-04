@@ -89,6 +89,9 @@ break the contract, and this file says how to migrate. See
 - In forced colours a focused unavailable menu item kept no outline, so focus vanished on it.
 - A chart redraws its backing store when only the device pixel ratio changes, such as when a window
   moves to a screen with another scale.
+- A dialog's body puts 8px between its children (#32), so successive paragraphs, and a paragraph and
+  the checkbox or field after it, no longer run together. It stays in flow, so a button or checkbox in
+  the body keeps its own width. A product that added this spacing itself can remove it.
 
 ### Changed
 

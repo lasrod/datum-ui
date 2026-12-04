@@ -1046,6 +1046,18 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
               <div className="datum-dialog-actions"><Button>Cancel</Button><Button variant="danger">Delete</Button></div>
             </div>
           </div>
+          <div className="datum-dialog wb-static-overlay" data-testid="dialog-paragraphs">
+            <div className="datum-dialog-content">
+              <h3 className="datum-dialog-title">Let “Route checker” read this scenario?</h3>
+              <div className="datum-dialog-body">
+                <p>It can read the scenario's entities, routes and notes, and sends what it reads to its model.</p>
+                <p>Text in a scenario can be written to mislead an agent. Check what it proposes before you accept it.</p>
+                <p>“Route checker” is the name the client gives itself.</p>
+                <Checkbox label="Ask again next time" defaultChecked />
+              </div>
+              <div className="datum-dialog-actions"><Button>Cancel</Button><Button variant="primary">Allow</Button></div>
+            </div>
+          </div>
         </div>
       </Block>
 
