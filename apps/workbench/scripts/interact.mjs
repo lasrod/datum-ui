@@ -1962,7 +1962,7 @@ for (const density of ['compact', 'touch']) {
     const n = host.querySelector('.datum-notice').getBoundingClientRect();
     return { end: Math.round(h.right - n.right), bottom: Math.round(h.bottom - n.bottom), shadow: getComputedStyle(host.querySelector('.datum-notice')).boxShadow };
   });
-  check('notice: at the end corner of its host, 8px in, with no shadow', placed.end === 8 && placed.bottom === 8 && placed.shadow === 'none', JSON.stringify(placed));
+  check('notice: at the end corner of its host, 8px in, with its shadow', placed.end === 8 && placed.bottom === 8 && placed.shadow.includes('16px'), JSON.stringify(placed));
   await page.keyboard.press('F6');
   check('notice: F6 moves to its first action', (await active(page)) === 'Not now', await active(page));
   await page.keyboard.press('F6');

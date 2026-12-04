@@ -153,8 +153,8 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
     return { focus: document.activeElement.id, shadow: getComputedStyle(n).boxShadow, border: getComputedStyle(n).borderTopStyle,
       inside: r.right <= innerWidth && r.bottom <= innerHeight, clear: r.bottom <= sources.top };
   });
-  check('a notice arrives without taking focus, above the sources, on a boundary with no shadow',
-    arrived.focus === 'alt' && arrived.shadow === 'none' && arrived.border === 'solid' && arrived.inside && arrived.clear, JSON.stringify(arrived));
+  check('a notice arrives without taking focus, above the sources, with a boundary and a shadow',
+    arrived.focus === 'alt' && arrived.shadow.includes('16px') && arrived.border === 'solid' && arrived.inside && arrived.clear, JSON.stringify(arrived));
   await page.keyboard.press('F6');
   check('F6 moves to the notice', await page.evaluate(() => document.activeElement.textContent === 'Not now'));
   await page.keyboard.press('F6');

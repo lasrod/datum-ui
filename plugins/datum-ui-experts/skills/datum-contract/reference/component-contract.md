@@ -175,7 +175,8 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 ## Overlays
 
 - One surface: `surface.panel`, a `line.control` boundary, the overlay radius, no shadow. The
-  boundary separates it, and panel keeps item hover visible in both themes.
+  boundary separates it, and panel keeps item hover visible in both themes. A notice, which arrives on
+  its own over the work, is the one overlay with a shadow, from `shadow.floating` (`decisions/0033-notice.md`).
 - Overlays in a portal carry the root's theme, density and language with them
   (`useOverlayRoot`); otherwise one opened from the light half of a comparison is dark.
 - Choose by what the user must do. A **tooltip** names or explains, in plain text, and holds
@@ -216,7 +217,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   (`decisions/0032-select.md`). For a few modes use a segmented control; for commands, a menu.
 - A notice (`Notice`) says that something happened which the person did not do, with one or two things to
   do about it, such as an agent's proposal to review. It is non-modal, at the end corner above the status
-  bar, on an overlay's surface, and takes no focus. Its message is a polite live region that is in the page
+  bar, on an overlay's surface with a shadow, and takes no focus. Its message is a polite live region that is in the page
   before its text; the actions are outside it. There is only ever one, and it does not time out: a product
   with several things to say says them in one (`decisions/0033-notice.md`). For the result of the person's
   own action, use the status bar.

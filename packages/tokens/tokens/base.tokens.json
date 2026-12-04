@@ -54,6 +54,18 @@
           "alpha": 1
         }
       },
+      "shadow": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0,
+            0,
+            0
+          ],
+          "alpha": 1
+        },
+        "$description": "Opaque; a floating surface's shadow takes it at a strength of its own. See docs/decisions/0033."
+      },
       "text-primary": {
         "$value": {
           "colorSpace": "srgb",
@@ -279,6 +291,18 @@
           ],
           "alpha": 1
         }
+      },
+      "shadow": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0,
+            0,
+            0
+          ],
+          "alpha": 1
+        },
+        "$description": "Opaque; a floating surface's shadow takes it at a strength of its own. See docs/decisions/0033."
       },
       "text-primary": {
         "$value": {

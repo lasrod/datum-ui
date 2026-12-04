@@ -8,7 +8,8 @@
  *     </div>
  *   </div>
  *
- * Non-modal, at the end corner of the window, above its status bar. It takes no focus when it
+ * Non-modal, at the end corner of the window, above its status bar, with a shadow: the only
+ * overlay that has one. It takes no focus when it
  * arrives: the person may be typing. Keep the element in the page from the start, empty and
  * without data-open, and put the text into the message when the notice opens, or a screen reader
  * may not announce it: a live region added together with its text usually is not. The message is
@@ -39,7 +40,9 @@
     pointer-events: none;
   }
 
-  /* Open, an overlay's surface (decisions/0009): no shadow, the boundary separates it. */
+  /* Open, an overlay's surface (decisions/0009), lifted by shadow.floating (decisions/0033): it
+     arrives on its own over the work, not beside what opened it. Forced colours drop the shadow and
+     keep the boundary. */
   .datum-notice[data-open] {
     display: grid;
     gap: var(--datum-space-12);
@@ -48,6 +51,9 @@
     border-radius: var(--datum-radius-overlay);
     background: var(--datum-surface-panel);
     color: var(--datum-text-primary);
+    box-shadow:
+      0 4px 16px color-mix(in srgb, var(--datum-shadow-floating) 32%, transparent),
+      0 1px 3px color-mix(in srgb, var(--datum-shadow-floating) 20%, transparent);
     outline: none;
   }
 

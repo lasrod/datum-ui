@@ -57,6 +57,12 @@
       "$value": "{palette.light.panel}"
     }
   },
+  "shadow": {
+    "floating": {
+      "$value": "{palette.light.shadow}",
+      "$description": "Under a surface that arrives on its own over the work, such as a notice, and is not anchored to what opened it. Not for menus, popovers or dialogs. See docs/decisions/0033."
+    }
+  },
   "brand": {
     "mark": {
       "$value": "{palette.light.accent}",
