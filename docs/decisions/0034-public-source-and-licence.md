@@ -1,7 +1,7 @@
 # 0034 — Public source under a licence tied to Assurance Forge
 
-**Status:** proposed, 5 December 2026. The repository stays private until a lawyer has reviewed
-`LICENSE` (below).
+**Status:** accepted, 5 December 2026. The repository is public. The owner decided not to have
+`LICENSE` reviewed by a lawyer, and accepts the open questions below.
 
 ## Context
 
@@ -44,7 +44,7 @@ public, and the steps.
   would be commercial use of DATUM.
 - **A fresh public history.** Nothing in the history needs removing.
 
-## For the legal review
+## Open questions, accepted without legal review
 
 - Whether "Modified Assurance Forge" (derived from its source, and with the same main purpose)
   is tight enough. A fork of Assurance Forge could be turned into an unrelated product.
