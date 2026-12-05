@@ -4,7 +4,12 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.4.0-rc.2
+
+The first public release candidate, and the first on npm (#38): the packages are renamed to
+`@assurance-forge/datum-*` (see Changed), carry the DATUM Licence, and are published from the tag
+`v0.4.0-rc.2` with provenance, under the `next` dist-tag. Since 0.4.0-rc.1 it adds
+`Workspace` with stacked docks, a menu bar, a context menu, `Select`, `Table`, `Notice` and an anchored tooltip.
 
 ### Added
 

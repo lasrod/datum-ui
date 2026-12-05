@@ -1,6 +1,6 @@
 {
   "name": "@assurance-forge/datum-react",
-  "version": "0.4.0-rc.1",
+  "version": "0.4.0-rc.2",
   "description": "React 19 components for DATUM. Thin: markup, ARIA and keyboard behaviour over @assurance-forge/datum-css, with React Aria Components for complex widgets.",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
