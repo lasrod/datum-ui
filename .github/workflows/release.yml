@@ -55,9 +55,8 @@ jobs:
       - name: Trusted publishing needs npm 11.5.1 or later
         run: npm install --global npm@^11.5.1
       - name: Publish the verified tarballs, dependencies first
-        env:
-          # Only for the first release, before trusted publishers exist (decision 0035).
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # npm authenticates with the job's OIDC token: each package trusts this workflow in the
+        # npm environment (decision 0035). No npm token is stored.
         run: |
           version="${GITHUB_REF_NAME#v}"
           tag=latest; case "$version" in *-*) tag=next ;; esac

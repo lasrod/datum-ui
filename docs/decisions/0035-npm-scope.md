@@ -31,13 +31,18 @@ vendored tarball.
 
 ## First release
 
+Done for 0.4.0-rc.2 on 5 December 2026: the token is deleted, and all six packages trust
+`release.yml` in the `npm` environment. A trusted publisher is added with
+`npm trust github <package> --repo lasrod/datum-ui --file release.yml --env npm --allow-publish`.
+
 1. Create the npm organisation `assurance-forge` (free, public packages).
-2. Create a granular access token that can publish to that scope, and store it as the repository
-   secret `NPM_TOKEN`.
+2. Create a granular access token that can publish to that scope, and store it as the secret
+   `NPM_TOKEN` in the `npm` environment, for this one run.
 3. Tag the release, `git tag v<version>` and `git push origin v<version>`. The workflow publishes
    the six packages.
 4. On npmjs.com, for each package, add a trusted publisher: repository `lasrod/datum-ui`, workflow
-   `release.yml`, environment `npm`. Then delete `NPM_TOKEN` and revoke the token.
+   `release.yml`, environment `npm`. Then delete `NPM_TOKEN` and revoke the token, and remove
+   `NODE_AUTH_TOKEN` from the publish step.
 
 ## Not chosen
 
