@@ -1,10 +1,14 @@
 # DATUM UI
 
-A shared design language for Simulation Studio, its geodata viewer, the Structured
-Translation Lab and, later, Assurance Forge on the web. This repository is where UI elements
-are designed, tested in combination, and proven before they go into those products.
+DATUM is the design system of [Assurance Forge](https://github.com/lasrod/assurance-forge): its
+tokens, styles, components, charts and fonts, and the UI expert agents that work to its rules. Its
+author's other tools (Simulation Studio, its geodata viewer and the Structured Translation Lab)
+use it too, and their screens appear here as specimens. This repository is where UI elements are
+designed, tested in combination, and proven before they go into those products.
 
-It also ships **reusable UI expert agents**, as a Claude Code plugin any project can install.
+The source is public so that Assurance Forge can be built, tested and released in the open.
+**DATUM is not a general-purpose library.** Its [licence](#licence) allows its use only as part of
+Assurance Forge or a modified version of it.
 
 ## What is here
 
@@ -77,13 +81,13 @@ node apps/workbench/scripts/interact.mjs
 - **After a visual change,** look at it, then run `pnpm accept --update`. A comparison detects
   change; a reviewer decides whether it is right.
 
-## Use the UI agents in any project
+## Use the UI agents
 
-The repository is a Claude Code plugin marketplace. Register it once, then install the
-plugin where you want the agents:
+The repository is a Claude Code plugin marketplace whose agents work on DATUM and on Assurance
+Forge's interface. Register it once, then install the plugin:
 
 ```sh
-claude plugin marketplace add C:/development/datum-ui
+claude plugin marketplace add lasrod/datum-ui              # or the path of a local clone
 claude plugin install datum-ui-experts@datum-ui            # every project (user scope)
 # or, inside one project only:
 claude plugin install datum-ui-experts@datum-ui --scope project
@@ -108,3 +112,17 @@ Components, except quantities, which are framework-free (`docs/decisions/0011-qu
 icons are Lucide. See `CHANGELOG.md` for what changed and how to migrate, `docs/backlog.md` for
 known gaps and `docs/integration.md` for what each product can use. Evidence for each piece of work
 is in `docs/designs/` and in the pull request that merged it.
+
+## Licence
+
+DATUM is under the [DATUM Licence](LICENSE), which is not an open-source licence. You may use,
+copy, modify and redistribute DATUM **as part of Assurance Forge, or a modified version of
+Assurance Forge**, including for commercial work, and to develop and test those. Any other use,
+including DATUM's components, styles, tokens or agents in another product, needs a separate
+licence from the author: ask in an issue.
+
+Assurance Forge itself is MIT-licensed; the DATUM inside it keeps this licence. The IBM Plex fonts
+in `@datum-ui/fonts` are under the SIL Open Font License 1.1; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Issues are welcome, outside pull requests are not
+taken ([CONTRIBUTING.md](CONTRIBUTING.md)), and vulnerabilities are reported privately
+([SECURITY.md](SECURITY.md)).

@@ -6,8 +6,8 @@ description: The DATUM design contract — tokens, geometry, typography, state l
 # DATUM design contract
 
 DATUM is the shared visual and interaction language for Simulation Studio and its sibling
-products. Its source of truth is the `datum-ui` repository (on the author's machine:
-`C:\development\datum-ui`). The files in `reference/` are copies of that repository's
+products. Its source of truth is the `datum-ui` repository
+(`github.com/lasrod/datum-ui`). The files in `reference/` are copies of that repository's
 `docs/`, synchronised by `pnpm plugin:sync`; if the repository is available, its copies win.
 
 Read the reference that matches the task:

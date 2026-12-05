@@ -1,0 +1,105 @@
+DATUM Licence 1.0 (Assurance Forge only)
+
+Copyright (c) 2026 Jesper Brännström. All rights reserved, except as granted below.
+
+DATUM is the interface design system of Assurance Forge. This licence lets anyone use, change and
+share DATUM as part of Assurance Forge, or of a modified version of Assurance Forge, including for
+commercial work. It does not allow DATUM to be used in any other product.
+
+
+1. Definitions
+
+"Licensor" means the copyright holder named above.
+
+"Software" means everything in this repository and in any package, bundle or archive built from
+it: source code, stylesheets, design tokens, generated files, fonts set-up, documentation, design
+records, images, and the Claude Code plugin with its agents and skills, in any version, except
+Third-Party Material.
+
+"Third-Party Material" means material in or with the Software that someone other than the
+Licensor owns and licenses under its own terms, as listed in THIRD_PARTY_NOTICES.md.
+
+"Assurance Forge" means the software application the Licensor publishes under that name at
+https://github.com/lasrod/assurance-forge, in any of its editions (desktop or web).
+
+"Modified Assurance Forge" means a version of Assurance Forge that anyone has changed, in source
+or compiled form, which is derived from Assurance Forge's source code and whose main purpose
+remains that of Assurance Forge: creating, reviewing and maintaining assurance cases.
+
+"Permitted Product" means Assurance Forge or a Modified Assurance Forge.
+
+"You" means the individual or organisation exercising rights under this licence.
+
+
+2. What you may do
+
+Subject to the conditions in section 3, the Licensor grants you a worldwide, royalty-free,
+non-exclusive licence, under the Licensor's copyright and any patent the Licensor can license
+that the Software practises, to:
+
+  (a) use, copy and modify the Software, and distribute it with or without modifications, in
+      source or compiled form, as part of a Permitted Product; and
+
+  (b) use, copy and modify the Software to develop, build, test, evaluate or review the Software
+      itself or a Permitted Product.
+
+Anyone who receives a Permitted Product may use it for any purpose, including commercial
+purposes, and that use includes the Software inside it.
+
+
+3. Conditions
+
+  (a) You may distribute the Software, or any part of it, only as part of a Permitted Product.
+
+  (b) Whoever receives the Software from you must receive a copy of this licence, or a link to
+      it, and the copyright notice above, with it. A notices file or an about screen in the
+      Permitted Product is enough.
+
+  (c) You may not remove or change this licence or the copyright notice in the Software.
+
+  (d) Whoever receives the Software from you receives it under this licence. You may not offer
+      it to them under different terms.
+
+
+4. What this licence does not allow
+
+Any use of the Software that sections 2 and 3 do not allow is not licensed. In particular, you
+may not use, copy, modify or distribute the Software, or any part of it, in or for a product,
+service or project that is not a Permitted Product. You may not take the Software out of a
+Permitted Product to use it elsewhere. This covers its components, stylesheets, tokens, charts,
+quantity rules, and the agents and design contract in its Claude Code plugin.
+
+Nothing in this licence restricts reading the Software. For a use it does not cover, ask the
+Licensor for a separate licence by opening an issue in this repository.
+
+
+5. Third-Party Material
+
+Third-Party Material is not licensed under this licence; its own licence applies. That includes
+the IBM Plex fonts in packages/fonts, under the SIL Open Font License 1.1.
+
+
+6. Names
+
+This licence grants no right to use the names DATUM or Assurance Forge, or the Licensor's name,
+except to describe the origin of the Software truthfully and to meet section 3.
+
+
+7. Ending the licence
+
+If you use or distribute the Software in a way this licence does not allow, your licence ends.
+However, if this is the first time, and you stop within 30 days of receiving notice of it from
+the Licensor, your licence continues as if nothing had happened. If your licence ends, anyone
+who received the Software from you under this licence keeps their licence while they meet its
+terms.
+
+If you start a patent claim that the Software infringes a patent, your licence ends at once.
+
+
+8. No warranty, no liability
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

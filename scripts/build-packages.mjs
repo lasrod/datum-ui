@@ -87,6 +87,12 @@ await build({
 });
 declarations('react', 'src/index.ts', 'src', ['tokens', 'quantity', 'charts']);
 
+// --- The licence: pack takes a LICENSE from the package's own folder, so each gets the root's.
+// The copies are not committed. @datum-ui/fonts is IBM's faces under the OFL, with its own texts.
+for (const name of ['tokens', 'quantity', 'charts', 'css', 'react']) {
+  writeFileSync(resolve(packages, name, 'LICENSE'), readFileSync(resolve(root, 'LICENSE')));
+}
+
 for (const name of ['tokens', 'quantity', 'charts', 'react']) {
   if (!existsSync(resolve(packages, name, 'pkg/index.d.ts'))) {
     console.error(`@datum-ui/${name} has no declarations.`);

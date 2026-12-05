@@ -1,0 +1,12 @@
+# Secret scanning, run in CI over the whole history (.github/workflows/ci.yml).
+title = "datum-ui"
+
+[extend]
+useDefault = true
+
+# The generated token stylesheets name the sha256 of each token source in their header. A hash
+# is not a secret, but the generic-api-key rule reads one as a key.
+[[allowlists]]
+description = "Token-source hashes in generated headers"
+regexTarget = "line"
+regexes = ['''Source \w+\.tokens\.json sha256: [0-9a-f]{64}''']

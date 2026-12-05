@@ -26,7 +26,9 @@ use.
 
 - Generated files are committed and never edited by hand: `packages/tokens/dist/*`,
   `packages/css/dist/*`, `packages/fonts/dist/*`, `packages/charts/dist/*`, `packages/quantity/dist/*`, and
-  `plugins/datum-ui-experts/skills/datum-contract/reference/*`.
+  `plugins/datum-ui-experts/skills/datum-contract/reference/*` and `plugins/datum-ui-experts/LICENSE`.
+- `LICENSE` covers everything the author wrote here (`docs/decisions/0034`). Third-party material
+  keeps its own licence and is listed in `THIRD_PARTY_NOTICES.md`; add any new one there.
 - Every component works as plain HTML plus `@datum-ui/css`, because the geodata viewer has
   no framework. React adds behaviour only. Numerical rules live in `@datum-ui/quantity`, never in
   a screen.

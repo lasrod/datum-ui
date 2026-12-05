@@ -3,6 +3,12 @@
   "version": "0.4.0-rc.1",
   "private": true,
   "description": "DATUM workbench: every component in every state, compositions, and product screen mock-ups.",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lasrod/datum-ui.git",
+    "directory": "apps/workbench"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

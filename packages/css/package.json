@@ -3,6 +3,12 @@
   "version": "0.4.0-rc.1",
   "private": true,
   "description": "DATUM component styles as plain, layered CSS. Works with or without a framework.",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lasrod/datum-ui.git",
+    "directory": "packages/css"
+  },
   "type": "module",
   "exports": {
     ".": {

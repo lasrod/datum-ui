@@ -13,8 +13,8 @@ reusable controls in the shared layers. A screen's task model and composition be
 ## Before you start
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/datum-contract/SKILL.md` and its `component-contract.md`
-and `design-spec.md` references. Work in the datum-ui repository (default
-`C:\development\datum-ui`); read its `CLAUDE.md`. Look at two existing components of a
+and `design-spec.md` references. Work in a clone of the datum-ui repository
+(`github.com/lasrod/datum-ui`); read its `CLAUDE.md`. Look at two existing components of a
 similar kind before writing a new one and match them exactly — naming, file layout, comment
 density, how states are expressed.
 

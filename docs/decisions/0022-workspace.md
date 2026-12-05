@@ -12,7 +12,7 @@ at the same edge. The contract said "A composition's own grid, docking and tier 
 needs no new component." That holds while one product has an arrangement. With two, resizing by pointer
 and by keys, the rail, the header with Hide, keeping sizes within bounds and moving focus would be
 written twice and drift apart, although the contract already states them as rules. Simulation Studio's
-own copy (`apps/web/src/shell/DockLayout.tsx`) has drifted already (below).
+own copy, its dock layout, has drifted already (below).
 
 ## Decision
 
@@ -77,12 +77,12 @@ rem, and the CSS can override it with a density-dependent value, which the measu
 
 ## What Simulation Studio must change to adopt it
 
-From `apps/web/src/shell/DockLayout.tsx`, read on 17 November 2026:
+From its dock layout, read on 17 November 2026:
 
 - **Sizes in rem, not percentages clamped to 10–40%,** with a centre minimum. Its sizes are fractions
   of the row, so a narrow window squeezes the viewport and the docks alike. Convert stored percentages
   once, and keep them per view mode in its store, handed to `layout`.
-- **No store inside the layout.** It reads `useStudioStore` in the component; it should pass `layout`
+- **No store inside the layout.** It reads the product's store in the component; it should pass `layout`
   and take `onLayoutChange`.
 - **The splitter.** Its own has no APG direction, `aria-valuemin`, `aria-valuemax` or value text, no
   Shift, Home, End or Enter-to-close, no double-click reset, no drag-past-to-close preview and no hint.
