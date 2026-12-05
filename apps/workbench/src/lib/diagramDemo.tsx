@@ -5,7 +5,7 @@ import {
   AnchoredTooltip, Button, ContextMenu, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
   StatusBar, Submenu, Table, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
   type QuantityDef, type TableColumn, type TableSort, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
-} from '@datum-ui/react';
+} from '@assurance-forge/datum-react';
 import { awayGoalWords, AwayGoalDialog } from './awayGoal';
 import { COPY, useCopy } from './copy';
 import { DIAGRAM, GLOSSARY, stressDiagram, termUses, type DiagramFixture, type DiagramLang, type DiagramNode } from './diagramModel';

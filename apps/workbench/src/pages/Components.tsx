@@ -52,7 +52,7 @@ import {
   type TableSort,
   type TreeNode,
   type WorkspaceLayout,
-} from '@datum-ui/react';
+} from '@assurance-forge/datum-react';
 import { fmt, formatClock } from '../lib/parts';
 import { recording } from '../lib/recording';
 import { DiagramLive, DiagramMatrix, DiagramZooms } from '../lib/diagramDemo';

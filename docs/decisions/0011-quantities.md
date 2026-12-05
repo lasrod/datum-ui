@@ -14,8 +14,8 @@ unit starts 1546.78 to 1565.41.
 
 ## Decision
 
-1. **A framework-free package, `@datum-ui/quantity`,** holds parsing, formatting, stepping, bounds
-   and a small state machine for draft and commit timing. `@datum-ui/react` renders that
+1. **A framework-free package, `@assurance-forge/datum-quantity`,** holds parsing, formatting, stepping, bounds
+   and a small state machine for draft and commit timing. `@assurance-forge/datum-react` renders that
    controller. `bindQuantityInput` gives it to a plain `<input>`. There is one implementation,
    because the geodata viewer has no framework, and a second copy of numerical rules would drift.
 2. **Not React Aria's `NumberField`.** ADR 0003 picks React Aria for complex widgets, and this is

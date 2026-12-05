@@ -1,7 +1,6 @@
 {
-  "name": "@datum-ui/fonts",
+  "name": "@assurance-forge/datum-fonts",
   "version": "0.4.0-rc.1",
-  "private": true,
   "description": "The IBM Plex faces and weights DATUM's styles use, as woff2 with one stylesheet, and whole TrueType faces for text measured outside the browser. Works offline.",
   "license": "OFL-1.1",
   "repository": {

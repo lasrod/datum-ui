@@ -20,5 +20,5 @@ gives a ~1px line at 16px, the DATUM small icon size.
 
 ## Still to do
 
-An `Icon` component in `@datum-ui/react` that fixes size and stroke per density, and an SVG
+An `Icon` component in `@assurance-forge/datum-react` that fixes size and stroke per density, and an SVG
 sprite for vanilla consumers (backlog).

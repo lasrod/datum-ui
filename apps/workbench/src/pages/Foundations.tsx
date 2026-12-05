@@ -1,7 +1,7 @@
 import { useContext } from 'react';
-import { foundations, themes, type SemanticToken, type ThemeName } from '@datum-ui/tokens';
-import report from '@datum-ui/tokens/contrast-report.json';
-import { Status } from '@datum-ui/react';
+import { foundations, themes, type SemanticToken, type ThemeName } from '@assurance-forge/datum-tokens';
+import report from '@assurance-forge/datum-tokens/contrast-report.json';
+import { Status } from '@assurance-forge/datum-react';
 import { ThemeContext } from '../lib/theme';
 
 const ROLE_NOTES: Partial<Record<SemanticToken, string>> = {

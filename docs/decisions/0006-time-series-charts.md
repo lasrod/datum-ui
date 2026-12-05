@@ -11,10 +11,10 @@ own look, interaction and accessibility model.
 
 ## Decision
 
-1. **A small framework-free module, `@datum-ui/charts`.** It covers one form: a scrolling
+1. **A small framework-free module, `@assurance-forge/datum-charts`.** It covers one form: a scrolling
    time series. It draws on `<canvas>` (cheap at 60 Hz) and is bundled to a committed
    `dist/datum-charts.js`, so the vanilla viewer can import it without a build.
-   `@datum-ui/react` wraps it as `TimeSeriesChart` and `ChartGroup`.
+   `@assurance-forge/datum-react` wraps it as `TimeSeriesChart` and `ChartGroup`.
 2. **Text is HTML, marks are canvas.** Title, unit, series names, values and reference
    labels live in the `.datum-chart` frame, so they wrap, translate, follow the theme and
    reach assistive technology. The canvas draws only the grid, ticks, lines, dots and the

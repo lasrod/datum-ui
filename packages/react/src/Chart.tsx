@@ -21,7 +21,7 @@ import {
   type Reference,
   type Sample,
   type TimeSeriesChart as ChartApi,
-} from '@datum-ui/charts';
+} from '@assurance-forge/datum-charts';
 import { cx } from './internal';
 
 /* --- Time context --------------------------------------------------------- */
@@ -222,7 +222,7 @@ const defaultValue = (v: number) => formatNumber(v, 1);
 const defaultTime = (t: number) => formatClock(t, true);
 
 /**
- * A live, scrolling time-series plot. The canvas comes from @datum-ui/charts;
+ * A live, scrolling time-series plot. The canvas comes from @assurance-forge/datum-charts;
  * the title, unit, legend and values are HTML in the `.datum-chart` frame. Every
  * chart has the same two lines: quantity, unit and reading, then the series and
  * references. They show the latest values, or the values under the cursor while

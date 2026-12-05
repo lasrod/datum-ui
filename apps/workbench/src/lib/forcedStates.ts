@@ -8,7 +8,7 @@
 // it (same layer, same @media) where the pseudo-class also matches inside a
 // container marked data-force="hover" (etc.). `:is(...)` keeps the specificity
 // of the original pseudo-class, so forced states cascade like real ones.
-// Workbench-only: nothing here ships in @datum-ui/css.
+// Workbench-only: nothing here ships in @assurance-forge/datum-css.
 
 const PSEUDO = /:(hover|active|focus-visible|focus-within)\b/g;
 const MARK = 'data-wb-forced';

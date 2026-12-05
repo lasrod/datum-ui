@@ -18,13 +18,13 @@ usually goes wrong, and engineering tools need locale-aware number and date inpu
 ## Decision
 
 React Aria Components (`react-aria-components`, 1.22 at adoption), as a dependency of
-`@datum-ui/react`. Engineering users need locale-aware number fields (Japanese locales,
+`@assurance-forge/datum-react`. Engineering users need locale-aware number fields (Japanese locales,
 units and precision), and its i18n is the strongest.
 
 How it is used:
 
 - It supplies **behaviour only**: roles, ARIA, focus, keyboard, value formatting. Every
-  element gets a `datum-*` class and its look comes from `@datum-ui/css`, never from React
+  element gets a `datum-*` class and its look comes from `@assurance-forge/datum-css`, never from React
   Aria's default class names or its `data-*` state selectors. The CSS must keep working on
   hand-written HTML.
 - Wrap it; do not re-export it. Consumers use `ProgressBar`, not React Aria's, so the
@@ -37,6 +37,6 @@ How it is used:
 
 - The geodata viewer cannot use it (no React). Overlays there need their own framework-free
   behaviour; that remains on the backlog.
-- Neither React Aria (checked in 1.22.1) nor `@datum-ui/react` carries a `"use client"`
+- Neither React Aria (checked in 1.22.1) nor `@assurance-forge/datum-react` carries a `"use client"`
   directive. In the Next.js App Router, use DATUM's React components from client
   components until the package adds the directive (backlog).

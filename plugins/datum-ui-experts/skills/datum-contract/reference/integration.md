@@ -12,39 +12,39 @@ Surveyed 30 October 2026 from each product's source.
 
 | Product | UI technology today | Can use | Cannot use |
 | --- | --- | --- | --- |
-| **Simulation Studio** | React 19, Vite 6, plain CSS per feature with its own token file, a Babylon.js viewport, Ladle stories | tokens (CSS + TS), `@datum-ui/css`, `@datum-ui/charts`, `@datum-ui/react` | — |
-| **Geodata viewer** | One static HTML page and its vanilla JS, emitted by a Python pipeline; no bundler, no framework | tokens CSS, `@datum-ui/css` via the single bundled file `packages/css/dist/datum-ui.css`, charts via the ES module `packages/charts/dist/datum-charts.js`, quantities via `packages/quantity/dist/datum-quantity.js`, TS tokens as resolved values | `@datum-ui/react` (no React, no build step) |
-| **Structured Translation Lab** | Next.js 15, React 19, a single `globals.css` | tokens, `@datum-ui/css`, `@datum-ui/quantity`, `@datum-ui/charts`, `@datum-ui/react` | — |
-| **Assurance Forge, desktop** ([lasrod/assurance-forge](https://github.com/lasrod/assurance-forge)) | Since 15 November 2026: a React interface in a Tauri window (a system WebView). Before that, C++ with Dear ImGui | tokens, `@datum-ui/css`, `@datum-ui/react`; `Tree` for its argument navigation | — |
+| **Simulation Studio** | React 19, Vite 6, plain CSS per feature with its own token file, a Babylon.js viewport, Ladle stories | tokens (CSS + TS), `@assurance-forge/datum-css`, `@assurance-forge/datum-charts`, `@assurance-forge/datum-react` | — |
+| **Geodata viewer** | One static HTML page and its vanilla JS, emitted by a Python pipeline; no bundler, no framework | tokens CSS, `@assurance-forge/datum-css` via the single bundled file `packages/css/dist/datum-ui.css`, charts via the ES module `packages/charts/dist/datum-charts.js`, quantities via `packages/quantity/dist/datum-quantity.js`, TS tokens as resolved values | `@assurance-forge/datum-react` (no React, no build step) |
+| **Structured Translation Lab** | Next.js 15, React 19, a single `globals.css` | tokens, `@assurance-forge/datum-css`, `@assurance-forge/datum-quantity`, `@assurance-forge/datum-charts`, `@assurance-forge/datum-react` | — |
+| **Assurance Forge, desktop** ([lasrod/assurance-forge](https://github.com/lasrod/assurance-forge)) | Since 15 November 2026: a React interface in a Tauri window (a system WebView). Before that, C++ with Dear ImGui | tokens, `@assurance-forge/datum-css`, `@assurance-forge/datum-react`; `Tree` for its argument navigation | — |
 
 ## What this means for DATUM — the limitations we accept
 
 1. **The CSS is the product; React is a convenience.** Every component has to work as plain
-   HTML plus `@datum-ui/css`, because the geodata viewer has no framework. The React package
+   HTML plus `@assurance-forge/datum-css`, because the geodata viewer has no framework. The React package
    adds markup, ARIA and keyboard behaviour only, never a design decision that the CSS cannot
    express. Behaviour the vanilla viewer needs (roving focus, for example) has to be written
    once more there, or provided later as small framework-free helpers.
 2. **No runtime CSS-in-JS and no utility-class framework.** Neither works in a static page
    or in ImGui. Tokens are CSS custom properties, also generated as a TS module and a C++
    header from the same source.
-3. **React 19 is the floor** for `@datum-ui/react`, because all three React consumers are
+3. **React 19 is the floor** for `@assurance-forge/datum-react`, because all three React consumers are
    already on it.
 4. **Canvas and WebGL surfaces** with an element in the page (the Babylon viewport, map
    renderers, Assurance Forge's diagram) read resolved values from the custom properties on that
-   element, with `watchCanvasStyle` from `@datum-ui/charts`, which also says when to draw again.
+   element, with `watchCanvasStyle` from `@assurance-forge/datum-charts`, which also says when to draw again.
    That way they follow the region's theme, density and forced colours as the HTML around them
-   does. `@datum-ui/tokens` values are for surfaces with no element: ImGui, a worker, a file export.
+   does. `@assurance-forge/datum-tokens` values are for surfaces with no element: ImGui, a worker, a file export.
 5. **ImGui gets a style, not components.** `datum_imgui.h` maps semantic roles onto
    `ImGuiStyle`. ImGui has no focus-visible/hover distinction, per-control radius, logical
    properties or forced-colours mode. Assurance Forge desktop will feel related, not
    identical. That is accepted; the web version is where full DATUM applies.
-6. **Headless behaviour library: React Aria Components**, inside `@datum-ui/react` only
+6. **Headless behaviour library: React Aria Components**, inside `@assurance-forge/datum-react` only
    (`decisions/0003-headless-library.md`). Simple controls stay native elements. It is
    React-only. The vanilla viewer gets the same overlay styles through the native `popover`
    attribute and `<dialog>`, which bring dismissal and focus return; menu arrow keys, splitter
    dragging and moving a workspace's views between tiers are its own to add. Quantities are the exception to "React only": they need complex
    behaviour everywhere, so that one is framework-free (`decisions/0011-quantities.md`).
-7. **Charts are framework-free.** `@datum-ui/charts` draws live time series on canvas and
+7. **Charts are framework-free.** `@assurance-forge/datum-charts` draws live time series on canvas and
    reads its colours from the DATUM custom properties, so every web product, including the
    vanilla viewer, gets the same plots (`decisions/0006-time-series-charts.md`). ImGui
    keeps its own `PlotLines`, coloured from the header.
@@ -53,20 +53,29 @@ Surveyed 30 October 2026 from each product's source.
 
 These steps apply to any web product.
 
-1. **Depend on the release artifacts.** Packages are versioned as one and are local tarballs
-   for now (`decisions/0013-distribution.md`). Copy a release folder into the product, for example
-   `vendor/datum-ui/`, with its `manifest.json`, and depend on the six tarballs with `file:` specs.
+1. **Depend on a release.** Packages are versioned as one and published to npm under the
+   `@assurance-forge` scope, with provenance, from a tagged release (`decisions/0013-distribution.md`,
+   `decisions/0035-npm-scope.md`). Depend on the exact version, so the lockfile pins every package:
+
+   ```json
+   { "dependencies": { "@assurance-forge/datum-react": "0.4.0", "@assurance-forge/datum-css": "0.4.0" } }
+   ```
+
+   A build not yet published, such as a release candidate tried before its tag, is a release folder
+   from `pnpm release:pack`. Copy it into the product, for example `vendor/datum-ui/`, with its
+   `manifest.json`, and depend on the six tarballs with `file:` specs:
 
    ```json
    {
-     "dependencies": { "@datum-ui/react": "file:vendor/datum-ui/datum-ui-react-0.4.0-rc.1.tgz" },
-     "pnpm": { "overrides": { "@datum-ui/tokens": "file:vendor/datum-ui/datum-ui-tokens-0.4.0-rc.1.tgz" } }
+     "dependencies": { "@assurance-forge/datum-react": "file:vendor/datum-ui/assurance-forge-datum-react-0.4.0-rc.1.tgz" },
+     "pnpm": { "overrides": { "@assurance-forge/datum-tokens": "file:vendor/datum-ui/assurance-forge-datum-tokens-0.4.0-rc.1.tgz" } }
    }
    ```
 
-   A tarball's own dependencies name versions no registry has. npm resolves them from the top level
-   if all six are listed. pnpm needs an override for each of the six, at the workspace root. No
-   TypeScript transpile is needed, and nothing resolves back to this repository.
+   A tarball's own dependencies name exact versions, which the registry may not have yet. npm resolves
+   them from the top level if all six are listed. pnpm needs an override for each of the six, at the
+   workspace root. Either way no TypeScript transpile is needed, and nothing resolves back to this
+   repository.
 2. **Fix the cascade before importing anything.** DATUM's styles sit in
    `@layer datum.tokens, datum.base, datum.components`. CSS outside any layer beats every
    layer, regardless of specificity, so a product's global element rules, such as Simulation
@@ -86,10 +95,10 @@ These steps apply to any web product.
    pilot saw a hovered row go from blue to near-black. Prove neutrality by comparing computed
    styles outside the region, in hover and focus states, not only at rest.
 
-   Import `@datum-ui/css/bundle.css` if the product has no CSS `@import` resolver, or the plain
-   `@datum-ui/css` if it does. Both resolve under `noUncheckedSideEffectImports`.
+   Import `@assurance-forge/datum-css/bundle.css` if the product has no CSS `@import` resolver, or the plain
+   `@assurance-forge/datum-css` if it does. Both resolve under `noUncheckedSideEffectImports`.
 
-   Load the faces from `@datum-ui/fonts`, once, beside the styles: `import '@datum-ui/fonts'`, or
+   Load the faces from `@assurance-forge/datum-fonts`, once, beside the styles: `import '@assurance-forge/datum-fonts'`, or
    `<link rel="stylesheet" href="…/fonts/dist/datum-fonts.css">` without a bundler. Remove any
    `@fontsource` imports the product had (see **Fonts** below).
 3. **Enable one region.** Put `data-datum` (or `<DatumRoot>`) on the region being migrated,
@@ -106,7 +115,7 @@ These steps apply to any web product.
 
 ### Fonts
 
-`@datum-ui/fonts` holds exactly the faces DATUM's styles use, so every product ships the same ones
+`@assurance-forge/datum-fonts` holds exactly the faces DATUM's styles use, so every product ships the same ones
 (`decisions/0020-fonts.md`):
 
 | Family | Weights | Why |
@@ -140,7 +149,7 @@ blocked (`pnpm.ignoredBuiltDependencies`).
 A canvas that draws text whose layout was computed elsewhere, such as Assurance Forge's diagram
 shaped in Rust, needs the exact file the canvas draws with, whole and as OpenType. The subsets
 above cannot serve: a shaper does not read woff2, kerning is lost between characters in different
-subsets, and the browser chooses which subsets load. `@datum-ui/fonts/measured.css` declares the
+subsets, and the browser chooses which subsets load. `@assurance-forge/datum-fonts/measured.css` declares the
 whole faces under families of their own, so the interface's faces are untouched
 (`decisions/0021-measured-fonts.md`):
 
@@ -166,7 +175,7 @@ measure, so the other two measured families follow it. There is no 600: monospac
 Load each file once and hand the same bytes to both sides:
 
 ```js
-import url from '@datum-ui/fonts/measured/IBMPlexSansJP-Regular.ttf?url'; // a bundler's URL import
+import url from '@assurance-forge/datum-fonts/measured/IBMPlexSansJP-Regular.ttf?url'; // a bundler's URL import
 const bytes = await (await fetch(url)).arrayBuffer();
 layout.addFont(new Uint8Array(bytes));                                    // the shaper's copy
 const face = new FontFace('DATUM Measured Sans JP', bytes, { weight: '400' });
@@ -238,10 +247,10 @@ does this for the camera altitude; `apps/workbench/scripts/vanilla.mjs` drives i
 
 ### Next.js specifics
 
-Import `@datum-ui/css` from the root layout, after the layer declaration. `@datum-ui/react` carries
+Import `@assurance-forge/datum-css` from the root layout, after the layer declaration. `@assurance-forge/datum-react` carries
 `"use client"`, so server components can import from it directly, and `transpilePackages` is no longer
 needed. Everything in it runs as a client component. A value that must stay on the server can use
-`.datum-quantity` markup with `formatQuantity` from `@datum-ui/quantity`.
+`.datum-quantity` markup with `formatQuantity` from `@assurance-forge/datum-quantity`.
 
 ### ImGui specifics
 

@@ -1,6 +1,6 @@
 /* Time-series chart frame — telemetry and other live signals.
  *
- * The plot is a <canvas> drawn by @datum-ui/charts; everything a person reads
+ * The plot is a <canvas> drawn by @assurance-forge/datum-charts; everything a person reads
  * (title, unit, series names, values, cursor time) is HTML, so it wraps,
  * translates and reaches assistive technology. Values are text tokens, never
  * the series colour: the colour lives on the key beside them.

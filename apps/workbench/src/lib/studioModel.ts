@@ -23,7 +23,7 @@
 // without changing the hierarchy (docs/component-contract.md, Selection and subject).
 
 export type Mode = 'road' | 'scenario' | 'area';
-import { parseQuantity, quantityProblem, type QuantityDef, type QuantityProblem } from '@datum-ui/quantity';
+import { parseQuantity, quantityProblem, type QuantityDef, type QuantityProblem } from '@assurance-forge/datum-quantity';
 
 export type ObjectKind = 'vehicle' | 'person' | 'prop' | 'road' | 'lane';
 export type ObjectId = 'ego' | 't1' | 't2' | 'p3' | 'parked' | 'bus' | 'road' | 'lane';

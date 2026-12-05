@@ -1,6 +1,6 @@
 // The Simulation Studio specimen's parts. All of them read one state (studioModel),
 // so selecting or editing in one place shows everywhere. Built only from
-// @datum-ui/react; the layout around them belongs to the screen.
+// @assurance-forge/datum-react; the layout around them belongs to the screen.
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type ReactNode } from 'react';
 import { Box, Car, Ellipsis, PersonStanding, Route, Trash2, Undo2, Waypoints } from 'lucide-react';
 import {
@@ -27,7 +27,7 @@ import {
   type Tone,
   type TreeNode,
   type WorkspaceView,
-} from '@datum-ui/react';
+} from '@assurance-forge/datum-react';
 import { useCopy, type Copy } from './copy';
 import { fmt, formatClock, useSim } from './parts';
 import {

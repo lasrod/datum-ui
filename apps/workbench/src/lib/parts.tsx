@@ -1,5 +1,5 @@
 // Product-shaped compositions shared by the Compositions page and the screen
-// mock-ups. Each is built only from @datum-ui/react parts — if one needs a
+// mock-ups. Each is built only from @assurance-forge/datum-react parts — if one needs a
 // one-off style, that is a sign a component is missing.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CircleStop, Crosshair, Pause, Play, RotateCcw } from 'lucide-react';
@@ -17,8 +17,8 @@ import {
   ToolbarGroup,
   Tooltip,
   type StepState,
-} from '@datum-ui/react';
-import { formatNumber } from '@datum-ui/quantity';
+} from '@assurance-forge/datum-react';
+import { formatNumber } from '@assurance-forge/datum-quantity';
 import { useCopy } from './copy';
 import { recording } from './recording';
 

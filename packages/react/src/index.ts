@@ -1,11 +1,11 @@
-// Styles are not imported here: import "@datum-ui/css" once at the app root,
+// Styles are not imported here: import "@assurance-forge/datum-css" once at the app root,
 // after any legacy layer declaration, so the consumer controls cascade order.
 
 export { DatumRoot, type Theme, type Density } from './DatumRoot';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Field, Checkbox } from './Field';
 export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowProps } from './Quantity';
-export type { QuantityDef, QuantityProblem, QuantityValue } from '@datum-ui/quantity';
+export type { QuantityDef, QuantityProblem, QuantityValue } from '@assurance-forge/datum-quantity';
 export { SegmentedControl, Tabs, type Option } from './Selection';
 export { Select, type SelectItem, type SelectOption, type SelectProps, type SelectSection } from './Select';
 export { Notice, type NoticeAction, type NoticeProps } from './Notice';
@@ -80,5 +80,5 @@ export {
 export { ProgressBar, type ProgressBarProps } from './Progress';
 export { Steps, type StepsProps, type StepState } from './Steps';
 export { ChartGroup, TimeContext, TimeSeriesChart, type ChartGroupProps, type TimeContextProps, type TimeSeriesChartProps } from './Chart';
-export type { Cursor as ChartCursor, Reference as ChartReference, ReferenceKind as ChartReferenceKind } from '@datum-ui/charts';
+export type { Cursor as ChartCursor, Reference as ChartReference, ReferenceKind as ChartReferenceKind } from '@assurance-forge/datum-charts';
 export { nextIndex } from './internal';

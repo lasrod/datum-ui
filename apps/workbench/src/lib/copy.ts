@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { formatNumber, type QuantityProblem } from '@datum-ui/quantity';
+import { formatNumber, type QuantityProblem } from '@assurance-forge/datum-quantity';
 
 // Copy for the mock screens in English and Japanese, so layouts are checked
 // against both scripts — DESIGN-SPEC §3.

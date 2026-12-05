@@ -1,5 +1,5 @@
 // Pure helpers for axes and lookup. No DOM, so they are unit-tested directly.
-import { formatNumber } from '@datum-ui/quantity';
+import { formatNumber } from '@assurance-forge/datum-quantity';
 
 export { formatNumber };
 

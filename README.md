@@ -24,6 +24,17 @@ plugins/datum-ui-experts   UI expert subagents + the DATUM design contract skill
 docs/               Design spec, component contract, integration guide, research, decisions, designs, backlog
 ```
 
+## Install
+
+The packages are on npm under `@assurance-forge`, versioned as one:
+
+```sh
+pnpm add @assurance-forge/datum-react @assurance-forge/datum-css   # React
+pnpm add @assurance-forge/datum-css                                 # plain HTML
+```
+
+`docs/integration.md` says which package each kind of product can use, and how to adopt it.
+
 ## Run it
 
 Requires Node 22+, pnpm 10 and Python 3.9+.
@@ -122,7 +133,7 @@ including DATUM's components, styles, tokens or agents in another product, needs
 licence from the author: ask in an issue.
 
 Assurance Forge itself is MIT-licensed; the DATUM inside it keeps this licence. The IBM Plex fonts
-in `@datum-ui/fonts` are under the SIL Open Font License 1.1; see
+in `@assurance-forge/datum-fonts` are under the SIL Open Font License 1.1; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Issues are welcome, outside pull requests are not
 taken ([CONTRIBUTING.md](CONTRIBUTING.md)), and vulnerabilities are reported privately
 ([SECURITY.md](SECURITY.md)).

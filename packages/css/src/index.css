@@ -6,7 +6,7 @@
  */
 @layer datum.tokens, datum.base, datum.components;
 
-@import "@datum-ui/tokens/datum.css" layer(datum.tokens);
+@import "@assurance-forge/datum-tokens/datum.css" layer(datum.tokens);
 @import "./base.css";
 @import "./button.css";
 @import "./field.css";

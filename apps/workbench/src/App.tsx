@@ -10,7 +10,7 @@ import {
   ToolbarSpacer,
   type Density,
   type Theme,
-} from '@datum-ui/react';
+} from '@assurance-forge/datum-react';
 import { COPY, CopyContext, type Locale } from './lib/copy';
 import { ThemeContext } from './lib/theme';
 import { FoundationsPage } from './pages/Foundations';

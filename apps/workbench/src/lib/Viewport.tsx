@@ -60,7 +60,7 @@ function place(along: number, offset: number, size: Size) {
  * Stand-in for a WebGL viewport (Babylon / map renderer), not a renderer: a schematic
  * of the committed start positions, not to scale, enough to judge composition and show
  * what is selected. `note` says so on the viewport itself. It draws with the resolved
- * values from @datum-ui/tokens — the same path a real renderer uses, because a
+ * values from @assurance-forge/datum-tokens — the same path a real renderer uses, because a
  * canvas cannot read CSS custom properties.
  *
  * The backing store is sized for devicePixelRatio (DESIGN-SPEC §7).

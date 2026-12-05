@@ -7,7 +7,7 @@ body:
     attributes:
       label: Where
       description: The component or class, and the package version or commit.
-      placeholder: "Select (`@datum-ui/react` 0.4.0-rc.1)"
+      placeholder: "Select (`@assurance-forge/datum-react` 0.4.0-rc.1)"
     validations:
       required: true
   - type: textarea
@@ -29,7 +29,7 @@ body:
         - label: Japanese
         - label: Narrow width
         - label: Forced colours / high contrast
-        - label: Plain HTML with `@datum-ui/css` (no React)
+        - label: Plain HTML with `@assurance-forge/datum-css` (no React)
   - type: input
     id: environment
     attributes:

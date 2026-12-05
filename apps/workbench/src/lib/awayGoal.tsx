@@ -1,7 +1,7 @@
 // Assurance Forge's "Add an away goal": a module from a long list, then a goal from a filtered table.
 // Plain demonstration data: module names, counts and statements are fixture values, not a notation's.
 import { useMemo, useState } from 'react';
-import { Button, Dialog, Field, Select, Table, type SelectItem, type TableColumn } from '@datum-ui/react';
+import { Button, Dialog, Field, Select, Table, type SelectItem, type TableColumn } from '@assurance-forge/datum-react';
 import { COPY, useCopy } from './copy';
 
 type Lang = 'en' | 'ja';

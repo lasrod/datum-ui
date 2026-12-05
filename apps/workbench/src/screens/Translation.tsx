@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Check, FileText } from 'lucide-react';
-import { Button, ListBox, Panel, PropertyGrid, PropertyRow, Status, StatusBar, StatusBarSpacer, Tabs, Toolbar, ToolbarGroup, ToolbarSpacer, type Tone } from '@datum-ui/react';
+import { Button, ListBox, Panel, PropertyGrid, PropertyRow, Status, StatusBar, StatusBarSpacer, Tabs, Toolbar, ToolbarGroup, ToolbarSpacer, type Tone } from '@assurance-forge/datum-react';
 import { useCopy } from '../lib/copy';
 import { useTier } from '../lib/layout';
 

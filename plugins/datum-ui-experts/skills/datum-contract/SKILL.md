@@ -39,7 +39,7 @@ Read the reference that matches the task:
 6. **Quantities are one thing, read-only or editable.** Use `.datum-quantity`, `QuantityField`
    and `QuantityRow`. In a group, labels share a start, values an end and units a column, and no
    state moves a digit. No numerical rules in a screen: parsing, stepping and bounds come from
-   `@datum-ui/quantity`. Display rounding never reaches a stored value. U+2212 for minus, and
+   `@assurance-forge/datum-quantity`. Display rounding never reaches a stored value. U+2212 for minus, and
    reserved width for changing values.
 7. **Density changes size, not meaning**: 32 / 40 / 48px minimums; text may grow a control.
 8. **Native semantics first**: real `<button>`, radios for exclusive modes, `<details>` for

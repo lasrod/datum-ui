@@ -20,7 +20,7 @@ same problem.
 
 ## Decision
 
-1. **A package, `@datum-ui/fonts`.** It holds the faces at exactly the weights the styles use: Plex
+1. **A package, `@assurance-forge/datum-fonts`.** It holds the faces at exactly the weights the styles use: Plex
    Sans and Plex Sans JP at the font-weight tokens (400, 500, 600), and Plex Mono at 400. Nothing is
    italic. `pnpm fonts` builds `dist/` from fontsource's packages and reads the weights from the
    tokens, so a new weight token brings its face. `dist/` is committed, like the other generated

@@ -1,6 +1,6 @@
 // The vanilla route: the same controller on a plain <input>, for a page with no
 // framework and no build step (the geodata viewer). Markup and styling are the page's,
-// in .datum-quantity from @datum-ui/css; this adds behaviour only.
+// in .datum-quantity from @assurance-forge/datum-css; this adds behaviour only.
 import { createQuantityController } from './controller';
 import { inputModeFor, toQuantityValue, type QuantityDef, type QuantityValue } from './parse';
 import { describeQuantityProblem, type QuantityProblem } from './problem';

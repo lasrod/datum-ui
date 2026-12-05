@@ -63,6 +63,6 @@ the same emphasis as the object being edited.
 
 - `packages/tokens/scripts/build.py` checks four more pairs (154).
 - The dropped tint changes how selected segments and toggles look in every consumer. Products
-  already on `@datum-ui/css` get this on update.
+  already on `@assurance-forge/datum-css` get this on update.
 - The Assurance Forge ImGui header is unaffected: it maps roles, and no role changed.
 - Measured on the same screen, state and size, see `docs/designs/studio-refinement.md`.

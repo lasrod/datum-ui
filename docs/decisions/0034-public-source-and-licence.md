@@ -1,7 +1,7 @@
 # 0034 — Public source under a licence tied to Assurance Forge
 
-**Status:** proposed, 5 December 2026. The repository stays private until a lawyer has reviewed
-`LICENSE` (below).
+**Status:** accepted, 5 December 2026. The repository is public. The owner decided not to have
+`LICENSE` reviewed by a lawyer, and accepts the open questions below.
 
 ## Context
 
@@ -18,7 +18,7 @@ public, and the steps.
    it, including commercial use, and development and testing toward those. Nothing else.
 2. **One licence for everything the author wrote here**, the `datum-ui-experts` plugin included.
    The plugin's agents and design contract are not offered to other projects.
-3. **`@datum-ui/fonts` stays under the SIL Open Font License 1.1**, as IBM Plex is. Other
+3. **`@assurance-forge/datum-fonts` stays under the SIL Open Font License 1.1**, as IBM Plex is. Other
    third-party material is listed in `THIRD_PARTY_NOTICES.md`.
 4. **The history is kept.** gitleaks over every commit found no secret. Its only findings are the
    sha256 of the token sources in the generated stylesheets' headers, now allowed in
@@ -44,7 +44,7 @@ public, and the steps.
   would be commercial use of DATUM.
 - **A fresh public history.** Nothing in the history needs removing.
 
-## For the legal review
+## Open questions, accepted without legal review
 
 - Whether "Modified Assurance Forge" (derived from its source, and with the same main purpose)
   is tight enough. A fork of Assurance Forge could be turned into an unrelated product.
@@ -59,5 +59,4 @@ public, and the steps.
   licence. In OSI terms the shipped application is no longer wholly open source.
 - Assurance Forge then changes as issue #38 lists: a normal dependency, CI builds and browser
   tests, attested releases, and an SBOM that names DATUM.
-- How Assurance Forge consumes DATUM (a public npm scope, a git tag or GitHub Packages) is still
-  open. The packages stay `"private": true` until it is decided.
+- Assurance Forge installs DATUM from npm, as `@assurance-forge/datum-*` ([0035](0035-npm-scope.md)).

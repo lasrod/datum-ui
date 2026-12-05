@@ -29,8 +29,8 @@ use.
   `plugins/datum-ui-experts/skills/datum-contract/reference/*` and `plugins/datum-ui-experts/LICENSE`.
 - `LICENSE` covers everything the author wrote here (`docs/decisions/0034`). Third-party material
   keeps its own licence and is listed in `THIRD_PARTY_NOTICES.md`; add any new one there.
-- Every component works as plain HTML plus `@datum-ui/css`, because the geodata viewer has
-  no framework. React adds behaviour only. Numerical rules live in `@datum-ui/quantity`, never in
+- Every component works as plain HTML plus `@assurance-forge/datum-css`, because the geodata viewer has
+  no framework. React adds behaviour only. Numerical rules live in `@assurance-forge/datum-quantity`, never in
   a screen.
 - Use semantic tokens only. Add no new colour, radius, spacing value or interaction pattern
   without a recorded reason in `docs/decisions/`.

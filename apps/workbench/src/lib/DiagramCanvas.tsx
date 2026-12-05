@@ -3,8 +3,8 @@
 // and compared. A product draws its own geometry; what it shares with this is the roles, the
 // way it reads them (watchCanvasStyle), the bindings and the accessible structure.
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from 'react';
-import { watchCanvasStyle, type CanvasStyle } from '@datum-ui/charts';
-import type { ContextMenuTrigger } from '@datum-ui/react';
+import { watchCanvasStyle, type CanvasStyle } from '@assurance-forge/datum-charts';
+import type { ContextMenuTrigger } from '@assurance-forge/datum-react';
 import { diagramOrder, termUses, type DiagramFixture, type DiagramLang, type DiagramNode } from './diagramModel';
 
 /** Screen = diagram × zoom + (x, y), in CSS px. */

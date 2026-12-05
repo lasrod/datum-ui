@@ -27,7 +27,7 @@ function clean(name) {
 }
 
 /** Sibling packages resolve to their built declarations, so nothing else is emitted. */
-const built = (names) => Object.fromEntries(names.map((name) => [`@datum-ui/${name}`, [`../${name}/pkg/index.d.ts`]]));
+const built = (names) => Object.fromEntries(names.map((name) => [`@assurance-forge/datum-${name}`, [`../${name}/pkg/index.d.ts`]]));
 
 /** Declarations only: the TypeScript compiler, against one package's sources. */
 function declarations(name, entry, rootDir, siblings = []) {
@@ -43,7 +43,7 @@ function declarations(name, entry, rootDir, siblings = []) {
   }, null, 2));
   try {
     // The compiler is a dev dependency of the packages that have sources.
-    run('pnpm', ['--filter', '@datum-ui/react', 'exec', 'tsc', '-p', config]);
+    run('pnpm', ['--filter', '@assurance-forge/datum-react', 'exec', 'tsc', '-p', config]);
   } finally {
     rmSync(config, { force: true });
   }
@@ -88,14 +88,14 @@ await build({
 declarations('react', 'src/index.ts', 'src', ['tokens', 'quantity', 'charts']);
 
 // --- The licence: pack takes a LICENSE from the package's own folder, so each gets the root's.
-// The copies are not committed. @datum-ui/fonts is IBM's faces under the OFL, with its own texts.
+// The copies are not committed. @assurance-forge/datum-fonts is IBM's faces under the OFL, with its own texts.
 for (const name of ['tokens', 'quantity', 'charts', 'css', 'react']) {
   writeFileSync(resolve(packages, name, 'LICENSE'), readFileSync(resolve(root, 'LICENSE')));
 }
 
 for (const name of ['tokens', 'quantity', 'charts', 'react']) {
   if (!existsSync(resolve(packages, name, 'pkg/index.d.ts'))) {
-    console.error(`@datum-ui/${name} has no declarations.`);
+    console.error(`@assurance-forge/datum-${name} has no declarations.`);
     process.exit(1);
   }
 }

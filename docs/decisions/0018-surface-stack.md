@@ -68,7 +68,7 @@ Studio screenshot is a placeholder viewport. The gaps above hold anyway.
 ## Consequences
 
 - New token `surface.frame`; `selection.text` changes value; `radius.*` change. Products on
-  `@datum-ui/css` get all of this on update, and a product that aliased `--datum-surface-canvas` for its
+  `@assurance-forge/datum-css` get all of this on update, and a product that aliased `--datum-surface-canvas` for its
   application background should move that alias to `--datum-surface-frame`.
 - `packages/tokens/scripts/build.py` checks 178 pairs (154 before). The tightest new one is
   `line.control` on the light frame, 3.11:1.
