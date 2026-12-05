@@ -8,6 +8,12 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- A licence (`decisions/0034`, #38): the DATUM Licence 1.0 allows use only as part of Assurance Forge or
+  a modified version of it. Every package except `@datum-ui/fonts` (still OFL-1.1) and the plugin now
+  carry it and name it in `license`, with a `repository`. `THIRD_PARTY_NOTICES.md`, `SECURITY.md`,
+  `CONTRIBUTING.md`, issue forms and a pull request template prepare the repository for public
+  reading. CI scans the whole history with gitleaks. `pnpm release:verify` checks that each package
+  carries its licence.
 - `Notice` and `.datum-notice` (`decisions/0033`, #31): something that happened which the person did not
   do, with one or two actions, at the end corner above the status bar, on an overlay's surface with a
   shadow from a new colour role, `shadow.floating`. It takes no focus. Its message is a polite live region already in the page; F6 moves to its first

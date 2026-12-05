@@ -1,0 +1,20 @@
+name: A need DATUM does not meet
+description: A component, state or rule Assurance Forge needs.
+body:
+  - type: textarea
+    id: situation
+    attributes:
+      label: The situation
+      description: What the person is trying to do in Assurance Forge, and where DATUM falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would meet it
+      description: Optional. A sketch, a reference from another design system, or a rule.
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: Keyboard, screen reader, density, language or plain-HTML needs it must meet.

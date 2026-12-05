@@ -6,14 +6,14 @@ document records what each one can use, and the limits that places on DATUM itse
 
 ## What each product can consume
 
-Surveyed 30 October 2026 from the repositories under `C:\development`.
+Surveyed 30 October 2026 from each product's source.
 
 | Product | UI technology today | Can use | Cannot use |
 | --- | --- | --- | --- |
-| **Simulation Studio** (`simulation-studio/apps/web`) | React 19, Vite 6, Zustand, plain CSS per feature (`shell/tokens.css` + ~5,200 lines of feature CSS), Babylon.js viewport, Ladle stories | tokens (CSS + TS), `@datum-ui/css`, `@datum-ui/charts`, `@datum-ui/react` | — |
-| **Geodata viewer** (`simulation-studio-geodata/src/simstudio_geodata/publish/viewer.{html,js}`) | One static HTML page plus ~15,000 lines of vanilla JS, emitted by a Python pipeline; no bundler, no framework | tokens CSS, `@datum-ui/css` via the single bundled file `packages/css/dist/datum-ui.css`, charts via the ES module `packages/charts/dist/datum-charts.js`, quantities via `packages/quantity/dist/datum-quantity.js`, TS tokens as resolved values | `@datum-ui/react` (no React, no build step) |
-| **Structured Translation Lab** (`structured-translation-lab/apps/web`) | Next.js 15, React 19, a single `globals.css` | tokens, `@datum-ui/css`, `@datum-ui/quantity`, `@datum-ui/charts`, `@datum-ui/react` | — |
-| **Assurance Forge, desktop** (`assurance-forge`) | Since 15 November 2026: a React interface in a Tauri window (a system WebView). Before that, C++ with Dear ImGui | tokens, `@datum-ui/css`, `@datum-ui/react`; `Tree` for its argument navigation | — |
+| **Simulation Studio** | React 19, Vite 6, plain CSS per feature with its own token file, a Babylon.js viewport, Ladle stories | tokens (CSS + TS), `@datum-ui/css`, `@datum-ui/charts`, `@datum-ui/react` | — |
+| **Geodata viewer** | One static HTML page and its vanilla JS, emitted by a Python pipeline; no bundler, no framework | tokens CSS, `@datum-ui/css` via the single bundled file `packages/css/dist/datum-ui.css`, charts via the ES module `packages/charts/dist/datum-charts.js`, quantities via `packages/quantity/dist/datum-quantity.js`, TS tokens as resolved values | `@datum-ui/react` (no React, no build step) |
+| **Structured Translation Lab** | Next.js 15, React 19, a single `globals.css` | tokens, `@datum-ui/css`, `@datum-ui/quantity`, `@datum-ui/charts`, `@datum-ui/react` | — |
+| **Assurance Forge, desktop** ([lasrod/assurance-forge](https://github.com/lasrod/assurance-forge)) | Since 15 November 2026: a React interface in a Tauri window (a system WebView). Before that, C++ with Dear ImGui | tokens, `@datum-ui/css`, `@datum-ui/react`; `Tree` for its argument navigation | — |
 
 ## What this means for DATUM — the limitations we accept
 
@@ -68,7 +68,7 @@ These steps apply to any web product.
 2. **Fix the cascade before importing anything.** DATUM's styles sit in
    `@layer datum.tokens, datum.base, datum.components`. CSS outside any layer beats every
    layer, regardless of specificity, so a product's global element rules, such as Simulation
-   Studio's `button { … }` in `shell/tokens.css`, would override DATUM buttons.
+   Studio's own `button { … }` rule, would override DATUM buttons.
 
    Keep those rules unlayered, and scope them out of DATUM regions. `:where()` adds no
    specificity, so everything outside a region keeps exactly its order and weight:
@@ -212,7 +212,7 @@ in the page, toggles `data-open`, fills `.datum-notice-message`, and adds F6 and
 A product with docks around a main surface uses `Workspace` (`decisions/0022-workspace.md`), not its
 own grid of `Panel`, `Splitter` and `Rail`. Keep the layout in the product's store, where it persists
 it, and pass it in as `layout` with `onLayoutChange`; give each dock its views, and host
-`WorkspaceSizes` in the product's View menu or a dialog. Simulation Studio's `shell/DockLayout.tsx` maps
+`WorkspaceSizes` in the product's View menu or a dialog. Simulation Studio's dock layout maps
 to it directly with `bottomSpan="full"`; the decision lists what changes on the way (sizes in rem with a
 centre minimum, DATUM's splitter, named rails, focus moves, no store inside). Assurance Forge can start on
 it. A page without React uses `.datum-workspace` and adds dragging and keys itself.

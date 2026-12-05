@@ -3,8 +3,13 @@
   "version": "0.4.0-rc.1",
   "private": true,
   "description": "The IBM Plex faces and weights DATUM's styles use, as woff2 with one stylesheet, and whole TrueType faces for text measured outside the browser. Works offline.",
-  "type": "module",
   "license": "OFL-1.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lasrod/datum-ui.git",
+    "directory": "packages/fonts"
+  },
+  "type": "module",
   "exports": {
     ".": {
       "types": "./index.d.ts",

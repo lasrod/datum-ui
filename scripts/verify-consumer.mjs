@@ -63,6 +63,10 @@ function checkIsolation(dir, label) {
     const file = realpathSync(dirname(require.resolve(`@datum-ui/${name}/package.json`)));
     const own = JSON.parse(readFileSync(join(file, 'package.json'), 'utf8'));
     check(`${label}: @datum-ui/${name} resolves inside the consumer, at ${version}`, file.startsWith(realpathSync(dir)) && !file.startsWith(root) && own.version === version, file.slice(realpathSync(dir).length));
+    const licensed = name === 'fonts'
+      ? own.license === 'OFL-1.1' && existsSync(join(file, 'dist/LICENSE-ibm-plex-sans.txt'))
+      : own.license === 'SEE LICENSE IN LICENSE' && existsSync(join(file, 'LICENSE')) && readFileSync(join(file, 'LICENSE'), 'utf8').startsWith('DATUM Licence');
+    check(`${label}: @datum-ui/${name} carries its licence`, licensed, own.license);
   }
   for (const lock of ['pnpm-lock.yaml', 'package-lock.json']) {
     const path = join(dir, lock);

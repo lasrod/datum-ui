@@ -13,3 +13,6 @@ playwright-report/
 
 # Working screenshots. The curated before/after set is in docs/designs/.
 apps/workbench/screenshots/
+
+# Copied from the root LICENSE at pack time by scripts/build-packages.mjs.
+packages/*/LICENSE

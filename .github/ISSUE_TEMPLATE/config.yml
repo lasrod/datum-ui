@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/lasrod/datum-ui/security/advisories/new
+    about: Privately, through GitHub. Not as an issue.
+  - name: A problem in Assurance Forge itself
+    url: https://github.com/lasrod/assurance-forge/issues
+    about: Anything that is not DATUM's components, styles, tokens or agents.

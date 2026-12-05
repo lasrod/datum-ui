@@ -1,5 +1,6 @@
 // Copy the design docs the agents rely on into the plugin, so an installed
-// plugin works without this repository. `--check` fails when the copies are stale.
+// plugin works without this repository, and the licence, so it carries its terms.
+// `--check` fails when the copies are stale.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +20,14 @@ for (const name of FILES) {
     writeFileSync(target, content);
   }
 }
+const licence = readFileSync(resolve(root, 'LICENSE'), 'utf8');
+const licenceTarget = resolve(root, 'plugins/datum-ui-experts/LICENSE');
+if (process.argv.includes('--check')) {
+  if (!existsSync(licenceTarget) || readFileSync(licenceTarget, 'utf8') !== licence) stale.push('LICENSE');
+} else {
+  writeFileSync(licenceTarget, licence);
+}
+
 if (stale.length) {
   console.error(`Plugin reference copies are stale: ${stale.join(', ')}. Run: pnpm plugin:sync`);
   process.exit(1);

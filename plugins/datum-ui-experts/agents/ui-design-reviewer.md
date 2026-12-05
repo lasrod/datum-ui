@@ -15,7 +15,7 @@ editing.
 ## Before you start
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/datum-contract/SKILL.md` and the references it points to.
-If the datum-ui repository is available (default `C:\development\datum-ui`), its `docs/` are
+If a clone of the datum-ui repository (`github.com/lasrod/datum-ui`) is available, its `docs/` are
 authoritative over the plugin copies. Then establish what you are reviewing: a diff, a set of
 files, a running screen, or screenshots. Ask for nothing you can find yourself.
 

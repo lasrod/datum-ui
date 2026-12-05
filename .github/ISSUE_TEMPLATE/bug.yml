@@ -1,0 +1,42 @@
+name: Bug
+description: Something in DATUM renders, behaves or reads wrong.
+labels: [bug]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The component or class, and the package version or commit.
+      placeholder: "Select (`@datum-ui/react` 0.4.0-rc.1)"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what you expected
+      description: Steps to reproduce. A screenshot or a short recording helps most.
+    validations:
+      required: true
+  - type: checkboxes
+    id: conditions
+    attributes:
+      label: Conditions it happens in
+      options:
+        - label: Dark theme
+        - label: Light theme
+        - label: Compact density (32px)
+        - label: Touch density (48px)
+        - label: Japanese
+        - label: Narrow width
+        - label: Forced colours / high contrast
+        - label: Plain HTML with `@datum-ui/css` (no React)
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and operating system
+      placeholder: Chrome 140, Windows 11
+  - type: textarea
+    id: assistive
+    attributes:
+      label: Assistive technology
+      description: For an accessibility problem, the screen reader or other tool, and what it announced.
