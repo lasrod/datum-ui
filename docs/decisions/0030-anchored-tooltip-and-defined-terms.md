@@ -69,7 +69,7 @@ can be almost all terms, so the line must stay quiet.
 ## Consequences
 
 - `AnchoredTooltip`, `useAnchoredTooltip`, `TOOLTIP_WARM` and their types are exported from
-  `@datum-ui/react`. Without React, a `.datum-tooltip` element placed by the page is the same surface; the
+  `@assurance-forge/datum-react`. Without React, a `.datum-tooltip` element placed by the page is the same surface; the
   timing is the page's.
 - The workbench's diagram stand-in marks the terms of a small demonstration glossary, matched by plain text,
   in the state matrix (defined, selected, hovered, a wrapped term with its definition drawn in place) and in

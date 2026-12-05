@@ -9,12 +9,12 @@ keeps its own licence, which the DATUM Licence does not change.
 | --- | --- | --- | --- |
 | IBM Plex Sans, IBM Plex Sans JP, IBM Plex Mono (woff2 via fontsource, and whole TrueType faces) | `packages/fonts/dist` | IBM Corp. | [SIL Open Font License 1.1](https://openfontlicense.org); full texts in `packages/fonts/dist/LICENSE-*.txt` |
 
-`@datum-ui/fonts` as a whole is published under the SIL Open Font License 1.1, as its
+`@assurance-forge/datum-fonts` as a whole is published under the SIL Open Font License 1.1, as its
 `package.json` says.
 
 ## Installed alongside DATUM, not bundled
 
-`@datum-ui/react` declares these as dependencies. A consumer's package manager installs them, each
+`@assurance-forge/datum-react` declares these as dependencies. A consumer's package manager installs them, each
 under its own licence; DATUM's built files do not contain them.
 
 | Package | Licence |

@@ -32,7 +32,7 @@ products. Telemetry is now a few mock curves, the viewport is a schematic that s
 scale, and camera controls stay visible with the reason they are unavailable. The brief's question
 of whether camera, Recenter and scale should do something is answered by saying they do not here.
 
-`@datum-ui/quantity` stays: it is the behaviour of an input, which is UI, and the vanilla viewer needs it.
+`@assurance-forge/datum-quantity` stays: it is the behaviour of an input, which is UI, and the vanilla viewer needs it.
 
 ## Results
 

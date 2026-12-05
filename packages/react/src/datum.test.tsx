@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { bindQuantityInput } from '@datum-ui/quantity';
+import { bindQuantityInput } from '@assurance-forge/datum-quantity';
 import { CommitBar, DatumRoot, Dialog, Field, ListBox, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, Rail, SegmentedControl, Splitter, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, ProgressBar, Steps, TimeSeriesChart, ChartGroup, Tree, treeRows, nextIndex, type TreeNode } from './index';
 
 describe('nextIndex', () => {

@@ -20,8 +20,8 @@ ships, so a fix reaches its users through an Assurance Forge release.
 
 ## What is in scope
 
-- The packages: `@datum-ui/react`, `@datum-ui/css`, `@datum-ui/tokens`, `@datum-ui/quantity`,
-  `@datum-ui/charts` and `@datum-ui/fonts`, as packed by `pnpm release:pack`. For example: a
+- The packages: `@assurance-forge/datum-react`, `@assurance-forge/datum-css`, `@assurance-forge/datum-tokens`, `@assurance-forge/datum-quantity`,
+  `@assurance-forge/datum-charts` and `@assurance-forge/datum-fonts`, as packed by `pnpm release:pack`. For example: a
   component that renders a string it is given as HTML, a way for content to escape its region or
   imitate DATUM's chrome, or a stylesheet that loads from a third party.
 - The build and release scripts in `scripts/` and `packages/*/scripts/`, if they can be made to

@@ -10,7 +10,7 @@ wraps each node's text, so the canvas and the SVG export share one layout. Its s
 2026 matched `rustybuzz` to the browser's `measureText` to 0.000 px, provided both used the same font
 file.
 
-`@datum-ui/fonts` ([0020](0020-fonts.md)) cannot be that file. It ships each face as woff2 slices by
+`@assurance-forge/datum-fonts` ([0020](0020-fonts.md)) cannot be that file. It ships each face as woff2 slices by
 `unicode-range`, which a shaper does not read. Kerning is lost between characters that fall in
 different slices, and the browser, not the layout, chooses which slices load.
 

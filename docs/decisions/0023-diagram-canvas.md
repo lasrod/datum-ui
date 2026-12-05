@@ -15,7 +15,7 @@ HTML") cannot hold for it, and DATUM had no guidance for a canvas that draws tex
 navigated. The renderer stays in the product; the issue asks for the language it draws in.
 
 Two things in the repository disagreed: `integration.md` told canvas surfaces to read colours from
-the TS tokens, while `@datum-ui/charts` read custom properties, and the workbench's viewport stand-in
+the TS tokens, while `@assurance-forge/datum-charts` read custom properties, and the workbench's viewport stand-in
 claimed a canvas cannot read them.
 
 ## Decision
@@ -39,7 +39,7 @@ claimed a canvas cannot read them.
 5. **Zoomed far out** (node text under 7px on screen), only identifiers are drawn, at metadata size,
    where they fit: enough to keep one's place, and cheapest to draw.
 6. **Every canvas reads custom properties,** on its own element, through `watchCanvasStyle` in
-   `@datum-ui/charts`, which also says when to draw again: theme or density on an enclosing root,
+   `@assurance-forge/datum-charts`, which also says when to draw again: theme or density on an enclosing root,
    colour scheme, forced colours, a face loading, and a device pixel ratio change. Charts use it,
    which fixes their missing redraw on a pixel-ratio-only change. TS token values are for surfaces
    with no element. It lives in charts rather than a new package, because charts already ships a

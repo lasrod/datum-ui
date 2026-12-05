@@ -1,2 +1,2 @@
-// So `import '@datum-ui/css'` resolves under TypeScript's noUncheckedSideEffectImports.
+// So `import '@assurance-forge/datum-css'` resolves under TypeScript's noUncheckedSideEffectImports.
 export {};

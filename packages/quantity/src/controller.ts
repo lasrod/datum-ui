@@ -1,5 +1,5 @@
 // One quantity input's behaviour, as a small state machine with no framework and no
-// DOM. @datum-ui/react renders it; bindQuantityInput gives it to a plain <input>, so a
+// DOM. @assurance-forge/datum-react renders it; bindQuantityInput gives it to a plain <input>, so a
 // page with no build step gets the same rules rather than a second copy of them.
 import { editText, formatNumber, formatQuantity, hasHiddenPrecision } from './format';
 import { parseQuantity, type QuantityDef, type QuantityValue } from './parse';

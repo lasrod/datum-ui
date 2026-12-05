@@ -14,22 +14,22 @@ importers:
 
   apps/workbench:
     dependencies:
-      '@datum-ui/charts':
+      '@assurance-forge/datum-charts':
         specifier: workspace:*
         version: link:../../packages/charts
-      '@datum-ui/css':
+      '@assurance-forge/datum-css':
         specifier: workspace:*
         version: link:../../packages/css
-      '@datum-ui/fonts':
+      '@assurance-forge/datum-fonts':
         specifier: workspace:*
         version: link:../../packages/fonts
-      '@datum-ui/quantity':
+      '@assurance-forge/datum-quantity':
         specifier: workspace:*
         version: link:../../packages/quantity
-      '@datum-ui/react':
+      '@assurance-forge/datum-react':
         specifier: workspace:*
         version: link:../../packages/react
-      '@datum-ui/tokens':
+      '@assurance-forge/datum-tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
       lucide-react:
@@ -84,7 +84,7 @@ importers:
 
   packages/charts:
     dependencies:
-      '@datum-ui/quantity':
+      '@assurance-forge/datum-quantity':
         specifier: workspace:*
         version: link:../quantity
     devDependencies:
@@ -100,7 +100,7 @@ importers:
 
   packages/css:
     dependencies:
-      '@datum-ui/tokens':
+      '@assurance-forge/datum-tokens':
         specifier: workspace:*
         version: link:../tokens
 
@@ -139,16 +139,16 @@ importers:
 
   packages/react:
     dependencies:
-      '@datum-ui/charts':
+      '@assurance-forge/datum-charts':
         specifier: workspace:*
         version: link:../charts
-      '@datum-ui/css':
+      '@assurance-forge/datum-css':
         specifier: workspace:*
         version: link:../css
-      '@datum-ui/quantity':
+      '@assurance-forge/datum-quantity':
         specifier: workspace:*
         version: link:../quantity
-      '@datum-ui/tokens':
+      '@assurance-forge/datum-tokens':
         specifier: workspace:*
         version: link:../tokens
       react-aria-components:

@@ -42,7 +42,7 @@ list the user's actual tasks, their frequency, and what state they must keep in 
    unanchored floating groups need a reason. Related state and its controls sit together
    (playback state, time, speed, events).
 4. **Prove it in the workbench.** Build the proposal as a composition or screen in
-   `apps/workbench/src` using only `@datum-ui/react` parts. Give it working state, not a
+   `apps/workbench/src` using only `@assurance-forge/datum-react` parts. Give it working state, not a
    painted one: what selection and editing show must be derived from one model. A screen's
    own grid is ordinary layout CSS. A one-off style on a shared control, or a component that
    does not exist, is a finding: specify the missing component (job, pattern, states) rather

@@ -15,8 +15,8 @@ screen reader user never met the reason it gave.
 
 ## Decision
 
-1. **`MenuBar` and `MenuBarMenu`** in `@datum-ui/react`, on `.datum-menubar` and `.datum-menubar-item`
-   in `@datum-ui/css`: the WAI-ARIA menubar pattern. Each `MenuBarMenu` is a title (`role="menuitem"`
+1. **`MenuBar` and `MenuBarMenu`** in `@assurance-forge/datum-react`, on `.datum-menubar` and `.datum-menubar-item`
+   in `@assurance-forge/datum-css`: the WAI-ARIA menubar pattern. Each `MenuBarMenu` is a title (`role="menuitem"`
    with `aria-haspopup` and `aria-expanded`) and the menu it opens, built from the existing menu parts.
    One Tab stop for the bar, which returns to the title last focused. ← and → move between titles and
    wrap, Home and End jump, and a letter moves to the next title starting with it. Enter, Space or ↓

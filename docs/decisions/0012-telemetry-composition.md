@@ -15,7 +15,7 @@ reading could not say whether it was the latest sample or an inspected one.
 
 1. **`fill` on a `ChartGroup`:** the plots take what is left. The group measures the region it was
    given, and headers, the time context and the axis take what they need first. The measurement
-   lives in `@datum-ui/react`, because any product with a dock wants it. Without `fill` a chart keeps
+   lives in `@assurance-forge/datum-react`, because any product with a dock wants it. Without `fill` a chart keeps
    its `height`, and the CSS frame needs no JavaScript.
 2. **One header shape.** Every chart has two lines: quantity, unit and main reading, then series and
    references. This replaces "one series shows no legend" from 0006, because a chart in a row must

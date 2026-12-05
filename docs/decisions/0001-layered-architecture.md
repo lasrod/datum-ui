@@ -13,7 +13,7 @@ page (geodata viewer) and C++ Dear ImGui (Assurance Forge desktop). See `../inte
   resolved values (for WebGL and canvas), and `datum_imgui.h`.
 - Component styling is plain CSS in cascade layers (`datum.tokens < datum.base <
   datum.components`). State comes from real attributes and pseudo-classes.
-- `@datum-ui/react` adds markup, ARIA and keyboard behaviour only.
+- `@assurance-forge/datum-react` adds markup, ARIA and keyboard behaviour only.
 
 ## Consequences
 

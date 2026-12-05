@@ -1,5 +1,5 @@
 {
-  "name": "@datum-ui/workbench",
+  "name": "@assurance-forge/datum-workbench",
   "version": "0.4.0-rc.1",
   "private": true,
   "description": "DATUM workbench: every component in every state, compositions, and product screen mock-ups.",
@@ -18,12 +18,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@datum-ui/charts": "workspace:*",
-    "@datum-ui/css": "workspace:*",
-    "@datum-ui/fonts": "workspace:*",
-    "@datum-ui/quantity": "workspace:*",
-    "@datum-ui/react": "workspace:*",
-    "@datum-ui/tokens": "workspace:*",
+    "@assurance-forge/datum-charts": "workspace:*",
+    "@assurance-forge/datum-css": "workspace:*",
+    "@assurance-forge/datum-fonts": "workspace:*",
+    "@assurance-forge/datum-quantity": "workspace:*",
+    "@assurance-forge/datum-react": "workspace:*",
+    "@assurance-forge/datum-tokens": "workspace:*",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

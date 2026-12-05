@@ -17,7 +17,7 @@ import {
   type QuantityDef,
   type QuantityProblem,
   type QuantityValue,
-} from '@datum-ui/quantity';
+} from '@assurance-forge/datum-quantity';
 import { PropertyRow } from './Layout';
 import { cx } from './internal';
 
@@ -69,7 +69,7 @@ export interface QuantityFieldProps {
 /**
  * Direct entry of a value with a unit: display and editing keep one geometry, typed
  * text is never rewritten while it has focus, and arrow keys step from the stored value.
- * The rules live in @datum-ui/quantity, so a page without React gets the same ones.
+ * The rules live in @assurance-forge/datum-quantity, so a page without React gets the same ones.
  *
  * Pending mode: pass `draft` and `onDraftChange`. Immediate mode: pass `onCommit`.
  */

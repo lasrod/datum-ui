@@ -1,6 +1,6 @@
 // A scrolling time-series plot for live telemetry, framework-free.
 //
-// The consumer owns the frame (.datum-chart in @datum-ui/css): title, unit,
+// The consumer owns the frame (.datum-chart in @assurance-forge/datum-css): title, unit,
 // legend and values are HTML. This module owns only the plot element: it adds
 // a <canvas>, draws axes, lines and the inspection cursor, and makes the plot
 // keyboard-inspectable as a slider over time (docs/decisions/0006).

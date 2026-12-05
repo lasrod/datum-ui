@@ -16,7 +16,7 @@ own copy, its dock layout, has drifted already (below).
 
 ## Decision
 
-1. **A shared `Workspace`**, in `@datum-ui/react`, on `.datum-workspace` in `@datum-ui/css`. Regions:
+1. **A shared `Workspace`**, in `@assurance-forge/datum-react`, on `.datum-workspace` in `@assurance-forge/datum-css`. Regions:
    start, end and bottom docks, and the centre. They are logical, so they mirror in right-to-left text.
    It is built from `Panel`, `Tabs`, `Splitter` and `Rail`; nothing about those changes, except that
    `Splitter` passes `data-*` attributes through for placement.
@@ -71,7 +71,7 @@ for the whole (the root is not a landmark; the centre and the panels are); no `c
 the count belongs in the label, which the tab, the rail and the View menu then all show alike; view
 `title`, `regionLabel`, `actions` and `footer`, because a subject panel such as the inspector has them;
 `nameInText`, because languages change a name inside a sentence ("Hide bottom dock"); `icons` per dock,
-because `@datum-ui/react` does not depend on an icon set ([0004](0004-icons.md)); `min` is a number in
+because `@assurance-forge/datum-react` does not depend on an icon set ([0004](0004-icons.md)); `min` is a number in
 rem, and the CSS can override it with a density-dependent value, which the measurement then reports;
 `onMeasure`, and `ref.focus`.
 

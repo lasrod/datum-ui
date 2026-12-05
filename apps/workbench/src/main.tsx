@@ -1,9 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@datum-ui/fonts';
+import '@assurance-forge/datum-fonts';
 // The diagram specimen draws with the measured faces (decisions/0021).
-import '@datum-ui/fonts/measured.css';
-import '@datum-ui/css';
+import '@assurance-forge/datum-fonts/measured.css';
+import '@assurance-forge/datum-css';
 import './workbench.css';
 import { App } from './App';
 import { installForcedStates } from './lib/forcedStates';

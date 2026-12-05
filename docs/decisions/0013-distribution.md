@@ -5,7 +5,7 @@
 ## Context
 
 Consumers depended on sibling paths with `link:`, and packages exported TypeScript source, so a
-consumer needed the monorepo and `transpilePackages`. `@datum-ui/react` had no client boundary, so a
+consumer needed the monorepo and `transpilePackages`. `@assurance-forge/datum-react` had no client boundary, so a
 Next.js server component could not import it. Surveyed consumers: Simulation Studio (Vite 6) and
 the Translation Lab (Next.js 15) are ESM with bundler resolution; the geodata viewer has no
 installer and no build step.
@@ -20,8 +20,8 @@ installer and no build step.
    because consumers without a build step read it directly.
 2. **`"use client"` is on the whole React bundle.** Every component holds state or effects, so the
    entry is one client boundary, and a server component can import from it without a wrapper. The
-   cost is that nothing in `@datum-ui/react` renders as a pure server component. `QuantityRow` could,
-   and a consumer who needs that can use `.datum-quantity` markup with `@datum-ui/quantity`.
+   cost is that nothing in `@assurance-forge/datum-react` renders as a pure server component. `QuantityRow` could,
+   and a consumer who needs that can use `.datum-quantity` markup with `@assurance-forge/datum-quantity`.
 3. **ESM only.** All three consumers are ESM, and the bundles are ES modules.
 4. **Versions move in lockstep.** All five packages, the plugin and the workbench share one version.
    They are one contract: a CSS change and a React change are the same release, and a product should
@@ -34,7 +34,9 @@ installer and no build step.
    hashes and a hash of the plugin contract. `release:pack` refuses a dirty tree, because a manifest
    that names a commit must describe that commit.
 7. **Packages stay `private`.** `pnpm pack` works, and an accidental `publish` cannot. Publication is
-   a later decision, about a registry, and out of scope here.
+   a later decision, about a registry, and out of scope here. *Amended by
+   [0035](0035-npm-scope.md): the packages are public on npm as `@assurance-forge/datum-*`,
+   published only by CI from a tag.*
 8. **Verification is a real consumer.** `release:verify` installs the tarballs outside the repository
    in three setups and fails if anything resolves into the monorepo.
 
@@ -42,8 +44,9 @@ installer and no build step.
 
 - A tarball's own dependencies name versions that no registry has. npm resolves them from the
   top-level tarballs. pnpm needs `pnpm.overrides` for all five (`integration.md`).
-- `@datum-ui/charts` has a dependency on `@datum-ui/quantity` for its types, though its bundle
+- `@assurance-forge/datum-charts` has a dependency on `@assurance-forge/datum-quantity` for its types, though its bundle
   inlines the code, so `datum-charts.js` stays free of imports.
-- The tarballs are local artifacts. Until a registry exists, a consumer vendors them.
+- The tarballs are local artifacts. Until a registry exists, a consumer vendors them. (Since
+  [0035](0035-npm-scope.md), a consumer installs a published version from npm.)
 - Baselines for visual comparison are per platform, and were captured on Windows, so CI's browser job
   runs on Windows. Docker was not running here, so Linux baselines do not exist yet.

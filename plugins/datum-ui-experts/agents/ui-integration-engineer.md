@@ -40,7 +40,7 @@ anything: global element rules, token files, per-feature CSS, inline styles.
 - **No behaviour change.** Keep handlers, keyboard shortcuts, test ids, ARIA and DOM
   structure that tests or agents rely on (`data-testid`, MCP/agent bridges, Playwright
   selectors). If DATUM markup would change a selector, keep the old hook too.
-- **WebGL and canvas** (Babylon, map renderers) read colours from `@datum-ui/tokens` (the
+- **WebGL and canvas** (Babylon, map renderers) read colours from `@assurance-forge/datum-tokens` (the
   generated TS module), not CSS variables, and must re-read them on theme change.
 - **Dear ImGui** (Assurance Forge desktop) gets only `datum_imgui.h`: colours, radii, borders
   and padding. Do not promise component parity there.

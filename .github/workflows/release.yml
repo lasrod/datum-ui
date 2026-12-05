@@ -1,0 +1,79 @@
+name: Release
+
+# A tag v<version> publishes that version to npm: the tarballs release:verify installed, with
+# provenance. See docs/decisions/0035-npm-scope.md.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    # As CI's release job: release:verify drives a browser, and runs on Windows there too.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: The tag names the version in package.json
+        shell: bash
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @assurance-forge/datum-workbench exec playwright install chromium
+      - run: pnpm release:pack
+      - run: pnpm release:verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write # the GitHub release
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Trusted publishing needs npm 11.5.1 or later
+        run: npm install --global npm@^11.5.1
+      - name: Publish the verified tarballs, dependencies first
+        env:
+          # Only for the first release, before trusted publishers exist (decision 0035).
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          tag=latest; case "$version" in *-*) tag=next ;; esac
+          for name in tokens quantity charts css fonts react; do
+            if npm view "@assurance-forge/datum-$name@$version" version >/dev/null 2>&1; then
+              echo "@assurance-forge/datum-$name@$version is already published."
+              continue
+            fi
+            npm publish "release/$version/assurance-forge-datum-$name-$version.tgz" --access public --tag "$tag" --provenance
+          done
+      - name: Attach the tarballs and manifest to a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          flags=""; case "$version" in *-*) flags="--prerelease" ;; esac
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes $flags
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber release/"$version"/*

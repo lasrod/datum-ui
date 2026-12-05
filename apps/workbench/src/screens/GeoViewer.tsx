@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Minus, Plus, Ruler, Search } from 'lucide-react';
-import { Button, Checkbox, Field, Panel, ProgressBar, PropertyGrid, PropertyRow, QuantityField, QuantityRow, SegmentedControl, StatusBar, StatusBarSpacer, Subject, type QuantityDef } from '@datum-ui/react';
+import { Button, Checkbox, Field, Panel, ProgressBar, PropertyGrid, PropertyRow, QuantityField, QuantityRow, SegmentedControl, StatusBar, StatusBarSpacer, Subject, type QuantityDef } from '@assurance-forge/datum-react';
 import { useCopy } from '../lib/copy';
 import { Viewport } from '../lib/Viewport';
 

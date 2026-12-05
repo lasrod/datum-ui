@@ -52,7 +52,7 @@ const version = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).
 for (const name of PACKAGES) {
   const own = JSON.parse(readFileSync(resolve(root, 'packages', name, 'package.json'), 'utf8')).version;
   if (own !== version) {
-    console.error(`@datum-ui/${name} is ${own}, the release is ${version}. Versions move in lockstep.`);
+    console.error(`@assurance-forge/datum-${name} is ${own}, the release is ${version}. Versions move in lockstep.`);
     process.exit(1);
   }
 }
@@ -69,9 +69,9 @@ mkdirSync(out, { recursive: true });
 const packed = PACKAGES.map((name) => {
   const dir = resolve(root, 'packages', name);
   text('pnpm', ['pack', '--pack-destination', out], dir);
-  const file = readdirSync(out).find((entry) => entry.startsWith(`datum-ui-${name}-`));
+  const file = readdirSync(out).find((entry) => entry.startsWith(`assurance-forge-datum-${name}-`));
   return {
-    name: `@datum-ui/${name}`,
+    name: `@assurance-forge/datum-${name}`,
     version,
     file,
     bytes: statSync(resolve(out, file)).size,

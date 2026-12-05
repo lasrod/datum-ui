@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { PropertyGrid, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@datum-ui/react';
+import { PropertyGrid, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@assurance-forge/datum-react';
 import { useCopy } from '../lib/copy';
 import { AwayGoalSpecimen } from '../lib/awayGoal';
 import { DiagramWorkspace } from '../lib/diagramDemo';

@@ -1,7 +1,6 @@
 {
-  "name": "@datum-ui/css",
+  "name": "@assurance-forge/datum-css",
   "version": "0.4.0-rc.1",
-  "private": true,
   "description": "DATUM component styles as plain, layered CSS. Works with or without a framework.",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
@@ -27,7 +26,7 @@
     "dist"
   ],
   "dependencies": {
-    "@datum-ui/tokens": "workspace:*"
+    "@assurance-forge/datum-tokens": "workspace:*"
   },
   "scripts": {
     "build": "node scripts/bundle.mjs",

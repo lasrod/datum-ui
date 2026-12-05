@@ -38,7 +38,7 @@ import {
   type WorkspaceLayout,
   type WorkspaceMeasure,
   type WorkspaceView,
-} from '@datum-ui/react';
+} from '@assurance-forge/datum-react';
 import { useCopy } from '../lib/copy';
 import { CameraControls, PlaybackStrip, SimProvider, TelemetryCharts } from '../lib/parts';
 import {

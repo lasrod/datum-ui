@@ -16,7 +16,7 @@ for (const line of lines) {
   const m = line.match(IMPORT);
   if (!m) { parts.push(line); continue; }
   const [, spec, layer] = m;
-  const file = spec === '@datum-ui/tokens/datum.css' ? tokensCss : resolve(root, 'src', spec);
+  const file = spec === '@assurance-forge/datum-tokens/datum.css' ? tokensCss : resolve(root, 'src', spec);
   const css = readFileSync(file, 'utf8').trimEnd();
   parts.push(layer ? `@layer ${layer} {\n${css}\n}` : css);
 }

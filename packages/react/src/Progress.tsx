@@ -30,7 +30,7 @@ export interface ProgressBarProps {
 /**
  * Progress of a long operation. Behaviour (role, value range, the
  * locale-formatted value text) comes from React Aria Components; the look is
- * `.datum-progress` in @datum-ui/css.
+ * `.datum-progress` in @assurance-forge/datum-css.
  */
 export function ProgressBar({
   label,

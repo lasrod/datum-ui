@@ -45,12 +45,12 @@ function run(command, args, cwd) {
   return result.status === 0;
 }
 
-const tarball = (name) => `datum-ui-${name}-${version}.tgz`;
+const tarball = (name) => `assurance-forge-datum-${name}-${version}.tgz`;
 function vendor(dir) {
   mkdirSync(join(dir, 'vendor'), { recursive: true });
   for (const name of NAMES) cpSync(resolve(release, tarball(name)), join(dir, 'vendor', tarball(name)));
 }
-const fileSpecs = () => Object.fromEntries(NAMES.map((name) => [`@datum-ui/${name}`, `file:vendor/${tarball(name)}`]));
+const fileSpecs = () => Object.fromEntries(NAMES.map((name) => [`@assurance-forge/datum-${name}`, `file:vendor/${tarball(name)}`]));
 const write = (dir, file, text) => {
   mkdirSync(dirname(join(dir, file)), { recursive: true });
   writeFileSync(join(dir, file), text);
@@ -60,13 +60,13 @@ const write = (dir, file, text) => {
 function checkIsolation(dir, label) {
   const require = createRequire(join(dir, 'package.json'));
   for (const name of NAMES) {
-    const file = realpathSync(dirname(require.resolve(`@datum-ui/${name}/package.json`)));
+    const file = realpathSync(dirname(require.resolve(`@assurance-forge/datum-${name}/package.json`)));
     const own = JSON.parse(readFileSync(join(file, 'package.json'), 'utf8'));
-    check(`${label}: @datum-ui/${name} resolves inside the consumer, at ${version}`, file.startsWith(realpathSync(dir)) && !file.startsWith(root) && own.version === version, file.slice(realpathSync(dir).length));
+    check(`${label}: @assurance-forge/datum-${name} resolves inside the consumer, at ${version}`, file.startsWith(realpathSync(dir)) && !file.startsWith(root) && own.version === version, file.slice(realpathSync(dir).length));
     const licensed = name === 'fonts'
       ? own.license === 'OFL-1.1' && existsSync(join(file, 'dist/LICENSE-ibm-plex-sans.txt'))
       : own.license === 'SEE LICENSE IN LICENSE' && existsSync(join(file, 'LICENSE')) && readFileSync(join(file, 'LICENSE'), 'utf8').startsWith('DATUM Licence');
-    check(`${label}: @datum-ui/${name} carries its licence`, licensed, own.license);
+    check(`${label}: @assurance-forge/datum-${name} carries its licence`, licensed, own.license);
   }
   for (const lock of ['pnpm-lock.yaml', 'package-lock.json']) {
     const path = join(dir, lock);
@@ -75,10 +75,10 @@ function checkIsolation(dir, label) {
 }
 
 const SOURCE = `import { useState } from 'react';
-import { Button, ChartGroup, CommitBar, DatumRoot, Panel, PropertyGrid, PropertyRow, QuantityField, QuantityRow, ReferenceLink, Subject, TimeSeriesChart, type QuantityDef } from '@datum-ui/react';
-import { formatQuantity, parseQuantity, stepQuantity } from '@datum-ui/quantity';
-import { createTimeSeriesChart, type ReferenceKind } from '@datum-ui/charts';
-import { cssVar, themes, type SemanticToken } from '@datum-ui/tokens';
+import { Button, ChartGroup, CommitBar, DatumRoot, Panel, PropertyGrid, PropertyRow, QuantityField, QuantityRow, ReferenceLink, Subject, TimeSeriesChart, type QuantityDef } from '@assurance-forge/datum-react';
+import { formatQuantity, parseQuantity, stepQuantity } from '@assurance-forge/datum-quantity';
+import { createTimeSeriesChart, type ReferenceKind } from '@assurance-forge/datum-charts';
+import { cssVar, themes, type SemanticToken } from '@assurance-forge/datum-tokens';
 
 const def: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
 const kind: ReferenceKind = 'limit';
@@ -106,8 +106,8 @@ export function Inspector() {
 `;
 
 const CSS = `@layer legacy, datum.tokens, datum.base, datum.components, app;
-@import "@datum-ui/fonts";
-@import "@datum-ui/css";
+@import "@assurance-forge/datum-fonts";
+@import "@assurance-forge/datum-css";
 `;
 
 function verifyVite() {
@@ -150,7 +150,7 @@ createRoot(document.getElementById('root')!).render(<Inspector />);
   check('vite: the measured faces stay out of a bundle that does not ask for them', !assets.some((file) => file.endsWith('.ttf')));
   const consumer = createRequire(join(dir, 'package.json'));
   const measured = ['measured.css', 'measured/IBMPlexSans-Regular.ttf', 'measured/IBMPlexSansJP-SemiBold.ttf', 'measured/IBMPlexMono-Regular.ttf']
-    .map((path) => { try { return realpathSync(consumer.resolve(`@datum-ui/fonts/${path}`)); } catch { return null; } });
+    .map((path) => { try { return realpathSync(consumer.resolve(`@assurance-forge/datum-fonts/${path}`)); } catch { return null; } });
   check('vite: the measured faces resolve by package path', measured.every((file) => file && !file.startsWith(root)));
 }
 
@@ -175,7 +175,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 `);
   // A server component that imports client components directly, with no wrapper: this
   // is what "use client" on the bundle is for.
-  write(dir, 'app/page.tsx', `import { Button, DatumRoot, Panel, PropertyGrid, QuantityRow, Subject } from '@datum-ui/react';
+  write(dir, 'app/page.tsx', `import { Button, DatumRoot, Panel, PropertyGrid, QuantityRow, Subject } from '@assurance-forge/datum-react';
 export default function Page() {
   return (
     <DatumRoot theme="light" density="comfortable">

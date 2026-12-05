@@ -107,6 +107,12 @@ break the contract, and this file says how to migrate. See
 
 ### Changed
 
+- **Breaking: the packages are renamed** to the npm scope `@assurance-forge` (`decisions/0035`, #38), because
+  the `@datum-ui` scope on npm belongs to someone else. They are published to npm from a tagged release,
+  with provenance. To migrate, replace each `@datum-ui/<name>` with `@assurance-forge/datum-<name>` in
+  `package.json` and in imports, for example `@datum-ui/react` → `@assurance-forge/datum-react` and
+  `@datum-ui/css/bundle.css` → `@assurance-forge/datum-css/bundle.css`. Classes, custom properties,
+  file names and the plugin keep their names. Tarballs are now `assurance-forge-datum-<name>-<version>.tgz`.
 - A `MenuItem`'s `note` and `shortcut` are its accessible description, no longer part of its name:
   "Save", described by "Nothing has changed" and "Ctrl+S". A test that finds an item by a name that
   includes its note or shortcut now matches the label alone. Plain HTML points `aria-describedby` at the
