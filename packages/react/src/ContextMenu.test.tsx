@@ -117,7 +117,8 @@ describe('ContextMenu', () => {
     await user.keyboard('{Shift>}{F10}{/Shift}');
     await waitFor(() => expect(item('Add Goal')).toHaveFocus());
     await user.keyboard('{ArrowDown}{Enter}');
-    expect(onAction).toHaveBeenCalledWith('strategy');
+    // With the point it opened at, as a rectangle: a consequence of the command is anchored there (0036).
+    expect(onAction).toHaveBeenCalledWith('strategy', expect.objectContaining({ width: 0, height: 0 }));
     expect(menu()).not.toBeInTheDocument();
     await waitFor(() => expect(canvas()).toHaveFocus());
   });
@@ -151,7 +152,7 @@ describe('ContextMenu', () => {
     await user.keyboard('{End}{ArrowUp}{ArrowRight}');
     await waitFor(() => expect(item('Copy identifier')).toHaveFocus());
     await user.keyboard('{Enter}');
-    expect(onAction).toHaveBeenCalledWith('copy');
+    expect(onAction).toHaveBeenCalledWith('copy', expect.objectContaining({ width: 0, height: 0 }));
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     await waitFor(() => expect(canvas()).toHaveFocus());
   });

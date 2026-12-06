@@ -1998,6 +1998,415 @@ for (const density of ['compact', 'touch']) {
   }
 }
 
+// --- Toggletip: keys, focus, what closes it, hover timing, its caret, the flip, its hit area ------
+{
+  const page = await open(hash({ page: 'components' }));
+  const live = page.locator('[data-help-demo="live"]');
+  await live.scrollIntoViewIfNeeded();
+  const snap = live.getByRole('button', { name: 'More information: Snap to grid' });
+  const lane = live.getByRole('button', { name: 'Warning: Lane width' });
+  const regionOf = (button) => button.evaluate((el) => document.getElementById(el.getAttribute('aria-controls')));
+  const tipOf = (mark) => mark.evaluate((el) => {
+    const tip = document.getElementById(el.getAttribute('aria-controls'));
+    const b = el.getBoundingClientRect();
+    const t = tip.getBoundingClientRect();
+    const caret = tip.querySelector('.datum-toggletip-caret')?.getBoundingClientRect();
+    const glyph = { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+    return { open: tip.hasAttribute('data-open'), expanded: el.getAttribute('aria-expanded'), text: tip.textContent, placement: tip.dataset.placement,
+      focus: document.activeElement === el, top: t.top - glyph.y, bottom: glyph.y - t.bottom, start: t.left - glyph.x,
+      caretX: caret ? caret.left + caret.width / 2 - glyph.x : null };
+  });
+  check('toggletip: its live region is in the page, empty, before it opens', (await regionOf(snap)) !== null
+    && (await snap.evaluate((el) => document.getElementById(el.getAttribute('aria-controls')).textContent)) === '');
+
+  await snap.focus();
+  let tip = await tipOf(snap);
+  check('toggletip: focus alone does not open it', !tip.open && tip.expanded === 'false', JSON.stringify(tip));
+  await page.keyboard.press('Enter');
+  tip = await tipOf(snap);
+  check('toggletip: Enter opens it, fills the region, and focus stays on the mark', tip.open && tip.expanded === 'true' && tip.focus && tip.text.startsWith('Points snap'), JSON.stringify(tip));
+  // The caret is under the glyph's centre; the surface 19px below it (12px chip, 2px clear, a 5px caret);
+  // the caret's centre 14px from the surface's start.
+  check('toggletip: below the mark, its caret under the glyph', tip.placement === 'bottom' && Math.abs(tip.caretX) <= 1 && Math.abs(tip.top - 19) <= 1 && Math.abs(tip.start + 14) <= 1, JSON.stringify(tip));
+  await page.keyboard.press('Tab');
+  check('toggletip: Tab from an open one reaches its link', (await active(page)) === 'Snapping guideline', await active(page));
+  await page.keyboard.press('Shift+Tab');
+  check('toggletip: Shift+Tab goes back to the mark', await snap.evaluate((el) => el === document.activeElement));
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  tip = await tipOf(snap);
+  check('toggletip: Tab past its link goes on to what follows the mark, and it closes', !tip.open && await lane.evaluate((el) => el === document.activeElement), JSON.stringify(tip));
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Escape');
+  tip = await tipOf(lane);
+  check('toggletip: Escape closes it, and focus stays on the mark', !tip.open && tip.focus && tip.text === '', JSON.stringify(tip));
+  await page.keyboard.press('Enter');
+  check('toggletip: a warning leads with its word, kept on a line with the first', /^Warning:\u00a0\S/.test((await tipOf(lane)).text), (await tipOf(lane)).text);
+  await page.mouse.click(5, 500);
+  check('toggletip: a press outside closes it', !(await tipOf(lane)).open);
+
+  // Hover: 300 ms to open, stays while the pointer is on its text, 200 ms after it leaves both.
+  const b = await snap.boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.waitForTimeout(150);
+  const early = (await tipOf(snap)).open;
+  await page.waitForTimeout(250);
+  const late = (await tipOf(snap)).open;
+  check('toggletip: hover opens it after 300 ms, not before', !early && late, `${early} ${late}`);
+  const text = await page.locator('.datum-toggletip-content[data-open][role="status"]').boundingBox();
+  await page.mouse.move(b.x + b.width / 2, text.y + 2, { steps: 4 });
+  await page.mouse.move(text.x + text.width / 2, text.y + text.height / 2, { steps: 4 });
+  await page.waitForTimeout(500);
+  check('toggletip: it stays while the pointer is on its text', (await tipOf(snap)).open);
+  await page.mouse.move(5, 500);
+  await page.waitForTimeout(100);
+  const leaving = (await tipOf(snap)).open;
+  await page.waitForTimeout(250);
+  check('toggletip: it closes 200 ms after the pointer leaves both', leaving && !(await tipOf(snap)).open);
+
+  // The hit area reaches into the column gap, never onto the value.
+  const hits = await live.evaluate((host) => [...host.querySelectorAll('.datum-property-row')].map((row) => {
+    const value = row.querySelector('dd').getBoundingClientRect();
+    const mark = row.querySelector('.datum-toggletip').getBoundingClientRect();
+    const onValue = document.elementFromPoint(value.left + 1, mark.top + mark.height / 2);
+    return !onValue?.closest('.datum-toggletip');
+  }));
+  check('toggletip: its hit area stops short of the value', hits.every(Boolean), JSON.stringify(hits));
+
+  // Near the bottom of the window, it opens above, its caret below it, still on the glyph.
+  await snap.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+  await snap.click();
+  tip = await tipOf(snap);
+  check('toggletip: with no room below it opens above, its caret on the glyph', tip.placement === 'top' && Math.abs(tip.bottom - 19) <= 1 && Math.abs(tip.caretX) <= 1, JSON.stringify(tip));
+  await page.mouse.wheel(0, -100);
+  await page.waitForTimeout(100);
+  check('toggletip: a scroll of the page closes it', !(await tipOf(snap)).open);
+  await page.context().close();
+
+  // At touch density a checkbox's mark has a 48px square on the glyph; a property label's is a row tall and
+  // only as wide as the glyph and the column gap either side, so it ends where the value starts. The line
+  // does not grow.
+  const touch = await open(hash({ page: 'components', density: 'touch' }));
+  const area = await touch.evaluate(() => {
+    const live = document.querySelector('[data-help-demo="live"]');
+    const mark = live.querySelector('.datum-property-row .datum-toggletip');
+    const r = mark.getBoundingClientRect();
+    const box = live.querySelector('.datum-checkbox-group .datum-toggletip').getBoundingClientRect();
+    return { w: r.width, h: r.height, toValue: Math.round(mark.closest('.datum-property-row').querySelector('dd').getBoundingClientRect().left - r.right),
+      labelLine: mark.parentElement.getBoundingClientRect().height, checkbox: [box.width, box.height] };
+  });
+  check('toggletip: at touch density the hit areas are 48px, or up to the value in a property label, and the line does not grow',
+    area.w === 32 && area.h === 48 && area.toValue >= 0 && area.checkbox.join() === '48,48' && area.labelLine < 48, JSON.stringify(area));
+  await touch.context().close();
+
+}
+
+// --- Consequence popover: informing with Undo, confirming after a menu command, and the menu's help ---
+{
+  const page = await open(hash({ page: 'components' }));
+  const live = page.locator('[data-help-demo="live"]');
+  await live.scrollIntoViewIfNeeded();
+  const box = live.getByRole('checkbox', { name: 'Show hidden nodes' });
+  const inform = page.locator('.datum-consequence[data-mode="inform"]:not(.wb-static-consequence)');
+  const isOpen = (loc) => loc.evaluate((el) => el.hasAttribute('data-open'));
+  await box.click();
+  const shown = await page.evaluate(() => {
+    const pop = document.querySelector('.datum-consequence[data-mode="inform"]:not(.wb-static-consequence)');
+    const row = document.querySelector('[data-help-demo="live"] .wb-help-demo-row');
+    const p = pop.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    return { open: pop.hasAttribute('data-open'), said: pop.querySelector('[role="status"]').textContent, gap: Math.round(p.top - r.bottom), start: Math.round(p.left - r.left),
+      focus: document.activeElement?.getAttribute('type'), border: getComputedStyle(pop).borderTopStyle, shadow: getComputedStyle(pop).boxShadow };
+  });
+  check('consequence: informing opens under its control, start-aligned, 4px clear, without taking focus',
+    shown.open && shown.said === 'Hidden nodes are no longer exported.' && shown.gap === 4 && shown.start === 0 && shown.focus === 'checkbox' && shown.border === 'solid' && shown.shadow === 'none', JSON.stringify(shown));
+  await page.keyboard.press('F6');
+  check('consequence: F6 moves to its Undo', (await active(page)) === 'Undo', await active(page));
+  await page.keyboard.press('F6');
+  check('consequence: F6 again goes back, and it stays open', await box.evaluate((el) => el === document.activeElement) && await isOpen(inform));
+  await page.keyboard.press('Shift');
+  const held = await isOpen(inform);
+  await page.keyboard.press('ArrowDown');
+  check('consequence: a modifier alone leaves it; the next key closes it', held && !(await isOpen(inform)));
+  await box.click();
+  await box.click();
+  await page.mouse.wheel(0, 40);
+  await page.waitForTimeout(50);
+  check('consequence: a wheel closes it', !(await isOpen(inform)));
+  await box.click();
+  await box.click();
+  await page.keyboard.press('F6');
+  await page.keyboard.press('Enter');
+  const undone = await live.evaluate((host) => ({ checked: host.querySelector('input[type="checkbox"]').checked, said: host.querySelector('.wb-help-demo-panel > .datum-meta').textContent }));
+  check('consequence: Undo puts it back, closes, and focus returns to the checkbox',
+    undone.checked && undone.said.endsWith('undone') && !(await isOpen(inform)) && await box.evaluate((el) => el === document.activeElement), JSON.stringify(undone));
+
+  // A menu item's help: a mark at the item's end, its text in a tooltip beside the menu.
+  const wall = live.getByRole('button', { name: 'Wall 3' });
+  await wall.click();
+  const item = page.locator('.datum-popover').getByRole('menuitem', { name: 'Detach from template' });
+  await item.hover();
+  await page.waitForTimeout(450);
+  const help = await page.evaluate(() => {
+    const tip = [...document.querySelectorAll('.datum-tooltip')].find((t) => t.textContent.includes('template'));
+    const live = '.datum-popover:not(.wb-static-overlay)';
+    const menu = document.querySelector(`${live} .datum-menu`).getBoundingClientRect();
+    const mark = document.querySelector(`${live} .datum-menu-item-help`).getBoundingClientRect();
+    const row = document.querySelector(`${live} .datum-menu-item-help`).closest('.datum-menu-item').getBoundingClientRect();
+    return { tip: tip ? tip.textContent : null, beside: tip ? Math.round(tip.getBoundingClientRect().left - menu.right) : null, markEnd: Math.round(row.right - mark.right) };
+  });
+  check("menu: an item's help shows beside the menu after 300 ms, its mark at the item's end", /^Warning:\u00a0Later changes/.test(help.tip ?? '') && help.beside >= 0 && help.beside <= 8 && help.markEnd <= 16, JSON.stringify(help));
+  check("menu: the item's help is its description", (await item.getAttribute('aria-describedby')) !== null
+    && (await item.evaluate((el) => el.getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id)?.textContent).join(' '))).includes('Later changes'));
+
+  // Confirming: under the menu's trigger once the menu has gone, on its action, Tab between two.
+  await item.click();
+  const confirm = page.getByRole('dialog', { name: /Detach Wall 3 from its template/ });
+  await confirm.waitFor();
+  await page.waitForTimeout(50);
+  const asked = await page.evaluate(() => {
+    const d = document.querySelector('.datum-consequence[data-mode="confirm"]:not(.wb-static-consequence)').getBoundingClientRect();
+    const t = [...document.querySelectorAll('[data-help-demo="live"] .datum-button')].find((b) => b.textContent === 'Wall 3').getBoundingClientRect();
+    return { gap: Math.round(d.top - t.bottom), start: Math.round(d.left - t.left), focus: document.activeElement?.textContent };
+  });
+  check('consequence: confirming opens under the menu trigger, on its action', asked.gap === 4 && asked.start === 0 && asked.focus === 'Detach', JSON.stringify(asked));
+  await page.keyboard.press('Tab');
+  const one = await active(page);
+  await page.keyboard.press('Tab');
+  check('consequence: Tab stays between its two buttons', one === 'Cancel' && (await active(page)) === 'Detach', `${one} ${await active(page)}`);
+  // It follows its control when the page scrolls, and does not close.
+  const before = await confirm.boundingBox();
+  // On the page, not on the popover: it is in a portal, outside what scrolls.
+  const onPage = await live.locator('.datum-property-grid').boundingBox();
+  await page.mouse.move(onPage.x + 10, onPage.y + 10);
+  await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(200);
+  const after = await confirm.boundingBox();
+  const moved = await wall.boundingBox();
+  check('consequence: confirming follows its control on a scroll, and stays open', Math.abs((before.y - after.y) - 120) <= 2 && Math.abs(after.y - (moved.y + moved.height + 4)) <= 1, `${before.y} -> ${after.y}`);
+  await page.keyboard.press('Escape');
+  const cancelled = await live.evaluate((host) => host.querySelector('.wb-help-demo-panel > .datum-meta').textContent);
+  check('consequence: Escape is Cancel, and focus returns to the trigger', cancelled.endsWith('cancelled') && await wall.evaluate((el) => el === document.activeElement), cancelled);
+
+  // After a context menu command, at the point it was asked for.
+  const board = live.locator('.wb-help-demo-board');
+  const bb = await board.boundingBox();
+  await page.mouse.click(bb.x + 40, bb.y + 10, { button: 'right' });
+  await page.locator('.datum-popover').getByRole('menuitem', { name: 'Hide G3' }).click();
+  await page.waitForTimeout(50);
+  const point = await inform.evaluate((el) => ({ open: el.hasAttribute('data-open'), said: el.textContent, ...el.getBoundingClientRect().toJSON() }));
+  check('consequence: after a context menu command it opens at the point it was asked for',
+    point.open && point.said.includes('G3 is hidden') && Math.abs(point.left - (bb.x + 40)) <= 1 && Math.abs(point.top - (bb.y + 14)) <= 1, JSON.stringify(point));
+  await page.context().close();
+}
+
+// --- In the Studio: a toggletip on each start position label, and an Undo for a dropped selection ---
+{
+  const page = await open(studio);
+  const s = page.getByRole('button', { name: 'More information: s along road', exact: true }).first();
+  await s.scrollIntoViewIfNeeded();
+  const hit = await s.evaluate((el) => {
+    const row = el.closest('.datum-property-row');
+    const field = row.querySelector('input, .datum-quantity-value').getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return !document.elementFromPoint(field.left + 1, r.top + r.height / 2)?.closest('.datum-toggletip');
+  });
+  check('studio: the start position marks stop short of their values', hit);
+  await s.click();
+  check('studio: s says what it is measured from', (await s.evaluate((el) => document.getElementById(el.getAttribute('aria-controls')).textContent)).includes('road_0412'));
+  await page.keyboard.press('Escape');
+  const toggle = page.getByRole('checkbox', { name: 'Show hidden entities' });
+  await toggle.click();
+  await page.getByRole('treeitem', { name: /^Parked car/ }).click();
+  await toggle.click();
+  await page.waitForTimeout(50);
+  const said = await page.evaluate(() => document.querySelector('.datum-consequence[data-open]')?.textContent ?? '');
+  check('studio: unticking drops a hidden selection, and says so beside the checkbox', said.includes('Parked car') && said.includes('Undo'), said);
+  await page.keyboard.press('F6');
+  await page.keyboard.press('Enter');
+  const back = await page.getByRole('treeitem', { name: /^Parked car/ }).getAttribute('aria-selected');
+  check('studio: Undo shows hidden entities again, and selects it again', back === 'true' && await toggle.isChecked(), back);
+  const undoneSaid = await page.evaluate(() => document.querySelector('[data-announce="notice"]').textContent);
+  check("studio: the view's Undo is said in the project's polite region", undoneSaid.startsWith('Undone.'), undoneSaid);
+  await page.context().close();
+  // With ego selected, as at the start, its observed values show.
+  const fresh = await open(studio);
+  const marks = await fresh.evaluate(() => ['s along road', 't lateral', 'Heading'].map((n) => document.querySelectorAll(`[aria-label="More information: ${n}"]`).length));
+  check('studio: the observed s, t and heading have the same marks as the start position', marks.every((n) => n === 2), marks.join());
+  await fresh.context().close();
+}
+
+// --- Toggletip and consequence: the design review and the accessibility audit, kept fixed ---------
+/** The glyph and the chip, from the mark's pseudo-elements, and its hit area, in client pixels. */
+const markGeometry = `(mark) => {
+  const b = mark.getBoundingClientRect();
+  const part = (pseudo) => {
+    const cs = getComputedStyle(mark, pseudo);
+    const w = parseFloat(cs.width);
+    const x = b.left + parseFloat(cs.left);
+    const y = b.top + b.height / 2 - w / 2;
+    return { left: x, right: x + w, top: y, bottom: y + w };
+  };
+  return { hit: { left: b.left, right: b.right, top: b.top, bottom: b.bottom }, glyph: part('::after'), chip: part('::before') };
+}`;
+{
+  // D1: a checkbox's mark is 8px after the text at every density, its hit area starts at the text's end,
+  // and nothing wraps for it.
+  for (const density of ['compact', 'comfortable', 'touch']) {
+    const page = await open(hash({ page: 'components', density }));
+    const cb = await page.evaluate((geometry) => {
+      const measure = eval(geometry);
+      const group = document.querySelector('[data-help-demo="live"] .datum-checkbox-group');
+      const mark = group.querySelector('.datum-toggletip');
+      const text = group.querySelector('.datum-checkbox span:last-child, .datum-checkbox > span').getBoundingClientRect();
+      const g = measure(mark);
+      const y = g.glyph.top + 8;
+      return { gap: Math.round((g.glyph.left - text.right) * 10) / 10, onLabel: !!document.elementFromPoint(text.right - 1, y)?.closest('.datum-toggletip'), hitStart: Math.round((g.hit.left - text.right) * 10) / 10 };
+    }, markGeometry);
+    check(`toggletip: at ${density} a checkbox's mark is 8px after its text, and its hit area starts there`, Math.abs(cb.gap - 8) <= 0.5 && !cb.onLabel && cb.hitStart >= -0.5, JSON.stringify(cb));
+
+    // D3: a field's mark keeps off its label and its input, chip and ring included.
+    const field = await page.evaluate((geometry) => {
+      const measure = eval(geometry);
+      const row = document.querySelector('[data-help-demo="live"] .datum-field-label-row');
+      const mark = row.querySelector('.datum-toggletip');
+      const label = row.querySelector('label').getBoundingClientRect();
+      const input = row.parentElement.querySelector('input').getBoundingClientRect();
+      const g = measure(mark);
+      const ring = parseFloat(getComputedStyle(mark, '::before').outlineOffset) + parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--datum-focus-width') || '2');
+      return { hitToInput: Math.round((input.top - g.hit.bottom) * 10) / 10, chipToInput: Math.round((input.top - g.chip.bottom) * 10) / 10, ringToInput: Math.round((input.top - g.chip.bottom - Math.max(ring, 0)) * 10) / 10,
+        offLabel: g.hit.left >= label.right - 0.5, inputTop: !document.elementFromPoint((g.hit.left + g.hit.right) / 2, input.top + 0.5)?.closest('.datum-toggletip') };
+    }, markGeometry);
+    check(`toggletip: at ${density} a field's mark keeps off its label and its input, chip and ring included`,
+      field.hitToInput >= 0 && field.chipToInput > 0 && field.ringToInput > 0 && field.offLabel && field.inputTop, JSON.stringify(field));
+    await page.context().close();
+  }
+
+  // D1, D2: in the Studio, the checkbox's label stays on one line, and a stacked row's marks keep off
+  // the field under them.
+  for (const [width, density, locale] of [[1600, 'touch', 'en'], [1600, 'touch', 'ja'], [1024, 'touch', 'ja'], [720, 'touch', 'en'], [720, 'touch', 'ja'], [320, 'touch', 'en'], [320, 'touch', 'ja'], [320, 'compact', 'en'], [320, 'comfortable', 'en']]) {
+    const page = await open(hash({ density, locale }), { viewport: { width, height: 900 } });
+    const st = await page.evaluate((geometry) => {
+      const measure = eval(geometry);
+      const group = document.querySelector('.datum-checkbox-group');
+      const text = group?.querySelector('.datum-checkbox > span:last-child')?.getBoundingClientRect();
+      const lh = group ? parseFloat(getComputedStyle(group).lineHeight) || 20 : 0;
+      const rows = [...document.querySelectorAll('.datum-property-row .datum-toggletip')].map((mark) => {
+        const row = mark.closest('.datum-property-row');
+        const field = row.querySelector('dd').getBoundingClientRect();
+        const g = measure(mark);
+        const stacked = field.top >= g.glyph.bottom;
+        if (!stacked) return { stacked, ok: g.hit.right <= field.left + 0.5 };
+        return { stacked, ok: g.hit.bottom <= field.top + 0.5 && g.chip.bottom < field.top
+          && !document.elementFromPoint((g.glyph.left + g.glyph.right) / 2, field.top + 1)?.closest('.datum-toggletip') };
+      });
+      return { checkboxLine: text ? text.height <= lh * 1.5 : null, rows };
+    }, markGeometry);
+    // Below the wide tier the outliner, and its checkbox, is behind its rail.
+    check(`studio at ${width}px, ${density}, ${locale}: the checkbox's label stays on one line, and no mark reaches its field`,
+      (width < 1600 ? st.checkboxLine !== false : st.checkboxLine === true) && st.rows.length >= 3 && st.rows.every((r) => r.ok), JSON.stringify(st));
+    await page.context().close();
+  }
+
+  const page = await open(hash({ page: 'components' }));
+  const live = page.locator('[data-help-demo="live"]');
+  await live.scrollIntoViewIfNeeded();
+
+  // D8: a scroll the opening click caused does not close what it opened; the next one does.
+  const snap = live.getByRole('button', { name: 'More information: Snap to grid' });
+  const scrolled = await snap.evaluate(async (mark) => {
+    let scroller = mark.parentElement;
+    while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    scroller ??= document.scrollingElement;
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    mark.click();
+    // As focus() scrolling the page into view does: in the frame after the click.
+    scroller.scrollBy(0, 1);
+    await frame();
+    await frame();
+    await frame();
+    const kept = mark.getAttribute('aria-expanded');
+    scroller.scrollBy(0, -1);
+    await frame();
+    await frame();
+    return { kept, after: mark.getAttribute('aria-expanded') };
+  });
+  check('toggletip: a scroll its opening caused leaves it open; the next scroll closes it', scrolled.kept === 'true' && scrolled.after === 'false', JSON.stringify(scrolled));
+
+  // A2, A7: Tab from Undo goes back to the checkbox and closes; Undo is said.
+  const cbx = live.getByRole('checkbox', { name: 'Show hidden nodes' });
+  const inform = page.locator('.datum-consequence[data-mode="inform"]:not(.wb-static-consequence)');
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await cbx.click();
+    await page.keyboard.press('F6');
+    await page.keyboard.press(key);
+    const left = { focus: await cbx.evaluate((el) => el === document.activeElement), open: await inform.evaluate((el) => el.hasAttribute('data-open')) };
+    check(`consequence: ${key} from Undo goes back to the checkbox, and closes it`, left.focus && !left.open, JSON.stringify(left));
+    await cbx.click();
+  }
+  await cbx.click();
+  await page.keyboard.press('F6');
+  await page.keyboard.press('Enter');
+  const said = await live.evaluate((host) => host.querySelector('.wb-help-demo-panel > .datum-meta [role="status"]')?.textContent ?? null);
+  check('consequence: Undo is said in a polite region', said?.endsWith('undone'), said);
+
+  // D6: an item without help keeps the help column, so shortcuts end in one place.
+  const wall = live.getByRole('button', { name: 'Wall 3' });
+  await wall.click();
+  const column = await page.evaluate(() => {
+    const menu = document.querySelector('.datum-popover:not(.wb-static-overlay) .datum-menu');
+    const rename = [...menu.querySelectorAll('.datum-menu-item')].find((i) => i.textContent.includes('Rename'));
+    const detach = [...menu.querySelectorAll('.datum-menu-item')].find((i) => i.querySelector('.datum-menu-item-help'));
+    const shortcutEnd = rename.querySelector('.datum-menu-shortcut').getBoundingClientRect().right;
+    const markStart = detach.querySelector('.datum-menu-item-help').getBoundingClientRect().left;
+    return { shortcutEnd, markStart, gap: Math.round((markStart - shortcutEnd) * 10) / 10 };
+  });
+  check("menu: with help on one item, the others keep its column, so shortcuts end in one place", Math.abs(column.gap - 8) <= 0.5, JSON.stringify(column));
+
+  // A5: a click outside that comes without a press is Cancel, so a dialog never opens over a question.
+  await page.locator('.datum-popover').getByRole('menuitem', { name: 'Detach from template' }).click();
+  await page.getByRole('dialog', { name: /Detach Wall 3 from its template/ }).waitFor();
+  await page.waitForTimeout(100);
+  await live.getByRole('button', { name: /Export settings/ }).evaluate((el) => el.click());
+  await page.waitForTimeout(100);
+  const after = await page.evaluate(() => ({
+    question: !!document.querySelector('.datum-consequence[data-mode="confirm"][data-open]:not(.wb-static-consequence)'),
+    said: document.querySelector('[data-help-demo="live"] .wb-help-demo-panel > .datum-meta').textContent,
+  }));
+  check('consequence: a click outside without a press is Cancel', !after.question && after.said.endsWith('cancelled'), JSON.stringify(after));
+  await page.keyboard.press('Escape');
+  // And focus moving out.
+  await wall.click();
+  await page.locator('.datum-popover').getByRole('menuitem', { name: 'Detach from template' }).click();
+  await page.getByRole('dialog', { name: /Detach Wall 3 from its template/ }).waitFor();
+  await page.waitForTimeout(100);
+  await cbx.evaluate((el) => el.focus());
+  await page.waitForTimeout(50);
+  const out = await page.evaluate(() => !!document.querySelector('.datum-consequence[data-mode="confirm"][data-open]:not(.wb-static-consequence)'));
+  check('consequence: focus moving out of a question is Cancel', !out);
+  await page.context().close();
+
+  // A3: at 320px neither side of the menu has room for its help: it goes under (or over) the menu,
+  // never across it.
+  const narrow = await open(hash({ page: 'components' }), { viewport: { width: 320, height: 700 } });
+  const nlive = narrow.locator('[data-help-demo="live"]');
+  await nlive.scrollIntoViewIfNeeded();
+  await nlive.getByRole('button', { name: 'Wall 3' }).focus();
+  await narrow.keyboard.press('Enter');
+  for (let i = 0; i < 3 && !(await narrow.evaluate(() => document.activeElement?.textContent?.includes('Detach'))); i++) await narrow.keyboard.press('ArrowDown');
+  await narrow.waitForTimeout(600);
+  const clear = await narrow.evaluate(() => {
+    const menu = document.querySelector('.datum-popover:not(.wb-static-overlay)').getBoundingClientRect();
+    const tip = [...document.querySelectorAll('.datum-tooltip')].find((t) => t.textContent.includes('template'));
+    if (!tip) return { tip: null };
+    const t = tip.getBoundingClientRect();
+    const overlaps = t.left < menu.right && t.right > menu.left && t.top < menu.bottom && t.bottom > menu.top;
+    return { tip: true, overlaps, inside: t.left >= 0 && t.right <= innerWidth, side: t.top >= menu.bottom ? 'below' : t.bottom <= menu.top ? 'above' : 'beside' };
+  });
+  check('menu: at 320px an item\'s help goes under or over the menu, never across it', clear.tip && !clear.overlaps && clear.inside, JSON.stringify(clear));
+  await narrow.context().close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

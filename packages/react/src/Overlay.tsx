@@ -12,6 +12,7 @@ import {
   type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import {
   Dialog as AriaDialog,
@@ -37,6 +38,8 @@ import {
   type Key,
   type Selection,
 } from 'react-aria-components';
+import { leadSeparator } from './HelpLead';
+import { AnchoredTooltip, type AnchorRect } from './AnchoredTooltip';
 import { useOverlayRoot } from './DatumRoot';
 import { cx, isRtl, nextIndex } from './internal';
 
@@ -66,7 +69,7 @@ export function quietFocusReturn(open: boolean) {
   if (open || lastInput !== 'pointer') return;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const element = document.activeElement;
-    if (!(element instanceof HTMLElement) || !element.matches('.datum-button, .datum-statusbar-button, .datum-menubar-item, .datum-select')) return;
+    if (!(element instanceof HTMLElement) || !element.matches('.datum-button, .datum-statusbar-button, .datum-menubar-item, .datum-select, .datum-toggletip')) return;
     element.dataset.quietFocus = '';
     const clear = () => {
       delete element.dataset.quietFocus;
@@ -82,6 +85,15 @@ type Placement = 'top' | 'bottom' | 'start' | 'end' | 'top start' | 'top end' | 
 
 /* --- Menu ------------------------------------------------------------------- */
 
+/**
+ * Where a menu's command came from, once the menu has closed and its item has gone: the menu's trigger,
+ * a menu bar's title, or the point a context menu opened at. A consequence of the command is anchored
+ * there, where focus also returns (decisions/0036, D7).
+ */
+export type MenuAnchor = Element | AnchorRect;
+
+type MenuAction = (id: string, anchor: MenuAnchor | null) => void;
+
 type MenuProps = {
   /** Accessible name of the menu. */
   label: string;
@@ -90,12 +102,13 @@ type MenuProps = {
   /** Shown on hover and focus: use with an icon-only trigger. */
   tooltip?: string;
   placement?: Placement;
-  onAction?: (id: string) => void;
+  /** Every item's id, and the trigger, to anchor a consequence of the command. */
+  onAction?: MenuAction;
   children: ReactNode;
 };
 
-/** The menu's `onAction`, for every item in it and in its submenus. */
-const MenuActionContext = createContext<((id: string) => void) | undefined>(undefined);
+/** The menu's `onAction`, for every item in it and in its submenus, and where the menu came from. */
+const MenuActionContext = createContext<{ onAction?: MenuAction; anchor: () => MenuAnchor | null }>({ anchor: () => null });
 
 /**
  * Commands and options in a popup (WAI-ARIA menu button): arrow keys, typeahead,
@@ -104,16 +117,18 @@ const MenuActionContext = createContext<((id: string) => void) | undefined>(unde
  */
 export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAction, children }: MenuProps) {
   const root = useOverlayRoot();
+  const triggerRef = useRef<HTMLElement>(null);
   useInputTracking();
+  const action = useMemo(() => ({ onAction, anchor: () => triggerRef.current }), [onAction]);
   return (
-    <MenuActionContext.Provider value={onAction}>
+    <MenuActionContext.Provider value={action}>
       <MenuTrigger onOpenChange={quietFocusReturn}>
         {tooltip ? (
           <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY}>
-            <Pressable>{trigger}</Pressable>
+            <Pressable ref={triggerRef}>{trigger}</Pressable>
             <AriaTooltip {...root} className="datum-tooltip" offset={TOOLTIP_OFFSET}>{tooltip}</AriaTooltip>
           </TooltipTrigger>
-        ) : <Pressable>{trigger}</Pressable>}
+        ) : <Pressable ref={triggerRef}>{trigger}</Pressable>}
         <AriaPopover {...root} className="datum-popover" data-kind="menu" placement={placement} offset={OVERLAY_OFFSET}>
           <AriaMenu aria-label={label} className="datum-menu">
             {children}
@@ -147,26 +162,93 @@ type MenuItemProps = {
    * name, and the item's accessible description, so it is read after the name and not as part of it.
    */
   note?: string;
-  onAction?: () => void;
+  /**
+   * What the command does that its name does not say, or a condition worth knowing before choosing it: a
+   * toggletip's text, for an item (decisions/0036, D8). A mark at the item's end, not focusable; the text
+   * is the item's description, and shows in a tooltip beside the menu while the item has focus or the
+   * pointer. Plain text, no link: a route to a guideline is an item of its own.
+   */
+  help?: string;
+  /** `warning` marks a condition with the warning glyph, and starts the text with `warningLead`. */
+  helpVariant?: 'info' | 'warning';
+  /**
+   * The whole lead a warning's text starts with, punctuation and all: "Warning:", "注意：". It stays on
+   * one line with the first word. Localise it.
+   */
+  warningLead?: string;
+  /** Receives where the menu came from, to anchor a consequence of the command. */
+  onAction?: (anchor: MenuAnchor | null) => void;
 };
 
-export function MenuItem({ id, children, icon, shortcut, danger, disabled, unavailable, textValue, note, onAction }: MenuItemProps) {
-  const menuAction = useContext(MenuActionContext);
+export function MenuItem({ id, children, icon, shortcut, danger, disabled, unavailable, textValue, note, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
+  const menu = useContext(MenuActionContext);
+  const item = useRef<HTMLDivElement>(null);
+  const lead = help && helpVariant === 'warning' ? warningLead : undefined;
+  // The description is read, not laid out: a plain space after a Latin lead, none after full-width punctuation.
+  const helpText = help ? (lead ? `${lead}${leadSeparator(lead) === '\u00a0' ? ' ' : ''}${help}` : help) : undefined;
+  const run = () => {
+    const anchor = menu.anchor();
+    onAction?.(anchor);
+    menu.onAction?.(id, anchor);
+  };
   return (
-    <AriaMenuItem id={id} className="datum-menu-item" data-tone={danger ? 'error' : undefined} isDisabled={disabled}
+    <AriaMenuItem ref={item} id={id} className="datum-menu-item" data-tone={danger ? 'error' : undefined} isDisabled={disabled}
       shouldCloseOnSelect={unavailable ? false : undefined}
       render={unavailable ? (props) => <div {...(props as ComponentProps<'div'>)} aria-disabled="true" /> : undefined}
       textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
-      onAction={unavailable ? undefined : () => { onAction?.(); menuAction?.(id); }}>
-      {icon}
-      {/* The name is the label alone; the note and the shortcut describe it. */}
-      <span className="datum-menu-item-label">
-        <Text slot="label">{children}</Text>
-        {note ? <Text slot="description" className="datum-menu-item-note">{note}</Text> : null}
-      </span>
-      {shortcut ? <Keyboard className="datum-menu-shortcut">{shortcut}</Keyboard> : null}
+      onAction={unavailable ? undefined : run}>
+      {({ isFocused }) => (
+        <>
+          {icon}
+          {/* The name is the label alone; the note, the help and the shortcut describe it. */}
+          <span className="datum-menu-item-label">
+            <Text slot="label">{children}</Text>
+            {note || helpText ? (
+              <Text slot="description" className={note ? 'datum-menu-item-note' : 'datum-visually-hidden'}>
+                {note}{note && helpText ? <span className="datum-visually-hidden"> {helpText}</span> : null}{note ? null : helpText}
+              </Text>
+            ) : null}
+          </span>
+          {shortcut ? <Keyboard className="datum-menu-shortcut">{shortcut}</Keyboard> : null}
+          {helpText ? <span className="datum-menu-item-help" data-variant={helpVariant === 'warning' ? 'warning' : undefined} aria-hidden="true" /> : null}
+          {help && isFocused ? <MenuItemHelp text={help} lead={lead} item={item} /> : null}
+        </>
+      )}
     </AriaMenuItem>
   );
+}
+
+/** Room the help needs beside the menu: below this, it goes under the menu (or over it), never across it. */
+const MENU_HELP_SIDE = 192 + 12;
+
+/**
+ * A menu item's help, beside the menu on the side a submenu opens, after the toggletip's delay. Where
+ * neither side has room for it, as on a narrow screen, it is below the menu, or above where that does not
+ * fit: it never covers the menu, and so never the item it explains.
+ */
+function MenuItemHelp({ text, lead, item }: { text: string; lead?: string; item: RefObject<HTMLDivElement | null> }) {
+  const [placement, setPlacement] = useState<'end top' | 'bottom start'>('end top');
+  const [rect, setRect] = useState<AnchorRect | null>(null);
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const element = item.current;
+      const menu = element?.closest('.datum-popover') ?? element;
+      if (!element || !menu) return;
+      const row = element.getBoundingClientRect();
+      const edge = menu.getBoundingClientRect();
+      const room = Math.max(edge.left, document.documentElement.clientWidth - edge.right);
+      if (room < MENU_HELP_SIDE) {
+        setPlacement('bottom start');
+        setRect({ x: edge.left, y: edge.top, width: edge.width, height: edge.height });
+        return;
+      }
+      setPlacement('end top');
+      setRect({ x: isRtl(element) ? edge.left : edge.right, y: row.top, width: 0, height: row.height });
+    }, MENU_HELP_DELAY);
+    return () => clearTimeout(timer);
+  }, [item]);
+  return <AnchoredTooltip text={text} lead={lead} open={open && rect !== null} anchorRect={rect} placement={placement} onOpenChange={setOpen} />;
 }
 
 type MenuSectionProps = {
@@ -369,7 +451,8 @@ type MenuBarMenuProps = {
   id: string;
   /** The title in the bar. It also names the menu. */
   label: string;
-  onAction?: (id: string) => void;
+  /** Every item's id, and the title, to anchor a consequence of the command. */
+  onAction?: MenuAction;
   /** `MenuItem`, `MenuSection`, `MenuSeparator` and `Submenu`. */
   children: ReactNode;
 };
@@ -379,6 +462,8 @@ export function MenuBarMenu({ id, label, onAction, children }: MenuBarMenuProps)
   const bar = useContext(MenuBarContext);
   if (!bar) throw new Error('MenuBarMenu must be inside a MenuBar.');
   const root = useOverlayRoot();
+  const title = useRef<HTMLButtonElement>(null);
+  const action = useMemo(() => ({ onAction, anchor: () => title.current }), [onAction]);
   const isOpen = bar.open?.id === id;
   const { setOpen } = bar;
   // Closing clears only this menu: another may have opened in the same moment.
@@ -390,10 +475,10 @@ export function MenuBarMenu({ id, label, onAction, children }: MenuBarMenuProps)
   // A menu that leaves the bar while open does not leave the bar thinking one is open.
   useEffect(() => () => setOpen((current) => (current?.id === id ? null : current)), [id, setOpen]);
   return (
-    <MenuActionContext.Provider value={onAction}>
+    <MenuActionContext.Provider value={action}>
       <MenuTrigger isOpen={isOpen} onOpenChange={change}>
         <Pressable>
-          <button type="button" role="menuitem" className="datum-menubar-item" data-menu={id} tabIndex={-1}>{label}</button>
+          <button ref={title} type="button" role="menuitem" className="datum-menubar-item" data-menu={id} tabIndex={-1}>{label}</button>
         </Pressable>
         <AriaPopover {...root} className="datum-popover" data-kind="menu" placement="bottom start" offset={OVERLAY_OFFSET}>
           <AriaMenu aria-label={label} className="datum-menu" autoFocus={isOpen ? bar.open?.focus : undefined}>
@@ -423,8 +508,11 @@ export type ContextMenuProps = {
   onOpenChange: (open: boolean) => void;
   /** `keyboard` starts on the first item; `pointer` (the default) on the menu, as a click opens one. */
   openedBy?: ContextMenuSource;
-  /** Every item's id, as `Menu`'s, its submenus' included and never an unavailable one. */
-  onAction?: (id: string) => void;
+  /**
+   * Every item's id, as `Menu`'s, its submenus' included and never an unavailable one, and the point it
+   * opened at as a rectangle, to anchor a consequence of the command.
+   */
+  onAction?: MenuAction;
   /** `MenuItem`, `MenuSection`, `MenuSeparator` and `Submenu`. */
   children: ReactNode;
 };
@@ -493,8 +581,9 @@ export function ContextMenu({ label, open, position, onOpenChange, openedBy = 'p
     };
   }, [isOpen]);
 
+  const action = useMemo(() => ({ onAction, anchor: () => ({ x, y, width: 0, height: 0 }) }), [onAction, x, y]);
   return (
-    <MenuActionContext.Provider value={onAction}>
+    <MenuActionContext.Provider value={action}>
       {/* A new point is a new menu: React Aria places a menu once, when it opens. */}
       <MenuTrigger key={`${x} ${y}`} isOpen={isOpen} onOpenChange={onOpenChange}>
         {/* React Aria places a menu from its trigger, and a context menu has none in the page. This
@@ -642,6 +731,8 @@ export const OVERLAY_OFFSET = 4;
  */
 const SUBMENU_OFFSET = 4;
 const SUBMENU_CROSS_OFFSET = -5;
+/** A menu item's help waits as long as a toggletip's hover (decisions/0036). */
+const MENU_HELP_DELAY = 300;
 
 type TooltipProps = {
   /** Plain text only. Anything interactive belongs in a Popover. */

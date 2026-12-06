@@ -145,7 +145,7 @@ describe('MenuBar', () => {
     await user.keyboard('{Enter}');
     await waitFor(() => expect(screen.getByRole('menuitem', { name: 'PDF…' })).toHaveFocus());
     await user.keyboard('{ArrowDown}{Enter}');
-    expect(onAction).toHaveBeenCalledWith('export-svg');
+    expect(onAction).toHaveBeenCalledWith('export-svg', title('File'));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     await waitFor(() => expect(title('File')).toHaveFocus());
   });
@@ -204,7 +204,8 @@ describe('MenuBar', () => {
     await user.click(title('File'));
     expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: /Open…/ }));
-    expect(onAction).toHaveBeenCalledWith('open');
+    // With the title, where a consequence of the command is anchored once the menu has gone (0036).
+    expect(onAction).toHaveBeenCalledWith('open', title('File'));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
@@ -313,7 +314,51 @@ describe('Menu, with a submenu and an unavailable item', () => {
     expect(onAction).not.toHaveBeenCalled();
     await user.click(screen.getByRole('menuitem', { name: 'More' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Archive' }));
-    expect(onAction).toHaveBeenCalledWith('archive');
+    expect(onAction).toHaveBeenCalledWith('archive', screen.getByRole('button', { name: 'Actions' }));
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+  });
+});
+
+describe('MenuItem with help', () => {
+  it('describes the item with its help, marks it, and shows it beside the menu after 300 ms of focus', async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu label="Wall 3" trigger={<Button>Wall 3</Button>}>
+        <MenuItem id="detach" shortcut="Ctrl+D" help="Later changes to the template will not reach it." helpVariant="warning">Detach from template</MenuItem>
+        <MenuItem id="rename">Rename</MenuItem>
+      </Menu>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Wall 3' }));
+    const item = screen.getByRole('menuitem', { name: 'Detach from template' });
+    // Its name stays the label; the help is read after it, as a note is.
+    expect(item).toHaveAccessibleDescription(/Warning: Later changes to the template will not reach it\./);
+    const mark = item.querySelector('.datum-menu-item-help')!;
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
+    expect(mark).toHaveAttribute('data-variant', 'warning');
+    expect(item.querySelector('button, [tabindex="0"]')).toBeNull();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(item).toHaveFocus());
+    // Shown for the eye; the menu keeps the rest of the page, the tooltip included, from assistive
+    // technology, which reads the same text as the item's description.
+    const tip = () => document.querySelector('.datum-tooltip');
+    expect(tip()).toBeNull();
+    await waitFor(() => expect(tip()).toHaveTextContent('Warning: Later changes to the template will not reach it.'));
+    // The lead in medium weight, kept on a line with the first word.
+    expect(tip()!.querySelector('.datum-help-lead')).toHaveTextContent('Warning:');
+    expect(tip()!.textContent).toContain('Warning:\u00a0Later');
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(tip()).toBeNull());
+  });
+
+  it("takes a warning's whole lead from the product", async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu label="壁 3" trigger={<Button>壁 3</Button>}>
+        <MenuItem id="detach" help="テンプレートの変更は反映されなくなります。" helpVariant="warning" warningLead="注意：">テンプレートから切り離す</MenuItem>
+      </Menu>,
+    );
+    await user.click(screen.getByRole('button', { name: '壁 3' }));
+    const item = screen.getByRole('menuitem', { name: 'テンプレートから切り離す' });
+    expect(item).toHaveAccessibleDescription('注意：テンプレートの変更は反映されなくなります。');
   });
 });

@@ -321,6 +321,65 @@
     gap: var(--datum-space-12);
   }
 
+  /* Toggletips and consequence popovers (decisions/0036). */
+  .wb-toggletip-states {
+    grid-template-columns: 9rem repeat(var(--cols), minmax(10rem, 1fr));
+  }
+
+  /* The open text in place, with room for its caret. */
+  /* In flow, and still the caret's containing block. */
+  .wb-static-toggletip.datum-toggletip-content {
+    position: relative;
+    margin-block: var(--datum-space-8);
+  }
+
+  .wb-toggletip-texts {
+    align-items: start;
+  }
+
+  .wb-static-consequence.datum-consequence {
+    position: static;
+    max-inline-size: 24rem;
+  }
+
+  .wb-consequence-states {
+    grid-template-columns: repeat(3, minmax(14rem, 24rem));
+    align-items: start;
+  }
+
+  .wb-help-demo {
+    padding: var(--datum-space-16);
+  }
+
+  .wb-help-demo-panel {
+    display: grid;
+    gap: var(--datum-space-12);
+    max-inline-size: 24rem;
+  }
+
+  .wb-help-demo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-12);
+  }
+
+  /* A stand-in for a canvas: somewhere to open a context menu. */
+  .wb-help-demo-board {
+    padding: var(--datum-space-16) var(--datum-space-12);
+    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    border-radius: var(--datum-radius-control);
+    background: var(--datum-surface-canvas);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  .wb-help-demo-board:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
   .wb-menu-states {
     grid-template-columns: 6rem repeat(5, minmax(9rem, 1fr));
   }
@@ -578,11 +637,6 @@
 
   .scr-section-note {
     margin: 0;
-  }
-
-  /* What a section's numbers are, above them. */
-  .scr-section-lead {
-    margin: 0 0 var(--datum-space-8);
   }
 
   /* A cell's link to an object or a moment. */

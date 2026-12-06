@@ -20,6 +20,13 @@ Known gaps, found while building v0.2. Highest value first.
   without its bar rendering again can leave the bar with none until it does. Hold the stop in state.
 - Stacked dock views (`decisions/0024`): a default size for a view from CSS, as docks have
   `--datum-workspace-start-default`; today a product passes `layout.viewSize`.
+- Toggletip and consequence popover (`decisions/0036`): a real screen reader's reading of each region
+  (NVDA, JAWS, VoiceOver), and of a checkbox's state followed by an informing message; right to left in a
+  browser; Firefox, Safari and a Tauri window's F6; touch and a pen. A checkbox's mark sits after the
+  label's box, so beside a label that wraps it is not after the last word. The menu help's tooltip is hidden
+  from assistive technology while the menu is open (React Aria's menu hides what is outside it); its
+  description carries the text. A focused field-label mark's ring reaches 2px over the field's top edge.
+  Assurance Forge's standing hints and notes are not yet moved behind marks.
 - Context menu (`decisions/0028`): a long press on iOS, which sends no `contextmenu` event, and the
   Studio's outliner and viewport, which do not use it yet. A menu where every item is unavailable for one
   reason repeats it on each item; a product may want it said once.

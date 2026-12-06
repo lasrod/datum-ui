@@ -6,6 +6,7 @@ import { Box, Car, Ellipsis, PersonStanding, Route, Trash2, Undo2, Waypoints } f
 import {
   Button,
   Checkbox,
+  ConsequencePopover,
   CommitBar,
   Dialog,
   Menu,
@@ -27,6 +28,7 @@ import {
   type Tone,
   type TreeNode,
   type WorkspaceView,
+  Toggletip,
 } from '@assurance-forge/datum-react';
 import { useCopy, type Copy } from './copy';
 import { fmt, formatClock, useSim } from './parts';
@@ -182,13 +184,32 @@ export function OutlinerBody() {
   );
 }
 
-/** A view preference, so it sits with the view it changes, not with an object. */
+/**
+ * A view preference, so it sits with the view it changes, not with an object. Hiding entities again
+ * while one of them is selected also drops the selection: that is said beside the checkbox, with Undo.
+ */
 export function OutlinerPreferences() {
   const c = useCopy();
   const { state, dispatch } = useStudio();
+  const row = useRef<HTMLDivElement>(null);
+  const [dropped, setDropped] = useState<ObjectId | null>(null);
   return (
-    <Checkbox label={c.showHidden} checked={state.showHidden}
-      onChange={(event) => dispatch({ type: 'showHidden', show: event.target.checked })} />
+    <div ref={row}>
+      <Checkbox label={c.showHidden} checked={state.showHidden}
+        toggletip={<Toggletip label={c.help.moreAbout(c.showHidden)}>{c.showHiddenHelp}</Toggletip>}
+        onChange={(event) => {
+          const show = event.target.checked;
+          const active = state.subject.active;
+          dispatch({ type: 'showHidden', show });
+          setDropped(!show && active && objectOf(active).hidden ? active : null);
+        }} />
+      <ConsequencePopover open={dropped !== null} anchor={row} message={dropped ? c.deselectedHidden(objectName(c, state, dropped)) : null}
+        undo={{ label: c.undo, shortcut: c.help.undoKey, onUndo: () => {
+          // Said in the project's polite region, as the project bar's Undo is.
+          if (dropped) dispatch({ type: 'undoView', select: dropped });
+        } }}
+        onClose={() => setDropped(null)} />
+    </div>
   );
 }
 
@@ -208,20 +229,31 @@ const groupLabel = (c: Copy, group: Group) => ({
   position: c.startPosition, behaviour: c.behaviour, geometry: c.geometry, rules: c.rules,
 })[group];
 
+/** What a start position's numbers are: behind a mark on each label, read when someone wants it. */
+const fieldHelp = (c: Copy, field: FieldId) => ({ s: c.sHelp, t: c.tHelp, heading: c.headingHelp } as Partial<Record<FieldId, string>>)[field];
+
+/** A field's label, with its mark where it has one: the same wherever the field is shown. */
+function helpedLabel(c: Copy, field: FieldId) {
+  const label = fieldLabel(c, field);
+  const help = fieldHelp(c, field);
+  return help ? <>{label}<Toggletip label={c.help.moreAbout(label)}>{help}</Toggletip></> : label;
+}
+
 /** One field of the selected object: editable in its own mode, read-only in any other. */
 function FieldRow({ object, field }: { object: SceneObject; field: FieldId }) {
   const c = useCopy();
   const { state, dispatch } = useStudio();
   const spec = FIELDS[field];
   const label = fieldLabel(c, field);
+  const shown = helpedLabel(c, field);
   const editable = isEditable(state, object.id);
   const edit = (text: string) => dispatch({ type: 'edit', id: object.id, field, text });
 
   if (spec.type === 'choice') {
     const value = fieldText(state, object.id, field) as Controller;
-    if (!editable) return <PropertyRow label={label} value={c.controllers[committedValue(state, object.id, field) as Controller]} />;
+    if (!editable) return <PropertyRow label={shown} value={c.controllers[committedValue(state, object.id, field) as Controller]} />;
     return (
-      <PropertyRow label={label}>
+      <PropertyRow label={shown}>
         <SegmentedControl legend={label} value={value} onChange={edit}
           options={spec.choices.map((choice) => ({ value: choice, label: c.controllers[choice] }))} />
       </PropertyRow>
@@ -229,12 +261,12 @@ function FieldRow({ object, field }: { object: SceneObject; field: FieldId }) {
   }
 
   const stored = committedValue(state, object.id, field) as number;
-  if (!editable) return <QuantityRow label={label} def={spec.def} value={stored} missingLabel={c.noValue} />;
+  if (!editable) return <QuantityRow label={shown} def={spec.def} value={stored} missingLabel={c.noValue} />;
   // The limit is shown where it applies, and named as fixture data.
   const fixtureRange = field === 'laneWidth' || field === 'speedLimit';
   const related = field === 'setSpeed' ? c.roadLimit(fmt(numberOf(state, 'road', 'speedLimit'), 0)) : undefined;
   return (
-    <PropertyRow label={label}>
+    <PropertyRow label={shown}>
       <QuantityField label={label} hideLabel def={spec.def} value={stored} draft={draftOf(state, object.id, field)}
         onDraftChange={(text) => dispatch({ type: 'edit', id: object.id, field, text })}
         onEnter={() => dispatch({ type: 'apply', id: object.id })}
@@ -289,9 +321,10 @@ function ObservedRows({ object }: { object: SceneObject }) {
     <Section title={c.observed}>
       {object.id === 'ego' ? (
         <PropertyGrid>
-          <QuantityRow label={c.sAlong} def={quantity('s')} value={recording.s(t)} />
-          <QuantityRow label={c.tLateral} def={quantity('t')} value={recording.lateral(t)} />
-          <QuantityRow label={c.heading} def={quantity('heading')} value={recording.heading(t)} />
+          {/* The same marks as the start values: the numbers mean the same here. */}
+          <QuantityRow label={helpedLabel(c, 's')} def={quantity('s')} value={recording.s(t)} />
+          <QuantityRow label={helpedLabel(c, 't')} def={quantity('t')} value={recording.lateral(t)} />
+          <QuantityRow label={helpedLabel(c, 'heading')} def={quantity('heading')} value={recording.heading(t)} />
           <QuantityRow label={c.observedSpeed} def={{ unit: 'km/h', displayDecimals: 1 }} value={recording.egoSpeed(t)} />
         </PropertyGrid>
       ) : <p className="datum-meta scr-section-note">{c.observedFor(objectName(c, state, 'ego'))}</p>}
@@ -307,7 +340,6 @@ function ObjectSections({ object }: { object: SceneObject }) {
     <>
       {groups.map((group) => (
         <Section key={group} title={groupLabel(c, group)}>
-          {group === 'position' ? <p className="datum-meta scr-section-lead">{c.frameNote}</p> : null}
           <PropertyGrid>
             {group === 'position' && (object.kind === 'vehicle' || object.kind === 'person') ? <PlacementRows object={object} /> : null}
             {group === 'geometry' ? (
@@ -564,7 +596,7 @@ export function SceneAnnouncer() {
   const object = active ? objectOf(active) : null;
   const readOnly = object && !isEditable(state, object.id) ? c.readOnlyIn(modeLabel(c, state.mode)) : null;
   // A second Undo reads the same: the space toggles, so the text still changes.
-  const notice = state.notice ? `${c.notices[state.notice]}${state.past.length % 2 ? '\u00a0' : ''}` : '';
+  const notice = state.notice ? `${c.notices[state.notice]}${state.notices % 2 ? '\u00a0' : ''}` : '';
   return (
     <>
       <p role="status" className="datum-visually-hidden" data-announce="notice">{notice}</p>

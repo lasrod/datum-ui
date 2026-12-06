@@ -8,6 +8,7 @@ keeps its own licence, which the DATUM Licence does not change.
 | Material | Where | Owner | Licence |
 | --- | --- | --- | --- |
 | IBM Plex Sans, IBM Plex Sans JP, IBM Plex Mono (woff2 via fontsource, and whole TrueType faces) | `packages/fonts/dist` | IBM Corp. | [SIL Open Font License 1.1](https://openfontlicense.org); full texts in `packages/fonts/dist/LICENSE-*.txt` |
+| Lucide icon paths: `circle-help` and `triangle-alert` (the toggletip and menu help marks), `arrow-up` (a table's sort arrow), drawn as CSS masks | `packages/css/src/toggletip.css`, `table.css`, and so `packages/css/dist/datum-ui.css` | Lucide Contributors; portions Cole Bemis (Feather) | [ISC](https://lucide.dev/license); the notice is in a comment in `toggletip.css`, which the bundle keeps |
 
 `@assurance-forge/datum-fonts` as a whole is published under the SIL Open Font License 1.1, as its
 `package.json` says.

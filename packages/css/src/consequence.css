@@ -1,0 +1,125 @@
+/* Consequence popover: one line at the moment of action, anchored to the control just used, saying
+ * what the action did (informing, with Undo) or is about to do (confirming) (decisions/0036).
+ *
+ * Informing: popover="manual". A closed popover is not rendered, so it is not in the accessibility tree:
+ * its live region is a visually hidden paragraph beside it, in the page and empty from the start, given
+ * the message after the popover shows.
+ *
+ *   <div class="datum-consequence" popover="manual" data-mode="inform" role="group" aria-labelledby="c-msg" data-open>
+ *     <p class="datum-consequence-message" id="c-msg">Hidden nodes are no longer exported.</p>
+ *     <div class="datum-consequence-actions">
+ *       <button type="button" class="datum-button" data-variant="ghost" aria-describedby="c-key">Undo</button>
+ *       <span class="datum-visually-hidden" id="c-key">Ctrl+Z</span>
+ *     </div>
+ *   </div>
+ *   <p class="datum-visually-hidden" role="status">Hidden nodes are no longer exported.</p>
+ *
+ * Confirming: a non-modal <dialog>, opened with show(), named by its message.
+ *
+ *   <dialog class="datum-consequence" data-mode="confirm" aria-labelledby="c-ask" data-open>
+ *     <p class="datum-consequence-message" id="c-ask">Detach Wall 3 from its template?</p>
+ *     <div class="datum-consequence-actions">
+ *       <button type="button" class="datum-button">Cancel</button>
+ *       <button type="button" class="datum-button" data-variant="primary">Detach</button>
+ *     </div>
+ *   </dialog>
+ *
+ * Below the control, start-aligned, 4px clear, above where it does not fit: the page places it (CSS
+ * anchor positioning where the browser has it). On an overlay's surface, without a shadow: the person
+ * opened it, beside what they did (decisions/0009). The message and its buttons share one row, and
+ * wrap to two when the message does not fit beside them; the buttons stay at the end, the action last.
+ *
+ * Informing takes no focus: the page fills the region when it opens, gives F6 to Undo, and F6, Tab or
+ * Shift+Tab back to where focus was, and closes it at the next interaction (a press outside, a key that
+ * is not a modifier alone or F6, a wheel, a scroll that is not the page answering the opening input or a
+ * focus move, a window blur) and on Escape. Closed, the region keeps the message a few seconds, so a fast
+ * key does not cut it off, and is then emptied. Confirming has no live region: the message names it.
+ * It moves focus to the action, or to Cancel when the action is risky, keeps Tab between the two,
+ * answers Escape, a press or a click outside, and focus moving out (except to a notice) with Cancel,
+ * returns focus to the control, and follows the control when it scrolls, held at the edge of the region
+ * it scrolled out of. Neither times out.
+ */
+@layer datum.components {
+  /* Closed, it is only the empty live region: no surface, nothing in the way. */
+  .datum-consequence {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    max-inline-size: min(24rem, calc(100vw - 2 * var(--datum-space-12)));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--datum-text-primary);
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .datum-consequence[data-open] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--datum-space-8);
+    /* Room for a focused button's ring inside the boundary; with the message's own 4px, its text is 12px
+       in, as a notice's is. */
+    padding: var(--datum-space-8);
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-overlay);
+    background: var(--datum-surface-panel);
+    pointer-events: auto;
+    outline: none;
+  }
+
+  /* The message takes its own width, and the row; the buttons follow it, or wrap under it. */
+  .datum-consequence-message {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 0 var(--datum-space-4);
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  /* An empty region, or a closed one keeping its last message for the announcement, takes no room. */
+  /* Placed by CSS anchor positioning, a box is sized to the area it is put in, which beside a control near
+     the viewport's edge is narrow. At its own width it overflows that area instead, so a position-try
+     fallback flips it, as a script-placed one is shifted inside the viewport. */
+  dialog.datum-consequence,
+  .datum-consequence[popover] {
+    inline-size: max-content;
+  }
+
+  /* A non-modal <dialog> is not in the top layer: it stays above what follows it on the page, as a
+     notice does. */
+  dialog.datum-consequence {
+    z-index: 50;
+  }
+
+  .datum-consequence-message:empty,
+  .datum-consequence:not([data-open]) > .datum-consequence-message {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .datum-consequence-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--datum-space-8);
+    margin-inline-start: auto;
+  }
+
+  @media (forced-colors: active) {
+    .datum-consequence[data-open] {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+    }
+  }
+}

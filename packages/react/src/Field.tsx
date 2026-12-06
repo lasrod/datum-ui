@@ -5,8 +5,13 @@ type FieldProps = Omit<ComponentPropsWithRef<'input'>, 'size'> & {
   label: ReactNode;
   /** Hide the label visually; it remains the accessible name. Use inside property grids. */
   hideLabel?: boolean;
-  /** Helper text shown below the control. */
+  /**
+   * Helper text shown below the control: an instruction someone needs to fill it correctly, such as a
+   * format, unit or range (WCAG 3.3.2). Background they may want is a `toggletip` instead.
+   */
   hint?: ReactNode;
+  /** A `Toggletip` beside the label, never inside it, so it does not join the field's name. */
+  toggletip?: ReactNode;
   /** Error text. Sets aria-invalid and replaces the hint. */
   error?: ReactNode;
   /** Text prefix that marks the message as an error without relying on colour. Localise it. */
@@ -29,6 +34,7 @@ export function Field({
   errorLabel = 'Error',
   unit,
   numeric,
+  toggletip,
   id,
   className,
   ...input
@@ -42,9 +48,16 @@ export function Field({
   const describedBy = [unit ? unitId : null, message ? messageId : null].filter(Boolean).join(' ') || undefined;
   return (
     <div className={cx('datum-field', className)}>
-      <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>
-        {label}
-      </label>
+      {toggletip && !hideLabel ? (
+        <div className="datum-field-label-row">
+          <label className="datum-field-label" htmlFor={inputId}>{label}</label>
+          {toggletip}
+        </div>
+      ) : (
+        <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>
+          {label}
+        </label>
+      )}
       <div className="datum-input-group">
         <input
           id={inputId}
@@ -74,9 +87,22 @@ export function Field({
 type CheckboxProps = Omit<ComponentPropsWithRef<'input'>, 'type'> & {
   label: ReactNode;
   indeterminate?: boolean;
+  /**
+   * A `Toggletip` after the label. It sits beside the `<label>`, never inside it: a button inside would
+   * join the checkbox's name ("Snap to grid More information").
+   */
+  toggletip?: ReactNode;
 };
 
-export function Checkbox({ label, indeterminate, className, ref, ...input }: CheckboxProps) {
+export function Checkbox({ label, indeterminate, toggletip, className, ref, ...input }: CheckboxProps) {
+  if (toggletip) {
+    return (
+      <span className={cx('datum-checkbox-group', className)}>
+        <Checkbox label={label} indeterminate={indeterminate} ref={ref} {...input} />
+        {toggletip}
+      </span>
+    );
+  }
   return (
     <label className={cx('datum-checkbox', className)}>
       <input

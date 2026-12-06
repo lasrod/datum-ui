@@ -1,10 +1,12 @@
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, CircleStop, Copy, Crosshair, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, Trash2, Video } from 'lucide-react';
 import {
   Button,
   ChartGroup,
   Checkbox,
   CommitBar,
+  ConsequencePopover,
+  ContextMenu,
   Dialog,
   Field,
   ListBox,
@@ -38,14 +40,17 @@ import {
   Tabs,
   TimeContext,
   TimeSeriesChart,
+  Toggletip,
   Toolbar,
   ToolbarGroup,
   ToolbarSpacer,
   Tooltip,
   Tree,
+  useContextMenu,
   Workspace,
   type ButtonVariant,
   type ChartCursor,
+  type ConsequenceAnchor,
   type QuantityDef,
   type SelectItem,
   type TableColumn,
@@ -56,6 +61,7 @@ import {
 import { fmt, formatClock } from '../lib/parts';
 import { recording } from '../lib/recording';
 import { DiagramLive, DiagramMatrix, DiagramZooms } from '../lib/diagramDemo';
+import { useCopy } from '../lib/copy';
 
 const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2, max: 5, step: 0.1 };
 const OFFSET: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
@@ -389,8 +395,10 @@ function StaticMenu({ force, children }: { force?: string; children: ReactNode }
   return <div className="datum-menu" role="menu" aria-label="Example" data-force={force}>{children}</div>;
 }
 
-function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note, force }: {
+function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note, help, force }: {
   role?: string; checked?: boolean; disabled?: boolean; danger?: boolean; children: ReactNode; shortcut?: string;
+  /** A help mark at the end (decisions/0036): its text is the item's description, and a tooltip beside the menu. */
+  help?: { text: string; variant?: 'warning' };
   /** Opens a submenu: `open` while it shows. */
   submenu?: 'closed' | 'open';
   /** Why it cannot be chosen: a line under the name, and the item's description. */
@@ -399,15 +407,18 @@ function StaticItem({ role = 'menuitem', checked, disabled, danger, children, sh
   force?: string;
 }) {
   const noteId = useId();
+  const nameId = useId();
   return (
-    <div className="datum-menu-item" role={role} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
+    <div className="datum-menu-item" role={role} aria-labelledby={help ? nameId : undefined} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
       aria-haspopup={submenu ? 'menu' : undefined} aria-expanded={submenu ? submenu === 'open' : undefined}
-      aria-describedby={note ? noteId : undefined} data-force={force}>
+      aria-describedby={note || help ? noteId : undefined} data-force={force}>
       <span className="datum-menu-item-label">
-        <span>{children}</span>
+        <span id={nameId}>{children}</span>
         {note ? <span className="datum-menu-item-note" id={noteId}>{note}</span> : null}
+        {help && !note ? <span className="datum-visually-hidden" id={noteId}>{help.text}</span> : null}
       </span>
       {shortcut ? <kbd className="datum-menu-shortcut">{shortcut}</kbd> : null}
+      {help ? <span className="datum-menu-item-help" data-variant={help.variant} aria-hidden="true" /> : null}
     </div>
   );
 }
@@ -586,6 +597,166 @@ function StaticNotice({ children, actions, focus }: { children: ReactNode; actio
       <div className="datum-notice-message">{children}</div>
       <div className="datum-notice-actions">
         {actions.map((a) => <Button key={a.label} variant={a.primary ? 'primary' : undefined} data-force={focus === a.label ? 'focus' : undefined}>{a.label}</Button>)}
+      </div>
+    </div>
+  );
+}
+
+/* --- Toggletip and consequence popover (decisions/0036) ----------------------- */
+
+/** A toggletip's mark as plain HTML, in one forced state: the CSS contract, as `StaticItem` is a menu's. */
+function StaticMark({ warning, open, force, name }: { warning?: boolean; open?: boolean; force?: string; name: string }) {
+  return (
+    <>
+      {'⁠'}
+      <button type="button" className="datum-toggletip" data-variant={warning ? 'warning' : undefined} aria-label={name}
+        aria-expanded={!!open} tabIndex={-1} data-force={force} />
+    </>
+  );
+}
+
+const MARK_STATES: Array<[string, { open?: boolean; force?: string }]> = [
+  ['default', {}], ['hover', { force: 'hover' }], ['pressed', { force: 'hover active' }], ['focus', { force: 'focus' }],
+  ['open', { open: true }], ['open, focus', { open: true, force: 'focus' }],
+];
+
+/** Each host the mark sits in, in every state of the mark. */
+function ToggletipMatrix() {
+  const c = useCopy().help;
+  const hosts: Array<[string, (mark: ReactNode) => ReactNode]> = [
+    ['property label', (mark) => <PropertyGrid><PropertyRow label={<>{c.snap}{mark}</>} value="On" /></PropertyGrid>],
+    ['checkbox', (mark) => <span className="datum-checkbox-group"><Checkbox label={c.showHidden} defaultChecked />{mark}</span>],
+    ['field label', (mark) => <Field label={c.nodeName} defaultValue="G3" toggletip={mark} />],
+  ];
+  return (
+    <div className="wb-surface wb-matrix wb-toggletip-states" style={{ ['--cols' as string]: MARK_STATES.length }} data-testid="toggletip-states">
+      <span />
+      {MARK_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {hosts.map(([host, render]) => (['info', 'warning'] as const).map((variant) => (
+        <div key={`${host} ${variant}`} style={{ display: 'contents' }}>
+          <span className="wb-matrix-head">{host}, {variant}</span>
+          {MARK_STATES.map(([state, mark]) => (
+            <div key={state}>{render(<StaticMark warning={variant === 'warning'} name={variant === 'warning' ? c.warning : c.more} {...mark} />)}</div>
+          ))}
+        </div>
+      )))}
+    </div>
+  );
+}
+
+/** The open text, in place: below its mark (caret on top) and above it (caret below), with and without a link. */
+function StaticToggletipText({ warning, side = 'bottom', link, force, children }: { warning?: boolean; side?: 'bottom' | 'top'; link?: string; force?: string; children: ReactNode }) {
+  const c = useCopy().help;
+  return (
+    <div className="datum-toggletip-content wb-static-toggletip" data-open="" data-placement={side} data-variant={warning ? 'warning' : undefined}>
+      <div className="datum-toggletip-caret" aria-hidden="true" />
+      <p className="datum-toggletip-text">{warning ? <><strong className="datum-help-lead">{c.warningLead}</strong>{/[\x00-\x7f]$/.test(c.warningLead) ? '\u00a0' : '\u2060'}</> : null}{children}</p>
+      {link ? <a className="datum-toggletip-link" href="#guideline" tabIndex={-1} data-force={force} onClick={(event) => event.preventDefault()}>{link}</a> : null}
+    </div>
+  );
+}
+
+function ToggletipTexts() {
+  const c = useCopy().help;
+  return (
+    <div className="wb-surface wb-row wb-toggletip-texts" data-testid="toggletip-texts">
+      <StaticToggletipText link={c.snapLink}>{c.snapText}</StaticToggletipText>
+      <StaticToggletipText link={c.snapLink} force="focus">{c.snapText}</StaticToggletipText>
+      <StaticToggletipText warning side="top">{c.overrideText}</StaticToggletipText>
+      <StaticToggletipText>{c.showHiddenText} {c.nodeNameText} {c.fileNameText}</StaticToggletipText>
+    </div>
+  );
+}
+
+/**
+ * Live: a property panel, a checkbox and a field with toggletips, and one in a dialog. Unticking the
+ * checkbox informs, with Undo; a menu command asks first; a context menu's command informs at its point.
+ * Nothing is behind the actions: they change the line under the panel.
+ */
+function HelpDemo() {
+  const c = useCopy().help;
+  const [shown, setShown] = useState(true);
+  const [last, setLast] = useState<string | null>(null);
+  const [inform, setInform] = useState<{ message: string; anchor: ConsequenceAnchor | null; undo: () => void } | null>(null);
+  const [ask, setAsk] = useState<ConsequenceAnchor | null>(null);
+  const [dialog, setDialog] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  const menu = useContextMenu();
+  return (
+    <div className="wb-help-demo" data-help-demo="live">
+      <div className="wb-help-demo-panel">
+        <PropertyGrid>
+          <PropertyRow label={<>{c.snap}<Toggletip label={c.moreAbout(c.snap)} link={{ label: c.snapLink, href: '#snapping' }}>{c.snapText}</Toggletip></>} value="On" />
+          <PropertyRow label={<>{c.laneWidth}<Toggletip variant="warning" label={c.warningAbout(c.laneWidth)} warningLead={c.warningLead}>{c.overrideText}</Toggletip></>} value="3.50" unit="m" />
+        </PropertyGrid>
+        <div ref={row} className="wb-help-demo-row">
+          <Checkbox label={c.showHidden} checked={shown}
+            toggletip={<Toggletip label={c.moreAbout(c.showHidden)}>{c.showHiddenText}</Toggletip>}
+            onChange={(event) => {
+              setShown(event.target.checked);
+              setInform(event.target.checked ? null : { message: c.hiddenDropped, anchor: row, undo: () => { setShown(true); setLast(c.undone); } });
+            }} />
+        </div>
+        <Field label={c.nodeName} defaultValue="G3" hint={c.nodeNameHint} toggletip={<Toggletip label={c.moreAbout(c.nodeName)}>{c.nodeNameText}</Toggletip>} />
+        <div className="wb-help-demo-row">
+          <Menu label={c.wallActions} trigger={<Button>{c.wall}</Button>} onAction={(id, anchor) => { if (id === 'detach') setAsk(anchor); else setLast(id); }}>
+            <MenuItem id="rename" shortcut="F2">{c.rename}</MenuItem>
+            <MenuItem id="detach" help={c.detachHelp} helpVariant="warning" warningLead={c.warningLead}>{c.detach}</MenuItem>
+          </Menu>
+          <Button onClick={() => setDialog(true)}>{c.exportSettings}</Button>
+        </div>
+        <div className="wb-help-demo-board" tabIndex={0} role="group" aria-label={c.boardLabel} {...menu.triggerProps}>{c.board}</div>
+        <p className="datum-meta">{c.nothingBehind} <span role="status">{c.last(last ?? c.none)}</span></p>
+      </div>
+      <ContextMenu label={c.boardLabel} {...menu.menuProps} onAction={(id, anchor) => {
+        if (id === 'hide') setInform({ message: c.nodeHidden, anchor, undo: () => setLast(c.undone) });
+      }}>
+        <MenuItem id="hide">{c.hideNode}</MenuItem>
+      </ContextMenu>
+      <ConsequencePopover open={inform !== null} anchor={inform?.anchor ?? null} message={inform?.message}
+        undo={inform ? { label: c.undo, shortcut: c.undoKey, onUndo: inform.undo } : undefined} onClose={() => setInform(null)} />
+      <ConsequencePopover mode="confirm" open={ask !== null} anchor={ask} message={<>{c.detachAsk} {c.detachHelp}</>}
+        confirmLabel={c.detachVerb} cancelLabel={c.cancel} onConfirm={() => setLast(c.detached)} onCancel={() => setLast(c.cancelled)} onClose={() => setAsk(null)} />
+      <Dialog title={c.exportTitle} open={dialog} onOpenChange={setDialog} actions={(close) => <Button variant="primary" onClick={close}>{c.close}</Button>}>
+        <Field label={c.fileName} defaultValue="case-g3.gsn" toggletip={<Toggletip label={c.moreAbout(c.fileName)}>{c.fileNameText}</Toggletip>} />
+      </Dialog>
+    </div>
+  );
+}
+
+/** Each kind of consequence, open in place. */
+function ConsequenceStates() {
+  const c = useCopy().help;
+  const undo = [{ label: c.undo, ghost: true }];
+  return (
+    <div className="wb-surface wb-matrix wb-consequence-states" style={{ ['--cols' as string]: 3 }} data-testid="consequence-states">
+      <span className="wb-matrix-head">informing</span>
+      <span className="wb-matrix-head">informing, Undo focused (F6)</span>
+      <span className="wb-matrix-head">informing, wrapping</span>
+      <StaticConsequence message={c.hiddenDropped} actions={undo} />
+      <StaticConsequence message={c.hiddenDropped} actions={undo} focus={c.undo} />
+      <StaticConsequence message={c.hiddenLong} actions={undo} />
+      <span className="wb-matrix-head">confirming</span>
+      <span className="wb-matrix-head">confirming, risky (starts on Cancel)</span>
+      <span className="wb-matrix-head">informing, no undo</span>
+      <StaticConsequence mode="confirm" message={c.detachAsk} actions={[{ label: c.cancel }, { label: c.detachVerb, primary: true }]} focus={c.detachVerb} />
+      <StaticConsequence mode="confirm" message={c.checksAsk} actions={[{ label: c.cancel }, { label: c.turnOff }]} focus={c.cancel} />
+      <StaticConsequence message={c.archived} actions={[]} />
+    </div>
+  );
+}
+
+/** A consequence popover in place, open, for the state matrix. */
+function StaticConsequence({ mode = 'inform', message, actions, focus }: {
+  mode?: 'inform' | 'confirm'; message: ReactNode; actions: Array<{ label: string; primary?: boolean; ghost?: boolean }>; focus?: string;
+}) {
+  return (
+    <div className="datum-consequence wb-static-consequence" data-open="" data-mode={mode} role={mode === 'confirm' ? 'dialog' : 'group'} aria-label="Example">
+      <p className="datum-consequence-message">{message}</p>
+      <div className="datum-consequence-actions">
+        {actions.map((a) => (
+          <Button key={a.label} variant={a.primary ? 'primary' : a.ghost ? 'ghost' : undefined} tabIndex={-1} data-force={focus === a.label ? 'focus' : undefined}>{a.label}</Button>
+        ))}
       </div>
     </div>
   );
@@ -1025,6 +1196,12 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <StaticMenu force="hover active"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
           <StaticMenu force="focus"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
           <StaticMenu><StaticItem submenu="closed" disabled>Export</StaticItem></StaticMenu>
+          <span className="wb-matrix-head">help mark</span>
+          <StaticMenu><StaticItem shortcut="Ctrl+D" help={{ text: 'Warning: Later changes to the template will not reach it.', variant: 'warning' }}>Detach from template</StaticItem></StaticMenu>
+          <StaticMenu force="hover"><StaticItem shortcut="Ctrl+D" help={{ text: 'Warning: Later changes to the template will not reach it.', variant: 'warning' }}>Detach from template</StaticItem></StaticMenu>
+          <StaticMenu force="hover active"><StaticItem help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
+          <StaticMenu force="focus"><StaticItem help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
+          <StaticMenu><StaticItem disabled help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
           <span className="wb-matrix-head">submenu open; unavailable</span>
           <StaticMenu><StaticItem submenu="open">Export</StaticItem></StaticMenu>
           <span />
@@ -1118,6 +1295,16 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <StaticNotice actions={[{ label: 'Not now' }, { label: 'View', primary: true }]}>Route checker filed three findings and two proposals on Sensor fusion and object tracking for you to review. View them now?</StaticNotice>
           <StaticNotice actions={[{ label: 'Not now' }, { label: 'View', primary: true }]} focus="View">Route checker proposed P1 for you to review. View it now?</StaticNotice>
         </div>
+      </Block>
+
+      <Block title="Toggletip" note="A (?) or warning mark beside a label, and a sentence or two behind it, read when someone wants it: background on a setting, or a standing condition worth knowing before acting. Click, Enter or Space opens and pins it; the pointer resting on the mark for 300 ms opens it until the pointer leaves the mark and the text, and a click then pins it. Keyboard focus alone does not open it, so Tab through a panel stays quiet. Focus stays on the mark; the text is a polite live region; Escape, a press outside, a scroll and focus leaving close it, and Tab from an open one reaches its link. A warning has its own glyph, in the warning colour, and its text starts with Warning. The hit area is a list row, centred on the 16px glyph and outside the layout, so a label's line never grows. Not for an instruction needed to fill a field: that is the field's hint. Not for an icon-only control's name: that is a tooltip.">
+        <div className="wb-surface"><HelpDemo /></div>
+        <ToggletipMatrix />
+        <ToggletipTexts />
+      </Block>
+
+      <Block title="Consequence popover" note="One line at the moment of action, anchored to the control just used: below it, start-aligned, 4px clear, flipping above. Informing says what was done, with Undo: it takes no focus, its message is a polite live region, F6 moves to Undo and back, as do Tab and Shift+Tab from Undo, which also close it, and the next press, key, wheel or scroll closes it; it does not time out. Confirming asks first, with the action's own verb: a non-modal dialog that starts on the action, or on Cancel for a risky one, keeps Tab between the two, answers Escape, a press or a click outside and focus moving out with Cancel, follows its anchor through a scroll, and returns focus to the control. After a menu command it anchors to the menu's trigger, or the context menu's point. Try the checkbox, the Wall 3 menu and the context menu above.">
+        <ConsequenceStates />
       </Block>
 
       <Block title="Splitter and rail" note="A panel's seam is the 8px gap between two blocks on the frame. The splitter adds a hit area centred on it and an always-visible grip, so resizing is not found by hovering. A closed panel leaves a rail at the same edge, and all of it opens the panel again.">

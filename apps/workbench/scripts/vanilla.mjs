@@ -39,6 +39,15 @@ const check = (name, ok, detail = '') => {
   if (!ok) failed += 1;
 };
 
+/** How the accessibility tree has an element: its role, and whether it is left out. */
+const cdp = await page.context().newCDPSession(page);
+async function axOf(selector) {
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+  const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
+  return { role: nodes[0]?.role?.value, ignored: !!nodes[0]?.ignored };
+}
+
 await page.goto(url);
 await page.waitForLoadState('networkidle');
 await page.waitForTimeout(400);
@@ -130,6 +139,176 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
   await page.waitForTimeout(50);
   const chosen = await page.evaluate(() => ({ text: document.querySelector('#sky .datum-select-value-text').textContent, open: document.getElementById('sky-list').matches(':popover-open'), expanded: document.getElementById('sky').getAttribute('aria-expanded') }));
   check("a select's option is chosen by a click, and the list closes", chosen.text === 'Overcast' && !chosen.open && chosen.expanded === 'false', JSON.stringify(chosen));
+}
+
+// The toggletip in plain HTML: a popover, and beside it a live region in the accessibility tree from
+// the start, empty; a click opens and fills both with focus kept on the mark, its caret points at the
+// glyph, Escape and Tab close it, hover opens it after 300 ms and closes it after the pointer leaves.
+{
+  const mark = page.getByRole('button', { name: 'More information: Ground' });
+  const tip = page.locator('#ground-help');
+  const said = page.locator('[data-said-for="ground-help"]');
+  const empty = { text: await said.textContent(), ...(await axOf('[data-said-for="ground-help"]')) };
+  check("a toggletip's live region is in the accessibility tree, empty, before it opens", empty.text === '' && empty.role === 'status' && !empty.ignored, JSON.stringify(empty));
+  await mark.click();
+  await page.waitForSelector('#ground-help[data-open]');
+  check('opening says its text in that region', (await said.textContent()).startsWith('Ground height'), await said.textContent());
+  const opened = await page.evaluate(() => {
+    const button = document.querySelector('[aria-controls="ground-help"]');
+    const tip = document.getElementById('ground-help');
+    const caret = tip.querySelector('.datum-toggletip-caret').getBoundingClientRect();
+    const b = button.getBoundingClientRect();
+    const glyph = { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+    return { expanded: button.getAttribute('aria-expanded'), focus: document.activeElement === button, text: tip.textContent.trim(),
+      placement: tip.dataset.placement, caretX: caret.left + caret.width / 2 - glyph.x,
+      // The caret's tip, the top corner of the turned square, 2px under the 24px chip.
+      caretTip: caret.top - glyph.y };
+  });
+  check('a click opens and fills it, and focus stays on the mark', opened.expanded === 'true' && opened.focus && opened.text.startsWith('Ground height'), JSON.stringify(opened));
+  check("its caret is under the glyph's centre, 2px clear of the chip", opened.placement === 'bottom' && Math.abs(opened.caretX) <= 1 && Math.abs(opened.caretTip - 14) <= 0.5, JSON.stringify(opened));
+  await page.keyboard.press('Escape');
+  // The popover's toggle event comes a task later.
+  await page.waitForTimeout(50);
+  const escaped = await page.evaluate(() => ({ text: document.getElementById('ground-help').textContent + document.querySelector('[data-said-for="ground-help"]').textContent, focus: document.activeElement.getAttribute('aria-controls') }));
+  check('Escape closes and empties it, with focus on the mark', escaped.text === '' && escaped.focus === 'ground-help', JSON.stringify(escaped));
+  await mark.click();
+  await page.waitForSelector('#ground-help[data-open]');
+  await page.keyboard.press('Tab');
+  const tabbed = await page.evaluate(() => ({ open: document.getElementById('ground-help').matches(':popover-open'), focus: document.activeElement.id }));
+  check('Tab moves on past it, and it closes behind', !tabbed.open && tabbed.focus === 'alt', JSON.stringify(tabbed));
+  const box = await mark.boundingBox();
+  // The click left the pointer on the mark: away first, so coming back is an enter.
+  await page.mouse.move(10, 400);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(150);
+  const early = await tip.evaluate((el) => el.matches(':popover-open'));
+  await page.waitForTimeout(300);
+  const late = await tip.evaluate((el) => el.matches(':popover-open'));
+  check('hover opens it after 300 ms, not before', !early && late, `${early} ${late}`);
+  await page.mouse.move(10, 400);
+  await page.waitForTimeout(400);
+  check('and it closes after the pointer leaves', !(await tip.evaluate((el) => el.matches(':popover-open'))));
+  await page.locator('#alt').blur();
+}
+
+// The consequence popover in plain HTML. Informing: under the checkbox, no focus taken, F6 to Undo and
+// back ahead of the notice, closed by the next key; Undo puts the change back.
+{
+  await page.waitForSelector('#notice[data-open]');
+  const box = page.locator('#buildings');
+  const before = await axOf('#informing-said');
+  check("an informing consequence's live region is in the accessibility tree before it opens", before.role === 'status' && !before.ignored, JSON.stringify(before));
+  await box.click();
+  await page.waitForFunction(() => document.getElementById('informing-said').textContent !== '');
+  const shown = await page.evaluate(() => {
+    const pop = document.getElementById('informing').getBoundingClientRect();
+    const label = document.getElementById('buildings').closest('label').getBoundingClientRect();
+    return { focus: document.activeElement.id, gap: pop.top - label.bottom, start: pop.left - label.left, end: innerWidth - pop.right, width: pop.width };
+  });
+  // Start-aligned where its own width fits; where it does not, kept inside the viewport.
+  check('an informing consequence opens under the checkbox, 4px clear, without taking focus, start-aligned or 12px inside the viewport',
+    shown.focus === 'buildings' && Math.abs(shown.gap - 4) <= 1 && (Math.abs(shown.start) <= 1 || shown.end >= 11.5), JSON.stringify(shown));
+  await page.keyboard.press('F6');
+  check('F6 goes to its Undo before the notice', await page.evaluate(() => document.activeElement.textContent === 'Undo'));
+  await page.keyboard.press('F6');
+  const back = await page.evaluate(() => ({ focus: document.activeElement.id, open: document.getElementById('informing').hasAttribute('data-open') }));
+  check('F6 again goes back, and it stays open', back.focus === 'buildings' && back.open, JSON.stringify(back));
+  await page.keyboard.press('Shift');
+  const held = await page.evaluate(() => document.getElementById('informing').hasAttribute('data-open'));
+  await page.keyboard.press('a');
+  const gone = await page.evaluate(() => document.getElementById('informing').hasAttribute('data-open'));
+  check('a modifier alone does not close it; the next key does', held && !gone, `${held} ${gone}`);
+  await box.click();
+  await box.click();
+  await page.waitForSelector('#informing[data-open]');
+  await page.keyboard.press('F6');
+  await page.keyboard.press('Enter');
+  const undone = await page.evaluate(() => ({ checked: document.getElementById('buildings').checked, open: document.getElementById('informing').hasAttribute('data-open'), focus: document.activeElement.id }));
+  check('Undo puts it back, closes, and returns focus', undone.checked && !undone.open && undone.focus === 'buildings', JSON.stringify(undone));
+  // Tab and Shift+Tab from Undo go back where F6 came from, and close it.
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await box.click();
+    await page.waitForSelector('#informing[data-open]');
+    await page.keyboard.press('F6');
+    await page.keyboard.press(key);
+    const left = await page.evaluate(() => ({ focus: document.activeElement.id, open: document.getElementById('informing').hasAttribute('data-open') }));
+    check(`${key} from Undo goes back to the checkbox, and closes it`, left.focus === 'buildings' && !left.open, JSON.stringify(left));
+    await box.click();
+  }
+  // Closed, the region keeps the message a moment, then lets it go.
+  await box.click();
+  await page.waitForFunction(() => document.getElementById('informing-said').textContent !== '');
+  await page.keyboard.press('Escape');
+  const kept = await page.locator('#informing-said').textContent();
+  await page.waitForTimeout(5200);
+  const cleared = await page.locator('#informing-said').textContent();
+  check('a closed message stays in its region a moment, then is cleared', kept !== '' && cleared === '', `${kept} | ${cleared}`);
+  await box.click();
+  await page.keyboard.press('Escape');
+
+  // The menu by keyboard: one Tab stop, focus on its first item, arrows move, Space turns a checkbox
+  // item over, Enter chooses.
+  const options = page.getByRole('button', { name: 'Options' });
+  await options.focus();
+  // The popover's toggle event, which puts focus on the first item, comes a task later.
+  const openMenu = async () => {
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('layers-menu').contains(document.activeElement));
+  };
+  await openMenu();
+  const first = await page.evaluate(() => ({ focus: document.activeElement.textContent, stops: [...document.querySelectorAll('#layers-menu [tabindex="0"]')].length }));
+  await page.keyboard.press('ArrowDown');
+  const moved = await page.evaluate(() => ({ focus: document.activeElement.textContent, stops: [...document.querySelectorAll('#layers-menu [tabindex="0"]')].map((el) => el.textContent) }));
+  check('a menu opens on its first item, and the arrows move its one Tab stop', first.focus === 'Show labels' && first.stops === 1 && moved.focus === 'Show grid' && moved.stops.join() === 'Show grid', JSON.stringify({ first, moved }));
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('End');
+  const end = await page.evaluate(() => document.activeElement.textContent);
+  await page.keyboard.press('Home');
+  await page.keyboard.press(' ');
+  await page.waitForTimeout(50);
+  const turned = await page.evaluate(() => ({ checked: document.querySelector('#layers-menu [role="menuitemcheckbox"]').getAttribute('aria-checked'), open: document.getElementById('layers-menu').matches(':popover-open'), focus: document.activeElement.textContent }));
+  check('End and Home reach the ends; Space turns a checkbox item over and closes the menu', end === 'Clear layers…' && turned.checked === 'false' && !turned.open && turned.focus === 'Options', JSON.stringify({ end, turned }));
+  await openMenu();
+  await page.keyboard.press(' ');
+  await page.waitForTimeout(50);
+
+  // Confirming: a non-modal dialog under the menu's trigger, starting on the action; Tab stays between
+  // its two buttons; Escape is Cancel and returns focus to the trigger.
+  await openMenu();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const asked = await page.evaluate(() => {
+    const d = document.getElementById('confirming');
+    const r = d.getBoundingClientRect();
+    const o = document.querySelector('[popovertarget="layers-menu"]').getBoundingClientRect();
+    return { open: d.open, modal: d.matches(':modal'), focus: document.activeElement.textContent, gap: r.top - o.bottom,
+      width: r.width, inside: r.left >= 11.5 && r.right <= innerWidth - 11.5 };
+  });
+  // At its own width beside a trigger at the viewport's end, flipped to fit rather than squeezed.
+  check('Enter on a menu item asks: a non-modal dialog under the trigger, at its own width, starting on its action',
+    asked.open && !asked.modal && asked.focus === 'Reset' && Math.abs(asked.gap - 4) <= 1 && asked.inside && asked.width >= 300, JSON.stringify(asked));
+  await page.keyboard.press('Tab');
+  const one = await page.evaluate(() => document.activeElement.textContent);
+  await page.keyboard.press('Tab');
+  const two = await page.evaluate(() => document.activeElement.textContent);
+  check('Tab stays between its two buttons', one === 'Cancel' && two === 'Reset', `${one} ${two}`);
+  if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla-confirming.png') });
+  await page.keyboard.press('Escape');
+  const cancelled = await page.evaluate(() => ({ open: document.getElementById('confirming').open, focus: document.activeElement.textContent }));
+  check('Escape is Cancel, and focus goes back to the trigger', !cancelled.open && cancelled.focus === 'Options', JSON.stringify(cancelled));
+  // A click outside that comes without a press, and focus moving out, are Cancel too.
+  for (const [how, act] of [['a click without a press', 'click'], ['focus moving out', 'focus']]) {
+    await openMenu();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(50);
+    await page.evaluate((a) => document.getElementById('alt')[a](), act);
+    const out = await page.evaluate(() => document.getElementById('confirming').open);
+    check(`${how} outside is Cancel`, !out);
+    await options.focus();
+  }
 }
 
 // The notice in plain HTML: in the page before its text, no focus taken, F6 in and back, Escape.

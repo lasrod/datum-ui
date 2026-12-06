@@ -19,6 +19,8 @@
 @import "./table.css";
 @import "./overlay.css";
 @import "./notice.css";
+@import "./toggletip.css";
+@import "./consequence.css";
 @import "./splitter.css";
 @import "./workspace.css";
 @import "./progress.css";

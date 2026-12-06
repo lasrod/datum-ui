@@ -1,0 +1,388 @@
+/* Toggletip: a (?) or warning mark beside a label, and a sentence or two behind it, read when someone
+ * wants it (decisions/0036).
+ *
+ *   <dt>Snap to grid&#8288;<button type="button" class="datum-toggletip" aria-label="More information"
+ *         aria-expanded="false" aria-controls="snap-help" popovertarget="snap-help"></button></dt>
+ *   …
+ *   <div class="datum-toggletip-content" id="snap-help" popover="auto"></div>
+ *   <p class="datum-visually-hidden" role="status"></p>
+ *
+ * Filled, when it opens:
+ *
+ *   <div class="datum-toggletip-content" id="snap-help" popover="auto" data-open data-placement="bottom">
+ *     <div class="datum-toggletip-caret" aria-hidden="true"></div>
+ *     <p class="datum-toggletip-text">Points snap to the nearest 0.5 m.</p>
+ *     <a class="datum-toggletip-link" href="…">Snapping guideline</a>
+ *   </div>
+ *   <p class="datum-visually-hidden" role="status">Points snap to the nearest 0.5 m.</p>
+ *
+ *   <button type="button" class="datum-toggletip" data-variant="warning" aria-label="Warning" …></button>
+ *   <p class="datum-toggletip-text"><strong class="datum-help-lead">Warning:</strong>&nbsp;This value overrides the template's.</p>
+ *
+ * The button draws its glyph (Lucide circle-help, or triangle-alert for data-variant="warning"): leave
+ * it empty. It goes straight after the label's last word with a word joiner (&#8288;, U+2060), so it
+ * never wraps alone, and never inside a <label>, whose name it would join: after a checkbox's label in a
+ * .datum-checkbox-group, after a field's in a .datum-field-label-row. The layout sees only the glyph and
+ * the 8px before it, so the label's line never grows and nothing wraps for it. Its hit area is a list row
+ * square (24/32/48px) round the glyph, overhanging: centred on it, except after a <label> (a checkbox's, a
+ * field's), a target of its own, where it starts at the text's end with the glyph 8px in. In a property
+ * label it is no wider than the glyph and the column gap either side, so never on the value. Over a
+ * control (a field's label line, a property label in a stacked row) it is 24px tall, the chip 2px round
+ * the glyph and the focus ring on the chip's edge, so none of them touches the control. Elsewhere hover
+ * and open show a chip 4px round the glyph, with the focus ring round the chip.
+ *
+ * Its live region must be in the accessibility tree before its text. A closed native popover is not
+ * rendered, so with one the region is a visually hidden paragraph beside it, always there: give it the
+ * text when the popover opens and empty it when it closes, so each opening is announced, and keep focus
+ * on the button. (Content that is rendered while closed, as React's is, can be the region itself.) Set
+ * data-open while it shows, and data-placement ("bottom" or "top") for the side its caret is on. With
+ * the native popover attribute it stays in place in the DOM, so it inherits the theme; give it
+ * aria-expanded on the button yourself. The page places it: below the glyph, start-aligned, flipping
+ * above (CSS anchor positioning where the browser has it); --datum-toggletip-caret-x is the caret's
+ * centre from the surface's start edge. Opening on hover, the next-interaction rules and Tab to the link
+ * are the page's own; vanilla.html has a script that does them.
+ */
+@layer datum.components {
+  /* The glyphs are Lucide's circle-help and triangle-alert, at stroke 1.5, as is table.css's sort arrow
+   * (arrow-up). Lucide is under the ISC licence (THIRD_PARTY_NOTICES.md):
+   *
+   *   ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of
+   *   Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+   *   Permission to use, copy, modify, and/or distribute this software for any purpose with or without
+   *   fee is hereby granted, provided that the above copyright notice and this permission notice appear
+   *   in all copies. THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD
+   *   TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL
+   *   THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+   *   WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+   *   NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+   *   THIS SOFTWARE. */
+  .datum-toggletip,
+  .datum-menu-item-help {
+    --_datum-glyph-help: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+    --_datum-glyph-warning: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  }
+
+  /* --- The mark --------------------------------------------------------------- */
+  .datum-toggletip {
+    --_hit: var(--_datum-toggletip-hit-inline, var(--datum-list-row-height));
+    --_hit-block: var(--_datum-toggletip-hit-block, var(--datum-list-row-height));
+    --_glyph: var(--datum-icon-size-small);
+    /* The glyph's centre from the hit area's start: the middle, or, where the hit area may not reach back
+       over the label (a <label> is a target of its own), 8px in, so the area starts at the text's end. */
+    --_glyph-x: var(--_datum-toggletip-glyph-x, calc(var(--_hit) / 2));
+    --_chip: calc(var(--_glyph) + 2 * var(--_datum-toggletip-chip-inset, var(--datum-space-4)));
+    /* The focus ring round the chip, or, over a control, on its edge inside (--_datum-toggletip-ring-inset). */
+    --_ring-offset: calc(-1 * var(--_datum-toggletip-ring-inset, 0px));
+    /* Raises the hit area by this much while the chip, glyph and ring stay on the glyph's line. */
+    --_lift: var(--_datum-toggletip-lift, 0px);
+
+    position: relative;
+    inset-block-start: calc(-1 * var(--_lift));
+    /* The chip sits under the glyph inside the button's own stacking context, so it shows on any surface. */
+    isolation: isolate;
+    display: inline-block;
+    inline-size: var(--_hit);
+    block-size: var(--_hit-block);
+    /* The layout sees only the glyph and the 8px before it, so the chip is 4px clear of the text and the
+       focus ring round it 2px; the rest of the hit area overhangs. A margin box of no height sits at the
+       line's middle, so the line never grows. */
+    flex: none;
+    margin-block: calc(var(--_hit-block) / -2);
+    margin-inline:
+      calc(var(--datum-space-8) + var(--_glyph) / 2 - var(--_glyph-x))
+      calc(var(--_glyph-x) - var(--_glyph) / 2 - var(--_hit) + var(--_glyph));
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--datum-text-secondary);
+    vertical-align: middle;
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .datum-toggletip::before,
+  .datum-toggletip::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: calc(var(--_glyph-x) - var(--_size) / 2);
+    inset-block-start: calc(50% - var(--_size) / 2 + var(--_datum-toggletip-glyph-dy, var(--_lift)));
+    inline-size: var(--_size);
+    block-size: var(--_size);
+  }
+
+  /* Hover, pressed and open draw on the chip; the focus ring goes round it. */
+  .datum-toggletip::before {
+    --_size: var(--_chip);
+    z-index: -1;
+    border-radius: var(--datum-radius-control);
+    transition: background-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-toggletip::after,
+  .datum-menu-item-help {
+    --_size: var(--_glyph, var(--datum-icon-size-small));
+    background: currentColor;
+    mask: var(--_datum-glyph-help) center / contain no-repeat;
+  }
+
+  :is(.datum-toggletip, .datum-menu-item-help)[data-variant="warning"] {
+    color: var(--datum-status-warning);
+  }
+
+  :is(.datum-toggletip[data-variant="warning"])::after,
+  .datum-menu-item-help[data-variant="warning"] {
+    mask-image: var(--_datum-glyph-warning);
+  }
+
+  .datum-toggletip:hover::before {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-toggletip:active::before,
+  .datum-toggletip[aria-expanded="true"]::before {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-toggletip:focus-visible::before {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: var(--_ring-offset);
+  }
+
+  .datum-toggletip[data-quiet-focus]:focus-visible::before {
+    outline: none;
+  }
+
+  /* --- Its hosts ------------------------------------------------------------- */
+  /* A property label: the hit area reaches across the 8px column gap and no further, so never onto the
+     value: at most the glyph and 8px either side across (24px compact, 32px above), a row tall. */
+  .datum-property-row > :is(dt, .datum-property-label) {
+    --_datum-toggletip-hit-inline: min(var(--datum-list-row-height), var(--datum-icon-size-small) + 2 * var(--datum-space-8));
+  }
+
+  /* A label over its control (a field's, or a property label in a stacked row) has the control 4px under
+     its line: the hit area keeps to 24px tall, which ends above it, and the chip to 2px round the glyph,
+     with the focus ring on its edge, so neither touches the control. The control stays where it is
+     without a mark, so fields side by side stay level. */
+  .datum-field-label-row {
+    --_datum-toggletip-hit-block: calc(var(--datum-icon-size-small) + 2 * var(--datum-space-4));
+    --_datum-toggletip-chip-inset: 2px;
+    --_datum-toggletip-ring-inset: var(--datum-focus-width);
+  }
+
+  /* The same narrow panel that stacks a property row (layout.css). The value starts right under the
+     label's line, and the row gap above the label is 4px or more, so the 24px hit area is exactly the
+     4px above the line and the line: hung from the line's top rather than centred on the text's middle,
+     which varies with the font. The glyph is centred on the line, and the chip is 1px round it so it
+     ends 1px above the value, with the focus ring on its inner edge. */
+  @container (max-width: 19.5rem) {
+    .datum-property-row > :is(dt, .datum-property-label) {
+      --_datum-toggletip-hit-block: calc(var(--datum-icon-size-small) + 2 * var(--datum-space-4));
+      --_datum-toggletip-chip-inset: 1px;
+      --_datum-toggletip-ring-inset: var(--datum-focus-width);
+    }
+
+    .datum-property-row > :is(dt, .datum-property-label) .datum-toggletip {
+      /* With vertical-align: top the box's centre (its margin box has no height) is on the line's top. */
+      vertical-align: top;
+      --_datum-toggletip-lift: calc(var(--datum-space-4) - var(--_hit-block) / 2);
+      --_datum-toggletip-glyph-dy: calc(var(--datum-type-control-line-height) / 2 + var(--datum-space-4) - var(--_hit-block) / 2);
+    }
+  }
+
+  /* A checkbox: after its label, which is a target of its own, so the hit area starts where the label
+     ends, with the glyph 8px into it: 8px after the text at every density, and nothing in the layout
+     but those 8px and the glyph. */
+  .datum-checkbox-group {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+  }
+
+  .datum-checkbox-group,
+  .datum-field-label-row {
+    --_datum-toggletip-glyph-x: calc(var(--datum-space-8) + var(--datum-icon-size-small) / 2);
+  }
+
+  /* A field's label line is 16px, at the label's size. */
+  .datum-field-label-row {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  /* --- The text ---------------------------------------------------------------- */
+  /* Closed, it is only the empty live region: no surface, nothing in the way. */
+  .datum-toggletip-content {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    max-inline-size: min(20rem, calc(100vw - 2 * var(--datum-space-12)));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--datum-text-primary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    overflow: visible;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+    line-break: strict;
+    pointer-events: none;
+  }
+
+  /* Open: the overlay surface (decisions/0009), at a tooltip's size, with a caret. */
+  .datum-toggletip-content[data-open] {
+    display: grid;
+    gap: var(--datum-space-4);
+    justify-items: start;
+    padding: var(--datum-space-4) var(--datum-space-8);
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-overlay);
+    background: var(--datum-surface-panel);
+    pointer-events: auto;
+  }
+
+  .datum-toggletip-text {
+    margin: 0;
+  }
+
+  /* The lead of a warning ("Warning:", "注意："), as a field's error starts with its label, in a toggletip
+     and in a menu item's help tooltip. The product gives the whole lead; it is kept on one line with the
+     first word. */
+  .datum-help-lead {
+    font-weight: var(--datum-font-weight-medium);
+  }
+
+  .datum-toggletip-link {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--datum-text-link);
+    font: inherit;
+    text-align: start;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .datum-toggletip-link:focus-visible {
+    border-radius: 2px;
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: 1px;
+  }
+
+  /* The caret: an 8px square turned 45°, in the surface's own fill and boundary, its two outer sides
+     drawn. Its centre is on the inner edge of the surface's boundary line (the padding box's edge), so
+     it covers the line between its sides and its sides cross the line; the half inside the surface is
+     clipped (the turned square's diagonal), so no corner shows inside. React Aria (or the
+     page) gives its centre from the start edge; it never comes nearer a corner than the radius. */
+  .datum-toggletip-caret {
+    position: absolute;
+    inset-inline-start: var(--datum-toggletip-caret-x, 14px);
+    box-sizing: border-box;
+    inline-size: 8px;
+    block-size: 8px;
+    /* Half its size back, and the boundary's width, since the offset counts from the padding box. */
+    margin-inline-start: calc(-4px - var(--datum-stroke-structural));
+    border: var(--datum-stroke-structural) solid transparent;
+    background: var(--datum-surface-panel);
+    rotate: 45deg;
+    pointer-events: none;
+  }
+
+  .datum-toggletip-content[data-placement="bottom"] > .datum-toggletip-caret {
+    inset-block-start: -4px;
+    border-block-start-color: var(--datum-line-control);
+    border-left-color: var(--datum-line-control);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+
+  .datum-toggletip-content[data-placement="top"] > .datum-toggletip-caret {
+    inset-block-end: -4px;
+    border-block-end-color: var(--datum-line-control);
+    border-right-color: var(--datum-line-control);
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  }
+
+  /* --- In a menu item: a mark, not a button (D8) ------------------------------ */
+  .datum-menu-item-help {
+    flex: none;
+    display: block;
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-icon-size-small);
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-menu-item[aria-disabled="true"] > .datum-menu-item-help {
+    color: inherit;
+  }
+
+  /* A menu with a help mark keeps its column on every item, as a check mark's is kept, so shortcuts and
+     labels line up down the menu: an item without a mark ends where one with a mark would. */
+  .datum-menu:has(.datum-menu-item-help) .datum-menu-item:not(:has(> .datum-menu-item-help)) {
+    padding-inline-end: calc(var(--datum-space-8) + var(--datum-space-8) + var(--datum-icon-size-small));
+  }
+
+  @media (forced-colors: active) {
+    .datum-toggletip,
+    .datum-menu-item-help {
+      color: ButtonText;
+    }
+
+    /* The glyph is a mask over its colour: kept in the system's text colour, not turned into Canvas. */
+    .datum-toggletip::after,
+    .datum-menu-item-help {
+      forced-color-adjust: none;
+      background: ButtonText;
+    }
+
+    .datum-menu-item-help {
+      background: CanvasText;
+    }
+
+    /* A chip's fill would be Canvas here, showing nothing but rubbing out a line under it, such as a
+       field's top edge under a field label's mark. Open keeps a boundary instead. */
+    .datum-toggletip:is(:hover, :active, [aria-expanded="true"])::before {
+      background: none;
+    }
+
+    .datum-toggletip[aria-expanded="true"]::before {
+      outline: var(--datum-stroke-structural) solid ButtonText;
+      outline-offset: calc(-1 * min(var(--_datum-toggletip-ring-inset, 0px), var(--datum-stroke-structural)));
+    }
+
+    .datum-toggletip:focus-visible::before {
+      outline: var(--datum-focus-width) solid Highlight;
+    }
+
+    .datum-toggletip-content[data-open] {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+    }
+
+    /* The caret keeps its shape in the system colours: Canvas inside, a CanvasText boundary. */
+    .datum-toggletip-caret {
+      forced-color-adjust: none;
+      background: Canvas;
+    }
+
+    .datum-toggletip-content[data-placement="bottom"] > .datum-toggletip-caret {
+      border-block-start-color: CanvasText;
+      border-left-color: CanvasText;
+    }
+
+    .datum-toggletip-content[data-placement="top"] > .datum-toggletip-caret {
+      border-block-end-color: CanvasText;
+      border-right-color: CanvasText;
+    }
+
+    .datum-toggletip-link {
+      color: LinkText;
+    }
+  }
+}

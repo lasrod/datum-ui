@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useOverlayRoot } from './DatumRoot';
+import { HelpLead } from './HelpLead';
+import { useNextInteraction } from './interaction';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from './Overlay';
 
 /** A rectangle in client pixels, as `getBoundingClientRect` gives one. A `DOMRect` is one. */
 export type AnchorRect = { x: number; y: number; width: number; height: number };
 
-export type AnchoredTooltipPlacement = 'bottom start' | 'bottom' | 'top start' | 'top';
+/** `end top`: beside the rectangle, level with its top, as a submenu opens; it flips to the start side. */
+export type AnchoredTooltipPlacement = 'bottom start' | 'bottom' | 'top start' | 'top' | 'end top';
 
 export type AnchoredTooltipProps = {
   /** Plain text only, which may be several sentences: it wraps at about 20rem. */
@@ -21,6 +24,8 @@ export type AnchoredTooltipProps = {
   onHoverChange?: (hovering: boolean) => void;
   /** Below and start-aligned by default; it goes above where it does not fit, and stays in the viewport. */
   placement?: AnchoredTooltipPlacement;
+  /** A warning's lead ("Warning:"), in medium weight before the text and kept on a line with its first word. */
+  lead?: string;
 };
 
 /** Clear of the rectangle, as every DATUM tooltip is. */
@@ -32,7 +37,7 @@ const OFFSET = 4;
  * the overlay root, never focusable, Escape dismisses it without moving focus, and it is never the only
  * route to the information. It is controlled; `useAnchoredTooltip` gives the timing.
  */
-export function AnchoredTooltip({ text, open, anchorRect, onOpenChange, onHoverChange, placement = 'bottom start' }: AnchoredTooltipProps) {
+export function AnchoredTooltip({ text, open, anchorRect, onOpenChange, onHoverChange, placement = 'bottom start', lead }: AnchoredTooltipProps) {
   const root = useOverlayRoot();
   const anchor = useRef<HTMLSpanElement>(null);
   const isOpen = open && anchorRect !== null && text !== '';
@@ -73,7 +78,7 @@ export function AnchoredTooltip({ text, open, anchorRect, onOpenChange, onHoverC
         {/* A new rectangle is a new tooltip: React Aria places one when it opens. */}
         <AriaTooltip key={`${x} ${y} ${width} ${height}`} {...root} className="datum-tooltip" triggerRef={anchor}
           placement={placement} offset={OFFSET} onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
-          {text}
+          {lead ? <HelpLead lead={lead} /> : null}{text}
         </AriaTooltip>
       </TooltipTriggerStateContext.Provider>
     </>
@@ -93,6 +98,16 @@ export type UseAnchoredTooltipOptions = {
   closeDelay?: number;
   /** Within this long of one closing, the next opens with no delay. */
   warm?: number;
+  /**
+   * Shared between several uses of the hook, so closing one warms the next: the time the last one
+   * closed. Each use keeps its own by default. `Toggletip` shares one across every toggletip.
+   */
+  warmth?: { closedAt: number };
+  /**
+   * Elements that are part of what the tooltip explains, such as a toggletip's own button: a press or a
+   * key there does not close it. The tooltip itself always is.
+   */
+  isInside?: (target: Element) => boolean;
 };
 
 export type AnchoredTooltipState<T extends AnchoredTooltipTarget> = {
@@ -105,8 +120,6 @@ export type AnchoredTooltipState<T extends AnchoredTooltipTarget> = {
   /** Spread onto `AnchoredTooltip`, with `text`. */
   tooltipProps: Required<Pick<AnchoredTooltipProps, 'open' | 'anchorRect' | 'onOpenChange' | 'onHoverChange'>>;
 };
-
-const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock']);
 
 /**
  * The timing of a tooltip whose target is not in the DOM. The product reports, from its own hit test,
@@ -151,7 +164,7 @@ export function useAnchoredTooltip<T extends AnchoredTooltipTarget = AnchoredToo
     s.pending = null;
     s.onTip = false;
     if (s.shown) {
-      s.closedAt = dismiss ? -Infinity : performance.now();
+      (settings.current.warmth ?? s).closedAt = dismiss ? -Infinity : performance.now();
       show(null);
     }
   }, [show, stopTimers]);
@@ -194,7 +207,7 @@ export function useAnchoredTooltip<T extends AnchoredTooltipTarget = AnchoredToo
       return;
     }
     // One just closed: the next opens at once, as moving along a toolbar does.
-    if (performance.now() - s.closedAt < (settings.current.warm ?? TOOLTIP_WARM)) {
+    if (performance.now() - (settings.current.warmth ?? s).closedAt < (settings.current.warm ?? TOOLTIP_WARM)) {
       stopTimers();
       s.pending = null;
       s.onTip = false;
@@ -222,26 +235,11 @@ export function useAnchoredTooltip<T extends AnchoredTooltipTarget = AnchoredToo
     } else if (s.shown) closeLater();
   }, [closeLater]);
 
-  // What moves the target, or says the person has moved on, closes it.
-  useEffect(() => {
-    const busy = () => live.current.shown !== null || live.current.pending !== null;
-    const onTip = (event: Event) => event.target instanceof Element && !!event.target.closest('.datum-tooltip');
-    const dismiss = () => { if (busy()) hide(true); };
-    const onPointerDown = (event: PointerEvent) => { if (!onTip(event)) dismiss(); };
-    const onKeyDown = (event: KeyboardEvent) => { if (!MODIFIERS.has(event.key)) dismiss(); };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    document.addEventListener('wheel', dismiss, { capture: true, passive: true });
-    document.addEventListener('scroll', dismiss, true);
-    document.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('blur', dismiss);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true);
-      document.removeEventListener('wheel', dismiss, { capture: true });
-      document.removeEventListener('scroll', dismiss, true);
-      document.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('blur', dismiss);
-    };
-  }, [hide]);
+  // What moves the target, or says the person has moved on, closes it: a press, a key, a wheel or a
+  // scroll, a window blur (the same set as a consequence popover's, decisions/0036).
+  useNextInteraction(true, () => {
+    if (live.current.shown !== null || live.current.pending !== null) hide(true);
+  }, { inside: (target) => !!target.closest('.datum-tooltip') || !!settings.current.isInside?.(target) });
   useEffect(() => stopTimers, [stopTimers]);
 
   const close = useCallback(() => hide(true), [hide]);

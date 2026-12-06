@@ -1,0 +1,351 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useRef, useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Menu, MenuItem, Notice, type ConsequenceAnchor } from './index';
+
+/** A view preference whose change does more than its label says, and a field after it. Plain demonstration copy. */
+function Informing({ onUndo = () => {}, notice = false }: { onUndo?: () => void; notice?: boolean }) {
+  const [shown, setShown] = useState(true);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLLabelElement>(null);
+  return (
+    <DatumRoot theme="dark" density="compact" lang="en">
+      <Checkbox ref={undefined} label="Show hidden nodes" checked={shown} onChange={(event) => { setShown(event.target.checked); setOpen(!event.target.checked); }} />
+      <span ref={box} />
+      <input aria-label="Name" />
+      <ConsequencePopover open={open} anchor={box} message="Hidden nodes are no longer exported."
+        undo={{ onUndo: () => { onUndo(); setShown(true); }, shortcut: 'Ctrl+Z' }} onClose={() => setOpen(false)} />
+      <Notice open={notice} onDismiss={() => {}} actions={[{ label: 'View', onClick: () => {} }]}>Route checker proposed P1.</Notice>
+    </DatumRoot>
+  );
+}
+
+const region = () => document.querySelector('.datum-consequence [role="status"]')!;
+const popover = () => document.querySelector('.datum-consequence')!;
+const check = () => screen.getByRole('checkbox', { name: 'Show hidden nodes' });
+/** Two frames: what the opening input or a focus move made the page scroll has been dispatched. */
+const frames = () => act(() => new Promise<void>((done) => { setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => done()))); }));
+
+describe('ConsequencePopover, informing', () => {
+  it('keeps its live region in the page, empty, before it opens', () => {
+    render(<Informing />);
+    expect(region()).toBeInTheDocument();
+    expect(region()).toHaveTextContent('');
+    expect(popover()).not.toHaveAttribute('data-open');
+    expect(popover()).not.toHaveAttribute('role');
+    expect(popover()).toHaveAttribute('data-datum-theme', 'dark');
+  });
+
+  it('fills the region that was there, takes no focus, and is not closed by the click that opened it', async () => {
+    const user = userEvent.setup();
+    render(<Informing />);
+    const before = region();
+    await user.click(check());
+    expect(region()).toBe(before);
+    expect(region()).toHaveTextContent('Hidden nodes are no longer exported.');
+    // The announcement is the message alone: Undo is outside the region.
+    expect(region()).not.toHaveTextContent('Undo');
+    expect(screen.getByRole('group', { name: 'Hidden nodes are no longer exported.' })).toBeInTheDocument();
+    expect(check()).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveAccessibleDescription('Ctrl+Z');
+  });
+
+  it('closes at the next key, but not at a modifier alone, F6 or a key repeat', async () => {
+    const user = userEvent.setup();
+    render(<Informing />);
+    await user.click(check());
+    await user.keyboard('{Shift}{Control}');
+    expect(popover()).toHaveAttribute('data-open');
+    fireEvent.keyDown(check(), { key: 'a', repeat: true });
+    expect(popover()).toHaveAttribute('data-open');
+    await user.keyboard('{Tab}');
+    expect(popover()).not.toHaveAttribute('data-open');
+    // Closed, it keeps its message, hidden, so a fast key does not cut the announcement off.
+    expect(region()).toHaveTextContent('Hidden nodes are no longer exported.');
+  });
+
+  it('closes on a press outside, and the press still reaches its target', async () => {
+    const user = userEvent.setup();
+    render(<Informing />);
+    await user.click(check());
+    await user.click(screen.getByRole('textbox', { name: 'Name' }));
+    expect(popover()).not.toHaveAttribute('data-open');
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+  });
+
+  it('closes on a wheel and on a scroll of what holds its anchor', async () => {
+    const user = userEvent.setup();
+    render(<Informing />);
+    await user.click(check());
+    fireEvent.wheel(document.body);
+    expect(popover()).not.toHaveAttribute('data-open');
+    await user.click(check());
+    await user.click(check());
+    expect(popover()).toHaveAttribute('data-open');
+    await frames();
+    fireEvent.scroll(document.body);
+    expect(popover()).not.toHaveAttribute('data-open');
+  });
+
+  it('is not closed by a scroll the opening input or a focus move caused', async () => {
+    const user = userEvent.setup();
+    render(<Informing />);
+    await user.click(check());
+    // As when focus() scrolls the control into view: the page answering, not the person.
+    fireEvent.scroll(document.body);
+    expect(popover()).toHaveAttribute('data-open');
+    await frames();
+    act(() => { screen.getByRole('button', { name: 'Undo' }).focus(); });
+    fireEvent.scroll(document.body);
+    expect(popover()).toHaveAttribute('data-open');
+  });
+
+  it('sends Tab and Shift+Tab from Undo back where F6 came from, and closes', async () => {
+    const user = userEvent.setup();
+    render(<Informing />);
+    await user.click(check());
+    await user.keyboard('{F6}');
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+    await user.tab();
+    expect(check()).toHaveFocus();
+    expect(popover()).not.toHaveAttribute('data-open');
+
+    await user.click(check());
+    await user.click(check());
+    await user.keyboard('{F6}');
+    await user.tab({ shift: true });
+    expect(check()).toHaveFocus();
+    expect(popover()).not.toHaveAttribute('data-open');
+  });
+
+  it('clears a closed message from its region a few seconds later, and keeps a new one', async () => {
+    const user = userEvent.setup();
+    render(<Informing />);
+    await user.click(check());
+    vi.useFakeTimers();
+    try {
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(region()).toHaveTextContent('Hidden nodes are no longer exported.');
+      act(() => { vi.advanceTimersByTime(CONSEQUENCE_CLEAR_DELAY - 100); });
+      expect(region()).toHaveTextContent('Hidden nodes are no longer exported.');
+      act(() => { vi.advanceTimersByTime(100); });
+      expect(region()).toHaveTextContent('');
+      expect(region()).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('closes on Escape, which goes no further', async () => {
+    const user = userEvent.setup();
+    const outer = vi.fn();
+    document.addEventListener('keydown', outer);
+    render(<Informing />);
+    await user.click(check());
+    await user.keyboard('{Escape}');
+    expect(popover()).not.toHaveAttribute('data-open');
+    expect(outer).not.toHaveBeenCalled();
+    document.removeEventListener('keydown', outer);
+  });
+
+  it('moves focus to Undo with F6 and back with F6, without closing', async () => {
+    const user = userEvent.setup();
+    render(<Informing />);
+    await user.click(check());
+    await user.keyboard('{F6}');
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+    expect(popover()).toHaveAttribute('data-open');
+    await user.keyboard('{F6}');
+    expect(check()).toHaveFocus();
+    expect(popover()).toHaveAttribute('data-open');
+  });
+
+  it('takes F6 before a notice that is also open', async () => {
+    const user = userEvent.setup();
+    render(<Informing notice />);
+    await user.click(check());
+    await user.keyboard('{F6}');
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+  });
+
+  it('undoes, closes, and returns focus from Undo to where it was', async () => {
+    const user = userEvent.setup();
+    const onUndo = vi.fn();
+    render(<Informing onUndo={onUndo} />);
+    await user.click(check());
+    await user.keyboard('{F6}{Enter}');
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(popover()).not.toHaveAttribute('data-open');
+    expect(check()).toBeChecked();
+    expect(check()).toHaveFocus();
+  });
+});
+
+/** A menu command that waits for a second thought, anchored to the menu's trigger once the menu has gone. */
+function Confirming({ risky = false, onConfirm = () => {}, onCancel = () => {} }: { risky?: boolean; onConfirm?: () => void; onCancel?: () => void }) {
+  const [anchor, setAnchor] = useState<ConsequenceAnchor | null>(null);
+  return (
+    <DatumRoot theme="light" density="comfortable" lang="en">
+      <Menu label="Wall 3" trigger={<Button>Wall 3</Button>} onAction={(id, from) => { if (id === 'detach') setAnchor(from); }}>
+        <MenuItem id="detach">Detach from template</MenuItem>
+      </Menu>
+      <input aria-label="Name" />
+      <ConsequencePopover mode="confirm" open={anchor !== null} anchor={anchor} risky={risky}
+        message="Detach Wall 3 from its template? Later changes to the template will not reach it."
+        confirmLabel="Detach" onConfirm={onConfirm} onCancel={onCancel} onClose={() => setAnchor(null)} />
+    </DatumRoot>
+  );
+}
+
+const trigger = () => screen.getByRole('button', { name: 'Wall 3' });
+async function detach(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(trigger());
+  await user.click(screen.getByRole('menuitem', { name: 'Detach from template' }));
+  return screen.findByRole('dialog', { name: /Detach Wall 3 from its template/ });
+}
+
+describe('ConsequencePopover, confirming', () => {
+  it('is a non-modal dialog named by its message, and starts on the action', async () => {
+    const user = userEvent.setup();
+    render(<Confirming />);
+    const dialog = await detach(user);
+    expect(dialog).not.toHaveAttribute('aria-modal', 'true');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Detach' })).toHaveFocus());
+    // The message is not also a live region: the dialog's name says it.
+    expect(popover().querySelector('[role="status"]')).toBeNull();
+  });
+
+  it('starts on Cancel when the action is risky', async () => {
+    const user = userEvent.setup();
+    render(<Confirming risky />);
+    await detach(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
+  });
+
+  it('keeps Tab between its two buttons', async () => {
+    const user = userEvent.setup();
+    render(<Confirming />);
+    await detach(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Detach' })).toHaveFocus());
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Detach' })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  });
+
+  it('confirms, closes, and returns focus to the menu\'s trigger', async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    render(<Confirming onConfirm={onConfirm} onCancel={onCancel} />);
+    await detach(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Detach' })).toHaveFocus());
+    await frames();
+    await user.keyboard('{Enter}');
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    // Focus going back to the trigger as it closes is not someone leaving the question.
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(trigger()).toHaveFocus();
+  });
+
+  it('answers Escape and a press outside with Cancel', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    render(<Confirming onCancel={onCancel} />);
+    await detach(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Detach' })).toHaveFocus());
+    await user.keyboard('{Escape}');
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(trigger()).toHaveFocus();
+
+    await detach(user);
+    await user.click(screen.getByRole('textbox', { name: 'Name' }));
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // The press went through, so focus is where it was put.
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+  });
+
+  it('answers a click outside that came without a press, and focus moving out, with Cancel', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    render(<Confirming onCancel={onCancel} />);
+    await detach(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Detach' })).toHaveFocus());
+    await frames();
+    // As a script or an assistive technology clicks: no pointer events.
+    act(() => { screen.getByRole('textbox', { name: 'Name' }).click(); });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await detach(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Detach' })).toHaveFocus());
+    await frames();
+    act(() => { screen.getByRole('textbox', { name: 'Name' }).focus(); });
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+  });
+
+  it('is not cancelled by focus moving to another surface F6 reaches', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    function WithNotice() {
+      const [anchor, setAnchor] = useState<ConsequenceAnchor | null>(null);
+      return (
+        <DatumRoot>
+          <Button onClick={(event) => setAnchor(event.currentTarget)}>Ask</Button>
+          <ConsequencePopover mode="confirm" open={anchor !== null} anchor={anchor} message="Turn off checks?"
+            confirmLabel="Turn off" onConfirm={() => {}} onCancel={onCancel} onClose={() => setAnchor(null)} />
+          <Notice open onDismiss={() => {}} actions={[{ label: 'View', onClick: () => {} }]}>Route checker proposed P1.</Notice>
+        </DatumRoot>
+      );
+    }
+    render(<WithNotice />);
+    await user.click(screen.getByRole('button', { name: 'Ask' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Turn off' })).toHaveFocus());
+    await frames();
+    act(() => { screen.getByRole('button', { name: 'View' }).focus(); });
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Turn off checks?' })).toBeInTheDocument();
+  });
+
+  it('is not closed by a scroll, a wheel, a key or a window blur', async () => {
+    const user = userEvent.setup();
+    render(<Confirming />);
+    await detach(user);
+    fireEvent.scroll(document.body);
+    fireEvent.wheel(document.body);
+    act(() => { window.dispatchEvent(new Event('blur')); });
+    await user.keyboard('a');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('ConsequencePopover, one at a time', () => {
+  it('a new consequence replaces the one before it', async () => {
+    const user = userEvent.setup();
+    function Two() {
+      const [first, setFirst] = useState(true);
+      const [second, setSecond] = useState(false);
+      return (
+        <DatumRoot>
+          <button type="button" onClick={() => setSecond(true)}>Second</button>
+          <ConsequencePopover open={first} anchor={{ x: 10, y: 10, width: 0, height: 0 }} message="First" onClose={() => setFirst(false)} />
+          <ConsequencePopover open={second} anchor={{ x: 10, y: 40, width: 0, height: 0 }} message="Second" onClose={() => setSecond(false)} />
+        </DatumRoot>
+      );
+    }
+    render(<Two />);
+    // The press that asks for the second is also the next interaction for the first.
+    await user.click(screen.getByRole('button', { name: 'Second' }));
+    const open = document.querySelectorAll('.datum-consequence[data-open]');
+    expect(open).toHaveLength(1);
+    expect(open[0]).toHaveTextContent('Second');
+  });
+});
