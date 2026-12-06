@@ -116,8 +116,8 @@ The skill `datum-ui-experts:datum-contract` carries the design rules the agents 
 
 ## Status
 
-Release candidate 0.4.0-rc.2, built on the DATUM v0.1.0 starter. Components so far include
-quantities, the progress bar, steps, live time-series charts, overlays, a menu bar, a context menu, a select, a table, resizable panels,
+Release candidate 0.4.0-rc.3, built on the DATUM v0.1.0 starter. Components so far include
+quantities, the progress bar, steps, live time-series charts, overlays, a menu bar, a context menu, a select, a table, a toggletip, a consequence popover, resizable panels,
 a workspace of docks and a tree, and the fonts ship as their own package. Behaviour for complex widgets comes from React Aria
 Components, except quantities, which are framework-free (`docs/decisions/0011-quantities.md`);
 icons are Lucide. See `CHANGELOG.md` for what changed and how to migrate, `docs/backlog.md` for

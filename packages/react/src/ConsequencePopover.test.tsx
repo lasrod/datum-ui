@@ -24,6 +24,24 @@ function Informing({ onUndo = () => {}, notice = false }: { onUndo?: () => void;
 const region = () => document.querySelector('.datum-consequence [role="status"]')!;
 const popover = () => document.querySelector('.datum-consequence')!;
 const check = () => screen.getByRole('checkbox', { name: 'Show hidden nodes' });
+/** Animation frames the test runs itself, so "two frames on" does not depend on how busy the machine is. */
+function manualFrames() {
+  const queue = new Map<number, FrameRequestCallback>();
+  let next = 0;
+  const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => { next += 1; queue.set(next, callback); return next; });
+  const caf = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => { queue.delete(id); });
+  return {
+    step(count: number) {
+      for (let i = 0; i < count; i += 1) {
+        const due = [...queue.values()];
+        queue.clear();
+        for (const callback of due) callback(performance.now());
+      }
+    },
+    restore() { raf.mockRestore(); caf.mockRestore(); },
+  };
+}
+
 /** Two frames: what the opening input or a focus move made the page scroll has been dispatched. */
 const frames = () => act(() => new Promise<void>((done) => { setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => done()))); }));
 
@@ -89,16 +107,21 @@ describe('ConsequencePopover, informing', () => {
   });
 
   it('is not closed by a scroll the opening input or a focus move caused', async () => {
-    const user = userEvent.setup();
-    render(<Informing />);
-    await user.click(check());
-    // As when focus() scrolls the control into view: the page answering, not the person.
-    fireEvent.scroll(document.body);
-    expect(popover()).toHaveAttribute('data-open');
-    await frames();
-    act(() => { screen.getByRole('button', { name: 'Undo' }).focus(); });
-    fireEvent.scroll(document.body);
-    expect(popover()).toHaveAttribute('data-open');
+    const clock = manualFrames();
+    try {
+      const user = userEvent.setup();
+      render(<Informing />);
+      await user.click(check());
+      // As when focus() scrolls the control into view: the page answering, not the person.
+      fireEvent.scroll(document.body);
+      expect(popover()).toHaveAttribute('data-open');
+      act(() => clock.step(2));
+      act(() => { screen.getByRole('button', { name: 'Undo' }).focus(); });
+      fireEvent.scroll(document.body);
+      expect(popover()).toHaveAttribute('data-open');
+    } finally {
+      clock.restore();
+    }
   });
 
   it('sends Tab and Shift+Tab from Undo back where F6 came from, and closes', async () => {

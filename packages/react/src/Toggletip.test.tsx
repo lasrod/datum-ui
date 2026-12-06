@@ -19,6 +19,24 @@ function Panel({ onKey = () => {} }: { onKey?: () => void }) {
 const snap = () => screen.getByRole('button', { name: 'More information: Snap to grid' });
 const warning = () => screen.getByRole('button', { name: 'Warning' });
 const regionOf = (button: HTMLElement) => document.getElementById(button.getAttribute('aria-controls')!)!;
+
+/** Animation frames the test runs itself, so "two frames on" does not depend on how busy the machine is. */
+function manualFrames() {
+  const queue = new Map<number, FrameRequestCallback>();
+  let next = 0;
+  const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => { next += 1; queue.set(next, callback); return next; });
+  const caf = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => { queue.delete(id); });
+  return {
+    step(count: number) {
+      for (let i = 0; i < count; i += 1) {
+        const due = [...queue.values()];
+        queue.clear();
+        for (const callback of due) callback(performance.now());
+      }
+    },
+    restore() { raf.mockRestore(); caf.mockRestore(); },
+  };
+}
 /** React's pointer enter and leave come from pointerover and pointerout; jsdom keeps no pointerType of its own. */
 function pointer(element: Element, type: 'over' | 'out', pointerType = 'mouse') {
   const event = new MouseEvent(`pointer${type}`, { bubbles: true });
@@ -91,15 +109,20 @@ describe('Toggletip', () => {
   });
 
   it('is not closed by a scroll its own opening caused, but by one after it', async () => {
-    const user = userEvent.setup();
-    render(<Panel />);
-    await user.click(snap());
-    // As when focus() scrolls the panel that holds it: the page answering the click.
-    fireEvent.scroll(document.body);
-    expect(snap()).toHaveAttribute('aria-expanded', 'true');
-    await act(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); }));
-    fireEvent.scroll(document.body);
-    expect(snap()).toHaveAttribute('aria-expanded', 'false');
+    const clock = manualFrames();
+    try {
+      const user = userEvent.setup();
+      render(<Panel />);
+      await user.click(snap());
+      // As when focus() scrolls the panel that holds it: the page answering the click.
+      fireEvent.scroll(document.body);
+      expect(snap()).toHaveAttribute('aria-expanded', 'true');
+      act(() => clock.step(2));
+      fireEvent.scroll(document.body);
+      expect(snap()).toHaveAttribute('aria-expanded', 'false');
+    } finally {
+      clock.restore();
+    }
   });
 
   it('closes on Escape with focus on its button, and the Escape goes no further', async () => {
