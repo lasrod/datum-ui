@@ -156,6 +156,9 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Menu bar | one for its titles (`role="menubar"`); it returns to the last focused | ←/→ move between titles and wrap, Home/End, a letter moves to the next title that starts with it. Enter, Space or ↓ opens a menu on its first item, ↑ on its last. In an open menu ←/→ open the neighbouring menu, and Escape returns to the title (mirrored in RTL; `decisions/0025-menu-bar.md`) |
 | Popover, Dialog | focus moves in | Tab inside; Escape closes and returns focus. A dialog holds focus inside until it closes |
 | Tooltip | none of its own | shows on focus and hover of its trigger; Escape dismisses |
+| Toggletip | one (the mark) | Enter, Space or a click opens and pins it, again closes; focus stays on the mark and alone does not open it. Tab from an open one reaches its link, Tab past the link goes on after the mark and closes it, Shift+Tab returns. Escape closes (`decisions/0036-toggletip-and-consequence-popover.md`) |
+| Consequence popover, informing | Undo, reached by F6 | takes no focus; F6 moves to Undo and back, before a notice; Tab or Shift+Tab from Undo also goes back, and closes it; the next key, press, wheel or scroll closes it, and Escape. Ctrl+Z is the application's own (`decisions/0036`) |
+| Consequence popover, confirming | its two buttons | focus moves to the action, or to Cancel when it is risky; Tab stays between the two; Escape, a press or a click outside, and focus moving out (except to a notice) are Cancel; focus returns to the control or the menu's trigger (`decisions/0036`) |
 | Notice | its actions, reached by F6 | takes no focus when it arrives; F6 moves to its first action and back to where focus was, Tab between actions, Escape dismisses and returns focus (`decisions/0033-notice.md`) |
 | Diagram canvas | one (`role="tree"`, the active node by `aria-activedescendant`) | ↑/↓ the previous or next node in tree order, → the first child, ← the parent, Home/End, typing a name or identifier moves to it; selection follows. + and − zoom, Shift+1 fits all, Shift+2 fits the selection, Shift+0 is 100% (`decisions/0023-diagram-canvas.md`) |
 | Splitter | one per seam (`role="separator"`) | arrows resize, Shift for bigger steps, Home/End go to the limits, Enter closes the panel |
@@ -181,7 +184,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   nothing interactive; it must be hoverable and is never the only route to essential
   information. A **popover** is anchored and non-modal, and can hold controls. A **menu** holds
   commands and options. A **dialog** stops the work for a decision, so prefer a popover, or
-  undo, where work need not stop.
+  undo, where work need not stop. A **toggletip** holds what someone asks to read beside a label. A
+  **consequence popover** says what an action also did, with Undo, or asks before one that is easy to
+  reverse or to redo; a destructive confirmation stays an `alertdialog`.
 - A destructive confirmation is an `alertdialog`: its title says what happens, it starts on the
   safe choice, and clicking away does not dismiss it.
 - Menu items that hold options are `menuitemcheckbox` or `menuitemradio`, with a mark in a reserved
@@ -218,7 +223,28 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   bar, on an overlay's surface with a shadow, and takes no focus. Its message is a polite live region that is in the page
   before its text; the actions are outside it. There is only ever one, and it does not time out: a product
   with several things to say says them in one (`decisions/0033-notice.md`). For the result of the person's
-  own action, use the status bar.
+  own action, use the status bar, or a consequence popover when it is a side effect they can undo or should
+  confirm.
+- A toggletip (`Toggletip`) holds what someone asks to read: background on a setting, or a standing
+  condition worth knowing before acting, that used to stand on the panel. A 16px mark after the label's last
+  word, never inside a `<label>`, opens a short text below it on an overlay's surface, in the metadata type,
+  with a caret at the mark, and at most one link. Click, Enter or Space opens and pins it; the pointer
+  resting 300 ms opens it until it leaves the mark and the text. Focus stays on the mark, and the text is a
+  polite live region that is in the page, empty, before it opens. A warning has its own glyph in
+  `status.warning` and starts with a lead the product writes whole ("Warning:", "注意："), kept on a line
+  with the first word. Its hit area is a list row, outside the layout, and never reaches a neighbour's: in a
+  property label it stops at the column gap, after a `<label>` it starts at the label's end, and over a
+  control it ends above it. An instruction needed to fill a field is the field's hint, not a toggletip (WCAG
+  3.3.2). In a menu, `MenuItem`'s `help` is a mark whose text is the item's description and a tooltip beside
+  the menu, or under it where neither side has room; a menu with one keeps its column on every item
+  (`decisions/0036-toggletip-and-consequence-popover.md`).
+- A consequence popover (`ConsequencePopover`) is one line at the moment of action, anchored to the control
+  just used: below it, start-aligned, 4px clear, above where it does not fit; after a menu command, at the
+  menu's trigger or the context menu's point. Informing says what the action also did, with Undo, takes no
+  focus, is announced politely, and closes at the next interaction; it does not time out, and its message
+  leaves the live region a few seconds after it closes. Confirming asks
+  first with the action's verb and Cancel, as a non-modal dialog, and follows its control through a scroll.
+  One at a time. Stopping the work for a decision is still a dialog's (`decisions/0036`).
 - A tooltip for a target with no element, such as a term drawn on a canvas, is `AnchoredTooltip` at a
   rectangle in client pixels, timed by `useAnchoredTooltip`: the product reports what its hit test finds
   under the pointer. It opens after a delay the product sets (600 ms by default), at once within 300 ms of
@@ -226,7 +252,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   scroll, a window blur and a key close it; Escape does without moving focus. Below the rectangle,
   start-aligned, 4px clear, above where it does not fit; it does not follow the pointer. The same text is
   in a panel too (`decisions/0030-anchored-tooltip-and-defined-terms.md`).
-- Use a Tooltip, not `title`, on icon-only controls: a sighted keyboard user never sees a `title`.
+- Use a Tooltip, not `title`, on icon-only controls: a sighted keyboard user never sees a `title`. A
+  toggletip's mark is the exception: it is named by its `label`, and what it holds is its content, opened on
+  purpose, so it has no tooltip of its own.
 - Without React, use the native `popover` attribute and `<dialog>`: they stay in the DOM, so they
   inherit the theme, and they bring dismissal and focus return. Menu arrow keys are the consumer's.
 

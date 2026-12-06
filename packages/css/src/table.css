@@ -200,7 +200,8 @@
   }
 
   /* The mark's room is kept on every heading that sorts, so sorting never moves a label. An
-   * arrow, drawn from currentColor, on the sorted column; nothing on the others. */
+   * arrow, drawn from currentColor, on the sorted column; nothing on the others. The arrow is Lucide's
+   * arrow-up, under the ISC licence quoted in toggletip.css. */
   .datum-table-sort-mark {
     flex: none;
     inline-size: var(--datum-icon-size-small);

@@ -1,0 +1,261 @@
+import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useLocale } from 'react-aria-components';
+import { FocusScope } from 'react-aria/FocusScope';
+import { useOverlayPosition } from 'react-aria/useOverlayPosition';
+import { useAnchoredTooltip } from './AnchoredTooltip';
+import { useOverlayRoot } from './DatumRoot';
+import { HelpLead } from './HelpLead';
+import { nextTabbable, useNextInteraction } from './interaction';
+import { cx } from './internal';
+
+export type ToggletipVariant = 'info' | 'warning';
+
+/** At most one, after the text: a route to where the rule comes from, such as a guideline. */
+export type ToggletipLink =
+  | { label: string; href: string; onPress?: never }
+  | { label: string; onPress: () => void; href?: never };
+
+export type ToggletipProps = {
+  /** One or two sentences: what a setting means, why it exists, a condition worth knowing. */
+  children: ReactNode;
+  /** `warning` for a standing condition worth knowing before acting; `info` (the default) for background. */
+  variant?: ToggletipVariant;
+  /**
+   * The button's name. "More information" or "Warning" by default. Where several share a view, give each
+   * its whole name, written for the language ("More information: Snap to grid").
+   */
+  label?: string;
+  /** A warning's default name, when there is no `label`. Localise it. */
+  warningLabel?: string;
+  /**
+   * The whole lead a warning's text starts with, punctuation and all, as a field's error starts with its
+   * label: "Warning:", "注意：". It stays on one line with the first word. Localise it.
+   */
+  warningLead?: string;
+  link?: ToggletipLink;
+  /** Below by default; above where it does not fit, and the other way round for `top start`. */
+  placement?: 'bottom start' | 'top start';
+  className?: string;
+};
+
+/** A toggletip opens after the pointer rests this long on its mark, and at once within this long of one closing. */
+export const TOGGLETIP_DELAY = 300;
+
+/* The caret: an 8px square turned 45° (toggletip.css), at most CARET_BASE across (11.3px). Its centre is on the
+ * inner edge of the 1px boundary, so it stands 4√2 − 1 ≈ 4.7px out of the surface: CARET_DEPTH, rounded.
+ * Its centre stays CARET_BASE / 2 + the overlay radius (8px) from a corner, so it never meets the curve. */
+const CARET_BASE = 12;
+const CARET_DEPTH = 5;
+const RADIUS = 8;
+/** The surface's start: as far before the glyph's centre as the caret's centre must be from the start edge. */
+const CARET_CENTRE = CARET_BASE / 2 + RADIUS;
+/** The glyph, and the pressed chip around it: 4px all round. */
+const GLYPH = 16;
+const CHIP = GLYPH + 8;
+/** The caret's tip, clear of the chip. */
+const TIP_GAP = 2;
+
+/** Every toggletip shares one warm clock, so moving from one to the next opens it at once. */
+const warmth = { closedAt: -Infinity };
+/** The open one: opening another closes it. */
+let current: { close: () => void } | null = null;
+
+/**
+ * A (?) or warning mark beside a label, and a sentence or two behind it, read when someone wants it
+ * (decisions/0036). A disclosure button: click, Enter or Space opens and pins it, and again closes it; a
+ * pointer resting on it 300 ms opens it until the pointer leaves it and the text, and a click then pins
+ * it. Keyboard focus alone does not open it. Focus stays on the button; the text is a polite live region
+ * that is in the page, empty, from the start. Escape, a press outside, a wheel or a scroll of what holds
+ * it, and focus leaving it close it. Tab from an open one reaches its link.
+ *
+ * Put it straight after the label's last word, with no space: it carries a word joiner so it never
+ * wraps alone. Never inside a `<label>`: its name would join the control's (`Checkbox` and `Field` have a
+ * `toggletip` slot). Not for an instruction someone needs to fill a field (WCAG 3.3.2): that is the
+ * field's `hint`. Not for an icon-only control's name: that is a `Tooltip`.
+ */
+export function Toggletip({ children, variant = 'info', label, warningLabel = 'Warning', warningLead = 'Warning:', link, placement = 'bottom start', className }: ToggletipProps) {
+  const root = useOverlayRoot();
+  const { direction } = useLocale();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const caret = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const [pinned, setPinned] = useState(false);
+  const pointerOn = useRef(false);
+  const within = useCallback((target: Element) => !!trigger.current?.contains(target) || !!content.current?.contains(target), []);
+  const hover = useAnchoredTooltip({ delay: TOGGLETIP_DELAY, warm: TOGGLETIP_DELAY, warmth, isInside: within });
+  const open = pinned || hover.target !== null;
+
+  const { close: closeHover, hover: report } = hover;
+  const close = useCallback(() => {
+    // Focus inside the text goes back to the button, never to the page's body.
+    if (content.current?.contains(document.activeElement)) trigger.current?.focus({ preventScroll: true });
+    setPinned(false);
+    closeHover();
+    // A closed one opens again the next time the pointer comes to it.
+    if (!pointerOn.current) report(null);
+  }, [closeHover, report]);
+
+  // One open at a time.
+  const me = useRef({ close });
+  me.current.close = close;
+  useEffect(() => {
+    if (!open) return undefined;
+    if (current && current !== me.current) current.close();
+    current = me.current;
+    return () => { if (current === me.current) current = null; };
+  }, [open]);
+
+  // Escape closes it wherever focus is, and goes no further: the first Escape is the toggletip's.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [open, close]);
+
+  // Pinned, it stays until a press outside, a wheel, or a scroll of what holds it. Keys do not close
+  // it: Tab goes to its link, and Escape is above.
+  useNextInteraction(pinned, close, { inside: within, keys: false, blur: false, scroll: () => trigger.current });
+
+  // Placed by React Aria, at the chip round the glyph rather than the whole hit area, which a host may
+  // start at the label's end. The caret points at the glyph's centre, so the surface starts a little
+  // before it.
+  const glyphRect = useCallback(() => chipRect(trigger.current!), []);
+  const { overlayProps, arrowProps, placement: side } = useOverlayPosition({
+    targetRef: trigger,
+    overlayRef: content,
+    arrowRef: caret,
+    placement,
+    offset: TIP_GAP + CARET_DEPTH,
+    crossOffset: (chipSize(open ? trigger.current : null) / 2 - CARET_CENTRE) * (direction === 'rtl' ? -1 : 1),
+    arrowSize: CARET_BASE,
+    arrowBoundaryOffset: RADIUS,
+    containerPadding: 12,
+    isOpen: open,
+    onClose: null,
+    getTargetRect: glyphRect,
+  });
+
+  const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    // Tab from an open one reaches its link, which a portal would otherwise put at the page's end.
+    if (event.key !== 'Tab' || event.shiftKey || !open) return;
+    const to = content.current?.querySelector<HTMLElement>('.datum-toggletip-link');
+    if (!to) return;
+    event.preventDefault();
+    setPinned(true);
+    to.focus();
+  };
+  const onContentKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab') return;
+    event.preventDefault();
+    if (event.shiftKey) { trigger.current?.focus(); return; }
+    // Past the link, on to whatever follows the button.
+    const next = trigger.current ? nextTabbable(trigger.current, content.current) : null;
+    close();
+    next?.focus();
+  };
+  // Focus leaving both closes a pinned one; losing the window does not.
+  const onBlur = (event: FocusEvent) => {
+    const to = event.relatedTarget;
+    if (!pinned || (to instanceof Element && within(to))) return;
+    if (to === null && !document.hasFocus()) return;
+    close();
+  };
+
+  const hoverable = (on: boolean) => (event: { pointerType: string }) => {
+    if (event.pointerType !== 'touch') hover.tooltipProps.onHoverChange(on);
+  };
+  const followLink = () => {
+    if (link && 'onPress' in link && link.onPress) link.onPress();
+    close();
+  };
+  const warning = variant === 'warning';
+  const name = label ?? (warning ? warningLabel : 'More information');
+  // React Aria gives the caret's centre from the surface's left edge; the CSS takes it from the start.
+  const caretLeft = arrowProps.style?.left;
+  const caretX = typeof caretLeft === 'number'
+    ? (direction === 'rtl' ? (content.current?.offsetWidth ?? 0) - caretLeft : caretLeft)
+    : undefined;
+
+  return (
+    <>
+      {/* A word joiner: the mark never wraps away from the label's last word. */}
+      {'⁠'}
+      <button
+        ref={trigger}
+        type="button"
+        className={cx('datum-toggletip', className)}
+        data-variant={warning ? 'warning' : undefined}
+        aria-label={name}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => (pinned ? close() : setPinned(true))}
+        onKeyDown={onTriggerKeyDown}
+        onBlur={onBlur}
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'touch') return;
+          pointerOn.current = true;
+          const box = event.currentTarget.getBoundingClientRect();
+          report({ id, rect: { x: box.left, y: box.top, width: box.width, height: box.height } });
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType === 'touch') return;
+          pointerOn.current = false;
+          report(null);
+        }}
+      />
+      {typeof document === 'undefined' ? null : createPortal(
+        <div
+          ref={content}
+          {...root}
+          // Kept visible to assistive technology while a modal is open behind it, as React Aria's own
+          // top-layer elements are: a toggletip in a Dialog is the dialog's.
+          data-react-aria-top-layer=""
+          id={id}
+          className="datum-toggletip-content"
+          data-variant={warning ? 'warning' : undefined}
+          data-open={open ? '' : undefined}
+          data-placement={open ? side ?? undefined : undefined}
+          role="status"
+          style={open ? { ...overlayProps.style, ['--datum-toggletip-caret-x' as string]: caretX === undefined ? undefined : `${caretX}px` } : undefined}
+          onPointerEnter={hoverable(true)}
+          onPointerLeave={hoverable(false)}
+          onKeyDown={onContentKeyDown}
+          onBlur={onBlur}
+        >
+          {/* Filled when it opens and emptied when it closes, so each opening is announced. A focus
+              scope, so a dialog that holds focus lets it reach the link. */}
+          {open ? (
+            <FocusScope>
+              <div ref={caret} className="datum-toggletip-caret" aria-hidden="true" />
+              <p className="datum-toggletip-text">{warning ? <HelpLead lead={warningLead} /> : null}{children}</p>
+              {link ? (link.href !== undefined
+                ? <a className="datum-toggletip-link" href={link.href} onClick={followLink}>{link.label}</a>
+                : <button type="button" className="datum-toggletip-link" onClick={followLink}>{link.label}</button>) : null}
+            </FocusScope>
+          ) : null}
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+/** The chip the glyph sits on, in client pixels: where the caret points. Its size and place are the host's. */
+function chipRect(button: HTMLElement): DOMRect {
+  const box = button.getBoundingClientRect();
+  const chip = getComputedStyle(button, '::before');
+  const size = parseFloat(chip.width) || CHIP;
+  const left = parseFloat(chip.left);
+  const x = Number.isFinite(left) ? box.left + left : box.left + (box.width - size) / 2;
+  return new DOMRect(x, box.top + (box.height - size) / 2, size, size);
+}
+
+const chipSize = (button: HTMLElement | null) => (button ? chipRect(button).width : CHIP);

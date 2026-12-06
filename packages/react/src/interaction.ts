@@ -1,0 +1,222 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, type FocusEvent, type RefObject } from 'react';
+
+/** Keys that are only modifiers: pressing one alone is not doing something else. */
+export const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock']);
+
+export type NextInteractionOptions = {
+  /** What is part of the overlay: a press, a wheel or a key there is not something else. */
+  inside: (target: Element) => boolean;
+  /** A pointer press outside counts. Default true. */
+  press?: boolean;
+  /** Which keys count: by default every key but a modifier alone. `false`: none. */
+  keys?: false | ((event: KeyboardEvent) => boolean);
+  /** A wheel outside counts. Default true. */
+  wheel?: boolean;
+  /**
+   * A scroll outside counts: any (the default), none (`false`), or only of an element that contains
+   * the one returned, the anchor's ancestors. A function that returns `null` means any.
+   */
+  scroll?: false | (() => Element | null);
+  /** The window losing focus counts. Default true. */
+  blur?: boolean;
+};
+
+const insideOf = (event: Event, inside: (target: Element) => boolean) =>
+  event.target instanceof Element && inside(event.target);
+
+/**
+ * Calls `onInteraction` at the next thing the person does that is not on the overlay: a pointer press
+ * outside it, a key, a wheel, a scroll, the window losing focus. Pointer movement is not an
+ * interaction. Only input that starts while it is active counts: the listeners attach after the render
+ * that made it active, a held key's repeats are ignored, and the release, `keyup` and `click` of the
+ * input that opened it are never listened for. A scroll is the page's answer to something, not always
+ * the person's: one in the two frames after it became active, or after focus moved, is that input's
+ * own, as when `focus()` scrolls the field into view, and does not count. In the capture phase, so a
+ * canvas that handles its own events cannot hide them.
+ *
+ * `useAnchoredTooltip`, `Toggletip` and `ConsequencePopover` close on it, each with its own set.
+ */
+export function useNextInteraction(active: boolean, onInteraction: (event: Event) => void, options: NextInteractionOptions) {
+  const latest = useRef({ onInteraction, options });
+  latest.current = { onInteraction, options };
+  useEffect(() => {
+    if (!active) return undefined;
+    const now = () => latest.current.options;
+    const fire = (event: Event) => latest.current.onInteraction(event);
+    // Scroll events are dispatched before the frame's animation callbacks: two frames on, any scroll
+    // the opening input or a focus move caused has been dispatched.
+    let quiet = 0;
+    let frame = 0;
+    const hush = () => {
+      quiet = 2;
+      cancelAnimationFrame(frame);
+      const tick = () => { quiet -= 1; if (quiet > 0) frame = requestAnimationFrame(tick); };
+      frame = requestAnimationFrame(tick);
+    };
+    hush();
+    const onPointerDown = (event: PointerEvent) => {
+      if (now().press !== false && !insideOf(event, now().inside)) fire(event);
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (now().wheel !== false && !insideOf(event, now().inside)) fire(event);
+    };
+    const onScroll = (event: Event) => {
+      const { scroll, inside } = now();
+      if (scroll === false || quiet > 0 || insideOf(event, inside)) return;
+      const anchor = scroll?.() ?? null;
+      if (anchor && !(event.target instanceof Node && event.target.contains(anchor))) return;
+      fire(event);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      const { keys, inside } = now();
+      if (keys === false || event.repeat || MODIFIERS.has(event.key)) return;
+      if (keys && !keys(event)) return;
+      if (insideOf(event, inside)) return;
+      fire(event);
+    };
+    const onBlur = (event: Event) => { if (now().blur !== false) fire(event); };
+    document.addEventListener('focusin', hush, true);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('wheel', onWheel, { capture: true, passive: true });
+    document.addEventListener('scroll', onScroll, true);
+    document.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('focusin', hush, true);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('wheel', onWheel, { capture: true });
+      document.removeEventListener('scroll', onScroll, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [active]);
+}
+
+/* --- F6 ---------------------------------------------------------------------- */
+
+/** The surfaces F6 reaches now, the latest opened last: only that one answers. */
+const f6Order: Array<RefObject<HTMLElement | null>> = [];
+
+/**
+ * F6 to a non-modal surface that arrived without taking focus, and back: from anywhere, F6 moves focus
+ * to `first()` (or the surface), and F6 from inside returns it to where it was. In the capture phase,
+ * so a canvas that handles its own keys cannot keep the person out. With several open, the one that
+ * opened last answers (decisions/0033, 0036). Closing with focus inside returns it.
+ *
+ * Spread `focusProps` on the surface, so focus that came in by Tab or a click also knows its way back.
+ */
+export function useF6Route(open: boolean, ref: RefObject<HTMLElement | null>, first: () => HTMLElement | null) {
+  // Where focus was before it came in, and whether it is inside now.
+  const from = useRef<HTMLElement | null>(null);
+  const inside = useRef(false);
+  const firstRef = useRef(first);
+  firstRef.current = first;
+
+  const back = useCallback(() => {
+    inside.current = false;
+    const target = from.current;
+    from.current = null;
+    if (target?.isConnected) target.focus({ preventScroll: true });
+    else if (ref.current?.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+  }, [ref]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    f6Order.push(ref);
+    const onKey = (event: KeyboardEvent) => {
+      const el = ref.current;
+      if (!el || event.key !== 'F6' || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (f6Order[f6Order.length - 1] !== ref || event.defaultPrevented) return;
+      event.preventDefault();
+      if (el.contains(document.activeElement)) { back(); return; }
+      from.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+      (firstRef.current() ?? el).focus();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      const at = f6Order.lastIndexOf(ref);
+      if (at >= 0) f6Order.splice(at, 1);
+    };
+  }, [open, ref, back]);
+
+  // Closing with focus inside returns it, rather than leaving it on the page's body.
+  useLayoutEffect(() => {
+    if (!open && inside.current) back();
+  }, [open, back]);
+
+  const focusProps = {
+    onFocus(event: FocusEvent<HTMLElement>) {
+      if (!inside.current && !(event.relatedTarget instanceof Node && ref.current?.contains(event.relatedTarget))) {
+        from.current ??= event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
+      }
+      inside.current = true;
+    },
+    onBlur(event: FocusEvent<HTMLElement>) {
+      // Focus that goes nowhere, as when a button is removed, has not left for somewhere else.
+      if (event.relatedTarget instanceof Node && !ref.current?.contains(event.relatedTarget)) {
+        inside.current = false;
+        from.current = null;
+      }
+    },
+  };
+  return { back, focusProps };
+}
+
+/* --- Focus order -------------------------------------------------------------- */
+
+const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]';
+
+/** The elements Tab reaches, in document order. Positive tabindex is not honoured: DATUM never sets one. */
+export function tabbables(root: ParentNode = document): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(TABBABLE)].filter((element) =>
+    element.tabIndex >= 0 && !element.closest('[inert], [hidden]') && (element.checkVisibility?.() ?? true));
+}
+
+/** The next Tab stop after `after` in the document, leaving out anything inside `skip`. */
+export function nextTabbable(after: Element, skip: Element | null): HTMLElement | null {
+  const all = tabbables();
+  const position = (element: Element) => after.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING;
+  return all.find((element) => element !== after && !after.contains(element) && !skip?.contains(element) && position(element)) ?? null;
+}
+
+/* --- Where focus was ------------------------------------------------------------ */
+
+/** Overlays: focus inside one is not where a person was working. */
+const OVERLAY = '.datum-popover, .datum-dialog, .datum-consequence, .datum-toggletip-content, .datum-notice';
+let lastOutside: HTMLElement | null = null;
+let watchers = 0;
+const track = (event: Event) => {
+  if (event.target instanceof HTMLElement && !event.target.closest(OVERLAY)) lastOutside = event.target;
+};
+
+/** Keeps `workingFocus` current while a component that needs it is mounted. */
+export function useWorkingFocus() {
+  useEffect(() => {
+    if (watchers++ === 0) document.addEventListener('focusin', track, true);
+    if (!lastOutside && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) lastOutside = document.activeElement;
+    return () => {
+      if (--watchers === 0) document.removeEventListener('focusin', track, true);
+    };
+  }, []);
+}
+
+/**
+ * Where the person was working: the focused element, or, while focus is on the body or in an overlay
+ * that is closing, such as a menu that ran a command, the last element focused outside any overlay.
+ */
+export function workingFocus(): HTMLElement | null {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active !== document.body && !active.closest(OVERLAY)) return active;
+  return lastOutside?.isConnected ? lastOutside : null;
+}
+
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
+
+/** The element itself if it takes focus, else the first inside it that does. */
+export function focusableIn(element: Element | null): HTMLElement | null {
+  if (!(element instanceof HTMLElement) || !element.isConnected) return null;
+  if (element.matches(FOCUSABLE) && !element.matches(':disabled')) return element;
+  return element.querySelector<HTMLElement>(`${FOCUSABLE.split(', ').map((s) => `${s}:not(:disabled)`).join(', ')}`);
+}

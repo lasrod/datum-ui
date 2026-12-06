@@ -7,8 +7,9 @@
   packages/quantity/dist/datum-quantity.js), and browsers do not load modules from
   file://, so serve the packages folder for that part:
     python -m http.server -d packages 8000  →  http://localhost:8000/css/examples/vanilla.html
-  Composite keyboard behaviour (toolbar/tab roving, menu and tree arrow keys) is not included
-  here; native controls (buttons, radios, checkboxes, details, the popover attribute,
+  Composite keyboard behaviour (toolbar/tab roving, tree arrow keys) is not included here, except
+  the layer options menu's, which the script at the end gives (one Tab stop, arrows, Enter and
+  Space, as the APG menu pattern has it); native controls (buttons, radios, checkboxes, details, the popover attribute,
   <dialog>) work as-is, and the chart and the quantity binding bring their own.
 -->
 <html lang="en">
@@ -36,7 +37,7 @@
     <header class="datum-panel-header">
       <h2 id="layers-title" class="datum-panel-title"><span class="datum-panel-subject" tabindex="-1">Shibuya station area</span><span class="datum-panel-meta">Area</span></h2>
       <div class="datum-panel-actions">
-        <button class="datum-button" data-variant="ghost" popovertarget="layers-menu">Options</button>
+        <button class="datum-button" data-variant="ghost" popovertarget="layers-menu" style="anchor-name: --options">Options</button>
         <button class="datum-button" data-variant="ghost" aria-pressed="true">Pin</button>
       </div>
       <!-- Native popover: Escape, click-away and focus return come from the browser. -->
@@ -45,6 +46,7 @@
           <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0"><span class="datum-menu-item-label">Show labels</span></div>
           <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span class="datum-menu-item-label">Show grid</span></div>
           <hr class="datum-menu-separator">
+          <div class="datum-menu-item" role="menuitem" tabindex="-1" id="reset-order"><span class="datum-menu-item-label">Reset layer order…</span></div>
           <div class="datum-menu-item" role="menuitem" tabindex="-1" data-tone="error" onclick="document.getElementById('clear-dialog').showModal()"><span class="datum-menu-item-label">Clear layers…</span></div>
         </div>
       </div>
@@ -59,11 +61,24 @@
           </div>
         </form>
       </dialog>
+      <!-- A consequence popover, confirming: a non-modal <dialog> opened with show(), named by its
+           message, under the control the command came from. Focus goes to the action (to Cancel when
+           the action is risky), Tab stays between the two; Escape, a press or a click outside and focus
+           moving out are Cancel: the script below does those. CSS anchor positioning keeps it with the
+           control, and flips it where its own width does not fit. -->
+      <dialog class="datum-consequence" id="confirming" data-mode="confirm" aria-labelledby="confirming-ask"
+              style="position-anchor: --options; position-area: block-end span-inline-end; margin-block-start: 4px; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline">
+        <p class="datum-consequence-message" id="confirming-ask">Reset the layer order? Layers go back to the order of the area's template.</p>
+        <div class="datum-consequence-actions">
+          <button type="button" class="datum-button" data-consequence="cancel">Cancel</button>
+          <button type="button" class="datum-button" data-variant="primary" data-consequence="confirm">Reset</button>
+        </div>
+      </dialog>
     </header>
     <div class="datum-panel-body" style="padding: 4px 12px 12px">
       <div style="display: grid">
         <label class="datum-checkbox"><input type="checkbox" checked><span>Terrain</span></label>
-        <label class="datum-checkbox"><input type="checkbox" checked><span>Buildings</span></label>
+        <label class="datum-checkbox" style="anchor-name: --buildings"><input type="checkbox" id="buildings" checked><span>Buildings</span></label>
         <label class="datum-checkbox"><input type="checkbox"><span>Night lights</span></label>
       </div>
 
@@ -110,8 +125,11 @@
           <dt>Lon</dt>
           <dd class="datum-quantity"><span class="datum-quantity-value">139.700554</span><span class="datum-quantity-unit">°E</span></dd>
         </div>
+        <!-- A toggletip: the mark after the label's last word, joined by U+2060 so it never wraps alone.
+             Its content is a popover, in the page from the start, filled when it opens. -->
         <div class="datum-property-row">
-          <dt>Ground</dt>
+          <dt>Ground&#8288;<button type="button" class="datum-toggletip" aria-label="More information: Ground" aria-expanded="false"
+                aria-controls="ground-help" popovertarget="ground-help" style="anchor-name: --ground-help"></button></dt>
           <dd class="datum-quantity"><span class="datum-quantity-value" data-empty><span class="datum-visually-hidden">No value</span></span><span class="datum-quantity-unit">m</span></dd>
         </div>
         <div class="datum-property-row">
@@ -127,6 +145,33 @@
           </dd>
         </div>
       </dl>
+      <!-- The toggletip's text, in a popover the script fills from the template after it shows. Its
+           caret's tip is 2px from the 24px chip round the glyph (the surface 19px below the glyph's centre),
+           and the caret's centre is 14px from the surface's start: placed by anchor. A closed popover is
+           not rendered, so it is not in the accessibility tree: its live region is the paragraph after it,
+           always there, visually hidden, which the script gives the same text, so each opening is said. -->
+      <div class="datum-toggletip-content" id="ground-help" popover="auto"
+           style="position-anchor: --ground-help; inset-block-start: calc(anchor(center) + 19px); inset-inline-start: calc(anchor(center) - 14px); position-try-fallbacks: flip-block"></div>
+      <p class="datum-visually-hidden" role="status" data-said-for="ground-help"></p>
+      <template data-for="ground-help">
+        <div class="datum-toggletip-caret" aria-hidden="true"></div>
+        <p class="datum-toggletip-text">Ground height shows once the terrain tiles under the camera have loaded.</p>
+      </template>
+      <!-- A consequence popover, informing: popover="manual". It takes no focus; F6 reaches Undo, and F6,
+           Tab or Shift+Tab goes back; the next thing the person does closes it. Its live region is the
+           paragraph after it, always there and visually hidden, as a closed popover is not rendered: the
+           script says the message there, and clears it a few seconds after the popover closes. Where
+           its own width does not fit beside the checkbox it shifts, and its end margin keeps it 12px
+           inside the viewport. -->
+      <div class="datum-consequence" id="informing" popover="manual" data-mode="inform" role="group" aria-labelledby="informing-message"
+           style="position-anchor: --buildings; position-area: block-end span-inline-end; margin-block-start: 4px; margin-inline-end: 12px; position-try-fallbacks: flip-block">
+        <p class="datum-consequence-message" id="informing-message"></p>
+        <div class="datum-consequence-actions">
+          <button type="button" class="datum-button" data-variant="ghost" aria-describedby="informing-key">Undo</button>
+          <span class="datum-visually-hidden" id="informing-key">Ctrl+Z</span>
+        </div>
+      </div>
+      <p class="datum-visually-hidden" role="status" id="informing-said"></p>
     </div>
   </section>
 
@@ -236,6 +281,219 @@
       sky.querySelector('.datum-select-value-text').textContent = option.querySelector('.datum-select-option-label > span').textContent;
       skyList.hidePopover();
       sky.focus();
+    });
+
+    // The layer options menu: one Tab stop, focus on its first item when it opens, ↑ ↓ Home End move
+    // (the tabindex roves with focus), Enter and Space choose. A checkbox item turns over and the menu
+    // closes, as any item does. Escape and focus return are the popover's.
+    const layersMenu = document.getElementById('layers-menu');
+    const menuItems = [...layersMenu.querySelectorAll('[role^="menuitem"]')];
+    const rove = (item) => {
+      for (const other of menuItems) other.tabIndex = other === item ? 0 : -1;
+      item.focus();
+    };
+    layersMenu.addEventListener('toggle', (event) => { if (event.newState === 'open') rove(menuItems[0]); });
+    layersMenu.addEventListener('keydown', (event) => {
+      const at = menuItems.indexOf(document.activeElement);
+      if (at < 0) return;
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: menuItems.length - 1 }[event.key];
+      if (to !== undefined) {
+        event.preventDefault();
+        rove(menuItems[(to + menuItems.length) % menuItems.length]);
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        menuItems[at].click();
+      } else if (event.key === 'Tab') {
+        // Tab leaves the menu: it closes, and focus goes back to its button.
+        event.preventDefault();
+        layersMenu.hidePopover();
+      }
+    });
+    for (const item of menuItems) {
+      if (item.getAttribute('role') !== 'menuitemcheckbox') continue;
+      item.addEventListener('click', () => {
+        item.setAttribute('aria-checked', String(item.getAttribute('aria-checked') !== 'true'));
+        layersMenu.hidePopover();
+      });
+    }
+
+    const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock']);
+    // Two frames after it shows, so the region is in the page before its text arrives.
+    const afterShow = (fill) => requestAnimationFrame(() => requestAnimationFrame(fill));
+
+    // The toggletip: a click pins it, hover opens it after 300 ms and closes it 200 ms after the pointer
+    // leaves the mark and the text. The popover gives Escape, a press outside, one at a time, and Tab
+    // into its text; leaving the mark by focus and a scroll of what holds it close it too.
+    for (const mark of document.querySelectorAll('.datum-toggletip[popovertarget]')) {
+      const tip = document.getElementById(mark.getAttribute('popovertarget'));
+      const text = document.querySelector(`template[data-for="${tip.id}"]`);
+      const said = document.querySelector(`[data-said-for="${tip.id}"]`);
+      let pinned = false;
+      let timer = 0;
+      const open = () => tip.matches(':popover-open');
+      const show = () => { if (!open()) tip.showPopover({ source: mark }); };
+      const hide = () => { pinned = false; if (open()) tip.hidePopover(); };
+      // A scroll in the two frames after it showed, or after focus moved, is the page answering that
+      // input, as when focus() scrolls a panel; one after them is the person's.
+      let quiet = 0;
+      const hush = () => { quiet += 1; afterShow(() => { quiet -= 1; }); };
+      const onScroll = (event) => {
+        if (quiet > 0) return;
+        if (event.target.contains?.(mark) || event.target === document) hide();
+      };
+      tip.addEventListener('toggle', (event) => {
+        const shown = event.newState === 'open';
+        mark.setAttribute('aria-expanded', String(shown));
+        if (!shown) {
+          pinned = false;
+          tip.removeAttribute('data-open');
+          tip.replaceChildren();
+          said.textContent = '';
+          document.removeEventListener('scroll', onScroll, true);
+          document.removeEventListener('focusin', hush, true);
+          return;
+        }
+        hush();
+        document.addEventListener('scroll', onScroll, true);
+        document.addEventListener('focusin', hush, true);
+        afterShow(() => {
+          if (!open()) return;
+          tip.replaceChildren(text.content.cloneNode(true));
+          said.textContent = tip.querySelector('.datum-toggletip-text').textContent;
+          tip.setAttribute('data-open', '');
+          // The side it went to, for the caret: below unless it did not fit.
+          tip.dataset.placement = tip.getBoundingClientRect().top >= mark.getBoundingClientRect().top ? 'bottom' : 'top';
+        });
+      });
+      mark.addEventListener('click', (event) => {
+        clearTimeout(timer);
+        // Opened by hover, a click pins it rather than closing it.
+        if (open() && !pinned) { event.preventDefault(); pinned = true; return; }
+        pinned = !open();
+      });
+      const enter = (event) => {
+        if (event.pointerType === 'touch') return;
+        clearTimeout(timer);
+        if (!open()) timer = setTimeout(show, 300);
+      };
+      const leave = (event) => {
+        if (event.pointerType === 'touch') return;
+        clearTimeout(timer);
+        if (!pinned) timer = setTimeout(() => { if (!pinned) hide(); }, 200);
+      };
+      for (const el of [mark, tip]) {
+        el.addEventListener('pointerenter', enter);
+        el.addEventListener('pointerleave', leave);
+        // Focus that leaves for somewhere else closes it; a window losing focus does not.
+        el.addEventListener('focusout', (event) => {
+          const to = event.relatedTarget;
+          if (to && to !== mark && !tip.contains(to)) hide();
+        });
+      }
+    }
+
+    // The consequence popover, informing: unticking Buildings says beside it what else changed.
+    const buildings = document.getElementById('buildings');
+    const informing = document.getElementById('informing');
+    const undo = informing.querySelector('.datum-button');
+    const informSaid = document.getElementById('informing-said');
+    let informFrom = null;
+    let informClear = 0;
+    const next = (event) => {
+      if (event.target instanceof Node && informing.contains(event.target)) return;
+      if (event.type === 'keydown' && (event.repeat || MODIFIERS.has(event.key) || event.key === 'F6')) return;
+      if (event.type === 'scroll' && !(event.target === document || event.target.contains?.(buildings))) return;
+      closeInforming();
+    };
+    const NEXT = ['pointerdown', 'keydown', 'wheel', 'scroll'];
+    const closeInforming = () => {
+      if (!informing.hasAttribute('data-open')) return;
+      const inside = informing.contains(document.activeElement);
+      informing.removeAttribute('data-open');
+      informing.hidePopover();
+      for (const type of NEXT) document.removeEventListener(type, next, true);
+      window.removeEventListener('blur', closeInforming);
+      if (inside) (informFrom?.isConnected ? informFrom : buildings).focus();
+      informFrom = null;
+      // The message stays in the region a moment, so a fast key does not cut it off, then goes.
+      informClear = setTimeout(() => { informSaid.textContent = ''; }, 5000);
+    };
+    const inform = (message) => {
+      closeInforming();
+      clearTimeout(informClear);
+      informSaid.textContent = '';
+      informing.querySelector('.datum-consequence-message').textContent = message;
+      informing.showPopover();
+      informing.setAttribute('data-open', '');
+      // Only what starts from now on counts: the press that changed the checkbox is over.
+      for (const type of NEXT) document.addEventListener(type, next, { capture: true, passive: true });
+      window.addEventListener('blur', closeInforming);
+      afterShow(() => { informSaid.textContent = message; });
+    };
+    buildings.addEventListener('change', () => {
+      if (!buildings.checked) inform('Buildings are hidden from the map and from search results.');
+      else closeInforming();
+    });
+    undo.addEventListener('click', () => {
+      buildings.checked = true;
+      closeInforming();
+      buildings.focus();
+    });
+    // Tab and Shift+Tab from Undo go back where F6 came from, as F6 does, and close it: it is a moment,
+    // not a place in the page's order.
+    informing.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab') return;
+      event.preventDefault();
+      closeInforming();
+    });
+    // F6 to Undo and back, before the notice; Escape closes. On the window, ahead of the notice's keys.
+    window.addEventListener('keydown', (event) => {
+      if (!informing.hasAttribute('data-open')) return;
+      if (event.key === 'Escape') { event.stopPropagation(); closeInforming(); return; }
+      if (event.key !== 'F6' || event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (informing.contains(document.activeElement)) { (informFrom ?? buildings).focus(); informFrom = null; return; }
+      informFrom = document.activeElement;
+      undo.focus();
+    }, true);
+
+    // The consequence popover, confirming: a menu command that waits for a second thought, under the
+    // menu's trigger once the menu has gone.
+    const confirming = document.getElementById('confirming');
+    const options = document.querySelector('[popovertarget="layers-menu"]');
+    const [cancel, confirm] = ['cancel', 'confirm'].map((k) => confirming.querySelector(`[data-consequence="${k}"]`));
+    // A press or a click outside (a click can come without a press, from a script or an assistive
+    // technology), and focus moving out to anything but the notice, are Cancel.
+    let armed = false;
+    const outside = (event) => {
+      if (!armed || confirming.contains(event.target)) return;
+      if (event.type === 'focusin' && event.target.closest?.('.datum-notice, .datum-consequence')) return;
+      answer(false, false);
+    };
+    const OUTSIDE = ['pointerdown', 'click', 'focusin'];
+    const answer = (yes, returnFocus = true) => {
+      armed = false;
+      for (const type of OUTSIDE) document.removeEventListener(type, outside, true);
+      confirming.close();
+      confirming.removeAttribute('data-open');
+      if (yes) console.log('Layer order reset');
+      if (returnFocus) options.focus();
+    };
+    document.getElementById('reset-order').addEventListener('click', () => {
+      document.getElementById('layers-menu').hidePopover();
+      confirming.show();
+      confirming.setAttribute('data-open', '');
+      confirm.focus();
+      for (const type of OUTSIDE) document.addEventListener(type, outside, true);
+      // From the next task: the click that asked is part of asking.
+      setTimeout(() => { armed = true; });
+    });
+    cancel.addEventListener('click', () => answer(false));
+    confirm.addEventListener('click', () => answer(true));
+    confirming.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); answer(false); }
+      if (event.key === 'Tab') { event.preventDefault(); (document.activeElement === cancel ? confirm : cancel).focus(); }
     });
 
     // The notice: something the person did not do. It arrives without taking focus; F6 moves to its

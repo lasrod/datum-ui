@@ -4,6 +4,31 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Added
+
+- `Toggletip` and `ConsequencePopover` (`decisions/0036`, #44), for the text Assurance Forge is moving off
+  its panels. A toggletip is a 16px (?) or warning mark after a label, whose text, at a tooltip's size with a
+  caret at the mark, opens on a click, Enter or Space, or after the pointer rests 300 ms; focus stays on the
+  mark and the text is a polite live region already in the page. `Checkbox` and `Field` take one in
+  `toggletip`, a `PropertyRow` in its `label`, and `MenuItem` has `help`, a mark whose text is the item's
+  description and a tooltip beside the menu. A warning's lead is the product's, whole (`warningLead`:
+  "Warning:", "注意："). A consequence popover is one line beside the control just used: informing, with
+  Undo reached by F6 and closed by the next interaction, or confirming, a non-modal dialog that starts on
+  the action (on Cancel when `risky`), is cancelled by a press, a click or focus going outside, and follows
+  its control through a scroll. The workbench shows both on the Components page and in the Simulation
+  Studio, and the plain-HTML example has all three with the page's own script, its live regions beside the
+  popovers, and keys for its layer menu. datum-css now carries Lucide's ISC notice for the glyphs it draws.
+
+### Changed
+
+- `onAction` on `Menu`, `MenuBarMenu` and `ContextMenu` receives a second argument, the anchor for what the
+  command shows next: the menu's trigger, or the context menu's point (`MenuAnchor`). Code that ignores it is
+  unchanged. `MenuItem`'s own `onAction` receives it as its first.
+- `@assurance-forge/datum-react` depends on `react-aria` directly, at the version `react-aria-components`
+  pins, for overlay positioning and focus scopes.
+
 ## 0.4.0-rc.2
 
 The first public release candidate, and the first on npm (#38): the packages are renamed to

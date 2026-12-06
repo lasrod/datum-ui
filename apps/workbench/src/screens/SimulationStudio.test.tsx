@@ -330,6 +330,42 @@ describe('view preferences', () => {
     expect(screen.queryByRole('treeitem', { name: /^Parked car/ })).not.toBeInTheDocument();
     expect(screen.getByText('Nothing selected')).toBeInTheDocument();
   });
+
+  it('says beside the checkbox that the selection went, and Undo brings both back', async () => {
+    const user = userEvent.setup();
+    render(<SimulationStudioScreen />);
+    const toggle = screen.getByRole('checkbox', { name: 'Show hidden entities' });
+    await user.click(toggle);
+    await user.click(entity(/^Parked car/));
+    await user.click(toggle);
+
+    const said = document.querySelector('.datum-consequence[data-open] [role="status"]');
+    expect(said).toHaveTextContent(/Parked car/);
+    expect(toggle).toHaveFocus();
+    await user.keyboard('{F6}{Enter}');
+
+    expect(toggle).toBeChecked();
+    expect(entity(/^Parked car/)).toHaveAttribute('aria-selected', 'true');
+    expect(document.querySelector('.datum-consequence[data-open]')).toBeNull();
+    // Said in the project's polite region, as the project bar's Undo is.
+    expect(document.querySelector('[data-announce="notice"]')).toHaveTextContent('Undone.');
+    expect(toggle).toHaveFocus();
+  });
+
+  it('gives the observed s, t and heading the same marks as the start position', () => {
+    render(<SimulationStudioScreen />);
+    for (const name of ['s along road', 't lateral', 'Heading']) {
+      expect(screen.getAllByRole('button', { name: `More information: ${name}` })).toHaveLength(2);
+    }
+  });
+
+  it('explains the preference behind a mark, without changing what the checkbox is called', async () => {
+    const user = userEvent.setup();
+    render(<SimulationStudioScreen />);
+    const mark = screen.getByRole('button', { name: 'More information: Show hidden entities' });
+    await user.click(mark);
+    expect(document.getElementById(mark.getAttribute('aria-controls')!)).toHaveTextContent(/stay in the scenario/);
+  });
 });
 
 describe('fixtures', () => {

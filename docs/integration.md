@@ -218,6 +218,20 @@ filings into one message. Close it in its actions. Drop the stand-in's hand-writ
 own from `shadow.floating`. A page without React keeps the `.datum-notice` element
 in the page, toggles `data-open`, fills `.datum-notice-message`, and adds F6 and Escape itself.
 
+Standing explanatory text, a hint under a field or a note beside a control, moves to one of two places
+(`decisions/0036-toggletip-and-consequence-popover.md`). What someone asks to read goes behind a
+`Toggletip` after the label: in a `PropertyRow`'s `label` node, in `Checkbox`'s and `Field`'s `toggletip`,
+or as a `MenuItem`'s `help`. An instruction needed to fill a field stays its `hint`. What an action also did
+is a `ConsequencePopover` beside the control, mounted with the view and switched by `open`: informing with
+`undo`, whose `onUndo` calls the product's own undo, or confirming with `mode="confirm"` before a command
+that is easy to reverse. After a menu command, anchor it to the second argument `onAction` now receives.
+Keep Ctrl+Z on the product's undo stack: the popover's `shortcut` only describes it, and say an Undo from
+the popover where the product says its own. Localise a warning's whole lead with `warningLead`
+("注意："). A page without React uses the markup in `toggletip.css` and `consequence.css`, the native
+`popover` attribute and a non-modal `<dialog>`, with each live region a visually hidden paragraph beside
+its popover, since a closed popover is not in the accessibility tree, and adds hover, the next interaction
+and F6 itself (`vanilla.html`).
+
 A product with docks around a main surface uses `Workspace` (`decisions/0022-workspace.md`), not its
 own grid of `Panel`, `Splitter` and `Rail`. Keep the layout in the product's store, where it persists
 it, and pass it in as `layout` with `onLayoutChange`; give each dock its views, and host

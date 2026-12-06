@@ -134,6 +134,8 @@ export interface StudioState {
   applied: ObjectId | null;
   /** The last project-level result, for the live region. */
   notice: 'saved' | 'undone' | 'redone' | 'removed' | null;
+  /** How many results have been said, so the same one said twice still changes the region. */
+  notices: number;
 }
 
 /** The active member of the subject. */
@@ -142,7 +144,7 @@ export const selected = (state: StudioState) => state.subject.active;
 export function initialState(fixture: Fixture = 'reference'): StudioState {
   const base: StudioState = {
     fixture, mode: 'scenario', subject: subjectOf('ego'), showHidden: false, expanded: new Set(['road']), scene: SCENE, drafts: {},
-    past: [], future: [], saved: true, applied: null, notice: null,
+    past: [], future: [], saved: true, applied: null, notice: null, notices: 0,
   };
   if (fixture === 'validation') {
     // An entry the fixture's limits reject, in the object it belongs to.
@@ -252,6 +254,8 @@ export type Action =
   | { type: 'select'; id: ObjectId | null }
   | { type: 'mode'; mode: Mode }
   | { type: 'showHidden'; show: boolean }
+  /** The view's own Undo, beside the checkbox: hidden entities shown again and the selection back. */
+  | { type: 'undoView'; select: ObjectId | null }
   | { type: 'expanded'; ids: ReadonlySet<ObjectId> }
   /** `text` undefined removes the draft: the field is back to its stored value. */
   | { type: 'edit'; id: ObjectId; field: FieldId; text: string | undefined }
@@ -293,6 +297,10 @@ export function studioReducer(state: StudioState, action: Action): StudioState {
       const lost = !action.show && active && active.hidden;
       return { ...state, showHidden: action.show, subject: lost ? subjectOf(null) : state.subject };
     }
+    case 'undoView': {
+      const shown = { ...state, showHidden: true, notice: 'undone' as const, notices: state.notices + 1 };
+      return action.select ? studioReducer(shown, { type: 'select', id: action.select }) : shown;
+    }
     case 'edit': {
       const { id, field, text } = action;
       const rest = { ...state.drafts[id] };
@@ -332,19 +340,20 @@ export function studioReducer(state: StudioState, action: Action): StudioState {
         saved: false,
         applied: null,
         notice: 'removed',
+        notices: state.notices + 1,
       };
     }
     case 'undo': {
       const previous = state.past[state.past.length - 1];
       if (!previous) return state;
-      return { ...state, scene: previous, past: state.past.slice(0, -1), future: [state.scene, ...state.future], saved: false, applied: null, notice: 'undone' };
+      return { ...state, scene: previous, past: state.past.slice(0, -1), future: [state.scene, ...state.future], saved: false, applied: null, notice: 'undone', notices: state.notices + 1 };
     }
     case 'redo': {
       const [next, ...future] = state.future;
       if (!next) return state;
-      return { ...state, scene: next, past: [...state.past, state.scene], future, saved: false, applied: null, notice: 'redone' };
+      return { ...state, scene: next, past: [...state.past, state.scene], future, saved: false, applied: null, notice: 'redone', notices: state.notices + 1 };
     }
     case 'save':
-      return { ...state, saved: true, notice: 'saved' };
+      return { ...state, saved: true, notice: 'saved', notices: state.notices + 1 };
   }
 }
