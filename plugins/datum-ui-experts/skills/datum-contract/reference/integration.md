@@ -220,6 +220,20 @@ filings into one message. Close it in its actions. Drop the stand-in's hand-writ
 own from `shadow.floating`. A page without React keeps the `.datum-notice` element
 in the page, toggles `data-open`, fills `.datum-notice-message`, and adds F6 and Escape itself.
 
+A standing state in the status bar that opens its panel is a `StatusBarButton`
+(`decisions/0037-status-bar-button-inline-progress-and-message.md`): `tone` puts the glyph inside the
+target, `progress` gives a track and a count that is part of the button's name, `aria-expanded` says
+whether its panel is open, and `unavailable` keeps it focusable, with `aria-describedby` for the reason.
+Write the condition in the label: the tone is not announced. Do not put a `ProgressBar` inside a button.
+What just happened, with Undo, is a `StatusBarMessage` in place of `StatusBarSpacer`: mount it with the
+bar and change its text, so the live region is in the page first; pass the action only while it applies,
+and replace the message when you withdraw it. Give each message a `messageKey` if the same words can come
+twice. Announce a changed count there, or in your own polite region, on the person's action or at a
+milestone, not on every tick. A page without React writes the markup in `layout.css`'s header, as
+`vanilla.html` does: it keeps the `role="status"` element empty, with no white space in it and with
+`tabindex="-1"`, says a message by replacing that element's child with a new element, and, when it removes
+the action while the action has focus, first calls `.focus()` on the message text.
+
 Standing explanatory text, a hint under a field or a note beside a control, moves to one of two places
 (`decisions/0036-toggletip-and-consequence-popover.md`). What someone asks to read goes behind a
 `Toggletip` after the label: in a `PropertyRow`'s `label` node, in `Checkbox`'s and `Field`'s `toggletip`,

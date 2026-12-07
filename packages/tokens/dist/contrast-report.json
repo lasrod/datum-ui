@@ -902,6 +902,36 @@
         "required_ratio": 3.0,
         "measured_ratio": 6.645616,
         "passes": true
+      },
+      {
+        "foreground": "progress.fill",
+        "background": "surface.frame",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E4E6DD",
+        "intended_use": "progress fill",
+        "required_ratio": 3.0,
+        "measured_ratio": 6.066096,
+        "passes": true
+      },
+      {
+        "foreground": "progress.fill",
+        "background": "surface.pressed",
+        "foreground_hex": "#435B16",
+        "background_hex": "#E1E5D8",
+        "intended_use": "progress fill",
+        "required_ratio": 3.0,
+        "measured_ratio": 5.971143,
+        "passes": true
+      },
+      {
+        "foreground": "selection.indicator",
+        "background": "surface.hover",
+        "foreground_hex": "#435B16",
+        "background_hex": "#EEF0E7",
+        "intended_use": "selected-state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 6.645616,
+        "passes": true
       }
     ],
     "dark": [
@@ -1794,9 +1824,39 @@
         "required_ratio": 3.0,
         "measured_ratio": 9.95901,
         "passes": true
+      },
+      {
+        "foreground": "progress.fill",
+        "background": "surface.frame",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#0E1112",
+        "intended_use": "progress fill",
+        "required_ratio": 3.0,
+        "measured_ratio": 14.077113,
+        "passes": true
+      },
+      {
+        "foreground": "progress.fill",
+        "background": "surface.pressed",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#313839",
+        "intended_use": "progress fill",
+        "required_ratio": 3.0,
+        "measured_ratio": 8.882371,
+        "passes": true
+      },
+      {
+        "foreground": "selection.indicator",
+        "background": "surface.hover",
+        "foreground_hex": "#D0E88A",
+        "background_hex": "#2A3031",
+        "intended_use": "selected-state indicator",
+        "required_ratio": 3.0,
+        "measured_ratio": 9.95901,
+        "passes": true
       }
     ]
   },
-  "pair_count": 178,
+  "pair_count": 184,
   "all_specified_pairs_pass": true
 }

@@ -6,6 +6,42 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Added
+
+- `StatusBarButton` and `StatusBarMessage` (`decisions/0037`, #49, #47 item 3). A status-bar button is a
+  standing state that opens its panel: a native button with a quiet line under its label, `tone` (warning,
+  error, success) for a status glyph inside the target, which repeats what the label says in words, and
+  `progress` for a 48px track and a count that is part of its name ("Review R2 3 of 5 checked") and
+  reserves its longest text, so the button is one width at every count. Open (`aria-expanded="true"`) is
+  the selection family's edge on the hover surface; the text keeps its tone. `unavailable` keeps it in the
+  Tab order with `aria-disabled`, and a press does nothing. A status-bar message is the bar's flexible
+  middle, in place of `StatusBarSpacer`: a `role="status"` text that is in the page from the start and at
+  most one action, such as Undo, outside the live region. A long message takes a row of its own and wraps
+  there, the action is never cut, the next message replaces the last, and nothing times out; `messageKey`
+  makes each message a new element, so the same words twice are announced twice. Plain HTML:
+  `.datum-statusbar-button` with `data-tone`, `.datum-statusbar-button-label`, `-count` and `-sizer`, and
+  `.datum-statusbar-message` with `-text`; the markup is in `layout.css`, and `vanilla.html` has a status
+  bar driven by the page's own script.
+- `ProgressBar` takes `longestValueLabel`, which reserves the width of the longest value text, so "9 of 12
+  checked" becoming "10 of 12 checked" moves nothing (#52). Plain HTML: a hidden
+  `.datum-progress-value-sizer` before the value's text, inside `.datum-progress-value`.
+- The contrast report checks `progress.fill` on `surface.frame` and `surface.pressed`, and
+  `selection.indicator` on `surface.hover`.
+
+### Changed
+
+- The inline progress track (`.datum-progress[data-inline]`) is a 1px rail in `line.control` with the 4px
+  fill on it, in place of a `progress.track` bar that could not be seen on the frame (#52). Every inline
+  bar changes shape; the block bar is unchanged. An inline value starts beside the track, where one
+  shorter than "100%" was end-aligned in its reserved width. Nothing to migrate.
+- Every item in a `.datum-statusbar` is at least 24px high with its content centred, so a wrapped bar's
+  rows are all 24px, where a row without a button was 16px. A single row does not move.
+- `.datum-statusbar-button`'s underline is 1px in `line.control`, 3px under the baseline, and takes the
+  text's colour on hover and while pressed; it has a pressed surface, an open state and an unavailable
+  look, is at least 24px wide, and is `position: relative`. A `.datum-status` inside it still works. To
+  move to the new form, put the tone on the button (`data-tone`, or `StatusBarButton`'s `tone`) and the
+  words in `.datum-statusbar-button-label`.
+
 ### Fixed
 
 - `ContextMenu` no longer closes when an unrelated container scrolls (#48, `decisions/0028`). It closes on

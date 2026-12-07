@@ -196,6 +196,12 @@
     border-radius: var(--datum-radius-structural);
   }
 
+  /* The frame's surface, for specimens of what sits on the frame: a status bar's parts. */
+  .wb-frame {
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
   /* State matrix: rows of variants × columns of states. */
   .wb-matrix {
     display: grid;

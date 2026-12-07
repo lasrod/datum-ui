@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type
 import { ChevronDown, ChevronUp, Maximize, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
   AnchoredTooltip, Button, ContextMenu, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
-  StatusBar, Submenu, Table, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
+  StatusBar, StatusBarButton, StatusBarMessage, Submenu, Table, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
   type QuantityDef, type TableColumn, type TableSort, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@assurance-forge/datum-react';
 import { awayGoalWords, AwayGoalDialog } from './awayGoal';
@@ -259,6 +259,8 @@ const WORDS = {
     exportAs: 'Export', pdf: 'PDF…', svg: 'SVG…', gsn: 'GSN exchange file…', undo: 'Undo', undoNote: 'Nothing to undo', redo: 'Redo', redoNote: 'Nothing to redo',
     selectAll: 'Select all', panels: 'Panels', appearance: 'Appearance', theme: 'Theme', dark: 'Dark', light: 'Light', language: 'Language',
     idle: 'Demonstration: commands are named here and do nothing more.', chose: (command: string) => `Demonstration: ${command} has nothing behind it here.`,
+    problemCount: (n: number) => (n === 1 ? '1 problem' : `${n} problems`), located: (n: number, total: number) => `${n} of ${total} located`,
+    showed: (name: string) => `Showed ${name}`, hid: (name: string) => `Hid ${name}`, undone: 'Undone',
     lang: 'en' as DiagramLang, add: 'Add', fitAll: 'Fit all', terms: 'Terms',
     adds: { goal: 'Add Goal', strategy: 'Add Strategy', solution: 'Add Solution', context: 'Add Context', assumption: 'Add Assumption', justification: 'Add Justification' },
     leaf: (kind: string) => `A ${kind} is a leaf: nothing goes under it.`,
@@ -275,6 +277,8 @@ const WORDS = {
     exportAs: 'エクスポート', pdf: 'PDF…', svg: 'SVG…', gsn: 'GSN交換ファイル…', undo: '元に戻す', undoNote: '元に戻す操作はありません', redo: 'やり直す', redoNote: 'やり直す操作はありません',
     selectAll: 'すべて選択', panels: 'パネル', appearance: '外観', theme: 'テーマ', dark: 'ダーク', light: 'ライト', language: '言語',
     idle: 'デモ：コマンドはここに表示されるだけで、何も実行しません。', chose: (command: string) => `デモ：「${command}」はここでは何も実行しません。`,
+    problemCount: (n: number) => `問題 ${n} 件`, located: (n: number, total: number) => `${total} 件中 ${n} 件の場所を登録済み`,
+    showed: (name: string) => `「${name}」を表示しました`, hid: (name: string) => `「${name}」を非表示にしました`, undone: '元に戻しました',
     lang: 'ja' as DiagramLang, add: '追加', fitAll: '全体を表示', terms: '用語',
     adds: { goal: 'ゴールを追加', strategy: '戦略を追加', solution: 'ソリューションを追加', context: 'コンテキストを追加', assumption: '前提を追加', justification: '正当化を追加' },
     leaf: (kind: string) => `${kind}は末端です。下には何も置けません。`,
@@ -332,7 +336,12 @@ export function DiagramWorkspace() {
   const [openCase, setOpenCase] = useState('braking');
   const [theme, setTheme] = useState(['dark']);
   const [language, setLanguage] = useState(['en']);
-  const [said, setSaid] = useState<string | null>(null);
+  // The status bar's message: a command that has nothing behind it, a panel the bar showed or hid
+  // (which Undo reverses), or that it was undone. The next one replaces it.
+  const [said, setSaidState] = useState<{ command: string } | { panel: string; shown: boolean } | 'undone' | null>(null);
+  // Each message is a new one, so the same words a second time are announced again.
+  const [saidKey, setSaidKey] = useState(0);
+  const setSaid = (next: typeof said) => { setSaidState(next); setSaidKey((n) => n + 1); };
   const [away, setAway] = useState(false);
   // A finding filed by an agent, which the person did not do. It arrives after the first paint, into a
   // live region that is already in the page, as a product's would. Plain demonstration data.
@@ -393,7 +402,24 @@ export function DiagramWorkspace() {
     if (ids.includes(change.id)) workspace.current?.showView(change.id);
     else workspace.current?.hideView(change.id);
   };
-  const say = (command: string) => setSaid(command);
+  const say = (command: string) => setSaid({ command });
+  // A status-bar button opens the panel that holds its state, and closes it again.
+  const togglePanel = (id: string) => {
+    const shown = showing.includes(id);
+    if (shown) workspace.current?.hideView(id);
+    else workspace.current?.showView(id);
+    setSaid({ panel: id, shown: !shown });
+  };
+  const panelName = (id: string) => panels.find((panel) => panel.id === id)?.name ?? id;
+  // Idle, the slot says nothing: it holds what just happened, not a standing sentence.
+  const message = said === null ? undefined : said === 'undone' ? w.undone
+    : 'command' in said ? w.chose(said.command) : said.shown ? w.showed(panelName(said.panel)) : w.hid(panelName(said.panel));
+  const undoPanel = said !== null && said !== 'undone' && 'panel' in said ? () => {
+    if (said.shown) workspace.current?.hideView(said.panel);
+    else workspace.current?.showView(said.panel);
+    setSaid('undone');
+  } : undefined;
+  const located = evidence.filter((row) => row.path).length;
   const canvas = useRef<DiagramCanvasHandle>(null);
   const menu = useDiagramMenu({ lang, fixture, canvas, selection, setSelection, onFit: () => setFit((n) => n + 1), say });
   const definitions = useDefinitions(lang);
@@ -484,7 +510,17 @@ export function DiagramWorkspace() {
         { label: w.viewIt, primary: true, onClick: () => { setFiled(false); select('g2'); say(w.viewed); } },
       ]}>{w.filed}</Notice>
       <AwayGoalDialog open={away} onOpenChange={setAway} onAdd={(ident) => say(`${awayGoalWords[lang].title}: ${ident}`)} />
-      <StatusBar><span role="status">{said === null ? w.idle : w.chose(said)}</span></StatusBar>
+      <StatusBar>
+        <StatusBarButton tone={problems.length ? 'warning' : undefined} aria-expanded={showing.includes('problems')} onClick={() => togglePanel('problems')}>
+          {w.problemCount(problems.length)}
+        </StatusBarButton>
+        <StatusBarButton aria-expanded={showing.includes('evidence')} onClick={() => togglePanel('evidence')}
+          progress={{ value: located, max: evidence.length, valueLabel: w.located(located, evidence.length), longestValueLabel: w.located(evidence.length, evidence.length) }}>
+          {w.evidence}
+        </StatusBarButton>
+        <StatusBarMessage messageKey={saidKey} action={undoPanel ? { label: w.undo, onClick: undoPanel } : undefined}>{message}</StatusBarMessage>
+        <span>{w.idle}</span>
+      </StatusBar>
     </div>
   );
 }

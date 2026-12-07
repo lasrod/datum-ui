@@ -232,6 +232,11 @@ def check_pairs(resolved):
     for fill in ("progress.fill", "status.error"):
         pairs.append((fill, "progress.track", 3.0, "progress fill on its track"))
     pairs.extend(("progress.fill", background, 3.0, "progress fill") for background in chart_surfaces)
+    # An inline bar has no track of its own (docs/decisions/0037): in a status bar its fill sits on
+    # the frame, and in a status-bar button on the pressed surface too. An open status-bar button
+    # draws the selection edge on the hover surface.
+    pairs.extend(("progress.fill", background, 3.0, "progress fill") for background in ("surface.frame", "surface.pressed"))
+    pairs.append(("selection.indicator", "surface.hover", 3.0, "selected-state indicator"))
     records = []
     for foreground, background, minimum, use in pairs:
         for path in (foreground, background):

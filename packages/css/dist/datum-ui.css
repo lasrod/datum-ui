@@ -1928,8 +1928,48 @@
   }
 
   /* --- Status bar & status text ---------------------------------------------
+   *   <footer class="datum-statusbar">
+   *     <span class="datum-status" data-tone="success">Saved</span>
+   *     <button type="button" class="datum-statusbar-button" data-tone="warning" aria-expanded="false">
+   *       <span class="datum-statusbar-button-label">Review R3 stalled: agent quiet 4 min</span>
+   *     </button>
+   *     <button type="button" class="datum-statusbar-button" aria-expanded="false">
+   *       <span class="datum-statusbar-button-label">Review R2</span>
+   *       <span class="datum-progress-track" aria-hidden="true"><span class="datum-progress-fill" style="--datum-progress: 60%"></span></span>
+   *       <span class="datum-statusbar-button-count">
+   *         <span class="datum-statusbar-button-sizer" aria-hidden="true">5 of 5 checked</span>
+   *         <span>3 of 5 checked</span>
+   *       </span>
+   *     </button>
+   *     <span class="datum-statusbar-message">
+   *       <span class="datum-statusbar-message-text" role="status" tabindex="-1"></span>
+   *     </span>
+   *     <span>Attribution</span>
+   *   </footer>
    * The status bar is the frame's bottom edge: it sits on the frame, below the
-   * regions, and owns no rule.
+   * regions, and owns no rule. A row is 24px at every density, and so is a button.
+   * Whole items wrap, and every row and every line of text in the bar is 24px, so a
+   * wrapped bar is a multiple of 24px.
+   *
+   * A tone repeats what the label says: write the condition in the words ("2 errors",
+   * "Review R3 stalled"), because the glyph is not in the accessibility tree.
+   *
+   * The message slot is the bar's flexible middle, in place of .datum-statusbar-spacer.
+   * It is in the page from the start, with its role="status" text empty, as above. Say
+   * something by putting a new element in it, and at most one action after it, outside
+   * the live region:
+   *
+   *     <span class="datum-statusbar-message">
+   *       <span class="datum-statusbar-message-text" role="status" tabindex="-1"><span>Moved G3 under S1</span></span>
+   *       <button type="button" class="datum-statusbar-button"><span class="datum-statusbar-button-label">Undo</span></button>
+   *     </span>
+   *
+   * The next message replaces the last and nothing times out. A new element each time,
+   * not new text in the old one, so the same words said twice are announced twice. When
+   * you remove the action while it has focus, first call .focus() on the message text
+   * (that is what its tabindex is for), so focus does not fall to the body. A long
+   * message wraps onto its own row, and onto more lines there; the action is never cut
+   * (decisions/0037).
    */
   .datum-statusbar {
     display: flex;
@@ -1943,15 +1983,31 @@
     line-height: var(--datum-type-metadata-line-height);
   }
 
+  /* Every item is a 24px row with its content centred, so a row of plain items is as
+   * tall as a row with a button and a wrapped bar is a multiple of 24px. A single row
+   * does not move: the bar already centred its items in 24px. */
+  .datum-statusbar > * {
+    min-block-size: 24px;
+    align-content: center;
+  }
+
   .datum-statusbar-spacer {
     flex: 1 1 auto;
   }
 
-  /* A status that opens more detail: as quiet as its neighbours, and still a target. */
+  /* A standing state that opens its panel: as quiet as its neighbours, and still a
+   * target. data-tone (warning, error, success) draws the status glyph inside the
+   * target; without it the button is neutral and draws none. The glyph is the first
+   * 8px of the content, 4px before the label, as in .datum-status. */
   .datum-statusbar-button {
+    position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    gap: var(--datum-space-4);
     min-block-size: 24px;
+    /* A one-character label is still a 24px target (WCAG 2.5.8). */
+    min-inline-size: 24px;
     margin: 0;
     padding-inline: var(--datum-space-4);
     border: 0;
@@ -1959,17 +2015,74 @@
     background: transparent;
     color: inherit;
     font: inherit;
+    text-align: start;
     cursor: pointer;
   }
 
-  /* It opens something, so it says so at rest: an underline, like a reference link. */
-  .datum-statusbar-button > * {
+  /* It opens something, so it says so at rest: 1px of line.control under the label.
+   * The control-boundary colour is the mark that this text is a control, as a field's
+   * bottom line is, and the tone stays in the glyph and the words. The track and the
+   * count are the button's state, not its label, so they take no line. 3px clears the
+   * descenders, which a line at 2px runs through. */
+  .datum-statusbar-button > :not(.datum-progress-track, .datum-statusbar-button-count) {
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-decoration-thickness: var(--datum-stroke-structural);
+    text-decoration-color: var(--datum-line-control);
+    text-underline-offset: 3px;
   }
 
+  /* A reserved slot: the longest count and the current one share a cell, so the
+   * button is the same width at every count. */
+  .datum-statusbar-button-count {
+    display: inline-grid;
+    justify-items: start;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .datum-statusbar-button-count > * {
+    grid-area: 1 / 1;
+  }
+
+  .datum-statusbar-button-sizer {
+    visibility: hidden;
+  }
+
+  /* The hover and pressed surfaces are under 1.2:1 on the frame in light, so neither
+   * state rests on its surface: the line under the label takes the text's colour. */
   .datum-statusbar-button:hover {
     background: var(--datum-surface-hover);
+  }
+
+  .datum-statusbar-button:is(:hover, :active) > :not(.datum-progress-track, .datum-statusbar-button-count) {
+    text-decoration-color: currentColor;
+  }
+
+  /* Open (aria-expanded): the selection family's edge, 1px of the selection indicator
+   * on the block end, on the hover surface, in place of the line under the label. The
+   * text keeps its tone: it does not take selection.text, as a toggle's does. The edge is a
+   * border, so forced colours keep it, and it runs between the corners: inset by the
+   * control radius, which is also the button's padding, so it is straight and as wide
+   * as the content. */
+  .datum-statusbar-button[aria-expanded="true"] {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-statusbar-button[aria-expanded="true"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--datum-radius-control);
+    inset-block-end: 0;
+    border-block-end: var(--datum-stroke-active) solid var(--datum-selection-indicator);
+    pointer-events: none;
+  }
+
+  .datum-statusbar-button[aria-expanded="true"] > :not(.datum-progress-track, .datum-statusbar-button-count) {
+    text-decoration: none;
+  }
+
+  .datum-statusbar-button:active {
+    background: var(--datum-surface-pressed);
   }
 
   .datum-statusbar-button:focus-visible {
@@ -1977,8 +2090,74 @@
     outline-offset: calc(-1 * var(--datum-focus-width));
   }
 
+  /* Open and focused: the ring is inside the target, so the edge moves in to show
+   * just inside it, as a focused tab's does. */
+  .datum-statusbar-button[aria-expanded="true"]:focus-visible:not([data-quiet-focus])::after {
+    inset-block-end: var(--datum-focus-width);
+  }
+
   .datum-statusbar-button[data-quiet-focus]:focus-visible {
     outline: none;
+  }
+
+  /* Unavailable: the disabled colour for the words, the glyph and the fill, the
+   * decorative line for the rail and under the label, so nothing outranks the dimmed
+   * label, and no surface. aria-disabled keeps it focusable, to say why. */
+  .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) {
+    --_rail: var(--datum-line-divider);
+    background: transparent;
+    color: var(--datum-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) > :not(.datum-progress-track, .datum-statusbar-button-count) {
+    text-decoration-color: var(--datum-line-divider);
+  }
+
+  .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) .datum-progress-fill {
+    background: currentColor;
+  }
+
+  /* A message and at most one action, in the bar's flexible middle. Empty, it is the
+   * spacer. A message that does not fit beside the other items takes a row of its own,
+   * and wraps there if it is longer than the bar: it is never cut, since a cut message
+   * has no other route to its text. Each line is a 24px row. */
+  .datum-statusbar-message {
+    display: flex;
+    /* Beside a message of several lines, the action is on the last, after the words. */
+    align-items: end;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  /* What just happened ranks above the standing states beside it: primary text. It
+   * has a button's inset, so its focus ring is inside the row and clear of the words. */
+  .datum-statusbar-message-text {
+    min-inline-size: 0;
+    padding-inline: var(--datum-space-4);
+    border-radius: var(--datum-radius-control);
+    color: var(--datum-text-primary);
+    /* A line of a wrapped message is a row of the bar. */
+    line-height: 24px;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  /* Empty, it takes no room: the slot's start is the next item's gap. */
+  .datum-statusbar-message-text:empty {
+    padding-inline: 0;
+  }
+
+  /* It takes focus when its action goes while focused (StatusBarMessage). */
+  .datum-statusbar-message-text:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .datum-statusbar-message > .datum-statusbar-button {
+    flex: none;
+    white-space: nowrap;
   }
 
   /* Status is never colour alone: a shape glyph plus text. Brand accent is never "healthy". */
@@ -1989,7 +2168,8 @@
     color: var(--datum-text-secondary);
   }
 
-  .datum-status::before {
+  .datum-status::before,
+  .datum-statusbar-button[data-tone]::before {
     content: "";
     flex: none;
     inline-size: 8px;
@@ -1997,27 +2177,33 @@
     background: currentColor;
   }
 
-  .datum-status[data-tone="success"] {
+  .datum-status[data-tone="success"],
+  .datum-statusbar-button[data-tone="success"]:not(:disabled, [aria-disabled="true"]) {
     color: var(--datum-status-success);
   }
 
-  .datum-status[data-tone="success"]::before {
+  .datum-status[data-tone="success"]::before,
+  .datum-statusbar-button[data-tone="success"]::before {
     border-radius: 50%;
   }
 
-  .datum-status[data-tone="warning"] {
+  .datum-status[data-tone="warning"],
+  .datum-statusbar-button[data-tone="warning"]:not(:disabled, [aria-disabled="true"]) {
     color: var(--datum-status-warning);
   }
 
-  .datum-status[data-tone="warning"]::before {
+  .datum-status[data-tone="warning"]::before,
+  .datum-statusbar-button[data-tone="warning"]::before {
     clip-path: polygon(50% 0, 100% 100%, 0 100%);
   }
 
-  .datum-status[data-tone="error"] {
+  .datum-status[data-tone="error"],
+  .datum-statusbar-button[data-tone="error"]:not(:disabled, [aria-disabled="true"]) {
     color: var(--datum-status-error);
   }
 
-  .datum-status[data-tone="error"]::before {
+  .datum-status[data-tone="error"]::before,
+  .datum-statusbar-button[data-tone="error"]::before {
     rotate: 45deg;
     scale: 0.85;
   }
@@ -2035,6 +2221,28 @@
   @media (forced-colors: active) {
     .datum-status::before {
       background: CanvasText;
+    }
+
+    .datum-statusbar-button[data-tone]::before {
+      background: ButtonText;
+    }
+
+    .datum-statusbar-button[aria-expanded="true"]::after {
+      border-block-end-color: Highlight;
+    }
+
+    .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) {
+      --_rail: GrayText;
+    }
+
+    /* Each element's colour is forced on its own, so the words inside are named too. */
+    .datum-statusbar-button:is(:disabled, [aria-disabled="true"]),
+    .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) * {
+      color: GrayText;
+    }
+
+    .datum-statusbar-button:is(:disabled, [aria-disabled="true"])::before {
+      background: GrayText;
     }
   }
 }
@@ -4145,6 +4353,21 @@
  * detail line that starts with a text prefix. Inline (status bars, table cells):
  * data-inline puts label, track and value on one row.
  *
+ * Inline, the track is a 1px rail in line.control and the fill is the 4px bar on it
+ * (decisions/0037): a status bar sits on the frame, where the block bar's track
+ * cannot be seen. The block bar keeps its track.
+ *
+ * A value whose text changes length ("9 of 12", "10 of 12") reserves the width of
+ * its longest text with a hidden sizer, so nothing beside it moves:
+ *
+ *     <span class="datum-progress-value">
+ *       <span class="datum-progress-value-sizer" aria-hidden="true">12 of 12 checked</span>
+ *       <span>9 of 12 checked</span>
+ *     </span>
+ *
+ * In a status-bar button (layout.css) the same rail is a bare track, hidden from
+ * assistive technology, with no role: a progressbar is not valid inside a button.
+ *
  * The value is always text as well as a fill: the track is decorative.
  */
 @layer datum.components {
@@ -4176,6 +4399,21 @@
     font-variant-numeric: tabular-nums;
     color: var(--datum-text-secondary);
     white-space: nowrap;
+  }
+
+  /* The longest text and the current one share a cell, so the slot is as wide as the
+   * longest in whatever face is drawn. */
+  .datum-progress-value:has(> .datum-progress-value-sizer) {
+    display: inline-grid;
+    justify-items: end;
+  }
+
+  .datum-progress-value:has(> .datum-progress-value-sizer) > * {
+    grid-area: 1 / 1;
+  }
+
+  .datum-progress-value-sizer {
+    visibility: hidden;
   }
 
   .datum-progress-track {
@@ -4253,6 +4491,39 @@
     display: none;
   }
 
+  /* After the track, a value starts beside it, and its spare room is at the end:
+   * reserved by a sizer or by the 4ch of "100%", the two start at one place. */
+  .datum-progress[data-inline] .datum-progress-value {
+    text-align: start;
+  }
+
+  .datum-progress[data-inline] .datum-progress-value:has(> .datum-progress-value-sizer) {
+    justify-items: start;
+  }
+
+  /* The rail: 1px of line.control, which holds 3:1 on the frame and on the hover and
+   * pressed surfaces. A 1px line has no centre in a 4px bar, so it takes the lower of
+   * the two middle rows (2px from the top) and is a whole pixel high. An unavailable
+   * status-bar button sets --_rail to the decorative line. */
+  .datum-progress[data-inline] .datum-progress-track,
+  .datum-statusbar-button > .datum-progress-track {
+    background: linear-gradient(var(--_rail, var(--datum-line-control)), var(--_rail, var(--datum-line-control))) 0 var(--datum-optical-offset-2) / 100% var(--datum-stroke-structural) no-repeat;
+    border-radius: 0;
+  }
+
+  .datum-progress[data-inline] .datum-progress-fill,
+  .datum-statusbar-button > .datum-progress-track > .datum-progress-fill {
+    border-radius: var(--datum-radius-structural);
+  }
+
+  /* In a status-bar button the track has one width, so the button's width is the
+   * same at every count. */
+  .datum-statusbar-button > .datum-progress-track {
+    flex: none;
+    inline-size: var(--datum-space-48);
+    margin-inline: var(--datum-space-4);
+  }
+
   @media (forced-colors: active) {
     .datum-progress-track {
       forced-color-adjust: none;
@@ -4264,6 +4535,13 @@
     .datum-progress[data-tone="error"] .datum-progress-fill {
       forced-color-adjust: none;
       background: Highlight;
+    }
+
+    /* The rail stays a line, in the text colour; the fill on it is Highlight. */
+    .datum-progress[data-inline] .datum-progress-track,
+    .datum-statusbar-button > .datum-progress-track {
+      outline: 0;
+      background: linear-gradient(var(--_rail, CanvasText), var(--_rail, CanvasText)) 0 var(--datum-optical-offset-2) / 100% var(--datum-stroke-structural) no-repeat;
     }
   }
 }

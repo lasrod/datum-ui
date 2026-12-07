@@ -153,6 +153,8 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Section | one per header | Enter/Space (native `<details>`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
+| Status-bar button | one each (native `<button>`) | Enter or Space opens its panel or popover; `aria-expanded` says which. Escape in a popover returns focus to it (`decisions/0037`) |
+| Status-bar message | its action, if it has one | Tab reaches the action after the message; when the action goes while focused, focus moves to the message that replaced it, and nowhere if there is none |
 | Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓ and typeahead move; Enter chooses; Escape closes and returns focus. On an item with a submenu, → or Enter opens it on its first item, and ← or Escape returns to the item |
 | Context menu | none of its own: the element it belongs to keeps its stop | the context-menu key or Shift+F10 opens it at the point the product gives (the selected node), on its first item; a right click at the pointer, on the menu. Then a menu's keys; Escape returns focus to the element (`decisions/0028-context-menu.md`) |
 | Menu bar | one for its titles (`role="menubar"`); it returns to the last focused | ←/→ move between titles and wrap, Home/End, a letter moves to the next title that starts with it. Enter, Space or ↓ opens a menu on its first item, ↑ on its last. In an open menu ←/→ open the neighbouring menu, and Escape returns to the title (mirrored in RTL; `decisions/0025-menu-bar.md`) |
@@ -577,6 +579,75 @@ the rules it draws to.
   fill.
 - Failure keeps the bar where it stopped, uses `tone="error"`, and gives a text-prefixed
   reason and a way forward.
+- Inline (`data-inline`, for a status bar or a table cell) the track is a rail: 1px of `line.control`,
+  with the 4px fill on it. The block bar's track cannot be seen on the frame, and the rail holds 3:1
+  there and on the hover and pressed surfaces. This is `line.control` on something that is not a
+  control: the rail is information, and that is the line role measured on every surface
+  (`decisions/0037`).
+- A value whose text changes length reserves its longest text (`longestValueLabel`; a hidden
+  `.datum-progress-value-sizer` in plain HTML), so nothing beside it moves between "9 of 12" and
+  "10 of 12". Inline, a value starts beside the track, with or without a sizer, and its spare room is
+  at the end.
+- A progress bar does not go inside a button: `role="progressbar"` is not valid content there. A
+  status-bar button has its own form (below).
+
+## Status bar
+
+The frame's bottom edge: on the frame, with no rule, its items 16px apart. It holds standing states and,
+in its flexible middle, what just happened (`decisions/0037-status-bar-button-inline-progress-and-message.md`).
+
+- **Rows.** A row is 24px at every density, and so is a button: every item is at least 24px with its
+  content centred, and a line of a message is 24px. Whole items wrap, so a wrapped bar is a multiple of
+  24px. Measured on a bar with a status, a progress button, a toned button and two items at the end: 24px
+  at 1280px wide, 48px at 520px and 72px at 320px. A single row sits where it always did. The one exception is a button whose own label is longer than the bar: the label wraps
+  inside the button at the metadata line height, so keep a label shorter than the narrowest bar.
+- **A state that only says** is a `Status`: a shape and words, never colour alone.
+- **A state that opens its panel** is a `StatusBarButton` (`.datum-statusbar-button`), a native button, at
+  least 24px wide. At rest a 1px line in `line.control` runs under its label only, 3px under the baseline:
+  the control-boundary colour marks the text as a control.
+- **Tone is in the words.** `tone` (warning, error, success) draws the status glyph inside the target;
+  neutral draws none. The glyph and its colour are not in the accessibility tree, so a warning button is
+  announced exactly as a neutral one: the label states the condition ("2 errors", "Review R3 stalled:
+  agent quiet 4 min"), and `tone` only repeats it (WCAG 1.3.1).
+- **Its states.** The hover and pressed surfaces are under 1.2:1 on the frame in light, so neither state
+  rests on its surface: the line takes the text's colour, which on a toned button is the tone's. Focus is
+  the ring, inside the target. Open (`aria-expanded="true"`) is the selection family's edge, 1px of
+  `selection.indicator` on the block end, on `surface.hover`, in place of the line; the text keeps its
+  tone and does not take `selection.text`. The edge is a border between the corners, so forced colours
+  keep it; focused, it shows just inside the ring. Open and hovered looks the same as open.
+- **Unavailable** (`unavailable`, or `aria-disabled="true"`): `text.disabled` for the words, the glyph and
+  the fill, `line.divider` for the rail and the line under the label, no surface; `GrayText` in forced
+  colours. It stays in the Tab order and a press does nothing. Point `aria-describedby` at a reason that
+  is in the page; a reason shown on hover, focus and press is the shared tip of #47 item 1, which is not
+  built yet.
+- **With progress** (`progress`): label, a 48px rail, then the count in a slot that reserves its longest
+  text, so the button is one width at every count. The track is `aria-hidden` and has no role; the count
+  is text, so the name is "Review R2 3 of 5 checked".
+- **Announcing a changed count.** The button does not announce. Say the change in the bar's
+  `StatusBarMessage`, or in the product's own polite region if it has one: one region, not both. Say it
+  on the person's own action or at a milestone (complete, stalled), never on every tick. Say what
+  happened ("Checked G3"), not the count again: the count is in the button's name for whoever goes to it.
+- **What just happened** is a `StatusBarMessage` (`.datum-statusbar-message`), in place of the spacer:
+  a `role="status"` text that is in the page from the start, empty, in `text.primary`, and at most one
+  action, such as Undo, as a status-bar button outside the live region. The next message replaces the
+  last, and nothing times out.
+- **A message is never cut.** A message that does not fit beside the other items takes a row of its own,
+  and wraps there if it is longer than the bar, with the usual rules for prose (`line-break: strict`, no
+  break inside a Latin word unless it cannot fit). Its action stays whole, on the message's last line.
+  Measured on the same bar with a 71-character message and Undo: still one 24px row at 1280px, 48px at
+  760px, 96px at 520px, and 120px at 320px, where the message is two lines. So a long message costs a
+  row or two of the work surface while it stands; keep messages short. An ellipsis is not offered: at 200% text or 320px the cut text had no other route
+  (WCAG 1.4.4, 1.4.10).
+- **The same message twice.** A live region announces a change, so the same words again say nothing.
+  Give each message its own `messageKey` (a counter will do), which makes it a new element in the region,
+  as `ConsequencePopover` does; in plain HTML replace the region's child element instead of its text. Or
+  word the repeat differently.
+- **Focus.** When the action goes while it has focus, focus moves to the message that replaced it, so
+  replace the message when you withdraw an action ("Undone"). An empty message takes no focus: with
+  nothing to move to, where focus goes is the product's. In plain HTML the page does this: the message
+  text has `tabindex="-1"`, and the page calls `.focus()` on it before removing a focused action.
+- 24px is the target at touch density too (WCAG 2.5.8): a status bar does not take height from the work
+  surface, and each state is also in its panel.
 
 ## Product mark
 

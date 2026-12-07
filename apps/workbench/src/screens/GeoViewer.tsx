@@ -69,7 +69,7 @@ export function GeoViewerScreen() {
         </div>
       </div>
       <StatusBar>
-        <ProgressBar inline label={c.tiles} value={182} maxValue={240} valueLabel={c.tilesOf(182, 240)} />
+        <ProgressBar inline label={c.tiles} value={182} maxValue={240} valueLabel={c.tilesOf(182, 240)} longestValueLabel={c.tilesOf(240, 240)} />
         <StatusBarSpacer />
         <span>{c.mapNote}</span>
         <span>JST 14:20 · season 10-30</span>

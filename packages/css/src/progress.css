@@ -13,6 +13,21 @@
  * detail line that starts with a text prefix. Inline (status bars, table cells):
  * data-inline puts label, track and value on one row.
  *
+ * Inline, the track is a 1px rail in line.control and the fill is the 4px bar on it
+ * (decisions/0037): a status bar sits on the frame, where the block bar's track
+ * cannot be seen. The block bar keeps its track.
+ *
+ * A value whose text changes length ("9 of 12", "10 of 12") reserves the width of
+ * its longest text with a hidden sizer, so nothing beside it moves:
+ *
+ *     <span class="datum-progress-value">
+ *       <span class="datum-progress-value-sizer" aria-hidden="true">12 of 12 checked</span>
+ *       <span>9 of 12 checked</span>
+ *     </span>
+ *
+ * In a status-bar button (layout.css) the same rail is a bare track, hidden from
+ * assistive technology, with no role: a progressbar is not valid inside a button.
+ *
  * The value is always text as well as a fill: the track is decorative.
  */
 @layer datum.components {
@@ -44,6 +59,21 @@
     font-variant-numeric: tabular-nums;
     color: var(--datum-text-secondary);
     white-space: nowrap;
+  }
+
+  /* The longest text and the current one share a cell, so the slot is as wide as the
+   * longest in whatever face is drawn. */
+  .datum-progress-value:has(> .datum-progress-value-sizer) {
+    display: inline-grid;
+    justify-items: end;
+  }
+
+  .datum-progress-value:has(> .datum-progress-value-sizer) > * {
+    grid-area: 1 / 1;
+  }
+
+  .datum-progress-value-sizer {
+    visibility: hidden;
   }
 
   .datum-progress-track {
@@ -121,6 +151,39 @@
     display: none;
   }
 
+  /* After the track, a value starts beside it, and its spare room is at the end:
+   * reserved by a sizer or by the 4ch of "100%", the two start at one place. */
+  .datum-progress[data-inline] .datum-progress-value {
+    text-align: start;
+  }
+
+  .datum-progress[data-inline] .datum-progress-value:has(> .datum-progress-value-sizer) {
+    justify-items: start;
+  }
+
+  /* The rail: 1px of line.control, which holds 3:1 on the frame and on the hover and
+   * pressed surfaces. A 1px line has no centre in a 4px bar, so it takes the lower of
+   * the two middle rows (2px from the top) and is a whole pixel high. An unavailable
+   * status-bar button sets --_rail to the decorative line. */
+  .datum-progress[data-inline] .datum-progress-track,
+  .datum-statusbar-button > .datum-progress-track {
+    background: linear-gradient(var(--_rail, var(--datum-line-control)), var(--_rail, var(--datum-line-control))) 0 var(--datum-optical-offset-2) / 100% var(--datum-stroke-structural) no-repeat;
+    border-radius: 0;
+  }
+
+  .datum-progress[data-inline] .datum-progress-fill,
+  .datum-statusbar-button > .datum-progress-track > .datum-progress-fill {
+    border-radius: var(--datum-radius-structural);
+  }
+
+  /* In a status-bar button the track has one width, so the button's width is the
+   * same at every count. */
+  .datum-statusbar-button > .datum-progress-track {
+    flex: none;
+    inline-size: var(--datum-space-48);
+    margin-inline: var(--datum-space-4);
+  }
+
   @media (forced-colors: active) {
     .datum-progress-track {
       forced-color-adjust: none;
@@ -132,6 +195,13 @@
     .datum-progress[data-tone="error"] .datum-progress-fill {
       forced-color-adjust: none;
       background: Highlight;
+    }
+
+    /* The rail stays a line, in the text colour; the fill on it is Highlight. */
+    .datum-progress[data-inline] .datum-progress-track,
+    .datum-statusbar-button > .datum-progress-track {
+      outline: 0;
+      background: linear-gradient(var(--_rail, CanvasText), var(--_rail, CanvasText)) 0 var(--datum-optical-offset-2) / 100% var(--datum-stroke-structural) no-repeat;
     }
   }
 }

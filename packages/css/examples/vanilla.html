@@ -24,10 +24,12 @@
     .overlay { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; inline-size: 15rem;
       border: 1px solid var(--datum-line-divider); border-radius: var(--datum-radius-overlay); }
     .overlay { inline-size: 22rem; }
-    .overlay.bottom { inset-block-start: auto; inset-block-end: 12px; inset-inline: 12px auto; inline-size: 24rem; padding: 12px;
+    .overlay.bottom { inset-block-start: auto; inset-block-end: 36px; inset-inline: 12px auto; inline-size: 24rem; padding: 12px;
       display: grid; gap: 12px; background: var(--datum-surface-panel); }
     .overlay.start { inset-inline: 12px auto; inline-size: 16rem; }
-    .overlay.sources { inset-block: auto 12px; inset-inline: auto 12px; inline-size: 30rem; max-block-size: 12rem; overflow: auto; padding: 0; }
+    .overlay.sources { inset-block: auto 36px; inset-inline: auto 12px; inline-size: 30rem; max-block-size: 12rem; overflow: auto; padding: 0; }
+    /* The status bar is the window's bottom edge, on the frame; the overlays above stand 12px clear of it. */
+    .statusbar { position: absolute; inset-inline: 0; inset-block-end: 0; background: var(--datum-surface-frame); }
   </style>
 </head>
 <body>
@@ -233,7 +235,8 @@
     <div class="datum-progress" data-inline role="progressbar" aria-labelledby="tiles-label"
          aria-valuemin="0" aria-valuemax="240" aria-valuenow="182" aria-valuetext="182 of 240">
       <span class="datum-progress-label" id="tiles-label">Tiles</span>
-      <span class="datum-progress-value">182 of 240</span>
+      <!-- The hidden sizer reserves the longest value, so the row does not move as the count grows. -->
+      <span class="datum-progress-value"><span class="datum-progress-value-sizer" aria-hidden="true">240 of 240</span><span>182 of 240</span></span>
       <span class="datum-progress-track"><span class="datum-progress-fill" style="--datum-progress: 75.8%"></span></span>
     </div>
 
@@ -256,15 +259,98 @@
   </section>
 
   <!-- A notice: in the page from the start, empty, so its message is announced when it is filled.
-       Above the sources table here, since the viewer has no status bar. -->
+       Above the sources table here, which stands above the status bar. -->
   <div class="datum-notice" id="notice" data-datum data-datum-theme="dark" data-datum-density="compact"
-       style="--datum-notice-offset: calc(12rem + 24px)">
+       style="--datum-notice-offset: calc(12rem + 48px)">
     <div class="datum-notice-message" role="status" aria-live="polite"></div>
   </div>
+
+  <!-- A status bar: a state that only says, two status-bar buttons, and the message slot.
+       A button is a native <button>; its tone is a glyph inside it (data-tone), and its words say the
+       condition. With progress, the track is hidden from assistive technology and the count is text,
+       so the name is "Tiles 182 of 240 loaded"; the hidden sizer reserves the longest count. Each
+       opens a native popover, and the script keeps aria-expanded with it.
+       The message slot is in the page from the start, its role="status" text empty (no white space):
+       the script says what happened by putting a new element in it, with at most one action after
+       it, outside the live region. -->
+  <footer class="datum-statusbar statusbar" id="statusbar" data-datum data-datum-theme="dark" data-datum-density="compact">
+    <span class="datum-status" data-tone="success">Connected</span>
+    <button type="button" class="datum-statusbar-button" id="tiles-button" aria-expanded="false"
+            popovertarget="tiles-detail" style="anchor-name: --tiles">
+      <span class="datum-statusbar-button-label">Tiles</span>
+      <span class="datum-progress-track" aria-hidden="true"><span class="datum-progress-fill" id="tiles-fill" style="--datum-progress: 75.8%"></span></span>
+      <span class="datum-statusbar-button-count">
+        <span class="datum-statusbar-button-sizer" aria-hidden="true">240 of 240 loaded</span>
+        <span id="tiles-count">182 of 240 loaded</span>
+      </span>
+    </button>
+    <div class="datum-popover" popover id="tiles-detail" role="dialog" aria-label="Tiles"
+         style="position: fixed; inset: auto; position-anchor: --tiles; position-area: block-start span-inline-end; margin: 0 0 4px; padding: 12px">
+      <button type="button" class="datum-button" id="tiles-more">Load 20 more</button>
+    </div>
+    <button type="button" class="datum-statusbar-button" data-tone="warning" id="offline-button" aria-expanded="false"
+            popovertarget="offline-detail" style="anchor-name: --offline">
+      <span class="datum-statusbar-button-label">1 source offline</span>
+    </button>
+    <div class="datum-popover" popover id="offline-detail" role="dialog" aria-label="Sources offline"
+         style="position: fixed; inset: auto; position-anchor: --offline; position-area: block-start span-inline-end; margin: 0 0 4px; padding: 12px">
+      <p class="datum-meta" style="margin: 0">Night lights (VIIRS) did not answer. Demonstration: nothing is behind this.</p>
+    </div>
+    <span class="datum-statusbar-message">
+      <span class="datum-statusbar-message-text" role="status" tabindex="-1" id="status-message"></span>
+    </span>
+    <span>© GSI Japan, PLATEAU</span>
+  </footer>
 
   <script type="module">
     import { createTimeSeriesChart, formatClock, formatNumber } from '../../charts/dist/datum-charts.js';
     import { bindQuantityInput, describeQuantityProblem } from '../../quantity/dist/datum-quantity.js';
+
+    // The status bar. aria-expanded follows each button's popover. A message is a new element in the
+    // live region each time, so the same words said twice are announced twice; the next one replaces
+    // it and nothing times out. Before the action is removed while it has focus, focus goes to the
+    // message text, so it never falls to the body.
+    const statusbar = document.getElementById('statusbar');
+    for (const button of statusbar.querySelectorAll('.datum-statusbar-button[popovertarget]')) {
+      document.getElementById(button.getAttribute('popovertarget'))
+        .addEventListener('toggle', (event) => button.setAttribute('aria-expanded', String(event.newState === 'open')));
+    }
+    const statusMessage = document.getElementById('status-message');
+    const sayStatus = (text, undo) => {
+      const slot = statusMessage.parentElement;
+      const said = document.createElement('span');
+      said.textContent = text;
+      statusMessage.replaceChildren(said);
+      const old = slot.querySelector('.datum-statusbar-button');
+      if (old && document.activeElement === old) statusMessage.focus();
+      old?.remove();
+      if (!undo) return;
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'datum-statusbar-button';
+      action.innerHTML = '<span class="datum-statusbar-button-label">Undo</span>';
+      action.addEventListener('click', undo);
+      slot.append(action);
+    };
+    // The count is the page's own, plain demonstration data.
+    const TILES = 240;
+    let tiles = 182;
+    const showTiles = () => {
+      document.getElementById('tiles-fill').style.setProperty('--datum-progress', `${(100 * tiles) / TILES}%`);
+      document.getElementById('tiles-count').textContent = `${tiles} of ${TILES} loaded`;
+    };
+    document.getElementById('tiles-more').addEventListener('click', () => {
+      const more = Math.min(20, TILES - tiles);
+      tiles += more;
+      showTiles();
+      document.getElementById('tiles-detail').hidePopover();
+      document.getElementById('tiles-button').focus();
+      sayStatus(more ? `Loaded ${more} tiles` : 'Every tile is loaded', more ? () => {
+        tiles -= more;
+        showTiles();
+        sayStatus('Undone');
+      } : undefined);
+    });
 
     // The select: aria-expanded follows the popover, and a click on an option that can be chosen
     // chooses it. Arrow keys and typeahead would be the page's too.
