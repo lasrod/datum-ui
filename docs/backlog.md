@@ -27,6 +27,22 @@ Known gaps, found while building v0.2. Highest value first.
   from assistive technology while the menu is open (React Aria's menu hides what is outside it); its
   description carries the text. A focused field-label mark's ring reaches 2px over the field's top edge.
   Assurance Forge's standing hints and notes are not yet moved behind marks.
+- Status bar (`decisions/0037`), the owner's calls: at 0 a status-bar button's bare 48px rail can read
+  as a dash between the label and the count, at 1x in light; an end mark on the rail would need a choice.
+  Open and focused, the edge touches the ring, as a focused tab's does; a 1px gap would separate them, for
+  the whole selection family or not at all. Pressed keeps a surface that barely differs from hover's in
+  light (both change the line). `aria-controls` on a button that opens a panel, once a panel has a stable
+  id: the workbench's docks have none.
+- Status bar, the rest: an unavailable button's reason is whatever `aria-describedby` points at, until the
+  shared reason tip of #47 item 1 exists. A button whose own label is longer than the bar wraps at the
+  metadata line height, so that row is not a multiple of 24px. `Notice` stands 8px above a one-row bar
+  and covers the upper rows of a wrapped one (seen in the Diagram workspace at 1024px in Japanese, with a
+  message): the offset could follow the bar's height. An `info` tone, and a busy (indeterminate) track,
+  if a product needs them. Assurance Forge's four status-bar buttons and `StatusAction` are not yet
+  moved. To check: NVDA and VoiceOver on the button's name, the message region and a keyed repeat;
+  Firefox and Safari (`align-content` centres a plain item in its 24px row only from Firefox 125 and
+  Safari 17.4); a touch device; Windows' own contrast themes; and right to left beyond a mirrored page in
+  Chromium.
 - Context menu (`decisions/0028`): a long press on iOS, which sends no `contextmenu` event, and the
   Studio's outliner and viewport, which do not use it yet. A menu where every item is unavailable for one
   reason repeats it on each item; a product may want it said once.

@@ -388,6 +388,57 @@ check('the fonts load with no build step, including the semibold title', faces.i
   await plain.context().close();
 }
 
+// --- The status bar: buttons, progress and the message slot, with the page's own script ---
+{
+  const fresh = await page.context().newPage();
+  await fresh.goto(url, { waitUntil: 'domcontentloaded' });
+  const empty = await fresh.evaluate(() => ({ text: document.getElementById('status-message').textContent, action: !!document.querySelector('.datum-statusbar-message > .datum-statusbar-button') }));
+  await fresh.close();
+  const region = await axOf('#status-message');
+  check("a status bar's message region is in the accessibility tree, empty, with no action, before anything is said",
+    empty.text === '' && !empty.action && region.role === 'status' && !region.ignored, JSON.stringify({ empty, region }));
+  const bar = () => page.evaluate(() => {
+    const el = document.getElementById('statusbar');
+    const tilesButton = document.getElementById('tiles-button');
+    const text = document.getElementById('status-message');
+    const action = el.querySelector('.datum-statusbar-message > .datum-statusbar-button');
+    const warning = document.getElementById('offline-button');
+    return {
+      height: el.getBoundingClientRect().height, bottom: innerHeight - el.getBoundingClientRect().bottom,
+      clear: Math.min(...[...document.querySelectorAll('.overlay.sources, .overlay.bottom')].map((o) => el.getBoundingClientRect().top - o.getBoundingClientRect().bottom)),
+      buttons: [...el.querySelectorAll('.datum-statusbar-button')].map((b) => b.getBoundingClientRect().height),
+      width: tilesButton.getBoundingClientRect().width, count: document.getElementById('tiles-count').textContent,
+      track: tilesButton.querySelector('.datum-progress-track').getAttribute('aria-hidden'), roles: tilesButton.querySelectorAll('[role]').length,
+      expanded: tilesButton.getAttribute('aria-expanded'), said: text.textContent, nodes: text.children.length,
+      action: action ? { text: action.textContent, outside: !text.contains(action) } : null,
+      glyph: getComputedStyle(warning, '::before').content !== 'none', focus: document.activeElement.id || document.activeElement.textContent.trim(),
+    };
+  });
+  const rest = await bar();
+  check('a status bar is 24px on the bottom edge, its buttons 24px, and the overlays stand 12px clear of it',
+    rest.height === 24 && rest.bottom === 0 && rest.buttons.every((h) => h === 24) && rest.clear === 12, JSON.stringify(rest));
+  check("a status-bar button's count is in its name, its track is hidden with no role, and a tone draws its glyph inside",
+    (await page.getByRole('button', { name: 'Tiles 182 of 240 loaded', exact: true }).count()) === 1 && rest.track === 'true' && rest.roles === 0 && rest.glyph
+    && (await page.getByRole('button', { name: '1 source offline', exact: true }).count()) === 1, JSON.stringify(rest));
+  await page.locator('#tiles-button').focus();
+  await page.keyboard.press('Enter');
+  // The popover's toggle event, which sets aria-expanded, is queued after the change.
+  await page.waitForTimeout(100);
+  const opened = await bar();
+  await page.locator('#tiles-more').click();
+  await page.waitForTimeout(100);
+  const loaded = await bar();
+  check('a status-bar button is expanded while its popover is open, and takes focus back', opened.expanded === 'true' && loaded.expanded === 'false' && loaded.focus === 'tiles-button', JSON.stringify({ opened: opened.expanded, loaded }));
+  check('the count changes and the button keeps its width', loaded.count === '202 of 240 loaded' && Math.abs(loaded.width - rest.width) <= 0.01, `${rest.width} ${loaded.width}`);
+  check('the message is said as one new element, with Undo outside the live region',
+    loaded.said === 'Loaded 20 tiles' && loaded.nodes === 1 && loaded.action?.text === 'Undo' && loaded.action.outside, JSON.stringify(loaded));
+  await page.locator('.datum-statusbar-message > .datum-statusbar-button').focus();
+  await page.keyboard.press('Enter');
+  const undone = await bar();
+  check('Undo puts the count back, is replaced by the next message, and focus moves to the message',
+    undone.count === '182 of 240 loaded' && undone.said === 'Undone' && undone.action === null && undone.focus === 'status-message', JSON.stringify(undone));
+}
+
 if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla.png') });
 check('no console errors', errors.length === 0, errors.join('; '));
 

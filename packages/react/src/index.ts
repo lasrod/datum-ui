@@ -31,6 +31,10 @@ export {
   Status,
   StatusBar,
   StatusBarSpacer,
+  StatusBarButton,
+  StatusBarMessage,
+  type StatusBarButtonProgress,
+  type StatusBarButtonTone,
   type Tone,
 } from './Layout';
 export { ListBox, type ListItem } from './List';

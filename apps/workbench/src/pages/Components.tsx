@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, CircleStop, Copy, Crosshair, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, Trash2, Video } from 'lucide-react';
 import {
   Button,
@@ -32,6 +32,8 @@ import {
   Splitter,
   Status,
   StatusBar,
+  StatusBarButton,
+  StatusBarMessage,
   StatusBarSpacer,
   Steps,
   Subject,
@@ -99,6 +101,97 @@ function Row({ name, render, cols }: { name: string; render: (s: State) => React
         <Cell key={c} state={c}>{render(c)}</Cell>
       ))}
     </>
+  );
+}
+
+type BarState = { name: string; force?: string; open?: boolean; disabled?: boolean };
+// Two tables, so seven states fit the page: a progress button is wide.
+const BAR_STATES: BarState[][] = [
+  [{ name: 'default' }, { name: 'hover', force: 'hover' }, { name: 'pressed', force: 'hover active' }, { name: 'focus', force: 'focus' }],
+  [{ name: 'open', open: true }, { name: 'open + hover', open: true, force: 'hover' }, { name: 'open + focus', open: true, force: 'focus' }, { name: 'unavailable', disabled: true }],
+];
+
+const REVIEW = (checked: number) => ({ value: checked, max: 5, valueLabel: `${checked} of 5 checked`, longestValueLabel: '5 of 5 checked' });
+
+const BAR_ROWS: Array<[string, { tone?: 'warning' | 'error' | 'success'; progress?: ReturnType<typeof REVIEW>; label: string }]> = [
+  ['neutral', { label: 'Layers' }],
+  ['warning', { tone: 'warning', label: 'Review R3 stalled: agent quiet 4 min' }],
+  ['error', { tone: 'error', label: '2 errors' }],
+  ['success', { tone: 'success', label: 'Checks passed' }],
+  ['progress, 0', { label: 'Review R2', progress: REVIEW(0) }],
+  ['progress, partway', { label: 'Review R2', progress: REVIEW(3) }],
+  ['progress, complete', { label: 'Review R2', progress: REVIEW(5) }],
+];
+
+/** Every tone and count in every state, on the frame, where a status bar sits. One button per cell. */
+function StatusBarButtonMatrix() {
+  return (
+    <div className="wb-frame wb-states" data-statusbar-matrix="">
+      {BAR_STATES.map((states, i) => <StatusBarButtonStates key={i} states={states} />)}
+    </div>
+  );
+}
+
+function StatusBarButtonStates({ states }: { states: BarState[] }) {
+  return (
+    <div className="wb-matrix" style={{ ['--cols' as string]: states.length }}>
+      <span />
+      {states.map((state) => <span key={state.name} className="wb-matrix-head">{state.name}</span>)}
+      {BAR_ROWS.map(([name, row]) => (
+        <Fragment key={name}>
+          <span className="wb-matrix-head">{name}</span>
+          {states.map((state) => (
+            <div key={state.name} className="datum-statusbar" style={{ paddingInline: 0 }} data-force={state.force}>
+              <StatusBarButton tone={row.tone} progress={row.progress} tabIndex={-1}
+                aria-expanded={state.open ? true : undefined} unavailable={state.disabled}>{row.label}</StatusBarButton>
+            </div>
+          ))}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A working bar, with plain demonstration state: checking one more moves the count, says so in the
+ * message slot and offers Undo; the buttons open a popover that says what a product would open.
+ */
+function StatusBarLive() {
+  const total = 12;
+  const [checked, setChecked] = useState(8);
+  // Each message has its own key, so "Undone" a second time is a new element and is announced again.
+  const [message, setMessage] = useState<{ key: number; text: string; undo: boolean } | null>(null);
+  const said = useRef(0);
+  const check = () => {
+    if (checked >= total) return;
+    setChecked(checked + 1);
+    setMessage({ key: ++said.current, text: `Checked item ${checked + 1}`, undo: true });
+  };
+  const undo = () => {
+    setChecked((n) => Math.max(0, n - 1));
+    setMessage({ key: ++said.current, text: 'Undone', undo: false });
+  };
+  return (
+    <div className="wb-frame" data-statusbar-live="" style={{ marginBlockStart: 'var(--datum-space-16)' }}>
+      <div className="wb-row">
+        <Button onClick={check} unavailable={checked >= total} title={checked >= total ? 'Every item is checked' : undefined}>Check one more</Button>
+        <Button onClick={() => { setChecked(0); setMessage(null); }}>Start again</Button>
+        <span className="datum-meta">Demonstration: the count is this page's own.</span>
+      </div>
+      <StatusBar>
+        <Status tone="success">Saved</Status>
+        <Popover label="Review R2" placement="top start"
+          trigger={<StatusBarButton progress={{ value: checked, max: total, valueLabel: `${checked} of ${total} checked`, longestValueLabel: `${total} of ${total} checked` }}>Review R2</StatusBarButton>}>
+          <p className="datum-meta" style={{ margin: 0 }}>Demonstration: a product opens its review panel here.</p>
+        </Popover>
+        <Popover label="Review R3" placement="top start" trigger={<StatusBarButton tone="warning">Review R3 stalled: agent quiet 4 min</StatusBarButton>}>
+          <p className="datum-meta" style={{ margin: 0 }}>Demonstration: a product opens the quiet review here.</p>
+        </Popover>
+        <StatusBarMessage messageKey={message?.key} action={message?.undo ? { label: 'Undo', onClick: undo } : undefined}>{message?.text}</StatusBarMessage>
+        <span>Brake controller case</span>
+        <span>SACM 2.3</span>
+      </StatusBar>
+    </div>
   );
 }
 
@@ -1085,8 +1178,21 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <Example caption="steps as value"><ProgressBar label="Importing scenario" value={2} maxValue={5} valueLabel="2 of 5" /></Example>
           <Example caption="indeterminate"><ProgressBar label="Connecting to runtime" indeterminate detail="Waiting for port 7400" /></Example>
           <Example caption="failed"><ProgressBar label="Connecting to runtime" value={28} tone="error" detail="Error: Runtime did not answer within 10 s." /></Example>
-          <Example caption="inline (status bar)"><ProgressBar inline label="Tiles" value={182} maxValue={240} valueLabel="182 of 240" /></Example>
+          <Example caption="inline, on a panel"><ProgressBar inline label="Tiles" value={182} maxValue={240} valueLabel="182 of 240" /></Example>
           <Example caption="inline indeterminate"><ProgressBar inline label="Tiles" indeterminate /></Example>
+        </div>
+      </Block>
+
+      <Block title="Inline progress on the frame" note="In a status bar the track is a 1px rail in the control-boundary colour and the fill is the 4px bar on it, because the block bar's track cannot be seen on the frame. A value that changes length reserves its longest text, so nothing beside it moves: the last two differ by a digit and end at the same place.">
+        <div className="wb-frame wb-examples" data-inline-progress="">
+          <Example caption="started"><ProgressBar inline label="Tiles" value={0} maxValue={240} valueLabel="0 of 240" longestValueLabel="240 of 240" /></Example>
+          <Example caption="partway"><ProgressBar inline label="Tiles" value={182} maxValue={240} valueLabel="182 of 240" longestValueLabel="240 of 240" /></Example>
+          <Example caption="complete"><ProgressBar inline label="Tiles" value={240} maxValue={240} valueLabel="240 of 240" longestValueLabel="240 of 240" /></Example>
+          <Example caption="failed"><ProgressBar inline label="Tiles" value={28} tone="error" valueLabel="Error: 28%" /></Example>
+          <Example caption="indeterminate"><ProgressBar inline label="Tiles" indeterminate /></Example>
+          <Example caption="percentage"><ProgressBar inline label="Tiles" value={45} /></Example>
+          <Example caption="reserved, 9 of 12"><ProgressBar inline label="Review R2" value={9} maxValue={12} valueLabel="9 of 12 checked" longestValueLabel="12 of 12 checked" /></Example>
+          <Example caption="reserved, 10 of 12"><ProgressBar inline label="Review R2" value={10} maxValue={12} valueLabel="10 of 12 checked" longestValueLabel="12 of 12 checked" /></Example>
         </div>
       </Block>
 
@@ -1375,6 +1481,42 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
             <Status tone="warning">1 warning</Status>
             <StatusBarSpacer />
             <span>Attribution</span>
+          </StatusBar>
+        </div>
+      </Block>
+
+      <Block title="Status-bar button" note="A standing state that opens the panel holding it. At rest a 1px line in the control-boundary colour runs under the label only; the tone is the glyph and the words, inside the target. Hover and pressed turn the line to the text's colour, since their surfaces barely differ from the frame. Open takes the selection family's edge on the hover surface in place of the line, and focused it shows just inside the ring. The label says the condition in words; the tone only repeats it. With progress the track and the count are the button's state, and the count is in its name. 24px at every density.">
+        <StatusBarButtonMatrix />
+        <StatusBarLive />
+      </Block>
+
+      <Block title="Status-bar message" note="What just happened, in the bar's flexible middle, with at most one action. The message is a polite live region that is in the page from the start; the action is outside it. The next message replaces the last and nothing times out. A long message is never cut: it takes a row of its own and wraps there, a 24px row per line, and its action stays whole.">
+        <div className="wb-frame wb-examples">
+          <Example caption="empty: the slot is the spacer">
+            <StatusBar><Status tone="success">Saved</Status><StatusBarMessage /><span>SACM 2.3</span></StatusBar>
+          </Example>
+          <Example caption="message">
+            <StatusBar><Status tone="success">Saved</Status><StatusBarMessage>Undone</StatusBarMessage><span>SACM 2.3</span></StatusBar>
+          </Example>
+          <Example caption="message and action">
+            <StatusBar><Status tone="success">Saved</Status><StatusBarMessage action={{ label: 'Undo', tabIndex: -1 }}>Moved G3 under S1</StatusBarMessage><span>SACM 2.3</span></StatusBar>
+          </Example>
+          <Example caption="action focused">
+            <StatusBar><Status tone="success">Saved</Status><StatusBarMessage action={{ label: 'Undo', tabIndex: -1, ...{ 'data-force': 'focus' } }}>Moved G3 under S1</StatusBarMessage><span>SACM 2.3</span></StatusBar>
+          </Example>
+          <Example caption="a long message takes a row and wraps there; the action is whole">
+            <StatusBar data-statusbar-long=""><Status tone="success">Saved</Status><StatusBarMessage action={{ label: 'Undo', tabIndex: -1 }}>Moved G3 “Hazard H2 is mitigated by the redundant brake circuit” under S1</StatusBarMessage><span>SACM 2.3</span></StatusBar>
+          </Example>
+        </div>
+        <div className="wb-frame" lang="ja" data-statusbar-narrow="" style={{ inlineSize: 'min(100%, 32.5rem)', marginBlockStart: 'var(--datum-space-16)' }}>
+          <p className="wb-matrix-head" lang="en" style={{ margin: 0, padding: 'var(--datum-space-8) var(--datum-space-12)' }}>520px wide, Japanese: whole items wrap, and every row is 24px</p>
+          <StatusBar>
+            <Status tone="success">保存済み</Status>
+            <StatusBarButton tabIndex={-1} progress={{ value: 3, max: 5, valueLabel: '5 件中 3 件を確認済み', longestValueLabel: '5 件中 5 件を確認済み' }}>レビュー R2</StatusBarButton>
+            <StatusBarButton tabIndex={-1} tone="warning">レビュー R3 が停止：エージェントが 4 分間応答なし</StatusBarButton>
+            <StatusBarMessage action={{ label: '元に戻す', tabIndex: -1 }}>G3「ハザード H2 は冗長ブレーキ回路で緩和される」を S1 の下に移動しました</StatusBarMessage>
+            <span>ブレーキ制御ケース</span>
+            <span>SACM 2.3</span>
           </StatusBar>
         </div>
       </Block>

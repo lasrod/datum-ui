@@ -22,6 +22,7 @@ import {
   Section,
   SegmentedControl,
   Status,
+  StatusBarButton,
   Subject,
   Tooltip,
   Tree,
@@ -565,7 +566,7 @@ export function SceneStatus({ onShowDiagnostics }: { onShowDiagnostics?: () => v
       {errors ? <Status tone="error">{c.errorCount(errors)}</Status> : <Status tone="success">{c.validated}</Status>}
       {warnings ? (
         <Popover label={c.findingsTitle} placement="top start"
-          trigger={<button type="button" className="datum-statusbar-button"><Status tone="warning">{c.warningCount(warnings)}</Status></button>}>
+          trigger={<StatusBarButton tone="warning">{c.warningCount(warnings)}</StatusBarButton>}>
           {(close) => (
             <>
               <h3 className="datum-dialog-title">{c.findingsTitle}</h3>

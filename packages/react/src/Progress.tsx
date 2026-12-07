@@ -15,6 +15,11 @@ export interface ProgressBarProps {
    * Screen readers announce this too.
    */
   valueLabel?: string;
+  /**
+   * The longest text the value will take, e.g. "12 of 12 checked". Its width is reserved, so
+   * nothing beside the value moves as it changes. Without it the value reserves "100%".
+   */
+  longestValueLabel?: string;
   /** Shown while indeterminate. Copy is a prop: pass the translation. */
   indeterminateLabel?: string;
   /** A second line: the current step, a file name, or — with tone="error" — what failed. */
@@ -39,6 +44,7 @@ export function ProgressBar({
   maxValue = 100,
   indeterminate = false,
   valueLabel,
+  longestValueLabel,
   indeterminateLabel = 'Loading',
   detail,
   tone,
@@ -70,7 +76,14 @@ export function ProgressBar({
       {({ percentage, valueText }) => (
         <>
           <Label className="datum-progress-label">{label}</Label>
-          <span id={valueId} className="datum-progress-value">{indeterminate ? indeterminateLabel : valueText}</span>
+          {longestValueLabel ? (
+            <span className="datum-progress-value">
+              <span className="datum-progress-value-sizer" aria-hidden="true">{longestValueLabel}</span>
+              <span id={valueId}>{indeterminate ? indeterminateLabel : valueText}</span>
+            </span>
+          ) : (
+            <span id={valueId} className="datum-progress-value">{indeterminate ? indeterminateLabel : valueText}</span>
+          )}
           <span className="datum-progress-track">
             <span
               className="datum-progress-fill"

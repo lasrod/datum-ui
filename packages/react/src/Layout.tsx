@@ -1,9 +1,11 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentPropsWithRef,
+  type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
@@ -272,4 +274,130 @@ export function StatusBar({ className, children, ...rest }: ComponentPropsWithRe
 
 export function StatusBarSpacer() {
   return <span className="datum-statusbar-spacer" aria-hidden="true" />;
+}
+
+export type StatusBarButtonTone = Exclude<Tone, 'info'>;
+
+/** A count beside the label, as a fill and as words. */
+export type StatusBarButtonProgress = {
+  value: number;
+  /** The value at which it is complete. 100 unless given. */
+  max?: number;
+  /** The count in words, e.g. "3 of 5 checked". Visible, and part of the button's name. */
+  valueLabel: string;
+  /**
+   * The longest text `valueLabel` will take, e.g. "5 of 5 checked". Its width is reserved,
+   * so the button is the same width at every count.
+   */
+  longestValueLabel?: string;
+};
+
+type StatusBarButtonProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
+  /**
+   * The label: the state in words. It carries the line that says the button opens something.
+   * It must say the condition itself ("2 errors", "Review R3 stalled"): `tone` is a glyph and a
+   * colour, which are not in the accessibility tree.
+   */
+  children: ReactNode;
+  /** A status glyph inside the target, and its colour. It only repeats what the label says. Neutral draws none. */
+  tone?: StatusBarButtonTone;
+  /** A 48px track and a count after the label. */
+  progress?: StatusBarButtonProgress;
+  /**
+   * Unavailable but still focusable and announced (aria-disabled), as `Button`'s is: a press does
+   * nothing. Say why with `aria-describedby`, pointing at text that is in the page.
+   */
+  unavailable?: boolean;
+};
+
+/**
+ * A standing state in the status bar that opens the panel holding it (decisions/0037). A native
+ * button: pass `aria-expanded` when it opens a popover or a panel, or use it as an overlay's
+ * trigger, which sets it. With `progress` the track is hidden from assistive technology and the
+ * count is text in the button, so its name reads "Review R2 3 of 5 checked".
+ *
+ * A changed count is not announced by the button. Say it in the bar's `StatusBarMessage` or in the
+ * product's own polite region, on the person's own action or at a milestone (complete, stalled),
+ * never on every tick, and say what happened ("Checked G3"), not the count again: it is in the
+ * button's name for whoever goes to it.
+ */
+export function StatusBarButton({ tone = 'neutral', progress, unavailable, className, children, type = 'button', onClick, ...rest }: StatusBarButtonProps) {
+  const share = progress ? Math.min(1, Math.max(0, progress.value / (progress.max ?? 100))) : 0;
+  return (
+    <button
+      type={type}
+      className={cx('datum-statusbar-button', className)}
+      data-tone={tone === 'neutral' ? undefined : tone}
+      aria-disabled={unavailable || undefined}
+      onClick={unavailable ? (event) => event.preventDefault() : onClick}
+      {...rest}
+    >
+      <span className="datum-statusbar-button-label">{children}</span>
+      {progress ? (
+        <>
+          <span className="datum-progress-track" aria-hidden="true">
+            <span className="datum-progress-fill" style={{ '--datum-progress': `${share * 100}%` } as CSSProperties} />
+          </span>
+          {' '}
+          <span className="datum-statusbar-button-count">
+            {progress.longestValueLabel ? <span className="datum-statusbar-button-sizer" aria-hidden="true">{progress.longestValueLabel}</span> : null}
+            <span>{progress.valueLabel}</span>
+          </span>
+        </>
+      ) : null}
+    </button>
+  );
+}
+
+type StatusBarMessageProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
+  /** What just happened, in a few words. Leave it out, or empty, when there is nothing to say. */
+  children?: ReactNode;
+  /**
+   * Which message this is. A live region announces a change, so the same words a second time say
+   * nothing: give each message its own key (a counter will do) and it is a new element, announced
+   * again. Without it, word a repeat differently ("Undone again").
+   */
+  messageKey?: string | number;
+  /** At most one thing to do about it, such as Undo: a status-bar button after the message. */
+  action?: Omit<StatusBarButtonProps, 'children' | 'tone' | 'progress'> & { label: ReactNode };
+};
+
+/**
+ * The status bar's flexible middle: a short message and at most one action (decisions/0037). Use it
+ * in place of `StatusBarSpacer`, and keep it mounted: the message is a polite live region that must
+ * be in the page before its text. The next message replaces the last and nothing times out. A long
+ * message wraps, onto a row of its own; the action is outside the live region and is never cut.
+ *
+ * When the action goes while it has focus, focus moves to the message that replaced it. So replace
+ * the message when you withdraw an action ("Undone"): with no message there is nothing to move
+ * to, and focus is left to the product.
+ */
+export function StatusBarMessage({ children, messageKey, action, className, ...rest }: StatusBarMessageProps) {
+  const text = useRef<HTMLSpanElement>(null);
+  const focused = useRef(false);
+  const has = Boolean(action);
+  const empty = children === undefined || children === null || children === false || children === '';
+  useLayoutEffect(() => {
+    if (has || !focused.current) return;
+    focused.current = false;
+    // An empty region has no size and no name: it is not somewhere to put focus.
+    if (!empty && document.activeElement === document.body) text.current?.focus();
+  }, [has, empty]);
+  const { label, onFocus, onBlur, ...button } = action ?? { label: null };
+  return (
+    <span className={cx('datum-statusbar-message', className)} {...rest}>
+      <span ref={text} role="status" tabIndex={-1} className="datum-statusbar-message-text">
+        {empty ? null : <span key={messageKey}>{children}</span>}
+      </span>
+      {action ? (
+        <StatusBarButton
+          onFocus={(event) => { focused.current = true; onFocus?.(event); }}
+          onBlur={(event) => { focused.current = false; onBlur?.(event); }}
+          {...button}
+        >
+          {label}
+        </StatusBarButton>
+      ) : null}
+    </span>
+  );
 }
