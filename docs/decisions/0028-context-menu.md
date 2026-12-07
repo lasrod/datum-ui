@@ -44,8 +44,8 @@ point the product chooses.
    could choose an item; near the bottom it opens above. It stays 12px inside the viewport, as React
    Aria keeps every overlay, and a point outside the viewport is brought into it.
 4. **What closes it**: a click outside, Escape and a choice, as any menu; a secondary press outside, so
-   a right click elsewhere opens a menu there instead; a scroll anywhere outside it, the page's or a
-   container's; a wheel outside it, which may pan a canvas without scrolling anything; and a window
+   a right click elsewhere opens a menu there instead; a scroll of what holds the element it was opened on, the page's or a
+   container's (first any scroll outside it; see the note below); a wheel outside it, which may pan a canvas without scrolling anything; and a window
    blur. The browser's own menu never opens over it.
 5. **A reason is a description.** `MenuItem`'s `note` is now the item's accessible description, and its
    shortcut too: the name is the label alone. This changes every menu, not only the context menu, and
@@ -87,3 +87,18 @@ point the product chooses.
 - Not checked: a real screen reader (only Chromium's accessibility tree and the roles in tests), Firefox
   and Safari, a touch device, and iOS, which sends no `contextmenu` event for a long press, so there a
   product needs its own long-press handling.
+
+## Changed after 0.4.0-rc.3: which scrolls close it (#48)
+
+At first any scroll outside the menu closed it. In Assurance Forge a right click on a canvas node selects
+it, the Argument Navigator then scrolls that node's row into view, and that scroll, in another panel,
+closed the menu that had just opened. A scroll closes the menu because what it was opened on has moved,
+and a scroll of a container that does not hold that element moves nothing under the menu.
+
+`ContextMenu` now takes `anchor`, the element it was opened on, which `useContextMenu` fills with the
+event's target (`openAt` takes one as its third argument). Only a scroll of an element that contains the
+anchor closes the menu, and not one in the two frames after it opened, which is the page's answer to the
+opening input: the rule `Toggletip` and `ConsequencePopover` already follow through `useNextInteraction`
+(`decisions/0036`). Without an anchor, or once it has left the page, any scroll outside the menu closes
+it, as before. A wheel outside it still closes it wherever it is: it may pan a canvas without scrolling
+anything.

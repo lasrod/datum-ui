@@ -41,6 +41,7 @@ import {
 import { leadSeparator } from './HelpLead';
 import { AnchoredTooltip, type AnchorRect } from './AnchoredTooltip';
 import { useOverlayRoot } from './DatumRoot';
+import { useNextInteraction } from './interaction';
 import { cx, isRtl, nextIndex } from './internal';
 
 /** One element that accepts a ref and its press or focus props, usually a DATUM Button. */
@@ -504,8 +505,17 @@ export type ContextMenuProps = {
   open: boolean;
   /** Where it opens: the pointer, or a point the product chose, such as the selected node's. */
   position: ContextMenuPosition | null;
-  /** Called with `false` when it closes: Escape, a choice, a click or scroll outside, a window blur. */
+  /**
+   * Called with `false` when it closes: Escape, a choice, a click outside, a wheel, a scroll of what
+   * holds `anchor`, a window blur.
+   */
   onOpenChange: (open: boolean) => void;
+  /**
+   * The element it was opened on: the row under the pointer, the canvas. Only a scroll that moves it
+   * closes the menu, its own or an ancestor's, the page's included; another container's does not.
+   * Without one, or once it has left the page, any scroll outside the menu closes it.
+   */
+  anchor?: Element | null;
   /** `keyboard` starts on the first item; `pointer` (the default) on the menu, as a click opens one. */
   openedBy?: ContextMenuSource;
   /**
@@ -525,13 +535,14 @@ const within = (n: number, max: number) => Math.min(Math.max(n, 0), Math.max(max
  * A menu opened at a point rather than from a button: the commands for what is under the pointer,
  * or for what has focus. Its items, keys and look are `Menu`'s: arrow keys, typeahead, Enter or
  * Space chooses, Escape closes and returns focus to where it was. It opens below and after the
- * point, and back from it near the end edge, and stays inside the viewport. A click or a scroll
- * outside it, a wheel, and a window blur close it.
+ * point, and back from it near the end edge, and stays inside the viewport. A click outside it, a
+ * wheel, a scroll of what holds the element it was opened on, and a window blur close it. A scroll of
+ * another container does not, nor one the opening input caused (`useNextInteraction`).
  *
  * It is controlled: `useContextMenu` gives the props, and the handlers for the element it belongs
  * to. Render it beside that element, not inside it, so keys in the menu do not reach the element.
  */
-export function ContextMenu({ label, open, position, onOpenChange, openedBy = 'pointer', onAction, children }: ContextMenuProps) {
+export function ContextMenu({ label, open, position, onOpenChange, anchor = null, openedBy = 'pointer', onAction, children }: ContextMenuProps) {
   const root = useOverlayRoot();
   const { direction } = useLocale();
   const popover = useRef<HTMLElement>(null);
@@ -540,6 +551,20 @@ export function ContextMenu({ label, open, position, onOpenChange, openedBy = 'p
   const y = position?.y ?? 0;
   const change = useRef(onOpenChange);
   change.current = onOpenChange;
+  const opened = useRef(anchor);
+  opened.current = anchor;
+
+  // What the menu was opened on has moved: a scroll of something that holds it. One of another
+  // container moves nothing under the menu, and one in the two frames after it opened is the page's
+  // answer to the opening, as when selecting a node scrolls its row into view.
+  useNextInteraction(isOpen, () => change.current(false), {
+    inside: (target) => !!target.closest('.datum-popover'),
+    press: false,
+    keys: false,
+    wheel: false,
+    blur: false,
+    scroll: () => (opened.current?.isConnected ? opened.current : null),
+  });
 
   // The point, kept inside the viewport. Where the menu would cross the end edge it opens back
   // from the point, as a platform's context menu does, rather than sliding under the pointer.
@@ -559,22 +584,19 @@ export function ContextMenu({ label, open, position, onOpenChange, openedBy = 'p
     if (!isOpen) return;
     const close = () => change.current(false);
     const inMenu = (target: EventTarget | null) => target instanceof Element && !!target.closest('.datum-popover');
-    // What the menu was opened on has moved: a scroll anywhere outside it, the page included, or a
-    // wheel, which may pan a canvas without scrolling anything.
-    const onMove = (event: Event) => { if (!inMenu(event.target)) close(); };
+    // A wheel may pan a canvas without scrolling anything.
+    const onWheel = (event: Event) => { if (!inMenu(event.target)) close(); };
     // React Aria closes on a primary press outside. A secondary press closes it too, so a right
     // click elsewhere opens a menu there, this one or the browser's.
     const onDown = (event: MouseEvent) => { if ((event.button !== 0 || event.ctrlKey) && !inMenu(event.target)) close(); };
     // The browser's own menu never opens over this one, from the pointer or the key.
     const onContext = (event: MouseEvent) => { if (inMenu(event.target)) event.preventDefault(); };
-    document.addEventListener('scroll', onMove, true);
-    document.addEventListener('wheel', onMove, { capture: true, passive: true });
+    document.addEventListener('wheel', onWheel, { capture: true, passive: true });
     document.addEventListener('mousedown', onDown, true);
     document.addEventListener('contextmenu', onContext, true);
     window.addEventListener('blur', close);
     return () => {
-      document.removeEventListener('scroll', onMove, true);
-      document.removeEventListener('wheel', onMove, { capture: true });
+      document.removeEventListener('wheel', onWheel, { capture: true });
       document.removeEventListener('mousedown', onDown, true);
       document.removeEventListener('contextmenu', onContext, true);
       window.removeEventListener('blur', close);
@@ -631,9 +653,12 @@ export type ContextMenuTrigger = {
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   };
   /** Spread onto `ContextMenu`. */
-  menuProps: Pick<ContextMenuProps, 'open' | 'position' | 'openedBy' | 'onOpenChange'>;
-  /** Opens it at a point, without an event: from a toolbar's More button, say. */
-  openAt: (position: ContextMenuPosition, source?: ContextMenuSource) => void;
+  menuProps: Pick<ContextMenuProps, 'open' | 'position' | 'anchor' | 'openedBy' | 'onOpenChange'>;
+  /**
+   * Opens it at a point, without an event: from a toolbar's More button, say. `anchor` is the element
+   * at that point, if a scroll elsewhere should leave the menu open.
+   */
+  openAt: (position: ContextMenuPosition, source?: ContextMenuSource, anchor?: Element | null) => void;
   close: () => void;
 };
 
@@ -666,7 +691,7 @@ function belowFocus(element: HTMLElement): ContextMenuPosition {
  * Before opening, it focuses the element if it takes focus, so Escape returns there.
  */
 export function useContextMenu(options: UseContextMenuOptions = {}): ContextMenuTrigger {
-  const [state, setState] = useState<{ position: ContextMenuPosition; openedBy: ContextMenuSource } | null>(null);
+  const [state, setState] = useState<{ position: ContextMenuPosition; openedBy: ContextMenuSource; anchor: Element | null } | null>(null);
   const latest = useRef(options);
   latest.current = options;
   const isOpen = useRef(false);
@@ -678,7 +703,7 @@ export function useContextMenu(options: UseContextMenuOptions = {}): ContextMenu
     const on = target instanceof Element ? target : element;
     if (latest.current.onOpen?.({ ...position, source, element, target: on }) === false) return false;
     if (element.tabIndex >= 0 && !element.contains(document.activeElement)) element.focus({ preventScroll: true });
-    setState({ position, openedBy: source });
+    setState({ position, openedBy: source, anchor: on });
     return true;
   }, []);
   const keyboardAt = (element: HTMLElement) => (latest.current.keyboardPosition ?? belowFocus)(element);
@@ -704,12 +729,13 @@ export function useContextMenu(options: UseContextMenuOptions = {}): ContextMenu
   }), [request]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const close = useCallback(() => setState(null), []);
-  const openAt = useCallback((position: ContextMenuPosition, source: ContextMenuSource = 'pointer') => setState({ position, openedBy: source }), []);
+  const openAt = useCallback((position: ContextMenuPosition, source: ContextMenuSource = 'pointer', anchor: Element | null = null) => setState({ position, openedBy: source, anchor }), []);
   return {
     triggerProps,
     menuProps: {
       open: state !== null,
       position: state?.position ?? null,
+      anchor: state?.anchor ?? null,
       openedBy: state?.openedBy ?? 'pointer',
       onOpenChange: (next: boolean) => { if (!next) close(); },
     },
