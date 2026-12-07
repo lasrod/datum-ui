@@ -42,6 +42,15 @@ break the contract, and this file says how to migrate. See
   move to the new form, put the tone on the button (`data-tone`, or `StatusBarButton`'s `tone`) and the
   words in `.datum-statusbar-button-label`.
 
+### Fixed
+
+- `ContextMenu` no longer closes when an unrelated container scrolls (#48, `decisions/0028`). It closes on
+  a scroll of what holds the element it was opened on, the page included, and not on one in the two frames
+  after it opened, as when selecting a node scrolls its row into view in another panel. `useContextMenu`
+  passes that element in `menuProps.anchor`, so a product that spreads `menuProps` changes nothing; one that
+  builds `ContextMenu`'s props itself passes `anchor`, or keeps the old behaviour without it. `openAt` takes
+  an anchor as its third argument.
+
 ## 0.4.0-rc.3
 
 Since 0.4.0-rc.2 it adds a toggletip and a consequence popover (#44), so a product can move standing

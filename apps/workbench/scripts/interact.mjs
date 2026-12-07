@@ -1519,6 +1519,18 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.keyboard.press('ContextMenu');
   await page.waitForTimeout(250);
   check('context menu: the context-menu key opens it too', (await surface())?.name === 'Goal G1' && (await focused()) === 'menuitem:Add Goal', await focused());
+  // Another container's scroll moves nothing under the menu (#48): a panel scrolling a row into view.
+  await page.evaluate(() => {
+    const other = document.createElement('div');
+    other.id = 'other-scroller';
+    other.style.cssText = 'position:fixed;inset-block-end:0;inset-inline-end:0;inline-size:40px;block-size:40px;overflow:auto;';
+    other.innerHTML = '<div style="block-size:400px"></div>';
+    document.body.append(other);
+    other.scrollBy(0, 30);
+  });
+  await page.waitForTimeout(200);
+  check('context menu: a scroll of a container that does not hold the canvas leaves it open', (await surface())?.name === 'Goal G1');
+  await page.evaluate(() => document.getElementById('other-scroller').remove());
   // The workbench page scrolls in its main column, not the document.
   await page.evaluate(() => document.querySelector('.wb-main').scrollBy(0, 30));
   await page.waitForTimeout(200);

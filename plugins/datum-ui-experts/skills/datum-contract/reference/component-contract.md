@@ -212,8 +212,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A context menu (`ContextMenu`, `useContextMenu`) is a menu opened at a point: the pointer, or for
   the context-menu key and Shift+F10 the point the product gives, such as the selected node on a canvas.
   It works on any element, since the product says what is under the point. It opens below and after the
-  point, back from it near the end edge, and stays inside the viewport. A click or a scroll outside it, a
-  wheel, Escape and a window blur close it. Items a node cannot take are `unavailable` with a `note`,
+  point, back from it near the end edge, and stays inside the viewport. A click outside it, a wheel, Escape
+  and a window blur close it, and a scroll of what holds the element it was opened on: another
+  container's scroll does not, nor one the opening caused, such as a row scrolled into view (#48). Items a node cannot take are `unavailable` with a `note`,
   so a keyboard user meets the reason (`decisions/0028-context-menu.md`).
 - A select (`Select`) picks one value from a longer list: a field that opens a listbox in a popover, in
   the root's theme. The field is an open field with a chevron, takes its container's width, and a value too
