@@ -22,6 +22,28 @@ break the contract, and this file says how to migrate. See
   `.datum-statusbar-button` with `data-tone`, `.datum-statusbar-button-label`, `-count` and `-sizer`, and
   `.datum-statusbar-message` with `-text`; the markup is in `layout.css`, and `vanilla.html` has a status
   bar driven by the page's own script.
+- An unavailable control says why (`decisions/0038`, #47 items 1, 2 and 4). `Button` and `StatusBarButton`
+  take `reason` beside `unavailable`; `Checkbox` takes `unavailable` and `reason`; `MenuItem` takes
+  `reason`. A button's or checkbox's reason shows on the tooltip surface, centred under the control (under
+  a checkbox's whole row), 4px clear, and 8px while the control shows its focus ring: after the pointer rests 300 ms, on keyboard focus, and pinned by a
+  click, Enter, Space or a tap, which does nothing else. Escape closes it and goes no further, in a dialog
+  too. An unavailable menu item's reason shows beside the menu, level with the item, at once when the item
+  is chosen, with the menu kept open, and after 300 ms of rest; the first Escape closes the reason, however
+  it opened, and the next the menu. The reason is the control's description, always in the page, and a press says it in a polite
+  region. An unavailable button's border and an unavailable checkbox's box are
+  `text.disabled`, so the edge of a control that takes focus can be seen; otherwise it looks as a disabled one. An unavailable checkbox keeps its Tab stop and its mark, and a click or
+  Space leaves it as it was, mixed included. Plain HTML: `aria-disabled="true"` on the checkbox's input,
+  and the markup for the description, the region and the tooltip is in `button.css`, `field.css` and
+  `overlay.css`; `vanilla.html` has all three, with the page's own script.
+- One explanation is open at a time: a toggletip, an unavailable control's reason, a segment's reason and
+  a menu item's help or reason close each other.
+- `Button`, `StatusBarButton` and `Checkbox` warn in the console, in development only, when `unavailable`
+  has neither `reason` nor `aria-describedby`. `WorkspaceSizes`' buttons say why at their limit:
+  `copy.smallest` and `copy.largest`, with English defaults.
+- `AnchoredTooltip`'s `placement` takes `right top` and `left top`, for a caller that has read the
+  direction from the element.
+- `.datum-tooltip` with the `popover` attribute takes off the browser's centring, so a page without React
+  can show it as a native popover and place it.
 - `ProgressBar` takes `longestValueLabel`, which reserves the width of the longest value text, so "9 of 12
   checked" becoming "10 of 12 checked" moves nothing (#52). Plain HTML: a hidden
   `.datum-progress-value-sizer` before the value's text, inside `.datum-progress-value`.
@@ -41,9 +63,31 @@ break the contract, and this file says how to migrate. See
   look, is at least 24px wide, and is `position: relative`. A `.datum-status` inside it still works. To
   move to the new form, put the tone on the button (`data-tone`, or `StatusBarButton`'s `tone`) and the
   words in `.datum-statusbar-button-label`.
+- `Segmented`'s unavailable segment says why as an unavailable button does (`decisions/0038` item 5). Its
+  reason waits 300 ms on hover, where it opened at once; Escape closes it and goes no further, in a
+  dialog too; the visible tip is hidden from assistive technology, where it was a `role="tooltip"`, and
+  the reason stays the radio's description; a press says it in a polite region; and it is 4px clear of
+  the group, level with the reason of a button beside it.
+- A menu item's `help` or `reason` tip takes its side from the item's own direction, so `dir="rtl"`
+  alone is enough; where that side has no room it goes to the menu's other side, never onto the menu;
+  and on a row taller than the tip, as at touch density, it is centred on the row.
+- An unavailable `Button` or `StatusBarButton` with a `reason` renders two visually hidden elements after
+  itself, its description and a polite region. They take no room; a parent that counts its children sees
+  them. A `Tooltip` round a button that is unavailable with a reason does not open.
+- **To migrate to `reason`.** A native `title` that says why a button is unavailable becomes `reason`, and
+  the `title` goes. A `Tooltip` wrapped round an unavailable button to say why goes, and its text becomes
+  `reason`; round an icon-only button keep it for the name. An unavailable menu item's `note` becomes
+  `reason`; `note` stays for a `disabled` item and for standing text, and still works on an unavailable
+  one. A disabled checkbox that will become available becomes `unavailable` with a `reason`. Nothing
+  breaks without these: `title`, `Tooltip`, `note` and `aria-describedby` behave as before.
 
 ### Fixed
 
+- In forced colours a disabled checkbox that is checked or mixed keeps its mark, in `GrayText`; it drew an
+  empty box.
+- In a `Dialog` the pointer can move onto a `Tooltip` and a `Menu`'s `tooltip`, which stay while it is
+  on them (WCAG 1.4.13). They were inert there, as everything outside a modal is,
+  and closed as the pointer left the trigger.
 - `ContextMenu` no longer closes when an unrelated container scrolls (#48, `decisions/0028`). It closes on
   a scroll of what holds the element it was opened on, the page included, and not on one in the two frames
   after it opened, as when selecting a node scrolls its row into view in another panel. `useContextMenu`

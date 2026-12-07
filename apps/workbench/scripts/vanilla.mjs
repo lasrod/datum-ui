@@ -439,6 +439,202 @@ check('the fonts load with no build step, including the semibold title', faces.i
     undone.count === '182 of 240 loaded' && undone.said === 'Undone' && undone.action === null && undone.focus === 'status-message', JSON.stringify(undone));
 }
 
+// --- Unavailable controls that say why (decisions/0038), with the page's own script ---
+{
+  /** Name, description and disabled, as Chromium's accessibility tree has them. */
+  const axAll = async (selector) => {
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+    const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
+    const node = nodes[0];
+    const prop = (name) => node?.properties?.find((p) => p.name === name)?.value?.value;
+    return { role: node?.role?.value, name: node?.name?.value, description: node?.description?.value, disabled: prop('disabled'), ignored: !!node?.ignored };
+  };
+  const tip = () => page.evaluate(() => {
+    const el = document.getElementById('reason-tip');
+    return el.matches(':popover-open') ? { text: el.textContent, hidden: el.getAttribute('aria-hidden'), ...el.getBoundingClientRect().toJSON() } : null;
+  });
+  const said = (id) => page.evaluate((id) => document.querySelector(`[data-said-for="${id}"]`).textContent, id);
+  const rect = (selector) => page.evaluate((selector) => document.querySelector(selector).getBoundingClientRect().toJSON(), selector);
+
+  const exportAx = await axAll('#export');
+  check('an unavailable button is disabled in the accessibility tree, named by its label and described by its reason',
+    exportAx.role === 'button' && exportAx.name === 'Export view…' && exportAx.description === 'Wait for the tiles to finish loading' && exportAx.disabled === true, JSON.stringify(exportAx));
+  check('its polite region is in the page, empty, and nothing shows', (await said('export')) === '' && (await tip()) === null);
+
+  // The pointer: 300 ms of rest opens it, it stays on its text, and it goes 200 ms after leaving both.
+  const button = await rect('#export');
+  await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
+  await page.waitForTimeout(150);
+  const early = await tip();
+  await page.waitForTimeout(250);
+  const hovered = await tip();
+  check('resting the pointer on it opens its reason after 300 ms, not before', early === null && hovered?.text === 'Wait for the tiles to finish loading', JSON.stringify({ early, hovered }));
+  check('the reason is centred under the button, 4px clear, and hidden from assistive technology',
+    hovered && Math.abs(hovered.top - button.bottom - 4) <= 0.5 && Math.abs(hovered.left + hovered.width / 2 - (button.left + button.width / 2)) <= 1 && hovered.hidden === 'true' && (await said('export')) === '', JSON.stringify({ hovered, button }));
+  await page.mouse.move(hovered.left + hovered.width / 2, hovered.top + hovered.height / 2, { steps: 4 });
+  await page.waitForTimeout(350);
+  const onText = await tip();
+  await page.mouse.move(640, 400);
+  await page.waitForTimeout(300);
+  check('it stays while the pointer is on its text, and closes after the pointer leaves both', onText !== null && (await tip()) === null);
+
+  // The keyboard: focus opens it, Enter pins it and says it, Escape closes it and goes no further.
+  await page.locator('#export').focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  const focused = await tip();
+  await page.keyboard.press('Enter');
+  const pressed = { tip: await tip(), said: await said('export') };
+  await page.keyboard.press('Escape');
+  const escaped = { tip: await tip(), said: await said('export'), focus: await page.evaluate(() => document.activeElement.id) };
+  check('keyboard focus opens it, Enter says it in the polite region, and Escape closes it with focus on the button',
+    focused?.text === 'Wait for the tiles to finish loading' && pressed.tip !== null && pressed.said === 'Wait for the tiles to finish loading' && escaped.tip === null && escaped.said === '' && escaped.focus === 'export',
+    JSON.stringify({ focused: !!focused, pressed, escaped }));
+
+  // The checkbox: a click on its label is cancelled, and the reason is under the whole row.
+  const flood = await axAll('#flood');
+  await page.locator('#flood + span').click({ force: true });
+  const box = await page.evaluate(() => ({ checked: document.getElementById('flood').checked, focus: document.activeElement.id }));
+  const under = await tip();
+  const row = await rect('label:has(> #flood)');
+  check('an unavailable checkbox is a disabled, checked checkbox described by its reason', flood.role === 'checkbox' && flood.disabled === true && flood.description.startsWith('Flood depth cannot'), JSON.stringify(flood));
+  check('a click on its label leaves it checked, moves focus to the box, and says why under the row',
+    box.checked && box.focus === 'flood' && under?.text.startsWith('Flood depth cannot') && Math.abs(under.top - row.bottom - (await page.locator('#flood').evaluate((el) => el.matches(':focus-visible')) ? 8 : 4)) <= 0.5 && (await said('flood')).startsWith('Flood depth cannot'), JSON.stringify({ box, under, row }));
+  check('the reason stays inside the window', under.left >= 0 && under.right <= 1280, `${under.left} ${under.right}`);
+  await page.keyboard.press(' ');
+  check('Space leaves it checked too', await page.evaluate(() => document.getElementById('flood').checked));
+
+  // One at a time: a toggletip opening closes the reason, and a reason opening closes the toggletip.
+  await page.locator('.datum-toggletip').first().click();
+  await page.waitForTimeout(100);
+  const withToggletip = { reason: await tip(), toggletip: await page.locator('#ground-help').evaluate((el) => el.matches(':popover-open')) };
+  await page.locator('#export').click({ force: true });
+  await page.waitForTimeout(100);
+  const withReason = { reason: (await tip())?.text, toggletip: await page.locator('#ground-help').evaluate((el) => el.matches(':popover-open')) };
+  check('one at a time: a toggletip closes the reason, and a reason closes the toggletip',
+    withToggletip.reason === null && withToggletip.toggletip && withReason.reason === 'Wait for the tiles to finish loading' && !withReason.toggletip, JSON.stringify({ withToggletip, withReason }));
+  await page.keyboard.press('Escape');
+
+  // The menu item: chosen, the reason is beside the menu and the menu stays; Escape in order.
+  // The pointer is still on the button it clicked: off it, or its reason opens when the menu's goes.
+  await page.mouse.move(640, 400);
+  await page.getByRole('button', { name: 'Options' }).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.getElementById('layers-menu').contains(document.activeElement));
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  const item = await axAll('#paste-style');
+  const region = await axAll('#layers-menu-said');
+  const atOnce = await tip();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(60);
+  const chosen = await tip();
+  const menu = await rect('#layers-menu');
+  const itemBox = await rect('#paste-style');
+  const menuSaid = await page.locator('#layers-menu-said').textContent();
+  check('an unavailable menu item is reached by the arrows, named by its label alone and described by its reason',
+    item.role === 'menuitem' && item.name === 'Paste layer style' && item.description === 'No layer style has been copied' && item.disabled === true && region.role === 'status' && !region.ignored, JSON.stringify({ item, region }));
+  // The menu is at the window's end, so the reason goes to its start side, on one line, not squeezed.
+  check('chosen, it shows its reason beside the menu, level with the item, 4px clear, inside the window, and the menu stays',
+    atOnce === null && chosen?.text === 'No layer style has been copied' && Math.abs(chosen.top - itemBox.top) <= 0.5 && chosen.height <= 28
+      && (Math.abs(menu.left - chosen.right - 4) <= 0.5 || Math.abs(chosen.left - menu.right - 4) <= 0.5) && chosen.left >= 0 && chosen.right <= 1280
+      && await page.locator('#layers-menu').evaluate((el) => el.matches(':popover-open')), JSON.stringify({ atOnce, chosen, menu, itemBox }));
+  check('and says it in the polite region inside the menu\'s popover', menuSaid === 'No layer style has been copied', menuSaid);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(50);
+  const afterOne = { tip: await tip(), open: await page.locator('#layers-menu').evaluate((el) => el.matches(':popover-open')), focus: await page.evaluate(() => document.activeElement.id) };
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(50);
+  const movedOn = await tip();
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(400);
+  const rested = await tip();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(50);
+  const afterRest = { tip: await tip(), open: await page.locator('#layers-menu').evaluate((el) => el.matches(':popover-open')), focus: await page.evaluate(() => document.activeElement.textContent) };
+  check('the first Escape closes a chosen reason and keeps the menu, with focus on the item', afterOne.tip === null && afterOne.open && afterOne.focus === 'paste-style', JSON.stringify(afterOne));
+  check('an arrow key moves on and closes it; resting on the item 300 ms shows it; the first Escape closes that one too and keeps the menu (WCAG 1.4.13)',
+    movedOn === null && rested?.text === 'No layer style has been copied' && afterRest.tip === null && afterRest.open && afterRest.focus.includes('Paste layer style'), JSON.stringify({ movedOn, rested: !!rested, afterRest }));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(50);
+  check('the next Escape closes the menu, and focus returns to its button',
+    !(await page.locator('#layers-menu').evaluate((el) => el.matches(':popover-open'))) && (await page.evaluate(() => document.activeElement.textContent)) === 'Options');
+
+  // A press on the reason's own text, to select it or by touch to keep it, does not close it.
+  await page.locator('#export').click({ force: true });
+  await page.waitForTimeout(100);
+  const pinnedTip = await tip();
+  await page.mouse.click(pinnedTip.left + 10, pinnedTip.top + pinnedTip.height / 2);
+  await page.waitForTimeout(150);
+  const kept = await tip();
+  await page.mouse.click(640, 500);
+  await page.waitForTimeout(100);
+  check('a press on a pinned reason\'s own text keeps it, and the next press outside closes it', kept?.text === 'Wait for the tiles to finish loading' && (await tip()) === null, JSON.stringify({ kept: !!kept }));
+
+  // Narrow, right to left, and without the popover API or anchor positioning: a page of its own each.
+  const reasons = async (options, init) => {
+    const view = await (await browser.newContext(options)).newPage();
+    if (init) await view.addInitScript(init);
+    await view.goto(url);
+    const shown = async (id) => {
+      await view.locator(`#${id}`).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await view.locator(`#${id}`).focus();
+      await view.keyboard.press(' ');
+      await view.waitForTimeout(150);
+      return view.evaluate((id) => {
+        const el = document.getElementById('reason-tip');
+        const control = document.getElementById(id);
+        const hit = control.closest('label') ?? control;
+        const style = getComputedStyle(el);
+        return { visible: style.display !== 'none' && style.visibility !== 'hidden' && el.getBoundingClientRect().width > 0, text: el.textContent, ...el.getBoundingClientRect().toJSON(),
+          // 4px, and 8px while the control shows its focus ring: what is left once that is taken off.
+          under: el.getBoundingClientRect().top - hit.getBoundingClientRect().bottom - (control.matches(':focus-visible') ? 4 : 0), window: document.documentElement.clientWidth };
+      }, id);
+    };
+    const result = { export: await shown('export'), flood: await shown('flood') };
+    await view.keyboard.press('Escape');
+    await view.mouse.move(2, 2);
+    await view.getByRole('button', { name: 'Options' }).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await view.getByRole('button', { name: 'Options' }).focus();
+    await view.keyboard.press('Enter');
+    await view.waitForTimeout(150);
+    await view.locator('#paste-style').focus();
+    await view.keyboard.press('Enter');
+    await view.waitForTimeout(150);
+    result.menu = await view.evaluate(() => {
+      const el = document.getElementById('reason-tip');
+      const menu = document.getElementById('layers-menu').getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return { visible: style.display !== 'none' && box.width > 0, left: box.left, right: box.right, top: box.top, bottom: box.bottom, menuLeft: menu.left, menuRight: menu.right, menuTop: menu.top, menuBottom: menu.bottom,
+        over: box.left < menu.right && box.right > menu.left && box.top < menu.bottom && box.bottom > menu.top, window: document.documentElement.clientWidth };
+    });
+    await view.context().close();
+    return result;
+  };
+  const inside = (box) => box.visible && box.left >= 0 && box.right <= box.window;
+
+  const narrow = await reasons({ viewport: { width: 320, height: 800 } });
+  check('at 320px a button\'s and a checkbox\'s reason are inside the window, under their control', inside(narrow.export) && inside(narrow.flood) && Math.abs(narrow.export.under - 4) <= 0.5 && Math.abs(narrow.flood.under - 4) <= 0.5, JSON.stringify(narrow));
+  check('at 320px a menu item\'s reason is inside the window and not over its menu', inside(narrow.menu) && !narrow.menu.over, JSON.stringify(narrow.menu));
+
+  const rtl = await reasons({ viewport: { width: 1280, height: 800 } }, () => { document.addEventListener('DOMContentLoaded', () => { document.documentElement.dir = 'rtl'; }); });
+  check('right to left: a menu item\'s reason is 4px clear of its menu, inside the window, and the others are under their controls',
+    inside(rtl.menu) && !rtl.menu.over && (Math.abs(rtl.menu.left - rtl.menu.menuRight - 4) <= 0.5 || Math.abs(rtl.menu.menuLeft - rtl.menu.right - 4) <= 0.5) && inside(rtl.export) && Math.abs(rtl.export.under - 4) <= 0.5, JSON.stringify(rtl));
+
+  const plain = await reasons({ viewport: { width: 1280, height: 800 } }, () => {
+    delete HTMLElement.prototype.showPopover;
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = (...args) => (String(args[0]).includes('position-area') || String(args[0]).includes('anchor') ? false : supports(...args));
+  });
+  check('without the popover API and anchor positioning the reason is still shown, readable, inside the window and under its control',
+    inside(plain.export) && plain.export.text === 'Wait for the tiles to finish loading' && Math.abs(plain.export.under - 4) <= 1 && inside(plain.flood) && Math.abs(plain.flood.under - 4) <= 1, JSON.stringify(plain));
+  check('and a menu item\'s reason is shown inside the window, not over its menu', inside(plain.menu) && !plain.menu.over, JSON.stringify(plain.menu));
+}
+
 if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla.png') });
 check('no console errors', errors.length === 0, errors.join('; '));
 

@@ -33,8 +33,7 @@ Known gaps, found while building v0.2. Highest value first.
   the whole selection family or not at all. Pressed keeps a surface that barely differs from hover's in
   light (both change the line). `aria-controls` on a button that opens a panel, once a panel has a stable
   id: the workbench's docks have none.
-- Status bar, the rest: an unavailable button's reason is whatever `aria-describedby` points at, until the
-  shared reason tip of #47 item 1 exists. A button whose own label is longer than the bar wraps at the
+- Status bar, the rest: a button whose own label is longer than the bar wraps at the
   metadata line height, so that row is not a multiple of 24px. `Notice` stands 8px above a one-row bar
   and covers the upper rows of a wrapped one (seen in the Diagram workspace at 1024px in Japanese, with a
   message): the offset could follow the bar's height. An `info` tone, and a busy (indeterminate) track,
@@ -93,8 +92,33 @@ Known gaps, found while building v0.2. Highest value first.
 - **Playback strip at 1024 and touch:** Speed wraps to a second row, which costs viewport
   height. Everything stays visible. Shorter labels or an overflow menu would give it back.
 
-- **Touch and unavailable buttons:** a tap focuses them, but their tooltip does not open, so the
-  reason needs a persistent `aria-describedby` target. Segments are fine.
+- **Unavailable controls that say why (`decisions/0038`), what stays open:** a tap is a click in the
+  tests, and no touch device was used, so a tap pinning the reason and a tap outside closing it are
+  unproven on one. No screen reader was run: NVDA, JAWS and VoiceOver on the description when arriving,
+  on the polite region after a press (a button's, a checkbox's, a segment's, and the one inside a menu's
+  popover), and on whether a press on an `aria-disabled` checkbox says "unavailable" twice. Firefox and
+  Safari. A checkbox's reason is centred under its row, so a long one reaches before the row's start
+  and, near the window's start edge, is held 12px inside the window and no longer centred: start-aligned
+  under a checkbox would need a choice. `Tooltip` and the menus still meet a focus ring at 4px; only the
+  reason tip stands 8px clear of one. `Select`'s unavailable option keeps its line, on purpose. Plain HTML has no shared script for
+  the timing and the one-open rule: each page writes its own, as `vanilla.html` does.
+- **Unavailable controls, the label's contrast (`decisions/0038`):** the boundary is now 3:1 or more, but
+  the label and the mark stay `text.disabled` (3.78:1 dark, 3.67:1 light), resting on the
+  inactive-component exemption of WCAG 1.4.3, which is arguable for a control that answers a press.
+- **`AnchoredTooltip` with `useAnchoredTooltip`, Escape inside a dialog:** the hook closes on any key
+  from a listener on the document, and the tooltip's own Escape listener is on the document too, added
+  later. React can take the second away between the two, so Escape may go on to a dialog that holds a
+  canvas with defined terms. The reason tip had the same fault and now listens on the window. Not
+  reproduced for a canvas term, since no screen puts one in a dialog. There its tooltip would also be
+  inert, so the pointer could not rest on it: `Tooltip` got `data-react-aria-top-layer` for that, and
+  `AnchoredTooltip` did not, because beside an open menu it would put a menu item's tip in the
+  accessibility tree.
+- **Workbench, 1024px:** the Status-bar button block's state matrix does not shrink, so the Components
+  page scrolls sideways by 87px. Seen while checking, not caused by the reasons.
+- **`Tooltip` stands down only for its direct child:** an unavailable button with a reason inside a
+  wrapper inside a `Tooltip` would open both. Nothing does this yet.
+- **`vanilla.html` at 320px:** its start panel is partly outside the window, which is the example
+  page's layout and not a component's. The reason tip is held inside the window by the page's script.
 - **Screen reader noise in browse mode:** a property row meets its name three times, and `Subject`
   focuses a generic span where the heading would say "heading level 2".
 

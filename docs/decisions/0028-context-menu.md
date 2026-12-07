@@ -102,3 +102,13 @@ opening input: the rule `Toggletip` and `ConsequencePopover` already follow thro
 (`decisions/0036`). Without an anchor, or once it has left the page, any scroll outside the menu closes
 it, as before. A wheel outside it still closes it wherever it is: it may pan a canvas without scrolling
 anything.
+
+## Changed after 0.4.0-rc.3: where an unavailable item's reason shows (#47)
+
+Items 5 and 6 put an unavailable item's reason in its `note`, a line under its name. A context menu of
+kinds a node cannot take grew by a line for each. An unavailable item now takes `reason`
+([0038](0038-unavailable-controls-say-why.md)): still its description, hidden, and shown beside the
+menu when the item is chosen or rested on, with the menu kept open. `note` stays as standing text, for
+a `disabled` item and where the words should stand. "The reason only in a tooltip" was not chosen
+here because a disabled item takes no hover and a tooltip was the only route; a reason is now the
+item's description as well, is said on a press, and opens from the keyboard.

@@ -399,6 +399,60 @@
     inline-size: min(18rem, 100%);
   }
 
+  /* An unavailable control in place with its reason open: centred under it, 4px clear and 8px with
+     the focus ring, as the component places it. Cells start level, so a cell with a reason and one without line up. */
+  .wb-reason-states {
+    align-items: start;
+  }
+
+  .wb-reason-specimen {
+    display: inline-grid;
+    justify-items: center;
+    justify-self: start;
+    row-gap: var(--datum-space-4);
+  }
+
+  /* With the focus ring showing, the reason is 8px clear: 4px from the ring (decisions/0038). */
+  .wb-reason-specimen[data-force="focus"] {
+    row-gap: var(--datum-space-8);
+  }
+
+  .wb-reason-specimen > .datum-tooltip,
+  .wb-beside-chosen > .datum-tooltip {
+    inline-size: max-content;
+  }
+
+  /* Menus in place with an item chosen: a submenu shares its parent's boundary, and the reason is 4px
+     clear of the last menu, level with the item (its margin is measured by the specimen). */
+  .wb-beside-chosen {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .wb-beside-chosen > .datum-tooltip {
+    flex: none;
+    margin-inline-start: var(--datum-space-4);
+  }
+
+  .wb-reason-menu {
+    inline-size: max-content;
+  }
+
+  /* The forced states copy :focus-visible, and a menu item's forced-colours outline is on :focus: a
+     specimen's chosen item would show none, nor an unavailable item in the matrix's focus column. */
+  @media (forced-colors: active) {
+    .datum-menu-item[data-force~="focus"],
+    [data-force~="focus"] > .datum-menu-item[aria-disabled="true"] {
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+  }
+
+  .wb-reason-submenu {
+    margin-block-start: calc(var(--datum-list-row-height) + var(--datum-space-4) - 5px);
+    margin-inline-start: -1px;
+  }
+
   /* Two blocks on the frame, and the splitter in the 8px gap between them. */
   .wb-split-demo {
     display: flex;

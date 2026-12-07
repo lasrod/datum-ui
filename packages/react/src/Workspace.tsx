@@ -771,6 +771,10 @@ export function Workspace({
 export interface WorkspaceSizesCopy {
   smaller: (name: string) => string;
   larger: (name: string) => string;
+  /** Why the smaller button cannot be used: the size is at its least. Shown and read as a button's reason (decisions/0038). */
+  smallest: string;
+  /** Why the larger button cannot be used: the size is at its most. */
+  largest: string;
   /** The size as shown between the buttons. */
   size: (rem: number) => string;
 }
@@ -778,6 +782,8 @@ export interface WorkspaceSizesCopy {
 const SIZES_COPY: WorkspaceSizesCopy = {
   smaller: (name) => `Make ${name} smaller`,
   larger: (name) => `Make ${name} larger`,
+  smallest: 'Already at its smallest',
+  largest: 'Already at its largest',
   size: (rem) => `${rem} rem`,
 };
 
@@ -807,9 +813,9 @@ export function WorkspaceSizes({ measure, layout, onLayoutChange, step = 2, icon
         const row = (key: string, item: { name: string; size: number; min: number; max: number }, set: (by: number) => void) => (
           <PropertyRow key={key} label={item.name}>
             <span className="datum-workspace-stepper">
-              <Button iconOnly icon={icons.smaller} aria-label={copy.smaller(item.name)} unavailable={item.size <= item.min} onClick={() => set(-step)} />
+              <Button iconOnly icon={icons.smaller} aria-label={copy.smaller(item.name)} unavailable={item.size <= item.min} reason={copy.smallest} onClick={() => set(-step)} />
               <output className="datum-num">{copy.size(Math.round(item.size))}</output>
-              <Button iconOnly icon={icons.larger} aria-label={copy.larger(item.name)} unavailable={item.size >= item.max} onClick={() => set(step)} />
+              <Button iconOnly icon={icons.larger} aria-label={copy.larger(item.name)} unavailable={item.size >= item.max} reason={copy.largest} onClick={() => set(step)} />
             </span>
           </PropertyRow>
         );

@@ -11,7 +11,30 @@
  * colours are not validated as fills — VALIDATION.md).
  *
  * Disabled: prefer aria-disabled="true" over [disabled] when the control must
- * stay focusable to explain why it is unavailable.
+ * stay focusable to explain why it is unavailable. It then says why (decisions/0038):
+ *
+ *   <button class="datum-button" aria-disabled="true" aria-describedby="run-why">Run on device</button>
+ *   <span class="datum-visually-hidden" id="run-why">Connect a runtime first</span>
+ *   <span class="datum-visually-hidden" role="status"></span>
+ *   <div class="datum-tooltip" popover="manual" aria-hidden="true">Connect a runtime first</div>
+ *
+ * Three elements after the button, never inside it, where they would join its name. The first
+ * is its description, always in the page, so arriving by Tab reads name, role, unavailable,
+ * reason. The second is a polite region, empty until a press: a description is not read again
+ * on a press, so the page puts the reason there as a new element, and empties it when the
+ * reason closes. The third is what a sighted person sees, the tooltip surface (overlay.css),
+ * hidden from assistive technology: centred under the button, 4px clear (8px while the button shows its focus ring), above where it does
+ * not fit; one for the page will do, filled and placed for the control it is shown for.
+ *
+ * The behaviour is the page's. The pointer resting on the button 300 ms opens it, at once
+ * within 300 ms of another closing, and it stays while the pointer is on the button or the
+ * text, closing 200 ms after it leaves both. Keyboard focus (:focus-visible) opens it. A
+ * click, Enter, Space or a tap opens and pins it and does nothing else: cancel the click.
+ * Escape closes it and goes no further; so do focus leaving, a press outside, a wheel and a
+ * scroll of what holds the button. One open at a time, toggletips included. An icon-only
+ * button shows its reason where its name tooltip would be; the name stays in aria-label.
+ * vanilla.html has a script that does this. The same markup and rules serve a status-bar
+ * button (layout.css) and a checkbox (field.css).
  */
 @layer datum.components {
   .datum-button {
@@ -120,6 +143,13 @@
     --_border: var(--datum-line-divider);
     box-shadow: none;
     cursor: not-allowed;
+  }
+
+  /* Unavailable differs from disabled in its boundary alone: the disabled text colour, 3:1 or more
+   * on the panel, so a button that takes focus and says why has an edge that can be seen
+   * (decisions/0038). A ghost has no border, available or not. */
+  .datum-button[aria-disabled="true"] {
+    --_border: var(--datum-text-disabled);
   }
 
   /* An unavailable toggle that is on still says so, in the disabled colour. */

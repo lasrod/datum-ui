@@ -34,7 +34,8 @@ const insideOf = (event: Event, inside: (target: Element) => boolean) =>
  * own, as when `focus()` scrolls the field into view, and does not count. In the capture phase, so a
  * canvas that handles its own events cannot hide them.
  *
- * `useAnchoredTooltip`, `Toggletip` and `ConsequencePopover` close on it, each with its own set.
+ * `useAnchoredTooltip`, `Toggletip`, an unavailable control's reason and `ConsequencePopover` close on it,
+ * each with its own set.
  */
 export function useNextInteraction(active: boolean, onInteraction: (event: Event) => void, options: NextInteractionOptions) {
   const latest = useRef({ onInteraction, options });
@@ -91,6 +92,31 @@ export function useNextInteraction(active: boolean, onInteraction: (event: Event
       window.removeEventListener('blur', onBlur);
     };
   }, [active]);
+}
+
+/* --- One tip open at a time ------------------------------------------------------ */
+
+/** The tip that is open: a toggletip, an unavailable control's reason, a segment's, a menu item's help or reason. */
+let openTip: { close: () => void } | null = null;
+
+/** Every tip that waits on a resting pointer shares one warm clock, so moving from one to the next opens it at once. */
+export const tipWarmth = { closedAt: -Infinity };
+
+/**
+ * One tip open at a time, whatever kind it is (decisions/0038): while `open`, this one holds the record,
+ * and taking it closes the one that held it. Internal: a product's own popups have no need to join once
+ * DATUM's controls say why themselves. `ConsequencePopover` is not a tip and keeps its own rule.
+ */
+export function useOneOpenTip(open: boolean, close: () => void) {
+  const me = useRef({ close });
+  me.current.close = close;
+  useEffect(() => {
+    if (!open) return undefined;
+    const self = me.current;
+    if (openTip && openTip !== self) openTip.close();
+    openTip = self;
+    return () => { if (openTip === self) openTip = null; };
+  }, [open]);
 }
 
 /* --- F6 ---------------------------------------------------------------------- */

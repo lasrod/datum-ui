@@ -84,6 +84,9 @@ const blocks: Array<View & { title: string }> = [
   { page: 'components', title: 'Status-bar button', theme: 'light', density: 'touch' },
   { page: 'components', title: 'Status-bar message' },
   { page: 'components', title: 'Status-bar message', theme: 'light', density: 'touch' },
+  // Taller than the others: at touch density the block is higher than 1000px, and an image holds what the window does.
+  { page: 'components', title: 'Unavailable, with a reason', height: 1400 },
+  { page: 'components', title: 'Unavailable, with a reason', theme: 'light', density: 'touch', height: 1400 },
   { page: 'compositions', title: 'Quantity group' },
   { page: 'compositions', title: 'Quantity group', locale: 'ja' },
   { page: 'compositions', title: 'Telemetry at dock sizes' },

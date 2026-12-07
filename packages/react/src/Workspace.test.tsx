@@ -449,6 +449,8 @@ describe('WorkspaceSizes', () => {
     render(<WorkspaceSizes measure={measure} layout={ALL_OPEN} onLayoutChange={onChange} icons={{ smaller: <svg />, larger: <svg /> }} />);
     expect(screen.queryByRole('button', { name: 'Make Inspector larger' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Make Outliner smaller' })).toHaveAttribute('aria-disabled', 'true');
+    // At its limit a step says why (decisions/0038).
+    expect(screen.getByRole('button', { name: 'Make Outliner smaller' })).toHaveAccessibleDescription('Already at its smallest');
 
     await user.click(screen.getByRole('button', { name: 'Make Outliner larger' }));
     expect(onChange).toHaveBeenLastCalledWith({ open: ALL_OPEN.open, size: { start: 13 } }, { dock: 'start', kind: 'resize' });

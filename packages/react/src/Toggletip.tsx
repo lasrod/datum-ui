@@ -6,7 +6,7 @@ import { useOverlayPosition } from 'react-aria/useOverlayPosition';
 import { useAnchoredTooltip } from './AnchoredTooltip';
 import { useOverlayRoot } from './DatumRoot';
 import { HelpLead } from './HelpLead';
-import { nextTabbable, useNextInteraction } from './interaction';
+import { nextTabbable, tipWarmth, useNextInteraction, useOneOpenTip } from './interaction';
 import { cx } from './internal';
 
 export type ToggletipVariant = 'info' | 'warning';
@@ -56,11 +56,6 @@ const CHIP = GLYPH + 8;
 /** The caret's tip, clear of the chip. */
 const TIP_GAP = 2;
 
-/** Every toggletip shares one warm clock, so moving from one to the next opens it at once. */
-const warmth = { closedAt: -Infinity };
-/** The open one: opening another closes it. */
-let current: { close: () => void } | null = null;
-
 /**
  * A (?) or warning mark beside a label, and a sentence or two behind it, read when someone wants it
  * (decisions/0036). A disclosure button: click, Enter or Space opens and pins it, and again closes it; a
@@ -84,7 +79,7 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
   const [pinned, setPinned] = useState(false);
   const pointerOn = useRef(false);
   const within = useCallback((target: Element) => !!trigger.current?.contains(target) || !!content.current?.contains(target), []);
-  const hover = useAnchoredTooltip({ delay: TOGGLETIP_DELAY, warm: TOGGLETIP_DELAY, warmth, isInside: within });
+  const hover = useAnchoredTooltip({ delay: TOGGLETIP_DELAY, warm: TOGGLETIP_DELAY, warmth: tipWarmth, isInside: within });
   const open = pinned || hover.target !== null;
 
   const { close: closeHover, hover: report } = hover;
@@ -97,15 +92,8 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
     if (!pointerOn.current) report(null);
   }, [closeHover, report]);
 
-  // One open at a time.
-  const me = useRef({ close });
-  me.current.close = close;
-  useEffect(() => {
-    if (!open) return undefined;
-    if (current && current !== me.current) current.close();
-    current = me.current;
-    return () => { if (current === me.current) current = null; };
-  }, [open]);
+  // One open at a time, among toggletips and every other tip (decisions/0038).
+  useOneOpenTip(open, close);
 
   // Escape closes it wherever focus is, and goes no further: the first Escape is the toggletip's.
   useEffect(() => {

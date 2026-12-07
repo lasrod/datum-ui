@@ -9,8 +9,12 @@ import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from './Overlay';
 /** A rectangle in client pixels, as `getBoundingClientRect` gives one. A `DOMRect` is one. */
 export type AnchorRect = { x: number; y: number; width: number; height: number };
 
-/** `end top`: beside the rectangle, level with its top, as a submenu opens; it flips to the start side. */
-export type AnchoredTooltipPlacement = 'bottom start' | 'bottom' | 'top start' | 'top' | 'end top';
+/**
+ * `end top`: beside the rectangle, level with its top, as a submenu opens; it flips to the start side.
+ * `right top` and `left top` name the side outright, for a caller that has read the direction from the
+ * element: React Aria takes `end` from its locale, which a page with only `dir="rtl"` does not set.
+ */
+export type AnchoredTooltipPlacement = 'bottom start' | 'bottom' | 'top start' | 'top' | 'end top' | 'right top' | 'left top';
 
 export type AnchoredTooltipProps = {
   /** Plain text only, which may be several sentences: it wraps at about 20rem. */

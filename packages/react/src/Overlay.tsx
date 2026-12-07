@@ -1,5 +1,6 @@
 import {
   createContext,
+  isValidElement,
   useCallback,
   useContext,
   useEffect,
@@ -41,8 +42,9 @@ import {
 import { leadSeparator } from './HelpLead';
 import { AnchoredTooltip, type AnchorRect } from './AnchoredTooltip';
 import { useOverlayRoot } from './DatumRoot';
-import { useNextInteraction } from './interaction';
+import { useNextInteraction, useOneOpenTip } from './interaction';
 import { cx, isRtl, nextIndex } from './internal';
+import { Said, useSaid } from './Reason';
 
 /** One element that accepts a ref and its press or focus props, usually a DATUM Button. */
 type PressableElement = ComponentProps<typeof Pressable>['children'];
@@ -81,6 +83,16 @@ export function quietFocusReturn(open: boolean) {
     element.addEventListener('blur', clear);
   }));
 }
+
+/**
+ * An unavailable control that says why shows its reason where its name tooltip would be, on the same
+ * surface in the same place: the two never show together, and the name stays in `aria-label`.
+ */
+const saysWhy = (child: unknown) => {
+  if (!isValidElement(child)) return false;
+  const props = child.props as { unavailable?: boolean; reason?: string };
+  return !!props.unavailable && !!props.reason;
+};
 
 type Placement = 'top' | 'bottom' | 'start' | 'end' | 'top start' | 'top end' | 'bottom start' | 'bottom end';
 
@@ -125,18 +137,36 @@ export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAc
     <MenuActionContext.Provider value={action}>
       <MenuTrigger onOpenChange={quietFocusReturn}>
         {tooltip ? (
-          <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY}>
+          <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={saysWhy(trigger)}>
             <Pressable ref={triggerRef}>{trigger}</Pressable>
-            <AriaTooltip {...root} className="datum-tooltip" offset={TOOLTIP_OFFSET}>{tooltip}</AriaTooltip>
+            <AriaTooltip {...root} className="datum-tooltip" data-react-aria-top-layer="" offset={TOOLTIP_OFFSET}>{tooltip}</AriaTooltip>
           </TooltipTrigger>
         ) : <Pressable ref={triggerRef}>{trigger}</Pressable>}
         <AriaPopover {...root} className="datum-popover" data-kind="menu" placement={placement} offset={OVERLAY_OFFSET}>
-          <AriaMenu aria-label={label} className="datum-menu">
-            {children}
-          </AriaMenu>
+          <MenuList label={label}>{children}</MenuList>
         </AriaPopover>
       </MenuTrigger>
     </MenuActionContext.Provider>
+  );
+}
+
+/** Says an unavailable item's reason when it is chosen, in the menu's own polite region. */
+const MenuSayContext = createContext<(text: string | null) => void>(() => {});
+
+/**
+ * A menu's items, and beside them a polite region that is in the popover, empty, from the moment it
+ * opens. React Aria hides what is outside an open menu's popover from assistive technology, the reason's
+ * tooltip included, so a chosen unavailable item says why here (decisions/0038).
+ */
+function MenuList({ label, autoFocus, children }: { label?: string; autoFocus?: boolean | 'first' | 'last'; children: ReactNode }) {
+  const [said, say] = useSaid();
+  return (
+    <MenuSayContext.Provider value={say}>
+      <AriaMenu aria-label={label} className="datum-menu" autoFocus={autoFocus}>
+        {children}
+      </AriaMenu>
+      <Said said={said} />
+    </MenuSayContext.Provider>
   );
 }
 
@@ -152,15 +182,24 @@ type MenuItemProps = {
   disabled?: boolean;
   /**
    * There, but not available now (aria-disabled): it keeps its place in the arrow-key order, so
-   * its `note` is read, and choosing it does nothing. Like `Button`'s `unavailable`. Not for
+   * its `reason` is read, and choosing it only says why. Like `Button`'s `unavailable`. Not for
    * an option in a `MenuSection` with `selection`: leave those out of reach with `disabled`.
    */
   unavailable?: boolean;
+  /**
+   * Why an `unavailable` item cannot be chosen now, in a few plain words. It is the item's description,
+   * read when focus arrives, and shows beside the menu, level with the item, on the tooltip surface:
+   * at once when the item is chosen (a click, Enter or Space), with the menu kept open, and after the
+   * rest `help` waits. No line on the item and no mark, so the menu keeps its size. On an unavailable
+   * item it takes `help`'s place (decisions/0038).
+   */
+  reason?: string;
   /** Reads the plain text of the item, for items with icons or a shortcut. */
   textValue?: string;
   /**
-   * Why it is disabled or unavailable. A reason is content: it is a line on the item, under its
-   * name, and the item's accessible description, so it is read after the name and not as part of it.
+   * Standing text on the item, a line under its name, and its accessible description, read after the
+   * name and not as part of it. For a `disabled` item, which takes no focus and so has no other way
+   * to say why, or where a product wants the text to stand. An `unavailable` item says why with `reason`.
    */
   note?: string;
   /**
@@ -181,75 +220,127 @@ type MenuItemProps = {
   onAction?: (anchor: MenuAnchor | null) => void;
 };
 
-export function MenuItem({ id, children, icon, shortcut, danger, disabled, unavailable, textValue, note, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
+export function MenuItem({ id, children, icon, shortcut, danger, disabled, unavailable, textValue, note, reason, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
   const menu = useContext(MenuActionContext);
+  const say = useContext(MenuSayContext);
   const item = useRef<HTMLDivElement>(null);
-  const lead = help && helpVariant === 'warning' ? warningLead : undefined;
+  // Which choice pinned the reason, counted so that choosing again says it again; 0 when none has.
+  const [chosen, setChosen] = useState(0);
+  const unpin = useCallback(() => {
+    setChosen(0);
+    say(null);
+  }, [say]);
+  const why = unavailable && reason ? reason : undefined;
+  // On an unavailable item the reason is what there is to say: the help is about a command that cannot run.
+  const about = why ? undefined : help;
+  const lead = about && helpVariant === 'warning' ? warningLead : undefined;
   // The description is read, not laid out: a plain space after a Latin lead, none after full-width punctuation.
-  const helpText = help ? (lead ? `${lead}${leadSeparator(lead) === '\u00a0' ? ' ' : ''}${help}` : help) : undefined;
+  const helpText = about ? (lead ? `${lead}${leadSeparator(lead) === '\u00a0' ? ' ' : ''}${about}` : about) : undefined;
+  const hidden = why ?? helpText;
   const run = () => {
     const anchor = menu.anchor();
     onAction?.(anchor);
     menu.onAction?.(id, anchor);
   };
+  // Choosing an unavailable item runs nothing and keeps the menu: it shows and says why.
+  const explain = why ? () => {
+    setChosen((n) => n + 1);
+    say(why);
+  } : undefined;
   return (
     <AriaMenuItem ref={item} id={id} className="datum-menu-item" data-tone={danger ? 'error' : undefined} isDisabled={disabled}
       shouldCloseOnSelect={unavailable ? false : undefined}
       render={unavailable ? (props) => <div {...(props as ComponentProps<'div'>)} aria-disabled="true" /> : undefined}
       textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
-      onAction={unavailable ? undefined : run}>
+      onAction={unavailable ? explain : run}>
       {({ isFocused }) => (
         <>
           {icon}
-          {/* The name is the label alone; the note, the help and the shortcut describe it. */}
+          {/* The name is the label alone; the note, the reason or the help, and the shortcut describe it. */}
           <span className="datum-menu-item-label">
             <Text slot="label">{children}</Text>
-            {note || helpText ? (
+            {note || hidden ? (
               <Text slot="description" className={note ? 'datum-menu-item-note' : 'datum-visually-hidden'}>
-                {note}{note && helpText ? <span className="datum-visually-hidden"> {helpText}</span> : null}{note ? null : helpText}
+                {note}{note && hidden ? <span className="datum-visually-hidden"> {hidden}</span> : null}{note ? null : hidden}
               </Text>
             ) : null}
           </span>
           {shortcut ? <Keyboard className="datum-menu-shortcut">{shortcut}</Keyboard> : null}
           {helpText ? <span className="datum-menu-item-help" data-variant={helpVariant === 'warning' ? 'warning' : undefined} aria-hidden="true" /> : null}
-          {help && isFocused ? <MenuItemHelp text={help} lead={lead} item={item} /> : null}
+          {(why ?? about) && isFocused ? <MenuItemTip text={(why ?? about)!} lead={lead} item={item} chosen={why ? chosen : 0} onUnpin={unpin} /> : null}
         </>
       )}
     </AriaMenuItem>
   );
 }
 
-/** Room the help needs beside the menu: below this, it goes under the menu (or over it), never across it. */
+/** Room the tip needs beside the menu: below this, it goes under the menu (or over it), never across it. */
 const MENU_HELP_SIDE = 192 + 12;
+/** One line of a tooltip: the metadata line, its padding and its boundary. */
+const MENU_TIP_LINE = 26;
 
 /**
- * A menu item's help, beside the menu on the side a submenu opens, after the toggletip's delay. Where
- * neither side has room for it, as on a narrow screen, it is below the menu, or above where that does not
- * fit: it never covers the menu, and so never the item it explains.
+ * A menu item's help, or an unavailable item's reason, beside the menu on the side a submenu opens,
+ * level with the item. It shows once the item has had focus or the pointer for the toggletip's delay,
+ * and a reason also at once when its item is chosen. Where neither side has room for it, as on a narrow
+ * screen, it is below the menu, or above where that does not fit: it never covers the menu, and so never
+ * the item it explains.
+ *
+ * The first Escape is the tip's, however it opened, and goes no further: the tip lies over the page, so
+ * it must go without focus moving (WCAG 1.4.13, decisions/0030). The next Escape is the menu's. Moving to
+ * another item closes it: this is rendered only while its item has focus.
+ *
+ * Its side comes from the menu's own direction, not from the locale React Aria reads, so that a page
+ * with `dir="rtl"` and no locale still gets it clear of the menu.
  */
-function MenuItemHelp({ text, lead, item }: { text: string; lead?: string; item: RefObject<HTMLDivElement | null> }) {
-  const [placement, setPlacement] = useState<'end top' | 'bottom start'>('end top');
+function MenuItemTip({ text, lead, item, chosen, onUnpin }: { text: string; lead?: string; item: RefObject<HTMLDivElement | null>; chosen: number; onUnpin: () => void }) {
+  const [placement, setPlacement] = useState<'right top' | 'left top' | 'bottom start'>('right top');
   const [rect, setRect] = useState<AnchorRect | null>(null);
-  const [open, setOpen] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const element = item.current;
-      const menu = element?.closest('.datum-popover') ?? element;
-      if (!element || !menu) return;
-      const row = element.getBoundingClientRect();
-      const edge = menu.getBoundingClientRect();
-      const room = Math.max(edge.left, document.documentElement.clientWidth - edge.right);
-      if (room < MENU_HELP_SIDE) {
-        setPlacement('bottom start');
-        setRect({ x: edge.left, y: edge.top, width: edge.width, height: edge.height });
-        return;
-      }
-      setPlacement('end top');
-      setRect({ x: isRtl(element) ? edge.left : edge.right, y: row.top, width: 0, height: row.height });
-    }, MENU_HELP_DELAY);
-    return () => clearTimeout(timer);
+  const [dismissed, setDismissed] = useState(false);
+  const place = useCallback(() => {
+    const element = item.current;
+    const menu = element?.closest('.datum-popover') ?? element;
+    if (!element || !menu) return;
+    const row = element.getBoundingClientRect();
+    const edge = menu.getBoundingClientRect();
+    const room = Math.max(edge.left, document.documentElement.clientWidth - edge.right);
+    if (room < MENU_HELP_SIDE) {
+      setPlacement('bottom start');
+      setRect({ x: edge.left, y: edge.top, width: edge.width, height: edge.height });
+      return;
+    }
+    const rtl = isRtl(element);
+    setPlacement(rtl ? 'left top' : 'right top');
+    // Level with the row's top; on a row taller than one line of the tip, as at touch density, the
+    // tip's first line is centred on the row.
+    const inset = Math.max(0, (row.height - MENU_TIP_LINE) / 2);
+    // The whole menu's width: where the preferred side has no room, the flip is to the menu's other
+    // side, never onto it.
+    setRect({ x: edge.left, y: row.top + inset, width: edge.width, height: row.height - 2 * inset });
   }, [item]);
-  return <AnchoredTooltip text={text} lead={lead} open={open && rect !== null} anchorRect={rect} placement={placement} onOpenChange={setOpen} />;
+  useEffect(() => {
+    const timer = setTimeout(place, MENU_HELP_DELAY);
+    return () => clearTimeout(timer);
+  }, [place]);
+  // Chosen: at once, and again after an Escape closed it.
+  useEffect(() => {
+    if (chosen === 0) return;
+    setDismissed(false);
+    place();
+  }, [chosen, place]);
+  // Leaving the item unpins it: the next time focus comes, it waits as any other.
+  const unpin = useRef(onUnpin);
+  unpin.current = onUnpin;
+  useEffect(() => () => unpin.current(), []);
+  const open = !dismissed && rect !== null;
+  const close = useCallback(() => {
+    setDismissed(true);
+    unpin.current();
+  }, []);
+  // One tip open at a time, with every other kind (decisions/0038).
+  useOneOpenTip(open, close);
+  return <AnchoredTooltip text={text} lead={lead} open={open} anchorRect={rect} placement={placement}
+    onOpenChange={(next) => { if (!next) close(); }} />;
 }
 
 type MenuSectionProps = {
@@ -307,7 +398,7 @@ export function Submenu({ id, label, icon, disabled, textValue, children }: Subm
         <span className="datum-menu-item-label">{label}</span>
       </AriaMenuItem>
       <AriaPopover {...root} className="datum-popover" data-kind="menu" offset={SUBMENU_OFFSET} crossOffset={SUBMENU_CROSS_OFFSET}>
-        <AriaMenu className="datum-menu">{children}</AriaMenu>
+        <MenuList>{children}</MenuList>
       </AriaPopover>
     </SubmenuTrigger>
   );
@@ -482,9 +573,7 @@ export function MenuBarMenu({ id, label, onAction, children }: MenuBarMenuProps)
           <button ref={title} type="button" role="menuitem" className="datum-menubar-item" data-menu={id} tabIndex={-1}>{label}</button>
         </Pressable>
         <AriaPopover {...root} className="datum-popover" data-kind="menu" placement="bottom start" offset={OVERLAY_OFFSET}>
-          <AriaMenu aria-label={label} className="datum-menu" autoFocus={isOpen ? bar.open?.focus : undefined}>
-            {children}
-          </AriaMenu>
+          <MenuList label={label} autoFocus={isOpen ? bar.open?.focus : undefined}>{children}</MenuList>
         </AriaPopover>
       </MenuTrigger>
     </MenuActionContext.Provider>
@@ -614,9 +703,7 @@ export function ContextMenu({ label, open, position, onOpenChange, anchor = null
           <button type="button" hidden tabIndex={-1} aria-hidden="true">{label}</button>
         </Pressable>
         <AriaPopover {...root} ref={popover} className="datum-popover" data-kind="menu" placement="bottom start" offset={0} getTargetRect={getTargetRect}>
-          <AriaMenu aria-label={label} className="datum-menu" autoFocus={openedBy === 'keyboard' ? 'first' : undefined}>
-            {children}
-          </AriaMenu>
+          <MenuList label={label} autoFocus={openedBy === 'keyboard' ? 'first' : undefined}>{children}</MenuList>
         </AriaPopover>
       </MenuTrigger>
     </MenuActionContext.Provider>
@@ -757,7 +844,7 @@ export const OVERLAY_OFFSET = 4;
  */
 const SUBMENU_OFFSET = 4;
 const SUBMENU_CROSS_OFFSET = -5;
-/** A menu item's help waits as long as a toggletip's hover (decisions/0036). */
+/** A menu item's help, and an unavailable item's reason, wait as long as a toggletip's hover (decisions/0036, 0038). */
 const MENU_HELP_DELAY = 300;
 
 type TooltipProps = {
@@ -770,14 +857,17 @@ type TooltipProps = {
 
 /**
  * Names or explains a control, on hover and on keyboard focus; Escape dismisses it.
- * It is never the only route to essential information.
+ * It is never the only route to essential information. Round an unavailable `Button` with a
+ * `reason` it stays closed: the reason shows in its place, and the name is still the `aria-label`.
  */
 export function Tooltip({ text, children, placement = 'bottom' }: TooltipProps) {
   const root = useOverlayRoot();
   return (
-    <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY}>
+    <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={saysWhy(children)}>
       <Focusable>{children}</Focusable>
-      <AriaTooltip {...root} className="datum-tooltip" placement={placement} offset={TOOLTIP_OFFSET}>{text}</AriaTooltip>
+      {/* Kept out of what React Aria makes inert behind a modal, as its own top-layer elements are: in
+          a Dialog the pointer can reach the tooltip, so it stays while it is read (WCAG 1.4.13). */}
+      <AriaTooltip {...root} className="datum-tooltip" data-react-aria-top-layer="" placement={placement} offset={TOOLTIP_OFFSET}>{text}</AriaTooltip>
     </TooltipTrigger>
   );
 }

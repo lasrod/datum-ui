@@ -193,7 +193,7 @@ function useDiagramMenu({ lang, fixture, canvas, selection, setSelection, onFit,
         {ADDS.map((add) => {
           const reason = refused(node, add, w);
           return (
-            <MenuItem key={add} id={add} unavailable={!!reason} note={reason} onAction={() => say(`${label}: ${w.adds[add]}`)}>
+            <MenuItem key={add} id={add} unavailable={!!reason} reason={reason} onAction={() => say(`${label}: ${w.adds[add]}`)}>
               {w.adds[add]}
             </MenuItem>
           );
@@ -430,7 +430,7 @@ export function DiagramWorkspace() {
         <MenuBarMenu id="file" label={w.file}>
           <MenuItem id="new" shortcut="Ctrl+N" onAction={() => say(w.newCase)}>{w.newCase}</MenuItem>
           <MenuItem id="open" shortcut="Ctrl+O" onAction={() => say(w.open)}>{w.open}</MenuItem>
-          <MenuItem id="save" shortcut="Ctrl+S" unavailable note={w.saveNote}>{w.save}</MenuItem>
+          <MenuItem id="save" shortcut="Ctrl+S" unavailable reason={w.saveNote}>{w.save}</MenuItem>
           <MenuSeparator />
           <Submenu id="export" label={w.exportAs}>
             <MenuItem id="pdf" onAction={() => say(`${w.exportAs}: ${w.pdf}`)}>{w.pdf}</MenuItem>
@@ -439,8 +439,8 @@ export function DiagramWorkspace() {
           </Submenu>
         </MenuBarMenu>
         <MenuBarMenu id="edit" label={w.edit}>
-          <MenuItem id="undo" shortcut="Ctrl+Z" unavailable note={w.undoNote}>{w.undo}</MenuItem>
-          <MenuItem id="redo" shortcut="Ctrl+Y" unavailable note={w.redoNote}>{w.redo}</MenuItem>
+          <MenuItem id="undo" shortcut="Ctrl+Z" unavailable reason={w.undoNote}>{w.undo}</MenuItem>
+          <MenuItem id="redo" shortcut="Ctrl+Y" unavailable reason={w.redoNote}>{w.redo}</MenuItem>
           <MenuSeparator />
           <MenuItem id="all" shortcut="Ctrl+A" onAction={() => say(w.selectAll)}>{w.selectAll}</MenuItem>
           <MenuSeparator />
