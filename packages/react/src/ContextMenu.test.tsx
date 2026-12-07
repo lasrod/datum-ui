@@ -55,6 +55,8 @@ function Diagram({ onAction, onOpen, keyboardPosition = () => ({ x: 120, y: 80 }
 const canvas = () => screen.getByLabelText('Diagram', { selector: 'canvas, [role=application]' });
 const menu = () => screen.queryByRole('menu', { name: 'Goal G3' });
 const item = (name: string) => screen.getByRole('menuitem', { name });
+/** Past the two frames in which a scroll is still the opening input's own. */
+const settled = () => new Promise((done) => setTimeout(done, 80));
 
 describe('ContextMenu', () => {
   it('opens at the pointer on a contextmenu event, in place of the browser\'s menu, on the menu itself', async () => {
@@ -168,7 +170,46 @@ describe('ContextMenu', () => {
     render(<Diagram />);
     fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
     expect(menu()).toBeInTheDocument();
+    await settled();
     await act();
+    await waitFor(() => expect(menu()).not.toBeInTheDocument());
+  });
+
+  it('stays open for a scroll of a container that does not hold what it was opened on (#48)', async () => {
+    render(<><Diagram /><div data-testid="navigator" style={{ overflow: 'auto' }}><p>Row</p></div></>);
+    fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
+    await settled();
+    fireEvent.scroll(screen.getByTestId('navigator'));
+    await settled();
+    expect(menu()).toBeInTheDocument();
+    fireEvent.scroll(canvas().parentElement!);
+    await waitFor(() => expect(menu()).not.toBeInTheDocument());
+  });
+
+  it('stays open for a scroll the opening caused, in the frames after it', async () => {
+    render(<Diagram />);
+    fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
+    fireEvent.scroll(canvas().parentElement!);
+    await settled();
+    expect(menu()).toBeInTheDocument();
+  });
+
+  it('closes on any scroll outside it when opened at a point with no element', async () => {
+    function At() {
+      const at = useContextMenu();
+      return (
+        <>
+          <button type="button" onClick={() => at.openAt({ x: 10, y: 10 })}>More</button>
+          <div data-testid="elsewhere" />
+          <ContextMenu label="Goal G3" {...at.menuProps}><MenuItem id="goal">Add Goal</MenuItem></ContextMenu>
+        </>
+      );
+    }
+    render(<At />);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    await waitFor(() => expect(menu()).toBeInTheDocument());
+    await settled();
+    fireEvent.scroll(screen.getByTestId('elsewhere'));
     await waitFor(() => expect(menu()).not.toBeInTheDocument());
   });
 
