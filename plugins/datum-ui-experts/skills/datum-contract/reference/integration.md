@@ -217,8 +217,11 @@ Something that happened which the person did not do, such as an agent's filing, 
 (`decisions/0033-notice.md`), with the stand-in's API: `open`, the message, `actions` and `onDismiss`. Mount
 it with the frame and switch `open`, so its live region is in the page before its text, and merge several
 filings into one message. Close it in its actions. Drop the stand-in's hand-written shadow: the notice draws its
-own from `shadow.floating`. A page without React keeps the `.datum-notice` element
-in the page, toggles `data-open`, fills `.datum-notice-message`, and adds F6 and Escape itself.
+own from `shadow.floating`. It rises clear of a keyboard-focused control it covers (#54), so a command at the
+foot of a panel, such as "Propose a change…", needs no padding or reserved band from the product. A page
+without React keeps the `.datum-notice` element in the page, toggles `data-open`, fills
+`.datum-notice-message`, adds F6 and Escape itself, and sets `--datum-notice-lift` from its own script, as
+`vanilla.html` does.
 
 A standing state in the status bar that opens its panel is a `StatusBarButton`
 (`decisions/0037-status-bar-button-inline-progress-and-message.md`): `tone` puts the glyph inside the

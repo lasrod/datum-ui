@@ -3245,13 +3245,31 @@
  * returns focus to where it came from. There is only ever one: a product that has several things to
  * say says them in one notice. It does not time out. data-contained places it at the end corner of
  * its nearest positioned ancestor instead of the window. --datum-notice-offset is the space below
- * it, the status bar's height and a gap by default.
+ * it, the status bar's height and a gap by default. A page that sets it high should lower it in a
+ * short window, where the lift that fits under the top cannot clear what the notice covers
+ * (vanilla.html: max(32px, 100dvh - 20rem)).
+ *
+ * It rises clear of keyboard focus (WCAG 2.4.11, decisions/0033 #54). --datum-notice-lift is added
+ * to the space below it. data-lift is set while it is not 0: a state hook for tests and products, not
+ * styled by DATUM. It is measured against its resting place, from what can be seen of the focused
+ * element (or a widget's aria-activedescendant), and does nothing unless the notice at rest covers part
+ * of that. Keyboard focus (:focus-visible) on an element no taller, as seen, than the notice puts the
+ * notice's block-end edge --datum-space-8 above the element's block-start edge (its box), but never
+ * nearer than --datum-space-8 to its host's block-start; risen and already that far clear of the next
+ * such element, it stays where it is. A lift that would cover as much of the element as resting does,
+ * or more, as one capped by a short host can, is not used: it rests instead. Pointer focus never moves it
+ * up: on an element it covers at rest it stays, elsewhere it rests. While a pointer is pressed nothing
+ * the pointer causes moves it, until the press ends or is lost (a release, a cancel, lost capture, a
+ * drag's end, a context menu, the window losing focus); keyboard focus arriving and a key still
+ * measure. Focus inside it keeps the lift. A key (not a modifier alone), a scroll, a resize and its own
+ * size changing measure again. No animation, and no focus taken. React's Notice does this; a page without React sets
+ * --datum-notice-lift itself (vanilla.html has the script).
  */
 @layer datum.components {
   .datum-notice {
     position: fixed;
     inset-inline-end: var(--datum-space-8);
-    inset-block-end: var(--datum-notice-offset, calc(24px + var(--datum-space-8)));
+    inset-block-end: calc(var(--datum-notice-offset, calc(24px + var(--datum-space-8))) + var(--datum-notice-lift, 0px));
     z-index: 50;
     inline-size: min(22rem, calc(100% - 2 * var(--datum-space-8)));
     box-sizing: border-box;

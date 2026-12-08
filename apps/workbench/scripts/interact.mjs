@@ -2029,6 +2029,88 @@ for (const density of ['compact', 'touch']) {
   }
 }
 
+// --- Notice: rises clear of keyboard focus it covers, and rests again (#54, WCAG 2.4.11) ----------
+{
+  // In the Diagram workspace at 1600 by 1000, the Problems dock's Hide button is under the notice at
+  // rest, and the dock's header does not scroll.
+  const comp = await open(hash({ page: 'compositions' }), { viewport: { width: 1600, height: 1000 } });
+  const ws = comp.locator('.wb-diagram-workspace');
+  await ws.scrollIntoViewIfNeeded();
+  await comp.waitForSelector('.wb-diagram-workspace .datum-notice[data-open]');
+  const HIDE = '.wb-diagram-workspace .datum-workspace-tabs .datum-tabs-bar button[aria-label^="Hide"]';
+  // How much of the focused element the notice covers, sampled on a 7 by 7 grid; and where the notice is.
+  const cover = () => comp.evaluate(() => {
+    const el = document.activeElement;
+    const notice = document.querySelector('.wb-diagram-workspace .datum-notice');
+    const r = el.getBoundingClientRect();
+    const n = notice.getBoundingClientRect();
+    const bar = document.querySelector('.wb-diagram-workspace > .datum-statusbar').getBoundingClientRect();
+    let under = 0;
+    for (let i = 0; i < 7; i += 1) for (let j = 0; j < 7; j += 1) {
+      const top = document.elementFromPoint(r.left + (r.width * (i + 0.5)) / 7, r.top + (r.height * (j + 0.5)) / 7);
+      if (top && notice.contains(top)) under += 1;
+    }
+    return {
+      focused: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30), under: under / 49,
+      lifted: notice.hasAttribute('data-lift'), gap: Math.round(r.top - n.bottom), aboveBar: Math.round(bar.top - n.bottom),
+    };
+  });
+  // The Tab stop before it, then Tab: real keyboard focus.
+  await comp.evaluate((selector) => {
+    const target = document.querySelector(selector);
+    const all = [...document.querySelectorAll('button, input, select, textarea, a[href], summary, [tabindex]')]
+      .filter((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length);
+    all[all.indexOf(target) - 1].focus();
+  }, HIDE);
+  const before = await cover();
+  check('notice rise: at rest while focus is on the Tab stop before Hide Problems', !before.lifted && before.aboveBar === 8, JSON.stringify(before));
+  const atRest = await comp.evaluate((selector) => {
+    const r = document.querySelector(selector).getBoundingClientRect();
+    const n = document.querySelector('.wb-diagram-workspace .datum-notice').getBoundingClientRect();
+    return r.top < n.bottom && r.bottom > n.top && r.left < n.right && r.right > n.left;
+  }, HIDE);
+  check('notice rise: at rest it covers Hide Problems (the case of #54)', atRest);
+  await comp.keyboard.press('Tab');
+  const risen = await cover();
+  check('notice rise: Tab to Hide Problems, and none of it is under the notice', risen.focused.startsWith('Hide') && risen.under === 0 && risen.lifted, JSON.stringify(risen));
+  check('notice rise: its foot 8px above the focused control', risen.gap === 8, JSON.stringify(risen));
+  const risenLift = await comp.evaluate(() => document.querySelector('.wb-diagram-workspace .datum-notice').style.getPropertyValue('--datum-notice-lift'));
+  await comp.keyboard.press('F6');
+  const inside = await comp.evaluate(() => ({ focused: document.activeElement.textContent.trim(), lifted: document.querySelector('.wb-diagram-workspace .datum-notice').hasAttribute('data-lift') }));
+  check('notice rise: F6 into it keeps it risen', inside.lifted && inside.focused === 'Not now', JSON.stringify(inside));
+  await comp.keyboard.press('F6');
+  const back = await cover();
+  check('notice rise: F6 back to Hide Problems, still risen and clear of it', back.focused.startsWith('Hide') && back.lifted && back.under === 0 && back.gap === 8, JSON.stringify(back));
+  // The Problems list is under it at rest too, but already clear of it where it is: it does not move.
+  await comp.keyboard.press('Tab');
+  const next = await cover();
+  const lift = () => comp.evaluate(() => document.querySelector('.wb-diagram-workspace .datum-notice').style.getPropertyValue('--datum-notice-lift'));
+  const kept = await lift();
+  check('notice rise: Tab on to the Problems list, covered at rest but already clear, and it stays where it is', next.lifted && next.under === 0 && next.gap >= 8 && kept === risenLift, `${kept} ${JSON.stringify(next)}`);
+  await comp.keyboard.press('Shift+Tab');
+  check('notice rise: and Shift+Tab back to Hide Problems does not move it either', (await lift()) === risenLift && (await cover()).gap === 8, await lift());
+  await comp.keyboard.press('Shift+Tab');
+  const rest = await cover();
+  check('notice rise: Shift+Tab back, and it rests 8px above the status bar', !rest.lifted && rest.aboveBar === 8, JSON.stringify(rest));
+  // A press on a control the risen notice uncovered lands there: it does not move under the pointer.
+  // Risen for the Problems dock's separator, a click on Hide Problems hides the dock.
+  const SEP = '.wb-diagram-workspace [role="separator"][aria-label="Resize Problems"]';
+  await comp.evaluate((selector) => {
+    const target = document.querySelector(selector);
+    const all = [...document.querySelectorAll('button, input, select, textarea, a[href], summary, [tabindex]')]
+      .filter((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length);
+    all[all.indexOf(target) - 1].focus();
+  }, SEP);
+  await comp.keyboard.press('Tab');
+  const forSeparator = await lift();
+  const problemsButton = comp.locator('.wb-diagram-workspace > .datum-statusbar button[aria-expanded]').first();
+  const shown = await problemsButton.getAttribute('aria-expanded');
+  await comp.locator(HIDE).click();
+  const pressed = { lift: forSeparator, before: shown, after: await problemsButton.getAttribute('aria-expanded') };
+  check('notice rise: risen for the separator, a click on Hide Problems reaches it and hides the dock', forSeparator !== '' && pressed.before === 'true' && pressed.after === 'false', JSON.stringify(pressed));
+  await comp.context().close();
+}
+
 // --- Toggletip: keys, focus, what closes it, hover timing, its caret, the flip, its hit area ------
 {
   const page = await open(hash({ page: 'components' }));
