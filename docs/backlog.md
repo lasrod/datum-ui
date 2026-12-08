@@ -128,8 +128,21 @@ Known gaps, found while building v0.2. Highest value first.
 - **A side seam's hit area at touch** reaches 8px into the start of the bottom dock's first tab when the
   bottom dock runs between the side docks: the tab row's inset is 0 at touch. It was so before
   `Workspace`; the touch check tests only the vertical overlap.
+- **Notice over a two-row status bar (#72):** at narrow widths the status bar wraps to two rows (48px), but the
+  notice's default `--datum-notice-offset` assumes a 24px bar, so at rest it overlaps the bar's upper row.
+  Separate from #54, which only lifts it for keyboard focus.
+- **A dock header's first control loses the top of its focus ring at compact density:** the Problems dock's
+  Hide button is flush with the dock's top, `.datum-workspace-dock` has `overflow: hidden`
+  (`packages/css/src/workspace.css`), and `--_seam-clear` is 0 at compact, so the ring's top edge is clipped.
+  It was so before #54.
+- **Diagram workspace in Japanese:** the docks' Hide and Show buttons read "Hide 問題": the composition does
+  not pass `Workspace` its Japanese copy, so the English default is used.
+- **Diagram workspace at 720px:** the Compositions page gives the workspace a minimum width wider
+  than a 720px window, so the host, and the notice in its corner, run past the window's edge.
 
 ## To verify
+- The notice rising clear of keyboard focus (#54) in Firefox and Safari, with a touch keyboard, and over a
+  modal dialog's controls, which are in the top layer above it but still lift it.
 - The menu bar and submenus with NVDA and VoiceOver, on a touch device (a tap on another title while a
   menu is open), in Firefox and Safari, and in right-to-left text.
 - A `QuantityField` on a real iPhone set to a comma locale such as Swedish, and iOS radio focus on tap.

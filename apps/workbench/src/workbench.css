@@ -305,6 +305,37 @@
     align-items: start;
   }
 
+  /* A notice over a row of controls at its host's foot, at rest and risen clear of keyboard focus (#54). */
+  .wb-notice-rise {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(36rem, 100%), 1fr));
+    gap: var(--datum-space-16);
+    padding: var(--datum-space-16);
+  }
+
+  .wb-notice-rise > div {
+    display: grid;
+    gap: var(--datum-space-8);
+  }
+
+  .wb-notice-over {
+    position: relative;
+    block-size: 16rem;
+    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    border-radius: var(--datum-radius-structural);
+    --datum-notice-offset: var(--datum-space-8);
+  }
+
+  /* 16px in, so the control under the notice at rest lies wholly inside it: the notice is 8px in. */
+  .wb-notice-over-row {
+    position: absolute;
+    inset-inline: var(--datum-space-16);
+    inset-block-end: var(--datum-space-16);
+    display: flex;
+    justify-content: space-between;
+    gap: var(--datum-space-8);
+  }
+
   /* The live notice's host: a corner to arrive in, with a field to be typing in. */
   .wb-notice-host {
     position: relative;

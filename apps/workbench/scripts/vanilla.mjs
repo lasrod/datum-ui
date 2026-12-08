@@ -176,6 +176,16 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
   await page.keyboard.press('Tab');
   const tabbed = await page.evaluate(() => ({ open: document.getElementById('ground-help').matches(':popover-open'), focus: document.activeElement.id }));
   check('Tab moves on past it, and it closes behind', !tabbed.open && tabbed.focus === 'alt', JSON.stringify(tabbed));
+  // At this size the notice at rest covers most of the altitude field, so keyboard focus there lifts it
+  // clear (#54), over the mark just above. Focus leaves the field before the pointer's turn.
+  await page.waitForSelector('#notice[data-open]');
+  const risen = await page.evaluate(() => {
+    const n = document.getElementById('notice').getBoundingClientRect();
+    return { lifted: document.getElementById('notice').hasAttribute('data-lift'), gap: Math.round(document.getElementById('alt').getBoundingClientRect().top - n.bottom) };
+  });
+  check('keyboard focus on the field the notice covers lifts it, its foot 8px above the field', risen.lifted && risen.gap === 8, JSON.stringify(risen));
+  await page.locator('#alt').blur();
+  check('and focus leaving the field lets it rest', await page.evaluate(() => !document.getElementById('notice').hasAttribute('data-lift')));
   const box = await mark.boundingBox();
   // The click left the pointer on the mark: away first, so coming back is an enter.
   await page.mouse.move(10, 400);
@@ -633,6 +643,99 @@ check('the fonts load with no build step, including the semibold title', faces.i
   check('without the popover API and anchor positioning the reason is still shown, readable, inside the window and under its control',
     inside(plain.export) && plain.export.text === 'Wait for the tiles to finish loading' && Math.abs(plain.export.under - 4) <= 1 && inside(plain.flood) && Math.abs(plain.flood.under - 4) <= 1, JSON.stringify(plain));
   check('and a menu item\'s reason is shown inside the window, not over its menu', inside(plain.menu) && !plain.menu.over, JSON.stringify(plain.menu));
+}
+
+// The notice and a press (#54): a press holds back only what the pointer causes. Keyboard focus during
+// a press still lifts it; a modifier alone measures nothing; a press whose release never reaches the
+// page ends when the window loses focus.
+{
+  const held = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  held.on('pageerror', (e) => errors.push(String(e)));
+  await held.goto(url);
+  await held.waitForSelector('#notice[data-open]');
+  await held.evaluate(() => document.fonts.ready);
+  const lifted = () => held.evaluate(() => document.getElementById('notice').hasAttribute('data-lift'));
+  await held.evaluate(() => {
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    document.querySelector('[aria-controls="ground-help"]').focus();
+  });
+  await held.keyboard.press('Tab');
+  const during = { focus: await held.evaluate(() => document.activeElement.id), lifted: await lifted() };
+  check('during a press, Tab to the field the notice covers still lifts it', during.focus === 'alt' && during.lifted, JSON.stringify(during));
+  await held.evaluate(() => document.getElementById('alt').blur());
+  const kept = await lifted();
+  await held.keyboard.press('Shift');
+  const shifted = await lifted();
+  check('and the press holds it while focus leaves by script, and Shift alone measures nothing', kept && shifted, JSON.stringify({ kept, shifted }));
+  await held.evaluate(() => dispatchEvent(new Event('blur')));
+  await held.waitForTimeout(50);
+  check('a press lost without a release ends when the window loses focus, and it rests', !(await lifted()));
+  await held.context().close();
+}
+
+// The notice in a short window (#54). A Tab walk through the page at 640 by 400 and at 320 by 256 meets
+// no control the notice hides entirely: there it sits low, with room to rise clear. Each point of a 9 by
+// 9 grid over the focused control that is in the window is tested for the notice on top.
+{
+  const short = await (await browser.newContext({ viewport: { width: 640, height: 400 } })).newPage();
+  short.on('pageerror', (e) => errors.push(String(e)));
+  const coverage = () => short.evaluate(() => {
+    const el = document.activeElement;
+    const notice = document.getElementById('notice');
+    const r = el.getBoundingClientRect();
+    let under = 0;
+    let shown = 0;
+    for (let i = 0; i < 9; i += 1) for (let j = 0; j < 9; j += 1) {
+      const x = r.left + (r.width * (i + 0.5)) / 9;
+      const y = r.top + (r.height * (j + 0.5)) / 9;
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+      shown += 1;
+      const top = document.elementFromPoint(x, y);
+      if (top && notice.contains(top)) under += 1;
+    }
+    const name = (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 40);
+    return { name, under, shown, body: el === document.body, inside: notice.contains(el), lift: notice.style.getPropertyValue('--datum-notice-lift') || '0' };
+  });
+  const walk = async () => {
+    await short.evaluate(() => { for (const e of document.querySelectorAll('[data-walked]')) e.removeAttribute('data-walked'); document.activeElement?.blur?.(); });
+    const hidden = [];
+    let stops = 0;
+    for (let k = 0; k < 80; k += 1) {
+      await short.keyboard.press('Tab');
+      const again = await short.evaluate(() => { const e = document.activeElement; if (e.hasAttribute('data-walked')) return true; e.setAttribute('data-walked', ''); return false; });
+      if (again) break;
+      const c = await coverage();
+      if (c.body || c.inside) continue;
+      stops += 1;
+      if (c.under > 0 && c.under === c.shown) hidden.push(c);
+    }
+    return { stops, hidden };
+  };
+  await short.goto(url);
+  await short.waitForSelector('#notice[data-open]');
+  await short.evaluate(() => document.fonts.ready);
+  const at640 = await walk();
+  check('at 640 by 400 a Tab walk meets no control the notice hides entirely', at640.stops > 15 && at640.hidden.length === 0, JSON.stringify(at640));
+  await short.setViewportSize({ width: 320, height: 256 });
+  const at320 = await walk();
+  check('at 320 by 256 a Tab walk meets no control the notice hides entirely', at320.stops > 15 && at320.hidden.length === 0, JSON.stringify(at320));
+  await short.evaluate(() => document.activeElement?.blur?.());
+  const fits = await short.evaluate(() => { const n = document.getElementById('notice').getBoundingClientRect(); return { top: Math.round(n.top), bottom: Math.round(n.bottom) }; });
+  check('at 320 by 256 all of the notice is in the window', fits.top >= 0 && fits.bottom <= 256, JSON.stringify(fits));
+
+  // The cap: with the notice held high, at its offset before the short-window rule, it covers 1px of
+  // Options at rest, and the lift that fits would cover all of it, so Tab there leaves it at rest.
+  await short.setViewportSize({ width: 640, height: 400 });
+  await short.evaluate(() => {
+    document.getElementById('notice').style.setProperty('--datum-notice-offset', 'calc(12rem + 48px)');
+    [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Options').id = 'short-options';
+  });
+  // A press on the empty map, then Tab: Options is the page's first Tab stop.
+  await short.mouse.click(5, 300);
+  await short.keyboard.press('Tab');
+  const seen = { ...(await coverage()), focused: await short.evaluate(() => document.activeElement.id === 'short-options') };
+  check('in a short window, Tab to a control the capped lift would hide leaves the notice where it covers less', seen.focused && seen.under > 0 && seen.under < 81 && !(await short.evaluate(() => document.getElementById('notice').hasAttribute('data-lift'))), JSON.stringify(seen));
+  await short.context().close();
 }
 
 if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla.png') });

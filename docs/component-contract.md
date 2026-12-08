@@ -162,7 +162,7 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Toggletip | one (the mark) | Enter, Space or a click opens and pins it, again closes; focus stays on the mark and alone does not open it. Tab from an open one reaches its link, Tab past the link goes on after the mark and closes it, Shift+Tab returns. Escape closes (`decisions/0036-toggletip-and-consequence-popover.md`) |
 | Consequence popover, informing | Undo, reached by F6 | takes no focus; F6 moves to Undo and back, before a notice; Tab or Shift+Tab from Undo also goes back, and closes it; the next key, press, wheel or scroll closes it, and Escape. Ctrl+Z is the application's own (`decisions/0036`) |
 | Consequence popover, confirming | its two buttons | focus moves to the action, or to Cancel when it is risky; Tab stays between the two; Escape, a press or a click outside, and focus moving out (except to a notice) are Cancel; focus returns to the control or the menu's trigger (`decisions/0036`) |
-| Notice | its actions, reached by F6 | takes no focus when it arrives; F6 moves to its first action and back to where focus was, Tab between actions, Escape dismisses and returns focus (`decisions/0033-notice.md`) |
+| Notice | its actions, reached by F6 | takes no focus when it arrives; F6 moves to its first action and back to where focus was, Tab between actions, Escape dismisses and returns focus; it rises clear of keyboard focus on a control it covers at rest, re-measures at each focus move and key and stays put while the next such control is already 8px clear, never uses a lift that covers more of the control than resting does, never moves up for pointer focus nor for anything the pointer causes during a press (keyboard focus and keys still measure; a modifier alone does not), rests only when focus moves to something it does not cover at rest, and keeps its lift while focus is inside it (`decisions/0033-notice.md`) |
 | Diagram canvas | one (`role="tree"`, the active node by `aria-activedescendant`) | ↑/↓ the previous or next node in tree order, → the first child, ← the parent, Home/End, typing a name or identifier moves to it; selection follows. + and − zoom, Shift+1 fits all, Shift+2 fits the selection, Shift+0 is 100% (`decisions/0023-diagram-canvas.md`) |
 | Splitter | one per seam (`role="separator"`) | arrows resize, Shift for bigger steps, Home/End go to the limits, Enter closes the panel |
 | Quantity field | one per field (`role="spinbutton"`) | ↑/↓ step, Shift or PageUp/PageDown ×10, Alt ÷10, Enter commits or applies, Escape returns to the text at focus. Home/End stay text keys (`decisions/0011-quantities.md`) |
@@ -235,7 +235,14 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   do about it, such as an agent's proposal to review. It is non-modal, at the end corner above the status
   bar, on an overlay's surface with a shadow, and takes no focus. Its message is a polite live region that is in the page
   before its text; the actions are outside it. There is only ever one, and it does not time out: a product
-  with several things to say says them in one (`decisions/0033-notice.md`). For the result of the person's
+  with several things to say says them in one. When keyboard focus lands on a control it covers at rest, no
+  taller (as seen) than itself, it rises until its foot is 8px above that control's box, and stops 8px below its
+  host's top; a lift that would cover more of the control than resting does, as a capped one in a short host
+  can, is not used. It re-measures at each focus move and key: it stays where it is while the next such control
+  is already 8px clear of it, moves when it is not, and rests only when focus moves to something it does not
+  cover at rest. Pointer focus never moves it up, and nothing the pointer causes moves it while a pointer is
+  pressed, so a press on a control it uncovered lands there; keyboard focus during a press still lifts it. A
+  page that sets `--datum-notice-offset` high lowers it in a short window (`decisions/0033-notice.md`, #54). For the result of the person's
   own action, use the status bar, or a consequence popover when it is a side effect they can undo or should
   confirm.
 - A toggletip (`Toggletip`) holds what someone asks to read: background on a setting, or a standing

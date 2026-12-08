@@ -304,9 +304,12 @@
   </section>
 
   <!-- A notice: in the page from the start, empty, so its message is announced when it is filled.
-       Above the sources table here, which stands above the status bar. -->
+       Above the sources table here, which stands above the status bar. In a short window it sits lower,
+       down to 32px from the foot: high up, the lift that fits under the window's top cannot clear the
+       controls it covers there (the layer checkboxes at 640 by 400, the table's sort buttons at 320 by
+       256), and low down it has room to rise clear of what it covers. -->
   <div class="datum-notice" id="notice" data-datum data-datum-theme="dark" data-datum-density="compact"
-       style="--datum-notice-offset: calc(12rem + 48px)">
+       style="--datum-notice-offset: min(calc(12rem + 48px), max(32px, calc(100dvh - 20rem)))">
     <div class="datum-notice-message" role="status" aria-live="polite"></div>
   </div>
 
@@ -796,6 +799,7 @@
       notice.removeAttribute('aria-label');
       notice.querySelector('.datum-notice-message').textContent = '';
       notice.querySelector('.datum-notice-actions')?.remove();
+      liftNotice();
       if (inside) noticeFrom?.focus();
       noticeFrom = null;
     };
@@ -816,6 +820,7 @@
         row.append(button);
       }
       notice.append(row);
+      liftNotice();
     };
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'F6' || !notice.hasAttribute('data-open')) return;
@@ -825,6 +830,79 @@
       notice.querySelector('.datum-button').focus();
     }, true);
     notice.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeNotice(); });
+    // It rises clear of keyboard focus it would cover (WCAG 2.4.11, decisions/0033 #54): the page sets
+    // --datum-notice-lift, by the rules React's Notice follows. Measured against its resting place, from
+    // what can be seen of the focused element (or a widget's active descendant): nothing unless the notice
+    // at rest covers part of it. Keyboard focus (:focus-visible) on one no taller, as seen, than the notice
+    // puts its foot --datum-space-8 above it, unless it is risen and already that far clear; its top stays
+    // that far below the window's (with data-contained, its positioned ancestor's). Pointer focus never
+    // moves it up: on what it covers at rest it stays, elsewhere it rests. A lift that would cover as much
+    // of the element as resting does, or more, as one capped by a short window can, is not used. Focus
+    // inside keeps the lift. Nothing the pointer causes moves it while a pointer is pressed, until the
+    // press ends or is lost; a key (not a modifier alone, as Shift for Shift+click) and keyboard focus
+    // arriving measure again, even during a press.
+    let noticeLift = 0;
+    let noticePressed = false;
+    const clips = /^(hidden|clip|auto|scroll)$/;
+    // byKeyboard: what asks is the keyboard, which a press in progress does not hold back.
+    const liftNotice = (byKeyboard = false) => {
+      const open = notice.hasAttribute('data-open');
+      const focused = document.activeElement;
+      // The window losing focus is not focus moving, and a press is under way; closed, it rests.
+      if (open && ((noticePressed && byKeyboard !== true) || !document.hasFocus() || notice.contains(focused))) return;
+      let next = 0;
+      if (open && focused && focused !== document.body) {
+        const keyboard = focused.matches(':focus-visible');
+        const target = document.getElementById(focused.getAttribute('aria-activedescendant') ?? '') ?? focused;
+        const box = notice.getBoundingClientRect();
+        const rest = { top: box.top + noticeLift, bottom: box.bottom + noticeLift };
+        // What can be seen of it: clipped by each ancestor that clips, and by the window.
+        let { top, bottom, left, right } = target.getBoundingClientRect();
+        for (let at = target.parentElement; at && at !== document.documentElement; at = at.parentElement) {
+          const style = getComputedStyle(at);
+          if (!clips.test(style.overflowX) && !clips.test(style.overflowY)) continue;
+          const c = at.getBoundingClientRect();
+          top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); left = Math.max(left, c.left); right = Math.min(right, c.right);
+        }
+        top = Math.max(top, 0); bottom = Math.min(bottom, innerHeight); left = Math.max(left, 0); right = Math.min(right, innerWidth);
+        const covers = top < bottom && left < right && top < rest.bottom && bottom > rest.top && left < box.right && right > box.left;
+        // How much of it the notice covers at a lift, and the lift if that is less than at rest.
+        const under = (at) => Math.max(0, Math.min(rest.bottom - at, bottom) - Math.max(rest.top - at, top));
+        const better = (at) => (under(at) < under(0) ? at : 0);
+        if (covers && !keyboard) next = better(noticeLift);
+        else if (covers && bottom - top <= box.height) {
+          const gap = parseFloat(getComputedStyle(notice).getPropertyValue('--datum-space-8')) || 8;
+          const host = notice.hasAttribute('data-contained') ? notice.offsetParent : null;
+          const ceiling = Math.max(0, host ? host.getBoundingClientRect().top + host.clientTop : 0) + gap;
+          const most = Math.floor(rest.top - ceiling);
+          // Risen and already that far clear of it, within the host: it stays, so stepping does not move it each time.
+          next = better(noticeLift > 0 && noticeLift <= most && top >= box.bottom + gap - 0.5
+            ? noticeLift
+            : Math.max(0, Math.min(Math.ceil(rest.bottom - top + gap), most)));
+        }
+      }
+      if (next === noticeLift) return;
+      noticeLift = next;
+      notice.style.setProperty('--datum-notice-lift', `${next}px`);
+      notice.toggleAttribute('data-lift', next > 0);
+    };
+    let noticeAfter = 0;
+    const noticeReleased = () => {
+      noticePressed = false;
+      clearTimeout(noticeAfter);
+      noticeAfter = setTimeout(() => liftNotice(), 0);
+    };
+    const modifierOnly = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Fn', 'FnLock', 'Hyper', 'Super', 'Symbol', 'SymbolLock', 'NumLock', 'ScrollLock']);
+    document.addEventListener('pointerdown', () => { noticePressed = true; }, true);
+    // How a press ends, or is lost without a release reaching the page.
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'dragend', 'contextmenu']) document.addEventListener(type, noticeReleased, true);
+    addEventListener('blur', noticeReleased);
+    document.addEventListener('focusin', () => liftNotice(document.activeElement?.matches(':focus-visible') ?? false), true);
+    document.addEventListener('focusout', (event) => { if (!event.relatedTarget) liftNotice(); }, true);
+    document.addEventListener('keydown', (event) => { if (!modifierOnly.has(event.key)) liftNotice(true); }, true);
+    document.addEventListener('scroll', () => liftNotice(), { capture: true, passive: true });
+    addEventListener('resize', () => liftNotice());
+    new ResizeObserver(() => liftNotice()).observe(notice);
     // Loading has nothing behind it in this example.
     setTimeout(() => openNotice('New aerial imagery is available for this area. Load it now?', [{ label: 'Not now' }, { label: 'Load', primary: true }]), 1000);
 

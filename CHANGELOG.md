@@ -4,6 +4,29 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Changed
+
+- A `Notice` rises clear of a keyboard-focused control it covers (WCAG 2.4.11, `decisions/0033`, #54). When
+  focus that matches `:focus-visible` lands on an element no taller, as seen, than the notice, and the notice at
+  rest covers part of it, the notice rises until its foot is 8px above that element, never nearer than 8px to
+  its host's top. A lift that would cover as much of the element as resting does, as a capped one in a short
+  host can, is not used. Risen and already 8px clear of the next such control, it stays where it is, so
+  stepping through controls under its corner does not move it each time. It rests again when keyboard focus
+  moves to something it does not cover at rest. Pointer focus never moves it up: on a control it covers at rest
+  it stays, elsewhere it rests, and nothing the pointer causes moves it while a pointer is pressed, so a press
+  on a control it uncovered lands there; keyboard focus during a press still lifts it, and a press whose release
+  never reaches the page ends when the window loses focus, on a cancel, a drag's end or a context menu. A key
+  measures again, a modifier alone does not. `vanilla.html` lowers its notice in a short window, so that the
+  lift has room to clear what it covers. It keeps its lift while focus is inside it. A widget's active
+  descendant is what is measured. No animation, no focus taken, no timeout. Plain HTML: `.datum-notice` adds
+  `--datum-notice-lift` to its `inset-block-end` and takes `data-lift`, a state hook for tests and products
+  that DATUM does not style; a page without React sets them in its own script, as `vanilla.html` does.
+
+To migrate: a product that overrides `inset-block-end` on `.datum-notice` must add
+`var(--datum-notice-lift, 0px)` to it, or it loses the lift.
+
 ## 0.4.0-rc.4
 
 Since 0.4.0-rc.3 an unavailable button, checkbox, status-bar button or menu item says why (#47), and the

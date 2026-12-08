@@ -76,8 +76,9 @@ const blocks: Array<View & { title: string }> = [
   { page: 'components', title: 'Table', theme: 'light', density: 'touch' },
   { page: 'components', title: 'Select' },
   { page: 'components', title: 'Select', theme: 'light', density: 'touch' },
-  { page: 'components', title: 'Notice' },
-  { page: 'components', title: 'Notice', theme: 'light', density: 'touch' },
+  // Taller than 1000px since it shows the notice rising clear of keyboard focus (#54).
+  { page: 'components', title: 'Notice', height: 1400 },
+  { page: 'components', title: 'Notice', theme: 'light', density: 'touch', height: 1400 },
   { page: 'components', title: 'Inline progress on the frame' },
   { page: 'components', title: 'Inline progress on the frame', theme: 'light' },
   { page: 'components', title: 'Status-bar button' },
