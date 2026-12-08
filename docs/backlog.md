@@ -128,9 +128,6 @@ Known gaps, found while building v0.2. Highest value first.
 - **A side seam's hit area at touch** reaches 8px into the start of the bottom dock's first tab when the
   bottom dock runs between the side docks: the tab row's inset is 0 at touch. It was so before
   `Workspace`; the touch check tests only the vertical overlap.
-- **Notice over a two-row status bar (#72):** at narrow widths the status bar wraps to two rows (48px), but the
-  notice's default `--datum-notice-offset` assumes a 24px bar, so at rest it overlaps the bar's upper row.
-  Separate from #54, which only lifts it for keyboard focus.
 - **A dock header's first control loses the top of its focus ring at compact density:** the Problems dock's
   Hide button is flush with the dock's top, `.datum-workspace-dock` has `overflow: hidden`
   (`packages/css/src/workspace.css`), and `--_seam-clear` is 0 at compact, so the ring's top edge is clipped.

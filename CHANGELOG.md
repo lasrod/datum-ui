@@ -27,6 +27,14 @@ break the contract, and this file says how to migrate. See
 To migrate: a product that overrides `inset-block-end` on `.datum-notice` must add
 `var(--datum-notice-lift, 0px)` to it, or it loses the lift.
 
+### Fixed
+
+- A `Notice` rests 8px above its status bar when the bar wraps to two rows or more, where it covered the
+  bar's upper row and its Undo (#72). `StatusBar` gives its parent `--datum-statusbar-block-size`, its
+  height, and keeps it current; the notice's default offset is that height plus 8px, and 24px plus 8px
+  without it, as before. Plain HTML: set `--datum-statusbar-block-size` on the bar's parent when the bar's
+  height changes, or set `--datum-notice-offset` as before. It reaches a notice that is inside that parent.
+
 ## 0.4.0-rc.4
 
 Since 0.4.0-rc.3 an unavailable button, checkbox, status-bar button or menu item says why (#47), and the

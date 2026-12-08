@@ -244,7 +244,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   is already 8px clear of it, moves when it is not, and rests only when focus moves to something it does not
   cover at rest. Pointer focus never moves it up, and nothing the pointer causes moves it while a pointer is
   pressed, so a press on a control it uncovered lands there; keyboard focus during a press still lifts it. A
-  page that sets `--datum-notice-offset` high lowers it in a short window (`decisions/0033-notice.md`, #54). For the result of the person's
+  page that sets `--datum-notice-offset` high lowers it in a short window (`decisions/0033-notice.md`, #54).
+  At rest it is 8px above the status bar, however many rows the bar wraps to: `StatusBar` gives its parent
+  `--datum-statusbar-block-size`, and a page without React sets it there (#72). For the result of the person's
   own action, use the status bar, or a consequence popover when it is a side effect they can undo or should
   confirm.
 - A toggletip (`Toggletip`) holds what someone asks to read: background on a setting, or a standing

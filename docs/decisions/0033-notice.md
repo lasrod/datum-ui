@@ -17,7 +17,9 @@ live regions inside components, but nothing that arrives on its own.
 1. **`Notice`**, controlled: `open`, the message as `children`, `actions` (`{ label, onClick, primary? }`,
    one or two), `onDismiss`, `label` (the region's name, "Notice") and `contained`. It keeps the stand-in's
    API, so the swap is an import. The product closes it in its actions and in `onDismiss`.
-2. **Place.** The end corner, 8px in from the end edge and 8px above a 24px status bar. The window's corner
+2. **Place.** The end corner, 8px in from the end edge and 8px above the status bar: 24px, one row, unless
+   `--datum-statusbar-block-size` says otherwise. React's `StatusBar` sets that on its parent and keeps it
+   current, so beside a bar that wraps to two rows the notice rests above both (#72). The window's corner
    by default; with `contained`, its nearest positioned ancestor's, as in the workbench, where the
    workspace is a block on a page. `--datum-notice-offset` sets the space below it. At most 22rem wide,
    and never wider than its host less 8px each side, so it stays inside at a narrow width.

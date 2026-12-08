@@ -2029,6 +2029,25 @@ for (const density of ['compact', 'touch']) {
   }
 }
 
+// --- Notice: rests above a status bar that wraps to two rows (#72) ---------------------------------
+{
+  // At 640px, in Japanese at touch density, hiding Problems from the status bar puts a message with
+  // Undo in it, and the bar wraps to a second row: the notice rests 8px above both.
+  const comp = await open(hash({ page: 'compositions', locale: 'ja', density: 'touch' }), { viewport: { width: 640, height: 900 } });
+  const ws = comp.locator('.wb-diagram-workspace');
+  await ws.scrollIntoViewIfNeeded();
+  await comp.waitForSelector('.wb-diagram-workspace .datum-notice[data-open]');
+  await ws.locator('.datum-statusbar button').first().click();
+  await comp.waitForSelector('.wb-diagram-workspace .datum-statusbar-message button');
+  const fit = await ws.evaluate((el) => {
+    const n = el.querySelector('.datum-notice').getBoundingClientRect();
+    const bar = el.querySelector('.datum-statusbar').getBoundingClientRect();
+    return { bar: Math.round(bar.height), aboveBar: Math.round(bar.top - n.bottom) };
+  });
+  check('notice: rests 8px above a status bar that wraps to two rows (#72)', fit.bar === 48 && fit.aboveBar === 8, JSON.stringify(fit));
+  await comp.context().close();
+}
+
 // --- Notice: rises clear of keyboard focus it covers, and rests again (#54, WCAG 2.4.11) ----------
 {
   // In the Diagram workspace at 1600 by 1000, the Problems dock's Hide button is under the notice at

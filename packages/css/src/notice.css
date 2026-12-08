@@ -19,7 +19,10 @@
  * returns focus to where it came from. There is only ever one: a product that has several things to
  * say says them in one notice. It does not time out. data-contained places it at the end corner of
  * its nearest positioned ancestor instead of the window. --datum-notice-offset is the space below
- * it, the status bar's height and a gap by default. A page that sets it high should lower it in a
+ * it: by default the status bar's height and an 8px gap. The height is --datum-statusbar-block-size,
+ * 24px (one row) unless set: React's StatusBar sets it on its parent and keeps it current, so a notice
+ * beside the bar rests above it when it wraps to more rows (#72); a page without React sets it when its
+ * bar's height changes, or sets --datum-notice-offset itself. A page that sets it high should lower it in a
  * short window, where the lift that fits under the top cannot clear what the notice covers
  * (vanilla.html: max(32px, 100dvh - 20rem)).
  *
@@ -43,7 +46,7 @@
   .datum-notice {
     position: fixed;
     inset-inline-end: var(--datum-space-8);
-    inset-block-end: calc(var(--datum-notice-offset, calc(24px + var(--datum-space-8))) + var(--datum-notice-lift, 0px));
+    inset-block-end: calc(var(--datum-notice-offset, calc(var(--datum-statusbar-block-size, 24px) + var(--datum-space-8))) + var(--datum-notice-lift, 0px));
     z-index: 50;
     inline-size: min(22rem, calc(100% - 2 * var(--datum-space-8)));
     box-sizing: border-box;
