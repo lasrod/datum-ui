@@ -435,7 +435,7 @@ describe('MenuItem, unavailable with a reason', () => {
     expect(tip()).toHaveTextContent(EMPTY);
     await user.keyboard('{Escape}{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'Actions' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actions' })).toHaveFocus());
   });
 
   it('shows the reason after 300 ms on the item too; the first Escape is the tip\'s then as well, and a help\'s', async () => {
