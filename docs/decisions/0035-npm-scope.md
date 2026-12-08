@@ -60,3 +60,21 @@ Done for 0.4.0-rc.2 on 5 December 2026: the token is deleted, and all six packag
   says how.
 - A published version can be withdrawn only within 72 hours, so `release:verify` must pass before
   publishing.
+
+## Changed after 0.4.0-rc.3: a guarded path from a tag to npm (#58)
+
+A review of the repository for its use in Assurance Forge found that pushing any `v*` tag published to
+npm with nothing else checked. The path is now guarded at each step:
+
+- **Settings.** A ruleset on master requires CI's four checks and blocks force pushes and deletion. A
+  ruleset on `v*` tags blocks moving or deleting one. The `npm` environment deploys only from `v*`
+  tags. Dependabot alerts and security updates, secret scanning, push protection and CodeQL are on.
+- **Workflows.** Every action is pinned to a commit, with its version in a comment, so a retargeted tag
+  cannot change what runs. Checkouts keep no credentials. The release refuses a tag whose commit is
+  not on master. The job that publishes installs one exact npm version. The gitleaks archive is checked
+  against a recorded digest.
+- **Dependencies.** CI fails on a known advisory in what consumers install (`pnpm audit --prod`), and
+  Dependabot opens one grouped pull request a week for the packages and one for the actions.
+
+Not yet done, and tracked in #58: a person's approval for each release, signed tags, an SBOM and an
+attestation on the GitHub release, a Scorecard workflow, and a threat model.
