@@ -25,7 +25,7 @@ function Diagram({ onAction, onOpen, keyboardPosition = () => ({ x: 120, y: 80 }
       <MenuSection title="Add">
         <MenuItem id="goal">Add Goal</MenuItem>
         <MenuItem id="strategy">Add Strategy</MenuItem>
-        <MenuItem id="solution" unavailable note={LEAF}>Add Solution</MenuItem>
+        <MenuItem id="solution" unavailable reason={LEAF}>Add Solution</MenuItem>
         <MenuItem id="justification" disabled note="Only a strategy or a goal takes one.">Add Justification</MenuItem>
         <MenuItem id="context">Add Context</MenuItem>
       </MenuSection>
@@ -125,22 +125,35 @@ describe('ContextMenu', () => {
     await waitFor(() => expect(canvas()).toHaveFocus());
   });
 
-  it('keeps an unavailable item in reach, saying why on the item and in its description, and choosing it does nothing', async () => {
+  it('keeps an unavailable item in reach, described by its reason, and choosing it says why beside the menu and nothing else', async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();
     render(<Diagram onAction={onAction} />);
     fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
     const solution = item('Add Solution');
     expect(solution).toHaveAttribute('aria-disabled', 'true');
-    expect(solution).toHaveTextContent(LEAF);
+    // No standing line: the menu is as narrow and its rows as even as without a reason.
+    expect(solution.querySelector('.datum-menu-item-note')).toBeNull();
     expect(solution).toHaveAccessibleDescription(LEAF);
+    const region = menu()!.parentElement!.querySelector(':scope > [role="status"]')!;
+    expect(region).toBeEmptyDOMElement();
     await user.click(solution);
+    expect(document.querySelector('.datum-tooltip')).toHaveTextContent(LEAF);
+    expect(region).toHaveTextContent(LEAF);
     expect(onAction).not.toHaveBeenCalled();
     expect(menu()).toBeInTheDocument();
+    // The first Escape is the reason's; the next closes the menu and returns focus.
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(document.querySelector('.datum-tooltip')).toBeNull());
+    expect(menu()).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(menu()).not.toBeInTheDocument());
 
-    // A disabled item is skipped by the keys, but still says why.
+    // A disabled item is skipped by the keys, but still says why, in a standing note.
+    fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
     const justification = item('Add Justification');
     expect(justification).toHaveAttribute('aria-disabled', 'true');
+    expect(justification).toHaveTextContent('Only a strategy or a goal takes one.');
     expect(justification).toHaveAccessibleDescription('Only a strategy or a goal takes one.');
   });
 

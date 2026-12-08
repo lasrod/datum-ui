@@ -362,3 +362,189 @@ describe('MenuItem with help', () => {
     expect(item).toHaveAccessibleDescription('注意：テンプレートの変更は反映されなくなります。');
   });
 });
+
+describe('MenuItem, unavailable with a reason', () => {
+  const EMPTY = 'The clipboard is empty';
+  const tip = () => document.querySelector('.datum-tooltip');
+  /** The menu's polite region: after the role="menu" element, inside the same popover. */
+  const regionIn = (menu: HTMLElement) => menu.parentElement!.querySelector(':scope > [role="status"]')!;
+
+  function Actions({ onAction }: { onAction?: (id: string) => void }) {
+    return (
+      <Menu label="Actions" onAction={onAction} trigger={<Button>Actions</Button>}>
+        <MenuItem id="duplicate">Duplicate</MenuItem>
+        <MenuItem id="paste" shortcut="Ctrl+V" unavailable reason={EMPTY}>Paste</MenuItem>
+        <MenuItem id="detach" help="Later changes to the template will not reach it.">Detach from template</MenuItem>
+        <Submenu id="move" label="Move to">
+          <MenuItem id="layer">Another layer</MenuItem>
+          <MenuItem id="group" unavailable reason="Nothing is grouped yet">A group</MenuItem>
+        </Submenu>
+      </Menu>
+    );
+  }
+
+  it('describes the item with its reason, with no line and no mark on it, and a polite region in the popover, empty', async () => {
+    const user = userEvent.setup();
+    render(<Actions />);
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    const paste = screen.getByRole('menuitem', { name: 'Paste' });
+    expect(paste).toHaveAttribute('aria-disabled', 'true');
+    expect(paste).toHaveAccessibleDescription(`${EMPTY} Ctrl+V`);
+    expect(paste.querySelector('.datum-menu-item-note')).toBeNull();
+    expect(paste.querySelector('.datum-menu-item-help')).toBeNull();
+    const region = regionIn(screen.getByRole('menu', { name: 'Actions' }));
+    expect(region).toBeEmptyDOMElement();
+    expect(region.closest('.datum-popover')).not.toBeNull();
+  });
+
+  it('shows the reason at once on Enter, Space and a click, keeps the menu, says it each time, and runs nothing', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<Actions onAction={onAction} />);
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    const paste = screen.getByRole('menuitem', { name: 'Paste' });
+    await waitFor(() => expect(paste).toHaveFocus());
+    const region = regionIn(screen.getByRole('menu', { name: 'Actions' }));
+    await user.keyboard('{Enter}');
+    expect(tip()).toHaveTextContent(EMPTY);
+    expect(region).toHaveTextContent(EMPTY);
+    const first = region.firstElementChild;
+    await user.keyboard(' ');
+    expect(region).toHaveTextContent(EMPTY);
+    expect(region.firstElementChild).not.toBe(first);
+    await user.click(paste);
+    expect(tip()).toHaveTextContent(EMPTY);
+    expect(onAction).not.toHaveBeenCalled();
+    expect(screen.getByRole('menu', { name: 'Actions' })).toBeInTheDocument();
+  });
+
+  it('closes a chosen reason on the first Escape and the menu on the second', async () => {
+    const user = userEvent.setup();
+    render(<Actions />);
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(tip()).toHaveTextContent(EMPTY);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(tip()).toBeNull());
+    const menu = screen.getByRole('menu', { name: 'Actions' });
+    expect(regionIn(menu)).toBeEmptyDOMElement();
+    expect(screen.getByRole('menuitem', { name: 'Paste' })).toHaveFocus();
+    // Chosen again, it shows again.
+    await user.keyboard('{Enter}');
+    expect(tip()).toHaveTextContent(EMPTY);
+    await user.keyboard('{Escape}{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actions' })).toHaveFocus());
+  });
+
+  it('shows the reason after 300 ms on the item too; the first Escape is the tip\'s then as well, and a help\'s', async () => {
+    const user = userEvent.setup();
+    render(<Actions />);
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(tip()).toBeNull();
+    await waitFor(() => expect(tip()).toHaveTextContent(EMPTY));
+    // Rest alone says nothing in the region: arriving read the description.
+    expect(regionIn(screen.getByRole('menu', { name: 'Actions' }))).toBeEmptyDOMElement();
+    // The tip lies over the page: it goes without the menu closing or focus moving (WCAG 1.4.13).
+    await user.keyboard('{Escape}');
+    expect(tip()).toBeNull();
+    expect(screen.getByRole('menu', { name: 'Actions' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Paste' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await waitFor(() => expect(tip()).toHaveTextContent('Later changes to the template will not reach it.'));
+    await user.keyboard('{Escape}');
+    expect(tip()).toBeNull();
+    expect(screen.getByRole('menu', { name: 'Actions' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+  });
+
+  it('closes a chosen reason when an arrow key or a typed name moves on', async () => {
+    const user = userEvent.setup();
+    render(<Actions />);
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(tip()).toHaveTextContent(EMPTY);
+    await user.keyboard('{ArrowUp}');
+    await waitFor(() => expect(tip()).toBeNull());
+    expect(regionIn(screen.getByRole('menu', { name: 'Actions' }))).toBeEmptyDOMElement();
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(tip()).toHaveTextContent(EMPTY);
+    await user.keyboard('m');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Move to' })).toHaveFocus());
+    await waitFor(() => expect(tip()).toBeNull());
+  });
+
+  it('works the same in a submenu, whose own region says it, and Escape then returns to the parent item', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<Actions onAction={onAction} />);
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    await user.keyboard('{ArrowUp}{ArrowRight}');
+    const layer = await screen.findByRole('menuitem', { name: 'Another layer' });
+    await waitFor(() => expect(layer).toHaveFocus());
+    await user.keyboard('{ArrowDown}{Enter}');
+    const group = screen.getByRole('menuitem', { name: 'A group' });
+    expect(tip()).toHaveTextContent('Nothing is grouped yet');
+    expect(regionIn(group.closest('[role="menu"]') as HTMLElement)).toHaveTextContent('Nothing is grouped yet');
+    expect(regionIn(screen.getByRole('menu', { name: 'Actions' }))).toBeEmptyDOMElement();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(tip()).toBeNull());
+    expect(group).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Move to' })).toHaveFocus());
+    expect(screen.getByRole('menu', { name: 'Actions' })).toBeInTheDocument();
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('in a menu bar\'s menu, says why and keeps the menu', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(
+      <MenuBar label="Application">
+        <MenuBarMenu id="edit" label="Edit" onAction={onAction}>
+          <MenuItem id="undo" shortcut="Ctrl+Z" unavailable reason="Nothing to undo">Undo</MenuItem>
+          <MenuItem id="find">Find</MenuItem>
+        </MenuBarMenu>
+      </MenuBar>,
+    );
+    await user.tab();
+    await user.keyboard('{Enter}');
+    const undo = await screen.findByRole('menuitem', { name: 'Undo' });
+    await waitFor(() => expect(undo).toHaveFocus());
+    await user.keyboard('{Enter}');
+    expect(tip()).toHaveTextContent('Nothing to undo');
+    expect(regionIn(screen.getByRole('menu', { name: 'Edit' }))).toHaveTextContent('Nothing to undo');
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('menu', { name: 'Edit' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus());
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('keeps a standing note as it is, and with a reason too the note shows and both describe the item', async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu label="Actions" trigger={<Button>Actions</Button>}>
+        <MenuItem id="save" unavailable note="Saved 2 minutes ago" reason="Nothing has changed">Save</MenuItem>
+        <MenuItem id="delete" disabled note="The ego vehicle cannot be deleted">Delete</MenuItem>
+        <MenuItem id="detach" unavailable reason="It has no template" help="Later changes will not reach it.">Detach</MenuItem>
+      </Menu>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    const save = screen.getByRole('menuitem', { name: 'Save' });
+    expect(save.querySelector('.datum-menu-item-note')).toHaveTextContent('Saved 2 minutes ago');
+    expect(save).toHaveAccessibleDescription('Saved 2 minutes ago Nothing has changed');
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAccessibleDescription('The ego vehicle cannot be deleted');
+    // With a help as well, the reason wins: it is what there is to say about a command that cannot run.
+    const detach = screen.getByRole('menuitem', { name: 'Detach' });
+    expect(detach).toHaveAccessibleDescription('It has no template');
+    expect(detach.querySelector('.datum-menu-item-help')).toBeNull();
+  });
+});

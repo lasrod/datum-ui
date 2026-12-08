@@ -85,3 +85,8 @@ menu item does ([0028](0028-context-menu.md)).
 - Not checked: a real screen reader (only Chromium's accessibility tree and the roles in tests), Firefox and
   Safari, a touch device, where the cut value's tooltip does not open (the open list shows it whole), and a list of hundreds of options,
   which React Aria would need windowing for.
+
+## Note after 0038
+
+A menu item's reason moved from a line under its name to a tip beside the menu
+([0038](0038-unavailable-controls-say-why.md)). A select's unavailable option keeps its line, on purpose.

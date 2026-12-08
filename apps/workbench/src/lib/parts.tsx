@@ -150,7 +150,7 @@ export function CameraControls({ unavailable }: { unavailable?: string }) {
     <div style={{ display: 'flex', gap: 'var(--datum-space-4)', alignItems: 'center' }}>
       <SegmentedControl legend={c.camera} value={mode} onChange={setMode}
         options={[{ value: 'chase', label: c.chase, unavailable }, { value: 'cockpit', label: c.cockpit, unavailable }, { value: 'free', label: c.free, unavailable }]} />
-      <Tooltip text={unavailable ?? c.recenter}><Button iconOnly icon={<Crosshair />} aria-label={c.recenter} unavailable={unavailable !== undefined} /></Tooltip>
+      <Tooltip text={c.recenter}><Button iconOnly icon={<Crosshair />} aria-label={c.recenter} unavailable={unavailable !== undefined} reason={unavailable} /></Tooltip>
     </div>
   );
 }

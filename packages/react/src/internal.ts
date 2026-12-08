@@ -1,5 +1,18 @@
+import { useEffect } from 'react';
+
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
+}
+
+/** Gives a node to a ref of either kind: a component that needs its own ref keeps the caller's too. */
+export function assignRef<T>(ref: ((node: T | null) => unknown) | { current: T | null } | null | undefined, node: T | null) {
+  if (typeof ref === 'function') ref(node);
+  else if (ref) ref.current = node;
+}
+
+/** A space-separated id list for `aria-describedby`, or undefined when there is none. */
+export function ids(...parts: Array<string | false | null | undefined>): string | undefined {
+  return parts.filter(Boolean).join(' ') || undefined;
 }
 
 export type Orientation = 'horizontal' | 'vertical';
@@ -42,4 +55,25 @@ export function nextIndex(
 
 export function isRtl(element: Element | null): boolean {
   return !!element && getComputedStyle(element).direction === 'rtl';
+}
+
+declare const process: { env: { NODE_ENV?: string } };
+
+/**
+ * In development, says once per mounted control that it is unavailable with nothing to say why: no
+ * `reason` and no `aria-describedby` (decisions/0038). A consumer's bundler replaces
+ * `process.env.NODE_ENV`; where there is no bundler and no `process`, nothing is said.
+ */
+export function useUnavailableWarning(component: string, unavailable: boolean | undefined, explained: boolean) {
+  const silent = !unavailable || explained;
+  useEffect(() => {
+    if (silent) return;
+    let development = false;
+    try {
+      development = process.env.NODE_ENV !== 'production';
+    } catch {
+      development = false;
+    }
+    if (development) console.warn(`DATUM: an unavailable ${component} says why with \`reason\`, or with \`aria-describedby\` at text that is in the page. This one has neither.`);
+  }, [silent, component]);
 }

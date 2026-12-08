@@ -96,7 +96,7 @@ export function AwayGoalSpecimen() {
         <div className="datum-dialog-body"><AwayGoalPicker goal={goal} onGoal={setGoal} /></div>
         <div className="datum-dialog-actions">
           <Button>{w.cancel}</Button>
-          <Button variant="primary" unavailable={!goal} title={goal ? undefined : w.choose}>{w.add}</Button>
+          <Button variant="primary" unavailable={!goal} reason={w.choose}>{w.add}</Button>
         </div>
       </div>
     </div>
@@ -114,7 +114,7 @@ export function AwayGoalDialog({ open, onOpenChange, onAdd }: { open: boolean; o
       actions={(close) => (
         <>
           <Button onClick={close}>{w.cancel}</Button>
-          <Button variant="primary" unavailable={!goal} title={goal ? undefined : w.choose} onClick={() => { if (goal) { onAdd(ident()); close(); } }}>{w.add}</Button>
+          <Button variant="primary" unavailable={!goal} reason={w.choose} onClick={() => { if (goal) { onAdd(ident()); close(); } }}>{w.add}</Button>
         </>
       )}>
       <AwayGoalPicker goal={goal} onGoal={setGoal} onAdd={() => { if (goal) { onAdd(ident()); onOpenChange(false); setGoal(null); } }} />

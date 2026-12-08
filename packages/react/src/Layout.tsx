@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -12,7 +13,8 @@ import {
   type Ref,
 } from 'react';
 import { Button } from './Button';
-import { cx, isRtl, nextIndex } from './internal';
+import { assignRef, cx, ids, isRtl, nextIndex, useUnavailableWarning } from './internal';
+import { ReasonTip } from './Reason';
 
 /* --- Toolbar ---------------------------------------------------------------- */
 
@@ -305,9 +307,14 @@ type StatusBarButtonProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & 
   progress?: StatusBarButtonProgress;
   /**
    * Unavailable but still focusable and announced (aria-disabled), as `Button`'s is: a press does
-   * nothing. Say why with `aria-describedby`, pointing at text that is in the page.
+   * nothing but say why, with `reason`.
    */
   unavailable?: boolean;
+  /**
+   * Why it is unavailable, as `Button`'s: the button's description, shown under it on hover, keyboard
+   * focus and a press (decisions/0038). Used only while `unavailable`.
+   */
+  reason?: string;
 };
 
 /**
@@ -321,31 +328,44 @@ type StatusBarButtonProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & 
  * never on every tick, and say what happened ("Checked G3"), not the count again: it is in the
  * button's name for whoever goes to it.
  */
-export function StatusBarButton({ tone = 'neutral', progress, unavailable, className, children, type = 'button', onClick, ...rest }: StatusBarButtonProps) {
+export function StatusBarButton({ tone = 'neutral', progress, unavailable, reason, className, children, type = 'button', onClick, ref, 'aria-describedby': describedBy, ...rest }: StatusBarButtonProps) {
   const share = progress ? Math.min(1, Math.max(0, progress.value / (progress.max ?? 100))) : 0;
+  const own = useRef<HTMLButtonElement>(null);
+  const setRef = useCallback((node: HTMLButtonElement | null) => {
+    own.current = node;
+    assignRef(ref, node);
+  }, [ref]);
+  const reasonId = useId();
+  const why = unavailable && reason ? reason : undefined;
+  useUnavailableWarning('StatusBarButton', unavailable, !!reason || !!describedBy);
   return (
-    <button
-      type={type}
-      className={cx('datum-statusbar-button', className)}
-      data-tone={tone === 'neutral' ? undefined : tone}
-      aria-disabled={unavailable || undefined}
-      onClick={unavailable ? (event) => event.preventDefault() : onClick}
-      {...rest}
-    >
-      <span className="datum-statusbar-button-label">{children}</span>
-      {progress ? (
-        <>
-          <span className="datum-progress-track" aria-hidden="true">
-            <span className="datum-progress-fill" style={{ '--datum-progress': `${share * 100}%` } as CSSProperties} />
-          </span>
-          {' '}
-          <span className="datum-statusbar-button-count">
-            {progress.longestValueLabel ? <span className="datum-statusbar-button-sizer" aria-hidden="true">{progress.longestValueLabel}</span> : null}
-            <span>{progress.valueLabel}</span>
-          </span>
-        </>
-      ) : null}
-    </button>
+    <>
+      <button
+        ref={setRef}
+        type={type}
+        className={cx('datum-statusbar-button', className)}
+        data-tone={tone === 'neutral' ? undefined : tone}
+        aria-disabled={unavailable || undefined}
+        aria-describedby={ids(describedBy, why && reasonId)}
+        onClick={unavailable ? (event) => event.preventDefault() : onClick}
+        {...rest}
+      >
+        <span className="datum-statusbar-button-label">{children}</span>
+        {progress ? (
+          <>
+            <span className="datum-progress-track" aria-hidden="true">
+              <span className="datum-progress-fill" style={{ '--datum-progress': `${share * 100}%` } as CSSProperties} />
+            </span>
+            {' '}
+            <span className="datum-statusbar-button-count">
+              {progress.longestValueLabel ? <span className="datum-statusbar-button-sizer" aria-hidden="true">{progress.longestValueLabel}</span> : null}
+              <span>{progress.valueLabel}</span>
+            </span>
+          </>
+        ) : null}
+      </button>
+      {why ? <ReasonTip id={reasonId} reason={why} control={own} /> : null}
+    </>
   );
 }
 

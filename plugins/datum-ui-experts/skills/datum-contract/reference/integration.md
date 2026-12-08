@@ -205,7 +205,7 @@ A context menu on a canvas or a tree is `ContextMenu` with `useContextMenu`
 (`decisions/0028-context-menu.md`). Spread `triggerProps` on the element, calling them from its own
 `onKeyDown` first if it has one; in `onOpen`, hit-test the point and select what is there; give
 `keyboardPosition` the selected node's point in client pixels; render the menu beside the element, not
-inside it. Items the target cannot take are `unavailable` with a `note` that says why.
+inside it. Items the target cannot take are `unavailable` with a `reason` that says why.
 
 A form value from a list longer than a segmented control holds is `Select`
 (`decisions/0032-select.md`), not a styled `<select>`, whose popup ignores the theme. Give an option that
@@ -223,7 +223,7 @@ in the page, toggles `data-open`, fills `.datum-notice-message`, and adds F6 and
 A standing state in the status bar that opens its panel is a `StatusBarButton`
 (`decisions/0037-status-bar-button-inline-progress-and-message.md`): `tone` puts the glyph inside the
 target, `progress` gives a track and a count that is part of the button's name, `aria-expanded` says
-whether its panel is open, and `unavailable` keeps it focusable, with `aria-describedby` for the reason.
+whether its panel is open, and `unavailable` keeps it focusable, with `reason` to say why.
 Write the condition in the label: the tone is not announced. Do not put a `ProgressBar` inside a button.
 What just happened, with Undo, is a `StatusBarMessage` in place of `StatusBarSpacer`: mount it with the
 bar and change its text, so the live region is in the page first; pass the action only while it applies,
@@ -233,6 +233,36 @@ milestone, not on every tick. A page without React writes the markup in `layout.
 `vanilla.html` does: it keeps the `role="status"` element empty, with no white space in it and with
 `tabindex="-1"`, says a message by replacing that element's child with a new element, and, when it removes
 the action while the action has focus, first calls `.focus()` on the message text.
+
+A control that cannot be used now says why through `reason`
+(`decisions/0038-unavailable-controls-say-why.md`): on `Button` and `StatusBarButton` beside `unavailable`,
+on `Checkbox` with its new `unavailable`, and on an unavailable `MenuItem`. To move a product over:
+
+- A native `title` on an unavailable button becomes `reason`, and the `title` goes. Pass it always: it
+  does nothing while the button is available.
+- A `Tooltip` wrapped round an unavailable button to say why goes, and its text becomes `reason`. Round an
+  icon-only button keep the `Tooltip` for the name: it stands down while its direct child is unavailable
+  with a reason, and the reason shows in its place. A button wrapped in something else inside the
+  `Tooltip` is not seen, and both would open.
+- A disabled checkbox that will become available becomes `unavailable` with a `reason`. It keeps its Tab
+  stop; `onChange` is not called while it is unavailable, and its click does not reach a handler on an
+  ancestor.
+- An unavailable menu item's `note` becomes `reason`. Keep `note` on a `disabled` item, and for text that
+  should stand in the menu. `onAction` still never gets an unavailable item.
+- The reason is the control's `aria-describedby`, joined to any you pass, so drop a polite status that was
+  linked only to say why. A button with a reason renders two visually hidden elements after itself.
+- An `unavailable` `Button`, `StatusBarButton` or `Checkbox` with neither `reason` nor `aria-describedby`
+  writes a console warning in development. `WorkspaceSizes` takes `copy.smallest` and `copy.largest`
+  for its buttons at their limit, with English defaults.
+- A `Segmented` unavailable segment's reason now waits 300 ms on hover and is no longer a
+  `role="tooltip"` in the accessibility tree: it is the radio's description. A test that found it by
+  role finds the description instead.
+
+Write a reason as the condition that would make the control available ("Connect a runtime first",
+"Nothing to undo"), in the product's language. A page without React writes the markup in `button.css`,
+`field.css` and `overlay.css`, with one `.datum-tooltip` in a `popover="manual"` for the page, and does the
+timing, the pin, the Escape order and the one-open rule itself, as `vanilla.html` does; give a menu item
+`aria-labelledby` on its label, so the hidden reason inside it is not part of its name.
 
 Standing explanatory text, a hint under a field or a note beside a control, moves to one of two places
 (`decisions/0036-toggletip-and-consequence-popover.md`). What someone asks to read goes behind a

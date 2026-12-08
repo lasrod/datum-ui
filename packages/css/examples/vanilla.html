@@ -30,6 +30,24 @@
     .overlay.sources { inset-block: auto 36px; inset-inline: auto 12px; inline-size: 30rem; max-block-size: 12rem; overflow: auto; padding: 0; }
     /* The status bar is the window's bottom edge, on the frame; the overlays above stand 12px clear of it. */
     .statusbar { position: absolute; inset-inline: 0; inset-block-end: 0; background: var(--datum-surface-frame); }
+    /* Where a reason shows: centred under its control, 4px clear (8px while the control shows its
+       focus ring, which the script marks with data-ringed), above it where it does not fit, and
+       12px inside the window, where it is no wider than the window allows. Its area is the whole width
+       under the control, so that a reason wider than its control is moved in from an edge, not cut. For
+       a menu item: beside the menu after it and level with the item, before the menu where that does
+       not fit (at its own width, so that it moves to the other side rather than being squeezed), and
+       under the menu where neither side has room, as in a narrow window.
+       A control that is itself partly outside the window, as this page's panel is at 320px, takes the
+       area with it: the script then moves the reason back, 12px inside the window.
+       Logical sides throughout, so a right-to-left page mirrors. Where the browser has no anchor
+       positioning the script places it. */
+    #reason-tip { max-inline-size: min(20rem, calc(100vw - 24px)); position-area: block-end span-all; justify-self: anchor-center;
+      margin: 4px 12px; position-try-fallbacks: flip-block; }
+    #reason-tip[data-ringed] { margin-block: 8px; }
+    #reason-tip[data-beside] { position-area: none; justify-self: auto; margin: 0; inline-size: max-content; inset-block-start: anchor(top);
+      inset-inline-start: calc(anchor(--layers-menu end) + 4px); position-try-fallbacks: --reason-before, --reason-under; }
+    @position-try --reason-before { inset-inline-start: auto; inset-inline-end: calc(anchor(--layers-menu start) + 4px); }
+    @position-try --reason-under { inset-block-start: calc(anchor(--layers-menu bottom) + 4px); inset-inline-start: anchor(--layers-menu start); }
   </style>
 </head>
 <body>
@@ -43,14 +61,23 @@
         <button class="datum-button" data-variant="ghost" aria-pressed="true">Pin</button>
       </div>
       <!-- Native popover: Escape, click-away and focus return come from the browser. -->
-      <div class="datum-popover" popover id="layers-menu" data-kind="menu" style="position-area: bottom span-left; position: fixed; inset: 56px 12px auto auto">
+      <div class="datum-popover" popover id="layers-menu" data-kind="menu" style="position-area: block-end span-inline-start; position: fixed; inset-block: 56px auto; inset-inline: auto 12px; anchor-name: --layers-menu">
         <div class="datum-menu" role="menu" aria-label="Layer options">
           <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0"><span class="datum-menu-item-label">Show labels</span></div>
           <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span class="datum-menu-item-label">Show grid</span></div>
           <hr class="datum-menu-separator">
           <div class="datum-menu-item" role="menuitem" tabindex="-1" id="reset-order"><span class="datum-menu-item-label">Reset layer order…</span></div>
+          <!-- Unavailable, with a reason: in reach of the arrow keys, named by its label alone and
+               described by the reason, which is hidden so the menu keeps its size. Chosen, it shows
+               the reason beside the menu and says it in the region after the menu; the script does that. -->
+          <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-disabled="true" id="paste-style"
+               aria-labelledby="paste-name" aria-describedby="paste-why" style="anchor-name: --paste-style">
+            <span class="datum-menu-item-label"><span id="paste-name">Paste layer style</span>
+              <span class="datum-visually-hidden" id="paste-why">No layer style has been copied</span></span>
+          </div>
           <div class="datum-menu-item" role="menuitem" tabindex="-1" data-tone="error" onclick="document.getElementById('clear-dialog').showModal()"><span class="datum-menu-item-label">Clear layers…</span></div>
         </div>
+        <span class="datum-visually-hidden" role="status" id="layers-menu-said"></span>
       </div>
       <!-- Native dialog: focus trapping, Escape and focus return come from the browser. -->
       <dialog class="datum-dialog" id="clear-dialog" aria-labelledby="clear-title">
@@ -82,6 +109,20 @@
         <label class="datum-checkbox"><input type="checkbox" checked><span>Terrain</span></label>
         <label class="datum-checkbox" style="anchor-name: --buildings"><input type="checkbox" id="buildings" checked><span>Buildings</span></label>
         <label class="datum-checkbox"><input type="checkbox"><span>Night lights</span></label>
+        <!-- Unavailable, with a reason: aria-disabled keeps the Tab stop and the mark, and the script
+             cancels the click, so the box stays as it is. The description and the polite region
+             follow the label; the reason shows on the page's one tooltip, #reason-tip. -->
+        <label class="datum-checkbox" style="anchor-name: --flood"><input type="checkbox" id="flood" checked aria-disabled="true" aria-describedby="flood-why"><span>Flood depth</span></label>
+        <span class="datum-visually-hidden" id="flood-why">Flood depth cannot be turned off while a flood study is open</span>
+        <span class="datum-visually-hidden" role="status" data-said-for="flood"></span>
+      </div>
+
+      <!-- An unavailable button that says why: aria-disabled, so it keeps its Tab stop, described by
+           a hidden element after it, with an empty polite region for a press. -->
+      <div style="margin-block: 4px 8px">
+        <button type="button" class="datum-button" id="export" aria-disabled="true" aria-describedby="export-why" style="anchor-name: --export">Export view…</button>
+        <span class="datum-visually-hidden" id="export-why">Wait for the tiles to finish loading</span>
+        <span class="datum-visually-hidden" role="status" data-said-for="export"></span>
       </div>
 
       <fieldset class="datum-segmented-group" style="margin-block: 8px">
@@ -147,6 +188,10 @@
           </dd>
         </div>
       </dl>
+      <!-- The one surface every reason on this page shows on: a tooltip in a manual popover, hidden
+           from assistive technology, which has the reason as the control's description. The script
+           fills it and anchors it to the control it is shown for. -->
+      <div class="datum-tooltip" popover="manual" aria-hidden="true" id="reason-tip"></div>
       <!-- The toggletip's text, in a popover the script fills from the template after it shows. Its
            caret's tip is 2px from the 24px chip round the glyph (the surface 19px below the glyph's centre),
            and the caret's centre is 14px from the surface's start: placed by anchor. A closed popover is
@@ -396,7 +441,7 @@
       }
     });
     for (const item of menuItems) {
-      if (item.getAttribute('role') !== 'menuitemcheckbox') continue;
+      if (item.getAttribute('role') !== 'menuitemcheckbox' || item.getAttribute('aria-disabled') === 'true') continue;
       item.addEventListener('click', () => {
         item.setAttribute('aria-checked', String(item.getAttribute('aria-checked') !== 'true'));
         layersMenu.hidePopover();
@@ -406,6 +451,163 @@
     const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock']);
     // Two frames after it shows, so the region is in the page before its text arrives.
     const afterShow = (fill) => requestAnimationFrame(() => requestAnimationFrame(fill));
+
+    // A control that cannot be used now says why (decisions/0038). One tooltip for the page, and one
+    // reason open at a time, toggletips included. Resting the pointer on the control 300 ms opens it
+    // (at once within 300 ms of another closing) and it stays while the pointer is on the control or
+    // the text, closing 200 ms after it leaves both; keyboard focus opens it; a click, Enter, Space or
+    // a tap pins it, says it in the control's polite region, and does nothing else. Escape closes it
+    // and goes no further; focus leaving, a press outside, a wheel and a scroll close it too.
+    const reasonTip = document.getElementById('reason-tip');
+    const reason = { control: null, pinned: false, timer: 0, closedAt: -Infinity, said: null, pressOnTip: false };
+    // An older browser: without the popover attribute the tip is shown and hidden with `hidden`, and
+    // without anchor positioning the script places it. The reason is still the control's description.
+    const canPopover = typeof reasonTip.showPopover === 'function';
+    const canAnchor = CSS.supports('position-area', 'block-end') && CSS.supports('position-anchor', '--a');
+    if (!canPopover) {
+      reasonTip.removeAttribute('popover');
+      reasonTip.hidden = true;
+    }
+    const tipOpen = () => (canPopover ? reasonTip.matches(':popover-open') : !reasonTip.hidden);
+    const showTip = () => {
+      if (tipOpen()) return;
+      if (canPopover) reasonTip.showPopover();
+      else reasonTip.hidden = false;
+    };
+    const hideTip = () => {
+      if (!tipOpen()) return;
+      if (canPopover) reasonTip.hidePopover();
+      else reasonTip.hidden = true;
+    };
+    // Without anchor positioning: under the control, centred and held 12px inside the window, above
+    // where it does not fit; beside a menu on the side that has room, and under it where neither has.
+    const placeTip = (hit, beside) => {
+      const box = hit.getBoundingClientRect();
+      const tip = reasonTip.getBoundingClientRect();
+      const hold = (x) => Math.max(12, Math.min(x, document.documentElement.clientWidth - 12 - tip.width));
+      let left = hold(box.left + box.width / 2 - tip.width / 2);
+      const gap = reasonTip.hasAttribute('data-ringed') ? 8 : 4;
+      let top = box.bottom + gap + tip.height > innerHeight ? box.top - gap - tip.height : box.bottom + gap;
+      if (beside) {
+        const menu = hit.closest('.datum-popover').getBoundingClientRect();
+        const after = getComputedStyle(hit).direction === 'rtl' ? menu.left - 4 - tip.width : menu.right + 4;
+        const before = getComputedStyle(hit).direction === 'rtl' ? menu.right + 4 : menu.left - 4 - tip.width;
+        const fits = (x) => x >= 0 && x + tip.width <= document.documentElement.clientWidth;
+        left = fits(after) ? after : fits(before) ? before : hold(menu.left);
+        top = fits(after) || fits(before) ? box.top : menu.bottom + 4;
+      }
+      Object.assign(reasonTip.style, { position: 'fixed', inset: 'auto', margin: '0', left: `${left}px`, top: `${top}px`, zIndex: '1000' });
+    };
+    const closeReason = () => {
+      clearTimeout(reason.timer);
+      if (!reason.control) return;
+      reason.control = null;
+      reason.pinned = false;
+      reason.closedAt = performance.now();
+      reason.said?.replaceChildren();
+      hideTip();
+    };
+    // `hit` is what the pointer rests on and the reason is placed under: the control, or a checkbox's
+    // whole row. `beside` places it beside the menu the control is in, level with the control.
+    const openReason = (control, { hit = control, pinned = false, beside = false } = {}) => {
+      clearTimeout(reason.timer);
+      if (canPopover) for (const tip of document.querySelectorAll('.datum-toggletip-content:popover-open')) tip.hidePopover();
+      const text = document.getElementById(control.getAttribute('aria-describedby')).textContent;
+      reason.control = control;
+      reason.pinned = reason.pinned || pinned;
+      reasonTip.textContent = text;
+      reasonTip.toggleAttribute('data-beside', beside);
+      // Clear of the focus ring, where the control shows one.
+      reasonTip.toggleAttribute('data-ringed', !beside && control.matches(':focus-visible'));
+      if (canAnchor) reasonTip.style.positionAnchor = getComputedStyle(hit).anchorName;
+      reasonTip.style.translate = '';
+      showTip();
+      if (!canAnchor) placeTip(hit, beside);
+      else {
+        // Held 12px inside the window, where the control it is centred on is partly outside it.
+        const tip = reasonTip.getBoundingClientRect();
+        const held = Math.max(12, Math.min(tip.left, document.documentElement.clientWidth - 12 - tip.width));
+        if (held !== tip.left) reasonTip.style.translate = `${held - tip.left}px 0`;
+      }
+      if (!pinned) return;
+      // A description is not read again on a press: say it, as a new element each time.
+      reason.said = beside ? control.closest('[popover]').querySelector('[role="status"]') : document.querySelector(`[data-said-for="${control.id}"]`);
+      const said = document.createElement('span');
+      said.textContent = text;
+      reason.said.replaceChildren(said);
+    };
+    const unavailable = (control) => control.getAttribute('aria-disabled') === 'true';
+    for (const control of [document.getElementById('export'), document.getElementById('flood')]) {
+      const hit = control.closest('.datum-checkbox') ?? control;
+      // On the row, so a checkbox's label is covered; cancelling it keeps the box as it was.
+      hit.addEventListener('click', (event) => {
+        if (!unavailable(control)) return;
+        event.preventDefault();
+        control.focus();
+        openReason(control, { hit, pinned: true });
+      });
+      const rest = (event) => {
+        if (event.pointerType === 'touch' || !unavailable(control)) return;
+        clearTimeout(reason.timer);
+        if (reason.control === control) return;
+        reason.timer = setTimeout(() => openReason(control, { hit }), performance.now() - reason.closedAt < 300 ? 0 : 300);
+      };
+      const leave = (event) => {
+        if (event.pointerType === 'touch') return;
+        clearTimeout(reason.timer);
+        if (reason.control === control && !reason.pinned && !control.matches(':focus-visible')) reason.timer = setTimeout(closeReason, 200);
+      };
+      hit.addEventListener('pointerenter', rest);
+      hit.addEventListener('pointerleave', leave);
+      control.addEventListener('focus', () => { if (unavailable(control) && control.matches(':focus-visible')) openReason(control, { hit }); });
+      // Focus that leaves for somewhere else closes it; a window losing focus does not.
+      // Nor does a press on the reason's own text, to select it or, by touch, to keep it.
+      control.addEventListener('blur', () => { if (document.hasFocus() && reason.control === control && !reason.pressOnTip) closeReason(); });
+    }
+    reasonTip.addEventListener('pointerdown', () => {
+      reason.pressOnTip = true;
+      const over = () => {
+        document.removeEventListener('pointerup', over, true);
+        document.removeEventListener('pointercancel', over, true);
+        setTimeout(() => { reason.pressOnTip = false; }, 100);
+      };
+      document.addEventListener('pointerup', over, true);
+      document.addEventListener('pointercancel', over, true);
+    });
+    reasonTip.addEventListener('pointerenter', () => clearTimeout(reason.timer));
+    reasonTip.addEventListener('pointerleave', () => { if (!reason.pinned) reason.timer = setTimeout(closeReason, 200); });
+    // The first Escape is the reason's, however it opened: it is taken before the menu's popover or a
+    // dialog sees it, so the tip goes without the menu closing or focus moving (WCAG 1.4.13).
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !reason.control) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeReason();
+    }, true);
+    document.addEventListener('pointerdown', (event) => {
+      if (!reason.control || reasonTip.contains(event.target)) return;
+      const hit = reason.control.closest('.datum-checkbox') ?? reason.control;
+      if (!hit.contains(event.target)) closeReason();
+    }, true);
+    document.addEventListener('wheel', () => { if (!reasonTip.hasAttribute('data-beside')) closeReason(); }, { capture: true, passive: true });
+    document.addEventListener('scroll', (event) => {
+      if (reason.control && (event.target === document || event.target.contains?.(reason.control))) closeReason();
+    }, true);
+
+    // The unavailable menu item: chosen, it shows its reason beside the menu at once and the menu
+    // stays; resting on it 300 ms, by focus or pointer, shows it too. An arrow key moves on and closes
+    // it; the menu closing closes it.
+    const pasteStyle = document.getElementById('paste-style');
+    const restOnItem = () => {
+      clearTimeout(reason.timer);
+      if (reason.control !== pasteStyle) reason.timer = setTimeout(() => openReason(pasteStyle, { beside: true }), 300);
+    };
+    pasteStyle.addEventListener('click', () => openReason(pasteStyle, { beside: true, pinned: true }));
+    pasteStyle.addEventListener('focus', restOnItem);
+    pasteStyle.addEventListener('pointerenter', restOnItem);
+    pasteStyle.addEventListener('blur', closeReason);
+    pasteStyle.addEventListener('pointerleave', () => { if (!reason.pinned) closeReason(); });
+    layersMenu.addEventListener('toggle', (event) => { if (event.newState === 'closed') closeReason(); });
 
     // The toggletip: a click pins it, hover opens it after 300 ms and closes it 200 ms after the pointer
     // leaves the mark and the text. The popover gives Escape, a press outside, one at a time, and Tab
@@ -439,6 +641,7 @@
           document.removeEventListener('focusin', hush, true);
           return;
         }
+        closeReason();
         hush();
         document.addEventListener('scroll', onScroll, true);
         document.addEventListener('focusin', hush, true);

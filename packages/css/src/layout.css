@@ -514,7 +514,8 @@
 
   /* Unavailable: the disabled colour for the words, the glyph and the fill, the
    * decorative line for the rail and under the label, so nothing outranks the dimmed
-   * label, and no surface. aria-disabled keeps it focusable, to say why. */
+   * label, and no surface. aria-disabled keeps it focusable, to say why: the markup and
+   * the rules for the reason are button.css's (decisions/0038). */
   .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) {
     --_rail: var(--datum-line-divider);
     background: transparent;

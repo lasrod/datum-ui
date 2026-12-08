@@ -1,5 +1,5 @@
-import { Fragment, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronUp, CircleStop, Copy, Crosshair, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, Trash2, Video } from 'lucide-react';
+import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronUp, CircleStop, Copy, Crosshair, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, RotateCw, Trash2, Video } from 'lucide-react';
 import {
   Button,
   ChartGroup,
@@ -143,7 +143,7 @@ function StatusBarButtonStates({ states }: { states: BarState[] }) {
           {states.map((state) => (
             <div key={state.name} className="datum-statusbar" style={{ paddingInline: 0 }} data-force={state.force}>
               <StatusBarButton tone={row.tone} progress={row.progress} tabIndex={-1}
-                aria-expanded={state.open ? true : undefined} unavailable={state.disabled}>{row.label}</StatusBarButton>
+                aria-expanded={state.open ? true : undefined} unavailable={state.disabled} reason="Nothing to open yet">{row.label}</StatusBarButton>
             </div>
           ))}
         </Fragment>
@@ -174,7 +174,7 @@ function StatusBarLive() {
   return (
     <div className="wb-frame" data-statusbar-live="" style={{ marginBlockStart: 'var(--datum-space-16)' }}>
       <div className="wb-row">
-        <Button onClick={check} unavailable={checked >= total} title={checked >= total ? 'Every item is checked' : undefined}>Check one more</Button>
+        <Button onClick={check} unavailable={checked >= total} reason="Every item is checked">Check one more</Button>
         <Button onClick={() => { setChecked(0); setMessage(null); }}>Start again</Button>
         <span className="datum-meta">Demonstration: the count is this page's own.</span>
       </div>
@@ -488,27 +488,32 @@ function StaticMenu({ force, children }: { force?: string; children: ReactNode }
   return <div className="datum-menu" role="menu" aria-label="Example" data-force={force}>{children}</div>;
 }
 
-function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note, help, force }: {
+function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note, reason, chosen, help, force }: {
   role?: string; checked?: boolean; disabled?: boolean; danger?: boolean; children: ReactNode; shortcut?: string;
   /** A help mark at the end (decisions/0036): its text is the item's description, and a tooltip beside the menu. */
   help?: { text: string; variant?: 'warning' };
   /** Opens a submenu: `open` while it shows. */
   submenu?: 'closed' | 'open';
-  /** Why it cannot be chosen: a line under the name, and the item's description. */
+  /** Standing text: a line under the name, and the item's description. */
   note?: string;
+  /** Why an unavailable item cannot be chosen: its description, hidden, and shown beside the menu when it is chosen. */
+  reason?: string;
+  /** The item whose reason shows: focused, and what the specimen's tooltip is level with. */
+  chosen?: boolean;
   /** One item in a forced state, in a whole menu. */
   force?: string;
 }) {
   const noteId = useId();
   const nameId = useId();
   return (
-    <div className="datum-menu-item" role={role} aria-labelledby={help ? nameId : undefined} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
+    <div className="datum-menu-item" role={role} aria-labelledby={help || reason ? nameId : undefined} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
       aria-haspopup={submenu ? 'menu' : undefined} aria-expanded={submenu ? submenu === 'open' : undefined}
-      aria-describedby={note || help ? noteId : undefined} data-force={force}>
+      aria-describedby={note || help || reason ? noteId : undefined} data-force={chosen ? 'focus' : force} data-chosen={chosen ? '' : undefined}>
       <span className="datum-menu-item-label">
         <span id={nameId}>{children}</span>
         {note ? <span className="datum-menu-item-note" id={noteId}>{note}</span> : null}
         {help && !note ? <span className="datum-visually-hidden" id={noteId}>{help.text}</span> : null}
+        {reason && !note && !help ? <span className="datum-visually-hidden" id={noteId}>{reason}</span> : null}
       </span>
       {shortcut ? <kbd className="datum-menu-shortcut">{shortcut}</kbd> : null}
       {help ? <span className="datum-menu-item-help" data-variant={help.variant} aria-hidden="true" /> : null}
@@ -516,21 +521,190 @@ function StaticItem({ role = 'menuitem', checked, disabled, danger, children, sh
   );
 }
 
-/** A whole context menu shown in place, as it opens on a node: what can be added there, and why not. */
-function StaticContextMenu({ label, refused, focus }: { label: string; refused: Partial<Record<string, string>>; focus?: string }) {
+/**
+ * A whole context menu shown in place, as it opens on a node: what can be added there. What cannot be
+ * is unavailable, with no line under it: the reason of the one chosen shows beside the menu.
+ */
+function StaticContextMenu({ label, refused, chosen }: { label: string; refused: Partial<Record<string, string>>; chosen?: string }) {
   const adds = ['Goal', 'Strategy', 'Solution', 'Context', 'Assumption', 'Justification'];
   return (
-    <div className="datum-popover wb-static-overlay wb-context-specimen" data-kind="menu">
-      <div className="datum-menu" role="menu" aria-label={label}>
-        <div role="group" aria-label="Add">
-          <div className="datum-menu-heading" role="presentation">Add</div>
-          {adds.map((kind) => (
-            <StaticItem key={kind} disabled={!!refused[kind]} note={refused[kind]} force={focus === kind ? 'focus' : undefined}>Add {kind}</StaticItem>
-          ))}
+    <BesideChosen reason={chosen ? refused[chosen] : undefined}>
+      <div className="datum-popover wb-static-overlay wb-context-specimen" data-kind="menu">
+        <div className="datum-menu" role="menu" aria-label={label}>
+          <div role="group" aria-label="Add">
+            <div className="datum-menu-heading" role="presentation">Add</div>
+            {adds.map((kind) => (
+              <StaticItem key={kind} disabled={!!refused[kind]} reason={refused[kind]} chosen={chosen === kind}>Add {kind}</StaticItem>
+            ))}
+          </div>
+          <hr className="datum-menu-separator" />
+          <StaticItem shortcut="Shift+1">Fit all</StaticItem>
         </div>
-        <hr className="datum-menu-separator" />
-        <StaticItem shortcut="Shift+1">Fit all</StaticItem>
       </div>
+    </BesideChosen>
+  );
+}
+
+/**
+ * Menus in place with one unavailable item chosen, and its reason where the component puts it: on the
+ * tooltip surface beside the last menu, 4px clear, level with the item. Workbench only: the live menus
+ * are placed by React Aria.
+ */
+function BesideChosen({ reason, children }: { reason?: string; children: ReactNode }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState(0);
+  useLayoutEffect(() => {
+    const element = host.current;
+    if (!element) return undefined;
+    const measure = () => {
+      const item = element.querySelector('[data-chosen]');
+      if (item) setTop(Math.round(item.getBoundingClientRect().top - element.getBoundingClientRect().top));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={host} className="wb-beside-chosen">
+      {children}
+      {reason ? <span className="datum-tooltip" aria-hidden="true" style={{ marginBlockStart: top }}>{reason}</span> : null}
+    </div>
+  );
+}
+
+/** An unavailable control in place with its reason open: the tooltip surface, centred under it, 4px clear. */
+function ReasonSpecimen({ reason, force, children }: { reason?: string; force?: string; children: ReactNode }) {
+  return (
+    <div className="wb-reason-specimen" data-force={force}>
+      {children}
+      {reason ? <span className="datum-tooltip" aria-hidden="true">{reason}</span> : null}
+    </div>
+  );
+}
+
+const REASON_STATES: Array<{ name: string; force?: string; open?: boolean; disabled?: boolean }> = [
+  { name: 'rest' },
+  { name: 'hover, after 300 ms', force: 'hover', open: true },
+  { name: 'keyboard focus', force: 'focus', open: true },
+  { name: 'pinned by a press', open: true },
+  // Beside it, for comparison: disabled is out of reach and says nothing.
+  { name: 'disabled', disabled: true },
+];
+
+/** Unavailable buttons in every state the reason has. Static: the live row below it behaves. */
+function ReasonButtonStates() {
+  // In a matrix the reason is the specimen's standing tooltip; the description keeps each button explained.
+  const rows: Array<[string, string, (off: { unavailable?: boolean; disabled?: boolean; 'aria-describedby'?: string }) => ReactNode]> = [
+    ['button', 'Connect a runtime first', (off) => <Button tabIndex={-1} {...off}>Run on device</Button>],
+    ['primary', 'Choose a goal to cite', (off) => <Button variant="primary" tabIndex={-1} {...off}>Add</Button>],
+    ['icon only', 'Nothing to undo', (off) => <Button variant="ghost" iconOnly icon={<RotateCcw />} aria-label="Undo" tabIndex={-1} {...off} />],
+    ['status-bar button', 'No review is running', (off) => <span className="datum-statusbar" style={{ paddingInline: 0 }}><StatusBarButton tabIndex={-1} {...off}>Review R2</StatusBarButton></span>],
+  ];
+  const whyId = useId();
+  return (
+    <div className="wb-surface wb-matrix wb-reason-states" style={{ ['--cols' as string]: REASON_STATES.length }}>
+      <span />
+      {REASON_STATES.map((state) => <span key={state.name} className="wb-matrix-head">{state.name}</span>)}
+      {rows.map(([name, reason, render], row) => (
+        <Fragment key={name}>
+          <span className="wb-matrix-head">{name}<span id={`${whyId}-${row}`} className="datum-visually-hidden"> {reason}</span></span>
+          {REASON_STATES.map((state) => (
+            <ReasonSpecimen key={state.name} force={state.force} reason={state.open ? reason : undefined}>
+              {render(state.disabled ? { disabled: true } : { unavailable: true, 'aria-describedby': `${whyId}-${row}` })}
+            </ReasonSpecimen>
+          ))}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** An unavailable checkbox beside an available and a disabled one: it looks as disabled does, and keeps its mark. */
+function ReasonCheckboxStates() {
+  const why = 'Snapping needs a validated map';
+  const rows: Array<[string, { defaultChecked?: boolean; indeterminate?: boolean }]> = [['unchecked', {}], ['checked', { defaultChecked: true }], ['mixed', { indeterminate: true }]];
+  const whyId = useId();
+  return (
+    <div className="wb-surface wb-matrix wb-reason-states" style={{ ['--cols' as string]: 5 }}>
+      <span />
+      {['available', 'unavailable', 'unavailable, hover', 'unavailable, focus', 'disabled'].map((name) => <span key={name} className="wb-matrix-head">{name}</span>)}
+      <span id={whyId} className="datum-visually-hidden">{why}</span>
+      {rows.map(([name, props]) => (
+        <Fragment key={name}>
+          <span className="wb-matrix-head">{name}</span>
+          <ReasonSpecimen><Checkbox label="Snap to grid" tabIndex={-1} {...props} /></ReasonSpecimen>
+          <ReasonSpecimen><Checkbox label="Snap to grid" tabIndex={-1} unavailable aria-describedby={whyId} {...props} /></ReasonSpecimen>
+          <ReasonSpecimen force="hover" reason={why}><Checkbox label="Snap to grid" tabIndex={-1} unavailable aria-describedby={whyId} {...props} /></ReasonSpecimen>
+          <ReasonSpecimen force="focus" reason={why}><Checkbox label="Snap to grid" tabIndex={-1} unavailable aria-describedby={whyId} {...props} /></ReasonSpecimen>
+          <ReasonSpecimen><Checkbox label="Snap to grid" disabled {...props} /></ReasonSpecimen>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** Live: each says why on hover, on keyboard focus and on a press, and one is open at a time. */
+function ReasonLive() {
+  const [past, setPast] = useState(0);
+  return (
+    <>
+      <div className="wb-surface wb-row" data-reason-demo="">
+        <Checkbox label="Snap to grid" defaultChecked unavailable reason="Snapping needs a validated map" />
+        <Checkbox label="All layers" indeterminate unavailable reason="The layers are still loading" />
+        <Button unavailable reason="Connect a runtime first">Run on device</Button>
+        <Tooltip text="Undo"><Button variant="ghost" iconOnly icon={<RotateCcw />} aria-label="Undo" unavailable={past === 0} reason="Nothing to undo" onClick={() => setPast(0)} /></Tooltip>
+        <Button onClick={() => setPast(past + 1)}>Edit something</Button>
+        <span className="datum-meta">Snap<Toggletip label="More information: Snap">Points snap to the nearest 0.5 m.</Toggletip></span>
+        <span className="datum-meta" role="status">{past ? `${past} to undo` : 'Nothing to undo: the icon button says so, and names itself again once there is.'}</span>
+      </div>
+      <div className="wb-frame" data-reason-demo="statusbar">
+        <StatusBar>
+          <Status tone="neutral">Idle</Status>
+          <StatusBarButton unavailable reason="No review is running">Review R2</StatusBarButton>
+          <StatusBarSpacer />
+          <span>Demonstration: nothing is behind these.</span>
+        </StatusBar>
+      </div>
+    </>
+  );
+}
+
+/** A menu and a submenu in place, each with an unavailable item chosen: its reason beside that menu level. */
+function ReasonMenus() {
+  return (
+    <div className="wb-surface wb-row wb-context-specimens" data-reason-menus="">
+      <Example caption="an unavailable item chosen: its reason beside the menu, level with it">
+        <BesideChosen reason="The clipboard is empty">
+          <div className="datum-popover wb-static-overlay wb-reason-menu" data-kind="menu">
+            <StaticMenu>
+              <StaticItem shortcut="Ctrl+D">Duplicate</StaticItem>
+              <StaticItem shortcut="Ctrl+V" disabled reason="The clipboard is empty" chosen>Paste</StaticItem>
+              <StaticItem submenu="closed">Move to</StaticItem>
+              <hr className="datum-menu-separator" />
+              <StaticItem danger>Delete…</StaticItem>
+            </StaticMenu>
+          </div>
+        </BesideChosen>
+      </Example>
+      <Example caption="in a submenu: beside the submenu">
+        <BesideChosen reason="Nothing is grouped yet">
+          <div className="datum-popover wb-static-overlay wb-reason-menu" data-kind="menu">
+            <StaticMenu>
+              <StaticItem shortcut="Ctrl+D">Duplicate</StaticItem>
+              <StaticItem submenu="open">Move to</StaticItem>
+              <StaticItem danger>Delete…</StaticItem>
+            </StaticMenu>
+          </div>
+          <div className="datum-popover wb-static-overlay wb-reason-menu wb-reason-submenu" data-kind="menu">
+            <StaticMenu>
+              <StaticItem>Front</StaticItem>
+              <StaticItem>Back</StaticItem>
+              <StaticItem disabled reason="Nothing is grouped yet" chosen>A group</StaticItem>
+            </StaticMenu>
+          </div>
+        </BesideChosen>
+      </Example>
     </div>
   );
 }
@@ -556,7 +730,7 @@ function MenuBarDemo() {
         <MenuBarMenu id="file" label="File" onAction={setLast}>
           <MenuItem id="new" shortcut="Ctrl+N">New case…</MenuItem>
           <MenuItem id="open" shortcut="Ctrl+O">Open…</MenuItem>
-          <MenuItem id="save" shortcut="Ctrl+S" unavailable note="Nothing has changed">Save</MenuItem>
+          <MenuItem id="save" shortcut="Ctrl+S" unavailable reason="Nothing has changed">Save</MenuItem>
           <MenuSeparator />
           <Submenu id="export" label="Export">
             <MenuItem id="export-pdf">PDF…</MenuItem>
@@ -565,8 +739,8 @@ function MenuBarDemo() {
           </Submenu>
         </MenuBarMenu>
         <MenuBarMenu id="edit" label="Edit" onAction={setLast}>
-          <MenuItem id="undo" shortcut="Ctrl+Z" unavailable note="Nothing to undo">Undo</MenuItem>
-          <MenuItem id="redo" shortcut="Ctrl+Y" unavailable note="Nothing to redo">Redo</MenuItem>
+          <MenuItem id="undo" shortcut="Ctrl+Z" unavailable reason="Nothing to undo">Undo</MenuItem>
+          <MenuItem id="redo" shortcut="Ctrl+Y" unavailable reason="Nothing to redo">Redo</MenuItem>
           <MenuSeparator />
           <MenuItem id="delete" icon={<Trash2 />} danger>Delete…</MenuItem>
         </MenuBarMenu>
@@ -607,10 +781,11 @@ function MenuDemo() {
       <Menu label="Example" onAction={setLast} trigger={<Button>Actions</Button>}>
         <MenuItem id="duplicate" icon={<Copy />} shortcut="Ctrl+D">Duplicate</MenuItem>
         <MenuItem id="locked" disabled>Disabled: skipped</MenuItem>
-        <MenuItem id="paste" shortcut="Ctrl+V" unavailable note="The clipboard is empty">Paste</MenuItem>
+        <MenuItem id="paste" shortcut="Ctrl+V" unavailable reason="The clipboard is empty">Paste</MenuItem>
         <Submenu id="move" label="Move to">
           <MenuItem id="move-front">Front</MenuItem>
           <MenuItem id="move-back">Back</MenuItem>
+          <MenuItem id="move-group" unavailable reason="Nothing is grouped yet">A group</MenuItem>
         </Submenu>
         <MenuSeparator />
         <MenuItem id="delete" icon={<Trash2 />} danger>Delete…</MenuItem>
@@ -669,7 +844,7 @@ function NoticeDemo() {
       <div className="wb-notice-host-work">
         <Field label="Name" defaultValue="Target 2" hint="Type here while the notice arrives: it takes no focus." />
         <div className="wb-notice-host-row">
-          <Button onClick={arrive} unavailable={waiting || open} title={waiting ? 'On its way' : open ? 'Already showing' : undefined}>Arrive in 2 seconds</Button>
+          <Button onClick={arrive} unavailable={waiting || open} reason={waiting ? 'On its way' : 'Already showing'}>Arrive in 2 seconds</Button>
           <span className="datum-meta" role="status">{said}</span>
         </div>
       </div>
@@ -952,9 +1127,9 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         />
         <div className="wb-surface wb-row">
           <Button loading>Saving</Button>
-          <Button unavailable title="Connect a runtime first">Run on device</Button>
+          <Button unavailable reason="Connect a runtime first">Run on device</Button>
           <Button pressed={toggle} onClick={() => setToggle(!toggle)}>Toggle: {toggle ? 'on' : 'off'}</Button>
-          <span className="datum-meta">Loading · aria-disabled (still focusable) · live toggle</span>
+          <span className="datum-meta">Loading · unavailable, with its reason on hover, focus and a press · live toggle</span>
         </div>
       </Block>
 
@@ -1025,6 +1200,12 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
             ['mixed', (s) => <Checkbox label="All layers" indeterminate disabled={s === 'disabled'} />],
           ]}
         />
+      </Block>
+
+      <Block title="Unavailable, with a reason" note="A control that will become available stays in the Tab order and says why it cannot be used: on the tooltip surface, centred under it and 4px clear (8px while it shows its focus ring), after the pointer rests 300 ms, on keyboard focus, and on a click, Enter, Space or a tap, which pins it and does nothing else. Escape closes it and goes no further. The reason is the control's description, so arriving reads it, and a press says it again in a polite region. An unavailable button and checkbox keep a border that can be seen, where a disabled one's is the divider's; otherwise they look alike, and the checkbox keeps its mark; its row is the target and the reason sits under the row. Disabled, in the last column, is out of reach and says nothing. An unavailable menu item is under Menu and Context menu. One tip is open at a time, toggletips included.">
+        <ReasonButtonStates />
+        <ReasonCheckboxStates />
+        <ReasonLive />
       </Block>
 
       <Block title="Segmented selector" note="Mutually exclusive modes. Native radios: arrow keys move the selection. Recenter is an action, so it is a button beside the group, not a segment.">
@@ -1263,7 +1444,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, so labels still align. Arrow keys and typeahead move; Escape closes and returns focus to the trigger.">
+      <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, so labels still align. Arrow keys and typeahead move; Escape closes and returns focus to the trigger. An unavailable item has no line under it: chosen, or rested on, its reason shows beside the menu, level with it, and the menu stays open; the first Escape closes the reason.">
         <div className="wb-surface"><MenuDemo /></div>
         <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
           <span />
@@ -1308,13 +1489,14 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <StaticMenu force="hover active"><StaticItem help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
           <StaticMenu force="focus"><StaticItem help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
           <StaticMenu><StaticItem disabled help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
-          <span className="wb-matrix-head">submenu open; unavailable</span>
+          <span className="wb-matrix-head">submenu open; standing note</span>
           <StaticMenu><StaticItem submenu="open">Export</StaticItem></StaticMenu>
           <span />
           <span />
           <StaticMenu force="focus"><StaticItem disabled shortcut="Ctrl+S" note="Nothing has changed">Save</StaticItem></StaticMenu>
           <StaticMenu><StaticItem disabled shortcut="Ctrl+S" note="Nothing has changed">Save</StaticItem></StaticMenu>
         </div>
+        <ReasonMenus />
       </Block>
 
       <Block title="Menu bar" note="The application's commands under titles that stay in view, drawn in the page so it is the same in a browser and a desktop shell. One Tab stop: ← and → move between titles, Enter, Space or ↓ opens a menu on its first item, and Escape returns to the title. In an open menu ← and → open the neighbouring menu, → on an item with a mark opens its submenu, and pointing at another title opens that one. An unavailable item keeps its place and says why; a shortcut is text only. An open title takes the pressed surface: it is not a selection, so it has no edge.">
@@ -1335,17 +1517,17 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Context menu" note="A menu opened at a point rather than from a button: a right click opens it at the pointer, and the menu key or Shift+F10 at a point the product gives, such as the selected node on a canvas. Its items, keys and look are a menu's, and a click or scroll outside, a wheel or a window blur closes it. An item that cannot be chosen here stays in reach and says why, on a line under its name that is also its description, so the reason is read and not only hovered. Near an edge it opens back from the point. Try it on the live diagram above, and in the Diagram workspace composition.">
+      <Block title="Context menu" note="A menu opened at a point rather than from a button: a right click opens it at the pointer, and the menu key or Shift+F10 at a point the product gives, such as the selected node on a canvas. Its items, keys and look are a menu's, and a click or scroll outside, a wheel or a window blur closes it. An item that cannot be chosen here stays in reach and says why: the reason is its description, read when focus arrives, and shows beside the menu when the item is chosen or rested on, so a menu of six refusals is no taller or wider than one of none. Near an edge it opens back from the point. Try it on the live diagram above, and in the Diagram workspace composition.">
         <div className="wb-surface wb-row wb-context-specimens">
-          <StaticContextMenu label="Strategy S1" focus="Solution" refused={{ Solution: 'A Strategy is supported by goals: add a Goal first.' }} />
-          <StaticContextMenu label="Solution Sn1" refused={Object.fromEntries(['Goal', 'Strategy', 'Solution', 'Context', 'Assumption', 'Justification'].map((kind) => [kind, 'A Solution is a leaf: nothing goes under it.']))} />
+          <StaticContextMenu label="Strategy S1" chosen="Solution" refused={{ Solution: 'A Strategy is supported by goals: add a Goal first.' }} />
+          <StaticContextMenu label="Solution Sn1" chosen="Goal" refused={Object.fromEntries(['Goal', 'Strategy', 'Solution', 'Context', 'Assumption', 'Justification'].map((kind) => [kind, 'A Solution is a leaf: nothing goes under it.']))} />
         </div>
       </Block>
 
       <Block title="Tooltip" note="Names or explains a control, on hover and on keyboard focus. Plain text only, and never the only route to something essential. Escape dismisses it. A target with no element, such as a term drawn on a canvas, has an AnchoredTooltip at a rectangle instead, timed by useAnchoredTooltip from what the product's hit test reports: see the defined terms in the diagram canvas above.">
         <div className="wb-surface wb-row">
           <Tooltip text="Undo"><Button variant="ghost" iconOnly icon={<RotateCcw />} aria-label="Undo" /></Tooltip>
-          <Tooltip text="Nothing to redo"><Button unavailable>Redo</Button></Tooltip>
+          <Tooltip text="Redo"><Button variant="ghost" iconOnly icon={<RotateCw />} aria-label="Redo" unavailable reason="Nothing to redo" /></Tooltip>
           <span className="datum-tooltip wb-static-overlay">Static tooltip, with a longer explanation that wraps</span>
         </div>
       </Block>
@@ -1465,7 +1647,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
             <ToolbarGroup>
               <span className="datum-toolbar-label">Group label</span>
               <Button variant="ghost" iconOnly icon={<Play />} aria-label="Play" />
-              <Button variant="ghost" iconOnly icon={<Pause />} aria-label="Pause" unavailable title="Nothing is playing" />
+              <Button variant="ghost" iconOnly icon={<Pause />} aria-label="Pause" unavailable reason="Nothing is playing" />
             </ToolbarGroup>
             <ToolbarGroup>
               <Button>Secondary</Button>
@@ -1535,7 +1717,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           </div>
           <div className="wb-surface" style={{ blockSize: '18rem', display: 'grid' }}>
             <Panel title={<><span className="datum-panel-subject">Subject: a long object name wraps and is never truncated</span><span className="datum-panel-meta">Kind</span></>}
-              footer={<><span className="datum-meta" style={{ flex: 1 }}>Status</span><Button unavailable>Revert</Button><Button variant="primary" unavailable>Apply</Button></>}>
+              footer={<><span className="datum-meta" style={{ flex: 1 }}>Status</span><Button unavailable reason="No changes">Revert</Button><Button variant="primary" unavailable reason="No changes">Apply</Button></>}>
               <Section title="Section"><PropertyGrid><PropertyRow label="Label" value="1.50" unit="m" /></PropertyGrid></Section>
             </Panel>
           </div>

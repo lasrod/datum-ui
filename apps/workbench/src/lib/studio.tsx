@@ -24,7 +24,6 @@ import {
   Status,
   StatusBarButton,
   Subject,
-  Tooltip,
   Tree,
   type Tone,
   type TreeNode,
@@ -403,9 +402,7 @@ function ObjectMenu({ object }: { object: SceneObject }) {
   // A menu of nothing but disabled items leaves focus nowhere; the button says why instead.
   if (!revertable && !object.deletable) {
     return (
-      <Tooltip text={c.noObjectActions}>
-        <Button variant="ghost" iconOnly icon={<Ellipsis />} aria-label={c.objectActions} unavailable />
-      </Tooltip>
+      <Button variant="ghost" iconOnly icon={<Ellipsis />} aria-label={c.objectActions} unavailable reason={c.noObjectActions} />
     );
   }
   return (

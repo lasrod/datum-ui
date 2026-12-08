@@ -144,3 +144,10 @@ running workbench as temporary overrides on one status bar, in both themes at 1x
 - Not checked: a real screen reader's reading of the button's name and of the message region (only
   Chromium's accessibility tree), Firefox and Safari, a touch device, and Windows' own high-contrast themes
   (forced colours were emulated in Chromium).
+
+## Changed after: an unavailable button's reason (#47 item 1)
+
+The consequences above leave an unavailable button's reason to whatever `aria-describedby` points at.
+`StatusBarButton` now takes `reason`, and shows and says it as an unavailable `Button` does
+([0038](0038-unavailable-controls-say-why.md)). In a status bar on the window's bottom edge the tip has
+no room under the button and opens above it.

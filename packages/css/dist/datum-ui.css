@@ -361,7 +361,30 @@
  * colours are not validated as fills — VALIDATION.md).
  *
  * Disabled: prefer aria-disabled="true" over [disabled] when the control must
- * stay focusable to explain why it is unavailable.
+ * stay focusable to explain why it is unavailable. It then says why (decisions/0038):
+ *
+ *   <button class="datum-button" aria-disabled="true" aria-describedby="run-why">Run on device</button>
+ *   <span class="datum-visually-hidden" id="run-why">Connect a runtime first</span>
+ *   <span class="datum-visually-hidden" role="status"></span>
+ *   <div class="datum-tooltip" popover="manual" aria-hidden="true">Connect a runtime first</div>
+ *
+ * Three elements after the button, never inside it, where they would join its name. The first
+ * is its description, always in the page, so arriving by Tab reads name, role, unavailable,
+ * reason. The second is a polite region, empty until a press: a description is not read again
+ * on a press, so the page puts the reason there as a new element, and empties it when the
+ * reason closes. The third is what a sighted person sees, the tooltip surface (overlay.css),
+ * hidden from assistive technology: centred under the button, 4px clear (8px while the button shows its focus ring), above where it does
+ * not fit; one for the page will do, filled and placed for the control it is shown for.
+ *
+ * The behaviour is the page's. The pointer resting on the button 300 ms opens it, at once
+ * within 300 ms of another closing, and it stays while the pointer is on the button or the
+ * text, closing 200 ms after it leaves both. Keyboard focus (:focus-visible) opens it. A
+ * click, Enter, Space or a tap opens and pins it and does nothing else: cancel the click.
+ * Escape closes it and goes no further; so do focus leaving, a press outside, a wheel and a
+ * scroll of what holds the button. One open at a time, toggletips included. An icon-only
+ * button shows its reason where its name tooltip would be; the name stays in aria-label.
+ * vanilla.html has a script that does this. The same markup and rules serve a status-bar
+ * button (layout.css) and a checkbox (field.css).
  */
 @layer datum.components {
   .datum-button {
@@ -472,6 +495,13 @@
     cursor: not-allowed;
   }
 
+  /* Unavailable differs from disabled in its boundary alone: the disabled text colour, 3:1 or more
+   * on the panel, so a button that takes focus and says why has an edge that can be seen
+   * (decisions/0038). A ghost has no border, available or not. */
+  .datum-button[aria-disabled="true"] {
+    --_border: var(--datum-text-disabled);
+  }
+
   /* An unavailable toggle that is on still says so, in the disabled colour. */
   .datum-button[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]) {
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
@@ -548,6 +578,25 @@
  * Invalid: aria-invalid="true" on the input, plus a message with data-tone="error"
  * referenced by aria-describedby. The message carries a text prefix so the state
  * never depends on colour alone.
+ *
+ *   <label class="datum-checkbox"><input type="checkbox" checked><span>Snap to grid</span></label>
+ *
+ * A checkbox that cannot be changed now, but will be, is unavailable rather than disabled
+ * (decisions/0038): aria-disabled="true" on the input, which keeps its Tab stop, its focus ring
+ * and its mark, and looks as a disabled one does, with a box border that can be seen. The reason follows the label, never
+ * inside it, where it would join the name: the input's description, always in the page, then a
+ * polite region that is empty until a press, then the surface that shows it.
+ *
+ *   <label class="datum-checkbox"><input type="checkbox" checked aria-disabled="true"
+ *       aria-describedby="snap-why"><span>Snap to grid</span></label>
+ *   <span class="datum-visually-hidden" id="snap-why">Snapping needs a validated map</span>
+ *   <span class="datum-visually-hidden" role="status"></span>
+ *   <div class="datum-tooltip" popover="manual" aria-hidden="true">Snapping needs a validated map</div>
+ *
+ * aria-disabled does not stop a native checkbox: the page cancels the click on the label
+ * (preventDefault), which keeps the box as it was, mixed included, and covers Space. The
+ * surface is the tooltip (overlay.css), centred under the whole row, 4px clear (8px while the box shows its focus ring); when it shows
+ * and what closes it are button.css's, since an unavailable button says why the same way.
  */
 @layer datum.components {
   .datum-field {
@@ -747,7 +796,7 @@
     scale: 1;
   }
 
-  .datum-checkbox:hover > input:not(:disabled, :checked, :indeterminate) {
+  .datum-checkbox:hover > input:not(:disabled, [aria-disabled="true"], :checked, :indeterminate) {
     border-color: var(--datum-text-primary);
   }
 
@@ -756,18 +805,25 @@
     outline-offset: var(--datum-optical-offset-2);
   }
 
-  .datum-checkbox:has(> input:disabled) {
+  /* Unavailable (aria-disabled) looks as disabled does, but for its box's border, below: it keeps its
+   * Tab stop and its focus ring, and says why (decisions/0038). Both keep their mark. */
+  .datum-checkbox:has(> input:is(:disabled, [aria-disabled="true"])) {
     color: var(--datum-text-disabled);
     cursor: not-allowed;
   }
 
-  .datum-checkbox > input:disabled {
+  .datum-checkbox > input:is(:disabled, [aria-disabled="true"]) {
     border-color: var(--datum-line-divider);
     background: var(--datum-surface-panel);
   }
 
-  .datum-checkbox > input:disabled::before {
+  .datum-checkbox > input:is(:disabled, [aria-disabled="true"])::before {
     background: var(--datum-text-disabled);
+  }
+
+  /* The box of an unavailable one can be seen, 3:1 or more on the panel: it takes focus and says why. */
+  .datum-checkbox > input[aria-disabled="true"] {
+    border-color: var(--datum-text-disabled);
   }
 
   @media (forced-colors: active) {
@@ -776,8 +832,18 @@
     }
 
     .datum-input:disabled,
-    .datum-checkbox:has(> input:disabled) {
+    .datum-checkbox:has(> input:is(:disabled, [aria-disabled="true"])) {
       color: GrayText;
+    }
+
+    /* A disabled or unavailable box that is checked or mixed keeps its mark. The mark's disabled
+     * colour is not a system colour, so it was forced to the box's own and the box looked empty. */
+    .datum-checkbox > input:is(:disabled, [aria-disabled="true"]) {
+      border-color: GrayText;
+    }
+
+    .datum-checkbox > input:is(:disabled, [aria-disabled="true"])::before {
+      background: GrayText;
     }
 
     .datum-input-group:has(.datum-input:disabled) {
@@ -2102,7 +2168,8 @@
 
   /* Unavailable: the disabled colour for the words, the glyph and the fill, the
    * decorative line for the rail and under the label, so nothing outranks the dimmed
-   * label, and no surface. aria-disabled keeps it focusable, to say why. */
+   * label, and no surface. aria-disabled keeps it focusable, to say why: the markup and
+   * the rules for the reason are button.css's (decisions/0038). */
   .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) {
     --_rail: var(--datum-line-divider);
     background: transparent;
@@ -2761,14 +2828,35 @@
  *
  * An item with aria-haspopup opens a submenu, and draws the mark that says so; the submenu is
  * another .datum-popover[data-kind="menu"], placed beside the item. An item with
- * aria-disabled="true" that keeps a tabindex is unavailable rather than skipped: put the
- * reason in a .datum-menu-item-note inside its label, after the name in a span of its own, and
- * point the item's aria-describedby at the note, so the reason is its description:
+ * aria-disabled="true" that keeps a tabindex is unavailable rather than skipped, and says why
+ * when it is chosen (decisions/0038). Its reason is its description, visually hidden inside its
+ * label, after the name in a span of its own, so the menu keeps its size:
  *
- *   <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-disabled="true" aria-describedby="why">
- *     <span class="datum-menu-item-label"><span>Add Solution</span>
- *       <span class="datum-menu-item-note" id="why">A Solution is a leaf: nothing goes under it.</span></span>
+ *   <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-disabled="true"
+ *        aria-labelledby="add" aria-describedby="why">
+ *     <span class="datum-menu-item-label"><span id="add">Add Solution</span>
+ *       <span class="datum-visually-hidden" id="why">A Solution is a leaf: nothing goes under it.</span></span>
  *   </div>
+ *   …after the role="menu" element, inside the popover:
+ *   <span class="datum-visually-hidden" role="status"></span>
+ *   …and outside the popover, for the page to fill and place:
+ *   <div class="datum-tooltip" popover="manual" aria-hidden="true"></div>
+ *
+ * aria-labelledby keeps the name to the label: without it the item is named by all its text,
+ * the reason included. The reason shows on the tooltip surface beside the menu, level with
+ * the item, on the side a submenu opens (the other side where that has no room; under the
+ * menu where neither has): at once on a click, Enter or Space, with the menu kept open, and
+ * after the item has had focus or the pointer for 300 ms. A choice also puts the reason in the polite region, as a
+ * new element, because a description is not read again on a press. An arrow key or typeahead
+ * moves on and closes it. The first Escape closes it and keeps the menu, however it opened;
+ * the next closes the menu. All of it is the page's.
+ *
+ * Standing text on an item is a .datum-menu-item-note in the same place, visible: for a
+ * disabled item (no tabindex, skipped by the arrow keys), which has no other way to say why,
+ * or where the text should stand.
+ *
+ *   <span class="datum-menu-item-label"><span>Delete</span>
+ *     <span class="datum-menu-item-note" id="del-why">The ego vehicle cannot be deleted</span></span>
  *
  * A context menu is the same menu, opened at a point: a popover="manual" placed by the page with
  * position: fixed at the pointer (inset: auto, then left and top from clientX and clientY), or
@@ -3020,6 +3108,15 @@
     padding: var(--datum-space-4) var(--datum-space-8);
     font-size: var(--datum-type-metadata-size);
     line-height: var(--datum-type-metadata-line-height);
+  }
+
+  /* As a native popover, for a page without React: the browser's own centring in the viewport
+   * is taken off, and the page places it (anchor positioning, or left and top). */
+  .datum-tooltip[popover] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    overflow: visible;
   }
 
   /* --- Dialog --------------------------------------------------------------- */

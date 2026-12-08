@@ -145,14 +145,15 @@ function StudioFrame() {
         </ToolbarGroup>
         <ToolbarGroup>
           <Button variant="ghost" iconOnly icon={<FolderOpen />} aria-label={c.open} title={c.open} disabled />
-          <Tooltip text={state.saved ? c.nothingToSave : c.save}>
-            <Button variant="ghost" iconOnly icon={<Save />} aria-label={c.save} unavailable={state.saved} onClick={() => dispatch({ type: 'save' })} />
+          {/* Unavailable, each says why where its name tooltip would be: the name stays in aria-label. */}
+          <Tooltip text={c.save}>
+            <Button variant="ghost" iconOnly icon={<Save />} aria-label={c.save} unavailable={state.saved} reason={c.nothingToSave} onClick={() => dispatch({ type: 'save' })} />
           </Tooltip>
-          <Tooltip text={state.past.length ? c.undo : c.nothingToUndo}>
-            <Button variant="ghost" iconOnly icon={<Undo2 />} aria-label={c.undo} unavailable={state.past.length === 0} onClick={() => dispatch({ type: 'undo' })} />
+          <Tooltip text={c.undo}>
+            <Button variant="ghost" iconOnly icon={<Undo2 />} aria-label={c.undo} unavailable={state.past.length === 0} reason={c.nothingToUndo} onClick={() => dispatch({ type: 'undo' })} />
           </Tooltip>
-          <Tooltip text={state.future.length ? c.redo : c.nothingToRedo}>
-            <Button variant="ghost" iconOnly icon={<Redo2 />} aria-label={c.redo} unavailable={state.future.length === 0} onClick={() => dispatch({ type: 'redo' })} />
+          <Tooltip text={c.redo}>
+            <Button variant="ghost" iconOnly icon={<Redo2 />} aria-label={c.redo} unavailable={state.future.length === 0} reason={c.nothingToRedo} onClick={() => dispatch({ type: 'redo' })} />
           </Tooltip>
         </ToolbarGroup>
         <ToolbarSpacer />
@@ -212,7 +213,7 @@ function StudioFrame() {
 
       <Dialog title={c.panelSizesTitle} open={sizingOpen} onOpenChange={setSizingOpen} actions={(close) => <Button variant="primary" onClick={close}>{c.done}</Button>}>
         <WorkspaceSizes measure={measure} layout={layout} onLayoutChange={setLayout}
-          icons={{ smaller: <Minus />, larger: <Plus /> }} copy={{ smaller: c.smaller, larger: c.larger }} />
+          icons={{ smaller: <Minus />, larger: <Plus /> }} copy={{ smaller: c.smaller, larger: c.larger, smallest: c.smallest, largest: c.largest }} />
       </Dialog>
     </div>
   );

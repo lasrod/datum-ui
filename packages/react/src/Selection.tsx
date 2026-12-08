@@ -1,8 +1,6 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
-import { useOverlayRoot } from './DatumRoot';
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cx, isRtl, nextIndex } from './internal';
-import { TOOLTIP_CLOSE_DELAY } from './Overlay';
+import { ReasonTip } from './Reason';
 
 export type Option<V extends string> = {
   value: V;
@@ -58,37 +56,13 @@ export function SegmentedControl<V extends string>({
 
 function Segment<V extends string>({ option, group, checked, onChange }: { option: Option<V>; group: string; checked: boolean; onChange: (value: V) => void }) {
   const label = useRef<HTMLLabelElement>(null);
-  const [explaining, setExplaining] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   const reasonId = useId();
-  const root = useOverlayRoot();
   const reason = option.unavailable;
-  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const show = () => {
-    clearTimeout(closing.current);
-    setExplaining(true);
-  };
-  const hide = () => {
-    clearTimeout(closing.current);
-    setExplaining(false);
-  };
-  // Delayed, and cancelled by reaching the tooltip, so a pointer can move onto its text.
-  const leave = () => {
-    clearTimeout(closing.current);
-    closing.current = setTimeout(() => setExplaining(document.activeElement === label.current?.control), TOOLTIP_CLOSE_DELAY);
-  };
-  useEffect(() => () => clearTimeout(closing.current), []);
-  // Escape dismisses it wherever focus is: it may be open from hovering (WCAG 1.4.13).
-  useEffect(() => {
-    if (!explaining) return;
-    const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape') hide(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [explaining]);
   return (
-    <label ref={label} data-unavailable={reason ? '' : undefined}
-      onPointerEnter={reason ? show : undefined}
-      onPointerLeave={reason ? leave : undefined}>
+    <label ref={label} data-unavailable={reason ? '' : undefined}>
       <input
+        ref={input}
         type="radio"
         name={group}
         value={option.value}
@@ -98,20 +72,19 @@ function Segment<V extends string>({ option, group, checked, onChange }: { optio
         aria-labelledby={reason ? `${reasonId}-name` : undefined}
         aria-describedby={reason ? reasonId : undefined}
         onChange={() => { if (!reason) onChange(option.value); }}
-        onFocus={reason ? show : undefined}
-        onBlur={reason ? hide : undefined}
       />
       <span id={reason ? `${reasonId}-name` : undefined}>
         {option.icon}
         {option.label}
       </span>
-      {/* Always present, because it is the input's description. What shows on hover and
-          focus is the overlay, which flips to stay on screen. */}
-      {reason ? <small id={reasonId} className="datum-visually-hidden">{reason}</small> : null}
+      {/* An unavailable segment says why as an unavailable button does (decisions/0038): the same tip,
+          timing, Escape and polite region. Inside the label, since the input is named by the span
+          above and not by the label's text. An arrow key clicks the radio it moves to: that is
+          arriving, so it opens the reason and says nothing. The tip stands clear of the group's block
+          end, not the segment's, level with the tip of a button beside the group. */}
       {reason ? (
-        <TooltipTriggerStateContext.Provider value={{ isOpen: explaining, open: show, close: leave, shouldSkipAnimation: false }}>
-          <AriaTooltip {...root} triggerRef={label} className="datum-tooltip" placement="bottom" offset={4}>{reason}</AriaTooltip>
-        </TooltipTriggerStateContext.Provider>
+        <ReasonTip id={reasonId} reason={reason} control={input} hit={label} arrowsClick
+          clearOf={() => label.current?.closest('.datum-segmented')} />
       ) : null}
     </label>
   );

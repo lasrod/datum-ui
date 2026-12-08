@@ -1,5 +1,6 @@
-import type { ComponentPropsWithRef, ReactNode } from 'react';
-import { cx } from './internal';
+import { useCallback, useId, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { assignRef, cx, ids, useUnavailableWarning } from './internal';
+import { ReasonTip } from './Reason';
 
 export type ButtonVariant = 'secondary' | 'primary' | 'ghost' | 'danger';
 
@@ -10,10 +11,17 @@ type CommonProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
   /** Toggle button state. Leave undefined for an ordinary action. */
   pressed?: boolean;
   /**
-   * Unavailable but still focusable and announced (aria-disabled), so a tooltip
-   * or message can explain why. Use `disabled` only when it should be skipped.
+   * Unavailable but still focusable and announced (aria-disabled), so it can say why with
+   * `reason`. Use `disabled` only when it should be skipped.
    */
   unavailable?: boolean;
+  /**
+   * Why it is unavailable, in a few plain words ("Nothing to undo"). Used only while `unavailable`, so it
+   * can stay in place while the button comes and goes. It is the button's description, and shows on the
+   * tooltip surface under the button on hover, on keyboard focus and on a press, which does nothing else
+   * (decisions/0038). On an icon-only button inside a `Tooltip` it takes the name tooltip's place.
+   */
+  reason?: string;
 };
 
 /** An icon-only button must carry an accessible name. */
@@ -26,30 +34,46 @@ export function Button({
   loading,
   pressed,
   unavailable,
+  reason,
   icon,
   iconOnly,
   children,
   className,
   type = 'button',
   onClick,
+  ref,
+  'aria-describedby': describedBy,
   ...rest
 }: ButtonProps) {
   const inert = unavailable || loading;
+  const own = useRef<HTMLButtonElement>(null);
+  const setRef = useCallback((node: HTMLButtonElement | null) => {
+    own.current = node;
+    assignRef(ref, node);
+  }, [ref]);
+  const reasonId = useId();
+  const why = unavailable && reason ? reason : undefined;
+  useUnavailableWarning('Button', unavailable, !!reason || !!describedBy);
   return (
-    <button
-      type={type}
-      className={cx('datum-button', className)}
-      data-variant={variant && variant !== 'secondary' ? variant : undefined}
-      data-icon-only={iconOnly ? '' : undefined}
-      data-loading={loading ? '' : undefined}
-      aria-busy={loading || undefined}
-      aria-pressed={pressed}
-      aria-disabled={unavailable || undefined}
-      onClick={inert ? (event) => event.preventDefault() : onClick}
-      {...rest}
-    >
-      {icon}
-      {iconOnly ? null : children}
-    </button>
+    <>
+      <button
+        ref={setRef}
+        type={type}
+        className={cx('datum-button', className)}
+        data-variant={variant && variant !== 'secondary' ? variant : undefined}
+        data-icon-only={iconOnly ? '' : undefined}
+        data-loading={loading ? '' : undefined}
+        aria-busy={loading || undefined}
+        aria-pressed={pressed}
+        aria-disabled={unavailable || undefined}
+        aria-describedby={ids(describedBy, why && reasonId)}
+        onClick={inert ? (event) => event.preventDefault() : onClick}
+        {...rest}
+      >
+        {icon}
+        {iconOnly ? null : children}
+      </button>
+      {why ? <ReasonTip id={reasonId} reason={why} control={own} /> : null}
+    </>
   );
 }

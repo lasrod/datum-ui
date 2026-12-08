@@ -114,8 +114,9 @@ function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
           <span id="scr-tl-approval" role="status" className="datum-toolbar-label">
             {!isOpenFile ? c.noFileOpen : approved ? c.approved : open ? c.approveBlocked(open) : c.readyToApprove}
           </span>
-          <Button title={dirty ? undefined : c.nothingToSave} unavailable={!dirty || !isOpenFile} onClick={() => setDirty(false)}>{c.save}</Button>
-          <Button variant="primary" icon={<Check />} aria-describedby="scr-tl-approval" unavailable={!isOpenFile || open > 0 || approved} onClick={() => setApproved(true)}>{c.approve}</Button>
+          <Button unavailable={!dirty || !isOpenFile} reason={isOpenFile ? c.nothingToSave : c.noFileOpen} onClick={() => setDirty(false)}>{c.save}</Button>
+          <Button variant="primary" icon={<Check />} unavailable={!isOpenFile || open > 0 || approved}
+            reason={!isOpenFile ? c.noFileOpen : approved ? c.approved : c.approveBlocked(open)} onClick={() => setApproved(true)}>{c.approve}</Button>
         </ToolbarGroup>
       </Toolbar>
 

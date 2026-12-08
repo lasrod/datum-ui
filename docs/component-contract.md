@@ -143,7 +143,8 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | --- | --- | --- |
 | Toolbar | one for its buttons from the first Tab, before any arrow key; it returns to the last focused | ←/→, Home/End (mirrored in RTL) |
 | Tabs | one | ←/→ move and select (automatic activation), Home/End; disabled skipped |
-| Segmented | one per group (native radios) | arrows (native). An `unavailable` option stays in the order, shows its reason on focus and hover, and choosing it does nothing; Escape dismisses the reason. One that is on keeps its edge, in the disabled colour |
+| Segmented | one per group (native radios) | arrows (native). An `unavailable` option stays in the order, shows its reason on focus and after the pointer rests 300 ms, as an unavailable button does, and choosing it does nothing but say the reason in a polite region; an arrow key that arrives on it opens the reason and says nothing; the first Escape dismisses the reason and goes no further, in a dialog too. One that is on keeps its edge, in the disabled colour |
+| Unavailable button or checkbox with a `reason` | its own: it stays in the Tab order | focus shows the reason under it; Enter or Space on a button, Space on a checkbox (Enter does nothing on a native checkbox), a click or a tap pins it, says it, and does nothing else (a checkbox keeps its state). The first Escape closes the reason and goes no further, in a dialog too; Tab moves on and closes it (`decisions/0038-unavailable-controls-say-why.md`) |
 | ListBox | one | ↑/↓ move and select, Home/End |
 | Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`) |
@@ -153,7 +154,7 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
 | Status-bar button | one each (native `<button>`) | Enter or Space opens its panel or popover; `aria-expanded` says which. Escape in a popover returns focus to it (`decisions/0037`) |
 | Status-bar message | its action, if it has one | Tab reaches the action after the message; when the action goes while focused, focus moves to the message that replaced it, and nowhere if there is none |
-| Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓ and typeahead move; Enter chooses; Escape closes and returns focus. On an item with a submenu, → or Enter opens it on its first item, and ← or Escape returns to the item |
+| Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓ and typeahead move; Enter chooses; Escape closes and returns focus. On an item with a submenu, → or Enter opens it on its first item, and ← or Escape returns to the item. Enter or Space on an `unavailable` item with a `reason` shows it beside the menu and keeps the menu open; resting on it 300 ms shows it too. The first Escape closes a reason or a `help` text that is showing, however it opened, and keeps the menu; the next closes the submenu or menu |
 | Context menu | none of its own: the element it belongs to keeps its stop | the context-menu key or Shift+F10 opens it at the point the product gives (the selected node), on its first item; a right click at the pointer, on the menu. Then a menu's keys; Escape returns focus to the element (`decisions/0028-context-menu.md`) |
 | Menu bar | one for its titles (`role="menubar"`); it returns to the last focused | ←/→ move between titles and wrap, Home/End, a letter moves to the next title that starts with it. Enter, Space or ↓ opens a menu on its first item, ↑ on its last. In an open menu ←/→ open the neighbouring menu, and Escape returns to the title (mirrored in RTL; `decisions/0025-menu-bar.md`) |
 | Popover, Dialog | focus moves in | Tab inside; Escape closes and returns focus. A dialog holds focus inside until it closes |
@@ -192,11 +193,19 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A destructive confirmation is an `alertdialog`: its title says what happens, it starts on the
   safe choice, and clicking away does not dismiss it.
 - Menu items that hold options are `menuitemcheckbox` or `menuitemradio`, with a mark in a reserved
-  column. A disabled or unavailable item says why in its `note` where the reason is not obvious: a line
-  under its name that is also its accessible description, so it is read after the name, not in it. A
-  shortcut describes its item too.
+  column. A shortcut describes its item; it is not in its name.
 - A menu item that will become available is `unavailable`, not `disabled`: it keeps its place in the
-  arrow-key order, so its reason is read, and choosing it does nothing. A disabled item is skipped.
+  arrow-key order, and says why in its `reason` (`decisions/0038-unavailable-controls-say-why.md`). The
+  reason is the item's description, so arriving reads it, and it takes no room in the menu. Choosing the
+  item (a click, Enter, Space) shows the reason on the tooltip surface beside that menu level, level with
+  the item, on the side a submenu opens, and keeps the menu open; resting on the item 300 ms shows it
+  too. A choice also says it in a polite region inside the menu's popover, since a description is not
+  read again on a press. There is no mark on the item. An arrow key or typeahead moves on and closes
+  it. `onAction` never gets an unavailable item. On an unavailable item a `reason` takes the place of
+  `help`.
+- A `note` is standing text on a line under an item's name, and its description: for a `disabled` item,
+  which the arrow keys skip, so it has no other way to say why, or where the words should stand. Do not
+  use it for the reason of an unavailable item: a menu of them grows by a line each.
 - A submenu is an item with a drawn chevron at its end (`Submenu`). It stays marked while its submenu
   is open, and the submenu shares its parent's boundary. Keep to two levels where you can. A shortcut
   on an item is text: binding the key is the application's.
@@ -212,15 +221,16 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   It works on any element, since the product says what is under the point. It opens below and after the
   point, back from it near the end edge, and stays inside the viewport. A click outside it, a wheel, Escape
   and a window blur close it, and a scroll of what holds the element it was opened on: another
-  container's scroll does not, nor one the opening caused, such as a row scrolled into view (#48). Items a node cannot take are `unavailable` with a `note`,
-  so a keyboard user meets the reason (`decisions/0028-context-menu.md`).
+  container's scroll does not, nor one the opening caused, such as a row scrolled into view (#48). Items a node cannot take are `unavailable` with a `reason`,
+  so a keyboard user meets it (`decisions/0028-context-menu.md`, `decisions/0038-unavailable-controls-say-why.md`).
 - A select (`Select`) picks one value from a longer list: a field that opens a listbox in a popover, in
   the root's theme. The field is an open field with a chevron, takes its container's width, and a value too
   long for it ends in an ellipsis and shows whole in a tooltip. The chosen option has a menu's check mark,
   not a list's edge: a value is a setting. Options wrap, and may have a `detail` at the end, such as a
   count. A later group owns the rule between two. An option that cannot be chosen now is `unavailable`, with
   its reason on a line under its name that is its description, and stays in the arrow-key order
-  (`decisions/0032-select.md`). For a few modes use a segmented control; for commands, a menu.
+  (`decisions/0032-select.md`). The line is deliberate: a menu item's reason moved beside the menu, and a
+  select's option kept its line (`decisions/0038-unavailable-controls-say-why.md`). For a few modes use a segmented control; for commands, a menu.
 - A notice (`Notice`) says that something happened which the person did not do, with one or two things to
   do about it, such as an agent's proposal to review. It is non-modal, at the end corner above the status
   bar, on an overlay's surface with a shadow, and takes no focus. Its message is a polite live region that is in the page
@@ -255,6 +265,19 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   scroll, a window blur and a key close it; Escape does without moving focus. Below the rectangle,
   start-aligned, 4px clear, above where it does not fit; it does not follow the pointer. The same text is
   in a panel too (`decisions/0030-anchored-tooltip-and-defined-terms.md`).
+- An unavailable control's reason shows on the tooltip surface, centred under the control, 4px clear
+  (8px while the control shows its focus ring), with no caret, above where it does not fit (`reason` on `Button`, `StatusBarButton` and `Checkbox`;
+  `decisions/0038-unavailable-controls-say-why.md`). The pointer resting on the control 300 ms opens it,
+  at once within 300 ms of another closing, and it stays while the pointer is on the control or the text,
+  closing 200 ms after it leaves both. Keyboard focus opens it. A click, a tap, Space, or Enter on a
+  button pins it and does nothing else; a press on its own text keeps it. Escape, focus leaving, a press
+  outside, a wheel and a scroll of what holds it close it. A control that becomes unavailable while it
+  has keyboard focus opens it and says it. A segment's reason is this tip too, 4px clear of its group.
+  In a dialog the pointer can reach it, as it can any tooltip. The reason is the control's description, in the page from the start; a press also says it in a
+  polite region, and the surface is hidden from assistive technology. On an icon-only button it takes
+  the name tooltip's place, and the name stays in `aria-label`.
+- One of these is open at a time: a toggletip, an unavailable control's reason, a segment's reason, and
+  a menu item's help or reason. Opening one closes the other. A consequence popover is not one of them.
 - Use a Tooltip, not `title`, on icon-only controls: a sighted keyboard user never sees a `title`. A
   toggletip's mark is the exception: it is named by its `label`, and what it holds is its content, opened on
   purpose, so it has no tooltip of its own.
@@ -277,8 +300,15 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A seam's hit area must not take any of a neighbouring control: both sides keep it clear.
 - A gesture with a threshold previews its result: past the point where letting go closes the
   panel, the seam shows it. Say how a splitter works in its `hint`.
-- A control that exists but cannot act now says why: `unavailable` on a button or a segment, with a
-  reason reachable by keyboard. Prefer that to removing it when it will become available.
+- A control that exists but cannot act now says why: `unavailable` with a `reason` on a button, a
+  status-bar button, a checkbox, a segment or a menu item. The reason is reachable by keyboard, by
+  pointer and by touch, and is the control's description. Prefer that to removing it when it will
+  become available. Never a native `title`: a keyboard or touch user does not get one.
+- An unavailable button's border and an unavailable checkbox's box are `text.disabled`, 3:1 or more on
+  the panel, where a disabled one's are `line.divider`: it takes focus, so its edge can be seen. Otherwise
+  an unavailable checkbox looks as a disabled one, keeps its Tab stop, its focus ring and its
+  mark, and a click or Space leaves it as it was, mixed included. Its whole row is the target, and the
+  reason shows under the row.
 - A menu of only disabled items leaves focus nowhere. Make the trigger unavailable, and say why.
 - Panels ask for a size; the grid decides. The main surface keeps its minimum whatever was asked
   for, so a smaller window takes the room back from the panels, and gives it back when it grows.
@@ -615,9 +645,9 @@ in its flexible middle, what just happened (`decisions/0037-status-bar-button-in
   keep it; focused, it shows just inside the ring. Open and hovered looks the same as open.
 - **Unavailable** (`unavailable`, or `aria-disabled="true"`): `text.disabled` for the words, the glyph and
   the fill, `line.divider` for the rail and the line under the label, no surface; `GrayText` in forced
-  colours. It stays in the Tab order and a press does nothing. Point `aria-describedby` at a reason that
-  is in the page; a reason shown on hover, focus and press is the shared tip of #47 item 1, which is not
-  built yet.
+  colours. It stays in the Tab order and a press does nothing. Give it a `reason`, which it shows and says
+  as an unavailable button does (#47 item 1, `decisions/0038-unavailable-controls-say-why.md`); the tip
+  opens above the bar, since there is no room under it.
 - **With progress** (`progress`): label, a 48px rail, then the count in a slot that reserves its longest
   text, so the button is one width at every count. The track is `aria-hidden` and has no role; the count
   is text, so the name is "Review R2 3 of 5 checked".
@@ -697,9 +727,9 @@ visible text. Derive references rather than hard-coding them: a lane label comes
 - Derive validity from the value being edited. Availability of Apply and Revert follows from
   it: Apply needs a valid change, Revert needs a change.
 - Use `unavailable` rather than `disabled` for actions that can become available, so focus
-  stays on the button after it is used. Explain it: link a nearby polite status with
-  `aria-describedby`, or say why in the title ("Nothing to undo"). Use `disabled` for an action
-  that cannot become available here.
+  stays on the button after it is used. Explain it in its `reason` ("Nothing to undo"), never in a
+  native `title`; a commit bar's standing note ("No changes") stays, since it is the state of the
+  whole bar. Use `disabled` for an action that cannot become available here.
 - Commit actions are scoped to the visible subject. When the subject changes, they follow it.
 - Announce results that otherwise change silently, such as Saved, Undone, or a changed warning
   count, in one polite region mounted from the start.
