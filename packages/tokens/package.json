@@ -1,6 +1,6 @@
 {
   "name": "@assurance-forge/datum-tokens",
-  "version": "0.4.0-rc.3",
+  "version": "0.4.0-rc.4",
   "description": "DATUM design tokens (DTCG-style JSON) and generated CSS, TypeScript and Dear ImGui outputs.",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {

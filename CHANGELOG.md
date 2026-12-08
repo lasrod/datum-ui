@@ -4,7 +4,13 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.4.0-rc.4
+
+Since 0.4.0-rc.3 an unavailable button, checkbox, status-bar button or menu item says why (#47), and the
+status bar takes a button for a standing state and a message with one action, such as Undo (#49, #47).
+The inline progress bar can be seen on the frame (#52), and a context menu no longer closes when an
+unrelated container scrolls (#48). It is the first release published through the guarded path in
+`decisions/0035` (#58). Published from the tag `v0.4.0-rc.4` under the `next` dist-tag.
 
 ### Added
 
