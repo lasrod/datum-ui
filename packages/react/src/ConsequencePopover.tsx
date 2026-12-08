@@ -5,7 +5,7 @@ import { useOverlayPosition } from 'react-aria/useOverlayPosition';
 import type { AnchorRect } from './AnchoredTooltip';
 import { Button } from './Button';
 import { useOverlayRoot } from './DatumRoot';
-import { focusableIn, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from './interaction';
+import { focusBack, focusableIn, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from './interaction';
 import { cx } from './internal';
 
 /**
@@ -244,7 +244,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     if (active && active !== document.body && !ref.current?.contains(active)) return;
     const back = from.current?.isConnected ? from.current : focusableIn(elementOf(latest.current.anchor));
     from.current = null;
-    back?.focus({ preventScroll: true });
+    if (back) focusBack(back);
   }, [open, confirming]);
 
   // Confirming: Tab and Shift+Tab stay among its buttons. Informing: they go back where F6 came from,

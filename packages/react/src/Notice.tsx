@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Button } from './Button';
-import { MODIFIERS, useF6Route } from './interaction';
+import { MODIFIERS, seenBox, useF6Route } from './interaction';
 import { cx } from './internal';
 
 export type NoticeAction = {
@@ -87,21 +87,6 @@ const subjectOf = (focused: Element) => {
   const id = focused.getAttribute('aria-activedescendant');
   return (id && focused.ownerDocument.getElementById(id)) || focused;
 };
-
-const CLIPS = /^(hidden|clip|auto|scroll)$/;
-
-/** The part of an element that can be seen: its box, clipped by each ancestor that clips and by the window. */
-function seenBox(element: Element) {
-  let { top, bottom, left, right } = element.getBoundingClientRect();
-  for (let at = element.parentElement; at && at !== element.ownerDocument.documentElement; at = at.parentElement) {
-    const style = getComputedStyle(at);
-    if (!CLIPS.test(style.overflowX) && !CLIPS.test(style.overflowY)) continue;
-    const clip = at.getBoundingClientRect();
-    top = Math.max(top, clip.top); bottom = Math.min(bottom, clip.bottom);
-    left = Math.max(left, clip.left); right = Math.min(right, clip.right);
-  }
-  return { top: Math.max(top, 0), bottom: Math.min(bottom, window.innerHeight), left: Math.max(left, 0), right: Math.min(right, window.innerWidth) };
-}
 
 /**
  * Where the notice stands for the element that has focus, as a lift in px. Measured against its resting

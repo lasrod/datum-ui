@@ -119,6 +119,38 @@ export function useOneOpenTip(open: boolean, close: () => void) {
   }, [open]);
 }
 
+/* --- Focus going back ---------------------------------------------------------- */
+
+const CLIPS = /^(hidden|clip|auto|scroll)$/;
+
+/** The part of an element that can be seen: its box, clipped by each ancestor that clips and by the window. */
+export function seenBox(element: Element) {
+  let { top, bottom, left, right } = element.getBoundingClientRect();
+  for (let at = element.parentElement; at && at !== element.ownerDocument.documentElement; at = at.parentElement) {
+    const style = getComputedStyle(at);
+    if (!CLIPS.test(style.overflowX) && !CLIPS.test(style.overflowY)) continue;
+    const clip = at.getBoundingClientRect();
+    top = Math.max(top, clip.top); bottom = Math.min(bottom, clip.bottom);
+    left = Math.max(left, clip.left); right = Math.min(right, clip.right);
+  }
+  return { top: Math.max(top, 0), bottom: Math.min(bottom, window.innerHeight), left: Math.max(left, 0), right: Math.min(right, window.innerWidth) };
+}
+
+/**
+ * Focus going back to where it came from, as F6 back and a closing surface send it. The page does not
+ * move while at least half of the element can be seen; one that is mostly or wholly out of view (the
+ * page scrolled sideways to reach the surface, say) is scrolled the least distance into it, so focus is
+ * not left where it cannot be seen (WCAG 2.4.11, #74). Half, not all: a large element such as a canvas
+ * may be clipped on purpose, and scrolling its container would move what it shows.
+ */
+export function focusBack(element: HTMLElement) {
+  element.focus({ preventScroll: true });
+  const box = element.getBoundingClientRect();
+  const seen = seenBox(element);
+  const area = Math.max(0, seen.bottom - seen.top) * Math.max(0, seen.right - seen.left);
+  if (area < (box.width * box.height) / 2) element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+}
+
 /* --- F6 ---------------------------------------------------------------------- */
 
 /** The surfaces F6 reaches now, the latest opened last: only that one answers. */
@@ -143,7 +175,7 @@ export function useF6Route(open: boolean, ref: RefObject<HTMLElement | null>, fi
     inside.current = false;
     const target = from.current;
     from.current = null;
-    if (target?.isConnected) target.focus({ preventScroll: true });
+    if (target?.isConnected) focusBack(target);
     else if (ref.current?.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
   }, [ref]);
 

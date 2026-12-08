@@ -27,6 +27,24 @@ break the contract, and this file says how to migrate. See
 To migrate: a product that overrides `inset-block-end` on `.datum-notice` must add
 `var(--datum-notice-lift, 0px)` to it, or it loses the lift.
 
+- A dock's tab-bar action draws its focus ring inside its box, as the tabs beside it do, so a dock
+  that clips no longer cuts off the ring's top edge at compact density (#73). Plain HTML: any
+  `.datum-button` inside `.datum-tabs-actions` takes `outline-offset: calc(-1 * var(--datum-focus-width))`
+  on `:focus-visible`.
+
+### Added
+
+- `Dialog` takes a `description`: a sentence or two, drawn as the body's first paragraph, that alone
+  becomes the dialog's accessible description. Without it the whole body is the description, as before.
+  Give one when the body holds a table, a list or many fields, so a screen reader does not read all of it
+  as the dialog opens (#37). Plain HTML: point the dialog's `aria-describedby` at that paragraph.
+
+### Fixed
+
+- F6 back from a `Notice` or a `ConsequencePopover`, and focus returning when either closes, bring the
+  control focus returns to into view when less than half of it can be seen, scrolling it the least
+  distance. The page still does not move otherwise (#74).
+
 ## 0.4.0-rc.4
 
 Since 0.4.0-rc.3 an unavailable button, checkbox, status-bar button or menu item says why (#47), and the

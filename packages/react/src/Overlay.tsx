@@ -913,6 +913,12 @@ type DialogProps = {
   actions: (close: () => void) => ReactNode;
   /** `alertdialog` for a consequence that needs a decision: it cannot be dismissed by clicking away. */
   role?: 'dialog' | 'alertdialog';
+  /**
+   * A sentence or two that says what the dialog is for, drawn as the body's first paragraph. When given,
+   * it alone is the dialog's description; without it the whole body is. Give one when the body holds a
+   * list, a table or many fields, so a screen reader does not read all of it as the dialog opens.
+   */
+  description?: ReactNode;
   children: ReactNode;
   className?: string;
 };
@@ -921,9 +927,11 @@ type DialogProps = {
  * Modal: focus is held inside, Escape closes it, and focus returns to what opened
  * it. Use it when work must stop for a decision; otherwise prefer a Popover.
  */
-export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', children, className }: DialogProps) {
+export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', description, children, className }: DialogProps) {
   const root = useOverlayRoot();
   const bodyId = useId();
+  const descriptionId = useId();
+  const described = description !== undefined && description !== null && description !== false;
   useInputTracking();
   const change = (next: boolean) => {
     quietFocusReturn(next);
@@ -932,11 +940,14 @@ export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', ch
   return (
     <ModalOverlay {...root} className="datum-dialog-scrim" isOpen={open} onOpenChange={change} isDismissable={role === 'dialog'}>
       <Modal className={cx('datum-dialog', className)}>
-        <AriaDialog role={role} aria-describedby={bodyId} className="datum-dialog-content">
+        <AriaDialog role={role} aria-describedby={described ? descriptionId : bodyId} className="datum-dialog-content">
           {({ close }) => (
             <>
               <Heading slot="title" className="datum-dialog-title">{title}</Heading>
-              <div id={bodyId} className="datum-dialog-body">{children}</div>
+              <div id={bodyId} className="datum-dialog-body">
+                {described && <p id={descriptionId}>{description}</p>}
+                {children}
+              </div>
               <div className="datum-dialog-actions">{actions(close)}</div>
             </>
           )}

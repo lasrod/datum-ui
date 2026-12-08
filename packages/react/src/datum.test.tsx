@@ -283,6 +283,36 @@ describe('Dialog', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
   });
 
+  it('is described by its whole body by default', async () => {
+    const user = userEvent.setup();
+    render(<Demo />);
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription('Body');
+  });
+
+  it('is described by its description alone when it has one, drawn first in the body (#37)', async () => {
+    const user = userEvent.setup();
+    function Long() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>Open</Button>
+          <Dialog title="Add an away goal" description="Choose a goal from another module to cite." open={open} onOpenChange={setOpen}
+            actions={(close) => <Button onClick={close}>Cancel</Button>}>
+            <ul>{['G1', 'G2', 'G3'].map((g) => <li key={g}>{g}</li>)}</ul>
+          </Dialog>
+        </>
+      );
+    }
+    render(<Long />);
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add an away goal' });
+    expect(dialog).toHaveAccessibleDescription('Choose a goal from another module to cite.');
+    const description = screen.getByText('Choose a goal from another module to cite.');
+    expect(description.tagName).toBe('P');
+    expect(description.parentElement?.firstElementChild).toBe(description);
+  });
+
   it('returns focus to what opened it', async () => {
     const user = userEvent.setup();
     render(<Demo />);

@@ -2005,6 +2005,27 @@ for (const density of ['compact', 'touch']) {
   check('notice: Escape inside dismisses it and focus returns to the field', !after.open && await name.evaluate((el) => el === document.activeElement), JSON.stringify(after));
   await page.context().close();
 
+  // F6 back to a control the page scrolled away from on the way in (#74): at 360px the page scrolls
+  // sideways to the notice, and focus coming back must bring its control into view.
+  {
+    const narrow = await open(hash({ page: 'components' }), { viewport: { width: 360, height: 700 } });
+    const host = narrow.locator('[data-notice-demo="live"]');
+    await host.scrollIntoViewIfNeeded();
+    const arrive = host.getByRole('button', { name: 'Arrive in 2 seconds' });
+    await arrive.focus();
+    await narrow.keyboard.press('Enter');
+    await narrow.waitForSelector('[data-notice-demo="live"] .datum-notice[data-open]', { timeout: 4000 });
+    await narrow.keyboard.press('F6');
+    await narrow.keyboard.press('F6');
+    const seen = await arrive.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { focused: el === document.activeElement, left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom) };
+    });
+    check('notice: F6 back at 360px brings the control it returns to into view (#74)',
+      seen.focused && seen.left >= 0 && seen.right <= 360 && seen.top >= 0 && seen.bottom <= 700, JSON.stringify(seen));
+    await narrow.context().close();
+  }
+
   // In the Diagram workspace: inside the workspace above its status bar, at full width and narrow.
   for (const width of [1600, 720]) {
     const comp = await open(hash({ page: 'compositions' }), { viewport: { width, height: 1000 } });
