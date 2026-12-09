@@ -36,12 +36,12 @@ const goalsIn = (lang: Lang): Goal[] => {
 
 const WORDS = {
   en: {
-    title: 'Add an away goal', module: 'Module', all: 'All modules', modules: 'Modules', goals: (n: number) => (n === 1 ? '1 goal' : `${n} goals`), noGoals: 'No goals',
+    title: 'Add an away goal', hint: 'Choose a goal from another module to cite here.', module: 'Module', all: 'All modules', modules: 'Modules', goals: (n: number) => (n === 1 ? '1 goal' : `${n} goals`), noGoals: 'No goals',
     filter: 'Filter', filterHint: 'G12, or a word', table: 'Goals', ident: 'Identifier', goal: 'Goal', inModule: 'Module', none: 'No goal matches the filter',
     cancel: 'Cancel', add: 'Add', choose: 'Choose a goal to cite', placeholder: 'Choose a module', open: 'Add an away goal…',
   },
   ja: {
-    title: '外部ゴールを追加', module: 'モジュール', all: 'すべてのモジュール', modules: 'モジュール', goals: (n: number) => `${n}件のゴール`, noGoals: 'ゴールなし',
+    title: '外部ゴールを追加', hint: 'ここで引用する、他のモジュールのゴールを選んでください。', module: 'モジュール', all: 'すべてのモジュール', modules: 'モジュール', goals: (n: number) => `${n}件のゴール`, noGoals: 'ゴールなし',
     filter: '絞り込み', filterHint: 'G12 または語句', table: 'ゴール', ident: '識別子', goal: 'ゴール', inModule: 'モジュール', none: '絞り込みに合うゴールはありません',
     cancel: 'キャンセル', add: '追加', choose: '引用するゴールを選んでください', placeholder: 'モジュールを選択', open: '外部ゴールを追加…',
   },
@@ -93,7 +93,7 @@ export function AwayGoalSpecimen() {
     <div className="datum-dialog wb-static-overlay wb-away-goal-specimen" role="group" aria-label={w.title}>
       <div className="datum-dialog-content">
         <h3 className="datum-dialog-title">{w.title}</h3>
-        <div className="datum-dialog-body"><AwayGoalPicker goal={goal} onGoal={setGoal} /></div>
+        <div className="datum-dialog-body"><p>{w.hint}</p><AwayGoalPicker goal={goal} onGoal={setGoal} /></div>
         <div className="datum-dialog-actions">
           <Button>{w.cancel}</Button>
           <Button variant="primary" unavailable={!goal} reason={w.choose}>{w.add}</Button>
@@ -110,7 +110,7 @@ export function AwayGoalDialog({ open, onOpenChange, onAdd }: { open: boolean; o
   const [goal, setGoal] = useState<string | null>(null);
   const ident = () => goalsIn(lang).find((g) => g.id === goal)?.ident ?? '';
   return (
-    <Dialog title={w.title} open={open} onOpenChange={(next) => { if (!next) setGoal(null); onOpenChange(next); }}
+    <Dialog title={w.title} description={w.hint} open={open} onOpenChange={(next) => { if (!next) setGoal(null); onOpenChange(next); }}
       actions={(close) => (
         <>
           <Button onClick={close}>{w.cancel}</Button>

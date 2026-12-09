@@ -185,6 +185,12 @@
     padding-inline-end: var(--datum-space-12);
   }
 
+  /* An action in the bar draws its ring inside, as the tabs beside it do: the bar sits flush with
+   * the top of a region that clips (a dock), where a ring outside would lose its top edge (#73). */
+  .datum-tabs-actions .datum-button:focus-visible {
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
   .datum-tab {
     display: inline-flex;
     align-items: center;
