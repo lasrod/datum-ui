@@ -44,6 +44,11 @@ To migrate: a product that overrides `inset-block-end` on `.datum-notice` must a
 - F6 back from a `Notice` or a `ConsequencePopover`, and focus returning when either closes, bring the
   control focus returns to into view when less than half of it can be seen, scrolling it the least
   distance. The page still does not move otherwise (#74).
+- A `Notice` rests 8px above its status bar when the bar wraps to two rows or more, where it covered the
+  bar's upper row and its Undo (#72). `StatusBar` gives its parent `--datum-statusbar-block-size`, its
+  height, and keeps it current; the notice's default offset is that height plus 8px, and 24px plus 8px
+  without it, as before. Plain HTML: set `--datum-statusbar-block-size` on the bar's parent when the bar's
+  height changes, or set `--datum-notice-offset` as before. It reaches a notice that is inside that parent.
 
 ## 0.4.0-rc.4
 

@@ -361,7 +361,9 @@
    * The status bar is the frame's bottom edge: it sits on the frame, below the
    * regions, and owns no rule. A row is 24px at every density, and so is a button.
    * Whole items wrap, and every row and every line of text in the bar is 24px, so a
-   * wrapped bar is a multiple of 24px.
+   * wrapped bar is a multiple of 24px. A notice rests above the bar by
+   * --datum-statusbar-block-size (notice.css): React's StatusBar sets it on its parent;
+   * a page without React sets it there when the bar wraps.
    *
    * A tone repeats what the label says: write the condition in the words ("2 errors",
    * "Review R3 stalled"), because the glyph is not in the accessibility tree.

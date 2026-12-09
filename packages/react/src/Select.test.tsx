@@ -135,7 +135,7 @@ describe('Select', () => {
     await user.keyboard('{ArrowDown}{Enter}');
     expect(onChange).toHaveBeenCalledWith('braking');
     await waitFor(() => expect(list()).toBeNull());
-    expect(focused()).toBe(field());
+    await waitFor(() => expect(focused()).toBe(field()));
     expect(field()).toHaveAccessibleName('Braking Module');
   });
 
@@ -170,7 +170,7 @@ describe('Select', () => {
     await openByKeyboard(user);
     await user.keyboard('{ArrowDown}{Escape}');
     await waitFor(() => expect(list()).toBeNull());
-    expect(focused()).toBe(field());
+    await waitFor(() => expect(focused()).toBe(field()));
     expect(onChange).not.toHaveBeenCalled();
   });
 
