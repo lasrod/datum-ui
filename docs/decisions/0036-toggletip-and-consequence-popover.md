@@ -291,16 +291,33 @@ a resize or a layout change, and is placed by these steps each frame.
   question is open, scrolled or resized, would otherwise flip it to and fro each time it crossed the point
   where both sides fit. The rule's order is kept between steps: inside the region always wins over keeping
   its side, so a question above in the window goes back inside the region as soon as either side fits
-  there. Opening, it is below where that fits, and so is a new anchor (or a new point) given while it is
-  open: the side it kept was the old anchor's. This is the React component's promise only: in plain HTML
-  the browser chooses among the fallbacks, and may keep the position that last fitted or go back below
-  (see Plain HTML).
+  there. And a side is kept only at the step that chose it: the script records the step with the side, and
+  a side the region chose is not carried into the window step, which starts below as step 3 says. Without
+  that, a question above its control inside the region, whose region then shrank too short for either
+  side, stayed above in the window and crossed the region's top over the bar or dock above it, though
+  below fitted.
+- **What counts as another anchor** is the anchor the product passes, not where it resolves: another
+  element, another ref object, or a point where an element was (or the reverse). Opening, it is below where
+  that fits, and so it is for another anchor given while it is open: the side it kept was the old anchor's.
+  A point is the same anchor while it moves, though the product passes a new object each render, as a
+  canvas pans or a menu's point follows its content; a ref is the same anchor while its element remounts,
+  as a virtualised Tree or Table row does (#91), and while the script falls back to where focus went. A
+  reset on the resolved place, as first written, put each of those below again every frame and flipped
+  them across the point where both sides fit, which keeping its side is meant to prevent. A threshold on how
+  far a point jumped was not chosen: no distance tells a pan from a new point reliably. A product that
+  asks a new question at a new point closes the old one and opens again, and so starts below. Keeping its
+  side is the React component's promise only: in plain HTML the browser chooses among the fallbacks, and
+  may keep the position that last fitted or go back below (see Plain HTML).
 - **An anchor held at a region's edge** (D10: a confirming popover's control scrolled out of its region is
   a line on the edge it left) is nearer that edge than the region's 8px, so 4px from it would never be
   inside the region and the window would always decide, regardless of the region's other edge. Inside the
   region it is held 8px in instead, so the first two steps still apply: below a line at the region's top,
   above a line at its foot, rather than over the dock beyond it. In the window step it is 4px from the
-  anchor, as before.
+  anchor, as before. D10's line is on the edge of the region it scrolled out of, the scrolling ancestor
+  that clips it, so only an anchor within the region's 8px of the bounds is held. The bounds are also
+  capped at the window's 12px, and on a page that scrolls the document nothing clips the anchor to the
+  window: an anchor further out, scrolled 300px above the window's top, say, is placed 4px from it, out
+  of view with it, as before D16, not held at the window's top 300px from its control.
 - **The window step is as it was** (the owner's "as today"), rather than, say, the side of the region with
   more room: in a short region, which side it crosses is the same as before D16, and a product that relied
   on it does not change.
@@ -324,15 +341,19 @@ dependably, and the check asks only that it is inside the region, 4px clear, on 
 above the control, the work the person is in, rather than the neighbouring dock. In a region too short for
 it, it still crosses into the next region, as before.
 
-- Checked: unit tests of the three steps, keeping its side, starting below again for a new anchor while
-  open, a region taller than the window, a control partly outside its region (crossing its foot, crossing
+- Checked: unit tests of the three steps, keeping its side, keeping it only at the step that chose it,
+  starting below again for a new anchor while open, keeping its side while a point moves and while a ref's
+  element remounts, an anchor beyond the window's top and foot on a page that scrolls the document (not
+  held), a region taller than the window, a control partly outside its region (crossing its foot, crossing
   its top), held at the edge it scrolled out of (8px inside the region at its top and at its foot, and the
   window deciding when even that does not fit), and right to left giving the same vertical place. In Chromium (`interact.mjs`): the Components page's
   specimen gains two cases, a control in a bar at a region's foot above a bottom dock, which asks above
   itself inside the region though the window has room below, and a region no taller than its header, where
   the window decides, below, across the region's foot; each lands where the specimen draws it, at compact
-  in English and at touch in Japanese. Scrolled with the question open, the first follows its control above
-  it, and scrolled until little of the region is in view it goes below in the window. In the Diagram
+  in English and at touch in Japanese. With the first region shrunk under the open question, too short
+  for it on either side while the window has room on both, it goes below in the window rather than keeping
+  the side the region chose, and returns above inside the region when it is tall enough again. Scrolled
+  with the question open, the first follows its control above it, and scrolled until little of the region is in view it goes below in the window. In the Diagram
   workspace, Cancel review asks inside the diagram and clear of Problems below it, also with Problems at its
   largest, and in a window too short under it the window decides, above, across the diagram's top. In plain
   HTML (`vanilla.mjs`, with a test style moving the panel): above its control inside the panel at the

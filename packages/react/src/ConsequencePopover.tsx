@@ -117,6 +117,9 @@ export function consequenceBounds(region: Box | null, viewport: { width: number;
   };
 }
 
+/** Which side of its anchor it is on, and which step put it there: its region, or the window (D16). */
+export type ConsequencePlace = { side: ConsequenceSide; step: 'region' | 'window' };
+
 /**
  * Where it goes (decisions/0036, D11, D15 and D16). Across: start-aligned with its anchor where that
  * fits inside the bounds, otherwise moved back inside them; one wider than the bounds (which only a
@@ -125,42 +128,49 @@ export function consequenceBounds(region: Box | null, viewport: { width: number;
  * Down, 4px from its anchor: below it inside the bounds; else above it inside the bounds; else, when
  * neither side fits inside them (a short region), the window decides as it did before the region
  * bounded it down: below where it fits in the window, else above, else the side with more room, which
- * may cross the region's edge. `side` is the side it is on now: while that side still fits at the same
- * step it stays there, so a control moving across the point where both fit does not flip it back and
- * forth. Opening, it is below where that fits.
+ * may cross the region's edge. `kept` is where it is now: while its side still fits at the same step it
+ * stays there, so a control moving across the point where both fit does not flip it back and forth. A
+ * side the other step chose is not kept: each step starts below. Opening, it is below where that fits.
  *
  * An anchor held at the edge of a region it scrolled out of (D10) is a line on that edge, nearer to it
  * than the region's 8px: inside the region, it is held 8px in rather than 4px from the line, so that
- * the first two steps can still place it there.
+ * the first two steps can still place it there. Only an anchor that near is held: one further out,
+ * beyond the window's edge on a page that scrolls the document, is placed 4px from it, out of view
+ * with it, as before.
  */
-export function placeConsequence({ anchor, bounds, size, viewportHeight, rtl, side }: {
+export function placeConsequence({ anchor, bounds, size, viewportHeight, rtl, kept }: {
   anchor: Box;
   bounds: Box;
   size: { width: number; height: number };
   viewportHeight: number;
   rtl: boolean;
-  side?: ConsequenceSide | null;
-}): { left: number; top: number; side: ConsequenceSide } {
+  kept?: ConsequencePlace | null;
+}): { left: number; top: number } & ConsequencePlace {
   const start = rtl ? anchor.right - size.width : anchor.left;
   const left = size.width > bounds.right - bounds.left
     ? (rtl ? bounds.right - size.width : bounds.left)
     : clamp(start, bounds.left, bounds.right - size.width);
-  // Between `from` and `to`: 4px from the anchor, or held at `from` or `to` where the anchor is nearer.
-  const topOf = (s: ConsequenceSide, from = -Infinity, to = Infinity) =>
-    (s === 'below' ? Math.max(anchor.bottom + OFFSET, from) : Math.min(anchor.top - OFFSET, to) - size.height);
+  // Between `from` and `to`: 4px from the anchor, or held at `from` or `to` where the anchor is on that
+  // edge, nearer to it than the region's inset.
+  const topOf = (s: ConsequenceSide, from = -Infinity, to = Infinity) => {
+    if (s === 'below') return anchor.bottom >= from - REGION_INSET ? Math.max(anchor.bottom + OFFSET, from) : anchor.bottom + OFFSET;
+    return (anchor.top <= to + REGION_INSET ? Math.min(anchor.top - OFFSET, to) : anchor.top - OFFSET) - size.height;
+  };
   const fits = (s: ConsequenceSide, from: number, to: number) => topOf(s, from, to) >= from && topOf(s, from, to) + size.height <= to;
-  const first: ConsequenceSide = side === 'above' ? 'above' : 'below';
-  const order: ConsequenceSide[] = [first, first === 'above' ? 'below' : 'above'];
+  // Below first, unless it is above now and this step put it there.
+  const order = (step: ConsequencePlace['step']): [ConsequenceSide, ConsequenceSide] =>
+    kept?.step === step && kept.side === 'above' ? ['above', 'below'] : ['below', 'above'];
+  const inRegion = order('region').find((s) => fits(s, bounds.top, bounds.bottom));
+  if (inRegion) return { left, top: topOf(inRegion, bounds.top, bounds.bottom), side: inRegion, step: 'region' };
+  // The window decides, as before D16: 4px from the anchor, never held.
   const windowTop = WINDOW_INSET;
   const windowBottom = viewportHeight - WINDOW_INSET;
   const roomBelow = windowBottom - topOf('below');
   const roomAbove = anchor.top - OFFSET - windowTop;
-  const inRegion = order.find((s) => fits(s, bounds.top, bounds.bottom));
-  if (inRegion) return { left, top: topOf(inRegion, bounds.top, bounds.bottom), side: inRegion };
-  // The window decides, as before D16: 4px from the anchor, never held.
-  const chosen = order.find((s) => topOf(s) >= windowTop && topOf(s) + size.height <= windowBottom)
-    ?? (roomAbove > roomBelow ? 'above' : roomBelow > roomAbove ? 'below' : first);
-  return { left, top: topOf(chosen), side: chosen };
+  const inWindow = order('window');
+  const chosen = inWindow.find((s) => topOf(s) >= windowTop && topOf(s) + size.height <= windowBottom)
+    ?? (roomAbove > roomBelow ? 'above' : roomBelow > roomAbove ? 'below' : inWindow[0]);
+  return { left, top: topOf(chosen), side: chosen, step: 'window' };
 }
 
 /**
@@ -240,9 +250,13 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   // Placed from the anchor and its region each frame while it is open, so it follows a scroll, a resize
   // and a layout change, and writes only when something moved. The region's span, as
   // --datum-consequence-room, narrows it: its CSS wraps the message and then the buttons.
-  // The side it is on, kept while it still fits there, so a moving control does not flip it each frame.
-  // A new anchor, or a new point, is a new opening: it starts below where that fits again.
-  const side = useRef<ConsequenceSide | null>(null);
+  // The side it is on, and the step that chose it, kept while it still fits there, so a moving control
+  // does not flip it each frame. Another anchor is a new opening: it starts below where that fits again.
+  // Another anchor is the one the product passes, not where it resolves: another element or ref, or a
+  // point where it pointed at an element. A point that moves (a canvas panned, a menu following its
+  // content), a ref whose element remounts (a virtualised row) and the fallback to where focus went are
+  // the same anchor, which a threshold on distance could not tell from another reliably.
+  const kept = useRef<ConsequencePlace | null>(null);
   const placedFor = useRef<unknown>(null);
   const place = useCallback(() => {
     const el = ref.current;
@@ -257,12 +271,12 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     const { width, height } = el.getBoundingClientRect();
     const rtl = isRtl(at.element ?? view);
     const a = latest.current.anchor;
-    const anchorKey = a && isRect(a) ? `${a.x} ${a.y} ${a.width} ${a.height}` : at.element;
-    if (anchorKey !== placedFor.current) side.current = null;
+    const anchorKey = a && isRect(a) ? 'point' : a;
+    if (anchorKey !== placedFor.current) kept.current = null;
     placedFor.current = anchorKey;
-    const placed = placeConsequence({ anchor: at.rect, bounds, size: { width, height }, viewportHeight: viewport.height, rtl, side: side.current });
+    const placed = placeConsequence({ anchor: at.rect, bounds, size: { width, height }, viewportHeight: viewport.height, rtl, kept: kept.current });
     const { left, top } = placed;
-    side.current = placed.side;
+    kept.current = { side: placed.side, step: placed.step };
     const style = `${left}px ${top}px`;
     if (`${el.style.left} ${el.style.top}` !== style) {
       el.style.left = `${left}px`;
@@ -275,7 +289,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     if (!open || !el) return undefined;
     // Above what is open, as React Aria's placement put it. Each opening starts below where that fits.
     el.style.zIndex = '100000';
-    side.current = null;
+    kept.current = null;
     placedFor.current = null;
     place();
     let frame = 0;

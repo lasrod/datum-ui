@@ -2508,6 +2508,30 @@ const regionGeometry = `(regionSelector) => {
           inside && gap === 4 && g.pop.bottom > g.region.bottom && g.pop.bottom <= g.vh - 12 + 0.5 && g.buttons.every((b) => b.reachable) && same, JSON.stringify({ ...g, gap, drawn }));
       }
       if (at === 'foot') {
+        // Above, inside the region. The region shrinks under it, too short for it on either side of its
+        // control, while the window has room on both: the window decides, and its step starts below, so it
+        // does not keep the side the region chose and cross the region's top over what is above it.
+        await page.evaluate(() => {
+          const style = document.createElement('style');
+          style.id = 'wb-check-shrink';
+          style.textContent = '[data-region-demo="foot"] .wb-region-anchored .datum-panel-body { min-block-size: 0 !important; block-size: 0; padding-block: 0; overflow: hidden; }';
+          document.head.append(style);
+        });
+        await page.waitForTimeout(200);
+        const k = await page.evaluate(`(${regionGeometry})('[data-region-demo="${at}"] .wb-region-anchored')`);
+        const ka = await anchor.boundingBox();
+        const height = k.pop.bottom - k.pop.top;
+        const regionTooShort = ka.y - 4 - height < k.region.top + 8 && ka.y + ka.height + 4 + height > k.region.bottom - 8;
+        const windowBoth = ka.y - 4 - height >= 12 && ka.y + ka.height + 4 + height <= k.vh - 12;
+        check(`consequence region${tag}: above inside its region, which then shrinks too short for it on either side while the window has room on both, the window decides from below: below, 4px clear, across the region's foot`,
+          regionTooShort && windowBoth && Math.round(k.pop.top - (ka.y + ka.height)) === 4 && k.pop.bottom > k.region.bottom && k.focus === g.focus,
+          JSON.stringify({ ...k, anchor: ka, regionTooShort, windowBoth }));
+        await page.evaluate(() => document.getElementById('wb-check-shrink')?.remove());
+        await page.waitForTimeout(200);
+        const kb = await page.evaluate(`(${regionGeometry})('[data-region-demo="${at}"] .wb-region-anchored')`);
+        const kba = await anchor.boundingBox();
+        check(`consequence region${tag}: the region tall enough again, it is above its control inside the region again, 4px clear`,
+          Math.round(kba.y - kb.pop.bottom) === 4 && kb.pop.top >= kb.region.top + 7.5 && kb.pop.bottom <= kb.region.bottom - 7.5, JSON.stringify({ ...kb, anchor: kba.y }));
         // It follows its control through a scroll, still above it inside the region; scrolled so that the
         // region's part in view is too short above the control, the window decides, below.
         const panel = await frame.locator('.wb-region-anchored').boundingBox();
