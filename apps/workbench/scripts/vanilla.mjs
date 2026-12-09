@@ -645,6 +645,60 @@ check('the fonts load with no build step, including the semibold title', faces.i
   check('and a menu item\'s reason is shown inside the window, not over its menu', inside(plain.menu) && !plain.menu.over, JSON.stringify(plain.menu));
 }
 
+// A section in each form (decisions/0041): the button form with a toggletip after its title, and <details>,
+// with the page's own script.
+{
+  const plainPage = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  plainPage.on('pageerror', (e) => errors.push(String(e)));
+  await plainPage.goto(url);
+  await plainPage.evaluate(() => document.fonts.ready);
+  const header = plainPage.locator('button.datum-section-header[aria-controls="views-body"]');
+  // A press at the row's end: in this narrow panel the mark is at the header's centre, and takes a press there.
+  const pressHeader = async () => { const b = await header.boundingBox(); await plainPage.mouse.click(b.x + b.width - 8, b.y + b.height / 2); };
+  const mark = plainPage.getByRole('button', { name: 'More information: Saved views' });
+  const session = await plainPage.context().newCDPSession(plainPage);
+  const { root } = await session.send('DOM.getDocument', { depth: 0 });
+  const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'button.datum-section-header[aria-controls="views-body"]' });
+  const { nodes } = await session.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: true });
+  const button = nodes.find((n) => n.role?.value === 'button');
+  const heading = nodes.find((n) => n.nodeId === button?.parentId);
+  check('a button-form section: a level 3 heading holding a button named by the title alone, expanded',
+    button?.name?.value === 'Saved views' && heading?.role?.value === 'heading' && heading?.name?.value === 'Saved views'
+      && button?.properties?.find((p) => p.name === 'expanded')?.value.value === true, JSON.stringify({ button: button?.name?.value, heading: heading?.name?.value }));
+  const same = await plainPage.evaluate(() => {
+    const text = (node, row) => { const r = document.createRange(); r.selectNodeContents(node); const b = r.getBoundingClientRect(); return { x: b.left, y: b.top - row.getBoundingClientRect().top }; };
+    const label = text(document.getElementById('views-title'), document.querySelector('.overlay.start .datum-section-header-row'));
+    const summary = text(document.querySelector('.overlay.start summary'), document.querySelector('.overlay.start summary'));
+    const rows = [document.querySelector('.overlay.start .datum-section-header-row'), document.querySelector('.overlay.start summary')].map((r) => r.getBoundingClientRect().height);
+    return { label, summary, rows };
+  });
+  check('both forms put the title at one x, as high in their row, and are as tall',
+    same.label.x === same.summary.x && same.label.y === same.summary.y && same.rows[0] === same.rows[1], JSON.stringify(same));
+  await mark.click();
+  await plainPage.waitForSelector('#views-help[data-open]');
+  check('a click on the mark opens its text and leaves the section open',
+    await mark.getAttribute('aria-expanded') === 'true' && await header.getAttribute('aria-expanded') === 'true'
+      && (await plainPage.locator('[data-said-for="views-help"]').textContent()).startsWith('A saved view'));
+  await plainPage.keyboard.press('Escape');
+  await pressHeader();
+  check('a click on the header closes it, with its body hidden until found',
+    await header.getAttribute('aria-expanded') === 'false' && await plainPage.locator('#views-body').getAttribute('hidden') === 'until-found');
+  await header.focus();
+  await plainPage.keyboard.press('Tab');
+  const first = await plainPage.evaluate(() => document.activeElement.getAttribute('aria-label'));
+  await plainPage.keyboard.press('Tab');
+  const second = await plainPage.evaluate(() => document.activeElement.tagName);
+  check('closed, Tab goes header, mark, then the next section\'s summary', first === 'More information: Saved views' && second === 'SUMMARY', `${first}, ${second}`);
+  await header.focus();
+  await plainPage.keyboard.press('Enter');
+  check('Enter on the header opens it again', await header.getAttribute('aria-expanded') === 'true' && await plainPage.locator('#views-body').getAttribute('hidden') === null);
+  await pressHeader();
+  const closed = await header.getAttribute('aria-expanded');
+  await plainPage.locator('#views-body').evaluate((body) => body.dispatchEvent(new Event('beforematch')));
+  check('find in page opens a closed one (its beforematch)', closed === 'false' && await header.getAttribute('aria-expanded') === 'true' && await plainPage.locator('#views-body').getAttribute('hidden') === null);
+  await plainPage.context().close();
+}
+
 // The notice and a press (#54): a press holds back only what the pointer causes. Keyboard focus during
 // a press still lifts it; a modifier alone measures nothing; a press whose release never reaches the
 // page ends when the window loses focus.
