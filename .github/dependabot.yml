@@ -1,4 +1,6 @@
-# Weekly, grouped: one pull request for the packages and one for the workflows' actions.
+# Weekly. Minor and patch updates come grouped: one pull request for the packages and one for the
+# workflows' actions. Each major update comes on its own, because one can change shipped files
+# (fonts, generated output) or need its own migration, and one failing major must not hold back the rest.
 # Security updates come on their own, as soon as an advisory is published.
 version: 2
 updates:
@@ -9,6 +11,7 @@ updates:
     groups:
       packages:
         patterns: ['*']
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -16,3 +19,4 @@ updates:
     groups:
       actions:
         patterns: ['*']
+        update-types: [minor, patch]

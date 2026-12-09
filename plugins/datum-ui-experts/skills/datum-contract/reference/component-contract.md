@@ -194,6 +194,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   reverse or to redo; a destructive confirmation stays an `alertdialog`.
 - A destructive confirmation is an `alertdialog`: its title says what happens, it starts on the
   safe choice, and clicking away does not dismiss it.
+- A dialog's description is its body, read as it opens. A body that holds a table, a list or many
+  fields gives `Dialog` a `description` instead: a sentence or two that says what the dialog is for, drawn
+  first in the body, so the rest is not read out before the person can act (#37).
 - Menu items that hold options are `menuitemcheckbox` or `menuitemradio`, with a mark in a reserved
   column. A shortcut describes its item; it is not in its name.
 - A menu item that will become available is `unavailable`, not `disabled`: it keeps its place in the

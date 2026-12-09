@@ -1274,6 +1274,12 @@
     padding-inline-end: var(--datum-space-12);
   }
 
+  /* An action in the bar draws its ring inside, as the tabs beside it do: the bar sits flush with
+   * the top of a region that clips (a dock), where a ring outside would lose its top edge (#73). */
+  .datum-tabs-actions .datum-button:focus-visible {
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
   .datum-tab {
     display: inline-flex;
     align-items: center;
@@ -2883,6 +2889,10 @@
  *       <div class="datum-dialog-actions">…</div>
  *     </div>
  *   </dialog>
+ *
+ * Its description (aria-describedby) is the body. Where the body holds a table, a list or many fields,
+ * point it instead at a first paragraph that says what the dialog is for, so the rest is not read out
+ * as it opens.
  *
  * Menu and menu bar keyboard behaviour (arrows, typeahead, moving between menus) is
  * supplied by the React component or by the consumer. Native popover and <dialog> bring Escape and focus return.

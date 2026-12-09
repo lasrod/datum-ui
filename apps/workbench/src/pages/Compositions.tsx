@@ -121,7 +121,7 @@ export function CompositionsPage() {
         <DiagramWorkspace />
       </Block>
 
-      <Block title="Choosing from a long list" note="Assurance Forge's Add an away goal dialog, as it opens, with plain fixture data: a module from a list of twelve, a filter beside it, and the goals that match in a table. All modules is set apart from the modules by a rule. A module with nothing to cite stays in the list, and says why on a line under its name that a keyboard reaches; choosing it does nothing. A module name too long for the field ends in an ellipsis, and shows whole in a tooltip on hover and keyboard focus. The same dialog opens from the Diagram workspace's Edit menu, where Add has nothing behind it.">
+      <Block title="Choosing from a long list" note="Assurance Forge's Add an away goal dialog, as it opens, with plain fixture data: a hint, which alone is the dialog's description so the table is not read out as it opens, then a module from a list of twelve, a filter beside it, and the goals that match in a table. All modules is set apart from the modules by a rule. A module with nothing to cite stays in the list, and says why on a line under its name that a keyboard reaches; choosing it does nothing. A module name too long for the field ends in an ellipsis, and shows whole in a tooltip on hover and keyboard focus. The same dialog opens from the Diagram workspace's Edit menu, where Add has nothing behind it.">
         <div className="wb-surface wb-row"><AwayGoalSpecimen /></div>
       </Block>
 
