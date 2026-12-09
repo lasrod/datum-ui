@@ -25,6 +25,11 @@ export type ConsequenceUndo = {
 type Common = {
   /** Keep it mounted and switch this, so its live region is in the page before its text. */
   open: boolean;
+  /**
+   * The control it belongs to: an element, a ref, or a point. Pass a stable ref (`useRef`), not a new ref
+   * object each render: a different element or ref counts as another anchor and starts below again (D16),
+   * while a point may move freely. For a new question at a new point, close it and open it again.
+   */
   anchor: ConsequenceAnchor | null;
   /** One line: what the action did ("Hidden nodes are no longer exported"), or what it will do. */
   message: ReactNode;
