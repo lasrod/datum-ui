@@ -170,7 +170,10 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Quantity field | one per field (`role="spinbutton"`) | ↑/↓ step, Shift or PageUp/PageDown ×10, Alt ÷10, Enter commits or applies, Escape returns to the text at focus. Home/End stay text keys (`decisions/0011-quantities.md`) |
 
 Toolbars, tabs and status bars never hide anything behind a scroll with no scrollbar. Whole
-groups, tabs or items wrap onto another row. A toolbar's Tab stop starts on its first available
+groups, tabs or items wrap onto another row. A tab's label is a word or two that tells it from its
+neighbours ("Element", "Pattern", not "Element Properties"), with the full name in its panel's title,
+so a narrow dock's tabs fit on one row; a longer one still wraps (`decisions/0039-short-tab-labels.md`,
+#51). A toolbar's Tab stop starts on its first available
 button.
 
 If an action removes the focused control, move focus to what replaced it: the new subject, the

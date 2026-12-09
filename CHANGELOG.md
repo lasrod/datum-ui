@@ -6,6 +6,11 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Contract
+
+- A tab's label is a word or two that tells it from its neighbours, with the full name in its panel's
+  title, so a narrow dock's tabs fit on one row; a longer label still wraps (`decisions/0039`, #51).
+
 ### Changed
 
 - A `Notice` rises clear of a keyboard-focused control it covers (WCAG 2.4.11, `decisions/0033`, #54). When
