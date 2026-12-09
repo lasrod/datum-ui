@@ -4,7 +4,7 @@ import { FocusScope } from 'react-aria/FocusScope';
 import type { AnchorRect } from './AnchoredTooltip';
 import { Button } from './Button';
 import { useOverlayRoot } from './DatumRoot';
-import { behindModal, canTakeFocus, focusBack, focusableIn, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from './interaction';
+import { canTakeFocus, focusBack, focusableIn, topModal, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from './interaction';
 import { cx, isRtl } from './internal';
 
 /**
@@ -87,6 +87,16 @@ const isRect = (anchor: ConsequenceAnchor): anchor is AnchorRect => !('current' 
 const elementOf = (anchor: ConsequenceAnchor | null): Element | null =>
   !anchor || isRect(anchor) ? null : anchor instanceof Element ? anchor : anchor.current;
 const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
+/**
+ * Focus to the first of these that can take it: never one that is gone, inert, or behind a modal, as the
+ * one a click that opened a dialog left behind it (#94). Each is asked only if those before it cannot.
+ */
+const focusFirst = (candidates: Array<() => Element | null>) => {
+  for (const candidate of candidates) {
+    const element = candidate();
+    if (canTakeFocus(element)) { focusBack(element); return; }
+  }
+};
 
 /** The part of an element's box that its scrolling and clipping ancestors leave in view. */
 function visible(element: Element): DOMRect {
@@ -311,14 +321,16 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   useLayoutEffect(() => { if (open) place(); });
 
   // Escape closes it, or cancels, wherever focus is, and goes no further: the first Escape is its own.
-  // Not when its control is behind a modal that opened since and focus is not on it: the person is in
-  // the modal, so the Escape closes it and goes on to close the modal too, rather than needing two (#94).
+  // Informing, not when a modal opened over its control and focus is in that modal: the person is in the
+  // modal, so the Escape closes it and goes on to close the modal too, rather than needing two (#94). A
+  // control inert for another reason, as a region loading, keeps the Escape its own.
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       const control = elementOf(latest.current.anchor) ?? last.current?.element;
-      const passOn = !!control?.isConnected && behindModal(control) && !ref.current?.contains(document.activeElement);
+      const modal = latest.current.props.mode === 'confirm' ? null : topModal();
+      const passOn = !!modal && !!control?.isConnected && !modal.contains(control) && modal.contains(document.activeElement);
       if (!passOn) {
         event.preventDefault();
         event.stopPropagation();
@@ -392,11 +404,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     // The first of these that can take focus: never one that is inert, or behind a modal the same click
     // opened (a click outside without a press, on a control that opens a dialog), whose own focus goes
     // in (#94).
-    const candidates = [() => came, () => focusableIn(elementOf(latest.current.anchor)), () => focusableIn(latest.current.props.returnFocus?.() ?? null)];
-    for (const candidate of candidates) {
-      const back = candidate();
-      if (canTakeFocus(back)) { focusBack(back); return; }
-    }
+    focusFirst([() => came, () => focusableIn(elementOf(latest.current.anchor)), () => focusableIn(latest.current.props.returnFocus?.() ?? null)]);
   }, [open, confirming]);
 
   // Confirming: Tab and Shift+Tab stay among its buttons. Informing: they go back where F6 came from,
@@ -407,8 +415,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
       event.preventDefault();
       back();
       if (ref.current?.contains(document.activeElement) || document.activeElement === document.body) {
-        const fallback = focusableIn(elementOf(latest.current.anchor)) ?? workingFocus() ?? focusableIn(latest.current.props.returnFocus?.() ?? null);
-        if (fallback?.isConnected) focusBack(fallback);
+        focusFirst([() => focusableIn(elementOf(latest.current.anchor)), workingFocus, () => focusableIn(latest.current.props.returnFocus?.() ?? null)]);
       }
       close();
       return;

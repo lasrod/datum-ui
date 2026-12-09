@@ -401,21 +401,29 @@ the dialog 96 ms after the click.
    React Aria not then focused the modal itself, it would have been left on the body. **Fix**, below.
 
 **D17. Now.** Focus going back as a DATUM overlay closes never goes to what the person can no longer
-reach: an element that is inert, or outside a modal that is open. A modal opened in the same update
-counts: DATUM's `Dialog` is marked (`data-datum-modal`) from the moment it is in the page, since React
-Aria makes the rest inert only once it has entered; a native `<dialog>` opened with `showModal()` and an
-element that says `aria-modal="true"` count too. So a confirming popover cancelled by the click that
-opened a modal leaves focus to the modal; it returns focus as before when nothing else took it, and
-passes over a control that is inert for `returnFocus`, or leaves focus where it is if that is inert too.
-The same rule holds in the shared `focusBack`, so F6 back and a closing notice or informing popover follow
-it, and in a toggletip closing with focus in its text.
+reach: an element that is inert, or outside the modal on top. A modal opened in the same update counts:
+DATUM's `Dialog` is marked (`data-datum-modal`) from the moment it is in the page, since React Aria makes
+the rest inert only once it has entered; a native `<dialog>` opened with `showModal()` and an element that
+says `aria-modal="true"` count too. Only an open one counts: rendered, and not closing (`data-exiting` on
+it or on what holds it), so a product's hidden markup does not put the whole page behind a modal. Only the
+one on top counts, the last open one in the document, as React Aria puts each dialog at the body's end: in
+a dialog opened from a dialog, the second's controls are not behind the first. So a confirming popover
+cancelled by the click that opened a modal leaves focus to the modal; it returns focus as before when
+nothing else took it, and takes the first of where focus was, its control and `returnFocus` that can take
+focus, or leaves focus where it is if none can. Tab from an informing popover's Undo takes the first that
+can, the same way. The same rule holds in the shared `focusBack`, so F6 back and a closing notice or
+informing popover follow it, and in a toggletip closing with focus in its text. While a modal is open,
+where the person was working (`workingFocus`) is in it, the focused element or the last one focused
+there, never behind it: a question asked from a dialog's button, its anchor cleared by the product as it
+closes, returns focus to that button rather than to the page behind.
 
 **Escape in that modal is the modal's.** An informing popover is not closed by a click without a press
 (D2), so it stays open when such a click opens a modal over its control, and its Escape, the first one
-pressed, was its own: the person in the modal needed two. Now, when its control is behind a modal that is
-open and focus is not on the popover, it closes on that Escape and lets it go on to the modal, which
-closes too. A question asked from inside a dialog has its control in the dialog, so its Escape is still
-its own. Behaviour only, chosen without the owner.
+pressed, was its own: the person in the modal needed two. Now, when a modal is open over its control and
+focus is in that modal, it closes on that Escape and lets it go on to the modal, which closes too.
+Informing only: a question asked from inside a dialog has its control in the dialog, and a control that is
+inert for another reason, a region loading, say, keeps the Escape the popover's own, as before. Behaviour
+only, chosen without the owner.
 
 **Other overlays**, checked in Chromium 159 with both fixes: a menu's (React Aria's) own focus return
 when one of its items opens a modal, by pointer, by a click without a press and by Enter (the Studio's
@@ -429,7 +437,11 @@ or inside them; in these flows none sent focus behind the modal. DATUM's did.
   its control, and the dialog has focus and closes on Escape; its control made inert is passed over for
   `returnFocus`, and with everything inert focus is left where it is; a notice whose View opened a modal
   does not send focus back; one Escape closes an informing popover and the modal over its control). Each
-  failed before the change. In Chromium 149 and 159 (Playwright 1.61.1 and 1.65.2), 3 runs each: focus is
+  failed before the change. After the code review: only the modal on top counts (a question in a dialog
+  opened from a dialog returns focus to its control there, though the product cleared its anchor), a
+  hidden `aria-modal` element and one inside a closing modal do not count, an informing popover keeps its
+  Escape when its region is inert without a modal, and Tab from Undo passes over an inert control to the
+  next place that can take focus; each of those tests failed before too. In Chromium 149 and 159 (Playwright 1.61.1 and 1.65.2), 3 runs each: focus is
   in the dialog 76 ms (159) and 92 ms (149) after the click, never on Wall 3, and Escape closes it.
   `interact.mjs` waits for focus to be in the dialog before Escape, rather than 100 ms, checks that focus
   is never left on the body while it is open (React Aria blurs and refocuses the dialog after 500 ms, for

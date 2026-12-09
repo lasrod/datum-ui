@@ -167,7 +167,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Popover, Dialog | focus moves in | Tab inside; Escape closes and returns focus. A dialog holds focus inside until it closes |
 | Tooltip | none of its own | shows on focus and hover of its trigger; Escape dismisses |
 | Toggletip | one (the mark) | Enter, Space or a click opens and pins it, again closes; focus stays on the mark and alone does not open it. Tab from an open one reaches its link, Tab past the link goes on after the mark and closes it, Shift+Tab returns. Escape closes (`decisions/0036-toggletip-and-consequence-popover.md`) |
-| Consequence popover, informing | Undo, reached by F6 | takes no focus; F6 moves to Undo and back, before a notice; Tab or Shift+Tab from Undo also goes back, and closes it; the next key, press, wheel or scroll closes it, and Escape, which goes on to a modal opened over its control (#94). Ctrl+Z is the application's own (`decisions/0036`) |
+| Consequence popover, informing | Undo, reached by F6 | takes no focus; F6 moves to Undo and back, before a notice; Tab or Shift+Tab from Undo also goes back, and closes it; the next key, press, wheel or scroll closes it, and Escape, which goes on to a modal opened over its control when focus is in that modal (#94). Ctrl+Z is the application's own (`decisions/0036`) |
 | Consequence popover, confirming | its two buttons | focus moves to the action, or to Cancel when it is risky; Tab stays between the two; Escape, a press or a click outside, and focus moving out (except to a notice) are Cancel; focus returns to the control or the menu's trigger, unless a modal the same click opened has it (`decisions/0036`, D17) |
 | Notice | its actions, reached by F6 | takes no focus when it arrives; F6 moves to its first action and back to where focus was, Tab between actions, Escape dismisses and returns focus; it rises clear of keyboard focus on a control it covers at rest, re-measures at each focus move and key and stays put while the next such control is already 8px clear, never uses a lift that covers more of the control than resting does, never moves up for pointer focus nor for anything the pointer causes during a press (keyboard focus and keys still measure; a modifier alone does not), rests only when focus moves to something it does not cover at rest, and keeps its lift while focus is inside it (`decisions/0033-notice.md`) |
 | Diagram canvas | one (`role="tree"`, the active node by `aria-activedescendant`) | ↑/↓ the previous or next node in tree order, → the first child, ← the parent, Home/End, typing a name or identifier moves to it; selection follows. + and − zoom, Shift+1 fits all, Shift+2 fits the selection, Shift+0 is 100% (`decisions/0023-diagram-canvas.md`) |
@@ -193,11 +193,12 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   its own over the work, is the one overlay with a shadow, from `shadow.floating` (`decisions/0033-notice.md`).
 - Overlays in a portal carry the root's theme, density and language with them
   (`useOverlayRoot`); otherwise one opened from the light half of a comparison is dark.
-- Focus going back as an overlay closes never goes to what is inert or behind a modal that is open, a
+- Focus going back as an overlay closes never goes to what is inert or behind the modal on top, a
   modal opened by the same input included: that modal takes focus (`decisions/0036`, D17, #94). `Dialog`
   is marked `data-datum-modal` from the moment it is in the page, since React Aria makes the rest inert
   only once it has entered. A product's own modal is a native `<dialog>` opened with `showModal()`, says
-  `aria-modal="true"`, or carries the same mark, so DATUM's overlays can tell.
+  `aria-modal="true"`, or carries the same mark, so DATUM's overlays can tell; only a rendered one that is
+  not closing counts, and of stacked modals only the last open one.
 - Choose by what the user must do. A **tooltip** names or explains, in plain text, and holds
   nothing interactive; it must be hoverable and is never the only route to essential
   information. A **popover** is anchored and non-modal, and can hold controls. A **menu** holds

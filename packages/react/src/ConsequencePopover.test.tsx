@@ -515,6 +515,85 @@ describe('ConsequencePopover, never focuses an inert element (#94)', () => {
   });
 });
 
+describe('ConsequencePopover, in a dialog opened from a dialog (#94)', () => {
+  /** Settings opens Advanced over it; Advanced's Reset asks first. */
+  function Stacked() {
+    const [settings, setSettings] = useState(true);
+    const [advanced, setAdvanced] = useState(false);
+    const [anchor, setAnchor] = useState<ConsequenceAnchor | null>(null);
+    return (
+      <DatumRoot theme="dark" density="compact" lang="en">
+        <Dialog title="Settings" open={settings} onOpenChange={setSettings} actions={(close) => <Button onClick={close}>Close</Button>}>
+          <Button onClick={() => setAdvanced(true)}>Advanced</Button>
+        </Dialog>
+        <Dialog title="Advanced" open={advanced} onOpenChange={setAdvanced} actions={(close) => <Button onClick={close}>Done</Button>}>
+          <Button onClick={(event) => setAnchor(event.currentTarget)}>Reset</Button>
+        </Dialog>
+        <ConsequencePopover mode="confirm" open={anchor !== null} anchor={anchor} message="Reset every setting?"
+          confirmLabel="Reset all" onConfirm={() => {}} onClose={() => setAnchor(null)} />
+      </DatumRoot>
+    );
+  }
+
+  it('returns focus to its control in the dialog on top, which is not behind the first, though the product clears its anchor', async () => {
+    const user = userEvent.setup();
+    render(<Stacked />);
+    await user.click(await screen.findByRole('button', { name: 'Advanced' }));
+    const reset = await screen.findByRole('button', { name: 'Reset' });
+    await user.click(reset);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Reset all' })).toHaveFocus());
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Reset every setting?' })).toBeNull();
+    expect(reset).toHaveFocus();
+  });
+});
+
+describe('ConsequencePopover, informing, with its control made inert (#94)', () => {
+  let setInert: (inert: boolean) => void = () => {};
+  /** An informing popover anchored to a control in a region the product makes inert, as while loading. */
+  function InertRegion() {
+    const [open, setOpen] = useState(false);
+    const [inert, setInertState] = useState(false);
+    const control = useRef<HTMLButtonElement>(null);
+    const name = useRef<HTMLInputElement>(null);
+    setInert = setInertState;
+    return (
+      <DatumRoot theme="dark" density="compact" lang="en">
+        <div inert={inert}><Button ref={control} onClick={() => setOpen(true)}>Hide node</Button></div>
+        <input ref={name} aria-label="Name" />
+        <ConsequencePopover open={open} anchor={control} message="Node hidden." undo={{ onUndo: () => {} }}
+          onClose={() => setOpen(false)} returnFocus={() => name.current} />
+      </DatumRoot>
+    );
+  }
+
+  it('keeps its Escape when its region is inert but no modal opened over it', async () => {
+    const user = userEvent.setup();
+    render(<InertRegion />);
+    await user.click(screen.getByRole('button', { name: 'Hide node' }));
+    expect(popover()).toHaveAttribute('data-open');
+    act(() => setInert(true));
+    const reached = vi.fn();
+    window.addEventListener('keydown', reached);
+    act(() => { (document.activeElement as HTMLElement).blur(); });
+    await user.keyboard('{Escape}');
+    window.removeEventListener('keydown', reached);
+    expect(popover()).not.toHaveAttribute('data-open');
+    expect(reached).not.toHaveBeenCalled();
+  });
+
+  it('Tab from Undo, where it came from and its control both inert, goes on to the next place that can take focus', async () => {
+    const user = userEvent.setup();
+    render(<InertRegion />);
+    await user.click(screen.getByRole('button', { name: 'Hide node' }));
+    act(() => setInert(true));
+    act(() => { screen.getByRole('button', { name: 'Undo' }).focus(); });
+    await user.keyboard('{Tab}');
+    expect(popover()).not.toHaveAttribute('data-open');
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+  });
+});
+
 describe('ConsequencePopover, one at a time', () => {
   it('a new consequence replaces the one before it', async () => {
     const user = userEvent.setup();

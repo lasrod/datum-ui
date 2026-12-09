@@ -2869,13 +2869,16 @@ const markGeometry = `(mark) => {
   if (!(await cbx.isChecked())) await cbx.click();
   await cbx.click();
   await page.waitForTimeout(100);
+  const informed = await page.evaluate(() => !!document.querySelector('.datum-consequence[data-mode="inform"][data-open]:not(.wb-static-consequence)'));
+  check('consequence: set-up, unticking Show hidden nodes opens the informing popover', informed);
   await live.getByRole('button', { name: /Export settings/ }).evaluate((el) => el.click());
+  const stillInformed = await page.evaluate(() => !!document.querySelector('.datum-consequence[data-mode="inform"][data-open]:not(.wb-static-consequence)'));
   const inModal = await page.waitForFunction(() => !!document.activeElement?.closest('.datum-dialog-scrim [role="dialog"]'), null, { timeout: 2000, polling: 'raf' }).then(() => true, () => false);
   await page.keyboard.press('Escape');
   const both = await page.getByRole('dialog', { name: 'Export settings', exact: true }).waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false);
   const informing = await page.evaluate(() => !!document.querySelector('.datum-consequence[data-mode="inform"][data-open]:not(.wb-static-consequence)'));
-  check('consequence: under a modal opened over its control, one Escape closes an informing popover and the modal (#94)', inModal && both && !informing,
-    JSON.stringify({ inModal, closed: both, informing }));
+  check('consequence: under a modal opened over its control, one Escape closes an informing popover and the modal (#94)', informed && stillInformed && inModal && both && !informing,
+    JSON.stringify({ informed, stillInformed, inModal, closed: both, informing }));
   await page.context().close();
 
   // A3: at 320px neither side of the menu has room for its help: it goes under (or over) the menu,

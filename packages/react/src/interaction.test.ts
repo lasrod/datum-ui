@@ -87,12 +87,43 @@ describe('focus never goes where it cannot stay (#94)', () => {
     expect(inModal).toHaveFocus();
   });
 
+  it('counts only the topmost of stacked modals: a dialog opened from a dialog is not behind the first', () => {
+    const { control, inModal, scrim } = page();
+    scrim.setAttribute('data-datum-modal', '');
+    // A second dialog, portaled after the first, as React Aria puts each ModalOverlay at the body's end.
+    const second = document.createElement('div');
+    second.setAttribute('data-datum-modal', '');
+    second.innerHTML = '<section role="dialog"><button>Done</button></section>';
+    document.body.append(second);
+    const inSecond = second.querySelector('button')!;
+    expect(canTakeFocus(inSecond)).toBe(true);
+    expect(focusBack(inSecond)).toBe(true);
+    expect(canTakeFocus(inModal)).toBe(false);
+    expect(canTakeFocus(control)).toBe(false);
+  });
+
+  it("does not count one that says it is modal but is not rendered, as a product's static markup", () => {
+    const { control, scrim } = page();
+    scrim.querySelector('section')!.setAttribute('aria-modal', 'true');
+    scrim.hidden = true;
+    expect(canTakeFocus(control)).toBe(true);
+  });
+
+  it('does not count one that says it is modal inside a modal that is closing, as it does not count that modal', () => {
+    const { control, scrim } = page();
+    scrim.querySelector('section')!.setAttribute('aria-modal', 'true');
+    scrim.setAttribute('data-datum-modal', '');
+    scrim.setAttribute('data-exiting', '');
+    expect(canTakeFocus(control)).toBe(true);
+  });
+
   it('takes it again once the modal is closing, and behind one that says it is modal, does not', () => {
     const { control, scrim } = page();
     scrim.setAttribute('data-datum-modal', '');
     scrim.setAttribute('data-exiting', '');
     expect(canTakeFocus(control)).toBe(true);
     scrim.removeAttribute('data-datum-modal');
+    scrim.removeAttribute('data-exiting');
     scrim.querySelector('section')!.setAttribute('aria-modal', 'true');
     expect(canTakeFocus(control)).toBe(false);
   });
