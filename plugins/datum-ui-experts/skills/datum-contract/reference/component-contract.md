@@ -413,12 +413,22 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
 ## Long lists
 
 `Tree` and `Table` with more than 200 rows render only the rows in view, 10 more at each end, and one
-spacer for each run of rows they leave out (`decisions/0043-windowed-tree-and-table.md`).
+spacer for each run of rows they leave out (`decisions/0043-windowed-tree-and-table.md`). `windowFrom` sets
+the number; `Infinity` renders every row.
 
 - **Rows look the same.** Heights are measured, not fixed, so a name wraps as it does in a short list, at
   every density and text size. Nothing is cut to fit a row height.
 - **The focused row and the Tab stop are always in the page**, in their place, so scrolling never takes
   the focus away, and every key reaches rows that are not rendered: it renders the row, then moves to it.
+  A tree also renders the ancestors of each run of rows it shows, so every row it renders follows its
+  parent and the rendered rows are a tree of their own.
+- **What is not rendered cannot be found or read in the page.** Find in page (Ctrl+F) finds only the rows
+  rendered, and a screen reader's browse mode, and its table navigation, read only those. Its focus mode,
+  entered when Tab lands in the tree or the grid, reaches every row through the keys, with each row's level
+  and position, or its row number of the whole. That is the APG's model for a long tree or grid, and other
+  libraries' (VS Code's tree, AG Grid, MUI X). Where a list is read as a document and find in page must reach
+  every row, as `hidden="until-found"` does for a section, set `windowFrom={Infinity}` and accept a slower
+  list when it is long. A tree's size has no ARIA property, so it is not said; a table's is.
 - **The list's length is every row's**, so the scrollbar shows where the view is. Spacers
   (`.datum-list-spacer`, `.datum-table-spacer`) are `aria-hidden` and have no role. A windowed table has
   `aria-rowcount` and `aria-rowindex`; a tree's rows already carry their level and position.

@@ -95,8 +95,11 @@ Known gaps, found while building v0.2. Highest value first.
   so a wrapped row measured just above the view while scrolling up moves the rows in view by the
   difference, once; a manual correction there would double Chromium's. Not checked in WebKit or Firefox,
   nor with a real screen reader (NVDA, JAWS, VoiceOver). `ListBox` and `Select` lists are not windowed.
+  Find in page and browse mode reach only rendered rows (`windowFrom={Infinity}` opts out); a find that
+  searched the row list and rendered its hits, as an in-list filter, is not built.
   `interact.mjs` holds the tree to the 50 ms budget in the development build, but the table only to
-  100 ms there (its End measured up to 47 ms); a check against the production build would hold both.
+  100 ms there (its End measured up to 47 ms alone, 83 ms within a full accept run, so that bound has
+  little margin); a check against the production build would hold both.
 - Tree: multiple selection, drag and drop, renaming in the row. A context menu works on it through
   `useContextMenu`, below the focused row from the keyboard, but no screen wires one yet.
 - Table (`decisions/0029`): multiple selection,

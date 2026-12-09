@@ -145,7 +145,8 @@ const windowState = (list) => list.evaluate((el) => {
   const b = box.getBoundingClientRect();
   const head = el.closest('table')?.querySelector('thead')?.getBoundingClientRect().bottom ?? b.top;
   return {
-    rendered: rows.length, most: Math.ceil(box.clientHeight / row) + 1 + 2 * 10 + 2,
+    // The view, 10 rows at each end, and the kept rows (focused, Tab stop) with a tree's rows above them and above the view: at most 8.
+    rendered: rows.length, most: Math.ceil(box.clientHeight / row) + 1 + 2 * 10 + 8,
     focusedIn: el.contains(active), inView: r.top >= Math.max(b.top, head) - 0.5 && r.bottom <= b.bottom + 0.5,
     text: active.textContent.trim().slice(0, 30), scrollHeight: box.scrollHeight, row,
   };
@@ -182,7 +183,19 @@ const windowState = (list) => list.evaluate((el) => {
   await page.mouse.wheel(0, 30000);
   await page.waitForTimeout(300);
   state = await windowState(tree);
-  check('long tree: scrolled away, the focused row stays in the page and keeps the focus', state.text.startsWith('Act 2') && state.focusedIn && !state.inView && state.rendered <= state.most + 1, JSON.stringify(state));
+  check('long tree: scrolled away, the focused row stays in the page and keeps the focus', state.text.startsWith('Act 2') && state.focusedIn && !state.inView && state.rendered <= state.most, JSON.stringify(state));
+  // The rendered rows are a tree of their own: each follows its parent, so an engine that takes a
+  // flat tree's parent from the nearest earlier row of a lower level gets it right.
+  const orphans = await tree.evaluate((ul) => {
+    const rows = [...ul.querySelectorAll(':scope > [role="treeitem"]')];
+    const parent = (value) => value.match(/^(a\d+m\d+)e/)?.[1] ?? value.match(/^(a\d+)m/)?.[1] ?? null;
+    return rows.flatMap((row, i) => {
+      const level = Number(row.getAttribute('aria-level'));
+      const before = rows.slice(0, i).reverse().find((r) => Number(r.getAttribute('aria-level')) < level);
+      return (before?.dataset.value ?? null) === parent(row.dataset.value) ? [] : [row.dataset.value];
+    });
+  });
+  check('long tree: every rendered row follows its parent, and so do the kept rows', orphans.length === 0, orphans.slice(0, 5).join(', '));
   await page.keyboard.press('ArrowDown');
   state = await windowState(tree);
   check('long tree: an arrow key then continues from the focused row, and brings it into view', state.text.startsWith('Maneuver 2.1') && state.inView, JSON.stringify(state));
@@ -1940,7 +1953,8 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   tableTimes.sort = await longestTask(stress, () => longSurface.getByRole('button', { name: 'Name' }).click());
   tableTimes.open = await longestTask(stress, () => stress.locator('[data-table-stress]').getByRole('button', { name: 'Open again' }).click());
   const { sort, ...bounded } = tableTimes;
-  // The development build measured up to 47 ms for End here, too near 50 ms to hold it to the budget;
+  // The development build measured up to 47 ms for End alone and 83 ms within a full accept run, too
+  // near 50 ms to hold it to the budget;
   // the production build is under 20 ms (decisions/0043).
   check('long table: no task over 100 ms in the development build: open, a key, End, PageUp',
     Object.values(bounded).every((t) => t < 100), `${Object.entries(tableTimes).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')} ms; a sort includes the page's own sort of 3,000 records`);

@@ -2716,7 +2716,8 @@
  */
 @layer datum.components {
   /* Skips layout and paint of rows out of view; a remembered size keeps the scrollbar
-   * steady when a long name has wrapped. Rows stay in the accessibility tree. The size is
+   * steady when a long name has wrapped. In plain HTML every row stays in the accessibility
+   * tree and in find in page; a windowed React tree has only the rows it renders. The size is
    * the content's, inside the row's optical padding, so a row not yet seen is as tall as a
    * one-line row that has been. */
   .datum-tree > .datum-list-item {

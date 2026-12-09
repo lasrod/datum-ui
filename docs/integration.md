@@ -205,7 +205,10 @@ to get it: they sit in a dock body, which is the bounded scroller it needs; keep
 between renders, as before. Where the product reveals a node selected elsewhere, such as on the diagram,
 call `ref.scrollToRow(value)` on the tree (and open the branches above it first, as the Studio does): a row
 that is not rendered cannot be found in the DOM to scroll to, and `selected` alone does not scroll. Tests
-that counted every row in the DOM, or looked a far row up by role, see only the rows in view.
+that counted every row in the DOM, or looked a far row up by role, see only the rows in view. Find in page
+(Ctrl+F) and a screen reader's browse mode reach only the rendered rows, too; keys in the tree or grid
+reach every row. A register read as a document, where find in page must reach every row, takes
+`windowFrom={Infinity}`.
 
 A context menu on a canvas or a tree is `ContextMenu` with `useContextMenu`
 (`decisions/0028-context-menu.md`). Spread `triggerProps` on the element, calling them from its own

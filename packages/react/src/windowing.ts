@@ -53,10 +53,16 @@ export type RowSlice = { kind: 'rows' | 'gap'; start: number; end: number };
 /**
  * The list in runs: the range, each kept row outside it (the focused row, the Tab stop), and
  * the gaps between them. Every row from 0 to `count` is in exactly one slice, in order.
+ *
+ * `ancestors` gives the rows a row is nested in, for a tree: those of the first row of each
+ * run are rendered too, so every rendered row's nearest earlier rendered row of a lower level
+ * is its parent, and the rendered rows are a tree of their own, whatever is left out.
  */
-export function windowSlices(count: number, range: RowRange, keep: ReadonlyArray<number>): RowSlice[] {
+export function windowSlices(count: number, range: RowRange, keep: ReadonlyArray<number>, ancestors?: (index: number) => ReadonlyArray<number>): RowSlice[] {
   const runs: RowRange[] = range.end > range.start ? [{ ...range }] : [];
   for (const index of keep) if (index >= 0 && index < count) runs.push({ start: index, end: index + 1 });
+  // A row's parent comes before it, inside its run or among the first row's ancestors.
+  if (ancestors) for (const run of [...runs]) for (const index of ancestors(run.start)) runs.push({ start: index, end: index + 1 });
   runs.sort((a, b) => a.start - b.start);
   const slices: RowSlice[] = [];
   let at = 0;
@@ -107,6 +113,8 @@ type WindowOptions = {
   attribute: string;
   /** Rows rendered wherever the view is: the focused row and the Tab stop. */
   keep: ReadonlyArray<number>;
+  /** For a tree: the rows a row is nested in, from its parent up. */
+  ancestors?: (index: number) => ReadonlyArray<number>;
   enabled: boolean;
 };
 
@@ -120,7 +128,7 @@ export type RowWindow = {
 };
 
 /** The rows in view of a list that renders only those (decisions/0043). */
-export function useRowWindow({ list, keys, attribute, keep, enabled }: WindowOptions): RowWindow {
+export function useRowWindow({ list, keys, attribute, keep, ancestors, enabled }: WindowOptions): RowWindow {
   // Each measured row's height, and their total. A row not yet measured is taken as the mean
   // of those that are, so the list's length, and its scrollbar, allow for rows that wrap.
   const heights = useRef(new Map<string, number>());
@@ -142,8 +150,8 @@ export function useRowWindow({ list, keys, attribute, keep, enabled }: WindowOpt
   const range = useMemo(() => (offsets ? windowRange(offsets, view.top, view.bottom, OVERSCAN) : null), [offsets, view]);
   const keepKey = keep.join(',');
   const slices = useMemo(
-    () => (range ? windowSlices(keys.length, range, keep) : null),
-    [range, keys.length, keepKey], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (range ? windowSlices(keys.length, range, keep, ancestors) : null),
+    [range, keys.length, keepKey, ancestors], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const latest = useRef({ offsets, range, enabled });

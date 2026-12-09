@@ -43,6 +43,16 @@ describe('windowing maths', () => {
     expect(windowSlices(3, { start: 0, end: 3 }, [1, 7, -1])).toEqual([{ kind: 'rows', start: 0, end: 3 }]);
   });
 
+  it('renders the ancestors of the first row of each run, so the rendered rows are a tree', () => {
+    // Rows 0 and 50 are roots; 51 and 70 are children of 50; 71 to 99 are children of 70.
+    const parents = (index: number) => (index > 70 ? [70, 50] : index > 50 ? [50] : []);
+    expect(windowSlices(100, { start: 80, end: 90 }, [0], parents)).toEqual([
+      { kind: 'rows', start: 0, end: 1 }, { kind: 'gap', start: 1, end: 50 }, { kind: 'rows', start: 50, end: 51 },
+      { kind: 'gap', start: 51, end: 70 }, { kind: 'rows', start: 70, end: 71 }, { kind: 'gap', start: 71, end: 80 },
+      { kind: 'rows', start: 80, end: 90 }, { kind: 'gap', start: 90, end: 100 },
+    ]);
+  });
+
   it('takes the usual height from the most common, whatever wraps or carries a rule', () => {
     expect(typicalHeight([24, 24, 48, 24, 72])).toBe(24);
     expect(typicalHeight([24, 25, 25, 25, 48])).toBe(25);
@@ -70,6 +80,32 @@ function BigTree({ start = 'b0', nodes = BIG, handle }: { start?: string | null;
 
 const items = () => screen.getAllByRole('treeitem');
 const spacers = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.datum-list-spacer')];
+
+/** 5 branches of 10 groups of 20 leaves, all open: 1,055 rows, three levels. */
+const DEEP: TreeNode<string>[] = Array.from({ length: 5 }, (_, b) => ({
+  value: `b${b}`, label: `Branch ${b + 1}`,
+  children: Array.from({ length: 10 }, (_, g) => ({
+    value: `b${b}g${g}`, label: `Group ${b + 1}.${g + 1}`,
+    children: Array.from({ length: 20 }, (_, l) => ({ value: `b${b}g${g}l${l}`, label: `Leaf ${b + 1}.${g + 1}.${l + 1}` })),
+  })),
+}));
+const DEEP_OPEN = new Set(DEEP.flatMap((b) => [b.value, ...b.children!.map((g) => g.value)]));
+const parentOfDeep = (value: string) => value.match(/^(b\d+g\d+)l/)?.[1] ?? value.match(/^(b\d+)g/)?.[1] ?? null;
+
+/** Every rendered row's nearest earlier rendered row of a lower level, as an engine that infers the parent would take it. */
+const inferredParents = () => {
+  const rows = screen.getAllByRole('treeitem');
+  return rows.map((row, i) => {
+    const level = Number(row.getAttribute('aria-level'));
+    const parent = rows.slice(0, i).reverse().find((r) => Number(r.getAttribute('aria-level')) < level);
+    return [row.dataset.value, parent?.dataset.value ?? null, parentOfDeep(row.dataset.value!)];
+  });
+};
+
+const atRow = (element: HTMLElement, row: number) => {
+  element.getBoundingClientRect = () => ({ top: -row * 32, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: -row * 32, toJSON: () => ({}) });
+  act(() => { fireEvent.scroll(window); });
+};
 
 describe('Tree, windowed', () => {
   it('renders every row of a tree up to the threshold, as before', () => {
@@ -167,6 +203,55 @@ describe('Tree, windowed', () => {
     }
   });
 
+  it('renders the ancestors of the rows it shows, so each row follows its parent, the Tab stop too', async () => {
+    const user = userEvent.setup();
+    render(<Tree label="Deep" nodes={DEEP} selected="b0g0l3" onSelect={() => {}} expanded={DEEP_OPEN} onExpandedChange={() => {}} />);
+    await user.tab();
+    // Far down, in branch 4's seventh group: its group and branch are rendered before its leaves.
+    atRow(screen.getByRole('tree'), 780);
+    expect(screen.getByRole('treeitem', { name: 'Branch 4' })).toBeInTheDocument();
+    // Rows 770 on are rendered; Group 4.7 is row 760, above them, and Branch 4 row 633.
+    expect(screen.queryByRole('treeitem', { name: 'Leaf 4.7.9' })).not.toBeInTheDocument();
+    expect(screen.getByRole('treeitem', { name: 'Group 4.7' })).toBeInTheDocument();
+    const pairs = inferredParents();
+    expect(pairs.length).toBeGreaterThan(20);
+    for (const [value, inferred, real] of pairs) expect([value, inferred]).toEqual([value, real]);
+    // The kept Tab stop, far above, brings its own group and branch.
+    expect(screen.getByRole('treeitem', { name: 'Leaf 1.1.4' })).toHaveFocus();
+    expect(screen.getByRole('treeitem', { name: 'Group 1.1' })).toBeInTheDocument();
+  });
+
+  it('renders every row with windowFrom at Infinity, and windows a short tree with a lower one', () => {
+    const { unmount } = render(<Tree label="All" nodes={BIG} selected={null} onSelect={() => {}} expanded={ALL_OPEN} onExpandedChange={() => {}} windowFrom={Infinity} />);
+    expect(items()).toHaveLength(1000);
+    expect(screen.getByRole('tree')).not.toHaveAttribute('data-windowed');
+    unmount();
+    const nodes: TreeNode<string>[] = Array.from({ length: 100 }, (_, i) => ({ value: `n${i}`, label: `Node ${i + 1}` }));
+    render(<Tree label="Few" nodes={nodes} selected={null} onSelect={() => {}} expanded={new Set<string>()} onExpandedChange={() => {}} windowFrom={50} />);
+    expect(screen.getByRole('tree')).toHaveAttribute('data-windowed');
+    expect(items()).toHaveLength(VIEW_ROWS + OVERSCAN);
+  });
+
+  it('moves the focus to the parent when new data removes the focused row, else to the nearest row that remains', async () => {
+    const user = userEvent.setup();
+    const without = (list: TreeNode<string>[], value: string): TreeNode<string>[] => list.filter((n) => n.value !== value)
+      .map((n) => (n.children ? { ...n, children: without([...n.children], value) } : n));
+    const props = { label: 'Big', selected: null, onSelect: () => {}, expanded: ALL_OPEN, onExpandedChange: () => {} };
+    const { rerender } = render(<Tree {...props} nodes={BIG} />);
+    act(() => screen.getByRole('treeitem', { name: 'Item 1.5' }).focus());
+    rerender(<Tree {...props} nodes={without(BIG, 'b0l4')} />);
+    expect(screen.getByRole('treeitem', { name: 'Branch 1' })).toHaveFocus();
+    // The focused row and its parent both go: the next row that remains, as they were drawn.
+    act(() => screen.getByRole('treeitem', { name: 'Item 1.3' }).focus());
+    rerender(<Tree {...props} nodes={without(without(BIG, 'b0l4'), 'b0')} />);
+    expect(screen.getByRole('treeitem', { name: 'Branch 2' })).toHaveFocus();
+    // At the end, the row before it.
+    await user.keyboard('{End}');
+    expect(screen.getByRole('treeitem', { name: 'Item 10.99' })).toHaveFocus();
+    rerender(<Tree {...props} nodes={without(without(without(BIG, 'b0l4'), 'b0'), 'b9')} />);
+    expect(screen.getByRole('treeitem', { name: 'Item 9.99' })).toHaveFocus();
+  });
+
   it('keeps a row and its focus when an edit renames it', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<BigTree />);
@@ -206,6 +291,23 @@ describe('Table, windowed', () => {
     const spacer = container.querySelector<HTMLElement>('tbody .datum-table-spacer')!;
     expect(spacer).toHaveAttribute('aria-hidden', 'true');
     expect(spacer.style.getPropertyValue('--datum-table-spacer-size')).toBe(`${(500 - VIEW_ROWS - OVERSCAN) * 32}px`);
+  });
+
+  it('renders every row with windowFrom at Infinity', () => {
+    render(<Table label="Records" columns={COLUMNS} rows={RECORDS} getRowId={(r) => r.id} selected={null} onSelect={() => {}} windowFrom={Infinity} />);
+    expect(screen.getAllByRole('row')).toHaveLength(501);
+    expect(screen.getByRole('grid')).not.toHaveAttribute('aria-rowcount');
+  });
+
+  it('moves the focus to the nearest row that remains when new data removes the focused one', () => {
+    const props = { label: 'Records', columns: COLUMNS, getRowId: (r: Record) => r.id, selected: null, onSelect: () => {} };
+    const { rerender } = render(<Table {...props} rows={RECORDS} />);
+    act(() => screen.getByRole('row', { name: 'Record 6' }).focus());
+    rerender(<Table {...props} rows={RECORDS.filter((r) => r.id !== 'r5')} />);
+    expect(screen.getByRole('row', { name: 'Record 7' })).toHaveFocus();
+    act(() => screen.getByRole('row', { name: 'Record 1' }).focus());
+    rerender(<Table {...props} rows={RECORDS.filter((r) => r.id !== 'r5' && r.id !== 'r0')} />);
+    expect(screen.getByRole('row', { name: 'Record 2' })).toHaveFocus();
   });
 
   it('reaches the last row and back, and the headings from the first', async () => {

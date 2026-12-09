@@ -17,6 +17,9 @@ break the contract, and this file says how to migrate. See
   12–16 ms (production build, Chromium). Lists of 200 rows or fewer render exactly as before.
 - `ref.scrollToRow(value)` on `Tree` (`TreeHandle`) and `ref.scrollToRow(id)` on `Table` (`TableHandle`):
   bring a row into view, rendering it first if needed, without moving focus or selection.
+- `windowFrom` on `Tree` and `Table`: the number of rows past which only those in view are rendered, 200 by
+  default. Find in page and a screen reader's browse mode reach only rendered rows; a list read as a
+  document, where they must reach every row, takes `windowFrom={Infinity}`.
 
 To migrate: nothing, for a tree or table in a bounded scroller such as a dock's body. Where a product
 scrolled a row it found in the DOM into view, call `scrollToRow` instead: a row out of view may not be
@@ -27,6 +30,9 @@ rendered. A test that counted every row of a long list counts the rows in view.
 - A tree row not yet laid out counted its 4px optical padding twice, so a long tree, in plain HTML too, was
   about 16% too long at compact density until every row had been seen, and its scrollbar moved as it was
   read. It is now the height of a one-line row.
+- When new data removes the focused row of a `Tree` or `Table`, focus moves to the row's parent in a tree if
+  that remains, else to the nearest row that remains, instead of the selection or the first row, which in a
+  long list scrolled the view to the top.
 
 ## 0.4.0-rc.5
 

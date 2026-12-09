@@ -56,6 +56,12 @@ type TableProps<R, K extends string> = {
   /** The spoken result of a sort. */
   sortedLabel?: (header: string, direction: TableSortDirection) => string;
   className?: string;
+  /**
+   * More rows than this, and only the rows in view are rendered (decisions/0043). 200 by
+   * default. `Infinity` renders every row, so a register read as a document keeps find in page
+   * and a screen reader's browse mode for every row, at the cost of a slower table when it is long.
+   */
+  windowFrom?: number;
   ref?: Ref<TableHandle<K>>;
 };
 
@@ -83,13 +89,15 @@ export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, '
  * there is none.
  *
  * Rows are memoised: keep `columns` stable and rows' identities between renders, and an
- * arrow key renders only the two rows whose state changed. A table of more than 200 rows
- * renders only those in view, and spacers for the rest, with `aria-rowcount` and
- * `aria-rowindex`; the focused row and the Tab stop are always rendered (decisions/0043).
+ * arrow key renders only the two rows whose state changed. A table of more than `windowFrom`
+ * (200) rows renders only those in view, and spacers for the rest, with `aria-rowcount` and
+ * `aria-rowindex`; the focused row and the Tab stop are always rendered (decisions/0043). Find
+ * in page and a screen reader's browse mode then reach only the rendered rows; its focus mode,
+ * in the grid, reaches every row.
  */
 export function Table<R, K extends string>({
   label, columns, rows, getRowId, selected, onSelect, sort = null, onSortChange, onAction, actionHint,
-  emptyLabel = 'Nothing to list', sortedLabel = defaultSorted, className, ref: handle,
+  emptyLabel = 'Nothing to list', sortedLabel = defaultSorted, className, windowFrom = WINDOW_FROM, ref: handle,
 }: TableProps<R, K>) {
   const ref = useRef<HTMLTableElement>(null);
   const head = useRef<HTMLTableSectionElement>(null);
@@ -127,7 +135,7 @@ export function Table<R, K extends string>({
   // A row to focus or bring into view that is not rendered yet: it is rendered, then reached.
   const [target, setTarget] = useState<{ id: K; focus: boolean } | null>(null);
   const keep = [rowStop, target?.id].flatMap((id) => (id != null && indexOf.has(id) ? [indexOf.get(id)!] : []));
-  const view = useRowWindow({ list: body, keys: ids, attribute: 'data-id', keep, enabled: rows.length > WINDOW_FROM });
+  const view = useRowWindow({ list: body, keys: ids, attribute: 'data-id', keep, enabled: rows.length > windowFrom });
   const reach = (id: K, focus: boolean) => {
     const element = rowElement(id);
     if (!element) return false;
@@ -150,18 +158,30 @@ export function Table<R, K extends string>({
     },
   }));
 
-  // If new data or a sort removed the focused row, focus moves to the Tab stop. Never to <body>.
+  // If new data removed the focused row, focus moves to the nearest row that remains, after it
+  // and then before it, as they were drawn; else to the Tab stop. Never to <body>.
   const focused = useRef<K | null>(null);
+  const previousIds = useRef(ids);
   useLayoutEffect(() => {
     const id = focused.current;
     if (id === null || indexOf.has(id)) return;
     const active = document.activeElement;
     if (active && active !== document.body && ref.current?.contains(active)) return;
     if (active && active !== document.body) { focused.current = null; return; }
-    focused.current = rowStop;
-    if (rowStop !== null) focusRow(rowStop);
+    const before = previousIds.current;
+    const at = before.indexOf(id);
+    let nearest: K | null = null;
+    for (let i = at + 1; at >= 0 && i < before.length && nearest === null; i++) if (indexOf.has(before[i]!)) nearest = before[i]!;
+    for (let i = at - 1; i >= 0 && nearest === null; i--) if (indexOf.has(before[i]!)) nearest = before[i]!;
+    const stop = nearest ?? rowStop;
+    focused.current = stop;
+    if (stop !== null) focusRow(stop);
     else if (headingStop !== null) headingButton(headingStop)?.focus();
     else emptyRow.current?.focus();
+  });
+  // What the rows were, for the rescue above when new data has removed the focused one.
+  useLayoutEffect(() => {
+    previousIds.current = ids;
   });
 
   // A row brought into view stops below the heading row, however its headings wrap.
