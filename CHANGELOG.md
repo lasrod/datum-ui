@@ -6,6 +6,28 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Added
+
+- `Tree` and `Table` with more than 200 rows render only the rows in view, 10 more at each end, and a
+  spacer for the rest (`decisions/0043`, #40). Heights are measured, so rows look as they did, names wrap
+  as before, and the scrollbar is the whole list's. The focused row and the Tab stop are always in the page,
+  so every key, typing a name, selection and expanding work on rows that are not rendered, and scrolling
+  never takes the focus. A windowed table has `aria-rowcount` and `aria-rowindex`. At 5,010 tree rows, the
+  longest task opening the tree fell from 156–174 ms to 11–18 ms, and after an edit from 37–71 ms to
+  12–16 ms (production build, Chromium). Lists of 200 rows or fewer render exactly as before.
+- `ref.scrollToRow(value)` on `Tree` (`TreeHandle`) and `ref.scrollToRow(id)` on `Table` (`TableHandle`):
+  bring a row into view, rendering it first if needed, without moving focus or selection.
+
+To migrate: nothing, for a tree or table in a bounded scroller such as a dock's body. Where a product
+scrolled a row it found in the DOM into view, call `scrollToRow` instead: a row out of view may not be
+rendered. A test that counted every row of a long list counts the rows in view.
+
+### Fixed
+
+- A tree row not yet laid out counted its 4px optical padding twice, so a long tree, in plain HTML too, was
+  about 16% too long at compact density until every row had been seen, and its scrollbar moved as it was
+  read. It is now the height of a one-line row.
+
 ## 0.4.0-rc.5
 
 Since 0.4.0-rc.4 a field can hold prose, and a product's own label | field grid can use a field's label

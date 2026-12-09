@@ -5,8 +5,9 @@
  * and the long-tree rendering hint.
  *
  * Rows are siblings in one list, in visible order, each with aria-level, aria-setsize and
- * aria-posinset. A flat list keeps the DOM the same shape as the rows on screen, so a
- * product can render only the rows in view.
+ * aria-posinset. A flat list keeps the DOM the same shape as the rows on screen, so only the
+ * rows in view need be rendered: React's Tree does that past 200 rows, with a
+ * .datum-list-spacer (list.css) for each run of rows it leaves out (decisions/0043).
  *
  *   <ul class="datum-list datum-tree" role="tree" aria-label="Argument">
  *     <li class="datum-list-item" role="treeitem" aria-level="1" aria-setsize="1"
@@ -25,10 +26,18 @@
  */
 @layer datum.components {
   /* Skips layout and paint of rows out of view; a remembered size keeps the scrollbar
-   * steady when a long name has wrapped. Rows stay in the accessibility tree. */
+   * steady when a long name has wrapped. Rows stay in the accessibility tree. The size is
+   * the content's, inside the row's optical padding, so a row not yet seen is as tall as a
+   * one-line row that has been. */
   .datum-tree > .datum-list-item {
     content-visibility: auto;
-    contain-intrinsic-block-size: auto var(--datum-list-row-height);
+    contain-intrinsic-block-size: auto calc(var(--datum-list-row-height) - 2 * 2px);
+  }
+
+  /* A tree that renders only the rows in view (data-windowed, set by React) lays out each
+   * row it renders, so each is measured at its real height. */
+  .datum-tree[data-windowed] > .datum-list-item {
+    content-visibility: visible;
   }
 
   /* The toggle column is one indent step wide, followed by the row's gap, so a child's

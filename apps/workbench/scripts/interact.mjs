@@ -120,24 +120,84 @@ const box = (page, selector) => page.locator(selector).first().boundingBox();
   await page.context().close();
 }
 
-// --- A long tree ----------------------------------------------------------------------
+// --- A long tree: 5,010 rows, only those in view rendered (decisions/0043) ------------------
+/**
+ * The longest main-thread task while `action` runs and the page settles, in ms, from a Chromium
+ * trace: what Assurance Forge's 50 ms budget is about (#40). This runs against the development
+ * build, where React checks and logs more; the production build is recorded in decisions/0043.
+ */
+async function longestTask(page, action) {
+  await browser.startTracing(page, { categories: ['toplevel', 'disabled-by-default-devtools.timeline'] });
+  await action();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 200)))));
+  const { traceEvents } = JSON.parse((await browser.stopTracing()).toString());
+  const main = new Set(traceEvents.filter((e) => e.ph === 'M' && e.name === 'thread_name' && e.args?.name === 'CrRendererMain').map((e) => `${e.pid}:${e.tid}`));
+  return Math.max(0, ...traceEvents.filter((e) => e.ph === 'X' && /RunTask$/.test(e.name) && main.has(`${e.pid}:${e.tid}`)).map((e) => e.dur / 1000));
+}
+/** The rows a list renders, the most it may, and whether the focused row is inside its scroller's view. */
+const windowState = (list) => list.evaluate((el) => {
+  const rows = el.querySelectorAll(':scope > [role="treeitem"], :scope > [role="row"]');
+  let box = el.parentElement;
+  while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+  const row = rows[0]?.getBoundingClientRect().height ?? 1;
+  const active = document.activeElement;
+  const r = active.getBoundingClientRect();
+  const b = box.getBoundingClientRect();
+  const head = el.closest('table')?.querySelector('thead')?.getBoundingClientRect().bottom ?? b.top;
+  return {
+    rendered: rows.length, most: Math.ceil(box.clientHeight / row) + 1 + 2 * 10 + 2,
+    focusedIn: el.contains(active), inView: r.top >= Math.max(b.top, head) - 0.5 && r.bottom <= b.bottom + 0.5,
+    text: active.textContent.trim().slice(0, 30), scrollHeight: box.scrollHeight, row,
+  };
+});
 {
   const page = await open(hash({ page: 'components', fixture: 'stress' }));
   const tree = page.getByRole('tree', { name: 'Storyboard' });
-  const rows = await tree.getByRole('treeitem').count();
-  check('long tree: about 1,500 rows', rows >= 1400, String(rows));
+  await tree.scrollIntoViewIfNeeded();
+  const first = await windowState(tree);
+  check('long tree: of 5,010 rows, only those in view and a few beyond are in the page', first.rendered <= first.most, `${first.rendered} rendered, at most ${first.most}`);
+  check('long tree: its scroller is as tall as every row, so the scrollbar says where the view is', Math.abs(first.scrollHeight - (5010 * first.row + 8)) <= first.row, `${first.scrollHeight} px for rows of ${first.row} px`);
   await tree.locator('[role="treeitem"][tabindex="0"]').focus();
-  const started = Date.now();
-  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowDown');
-  const perKey = (Date.now() - started) / 20;
-  check('long tree: a key press takes well under a frame budget of 100 ms', perKey < 100, `${perKey.toFixed(1)} ms per key`);
-  await page.keyboard.press('End');
-  const last = await page.evaluate(() => document.activeElement?.textContent ?? '');
-  check('long tree: End reaches the last row, and it is in view', last.startsWith('Event 10.10.14') && await page.evaluate(() => {
-    const r = document.activeElement.getBoundingClientRect();
-    const box = document.activeElement.closest('.wb-surface').getBoundingClientRect();
-    return r.top >= box.top && r.bottom <= box.bottom;
-  }), last);
+  const times = {};
+  times.key = await longestTask(page, () => page.keyboard.press('ArrowDown'));
+  times.end = await longestTask(page, () => page.keyboard.press('End'));
+  let state = await windowState(tree);
+  check('long tree: End reaches the last row: rendered, focused and in view', state.text.startsWith('Event 10.10.49') && state.focusedIn && state.inView, JSON.stringify(state));
+  await page.keyboard.press('Home');
+  state = await windowState(tree);
+  check('long tree: Home returns to the first row, in view', state.text.startsWith('Act 1') && state.inView, JSON.stringify(state));
+  // Typing a name reaches a row 500 rows on, far out of view.
+  times.typeahead = await longestTask(page, () => page.keyboard.press('a'));
+  state = await windowState(tree);
+  check('long tree: typing a name reaches a row far out of view, and brings it into view', state.text.startsWith('Act 2') && state.inView, JSON.stringify(state));
+  times.collapse = await longestTask(page, () => page.keyboard.press('ArrowLeft'));
+  const closed = await page.evaluate(() => document.activeElement.getAttribute('aria-expanded'));
+  times.expand = await longestTask(page, () => page.keyboard.press('ArrowRight'));
+  state = await windowState(tree);
+  check('long tree: closing and opening a branch of 490 rows keeps the focus on it', closed === 'false' && state.text.startsWith('Act 2') && state.focusedIn
+    && await page.evaluate(() => document.activeElement.getAttribute('aria-expanded')) === 'true', JSON.stringify(state));
+  // Scrolled away with the wheel, the focused row stays in the page with the focus; an arrow key
+  // continues from it and brings the next row into view.
+  await tree.hover();
+  await page.mouse.wheel(0, 30000);
+  await page.waitForTimeout(300);
+  state = await windowState(tree);
+  check('long tree: scrolled away, the focused row stays in the page and keeps the focus', state.text.startsWith('Act 2') && state.focusedIn && !state.inView && state.rendered <= state.most + 1, JSON.stringify(state));
+  await page.keyboard.press('ArrowDown');
+  state = await windowState(tree);
+  check('long tree: an arrow key then continues from the focused row, and brings it into view', state.text.startsWith('Maneuver 2.1') && state.inView, JSON.stringify(state));
+  const bar = page.locator('[data-tree-stress]');
+  times.rename = await longestTask(page, () => bar.getByRole('button', { name: 'Rename the selected row' }).click());
+  const renamed = await tree.getByRole('treeitem', { name: /^Maneuver 2\.1 \(renamed\)/ }).count();
+  times.add = await longestTask(page, () => bar.getByRole('button', { name: 'Add a row after it' }).click());
+  const added = await tree.getByRole('treeitem', { name: /^Added event 1/ }).getAttribute('aria-selected');
+  check('long tree: an edit renames a row, and another adds one', renamed === 1 && added === 'true', `${renamed}, ${added}`);
+  times.open = await longestTask(page, () => bar.getByRole('button', { name: 'Open again' }).click());
+  const summary = Object.entries(times).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ');
+  // Assurance Forge's budget is 50 ms a task. The development build measured 8 to 22 ms here, the
+  // production build 9 to 18 ms (decisions/0043), so 50 ms leaves more than twice the margin.
+  check('long tree: no task over 50 ms, even in the development build: open, a key, End, typing, a branch of 490 rows, an edit',
+    Object.values(times).every((t) => t < 50), `${summary} ms`);
   await page.context().close();
 }
 
@@ -1844,15 +1904,46 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   const hovered = await selectedRow.evaluate((row) => getComputedStyle(row).backgroundColor);
   check('table: the selected row keeps its surface under the pointer', rest === hovered, `${rest} / ${hovered}`);
   await page.context().close();
-  // 300 rows: a key press stays well inside a frame budget.
+  // 3,000 rows: only those in view are in the page; the keys reach the others.
   const stress = await open(hash({ page: 'components', fixture: 'stress' }));
-  const long = stress.locator('[data-table-demo="live"]').getByRole('grid');
-  check('long table: 300 rows', (await long.locator('tbody [role="row"]').count()) === 300);
-  await long.locator('[tabindex="0"]').focus();
-  const started = Date.now();
-  for (let i = 0; i < 20; i++) await stress.keyboard.press('ArrowDown');
-  const perKey = (Date.now() - started) / 20;
-  check('long table: a key press takes well under a frame budget of 100 ms', perKey < 100, `${perKey.toFixed(1)} ms per key`);
+  const longSurface = stress.locator('[data-table-demo="live"]');
+  await longSurface.scrollIntoViewIfNeeded();
+  const long = longSurface.getByRole('grid');
+  const body = long.locator('tbody');
+  let rowsNow = await windowState(body);
+  check('long table: of 3,000 rows, only those in view and a few beyond are in the page, and it says how many there are',
+    rowsNow.rendered <= rowsNow.most && await long.getAttribute('aria-rowcount') === '3001', `${rowsNow.rendered} rendered, at most ${rowsNow.most}`);
+  await long.locator('tbody [tabindex="0"]').focus();
+  // The stress diagram above renders its 1,505 nodes in a task of its own after the page scrolls
+  // to the table (about 100 ms in a development build): it is let finish first, so the timing is the table's.
+  await stress.waitForTimeout(1000);
+  const tableTimes = {};
+  tableTimes.key = await longestTask(stress, () => stress.keyboard.press('ArrowDown'));
+  tableTimes.end = await longestTask(stress, () => stress.keyboard.press('End'));
+  rowsNow = await windowState(body);
+  const lastIndex = await stress.evaluate(() => document.activeElement.getAttribute('aria-rowindex'));
+  check('long table: End reaches the last row: rendered, focused, row 3,001 of 3,001, in view below the heading row', lastIndex === '3001' && rowsNow.focusedIn && rowsNow.inView, `${lastIndex} ${JSON.stringify(rowsNow)}`);
+  tableTimes.pageUp = await longestTask(stress, () => stress.keyboard.press('PageUp'));
+  const pagedTo = await stress.evaluate(() => Number(document.activeElement.getAttribute('aria-rowindex')));
+  rowsNow = await windowState(body);
+  check('long table: PageUp moves a screenful, and the row is in view', pagedTo < 3001 && pagedTo > 3001 - 40 && rowsNow.inView, `${pagedTo} ${JSON.stringify(rowsNow)}`);
+  await stress.keyboard.press('Control+Home');
+  await longSurface.hover();
+  await stress.mouse.wheel(0, 20000);
+  await stress.waitForTimeout(300);
+  rowsNow = await windowState(body);
+  check('long table: scrolled away, the focused row stays in the page with the focus', rowsNow.focusedIn && !rowsNow.inView, JSON.stringify(rowsNow));
+  await stress.keyboard.press('ArrowDown');
+  rowsNow = await windowState(body);
+  const secondIndex = await stress.evaluate(() => document.activeElement.getAttribute('aria-rowindex'));
+  check('long table: an arrow key then continues from the focused row, and brings it into view', secondIndex === '3' && rowsNow.inView, `${secondIndex} ${JSON.stringify(rowsNow)}`);
+  tableTimes.sort = await longestTask(stress, () => longSurface.getByRole('button', { name: 'Name' }).click());
+  tableTimes.open = await longestTask(stress, () => stress.locator('[data-table-stress]').getByRole('button', { name: 'Open again' }).click());
+  const { sort, ...bounded } = tableTimes;
+  // The development build measured up to 47 ms for End here, too near 50 ms to hold it to the budget;
+  // the production build is under 20 ms (decisions/0043).
+  check('long table: no task over 100 ms in the development build: open, a key, End, PageUp',
+    Object.values(bounded).every((t) => t < 100), `${Object.entries(tableTimes).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')} ms; a sort includes the page's own sort of 3,000 records`);
   await stress.context().close();
   // Right to left, the selected row's edge is on its inline start, the right.
   const rtl = await open(hash({ page: 'components' }));

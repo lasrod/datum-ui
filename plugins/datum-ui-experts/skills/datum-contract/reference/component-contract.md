@@ -410,6 +410,24 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
 - **No control in a cell** yet: a cell would then need focus of its own.
 - The heading row sticks in the region's scroller; the table has none of its own.
 
+## Long lists
+
+`Tree` and `Table` with more than 200 rows render only the rows in view, 10 more at each end, and one
+spacer for each run of rows they leave out (`decisions/0043-windowed-tree-and-table.md`).
+
+- **Rows look the same.** Heights are measured, not fixed, so a name wraps as it does in a short list, at
+  every density and text size. Nothing is cut to fit a row height.
+- **The focused row and the Tab stop are always in the page**, in their place, so scrolling never takes
+  the focus away, and every key reaches rows that are not rendered: it renders the row, then moves to it.
+- **The list's length is every row's**, so the scrollbar shows where the view is. Spacers
+  (`.datum-list-spacer`, `.datum-table-spacer`) are `aria-hidden` and have no role. A windowed table has
+  `aria-rowcount` and `aria-rowindex`; a tree's rows already carry their level and position.
+- **A product brings a row into view** with `ref.scrollToRow(…)` (`TreeHandle`, `TableHandle`): no change of
+  focus or selection. A change of `selected` does not scroll by itself.
+- **It needs a bounded scroller**, as a dock's body is; without one the window is the browser's viewport.
+  Keep `nodes`, `rows` and `columns` stable between renders, as before.
+- **Plain HTML renders every row.** Windowing is React's behaviour; the markup and CSS are unchanged.
+
 ## Quantities
 
 A quantity is a value with a unit, in one definition (`QuantityDef`): unit, display decimals, bounds,

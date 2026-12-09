@@ -1,8 +1,9 @@
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useOverlayRoot } from './DatumRoot';
 import { cx, isRtl } from './internal';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from './Overlay';
+import { useRowWindow, WINDOW_FROM } from './windowing';
 
 export type TableColumn<R> = {
   id: string;
@@ -55,7 +56,16 @@ type TableProps<R, K extends string> = {
   /** The spoken result of a sort. */
   sortedLabel?: (header: string, direction: TableSortDirection) => string;
   className?: string;
+  ref?: Ref<TableHandle<K>>;
 };
+
+export interface TableHandle<K extends string> {
+  /**
+   * Scrolls a row into view, the least distance that shows it below the heading row. It moves
+   * neither focus nor selection. For a selection made elsewhere, such as on a diagram.
+   */
+  scrollToRow: (id: K) => void;
+}
 
 const defaultSorted = (header: string, direction: TableSortDirection) => `Sorted by ${header}, ${direction}`;
 
@@ -73,14 +83,17 @@ export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, '
  * there is none.
  *
  * Rows are memoised: keep `columns` stable and rows' identities between renders, and an
- * arrow key renders only the two rows whose state changed.
+ * arrow key renders only the two rows whose state changed. A table of more than 200 rows
+ * renders only those in view, and spacers for the rest, with `aria-rowcount` and
+ * `aria-rowindex`; the focused row and the Tab stop are always rendered (decisions/0043).
  */
 export function Table<R, K extends string>({
   label, columns, rows, getRowId, selected, onSelect, sort = null, onSortChange, onAction, actionHint,
-  emptyLabel = 'Nothing to list', sortedLabel = defaultSorted, className,
+  emptyLabel = 'Nothing to list', sortedLabel = defaultSorted, className, ref: handle,
 }: TableProps<R, K>) {
   const ref = useRef<HTMLTableElement>(null);
   const head = useRef<HTMLTableSectionElement>(null);
+  const body = useRef<HTMLTableSectionElement>(null);
   const ids = useMemo(() => rows.map(getRowId), [rows, getRowId]);
   const indexOf = useMemo(() => new Map(ids.map((id, index) => [id, index])), [ids]);
   const sortable = useMemo(() => columns.filter((column) => column.sortable && onSortChange), [columns, onSortChange]);
@@ -111,6 +124,32 @@ export function Table<R, K extends string>({
   const rowElement = (id: K) => ref.current?.querySelector<HTMLElement>(`[role="row"][data-id="${CSS.escape(id)}"]`);
   const headingButton = (column: string) => head.current?.querySelector<HTMLElement>(`[data-column="${CSS.escape(column)}"] button`);
 
+  // A row to focus or bring into view that is not rendered yet: it is rendered, then reached.
+  const [target, setTarget] = useState<{ id: K; focus: boolean } | null>(null);
+  const keep = [rowStop, target?.id].flatMap((id) => (id != null && indexOf.has(id) ? [indexOf.get(id)!] : []));
+  const view = useRowWindow({ list: body, keys: ids, attribute: 'data-id', keep, enabled: rows.length > WINDOW_FROM });
+  const reach = (id: K, focus: boolean) => {
+    const element = rowElement(id);
+    if (!element) return false;
+    if (focus) element.focus();
+    else element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    view.update();
+    return true;
+  };
+  const focusRow = (id: K) => {
+    if (!reach(id, true)) setTarget({ id, focus: true });
+  };
+  useLayoutEffect(() => {
+    if (!target) return;
+    setTarget(null);
+    reach(target.id, target.focus);
+  });
+  useImperativeHandle(handle, () => ({
+    scrollToRow: (id) => {
+      if (indexOf.has(id) && !reach(id, false)) setTarget({ id, focus: false });
+    },
+  }));
+
   // If new data or a sort removed the focused row, focus moves to the Tab stop. Never to <body>.
   const focused = useRef<K | null>(null);
   useLayoutEffect(() => {
@@ -120,7 +159,7 @@ export function Table<R, K extends string>({
     if (active && active !== document.body && ref.current?.contains(active)) return;
     if (active && active !== document.body) { focused.current = null; return; }
     focused.current = rowStop;
-    if (rowStop !== null) rowElement(rowStop)?.focus();
+    if (rowStop !== null) focusRow(rowStop);
     else if (headingStop !== null) headingButton(headingStop)?.focus();
     else emptyRow.current?.focus();
   });
@@ -140,7 +179,7 @@ export function Table<R, K extends string>({
     if (id === undefined) return;
     onSelect(id);
     focused.current = id;
-    rowElement(id)?.focus();
+    focusRow(id);
   };
 
   const toHeading = (column: string | undefined) => {
@@ -185,7 +224,7 @@ export function Table<R, K extends string>({
       let handled = true;
       if (key === 'ArrowDown') {
         const stop = rowStop ?? (selected !== null && indexOf.has(selected) ? selected : ids[0]);
-        if (stop !== undefined && stop !== null) { focused.current = stop; rowElement(stop)?.focus(); }
+        if (stop !== undefined && stop !== null) { focused.current = stop; focusRow(stop); }
       } else if (key === 'ArrowRight') toHeading(sortable[at + 1]?.id);
       else if (key === 'ArrowLeft') toHeading(sortable[at - 1]?.id);
       else if (key === 'Home') toHeading(sortable[0]?.id);
@@ -324,6 +363,7 @@ export function Table<R, K extends string>({
   return (
     <>
       <table ref={ref} role="grid" aria-label={label} aria-describedby={onAction && actionHint ? hintId : undefined}
+        aria-rowcount={view.slices ? rows.length + 1 : undefined}
         className={cx('datum-table', className)} style={{ '--datum-table-columns': tracks } as CSSProperties}
         onKeyDown={onKeyDown}
         onPointerOver={onPointerOver}
@@ -354,7 +394,7 @@ export function Table<R, K extends string>({
           }
         }}>
         <thead ref={head} className="datum-table-head" role="rowgroup">
-          <tr className="datum-table-row" role="row">
+          <tr className="datum-table-row" role="row" aria-rowindex={view.slices ? 1 : undefined}>
             {columns.map((column) => {
               const sorts = !!column.sortable && !!onSortChange;
               const direction = sort?.column === column.id ? sort.direction : 'none';
@@ -372,18 +412,23 @@ export function Table<R, K extends string>({
             })}
           </tr>
         </thead>
-        <tbody className="datum-table-body" role="rowgroup">
+        <tbody ref={body} className="datum-table-body" role="rowgroup" data-windowed={view.slices ? '' : undefined}>
           {rows.length === 0 ? (
             <tr ref={emptyRow} className="datum-table-row datum-table-empty" role="row" tabIndex={emptyStop ? 0 : undefined}>
               <td className="datum-table-cell" role="gridcell" aria-colspan={columns.length}>{emptyLabel}</td>
             </tr>
-          ) : rows.map((row, index) => {
-            const id = ids[index]!;
-            return (
-              <TableRow key={id} id={id} row={row} columns={columns} selected={id === selected}
-                tabbable={id === rowStop} onSelect={select} onAction={onAction ? act : undefined} />
-            );
-          })}
+          ) : (view.slices ?? [{ kind: 'rows', start: 0, end: rows.length }]).flatMap((slice) => slice.kind === 'gap'
+            // One flat list of keyed rows and spacers, so a row keeps its element, and the focus, as the view moves.
+            ? [<tr key={`s${slice.start}`} className="datum-table-spacer" aria-hidden="true"
+              style={{ '--datum-table-spacer-size': `${view.span(slice.start, slice.end)}px` } as CSSProperties} />]
+            : rows.slice(slice.start, slice.end).map((row, offset) => {
+              const index = slice.start + offset;
+              const id = ids[index]!;
+              return (
+                <TableRow key={`r${id}`} id={id} row={row} columns={columns} selected={id === selected}
+                  tabbable={id === rowStop} rowIndex={view.slices ? index + 2 : undefined} onSelect={select} onAction={onAction ? act : undefined} />
+              );
+            }))}
         </tbody>
       </table>
       {/* A tooltip with no trigger of its own: the state a TooltipTrigger would give it is the table's. */}
@@ -406,13 +451,15 @@ type TableRowProps<R, K extends string> = {
   columns: ReadonlyArray<TableColumn<R>>;
   selected: boolean;
   tabbable: boolean;
+  /** 1-based, counting the heading row, when not every row is rendered. */
+  rowIndex?: number;
   onSelect: (id: K) => void;
   onAction?: (id: K) => void;
 };
 
-const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns, selected, tabbable, onSelect, onAction }: TableRowProps<R, K>) {
+const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns, selected, tabbable, rowIndex, onSelect, onAction }: TableRowProps<R, K>) {
   return (
-    <tr className="datum-table-row" role="row" data-id={id} aria-selected={selected} tabIndex={tabbable ? 0 : -1}
+    <tr className="datum-table-row" role="row" data-id={id} aria-rowindex={rowIndex} aria-selected={selected} tabIndex={tabbable ? 0 : -1}
       onClick={() => onSelect(id)} onDoubleClick={onAction ? () => onAction(id) : undefined}>
       {columns.map((column) => {
         const Cell = column.rowHeader ? 'th' : 'td';
@@ -428,6 +475,6 @@ const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns,
     </tr>
   );
 }, (a, b) =>
-  a.id === b.id && a.row === b.row && a.columns === b.columns && a.selected === b.selected && a.tabbable === b.tabbable &&
+  a.id === b.id && a.row === b.row && a.columns === b.columns && a.selected === b.selected && a.tabbable === b.tabbable && a.rowIndex === b.rowIndex &&
   a.onSelect === b.onSelect && a.onAction === b.onAction,
 ) as <R, K extends string>(props: TableRowProps<R, K>) => ReactNode;

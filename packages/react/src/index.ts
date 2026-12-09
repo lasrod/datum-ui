@@ -38,8 +38,8 @@ export {
   type Tone,
 } from './Layout';
 export { ListBox, type ListItem } from './List';
-export { Tree, treeRows, type TreeNode, type TreeRow } from './Tree';
-export { Table, tableColumns, type TableColumn, type TableSort, type TableSortDirection } from './Table';
+export { Tree, treeRows, type TreeHandle, type TreeNode, type TreeRow } from './Tree';
+export { Table, tableColumns, type TableColumn, type TableHandle, type TableSort, type TableSortDirection } from './Table';
 export {
   ContextMenu,
   Dialog,

@@ -100,6 +100,15 @@
     color: var(--datum-text-disabled);
   }
 
+  /* Stands for rows a long list does not render (React only, decisions/0043): their height in
+   * --datum-list-spacer-size, and nothing else. Never the anchor the browser keeps in place
+   * when rows above change height, which must be a row.
+   *   <li class="datum-list-spacer" aria-hidden="true" style="--datum-list-spacer-size: 1280px"></li> */
+  .datum-list-spacer {
+    block-size: var(--datum-list-spacer-size, 0);
+    overflow-anchor: none;
+  }
+
   .datum-list-item[aria-disabled="true"] > .datum-list-item-meta {
     color: inherit;
   }
