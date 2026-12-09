@@ -3386,6 +3386,90 @@ const markGeometry = `(mark) => {
   await ja.context().close();
 }
 
+// --- Multi-line field (decisions/0042, #50) ------------------------------------------------
+// A text area grows a line at a time from 3 lines to 10, then scrolls; it has no resize grip; one line
+// of it is one control tall, its first line where an input's text sits. A field label's mark ends on the
+// control's top edge, a single-line field's or a text area's, so its top row of pixels is the field's
+// (it overlapped by 0.91px, #50). Beside its field in a product's own grid, a label's line is on the
+// field's first line, and its mark's hit area stays in the label column.
+{
+  for (const density of ['compact', 'comfortable', 'touch']) {
+    const page = await open(hash({ page: 'components', density }));
+    const matrix = page.locator('[data-testid="multiline-states"]');
+    await matrix.scrollIntoViewIfNeeded();
+    const shape = await matrix.evaluate((m) => {
+      const areas = [...m.querySelectorAll('textarea')];
+      const cs = getComputedStyle(areas[0]);
+      const lh = parseFloat(cs.lineHeight);
+      const control = parseFloat(cs.getPropertyValue('--datum-control-height'));
+      const height = (el) => Math.round(el.getBoundingClientRect().height * 100) / 100;
+      const short = height(areas[0]);
+      const long = areas[4];
+      const capped = { height: height(long), scrolls: long.scrollHeight > long.clientHeight };
+      const probe = areas[0];
+      const kept = probe.value;
+      probe.style.setProperty('--datum-textarea-rows', '1');
+      const heights = [];
+      for (let lines = 0; lines <= 12; lines += 1) {
+        probe.value = Array.from({ length: lines }, (_, i) => `Line ${i + 1}`).join('\n');
+        heights.push(height(probe));
+      }
+      probe.style.removeProperty('--datum-textarea-rows');
+      probe.value = kept;
+      return { lh, control, pad: parseFloat(cs.paddingTop), resize: areas.map((a) => getComputedStyle(a).resize), short, capped, heights };
+    });
+    check(`multi-line field at ${density}: no resize grip, and its first line inset (control − line) / 2 − 1`,
+      shape.resize.every((r) => r === 'none') && shape.pad === (shape.control - shape.lh) / 2 - 1, JSON.stringify({ resize: [...new Set(shape.resize)], pad: shape.pad }));
+    check(`multi-line field at ${density}: one line is one control tall, and it grows a line at a time to 10, then scrolls`,
+      shape.heights[0] === shape.control && shape.heights[1] === shape.control
+        && shape.heights.slice(2, 11).every((h, i) => h - shape.heights[i + 1] === shape.lh)
+        && shape.heights[11] === shape.heights[10] && shape.heights[12] === shape.heights[10]
+        && shape.short === shape.control + 2 * shape.lh && shape.capped.height === shape.control + 9 * shape.lh && shape.capped.scrolls,
+      JSON.stringify(shape));
+
+    // Every field label's mark on the page, in view: its hit area ends on its control's top edge.
+    const marks = await page.locator('.datum-field > .datum-field-label-row .datum-toggletip').all();
+    const results = [];
+    for (const mark of marks) {
+      await mark.scrollIntoViewIfNeeded();
+      results.push(await mark.evaluate((m) => {
+        const row = m.parentElement;
+        const control = row.parentElement.querySelector(':scope > .datum-input-group, :scope > textarea').getBoundingClientRect();
+        const b = m.getBoundingClientRect();
+        const line = row.getBoundingClientRect();
+        const glyph = b.top + parseFloat(getComputedStyle(m, '::after').top) + parseFloat(getComputedStyle(m, '::after').height) / 2;
+        const x = Math.min(Math.max((b.left + b.right) / 2, control.left + 1), control.right - 1);
+        return { gap: Math.round((control.top - b.bottom) * 100) / 100, topRow: !document.elementFromPoint(x, control.top + 0.5)?.closest('.datum-toggletip'),
+          glyphOnLine: Math.abs(glyph - (line.top + line.height / 2)) <= 0.5 };
+      }));
+    }
+    check(`field label's mark at ${density}: its hit area ends on the control's top edge, the control keeps its top row, the glyph is on the label's line`,
+      results.length >= 6 && results.every((r) => r.gap >= 0 && r.gap <= 0.5 && r.topRow && r.glyphOnLine), JSON.stringify(results.filter((r) => !(r.gap >= 0 && r.gap <= 0.5 && r.topRow && r.glyphOnLine)).slice(0, 3)) + ` of ${results.length}`);
+
+    const grid = page.locator('[data-testid="field-label-grid"]');
+    await grid.scrollIntoViewIfNeeded();
+    const beside = await grid.evaluate((g) => [...g.querySelectorAll(':scope > .datum-field-label-row')].map((row) => {
+      const field = row.nextElementSibling;
+      const control = field.querySelector('.datum-input-group, textarea').getBoundingClientRect();
+      const control1 = parseFloat(getComputedStyle(field).getPropertyValue('--datum-control-height'));
+      const label = row.querySelector('label').getBoundingClientRect();
+      const mark = row.querySelector('.datum-toggletip')?.getBoundingClientRect();
+      return { lineOnFirstLine: Math.abs(label.top + label.height / 2 - (control.top + control1 / 2)) <= 0.5,
+        markInColumn: mark ? mark.right <= field.getBoundingClientRect().left + 0.5 && mark.left >= label.right - 0.5 : null };
+    }));
+    check(`field label beside its field at ${density}: its line is on the field's first line, and its mark's hit area stays in the label column`,
+      beside.length === 3 && beside.every((r) => r.lineOnFirstLine && r.markInColumn !== false) && beside.some((r) => r.markInColumn === true), JSON.stringify(beside));
+    await page.context().close();
+  }
+
+  // In a composition: the diagram workspace's Details, a Description named by its label and described by its hint.
+  const page = await open(hash({ page: 'compositions' }));
+  const description = page.getByRole('textbox', { name: 'Description', exact: true });
+  const said = await description.evaluate((el) => ({ tag: el.tagName, hint: document.getElementById(el.getAttribute('aria-describedby'))?.textContent, help: !!el.closest('.datum-field').querySelector('.datum-field-label-row .datum-toggletip') }));
+  check('diagram details: a Description text area, with its hint as its description and a mark after its label', said.tag === 'TEXTAREA' && said.hint?.startsWith('Plain text') && said.help, JSON.stringify(said));
+  await page.context().close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

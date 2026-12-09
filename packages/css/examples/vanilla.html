@@ -280,6 +280,24 @@
       <div class="datum-toggletip-caret" aria-hidden="true"></div>
       <p class="datum-toggletip-text">A saved view keeps the camera and the layers, in this browser.</p>
     </template>
+    <!-- A multi-line field: a text area in the field, in its own box, with no input group. It grows with
+         its text from 3 lines to 10, then scrolls, and has no resize grip (decisions/0042). The mark is
+         after the label in a label row, never inside the <label>; its hit area ends on the box's top edge,
+         and starts at the label's end with the glyph 8px in, so the caret is placed as after a title. -->
+    <div class="datum-field" style="padding: 8px 12px 12px">
+      <div class="datum-field-label-row"><label class="datum-field-label" for="place-note">Note</label>&#8288;<button
+          type="button" class="datum-toggletip" aria-label="More information: Note" aria-expanded="false"
+          aria-controls="note-help" popovertarget="note-help" style="anchor-name: --note-help"></button></div>
+      <textarea id="place-note" class="datum-input" rows="3" aria-describedby="place-note-hint"></textarea>
+      <p class="datum-field-message" id="place-note-hint">Plain text. Nothing reads it on this page.</p>
+    </div>
+    <div class="datum-toggletip-content" id="note-help" popover="auto"
+         style="position-anchor: --note-help; inset-block-start: calc(anchor(center) + 19px); inset-inline-start: calc(anchor(start) + 2px); position-try-fallbacks: flip-block"></div>
+    <p class="datum-visually-hidden" role="status" data-said-for="note-help"></p>
+    <template data-for="note-help">
+      <div class="datum-toggletip-caret" aria-hidden="true"></div>
+      <p class="datum-toggletip-text">What to remember about the selected place.</p>
+    </template>
   </section>
 
   <!-- A table: records under named columns, sorted by one, one row selected. Without script

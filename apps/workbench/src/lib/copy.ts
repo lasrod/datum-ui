@@ -315,6 +315,23 @@ const en = {
     reviewCancelled: 'review cancelled',
     reviewKept: 'kept reviewing',
   },
+  prose: {
+    label: 'Description',
+    more: 'More information: Description',
+    help: 'What the statement leaves out: context, assumptions, where it came from.',
+    hint: 'Plain text. Shown under the name in the report.',
+    error: 'Enter a description, or remove the node from the report.',
+    short: 'The braking system stops the vehicle within the stated distance.',
+    long: [
+      'The braking system stops the vehicle within the stated distance on a dry, level road, from any speed up to the stated maximum, with the load at its rated value.',
+      'This holds for both the service brake and the secondary brake. The secondary brake is tested with the service brake circuit disconnected, and the stopping distance is measured from the moment the pedal is pressed.',
+      'Tests on a wet road and on a slope are covered by the goals below. Each test record lists the date, the vehicle, the road surface, the speed at the start and the measured distance.',
+      'Where a result is outside the stated distance, the record also lists the cause and the change made before the test was repeated.',
+    ].join('\n\n'),
+    name: 'Name',
+    owner: 'Owner',
+    ownerValue: 'Systems team',
+  },
 };
 
 export type Copy = typeof en;
@@ -624,6 +641,23 @@ const ja: Copy = {
     keepReviewing: 'レビューを続ける',
     reviewCancelled: 'レビューを中止しました',
     reviewKept: 'レビューを続けました',
+  },
+  prose: {
+    label: '説明',
+    more: '「説明」の詳細',
+    help: '記述に書かれていないこと：背景、前提、出典。',
+    hint: 'プレーンテキスト。レポートで名前の下に表示されます。',
+    error: '説明を入力するか、このノードをレポートから外してください。',
+    short: 'ブレーキシステムは、規定の距離以内で車両を停止させる。',
+    long: [
+      'ブレーキシステムは、乾いた平坦な路面で、規定の最高速度までのどの速度からでも、定格荷重の状態で、規定の距離以内に車両を停止させる。',
+      'これは常用ブレーキと補助ブレーキの両方に当てはまる。補助ブレーキは常用ブレーキの回路を外した状態で試験し、停止距離はペダルを踏んだ時点から測る。',
+      '濡れた路面と坂道での試験は、下位のゴールで扱う。各試験記録には、日付、車両、路面、開始時の速度、測定した距離を記載する。',
+      '結果が規定の距離を超えた場合は、原因と、再試験の前に行った変更も記録する。',
+    ].join('\n\n'),
+    name: '名前',
+    owner: '担当',
+    ownerValue: 'システムチーム',
   },
 };
 

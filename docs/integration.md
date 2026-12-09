@@ -289,6 +289,16 @@ DATUM's own blocks (a `Workspace`'s docks and centre, a `Panel`); mark a region 
 its popover, since a closed popover is not in the accessibility tree, and adds hover, the next interaction
 and F6 itself (`vanilla.html`).
 
+Prose is `Field` with `multiline` (`decisions/0042-multiline-field.md`): a label, a `toggletip`, a `hint`
+and a box that grows from `rows` lines to `maxRows`, then scrolls, with no resize grip. A product's own
+label | field grid takes `FieldLabel` as its label cell, with the property grid's label column and 8px gap;
+its line lands on the field's first line, and its mark's hit area stays in the label column. Assurance
+Forge can drop its `FieldLabelRow` stand-in for `FieldLabel`, or for `.datum-field-label-row` where the
+label is not a `<label>`, and drop any CSS of its own that placed the row or its mark. A page without React
+writes the markup in `field.css`: a `<textarea class="datum-input">` in a `.datum-field`, and the same
+number in its `rows` attribute and `--datum-textarea-rows` when it is not 3. A browser without
+`field-sizing` (before Chrome 123, Safari 26.2, Firefox 152) keeps `rows` lines and scrolls.
+
 A product with docks around a main surface uses `Workspace` (`decisions/0022-workspace.md`), not its
 own grid of `Panel`, `Splitter` and `Rail`. Keep the layout in the product's store, where it persists
 it, and pass it in as `layout` with `onLayoutChange`; give each dock its views, and host
