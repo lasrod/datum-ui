@@ -69,6 +69,12 @@
       inset-inline-start: calc(anchor(--layers-panel start) + 8px); justify-self: end; inline-size: auto; }
     #confirming { position-anchor: --options; }
     #informing { position-anchor: --buildings; }
+    /* The layer options menu: 4px under its trigger, its end at the trigger's end, as the React Menu has
+       it; above the trigger where it does not fit below. A browser without anchor positioning puts it
+       under the panel's header, at the panel's end. */
+    #layers-menu { position: fixed; position-area: block-end span-inline-start; inset: auto; margin-block: 4px;
+      position-try-fallbacks: flip-block; }
+    @supports not (position-area: block-end) { #layers-menu { inset: 56px 12px auto auto; margin: 0; } }
   </style>
 </head>
 <body>
@@ -82,7 +88,7 @@
         <button class="datum-button" data-variant="ghost" aria-pressed="true">Pin</button>
       </div>
       <!-- Native popover: Escape, click-away and focus return come from the browser. -->
-      <div class="datum-popover" popover id="layers-menu" data-kind="menu" style="position-area: block-end span-inline-start; position: fixed; inset-block: 56px auto; inset-inline: auto 12px; anchor-name: --layers-menu">
+      <div class="datum-popover" popover id="layers-menu" data-kind="menu" style="anchor-name: --layers-menu">
         <div class="datum-menu" role="menu" aria-label="Layer options">
           <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0"><span class="datum-menu-item-label">Show labels</span></div>
           <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span class="datum-menu-item-label">Show grid</span></div>

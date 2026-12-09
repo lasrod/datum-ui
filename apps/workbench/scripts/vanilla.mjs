@@ -881,27 +881,34 @@ check('the fonts load with no build step, including the semibold title', faces.i
     (keptAbove || keptBelow) && kept.pop.top >= kept.panel.top + 7.5 && kept.pop.bottom <= kept.panel.bottom - 7.5, JSON.stringify({ ...kept, side: keptAbove ? 'above' : keptBelow ? 'below' : 'neither' }));
   await moved.keyboard.press('Escape');
   // A panel no taller than its header: the question fits on neither side inside it, so the window decides,
-  // below, across the panel's foot; at the window's foot, above, across its top.
+  // below, across the panel's foot; at the window's foot, above, across its top. The panel clips what no longer
+  // fits in it, as a short region does, so that the page never scrolls and moves the region from where it is put.
   const ask = async () => {
     await moved.getByRole('button', { name: 'Options' }).focus();
     await moved.keyboard.press('Enter');
     await moved.waitForFunction(() => document.getElementById('layers-menu').contains(document.activeElement));
+    const menu = await geometry('layers-menu', '[popovertarget="layers-menu"]');
     await moved.keyboard.press('ArrowDown');
     await moved.keyboard.press('ArrowDown');
     await moved.keyboard.press('Enter');
     await moved.waitForFunction(() => document.getElementById('confirming').open);
-    return geometry('confirming', '[popovertarget="layers-menu"]');
+    return { menu, ...(await geometry('confirming', '[popovertarget="layers-menu"]')) };
   };
-  await at('.overlay.datum-panel { block-size: 100px !important; inset-block-end: auto !important }');
+  // The menu itself: 4px from its trigger, ending at the trigger's end, and inside the window.
+  const menuAt = ({ menu: m }, side) => (side === 'below' ? Math.abs(m.pop.top - m.anchor.bottom - 4) : Math.abs(m.anchor.top - 4 - m.pop.bottom)) <= 1
+    && Math.abs(m.pop.right - m.anchor.right) <= 1 && m.pop.top >= 0 && m.pop.bottom <= m.vh;
+  await at('.overlay.datum-panel { block-size: 100px !important; overflow: hidden !important; inset-block-end: auto !important }');
   const below = await ask();
   await moved.keyboard.press('Escape');
+  check('plain HTML: the options menu opens 4px under its trigger', menuAt(below, 'below'), JSON.stringify(below.menu));
   check('plain HTML: in a region too short for it, the window decides: below, 4px clear, across the region\'s foot',
-    Math.abs(below.pop.top - below.anchor.bottom - 4) <= 1 && below.pop.bottom > below.panel.bottom && below.pop.bottom <= below.vh - 12 + 0.5 && below.pop.right <= below.panel.right - 7.5, JSON.stringify(below));
-  await at('.overlay.datum-panel { block-size: 100px !important; inset-block: auto 12px !important }');
+    Math.abs(below.pop.top - below.anchor.bottom - 4) <= 1 && below.pop.bottom > below.panel.bottom && below.pop.bottom <= below.vh - 12 + 0.5 && below.pop.right <= below.panel.right - 7.5, JSON.stringify({ ...below, menu: undefined }));
+  await at('.overlay.datum-panel { block-size: 100px !important; overflow: hidden !important; inset-block: auto 12px !important }');
   const above = await ask();
   await moved.keyboard.press('Escape');
+  check('plain HTML: at the window\'s foot, the options menu opens 4px above its trigger', menuAt(above, 'above'), JSON.stringify(above.menu));
   check('plain HTML: in a short region at the window\'s foot, above, 4px clear, across the region\'s top',
-    Math.abs(above.anchor.top - 4 - above.pop.bottom) <= 1 && above.pop.top < above.panel.top && above.pop.top >= 12 - 0.5 && above.pop.right <= above.panel.right - 7.5, JSON.stringify(above));
+    Math.abs(above.anchor.top - 4 - above.pop.bottom) <= 1 && above.pop.top < above.panel.top && above.pop.top >= 12 - 0.5 && above.pop.right <= above.panel.right - 7.5, JSON.stringify({ ...above, menu: undefined }));
   await moved.context().close();
 }
 
