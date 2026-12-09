@@ -11,10 +11,29 @@ import { cx } from './internal';
 
 export type ToggletipVariant = 'info' | 'warning';
 
-/** At most one, after the text: a route to where the rule comes from, such as a guideline. */
+/**
+ * At most one, after the text: a route to where the rule comes from, such as a guideline. An `href` must
+ * be relative, or use http, https, mailto or the page's own scheme (`safeHref`); any other is left out.
+ */
 export type ToggletipLink =
   | { label: string; href: string; onPress?: never }
   | { label: string; onPress: () => void; href?: never };
+
+const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:']);
+
+/**
+ * `href` if a link to it is safe to follow, else `null`: relative, or http, https, mailto or the page's own
+ * scheme (a desktop shell's, say). Read the way a browser reads it, so tabs, newlines and leading spaces
+ * cannot hide a `javascript:` or `data:` scheme. Content from a case or a file may reach a link, so the
+ * allow-list holds whatever React itself blocks.
+ */
+export function safeHref(href: string): string | null {
+  const page = typeof location === 'undefined' ? 'https://datum.invalid/' : location.href;
+  let scheme: string;
+  try { scheme = new URL(href, page).protocol; } catch { return null; }
+  const own = typeof location === 'undefined' ? null : location.protocol;
+  return SAFE_SCHEMES.has(scheme) || scheme === own ? href : null;
+}
 
 export type ToggletipProps = {
   /** One or two sentences: what a setting means, why it exists, a condition worth knowing. */
@@ -164,6 +183,11 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
     if (link && 'onPress' in link && link.onPress) link.onPress();
     close();
   };
+  const href = link?.href !== undefined ? safeHref(link.href) : null;
+  const refused = link?.href !== undefined && href === null ? link.href : null;
+  useEffect(() => {
+    if (refused !== null) console.warn(`Toggletip: left out a link to "${refused}": its scheme is not one a link may use (safeHref).`);
+  }, [refused]);
   const warning = variant === 'warning';
   const name = label ?? (warning ? warningLabel : 'More information');
   // React Aria gives the caret's centre from the surface's left edge; the CSS takes it from the start.
@@ -225,7 +249,7 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
               <div ref={caret} className="datum-toggletip-caret" aria-hidden="true" />
               <p className="datum-toggletip-text">{warning ? <HelpLead lead={warningLead} /> : null}{children}</p>
               {link ? (link.href !== undefined
-                ? <a className="datum-toggletip-link" href={link.href} onClick={followLink}>{link.label}</a>
+                ? (href ? <a className="datum-toggletip-link" href={href} onClick={followLink}>{link.label}</a> : null)
                 : <button type="button" className="datum-toggletip-link" onClick={followLink}>{link.label}</button>) : null}
             </FocusScope>
           ) : null}

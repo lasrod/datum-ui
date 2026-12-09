@@ -123,6 +123,19 @@ a segmented control removes it, or the box is doubled.
   without it, as before. Plain HTML: set `--datum-statusbar-block-size` on the bar's parent when the bar's
   height changes, or set `--datum-notice-offset` as before. It reaches a notice that is inside that parent.
 
+### Security
+
+- `Toggletip`'s `link.href` must be relative, or use http, https, mailto or the page's own scheme; any other,
+  such as `javascript:` or `data:`, is left out, with a warning in the console (#58). `safeHref` is exported,
+  for a product's own links. `docs/threat-model.md` says which props are safe for content from outside.
+- Releases attach a CycloneDX bill of materials, `datum-ui.cdx.json`, of every package the lockfile resolves
+  (development tools included) and the workflows' actions, and a GitHub attestation of it and
+  the tarballs (`gh attestation verify <file> --repo lasrod/datum-ui`). The release jobs use no cache, and
+  the publishing job installs nothing: it runs the npm its pinned Node ships (#58).
+- CI checks the workflows with zizmor, and makes the bill of materials on every change; OpenSSF Scorecard
+  runs weekly, its findings to code scanning; Dependabot proposes a version once it is 7 days old (#58). `docs/threat-model.md` records what is trusted, the
+  defence for each threat, and how to check a release.
+
 ## 0.4.0-rc.4
 
 Since 0.4.0-rc.3 an unavailable button, checkbox, status-bar button or menu item says why (#47), and the

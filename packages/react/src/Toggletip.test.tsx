@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Checkbox, DatumRoot, Field, PropertyGrid, PropertyRow, Toggletip, TOGGLETIP_DELAY } from './index';
+import { Checkbox, safeHref, DatumRoot, Field, PropertyGrid, PropertyRow, Toggletip, TOGGLETIP_DELAY } from './index';
 
 /** A property panel with two settings explained behind marks, and a field after them. Plain demonstration copy. */
 function Panel({ onKey = () => {} }: { onKey?: () => void }) {
@@ -239,5 +239,35 @@ describe('Toggletip hosts', () => {
     const mark = screen.getByRole('button', { name: 'More information' });
     expect(screen.getByText('Lane width').closest('label')).not.toContainElement(mark);
     expect(mark.parentElement).toHaveClass('datum-field-label-row');
+  });
+});
+
+describe('safeHref', () => {
+  it('keeps relative links and http, https, mailto and the page\'s own scheme', () => {
+    for (const href of ['#snap', 'guide/snapping', '/guide', '//example.org/guide', 'https://example.org/a', 'http://example.org', 'mailto:team@example.org', `${location.protocol}//host/x`]) {
+      expect(safeHref(href)).toBe(href);
+    }
+  });
+
+  it('refuses script and data links, however they are disguised', () => {
+    for (const href of ['javascript:alert(1)', 'JavaScript:alert(1)', ' javascript:alert(1)', 'java\tscript:alert(1)', 'java\nscript:alert(1)', '\u0001javascript:alert(1)', 'data:text/html,<p>x</p>', 'vbscript:x', 'file:///etc/passwd']) {
+      expect(safeHref(href), href).toBeNull();
+    }
+  });
+
+  it('leaves a refused link out of an open toggletip, and says why', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const user = userEvent.setup();
+    render(
+      <DatumRoot>
+        <span>Snap<Toggletip label="More information: Snap" link={{ label: 'Guideline', href: 'javascript:alert(1)' }}>Points snap to the nearest 0.5 m.</Toggletip></span>
+      </DatumRoot>,
+    );
+    await user.click(screen.getByRole('button', { name: 'More information: Snap' }));
+    expect(screen.getByText('Points snap to the nearest 0.5 m.')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByText('Guideline')).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('javascript:alert(1)'));
+    warn.mockRestore();
   });
 });

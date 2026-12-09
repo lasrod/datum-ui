@@ -263,7 +263,8 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A toggletip (`Toggletip`) holds what someone asks to read: background on a setting, or a standing
   condition worth knowing before acting, that used to stand on the panel. A 16px mark after the label's last
   word, never inside a `<label>`, opens a short text below it on an overlay's surface, in the metadata type,
-  with a caret at the mark, and at most one link. Click, Enter or Space opens and pins it; the pointer
+  with a caret at the mark, and at most one link: relative, or http, https, mailto or the page's own scheme
+  (`safeHref`); any other is left out, with a warning in the console. Click, Enter or Space opens and pins it; the pointer
   resting 300 ms opens it until it leaves the mark and the text. Focus stays on the mark, and the text is a
   polite live region that is in the page, empty, before it opens. A warning has its own glyph in
   `status.warning` and starts with a lead the product writes whole ("Warning:", "注意："), kept on a line
