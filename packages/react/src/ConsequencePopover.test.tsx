@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Menu, MenuItem, Notice, type ConsequenceAnchor } from './index';
+import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Dialog, Menu, MenuItem, Notice, type ConsequenceAnchor } from './index';
 import { consequenceBounds, placeConsequence } from './ConsequencePopover';
 
 /** A view preference whose change does more than its label says, and a field after it. Plain demonstration copy. */
@@ -385,6 +385,129 @@ describe('ConsequencePopover, closed from outside (#53)', () => {
   it('leaves focus on the body without one, as before', async () => {
     const user = userEvent.setup();
     render(<Removed withFallback={false} />);
+    await user.click(screen.getByRole('button', { name: 'Cancel review' }));
+    await waitFor(() => expect(popover().contains(document.activeElement)).toBe(true));
+    act(() => close());
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe('ConsequencePopover, cancelled by a click that opened a modal (#94)', () => {
+  /** The help demo's case: a question from a menu, and beside the menu a control that opens a modal dialog. */
+  function WithModal({ onCancel = () => {} }: { onCancel?: () => void }) {
+    const [anchor, setAnchor] = useState<ConsequenceAnchor | null>(null);
+    const [exporting, setExporting] = useState(false);
+    return (
+      <DatumRoot theme="dark" density="compact" lang="en">
+        <Menu label="Wall 3" trigger={<Button>Wall 3</Button>} onAction={(id, from) => { if (id === 'detach') setAnchor(from); }}>
+          <MenuItem id="detach">Detach from template</MenuItem>
+        </Menu>
+        <Button onClick={() => setExporting(true)}>Export settings</Button>
+        <ConsequencePopover mode="confirm" open={anchor !== null} anchor={anchor}
+          message="Detach Wall 3 from its template? Later changes to the template will not reach it."
+          confirmLabel="Detach" onConfirm={() => {}} onCancel={onCancel} onClose={() => setAnchor(null)} />
+        <Dialog title="Export settings" open={exporting} onOpenChange={setExporting} actions={(close) => <Button onClick={close}>Close</Button>}>
+          <input aria-label="File name" />
+        </Dialog>
+      </DatumRoot>
+    );
+  }
+
+  it('is Cancel, and leaves focus to the modal: it never sends focus back to its control behind it', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    render(<WithModal onCancel={onCancel} />);
+    await detach(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Detach' })).toHaveFocus());
+    await frames();
+    const sentBack = vi.spyOn(trigger(), 'focus');
+    // As a screen reader or voice control activates it: a click without a press.
+    act(() => { screen.getByRole('button', { name: 'Export settings' }).click(); });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog', { name: /Detach Wall 3/ })).toBeNull();
+    const modal = await screen.findByRole('dialog', { name: 'Export settings' });
+    expect(sentBack).not.toHaveBeenCalled();
+    await waitFor(() => expect(modal.contains(document.activeElement)).toBe(true));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Export settings' })).toBeNull());
+  });
+
+  it('informing, under a modal opened over its control, lets the one Escape close both', async () => {
+    const user = userEvent.setup();
+    function InformingWithModal() {
+      const [open, setOpen] = useState(false);
+      const [exporting, setExporting] = useState(false);
+      const box = useRef<HTMLSpanElement>(null);
+      return (
+        <DatumRoot theme="dark" density="compact" lang="en">
+          <Checkbox label="Show hidden nodes" defaultChecked onChange={(event) => setOpen(!event.target.checked)} />
+          <span ref={box} />
+          <Button onClick={() => setExporting(true)}>Export settings</Button>
+          <ConsequencePopover open={open} anchor={box} message="Hidden nodes are no longer exported." onClose={() => setOpen(false)} />
+          <Dialog title="Export settings" open={exporting} onOpenChange={setExporting} actions={(close) => <Button onClick={close}>Close</Button>}>
+            <input aria-label="File name" />
+          </Dialog>
+        </DatumRoot>
+      );
+    }
+    render(<InformingWithModal />);
+    await user.click(check());
+    expect(popover()).toHaveAttribute('data-open');
+    // A click without a press is not the next interaction for an informing popover: it stays.
+    act(() => { screen.getByRole('button', { name: 'Export settings' }).click(); });
+    const modal = await screen.findByRole('dialog', { name: 'Export settings' });
+    await waitFor(() => expect(modal.contains(document.activeElement)).toBe(true));
+    expect(popover()).toHaveAttribute('data-open');
+    await user.keyboard('{Escape}');
+    expect(popover()).not.toHaveAttribute('data-open');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Export settings' })).toBeNull());
+  });
+
+  it('still returns focus to its control when nothing else took it', async () => {
+    const user = userEvent.setup();
+    render(<WithModal />);
+    await detach(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Detach' })).toHaveFocus());
+    await user.keyboard('{Escape}');
+    expect(trigger()).toHaveFocus();
+  });
+});
+
+describe('ConsequencePopover, never focuses an inert element (#94)', () => {
+  let close: () => void = () => {};
+  /** A confirm the product closes itself, after making the part of the page that holds its control inert. */
+  function Inert({ withFallback, fallbackInert = false }: { withFallback: boolean; fallbackInert?: boolean }) {
+    const [open, setOpen] = useState(false);
+    const [inert, setInert] = useState(false);
+    const button = useRef<HTMLButtonElement>(null);
+    const region = useRef<HTMLDivElement>(null);
+    close = () => { setInert(true); setOpen(false); };
+    return (
+      <DatumRoot theme="light" density="compact" lang="en">
+        <div inert={inert}><Button ref={button} onClick={() => setOpen(true)}>Cancel review</Button></div>
+        <div ref={region} inert={inert && fallbackInert}><input aria-label="Reviewer" /></div>
+        <ConsequencePopover mode="confirm" open={open} anchor={button} message="Cancel this review?"
+          confirmLabel="End review" cancelLabel="Keep reviewing" onConfirm={() => {}} onClose={() => setOpen(false)}
+          returnFocus={withFallback ? () => region.current : undefined} />
+      </DatumRoot>
+    );
+  }
+
+  it('passes over its control, made inert, for returnFocus', async () => {
+    const user = userEvent.setup();
+    render(<Inert withFallback />);
+    await user.click(screen.getByRole('button', { name: 'Cancel review' }));
+    await waitFor(() => expect(popover().contains(document.activeElement)).toBe(true));
+    const control = screen.getByRole('button', { name: 'Cancel review' });
+    const sentBack = vi.spyOn(control, 'focus');
+    act(() => close());
+    expect(sentBack).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Reviewer' })).toHaveFocus();
+  });
+
+  it('leaves focus where it is when everything it could return to is inert', async () => {
+    const user = userEvent.setup();
+    render(<Inert withFallback fallbackInert />);
     await user.click(screen.getByRole('button', { name: 'Cancel review' }));
     await waitFor(() => expect(popover().contains(document.activeElement)).toBe(true));
     act(() => close());

@@ -2812,14 +2812,49 @@ const markGeometry = `(mark) => {
   await page.locator('.datum-popover').getByRole('menuitem', { name: 'Detach from template' }).click();
   await page.getByRole('dialog', { name: /Detach Wall 3 from its template/ }).waitFor();
   await page.waitForTimeout(100);
-  await live.getByRole('button', { name: /Export settings/ }).evaluate((el) => el.click());
+  // Where focus is at each frame from the click, until it has been in the dialog for 700ms (past React
+  // Aria's own refocus at 500ms) or 2s have gone without it getting there. That refocus blurs the dialog
+  // and focuses it again a frame later, for VoiceOver, so focus may be on the body for one frame: the
+  // longest stretch on the body after focus first went in is what counts, not whether it was ever there.
+  const watched = live.getByRole('button', { name: /Export settings/ }).evaluate((el) => new Promise((done) => {
+    el.click();
+    const start = performance.now();
+    let entered = null;
+    let bodySince = null;
+    let bodyLongest = 0;
+    const tick = () => {
+      const now = performance.now() - start;
+      const active = document.activeElement;
+      const inModal = !!active?.closest('.datum-dialog-scrim [role="dialog"]');
+      if (inModal && entered === null) entered = Math.round(now);
+      if (entered !== null && active === document.body) {
+        bodySince ??= now;
+        bodyLongest = Math.max(bodyLongest, Math.round(now - bodySince));
+      } else bodySince = null;
+      if ((entered !== null && now - entered > 700) || (entered === null && now > 2000)) {
+        done({ entered, bodyLongest, endsOn: active === document.body ? 'body' : inModal ? 'dialog' : active?.tagName ?? null });
+      } else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
   await page.waitForTimeout(100);
   const after = await page.evaluate(() => ({
     question: !!document.querySelector('.datum-consequence[data-mode="confirm"][data-open]:not(.wb-static-consequence)'),
     said: document.querySelector('[data-help-demo="live"] .wb-help-demo-panel > .datum-meta').textContent,
   }));
   check('consequence: a click outside without a press is Cancel', !after.question && after.said.endsWith('cancelled'), JSON.stringify(after));
+  // #94: the modal that click opened takes focus, which is never left on the page's body behind it, and
+  // Escape, pressed once focus is in it, closes it.
+  const focusIn = await watched;
+  check('consequence: the dialog a click without a press opened, as it cancelled a question, takes focus (#94)',
+    focusIn.entered !== null && focusIn.endsOn === 'dialog', JSON.stringify(focusIn));
+  check("consequence: while that dialog is open, focus is never left on the page's body, beyond React Aria's one-frame refocus (#94)",
+    focusIn.entered !== null && focusIn.bodyLongest < 100, JSON.stringify(focusIn));
+  const exportDialog = page.getByRole('dialog', { name: 'Export settings', exact: true });
+  await page.waitForFunction(() => !!document.activeElement?.closest('.datum-dialog-scrim [role="dialog"]'), null, { timeout: 2000, polling: 'raf' }).catch(() => {});
   await page.keyboard.press('Escape');
+  const closed = await exportDialog.waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false);
+  check('consequence: Escape then closes that dialog (#94)', closed);
   // And focus moving out.
   await wall.click();
   await page.locator('.datum-popover').getByRole('menuitem', { name: 'Detach from template' }).click();
@@ -2829,6 +2864,18 @@ const markGeometry = `(mark) => {
   await page.waitForTimeout(50);
   const out = await page.evaluate(() => !!document.querySelector('.datum-consequence[data-mode="confirm"][data-open]:not(.wb-static-consequence)'));
   check('consequence: focus moving out of a question is Cancel', !out);
+  // #94: an informing popover left open by a click without a press that opened a modal over its control
+  // lets one Escape, pressed in the modal, close both.
+  if (!(await cbx.isChecked())) await cbx.click();
+  await cbx.click();
+  await page.waitForTimeout(100);
+  await live.getByRole('button', { name: /Export settings/ }).evaluate((el) => el.click());
+  const inModal = await page.waitForFunction(() => !!document.activeElement?.closest('.datum-dialog-scrim [role="dialog"]'), null, { timeout: 2000, polling: 'raf' }).then(() => true, () => false);
+  await page.keyboard.press('Escape');
+  const both = await page.getByRole('dialog', { name: 'Export settings', exact: true }).waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false);
+  const informing = await page.evaluate(() => !!document.querySelector('.datum-consequence[data-mode="inform"][data-open]:not(.wb-static-consequence)'));
+  check('consequence: under a modal opened over its control, one Escape closes an informing popover and the modal (#94)', inModal && both && !informing,
+    JSON.stringify({ inModal, closed: both, informing }));
   await page.context().close();
 
   // A3: at 320px neither side of the menu has room for its help: it goes under (or over) the menu,

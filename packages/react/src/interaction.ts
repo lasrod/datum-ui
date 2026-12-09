@@ -137,18 +137,49 @@ export function seenBox(element: Element) {
 }
 
 /**
+ * A modal that is open: DATUM's `Dialog` (marked, since React Aria's makes the rest of the page inert
+ * only once it has finished entering), a native one, or one that says it is. One that is closing is not.
+ */
+const MODAL = '[data-datum-modal]:not([data-exiting]), dialog[open], [aria-modal="true"]';
+const isModal = (element: Element) => {
+  if (element.localName !== 'dialog') return true;
+  try { return element.matches(':modal'); } catch { return false; }
+};
+
+/**
+ * Whether focus may go to `element`: it is in the page, not inert, and not behind a modal that is open.
+ * A modal makes what is outside it inert, at once or when it has finished entering; focus sent there is
+ * lost to the page's body (Chromium 159 moves it there as the element turns inert), where Escape reaches
+ * nothing (#94). A modal that opened in the same update counts: its own focus goes in.
+ */
+export function canTakeFocus(element: Element | null | undefined): element is HTMLElement {
+  return element instanceof HTMLElement && element.isConnected && !behindModal(element);
+}
+
+/** Whether `element` is inert, or outside a modal that is open: what the person can no longer reach. */
+export function behindModal(element: Element): boolean {
+  if (element.closest('[inert]')) return true;
+  return [...document.querySelectorAll(MODAL)].some((modal) => isModal(modal) && !modal.contains(element));
+}
+
+/**
  * Focus going back to where it came from, as F6 back and a closing surface send it. The page does not
  * move while at least half of the element can be seen; one that is mostly or wholly out of view (the
  * page scrolled sideways to reach the surface, say) is scrolled the least distance into it, so focus is
  * not left where it cannot be seen (WCAG 2.4.11, #74). Half, not all: a large element such as a canvas
  * may be clipped on purpose, and scrolling its container would move what it shows.
+ *
+ * Never to an element that cannot take it (`canTakeFocus`): inert, or behind a modal that is open, as
+ * when the click that closed the surface opened that modal (#94). Says whether focus went.
  */
-export function focusBack(element: HTMLElement) {
+export function focusBack(element: HTMLElement): boolean {
+  if (!canTakeFocus(element)) return false;
   element.focus({ preventScroll: true });
   const box = element.getBoundingClientRect();
   const seen = seenBox(element);
   const area = Math.max(0, seen.bottom - seen.top) * Math.max(0, seen.right - seen.left);
   if (area < (box.width * box.height) / 2) element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  return true;
 }
 
 /* --- F6 ---------------------------------------------------------------------- */
@@ -175,8 +206,8 @@ export function useF6Route(open: boolean, ref: RefObject<HTMLElement | null>, fi
     inside.current = false;
     const target = from.current;
     from.current = null;
-    if (target?.isConnected) focusBack(target);
-    else if (ref.current?.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    // Where it came from may have gone, or be behind a modal that opened since: then not there.
+    if (!(target && focusBack(target)) && ref.current?.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
   }, [ref]);
 
   useEffect(() => {

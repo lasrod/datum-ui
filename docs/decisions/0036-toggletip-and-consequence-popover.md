@@ -371,3 +371,72 @@ it, it still crosses into the next region, as before.
   Adding a consequence to a screen for it is a composition's decision, not this rule's.
 - Not checked: right to left, Firefox and Safari, as before; a real person's reading of a question that moved
   above its control.
+
+## Changed after 0.4.0-rc.5: focus never goes back behind a modal (#94)
+
+On the Components page's help demo, a click that comes without a press (as a screen reader's or voice
+control's activation sends) on Export settings, while Wall 3 › Detach from template is asking, is Cancel
+(D9), as meant, and opens the Export settings modal `Dialog`. In Chromium 159 focus then stayed on the
+page's body, 3 runs of 3, still there after 1 s: Escape reached nothing, the modal stayed open and the rest
+of the page was inert, so a keyboard or screen-reader user was stranded. In Chromium 149 focus went into
+the dialog 96 ms after the click.
+
+**Why.** Two faults, found by recording each `focus()` and `blur()` call with its caller, `focusin` and
+`focusout`, the page's `inert`, and each `transitionrun`, `transitionend` and `transitioncancel`:
+
+1. **React Aria 3.53.1 waited for a transition that had ended.** For a modal opened without a press (its
+   "virtual" input), `useDialog` focuses it only after every CSS transition in the page has ended
+   (`runAfterTransition`). It hears `transitioncancel` once per element, then stops listening. Opening the
+   Wall 3 menu by a click makes the page inert while Wall 3's pressed colours are changing, and Chromium 159
+   cancels each of the five transitions (background and four border colours) with its own
+   `transitioncancel`; 149 does not cancel them. React Aria heard one and kept Wall 3 as transitioning for
+   good, so every later modal opened without a press waited forever, with or without a question: the menu,
+   Rename, and then a click without a press on Export settings strands focus the same way. React Aria
+   3.54.0 listens for every `transitioncancel`. **Fix:** `react-aria` 3.54.0 and `react-aria-components`
+   1.23.0, the version that pins it.
+2. **The question sent focus back to its control as the modal opened.** The cancelled question's focus
+   return ran in the same update that mounted the modal, and focused Wall 3; the modal makes the page
+   inert only once it has finished entering, and Chromium 159 then moves focus from the now inert Wall 3 to
+   the body. With the first fault fixed the modal still takes focus, but focus went behind it first: had
+   React Aria not then focused the modal itself, it would have been left on the body. **Fix**, below.
+
+**D17. Now.** Focus going back as a DATUM overlay closes never goes to what the person can no longer
+reach: an element that is inert, or outside a modal that is open. A modal opened in the same update
+counts: DATUM's `Dialog` is marked (`data-datum-modal`) from the moment it is in the page, since React
+Aria makes the rest inert only once it has entered; a native `<dialog>` opened with `showModal()` and an
+element that says `aria-modal="true"` count too. So a confirming popover cancelled by the click that
+opened a modal leaves focus to the modal; it returns focus as before when nothing else took it, and
+passes over a control that is inert for `returnFocus`, or leaves focus where it is if that is inert too.
+The same rule holds in the shared `focusBack`, so F6 back and a closing notice or informing popover follow
+it, and in a toggletip closing with focus in its text.
+
+**Escape in that modal is the modal's.** An informing popover is not closed by a click without a press
+(D2), so it stays open when such a click opens a modal over its control, and its Escape, the first one
+pressed, was its own: the person in the modal needed two. Now, when its control is behind a modal that is
+open and focus is not on the popover, it closes on that Escape and lets it go on to the modal, which
+closes too. A question asked from inside a dialog has its control in the dialog, so its Escape is still
+its own. Behaviour only, chosen without the owner.
+
+**Other overlays**, checked in Chromium 159 with both fixes: a menu's (React Aria's) own focus return
+when one of its items opens a modal, by pointer, by a click without a press and by Enter (the Studio's
+View › Panel sizes…), a pinned toggletip with focus on its link, and an informing popover with and
+without focus on Undo, each followed by a click without a press on Export settings: focus is in the modal
+each time and Escape closes it. React Aria's popovers and menus restore focus only while it is on the body
+or inside them; in these flows none sent focus behind the modal. DATUM's did.
+
+- Checked: unit tests (that focus never goes to an inert element or one outside an open modal, to one
+  inside it it does; a question cancelled by a click without a press that opened a `Dialog` never focuses
+  its control, and the dialog has focus and closes on Escape; its control made inert is passed over for
+  `returnFocus`, and with everything inert focus is left where it is; a notice whose View opened a modal
+  does not send focus back; one Escape closes an informing popover and the modal over its control). Each
+  failed before the change. In Chromium 149 and 159 (Playwright 1.61.1 and 1.65.2), 3 runs each: focus is
+  in the dialog 76 ms (159) and 92 ms (149) after the click, never on Wall 3, and Escape closes it.
+  `interact.mjs` waits for focus to be in the dialog before Escape, rather than 100 ms, checks that focus
+  is never left on the body while it is open (React Aria blurs and refocuses the dialog after 500 ms, for
+  VoiceOver, which can leave it there for a frame), and that Escape closes it and an informing popover with
+  it. The whole of `interact.mjs` now passes in Chromium 159 too, where #88's run stopped at this check.
+- Not checked: Firefox and Safari, a real screen reader's activation (a script's `click()` stands for
+  it), and a product's own modal that is none of those three kinds, which a closing overlay cannot tell
+  from the page until it has made the page inert. Where focus goes when the Export settings dialog closes
+  is React Aria's: the element that had focus as it opened, the question's button, has gone, so it is the
+  body (as before, in both versions); see the backlog.

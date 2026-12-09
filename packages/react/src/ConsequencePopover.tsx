@@ -4,7 +4,7 @@ import { FocusScope } from 'react-aria/FocusScope';
 import type { AnchorRect } from './AnchoredTooltip';
 import { Button } from './Button';
 import { useOverlayRoot } from './DatumRoot';
-import { focusBack, focusableIn, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from './interaction';
+import { behindModal, canTakeFocus, focusBack, focusableIn, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from './interaction';
 import { cx, isRtl } from './internal';
 
 /**
@@ -40,7 +40,8 @@ type Common = {
    * before it nor anything in the anchor is still in the page, as when the product removed the control
    * that opened it. Give the region the person was working in, or a control in it: the element itself
    * if it takes focus, else the first control inside it, gets focus. Without it, focus is left on the
-   * page's body (#53).
+   * page's body (#53). Focus never goes back to what is inert or behind a modal that is open, as when
+   * the click that cancelled it opened a dialog: the dialog takes focus instead (#94).
    */
   returnFocus?: () => HTMLElement | null;
   className?: string;
@@ -200,7 +201,8 @@ export function placeConsequence({ anchor, bounds, size, viewportHeight, rtl, ke
  * cut its announcement off, and then goes, so reading the page later does not meet it.
  *
  * Confirming: it waits. A non-modal dialog named by its message: focus moves to the action, or to Cancel
- * when `risky`, Tab stays between the two, and focus returns to the control. Escape, a press or a click
+ * when `risky`, Tab stays between the two, and focus returns to the control, unless it went on, or a
+ * modal opened by the same click has it (#94). Escape, a press or a click
  * outside, and focus moving outside (except to another surface F6 reaches) are Cancel. A scroll, a
  * resize or a layout change never closes it: it follows its anchor, and holds at the edge of the region
  * the anchor scrolled out of.
@@ -309,12 +311,18 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   useLayoutEffect(() => { if (open) place(); });
 
   // Escape closes it, or cancels, wherever focus is, and goes no further: the first Escape is its own.
+  // Not when its control is behind a modal that opened since and focus is not on it: the person is in
+  // the modal, so the Escape closes it and goes on to close the modal too, rather than needing two (#94).
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      event.preventDefault();
-      event.stopPropagation();
+      const control = elementOf(latest.current.anchor) ?? last.current?.element;
+      const passOn = !!control?.isConnected && behindModal(control) && !ref.current?.contains(document.activeElement);
+      if (!passOn) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
       cancel();
     };
     document.addEventListener('keydown', onKey, true);
@@ -377,12 +385,18 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     if (!wasConfirming.current) return;
     wasConfirming.current = false;
     const active = document.activeElement;
+    const came = from.current;
+    from.current = null;
     // Only when focus has nowhere else to be: an answer that moved focus on keeps it there.
     if (active && active !== document.body && !ref.current?.contains(active)) return;
-    const back = (from.current?.isConnected ? from.current : focusableIn(elementOf(latest.current.anchor)))
-      ?? focusableIn(latest.current.props.returnFocus?.() ?? null);
-    from.current = null;
-    if (back?.isConnected) focusBack(back);
+    // The first of these that can take focus: never one that is inert, or behind a modal the same click
+    // opened (a click outside without a press, on a control that opens a dialog), whose own focus goes
+    // in (#94).
+    const candidates = [() => came, () => focusableIn(elementOf(latest.current.anchor)), () => focusableIn(latest.current.props.returnFocus?.() ?? null)];
+    for (const candidate of candidates) {
+      const back = candidate();
+      if (canTakeFocus(back)) { focusBack(back); return; }
+    }
   }, [open, confirming]);
 
   // Confirming: Tab and Shift+Tab stay among its buttons. Informing: they go back where F6 came from,

@@ -938,7 +938,9 @@ export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', de
     onOpenChange(next);
   };
   return (
-    <ModalOverlay {...root} className="datum-dialog-scrim" isOpen={open} onOpenChange={change} isDismissable={role === 'dialog'}>
+    // Marked as a modal from the moment it is in the page: React Aria makes the rest inert only once it
+    // has entered, and a surface closing in the same update must not send focus there (#94).
+    <ModalOverlay {...root} data-datum-modal="" className="datum-dialog-scrim" isOpen={open} onOpenChange={change} isDismissable={role === 'dialog'}>
       <Modal className={cx('datum-dialog', className)}>
         <AriaDialog role={role} aria-describedby={described ? descriptionId : bodyId} className="datum-dialog-content">
           {({ close }) => (

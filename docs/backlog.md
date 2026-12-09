@@ -186,6 +186,23 @@ Known gaps, found while building v0.2. Highest value first.
   not pass `Workspace` its Japanese copy, so the English default is used.
 - **Diagram workspace at 720px:** the Compositions page gives the workspace a minimum width wider
   than a 720px window, so the host, and the notice in its corner, run past the window's edge.
+- **Focus after a modal closes, when what had focus as it opened has gone (#94):** React Aria returns focus
+  to the element focused when the modal rendered. When the same click removed it, as a question's button or
+  a toggletip's link is removed when a click without a press on Export settings cancels or closes them,
+  focus lands on the page's body once the dialog closes (Chromium 149 and 159, before and after #94). Tab
+  still works from the page's start. `Dialog` could fall back to where the person was working
+  (`workingFocus`) when React Aria leaves it on the body.
+- **An informing popover and a click without a press (#94):** a confirming popover takes a click outside
+  that came without a press as Cancel (D9), but an informing one is not closed by it (D2 lists a press), so
+  a screen reader's or voice control's click elsewhere leaves it open where a mouse click closes it. Since
+  #94 it at least lets Escape go on to a modal opened over its control. Whether D2 should take such a click
+  too is a behaviour choice to make with the same arming as D9.
+- **Escape and a point-anchored popover under a modal (#94):** a consequence anchored to a point (a context
+  menu's) finds its control from what is under the point, which is the modal's scrim once one opens over
+  it, so its Escape is still its own and the person needs two to close the modal.
+- **A product's own modal that DATUM cannot see (#94):** a closing overlay can tell a modal opened in the
+  same update only by `data-datum-modal`, a native modal `<dialog>` or `aria-modal="true"`; a React Aria
+  `ModalOverlay` used directly, without the mark, is seen only once it has made the page inert.
 
 ## To verify
 - The notice rising clear of keyboard focus (#54) in Firefox and Safari, with a touch keyboard, and over a
