@@ -25,6 +25,25 @@ To migrate: nothing, for a tree or table in a bounded scroller such as a dock's 
 scrolled a row it found in the DOM into view, call `scrollToRow` instead: a row out of view may not be
 rendered. A test that counted every row of a long list counts the rows in view.
 
+### Changed
+
+- A `ConsequencePopover`'s region bounds it down as well as across, confirming and informing
+  (`decisions/0036`, D16, #53; the owner's choice). It goes below its control inside the region, 8px clear
+  of the region's foot, as before where that fits; else above its control inside the region, so a control in
+  a centre's bar just above a bottom dock asks above itself rather than over the dock; else, in a region too
+  short for it on either side, the window decides as before (below, else above, else the side with more
+  room), and it may cross the region's edge. It keeps the side it is on while that still fits, so a control
+  moving under an open question does not flip it to and fro. 4px from its control, across and everything
+  else unchanged. Plain HTML: `consequence.css`'s recipe and `vanilla.html` add the region's foot to the
+  first position's bottom inset, `align-self: start` (which `flip-block` turns to `end`, so a flipped
+  popover sits against its control: without it, one that flipped went to the top of the space above), and
+  two window fallbacks; Chromium tried no more than five fallbacks, so in the window fallbacks the popover
+  ends 8px inside the region's end rather than starting under its control.
+
+To migrate: nothing in React. A page that copied the anchor-positioning recipe from `consequence.css` takes
+the new one, or keeps being bounded down by the window alone; add `align-self: start` either way if it
+uses `flip-block`.
+
 ### Fixed
 
 - A tree row not yet laid out counted its 4px optical padding twice, so a long tree, in plain HTML too, was

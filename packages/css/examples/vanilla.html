@@ -48,15 +48,24 @@
       inset-inline-start: calc(anchor(--layers-menu end) + 4px); position-try-fallbacks: --reason-before, --reason-under; }
     @position-try --reason-before { inset-inline-start: auto; inset-inline-end: calc(anchor(--layers-menu start) + 4px); }
     @position-try --reason-under { inset-block-start: calc(anchor(--layers-menu bottom) + 4px); inset-inline-start: anchor(--layers-menu start); }
-    /* A consequence popover stays inside its region, the layer panel (decisions/0036, D15): under its
+    /* A consequence popover stays inside its region, the layer panel (decisions/0036, D15 and D16): under its
        control, start-aligned, where its own width fits between the control's start and 8px inside the
        panel's end; otherwise moved back to end 8px inside the panel, and narrowed to the panel, where it
-       wraps, when it is wider. Never nearer than 12px to the window's foot; above the control where it
-       does not fit below. */
-    #confirming, #informing { inset: auto; inset-block: calc(anchor(bottom) + 4px) 12px;
+       wraps, when it is wider. Down, 8px inside the panel's foot and 12px inside the window's; above the
+       control, 8px inside the panel's top, where it does not fit below (flip-block, which also flips the
+       anchor() sides and align-self, so it sits against its control). Only where neither side fits inside
+       the panel do the last two use the window's edges alone, below and then above, and may cross the
+       panel's top or foot. What CSS cannot do as the script does: those two always end 8px inside the
+       panel's end rather than starting under the control, since Chromium 149 tried no more than five
+       fallbacks and start-aligned ones would make seven; and where nothing fits, the browser keeps the
+       first position rather than the side with more room. */
+    #confirming, #informing { inset: auto;
+      inset-block: calc(anchor(bottom) + 4px) max(12px, calc(anchor(--layers-panel bottom) + 8px)); align-self: start;
       inset-inline: anchor(start) calc(anchor(--layers-panel end) + 8px);
-      position-try-fallbacks: --in-panel, flip-block, --in-panel flip-block; }
+      position-try-fallbacks: --in-panel, flip-block, --in-panel flip-block, --in-window, --in-window flip-block; }
     @position-try --in-panel { inset-inline-start: calc(anchor(--layers-panel start) + 8px); justify-self: end; inline-size: auto; }
+    @position-try --in-window { inset-block-end: 12px;
+      inset-inline-start: calc(anchor(--layers-panel start) + 8px); justify-self: end; inline-size: auto; }
     #confirming { position-anchor: --options; }
     #informing { position-anchor: --buildings; }
   </style>

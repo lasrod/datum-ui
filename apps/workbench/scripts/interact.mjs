@@ -2470,30 +2470,64 @@ const regionGeometry = `(regionSelector) => {
     const hit = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2);
     return { label: b.textContent, inside: box.left >= r(pop).left && box.right <= r(pop).right && box.bottom <= r(pop).bottom && box.bottom <= innerHeight, reachable: !!hit && b.contains(hit) };
   });
-  return { pop: r(pop), region: r(region), buttons, focus: document.activeElement?.textContent };
+  return { pop: r(pop), region: r(region), buttons, focus: document.activeElement?.textContent, vh: innerHeight };
 }`;
 {
   for (const settings of [{}, { density: 'touch', locale: 'ja' }]) {
     const tag = settings.density ? ' (touch, Japanese)' : '';
     const page = await open(hash({ page: 'components', ...settings }));
-    for (const at of ['end', 'narrow']) {
+    for (const at of ['end', 'narrow', 'foot', 'short']) {
       const frame = page.locator(`[data-region-demo="${at}"]`);
-      await frame.scrollIntoViewIfNeeded();
+      // In the middle of the window, so the window has room below and above: what bounds it is the region.
+      await frame.evaluate((f) => f.scrollIntoView({ block: 'center' }));
       const drawn = await frame.evaluate((f) => f.querySelector('.wb-region-consequence').getBoundingClientRect().toJSON());
-      const anchor = frame.locator('.wb-region-anchored .datum-panel-actions > .datum-button');
+      const anchor = frame.locator('.wb-region-anchored :is(.datum-panel-actions, .datum-panel-footer) > .datum-button');
       await anchor.click();
       await page.waitForTimeout(100);
       const g = await page.evaluate(`(${regionGeometry})('[data-region-demo="${at}"] .wb-region-anchored')`);
       const a = await anchor.boundingBox();
       const inside = g.pop.left >= g.region.left + 7.5 && g.pop.right <= g.region.right - 7.5;
+      // Down, inside the region too (D16): 8px from its top and foot.
+      const insideDown = g.pop.top >= g.region.top + 7.5 && g.pop.bottom <= g.region.bottom - 7.5;
       const gap = Math.round(g.pop.top - (a.y + a.height));
+      const gapAbove = Math.round(a.y - g.pop.bottom);
       const same = Math.abs(g.pop.left - drawn.left) <= 1 && Math.abs(g.pop.top - drawn.top) <= 1 && Math.abs(g.pop.width - drawn.width) <= 1;
+      // Room below in the window, which the rule before D16 would have used.
+      const windowRoomBelow = g.vh - 12 - (a.y + a.height + 4) >= g.pop.bottom - g.pop.top;
       if (at === 'end') {
         check(`consequence region${tag}: at its region's end edge it moves back inside, 8px from the end, 4px under its control, where the specimen draws it`,
-          inside && Math.abs(g.region.right - 8 - g.pop.right) <= 1 && gap === 4 && same, JSON.stringify({ ...g, gap, drawn }));
-      } else {
+          inside && insideDown && Math.abs(g.region.right - 8 - g.pop.right) <= 1 && gap === 4 && same, JSON.stringify({ ...g, gap, drawn }));
+      } else if (at === 'narrow') {
         check(`consequence region${tag}: in a 14rem region it is no wider than the region less 8px each side, and its buttons are inside it and reachable`,
-          inside && g.pop.width <= g.region.width - 16 + 0.5 && g.buttons.every((b) => b.inside && b.reachable) && same, JSON.stringify({ ...g, drawn }));
+          inside && insideDown && g.pop.width <= g.region.width - 16 + 0.5 && g.buttons.every((b) => b.inside && b.reachable) && same, JSON.stringify({ ...g, drawn }));
+      } else if (at === 'foot') {
+        check(`consequence region${tag}: its control in a bar at its region's foot, it goes above it, 4px clear, inside the region, though the window has room below, where the specimen draws it`,
+          inside && insideDown && gapAbove === 4 && windowRoomBelow && g.buttons.every((b) => b.reachable) && same, JSON.stringify({ ...g, gapAbove, windowRoomBelow, drawn }));
+      } else {
+        check(`consequence region${tag}: in a region too short for it on either side, the window decides: below, 4px clear, across the region's foot, where the specimen draws it`,
+          inside && gap === 4 && g.pop.bottom > g.region.bottom && g.pop.bottom <= g.vh - 12 + 0.5 && g.buttons.every((b) => b.reachable) && same, JSON.stringify({ ...g, gap, drawn }));
+      }
+      if (at === 'foot') {
+        // It follows its control through a scroll, still above it inside the region; scrolled so that the
+        // region's part in view is too short above the control, the window decides, below.
+        const panel = await frame.locator('.wb-region-anchored').boundingBox();
+        const body = await frame.locator('.wb-region-anchored .datum-panel-body').boundingBox();
+        await page.mouse.move(body.x + 10, body.y + 10);
+        await page.mouse.wheel(0, 40);
+        await page.waitForTimeout(200);
+        const s1 = await page.evaluate(`(${regionGeometry})('[data-region-demo="${at}"] .wb-region-anchored')`);
+        const a1 = await anchor.boundingBox();
+        check(`consequence region${tag}: scrolled, it stays open, above its control, 4px clear, inside the region`,
+          !!s1 && Math.round(a1.y - s1.pop.bottom) === 4 && s1.pop.top >= Math.max(12, s1.region.top + 8) - 0.5, JSON.stringify({ ...s1, anchor: a1.y }));
+        // Scroll until the control is just under the window's top: the region's part in view is short.
+        await page.mouse.wheel(0, Math.round(a1.y - 40));
+        await page.waitForTimeout(200);
+        const s2 = await page.evaluate(`(${regionGeometry})('[data-region-demo="${at}"] .wb-region-anchored')`);
+        const a2 = await anchor.boundingBox();
+        check(`consequence region${tag}: scrolled until the region's part in view is too short above its control, the window decides: below, 4px clear, across the region's foot`,
+          !!s2 && Math.round(s2.pop.top - (a2.y + a2.height)) === 4 && s2.pop.bottom > s2.region.bottom && s2.focus === g.focus, JSON.stringify({ ...s2, anchor: a2.y, panel: panel.y }));
+        await frame.evaluate((f) => f.scrollIntoView({ block: 'center' }));
+        await page.waitForTimeout(100);
       }
       // Focus and keys are unchanged: on the action, Tab between the two, Escape is Cancel and returns focus.
       const start = g.focus;
@@ -2522,9 +2556,11 @@ const regionGeometry = `(regionSelector) => {
     const g = await page.evaluate(`(${regionGeometry})('.wb-diagram-workspace .datum-workspace-centre')`);
     const details = await ws.locator('.datum-workspace-dock[data-dock="end"]').boundingBox();
     const a = await cancel.boundingBox();
-    check(`consequence region: in the Diagram workspace at ${width}px, Cancel review asks inside the diagram, 8px from its end, clear of Details`,
-      g && g.pop.left >= g.region.left + 7.5 && Math.abs(g.region.right - 8 - g.pop.right) <= 1 && g.pop.right < details.x && Math.round(g.pop.top - (a.y + a.height)) === 4 && g.focus === 'Cancel review',
-      JSON.stringify({ ...g, details: details.x }));
+    const problems = await ws.locator('.datum-workspace-dock[data-dock="bottom"]').boundingBox();
+    check(`consequence region: in the Diagram workspace at ${width}px, Cancel review asks inside the diagram, 8px from its end, clear of Details and of Problems below`,
+      g && g.pop.left >= g.region.left + 7.5 && Math.abs(g.region.right - 8 - g.pop.right) <= 1 && g.pop.right < details.x && Math.round(g.pop.top - (a.y + a.height)) === 4
+        && g.pop.bottom <= g.region.bottom - 7.5 && g.pop.bottom < problems.y && g.focus === 'Cancel review',
+      JSON.stringify({ ...g, details: details.x, problems: problems.y }));
     // It follows its control through a resize, still inside.
     await page.setViewportSize({ width: width - 200, height: 1000 });
     await page.waitForTimeout(200);
@@ -2537,6 +2573,47 @@ const regionGeometry = `(regionSelector) => {
     const done = await page.evaluate(() => ({ open: !!document.querySelector('.datum-consequence[data-mode="confirm"][data-open]'), said: document.querySelector('.wb-diagram-workspace .datum-statusbar')?.textContent ?? '' }));
     check('consequence region: Enter answers it, focus returns to Cancel review, and the status bar says nothing is behind it',
       !done.open && done.said.includes('Cancel review') && await cancel.evaluate((el) => el === document.activeElement), JSON.stringify(done));
+    await page.context().close();
+  }
+
+  // Down (D16), in the Diagram workspace: with Problems at its largest, the diagram is at its shortest and
+  // the question still fits under Cancel review inside it. Then, with the window made so short that little
+  // of the diagram is in it under the bar, it follows its control and the window decides: above, across the
+  // diagram's top.
+  {
+    const page = await open(hash({ page: 'compositions' }), { viewport: { width: 1600, height: 1000 } });
+    const ws = page.locator('.wb-diagram-workspace');
+    await ws.locator('[role="separator"][data-dock="bottom"]').focus();
+    await page.keyboard.press('End');
+    const cancel = ws.locator('.wb-diagram-bar-end .datum-button');
+    await cancel.click();
+    await page.waitForTimeout(100);
+    const g = await page.evaluate(`(${regionGeometry})('.wb-diagram-workspace .datum-workspace-centre')`);
+    const problems = await ws.locator('.datum-workspace-dock[data-dock="bottom"]').boundingBox();
+    const a = await cancel.boundingBox();
+    check('consequence region: with Problems at its largest, Cancel review still asks under its control inside the diagram, clear of Problems',
+      g && Math.round(g.pop.top - (a.y + a.height)) === 4 && g.pop.bottom <= g.region.bottom - 7.5 && g.pop.bottom < problems.y, JSON.stringify({ ...g, problems: problems.y }));
+    // Asked again with the workspace lower in the window, then the window shortened under it.
+    await page.keyboard.press('Escape');
+    // The workspace 260px down the window, whatever scrolls the page.
+    await ws.evaluate((w) => {
+      w.scrollIntoView({ block: 'start' });
+      let n = w.parentElement;
+      while (n && !(n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement;
+      (n ?? document.scrollingElement).scrollTop -= 260 - w.getBoundingClientRect().top;
+    });
+    await page.waitForTimeout(100);
+    await cancel.evaluate((el) => el.click());
+    await page.waitForTimeout(150);
+    const low = await cancel.boundingBox();
+    await page.setViewportSize({ width: 1600, height: Math.round(low.y + low.height + 60) });
+    await page.waitForTimeout(250);
+    const s = await page.evaluate(`(${regionGeometry})('.wb-diagram-workspace .datum-workspace-centre')`);
+    const moved = await cancel.boundingBox();
+    check("consequence region: in a window too short for it under Cancel review, it stays open, and the window decides: above, 4px clear, across the diagram's top",
+      !!s && Math.round(moved.y - s.pop.bottom) === 4 && s.pop.top < s.region.top && s.pop.top >= 12 - 0.5 && s.focus === 'Cancel review',
+      JSON.stringify({ ...s, anchor: moved.y, before: low.y }));
+    await page.keyboard.press('Escape');
     await page.context().close();
   }
 }

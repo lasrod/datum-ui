@@ -95,7 +95,7 @@ not do, at a corner.
     of, and never closes for a scroll, a resize or a layout change. A toggletip and an informing popover
     close on a scroll instead.
 13. **Place and layout (D11)**: below the anchor, start-aligned, 4px clear, above where it does not fit
-    (bounded across by the anchor's region since #53: see the change below). The
+    (bounded across by the anchor's region since #53, and down since D16: see the changes below). The
     message and its buttons share one row and wrap to two when the message does not fit beside them; the
     buttons stay at the end, the action last; Undo is a ghost button. 8px inside the boundary, and the
     message 4px more, so its text is 12px in, as a notice's is, and a focused button's ring stays inside.
@@ -219,9 +219,10 @@ the anchor has gone, the one holding where focus went.
   which `max-inline-size` takes) and wraps: the message onto more lines, then the buttons one above the
   other, at the end, the action last. It is never narrower than its widest button, so only a region
   narrower than that lets it cross the region's edge, starting at the region's start.
-- Down, nothing changed: 4px below, above where it does not fit below in the window and there is more room
-  above. Confirming follows its anchor through scrolls and layout changes, held at the edge of the region
-  the anchor scrolled out of (D10); informing still closes on a scroll.
+- Down, nothing changed then: 4px below, above where it does not fit below in the window and there is more
+  room above (bounded down by the region too since D16, below). Confirming follows its anchor through
+  scrolls and layout changes, held at the edge of the region the anchor scrolled out of (D10); informing
+  still closes on a scroll.
 
 **Informing too.** The harm is the same, an Undo covering the next dock, and one rule is easier to predict
 and to document; an informing message is usually shorter, so it moves less often.
@@ -258,7 +259,81 @@ under it, so the eye travels back to its start.
   and returns focus. In `vanilla.html` (`vanilla.mjs`), both popovers are inside the panel, 8px from its
   ends. Both themes, compact and touch, English and Japanese, at 1600, 1024 and 720px. The Components page's
   Consequence popover block has visual baselines, dark compact English and light touch Japanese.
-- Not checked: the block axis against the region. A control in a centre's bar just above a bottom dock
-  still opens its popover over that dock when the window has room below; whether the region should bound
-  it down as well is the owner's to choose (`docs/backlog.md`). Right to left in a browser, Firefox and
-  Safari, and a toggletip, which keeps React Aria's window bound.
+- Not checked: the block axis against the region, which the owner then chose (D16, below). Right to left
+  in a browser, Firefox and Safari, and a toggletip, which keeps React Aria's window bound.
+
+## Changed after 0.4.0-rc.5: the region bounds it down as well as across (#53)
+
+D15 left the block axis to the window, so a control in a centre's bar just above a bottom dock still
+opened its question over that dock whenever the window had room below. The owner was asked whether the
+region should bound it down too, and on 9 December 2026 chose yes, with the rule recommended to them.
+
+**D16. Now.** Down, a consequence popover, confirming and informing, is placed in three steps, 4px from its
+control:
+
+1. **Below the control, inside the region**, 8px clear of the region's top and foot and 12px inside the
+   window, where it fits: as before.
+2. **Else above the control, inside the region.** The control in a centre's bar above a bottom dock asks
+   above itself, over the centre, not over the dock.
+3. **Else, where neither side fits inside the region** (a region too short for it, or one mostly scrolled
+   out of the window), **the window decides, as it did before**: below where it fits in the window, else
+   above, else the side with more room. It may then cross the region's top or foot: a question that cannot
+   be read is worse than one over the neighbouring region.
+
+The region is D15's, found the same way; one taller than the window, or partly out of it, bounds it by the
+part in the window, 12px in. Across, nothing changed: start-aligned, moved back inside, narrowed and
+wrapped in a narrow region. D10 is unchanged: a confirming popover follows its control through a scroll,
+a resize or a layout change, and is placed by these steps each frame.
+
+**Details chosen without the owner, behaviour only.**
+
+- **It keeps the side it is on while that side still fits at the same step.** A control that moves while a
+  question is open, scrolled or resized, would otherwise flip it to and fro each time it crossed the point
+  where both sides fit. The rule's order is kept between steps: inside the region always wins over keeping
+  its side, so a question above in the window goes back inside the region as soon as either side fits
+  there. Opening, it is below where that fits. CSS anchor positioning does the same with its fallbacks:
+  Chromium 149 kept the plain-HTML popover above its control after its control moved to where below fitted
+  again, as the specification's remembered last successful position option has it.
+- **The window step is as it was** (the owner's "as today"), rather than, say, the side of the region with
+  more room: in a short region, which side it crosses is the same as before D16, and a product that relied
+  on it does not change.
+- **Informing too**, as D15 decided for the horizontal: one rule is easier to predict and to document.
+
+**Plain HTML.** `vanilla.html` adds the region's foot to the first position's bottom inset (8px inside the
+panel's foot, never nearer than 12px to the window's), and `align-self: start`, which `flip-block` turns
+into `end`, so the flipped popover sits against its control, 8px inside the panel's top. The rule needed
+it before too: flipped without it, the popover went to the top of the space above its control, and no
+check had flipped one. Then two window fallbacks, below and flipped, with only the window's 12px. What CSS
+alone cannot do as the script does, said in `consequence.css`'s header and the example: in its window
+fallbacks the popover ends 8px inside the region's end rather than starting under its control, because
+Chromium 149 tried no more than five fallbacks (a sixth was never used, even where it alone fitted), and
+keeping start-aligned window positions as well would make seven; and where nothing fits, the browser keeps
+the first position rather than taking the side with more room. Keeping its side while the control moves it
+does itself, as above.
+
+**What it costs.** A question from a control near its region's foot now covers the region's own content
+above the control, the work the person is in, rather than the neighbouring dock. In a region too short for
+it, it still crosses into the next region, as before.
+
+- Checked: unit tests of the three steps, keeping its side, a region taller than the window, a control
+  partly outside its region (crossing its foot, crossing its top, and held at the edge it scrolled out of),
+  and right to left giving the same vertical place. In Chromium (`interact.mjs`): the Components page's
+  specimen gains two cases, a control in a bar at a region's foot above a bottom dock, which asks above
+  itself inside the region though the window has room below, and a region no taller than its header, where
+  the window decides, below, across the region's foot; each lands where the specimen draws it, at compact
+  in English and at touch in Japanese. Scrolled with the question open, the first follows its control above
+  it, and scrolled until little of the region is in view it goes below in the window. In the Diagram
+  workspace, Cancel review asks inside the diagram and clear of Problems below it, also with Problems at its
+  largest, and in a window too short under it the window decides, above, across the diagram's top. In plain
+  HTML (`vanilla.mjs`, with a test style moving the panel): above its control inside the panel at the
+  panel's foot, below in the window in a panel no taller than its header, above in the window when that
+  panel is at the window's foot, and still above, as the browser keeps the position that last fitted, when
+  its control moves to where below fits again. Both themes, compact and touch, English and Japanese, at
+  1600 and 1024px. The block's visual baselines, dark compact English and light touch Japanese, are now
+  shot in a 1600 by 2200 window, since the two new cases make it taller than 1600px.
+- Not in a composition: no screen in the workbench has a consequence in a centre's bar above a bottom dock
+  (the Diagram's Cancel review is in the centre's top bar, and the Studio's playback strip asks nothing), so
+  the case the backlog named is shown by the specimen, built from the same panels, rather than by a screen.
+  Adding a consequence to a screen for it is a composition's decision, not this rule's.
+- Not checked: right to left, Firefox and Safari, as before; a real person's reading of a question that moved
+  above its control.

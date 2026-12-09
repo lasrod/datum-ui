@@ -418,36 +418,100 @@ describe('ConsequencePopover, one at a time', () => {
 describe('ConsequencePopover, inside its region (#53)', () => {
   const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
   const size = { width: 384, height: 80 };
+  const window = (width: number, height: number) => ({ width, height });
+  /** A region 8px in, as consequenceBounds gives it. */
+  const inside = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
 
   it('is bounded 8px inside its region, and never nearer than 12px to the window', () => {
-    expect(consequenceBounds(box(464, 72, 1216, 568), 1480)).toEqual({ left: 472, right: 1208 });
-    expect(consequenceBounds(box(1224, 72, 1476, 688), 1480)).toEqual({ left: 1232, right: 1468 });
-    expect(consequenceBounds(null, 1480)).toEqual({ left: 12, right: 1468 });
+    expect(consequenceBounds(box(464, 72, 1216, 568), window(1480, 900))).toEqual({ left: 472, top: 80, right: 1208, bottom: 560 });
+    expect(consequenceBounds(box(1224, 72, 1476, 688), window(1480, 900))).toEqual({ left: 1232, top: 80, right: 1468, bottom: 680 });
+    expect(consequenceBounds(null, window(1480, 900))).toEqual({ left: 12, top: 12, right: 1468, bottom: 888 });
+  });
+
+  it('is bounded by the window where its region is taller or wider than the window', () => {
+    expect(consequenceBounds(box(-40, -200, 1600, 1400), window(1480, 900))).toEqual({ left: 12, top: 12, right: 1468, bottom: 888 });
   });
 
   it('stays start-aligned below its anchor where that fits', () => {
-    const at = placeConsequence({ anchor: box(500, 72, 600, 104), bounds: { left: 472, right: 1208 }, size, viewportHeight: 900, rtl: false });
-    expect(at).toEqual({ left: 500, top: 108 });
+    const at = placeConsequence({ anchor: box(500, 72, 600, 104), bounds: inside(472, 80, 1208, 560), size, viewportHeight: 900, rtl: false });
+    expect(at).toEqual({ left: 500, top: 108, side: 'below' });
   });
 
   it('moves back inside the region where start-aligned would cross its end', () => {
-    const at = placeConsequence({ anchor: box(1111, 72, 1216, 104), bounds: { left: 472, right: 1208 }, size, viewportHeight: 900, rtl: false });
+    const at = placeConsequence({ anchor: box(1111, 72, 1216, 104), bounds: inside(472, 80, 1208, 560), size, viewportHeight: 900, rtl: false });
     expect(at.left + size.width).toBe(1208);
   });
 
   it("starts at the region's start when it is wider than the region, as only its widest button makes it", () => {
-    const at = placeConsequence({ anchor: box(1300, 72, 1400, 104), bounds: { left: 1232, right: 1440 }, size: { width: 240, height: 160 }, viewportHeight: 900, rtl: false });
+    const at = placeConsequence({ anchor: box(1300, 72, 1400, 104), bounds: inside(1232, 80, 1440, 680), size: { width: 240, height: 160 }, viewportHeight: 900, rtl: false });
     expect(at.left).toBe(1232);
   });
 
   it("aligns with its anchor's end, and moves back inside from the region's start, right to left", () => {
-    expect(placeConsequence({ anchor: box(800, 72, 900, 104), bounds: { left: 472, right: 1208 }, size, viewportHeight: 900, rtl: true }).left).toBe(900 - 384);
-    expect(placeConsequence({ anchor: box(472, 72, 580, 104), bounds: { left: 472, right: 1208 }, size, viewportHeight: 900, rtl: true }).left).toBe(472);
+    expect(placeConsequence({ anchor: box(800, 72, 900, 104), bounds: inside(472, 80, 1208, 560), size, viewportHeight: 900, rtl: true }).left).toBe(900 - 384);
+    expect(placeConsequence({ anchor: box(472, 72, 580, 104), bounds: inside(472, 80, 1208, 560), size, viewportHeight: 900, rtl: true }).left).toBe(472);
   });
 
-  it('goes above its anchor where it does not fit below and there is more room above', () => {
-    expect(placeConsequence({ anchor: box(500, 840, 600, 872), bounds: { left: 12, right: 1468 }, size, viewportHeight: 900, rtl: false }).top).toBe(840 - 4 - 80);
-    expect(placeConsequence({ anchor: box(500, 40, 600, 72), bounds: { left: 12, right: 1468 }, size: { width: 384, height: 900 }, viewportHeight: 900, rtl: false }).top).toBe(76);
+  it('with no region, goes above its anchor where it does not fit below in the window and there is more room above', () => {
+    const window900 = inside(12, 12, 1468, 888);
+    expect(placeConsequence({ anchor: box(500, 840, 600, 872), bounds: window900, size, viewportHeight: 900, rtl: false }).top).toBe(840 - 4 - 80);
+    expect(placeConsequence({ anchor: box(500, 40, 600, 72), bounds: window900, size: { width: 384, height: 900 }, viewportHeight: 900, rtl: false }).top).toBe(76);
+  });
+
+  // D16: a centre from 72 to 568 above a bottom dock, with the window's foot at 900.
+  const centre = inside(472, 80, 1208, 560);
+
+  it('1. goes below its anchor inside the region where that fits', () => {
+    expect(placeConsequence({ anchor: box(500, 400, 600, 432), bounds: centre, size, viewportHeight: 900, rtl: false })).toEqual({ left: 500, top: 436, side: 'below' });
+    // Exactly to the region's foot, 8px in, still fits.
+    expect(placeConsequence({ anchor: box(500, 444, 600, 476), bounds: centre, size, viewportHeight: 900, rtl: false }).side).toBe('below');
+  });
+
+  it("2. goes above its anchor inside the region where below would cross the region's foot, though the window has room below", () => {
+    // A control in the centre's bar just above the bottom dock: below would reach 532 + 4 + 80 = 616, over the dock.
+    const at = placeConsequence({ anchor: box(500, 500, 600, 532), bounds: centre, size, viewportHeight: 900, rtl: false });
+    expect(at).toEqual({ left: 500, top: 500 - 4 - 80, side: 'above' });
+    expect(at.top).toBeGreaterThanOrEqual(centre.top);
+  });
+
+  it('3. in a region too short for it on either side, falls back to the window: below where that fits, else above, else the side with more room', () => {
+    // A strip 72px tall: neither side fits inside it.
+    const strip = inside(472, 508, 1208, 572);
+    expect(placeConsequence({ anchor: box(500, 520, 600, 552), bounds: strip, size, viewportHeight: 900, rtl: false })).toEqual({ left: 500, top: 556, side: 'below' });
+    // The window's foot is near: above, in the window.
+    expect(placeConsequence({ anchor: box(500, 520, 600, 552), bounds: strip, size, viewportHeight: 620, rtl: false })).toEqual({ left: 500, top: 436, side: 'above' });
+    // Taller than either side of the window: the side with more room.
+    const tall = { width: 384, height: 600 };
+    expect(placeConsequence({ anchor: box(500, 520, 600, 552), bounds: strip, size: tall, viewportHeight: 900, rtl: false }).side).toBe('above');
+    expect(placeConsequence({ anchor: box(500, 300, 600, 332), bounds: strip, size: tall, viewportHeight: 900, rtl: false }).side).toBe('below');
+  });
+
+  it('keeps the side it is on while that still fits, so a moving control does not flip it back and forth', () => {
+    // Both sides fit: opening, it is below; already above, it stays above.
+    const anchor = box(500, 300, 600, 332);
+    expect(placeConsequence({ anchor, bounds: centre, size, viewportHeight: 900, rtl: false }).side).toBe('below');
+    expect(placeConsequence({ anchor, bounds: centre, size, viewportHeight: 900, rtl: false, side: 'above' }).side).toBe('above');
+    // Above no longer fits inside the region: below again.
+    expect(placeConsequence({ anchor: box(500, 120, 600, 152), bounds: centre, size, viewportHeight: 900, rtl: false, side: 'above' }).side).toBe('below');
+    // Inside the region wins over keeping its side: above would fit in the window, below fits in the region.
+    expect(placeConsequence({ anchor: box(500, 150, 600, 182), bounds: centre, size, viewportHeight: 900, rtl: false, side: 'above' }).side).toBe('below');
+  });
+
+  it('with its control partly outside the region, takes the side that is still inside it, or the window', () => {
+    // Crossing the region's foot: below cannot be inside, above can.
+    expect(placeConsequence({ anchor: box(500, 540, 600, 580), bounds: centre, size, viewportHeight: 900, rtl: false })).toEqual({ left: 500, top: 456, side: 'above' });
+    // Crossing the region's top: above cannot be inside, below can.
+    expect(placeConsequence({ anchor: box(500, 60, 600, 92), bounds: centre, size, viewportHeight: 900, rtl: false })).toEqual({ left: 500, top: 96, side: 'below' });
+    // Held at the edge of a region it scrolled out of, a line at the region's top: the window decides, below.
+    expect(placeConsequence({ anchor: box(500, 72, 600, 72), bounds: centre, size, viewportHeight: 900, rtl: false })).toEqual({ left: 500, top: 76, side: 'below' });
+  });
+
+  it('places it the same way down, right to left', () => {
+    for (const anchor of [box(500, 400, 600, 432), box(500, 500, 600, 532), box(500, 520, 600, 552)]) {
+      const ltr = placeConsequence({ anchor, bounds: centre, size, viewportHeight: 900, rtl: false });
+      const rtl = placeConsequence({ anchor, bounds: centre, size, viewportHeight: 900, rtl: true });
+      expect([rtl.top, rtl.side]).toEqual([ltr.top, ltr.side]);
+    }
   });
 
   it('narrows to the nearest region that holds its anchor: a dock, the centre, a panel, or one a product marks', async () => {
