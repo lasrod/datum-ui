@@ -141,7 +141,8 @@ shows several focused rows at once, which cannot happen and hides the real state
 ## Keyboard
 
 Prefer native elements: `<button>`, `<input type=radio>` for exclusive modes, `<details>`
-for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
+for disclosure (or a heading holding a disclosure button, where something interactive must sit beside its
+title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 
 | Widget | Tab stops | Keys |
 | --- | --- | --- |
@@ -153,7 +154,7 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`) |
 | Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action. ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`) |
-| Section | one per header | Enter/Space (native `<details>`) |
+| Section | one per header, then its toggletip's mark | Enter/Space toggle: a native `<details>`, or a heading holding a `<button aria-expanded>` (the APG accordion), which `Section` always renders. A mark after the title is beside the heading, never in it or the button: it never toggles, and Tab goes header, mark, body. Closed, the body is `hidden="until-found"`, so find in page opens it (`decisions/0041`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
 | Status-bar button | one each (native `<button>`) | Enter or Space opens its panel or popover; `aria-expanded` says which. Escape in a popover returns focus to it (`decisions/0037`) |
@@ -172,7 +173,10 @@ for disclosure, `<input type=checkbox>`. Composite widgets follow the WAI-ARIA A
 | Quantity field | one per field (`role="spinbutton"`) | ↑/↓ step, Shift or PageUp/PageDown ×10, Alt ÷10, Enter commits or applies, Escape returns to the text at focus. Home/End stay text keys (`decisions/0011-quantities.md`) |
 
 Toolbars, tabs and status bars never hide anything behind a scroll with no scrollbar. Whole
-groups, tabs or items wrap onto another row. A toolbar's Tab stop starts on its first available
+groups, tabs or items wrap onto another row. A tab's label is a word or two that tells it from its
+neighbours ("Element", "Pattern", not "Element Properties"), with the full name in its panel's title,
+so a narrow dock's tabs fit on one row; a longer one still wraps (`decisions/0039-short-tab-labels.md`,
+#51). A toolbar's Tab stop starts on its first available
 button.
 
 If an action removes the focused control, move focus to what replaced it: the new subject, the
@@ -262,14 +266,21 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   polite live region that is in the page, empty, before it opens. A warning has its own glyph in
   `status.warning` and starts with a lead the product writes whole ("Warning:", "注意："), kept on a line
   with the first word. Its hit area is a list row, outside the layout, and never reaches a neighbour's: in a
-  property label it stops at the column gap, after a `<label>` it starts at the label's end, and over a
-  control it ends above it. An instruction needed to fill a field is the field's hint, not a toggletip (WCAG
+  property label it stops at the column gap, after a `<label>` or a section's title it starts at the text's
+  end, and over a control it ends above it. Never inside a `<summary>` or a button: after a section's title
+  it is beside the heading, which takes `Section`'s `toggletip` (`decisions/0041`). A word joiner does not
+  keep it with a wrapping label's last word, since a browser may wrap before any inline-block; a host keeps
+  it there by not wrapping its line and letting the label in it wrap, as a section's title line does. An instruction needed to fill a field is the field's hint, not a toggletip (WCAG
   3.3.2). In a menu, `MenuItem`'s `help` is a mark whose text is the item's description and a tooltip beside
   the menu, or under it where neither side has room; a menu with one keeps its column on every item
   (`decisions/0036-toggletip-and-consequence-popover.md`).
 - A consequence popover (`ConsequencePopover`) is one line at the moment of action, anchored to the control
   just used: below it, start-aligned, 4px clear, above where it does not fit; after a menu command, at the
-  menu's trigger or the context menu's point. Informing says what the action also did, with Undo, takes no
+  menu's trigger or the context menu's point. It stays inside its anchor's region, the nearest dock's
+  stacked view, dock, workspace centre, panel or element marked `data-datum-region`, 8px in (the window
+  where there is none): where start-aligned would cross the region's end it moves back inside, and in a
+  region narrower than itself it narrows to the region and wraps, the message and then the buttons, so it
+  never crosses into the neighbouring dock (#53). Informing says what the action also did, with Undo, takes no
   focus, is announced politely, and closes at the next interaction; it does not time out, and its message
   leaves the live region a few seconds after it closes. Confirming asks
   first with the action's verb and Cancel, as a non-modal dialog, and follows its control through a scroll.

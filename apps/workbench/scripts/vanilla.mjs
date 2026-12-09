@@ -213,11 +213,15 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
   const shown = await page.evaluate(() => {
     const pop = document.getElementById('informing').getBoundingClientRect();
     const label = document.getElementById('buildings').closest('label').getBoundingClientRect();
-    return { focus: document.activeElement.id, gap: pop.top - label.bottom, start: pop.left - label.left, end: innerWidth - pop.right, width: pop.width };
+    const panel = document.querySelector('.overlay.datum-panel').getBoundingClientRect();
+    return { focus: document.activeElement.id, gap: pop.top - label.bottom, start: pop.left - label.left,
+      inStart: pop.left - panel.left, inEnd: panel.right - pop.right, width: pop.width };
   });
-  // Start-aligned where its own width fits; where it does not, kept inside the viewport.
-  check('an informing consequence opens under the checkbox, 4px clear, without taking focus, start-aligned or 12px inside the viewport',
-    shown.focus === 'buildings' && Math.abs(shown.gap - 4) <= 1 && (Math.abs(shown.start) <= 1 || shown.end >= 11.5), JSON.stringify(shown));
+  // Start-aligned where its own width fits inside its region, the panel; where it does not, moved back
+  // inside it, 8px from its end (decisions/0036, D15).
+  check('an informing consequence opens under the checkbox, 4px clear, without taking focus, start-aligned or moved back 8px inside its panel',
+    shown.focus === 'buildings' && Math.abs(shown.gap - 4) <= 1 && shown.inStart >= 7.5 && shown.inEnd >= 7.5
+      && (Math.abs(shown.start) <= 1 || Math.abs(shown.inEnd - 8) <= 1), JSON.stringify(shown));
   await page.keyboard.press('F6');
   check('F6 goes to its Undo before the notice', await page.evaluate(() => document.activeElement.textContent === 'Undo'));
   await page.keyboard.press('F6');
@@ -292,12 +296,15 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
     const d = document.getElementById('confirming');
     const r = d.getBoundingClientRect();
     const o = document.querySelector('[popovertarget="layers-menu"]').getBoundingClientRect();
+    const p = document.querySelector('.overlay.datum-panel').getBoundingClientRect();
     return { open: d.open, modal: d.matches(':modal'), focus: document.activeElement.textContent, gap: r.top - o.bottom,
-      width: r.width, inside: r.left >= 11.5 && r.right <= innerWidth - 11.5 };
+      width: r.width, room: p.width - 16, inStart: r.left - p.left, inEnd: p.right - r.right };
   });
-  // At its own width beside a trigger at the viewport's end, flipped to fit rather than squeezed.
-  check('Enter on a menu item asks: a non-modal dialog under the trigger, at its own width, starting on its action',
-    asked.open && !asked.modal && asked.focus === 'Reset' && Math.abs(asked.gap - 4) <= 1 && asked.inside && asked.width >= 300, JSON.stringify(asked));
+  // Options is at the end of its region, the panel, which is narrower than the question: it moves back
+  // inside and narrows to the panel, 8px in on each side (decisions/0036, D15).
+  check('Enter on a menu item asks: a non-modal dialog under the trigger, inside its panel and narrowed to it, starting on its action',
+    asked.open && !asked.modal && asked.focus === 'Reset' && Math.abs(asked.gap - 4) <= 1 && Math.abs(asked.inEnd - 8) <= 1 && asked.inStart >= 7.5
+      && asked.width <= asked.room + 0.5, JSON.stringify(asked));
   await page.keyboard.press('Tab');
   const one = await page.evaluate(() => document.activeElement.textContent);
   await page.keyboard.press('Tab');
@@ -643,6 +650,60 @@ check('the fonts load with no build step, including the semibold title', faces.i
   check('without the popover API and anchor positioning the reason is still shown, readable, inside the window and under its control',
     inside(plain.export) && plain.export.text === 'Wait for the tiles to finish loading' && Math.abs(plain.export.under - 4) <= 1 && inside(plain.flood) && Math.abs(plain.flood.under - 4) <= 1, JSON.stringify(plain));
   check('and a menu item\'s reason is shown inside the window, not over its menu', inside(plain.menu) && !plain.menu.over, JSON.stringify(plain.menu));
+}
+
+// A section in each form (decisions/0041): the button form with a toggletip after its title, and <details>,
+// with the page's own script.
+{
+  const plainPage = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  plainPage.on('pageerror', (e) => errors.push(String(e)));
+  await plainPage.goto(url);
+  await plainPage.evaluate(() => document.fonts.ready);
+  const header = plainPage.locator('button.datum-section-header[aria-controls="views-body"]');
+  // A press at the row's end: in this narrow panel the mark is at the header's centre, and takes a press there.
+  const pressHeader = async () => { const b = await header.boundingBox(); await plainPage.mouse.click(b.x + b.width - 8, b.y + b.height / 2); };
+  const mark = plainPage.getByRole('button', { name: 'More information: Saved views' });
+  const session = await plainPage.context().newCDPSession(plainPage);
+  const { root } = await session.send('DOM.getDocument', { depth: 0 });
+  const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'button.datum-section-header[aria-controls="views-body"]' });
+  const { nodes } = await session.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: true });
+  const button = nodes.find((n) => n.role?.value === 'button');
+  const heading = nodes.find((n) => n.nodeId === button?.parentId);
+  check('a button-form section: a level 3 heading holding a button named by the title alone, expanded',
+    button?.name?.value === 'Saved views' && heading?.role?.value === 'heading' && heading?.name?.value === 'Saved views'
+      && button?.properties?.find((p) => p.name === 'expanded')?.value.value === true, JSON.stringify({ button: button?.name?.value, heading: heading?.name?.value }));
+  const same = await plainPage.evaluate(() => {
+    const text = (node, row) => { const r = document.createRange(); r.selectNodeContents(node); const b = r.getBoundingClientRect(); return { x: b.left, y: b.top - row.getBoundingClientRect().top }; };
+    const label = text(document.getElementById('views-title'), document.querySelector('.overlay.start .datum-section-header-row'));
+    const summary = text(document.querySelector('.overlay.start summary'), document.querySelector('.overlay.start summary'));
+    const rows = [document.querySelector('.overlay.start .datum-section-header-row'), document.querySelector('.overlay.start summary')].map((r) => r.getBoundingClientRect().height);
+    return { label, summary, rows };
+  });
+  check('both forms put the title at one x, as high in their row, and are as tall',
+    same.label.x === same.summary.x && same.label.y === same.summary.y && same.rows[0] === same.rows[1], JSON.stringify(same));
+  await mark.click();
+  await plainPage.waitForSelector('#views-help[data-open]');
+  check('a click on the mark opens its text and leaves the section open',
+    await mark.getAttribute('aria-expanded') === 'true' && await header.getAttribute('aria-expanded') === 'true'
+      && (await plainPage.locator('[data-said-for="views-help"]').textContent()).startsWith('A saved view'));
+  await plainPage.keyboard.press('Escape');
+  await pressHeader();
+  check('a click on the header closes it, with its body hidden until found',
+    await header.getAttribute('aria-expanded') === 'false' && await plainPage.locator('#views-body').getAttribute('hidden') === 'until-found');
+  await header.focus();
+  await plainPage.keyboard.press('Tab');
+  const first = await plainPage.evaluate(() => document.activeElement.getAttribute('aria-label'));
+  await plainPage.keyboard.press('Tab');
+  const second = await plainPage.evaluate(() => document.activeElement.tagName);
+  check('closed, Tab goes header, mark, then the next section\'s summary', first === 'More information: Saved views' && second === 'SUMMARY', `${first}, ${second}`);
+  await header.focus();
+  await plainPage.keyboard.press('Enter');
+  check('Enter on the header opens it again', await header.getAttribute('aria-expanded') === 'true' && await plainPage.locator('#views-body').getAttribute('hidden') === null);
+  await pressHeader();
+  const closed = await header.getAttribute('aria-expanded');
+  await plainPage.locator('#views-body').evaluate((body) => body.dispatchEvent(new Event('beforematch')));
+  check('find in page opens a closed one (its beforematch)', closed === 'false' && await header.getAttribute('aria-expanded') === 'true' && await plainPage.locator('#views-body').getAttribute('hidden') === null);
+  await plainPage.context().close();
 }
 
 // The notice and a press (#54): a press holds back only what the pointer causes. Keyboard focus during

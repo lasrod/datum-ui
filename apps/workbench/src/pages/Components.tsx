@@ -1,4 +1,4 @@
-import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, CircleStop, Copy, Crosshair, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, RotateCw, Trash2, Video } from 'lucide-react';
 import {
   Button,
@@ -1063,6 +1063,58 @@ function HelpDemo() {
   );
 }
 
+/* --- Section with a help mark (decisions/0041) ---------------------------------- */
+
+/** The real `Section`, with one pseudo-state forced on its header button alone, so the mark beside it keeps its own. */
+function ForcedSection({ header, ...props }: ComponentProps<typeof Section> & { header?: string }) {
+  const own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const button = own.current?.querySelector('.datum-section-header');
+    if (header) button?.setAttribute('data-force', header);
+    else button?.removeAttribute('data-force');
+  }, [header]);
+  return <Section ref={own} {...props} />;
+}
+
+const SECTION_HELP_STATES: Array<[string, { open?: boolean; header?: string; mark?: { open?: boolean; force?: string }; long?: boolean }]> = [
+  ['open', {}],
+  ['closed', { open: false }],
+  ['header hover', { header: 'hover' }],
+  ['header focus', { header: 'focus' }],
+  ['header focus, closed', { open: false, header: 'focus' }],
+  ['mark hover', { mark: { force: 'hover' } }],
+  ['mark focus', { mark: { force: 'focus' } }],
+  ['mark open', { mark: { open: true } }],
+  ['long title wraps: the mark after its last word', { long: true }],
+  ['long title wraps, mark focus', { long: true, mark: { force: 'focus' } }],
+];
+
+/**
+ * A section whose title has a toggletip, in every state of its header and of its mark, each with a closed
+ * section after it for the rule between two. The mark is the plain-HTML one, so a state can be forced on it.
+ */
+function SectionHelpStates() {
+  const c = useCopy();
+  return (
+    <div className="wb-surface wb-examples" data-testid="section-help-states">
+      {SECTION_HELP_STATES.map(([caption, state]) => {
+        const title = state.long ? c.help.sectionLong : c.behaviour;
+        return (
+          <Example key={caption} caption={caption}>
+            <div style={state.long ? { inlineSize: '13rem' } : undefined}>
+              <ForcedSection title={title} defaultOpen={state.open ?? true} header={state.header}
+                toggletip={<StaticMark name={c.help.moreAbout(title)} {...state.mark} />}>
+                <p className="datum-meta" style={{ margin: 0 }}>{c.help.sectionBody}</p>
+              </ForcedSection>
+              <Section title={c.observed} defaultOpen={false}><p>{c.help.sectionBody}</p></Section>
+            </div>
+          </Example>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Each kind of consequence, open in place. */
 function ConsequenceStates() {
   const c = useCopy().help;
@@ -1081,6 +1133,57 @@ function ConsequenceStates() {
       <StaticConsequence mode="confirm" message={c.detachAsk} actions={[{ label: c.cancel }, { label: c.detachVerb, primary: true }]} focus={c.detachVerb} />
       <StaticConsequence mode="confirm" message={c.checksAsk} actions={[{ label: c.cancel }, { label: c.turnOff }]} focus={c.cancel} />
       <StaticConsequence message={c.archived} actions={[]} />
+    </div>
+  );
+}
+
+/**
+ * A confirming consequence bounded by its anchor's region (decisions/0036, D15): two regions on a frame,
+ * each with Cancel review at its header's end. Drawn open in place, where the rule puts it, until the
+ * button opens the real one, which lands on the same spot. Nothing is behind the answer.
+ */
+function ConsequenceRegions() {
+  return (
+    <div className="wb-surface wb-consequence-regions" data-testid="consequence-regions">
+      <span className="wb-matrix-head">confirming, its control at its region's end edge: moved back inside the region</span>
+      <ConsequenceRegion at="end" />
+      <span className="wb-matrix-head">confirming, its control in a 14rem region: narrowed to the region, the message and buttons wrapped</span>
+      <ConsequenceRegion at="narrow" />
+    </div>
+  );
+}
+
+function ConsequenceRegion({ at }: { at: 'end' | 'narrow' }) {
+  const c = useCopy().help;
+  const [open, setOpen] = useState(false);
+  const [last, setLast] = useState<string | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const action = (
+    <>
+      <Button ref={button} onClick={() => setOpen(true)}>{c.cancelReview}</Button>
+      {open ? null : (
+        <div className="datum-consequence wb-static-consequence wb-region-consequence" data-open="" data-mode="confirm" role="dialog" aria-label="Example">
+          <p className="datum-consequence-message">{c.cancelReviewAsk}</p>
+          <div className="datum-consequence-actions">
+            <Button tabIndex={-1}>{c.keepReviewing}</Button>
+            <Button tabIndex={-1} variant="primary" data-force="focus">{c.cancelReview}</Button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+  const region = (title: string, withAction: boolean) => (
+    <Panel title={title} level={3} actions={withAction ? action : undefined} className={withAction ? 'wb-region-anchored' : undefined}>
+      <p className="datum-meta wb-region-body">{withAction ? <span role="status">{c.last(last ?? c.none)}</span> : c.regionBody}</p>
+    </Panel>
+  );
+  return (
+    <div className="wb-region-frame" data-at={at} data-region-demo={at}>
+      {region(c.regionDiagram, at === 'end')}
+      {region(c.regionDetails, at === 'narrow')}
+      <ConsequencePopover mode="confirm" open={open} anchor={button} message={c.cancelReviewAsk}
+        confirmLabel={c.cancelReview} cancelLabel={c.keepReviewing}
+        onConfirm={() => setLast(c.reviewCancelled)} onCancel={() => setLast(c.reviewKept)} onClose={() => setOpen(false)} />
     </div>
   );
 }
@@ -1667,8 +1770,9 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         <ToggletipTexts />
       </Block>
 
-      <Block title="Consequence popover" note="One line at the moment of action, anchored to the control just used: below it, start-aligned, 4px clear, flipping above. Informing says what was done, with Undo: it takes no focus, its message is a polite live region, F6 moves to Undo and back, as do Tab and Shift+Tab from Undo, which also close it, and the next press, key, wheel or scroll closes it; it does not time out. Confirming asks first, with the action's own verb: a non-modal dialog that starts on the action, or on Cancel for a risky one, keeps Tab between the two, answers Escape, a press or a click outside and focus moving out with Cancel, follows its anchor through a scroll, and returns focus to the control. After a menu command it anchors to the menu's trigger, or the context menu's point. Try the checkbox, the Wall 3 menu and the context menu above.">
+      <Block title="Consequence popover" note="One line at the moment of action, anchored to the control just used: below it, start-aligned, 4px clear, flipping above. Informing says what was done, with Undo: it takes no focus, its message is a polite live region, F6 moves to Undo and back, as do Tab and Shift+Tab from Undo, which also close it, and the next press, key, wheel or scroll closes it; it does not time out. Confirming asks first, with the action's own verb: a non-modal dialog that starts on the action, or on Cancel for a risky one, keeps Tab between the two, answers Escape, a press or a click outside and focus moving out with Cancel, follows its anchor through a scroll, and returns focus to the control. After a menu command it anchors to the menu's trigger, or the context menu's point. It stays inside the region that holds its control, the nearest dock, centre or panel, 8px in: where start-aligned would cross the region's end it moves back inside, and in a region narrower than itself it narrows and wraps, never crossing into the neighbouring one (decisions/0036, D15). Try the checkbox, the Wall 3 menu and the context menu above, and Cancel review below.">
         <ConsequenceStates />
+        <ConsequenceRegions />
       </Block>
 
       <Block title="Splitter and rail" note="A panel's seam is the 8px gap between two blocks on the frame. The splitter adds a hit area centred on it and an always-visible grip, so resizing is not found by hovering. A closed panel leaves a rail at the same edge, and all of it opens the panel again.">
@@ -1779,16 +1883,20 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Panel and section" note="The title names the region, or the object it shows, as a subject with its kind: one semibold anchor per region, the subject at heading size and a region's name at prose size. The body scrolls; the footer stays. No rule under the header: the title and spacing separate it. Section headings sit between the title and the labels, a size and a weight above the labels they head, and a later section owns the rule between two.">
+      <Block title="Panel and section" note="The title names the region, or the object it shows, as a subject with its kind: one semibold anchor per region, the subject at heading size and a region's name at prose size. The body scrolls; the footer stays. No rule under the header: the title and spacing separate it. Section headings sit between the title and the labels, a size and a weight above the labels they head, and a later section owns the rule between two. A section is a heading holding a disclosure button; a toggletip after its title is beside the heading, never toggles it, and stays after the last word when the title wraps (decisions/0041).">
         <Matrix
           cols={['default', 'hover', 'focus']}
           rows={[['section', () => <Section title="Position" defaultOpen={false}><p>Section body</p></Section>]]}
         />
+        <SectionHelpStates />
         <div className="wb-grid-2">
           <div className="wb-surface" style={{ blockSize: '18rem', display: 'grid' }}>
             <Panel title="Region name" footer={<span className="datum-meta">Footer: stays below the scrolling body</span>}>
               <Section title="Open section"><p className="datum-meta" style={{ margin: 0 }}>Section body</p></Section>
               <Section title="Closed section" defaultOpen={false}><p>Section body</p></Section>
+              <Section title="With a help mark" toggletip={<Toggletip label="More information: With a help mark">The mark comes after the title's last word. It opens this, and never the section.</Toggletip>}>
+                <p className="datum-meta" style={{ margin: 0 }}>Section body</p>
+              </Section>
             </Panel>
           </div>
           <div className="wb-surface" style={{ blockSize: '18rem', display: 'grid' }}>

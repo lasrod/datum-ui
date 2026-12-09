@@ -33,6 +33,28 @@ Known gaps, found while building v0.2. Highest value first.
   from assistive technology while the menu is open (React Aria's menu hides what is outside it); its
   description carries the text. A focused field-label mark's ring reaches 2px over the field's top edge.
   Assurance Forge's standing hints and notes are not yet moved behind marks.
+- Consequence popover inside its region (`decisions/0036`, D15, #53), the owner's call: whether the region
+  bounds it down as well as across. A control in a centre's bar just above a bottom dock still opens its
+  popover over that dock when the window has room below. Also open: a toggletip keeps React Aria's window
+  bound, so beside a mark at a dock's end its text can cross into the next dock; a region narrower than a
+  popover's widest button lets it cross, starting at the region's start; right to left is untested in a
+  browser; in `vanilla.html` the region is named per page, since an `@position-try` rule cannot take the
+  anchor's region from the element.
+- A toggletip after a label that wraps goes to a line of its own in a property label, a field's label line
+  and a checkbox's group: a word joiner cannot hold it, since a browser may wrap before any inline-block
+  (CSS Text 3, 5.1). A section's title line keeps it with the last word by not wrapping the line and
+  letting the title in it wrap (`decisions/0041`); the other hosts need their label text in an element of
+  its own to do the same. Section (`decisions/0041`): Assurance Forge's Pattern Properties is not in the
+  workbench, so its Parameters section is not shown with a mark here; Firefox and Safari, a real screen
+  reader, and the browser's own find in page opening a closed section are not checked.
+- A toggletip mark is `position: relative` with `isolation: isolate` (its chip and glyph are absolute
+  pseudo-elements), so Chromium overlap-tests it against composited canvases and squashes it, with
+  positioned content after it, into a layer whose text loses LCD (subpixel) antialiasing. Seen in the 2x
+  captures once the Studio's "Requested behaviour" gained a mark (#56): the Controller choice under it
+  ("pending"), and the enlarged telemetry dock with the capture's own `will-change` promotion. The 1x
+  screens keep LCD text. Drawing the chip and glyph in a one-cell grid, with nothing positioned, as the
+  section header does (`decisions/0041`), would end it for every host; the baselines show the grayscale
+  text until then. The 2x outliner baseline also predates the "Show hidden entities" mark, within tolerance.
 - Status bar (`decisions/0037`), the owner's calls: at 0 a status-bar button's bare 48px rail can read
   as a dash between the label and the count, at 1x in light; an end mark on the rail would need a choice.
   Open and focused, the edge touches the ring, as a focused tab's does; a 1px gap would separate them, for

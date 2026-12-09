@@ -6,7 +6,23 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Contract
+
+- A tab's label is a word or two that tells it from its neighbours, with the full name in its panel's
+  title, so a narrow dock's tabs fit on one row; a longer label still wraps (`decisions/0039`, #51).
+
 ### Changed
+
+- `Section` renders a heading holding a disclosure button, the WAI-ARIA APG accordion, instead of
+  `<details>` and `<summary>`, so that a toggletip can follow its title (`decisions/0041`, #56). It looks the
+  same in every state, and Enter and Space still toggle it. The heading is one level below the `Panel` or
+  `Section` it is in (h3 under a panel's h2), or `level`. Closed, its body is `hidden="until-found"`, so
+  the browser's find in page opens it, as it did a `<details>`. Its props are a `div`'s rather than a
+  `details`'s.
+
+To migrate: a product that styled or queried `.datum-section[open]`, `summary` or `details` inside a
+React `Section`, or passed `onToggle`, moves to `button.datum-section-header[aria-expanded]` and
+`onOpenChange`. Plain HTML: nothing changes; `.datum-section` on `<details>` stays, and looks the same.
 
 - A `Notice` rises clear of a keyboard-focused control it covers (WCAG 2.4.11, `decisions/0033`, #54). When
   focus that matches `:focus-visible` lands on an element no taller, as seen, than the notice, and the notice at
@@ -26,6 +42,21 @@ break the contract, and this file says how to migrate. See
 
 To migrate: a product that overrides `inset-block-end` on `.datum-notice` must add
 `var(--datum-notice-lift, 0px)` to it, or it loses the lift.
+
+- A `ConsequencePopover` stays inside its anchor's region, confirming and informing (`decisions/0036`, D15,
+  #53). The region is the nearest of `[data-datum-region]`, `.datum-workspace-stack-view`,
+  `.datum-workspace-dock`, `.datum-workspace-centre` and `.datum-panel` holding the anchor, or the window
+  where there is none. It keeps 8px inside the region and 12px inside the window. Start-aligned under its
+  control where that fits; otherwise moved back inside, so a control at a dock's end no longer opens a
+  popover over the next dock. In a region narrower than itself it narrows to the region and wraps, the
+  message onto more lines and the buttons one above the other; never narrower than its widest button. Down,
+  it still goes below, or above where it does not fit, and a confirming one still follows its control. It
+  now places itself rather than through React Aria's `useOverlayPosition`, whose `boundaryElement` moves an
+  overlay inside a boundary but does not narrow it, and also caps its height at the boundary's foot. Plain
+  HTML: `.datum-consequence[data-open]` is `inline-size: max-content` with `min-inline-size: min-content`, and
+  its `max-inline-size` takes `--datum-consequence-room`, the span a placing script gives it. With CSS anchor
+  positioning, name the region and add a `@position-try` fallback 8px inside it, as `consequence.css`'s
+  header and `vanilla.html` do; without either, a page's popover is bounded by the window, as before.
 
 - A dock's tab-bar action draws its focus ring inside its box, as the tabs beside it do, so a dock
   that clips no longer cuts off the ring's top edge at compact density (#73). Plain HTML: any
@@ -60,6 +91,15 @@ a segmented control removes it, or the box is doubled.
   never moves a segment. Plain HTML: `aria-required`, `aria-invalid` and `aria-describedby` on the
   fieldset, and a `.datum-field-message` (with `data-tone="error"` for an error) inside it after
   `.datum-segmented`; the markup is in `selection.css`.
+
+- `Section` takes a `toggletip`, a `Toggletip` after the title's last word, on the title's line, as `Field`
+  and `Checkbox` take one (`decisions/0041`, #56). It is beside the heading, never in the header button: it
+  never toggles the section, its name never joins the section's, and Tab reaches it after the header. It
+  stays after the last word when the title wraps. `open` and `onOpenChange` control a section, and `level`
+  sets its heading. Plain HTML: a second form of `.datum-section`, for a title with a mark, with
+  `.datum-section-header-row`, `.datum-section-title`, `.datum-section-header` on a `<button
+  aria-expanded>`, `.datum-section-header-text` and `.datum-section-header-label`, and a few lines of script
+  that turn `aria-expanded` and the body's `hidden` over; `vanilla.html` has both forms.
 
 - `Dialog` takes a `description`: a sentence or two, drawn as the body's first paragraph, that alone
   becomes the dialog's accessible description. Without it the whole body is the description, as before.

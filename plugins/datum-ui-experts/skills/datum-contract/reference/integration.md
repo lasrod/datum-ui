@@ -283,7 +283,9 @@ is a `ConsequencePopover` beside the control, mounted with the view and switched
 `undo`, whose `onUndo` calls the product's own undo, or confirming with `mode="confirm"` before a command
 that is easy to reverse. After a menu command, anchor it to the second argument `onAction` now receives.
 Keep Ctrl+Z on the product's undo stack: the popover's `shortcut` only describes it, and say an Undo from
-the popover where the product says its own. Localise a warning's whole lead with `warningLead`
+the popover where the product says its own. The popover stays inside its anchor's region, found from
+DATUM's own blocks (a `Workspace`'s docks and centre, a `Panel`); mark a region of the product's own with
+`data-datum-region`, or the window bounds it. Localise a warning's whole lead with `warningLead`
 ("注意："). A page without React uses the markup in `toggletip.css` and `consequence.css`, the native
 `popover` attribute and a non-modal `<dialog>`, with each live region a visually hidden paragraph beside
 its popover, since a closed popover is not in the accessibility tree, and adds hover, the next interaction

@@ -29,6 +29,23 @@
  * opened it, beside what they did (decisions/0009). The message and its buttons share one row, and
  * wrap to two when the message does not fit beside them; the buttons stay at the end, the action last.
  *
+ * Inside its region (decisions/0036, D15): the nearest block on the frame that holds the control, that
+ * is the nearest of [data-datum-region], .datum-workspace-stack-view, .datum-workspace-dock,
+ * .datum-workspace-centre and .datum-panel, or the window where there is none. It stays 8px inside the
+ * region and 12px inside the window. Where start-aligned would cross the region's end it moves back
+ * inside; in a region narrower than itself it narrows to the region and wraps, the message onto more
+ * lines and then the buttons one above the other. Never narrower than its widest button.
+ * A script that places it sets --datum-consequence-room, the span it may take in pixels, and it narrows
+ * to that. With CSS anchor positioning, name the region and try a second position inside it:
+ *
+ *   <section class="datum-panel" style="anchor-name: --layers-panel">…</section>
+ *   #confirming { position-anchor: --options; inset: auto;
+ *     inset-block: calc(anchor(bottom) + 4px) 12px;
+ *     inset-inline: anchor(start) calc(anchor(--layers-panel end) + 8px);
+ *     position-try-fallbacks: --in-panel, flip-block, --in-panel flip-block; }
+ *   @position-try --in-panel { inset-inline-start: calc(anchor(--layers-panel start) + 8px);
+ *     justify-self: end; inline-size: auto; }
+ *
  * Informing takes no focus: the page fills the region when it opens, gives F6 to Undo, and F6, Tab or
  * Shift+Tab back to where focus was, and closes it at the next interaction (a press outside, a key that
  * is not a modifier alone or F6, a wheel, a scroll that is not the page answering the opening input or a
@@ -45,7 +62,7 @@
     position: fixed;
     inset: auto;
     box-sizing: border-box;
-    max-inline-size: min(24rem, calc(100vw - 2 * var(--datum-space-12)));
+    max-inline-size: min(24rem, calc(100vw - 2 * var(--datum-space-12)), var(--datum-consequence-room, 100vw));
     margin: 0;
     padding: 0;
     border: 0;
@@ -55,7 +72,11 @@
     pointer-events: none;
   }
 
+  /* Its own width, up to the room it has, wrapping inside that, so where it is put does not size it;
+     never so narrow that a button is cut. */
   .datum-consequence[data-open] {
+    inline-size: max-content;
+    min-inline-size: min-content;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

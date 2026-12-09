@@ -48,12 +48,23 @@
       inset-inline-start: calc(anchor(--layers-menu end) + 4px); position-try-fallbacks: --reason-before, --reason-under; }
     @position-try --reason-before { inset-inline-start: auto; inset-inline-end: calc(anchor(--layers-menu start) + 4px); }
     @position-try --reason-under { inset-block-start: calc(anchor(--layers-menu bottom) + 4px); inset-inline-start: anchor(--layers-menu start); }
+    /* A consequence popover stays inside its region, the layer panel (decisions/0036, D15): under its
+       control, start-aligned, where its own width fits between the control's start and 8px inside the
+       panel's end; otherwise moved back to end 8px inside the panel, and narrowed to the panel, where it
+       wraps, when it is wider. Never nearer than 12px to the window's foot; above the control where it
+       does not fit below. */
+    #confirming, #informing { inset: auto; inset-block: calc(anchor(bottom) + 4px) 12px;
+      inset-inline: anchor(start) calc(anchor(--layers-panel end) + 8px);
+      position-try-fallbacks: --in-panel, flip-block, --in-panel flip-block; }
+    @position-try --in-panel { inset-inline-start: calc(anchor(--layers-panel start) + 8px); justify-self: end; inline-size: auto; }
+    #confirming { position-anchor: --options; }
+    #informing { position-anchor: --buildings; }
   </style>
 </head>
 <body>
   <div class="map" role="img" aria-label="Map"></div>
 
-  <section class="overlay datum-panel" data-datum data-datum-theme="dark" data-datum-density="compact" aria-labelledby="layers-title">
+  <section class="overlay datum-panel" data-datum data-datum-theme="dark" data-datum-density="compact" aria-labelledby="layers-title" style="anchor-name: --layers-panel">
     <header class="datum-panel-header">
       <h2 id="layers-title" class="datum-panel-title"><span class="datum-panel-subject" tabindex="-1">Shibuya station area</span><span class="datum-panel-meta">Area</span></h2>
       <div class="datum-panel-actions">
@@ -94,9 +105,9 @@
            message, under the control the command came from. Focus goes to the action (to Cancel when
            the action is risky), Tab stays between the two; Escape, a press or a click outside and focus
            moving out are Cancel: the script below does those. CSS anchor positioning keeps it with the
-           control, and flips it where its own width does not fit. -->
-      <dialog class="datum-consequence" id="confirming" data-mode="confirm" aria-labelledby="confirming-ask"
-              style="position-anchor: --options; position-area: block-end span-inline-end; margin-block-start: 4px; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline">
+           control and inside the panel, its region: Options is at the panel's end, so it moves back
+           inside, and narrows to the panel. -->
+      <dialog class="datum-consequence" id="confirming" data-mode="confirm" aria-labelledby="confirming-ask">
         <p class="datum-consequence-message" id="confirming-ask">Reset the layer order? Layers go back to the order of the area's template.</p>
         <div class="datum-consequence-actions">
           <button type="button" class="datum-button" data-consequence="cancel">Cancel</button>
@@ -207,11 +218,9 @@
       <!-- A consequence popover, informing: popover="manual". It takes no focus; F6 reaches Undo, and F6,
            Tab or Shift+Tab goes back; the next thing the person does closes it. Its live region is the
            paragraph after it, always there and visually hidden, as a closed popover is not rendered: the
-           script says the message there, and clears it a few seconds after the popover closes. Where
-           its own width does not fit beside the checkbox it shifts, and its end margin keeps it 12px
-           inside the viewport. -->
-      <div class="datum-consequence" id="informing" popover="manual" data-mode="inform" role="group" aria-labelledby="informing-message"
-           style="position-anchor: --buildings; position-area: block-end span-inline-end; margin-block-start: 4px; margin-inline-end: 12px; position-try-fallbacks: flip-block">
+           script says the message there, and clears it a few seconds after the popover closes. Placed as
+           the confirming one is, inside the panel. -->
+      <div class="datum-consequence" id="informing" popover="manual" data-mode="inform" role="group" aria-labelledby="informing-message">
         <p class="datum-consequence-message" id="informing-message"></p>
         <div class="datum-consequence-actions">
           <button type="button" class="datum-button" data-variant="ghost" aria-describedby="informing-key">Undo</button>
@@ -242,6 +251,35 @@
       <li class="datum-list-item" role="treeitem" aria-level="2" aria-setsize="2" aria-posinset="2" aria-expanded="false" aria-selected="false" tabindex="-1">
         <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Kansai</span><span class="datum-list-item-meta">region</span></li>
     </ul>
+    <!-- Two sections, one of each form, which look the same. A title with a toggletip after it needs the
+         button form, as nothing interactive may go inside <summary>: an h3 (one below the panel's h2)
+         holding a disclosure button named by the title, and the title line over it, whose mark is beside
+         the heading rather than in it. The script below turns aria-expanded and the body's hidden over on
+         a click; Enter and Space are the button's. Closed, the body is hidden="until-found", so find in
+         page opens it, as it does a <details>. -->
+    <div class="datum-section">
+      <div class="datum-section-header-row">
+        <h3 class="datum-section-title"><button type="button" class="datum-section-header" aria-expanded="true"
+            aria-controls="views-body" aria-labelledby="views-title"></button></h3>
+        <div class="datum-section-header-text"><span class="datum-section-header-label" id="views-title" aria-hidden="true">Saved views</span>&#8288;<button
+            type="button" class="datum-toggletip" aria-label="More information: Saved views" aria-expanded="false"
+            aria-controls="views-help" popovertarget="views-help" style="anchor-name: --views-help"></button></div>
+      </div>
+      <div class="datum-section-body" id="views-body"><p class="datum-meta" style="margin: 0">No saved views yet.</p></div>
+    </div>
+    <details class="datum-section">
+      <summary class="datum-section-header">Recent places</summary>
+      <div class="datum-section-body"><p class="datum-meta" style="margin: 0">Shibuya station area</p></div>
+    </details>
+    <!-- After a title the mark's hit area starts at the title's end, with the glyph 8px in at every
+         density, so the caret's centre, 14px from the surface's start, is 2px past the hit area's start. -->
+    <div class="datum-toggletip-content" id="views-help" popover="auto"
+         style="position-anchor: --views-help; inset-block-start: calc(anchor(center) + 19px); inset-inline-start: calc(anchor(start) + 2px); position-try-fallbacks: flip-block"></div>
+    <p class="datum-visually-hidden" role="status" data-said-for="views-help"></p>
+    <template data-for="views-help">
+      <div class="datum-toggletip-caret" aria-hidden="true"></div>
+      <p class="datum-toggletip-text">A saved view keeps the camera and the layers, in this browser.</p>
+    </template>
   </section>
 
   <!-- A table: records under named columns, sorted by one, one row selected. Without script
@@ -353,6 +391,19 @@
   <script type="module">
     import { createTimeSeriesChart, formatClock, formatNumber } from '../../charts/dist/datum-charts.js';
     import { bindQuantityInput, describeQuantityProblem } from '../../quantity/dist/datum-quantity.js';
+
+    // A section in the button form: a click on its header turns aria-expanded and the body's hidden
+    // over (Enter and Space click a button), and find in page opens a closed one before it shows a match.
+    for (const header of document.querySelectorAll('button.datum-section-header[aria-controls]')) {
+      const body = document.getElementById(header.getAttribute('aria-controls'));
+      const show = (open) => {
+        header.setAttribute('aria-expanded', String(open));
+        if (open) body.removeAttribute('hidden');
+        else body.setAttribute('hidden', 'until-found');
+      };
+      header.addEventListener('click', () => show(header.getAttribute('aria-expanded') !== 'true'));
+      body.addEventListener('beforematch', () => show(true));
+    }
 
     // The status bar. aria-expanded follows each button's popover. A message is a new element in the
     // live region each time, so the same words said twice are announced twice; the next one replaces
