@@ -1,0 +1,88 @@
+# Threat model
+
+What DATUM trusts, what could go wrong between this repository and a product that installs it, and the
+defence for each. Part of the plan to make DATUM a repository Assurance Forge can trust (#58, #64).
+
+DATUM is a UI library: CSS, tokens, fonts, a charts script, a quantities script and React components. It
+holds no secrets, runs no server and stores nothing. The realistic risk is its supply chain: code reaching
+a product that its author never wrote or reviewed.
+
+## What is trusted
+
+- **The maintainer's GitHub account,** which can merge to master and push tags. Everything else follows
+  from it.
+- **GitHub Actions and its hosted runners,** which build, check and publish.
+- **npm,** which serves the packages, and its trusted publishing (OIDC), which lets one workflow publish
+  them with no stored token (`decisions/0035`).
+- **The dependencies the lockfile names,** at the versions and integrity hashes it records.
+- **The actions the workflows use,** each pinned to a commit.
+
+## Threats and their defences
+
+| Threat | Defence |
+| --- | --- |
+| A change reaches master unchecked | A ruleset on master requires the CI checks and blocks force pushes and deletion. Branches are deleted on merge. |
+| A tag is moved to other code after it is published | A ruleset on `v*` tags blocks moving or deleting them. |
+| Any tag publishes | `release.yml` refuses a tag that is not on master, and one that does not name the version in `package.json`. The `npm` environment deploys only from `v*` tags. |
+| A stolen npm token publishes | No token is stored: each package trusts `release.yml` in the `npm` environment, and nothing else. |
+| What is published differs from what was checked | The publish job publishes the tarballs `release:verify` installed in clean consumers, downloaded from the job that built them, and builds nothing. |
+| A changed action runs in a workflow | Every action is pinned to a commit, with its version in a comment. Dependabot proposes updates weekly. |
+| A workflow is written unsafely | zizmor checks every workflow in CI (the `workflows` job): unpinned actions, persisted credentials, cache poisoning, template injection, excessive permissions. Any finding fails it. |
+| A cache poisons a release | The release jobs use no cache: they install what the lockfile names. |
+| The job holding the publishing identity runs something unvetted | It installs nothing: it runs the npm that its exact Node version ships, and checks the version. |
+| A tool that describes a release tampers with it | The SBOM is made in a job of its own, which never sees the tarballs. |
+| A checkout leaves a token for later steps | Every checkout sets `persist-credentials: false`. Jobs have read-only permissions unless they need more, and say why. |
+| A downloaded tool is swapped | gitleaks is checked against the SHA-256 recorded when its version was chosen. |
+| A secret is committed | gitleaks scans the whole history in CI. Secret scanning and push protection are on. |
+| A shipped dependency has a known advisory | `pnpm audit --prod` fails CI. Dependabot alerts and security updates are on. |
+| A flaw in DATUM's own code | CodeQL scans each change. |
+| Content from a product's documents runs as script | See below. |
+
+## Content from outside
+
+A product may show text it did not write, such as a safety case's statements or a file's names. DATUM's
+React components render every text prop and child as text, never as HTML, and no component writes HTML
+from a string. One prop takes a URL: `Toggletip`'s `link.href`. It must be relative, or use http, https,
+mailto or the page's own scheme (`safeHref`, exported); any other, such as `javascript:` or `data:`, is left
+out, with a warning in the console. React 19 blocks `javascript:` URLs too; the allow-list does not rely
+on it.
+
+Plain HTML has no such checks: a product that builds DATUM's markup from untrusted content escapes it
+itself, as it would any other markup.
+
+## How to check a release
+
+- **The npm provenance:** `npm audit signatures` in a project that installed the packages, or the
+  provenance shown on each package's npm page, which names this repository, `release.yml` and the commit.
+- **The files attached to a GitHub release** (the tarballs and `datum-ui.cdx.json`, the CycloneDX bill of
+  materials): `gh attestation verify <file> --repo lasrod/datum-ui`.
+- **The tarballs against `manifest.json`** attached alongside them, which names the commit and each
+  tarball's SHA-256.
+
+## Out of scope
+
+- A compromise of GitHub, npm or the maintainer's account.
+- The products that install DATUM: their own build, hosting and content handling.
+- Denial of service: DATUM serves nothing.
+- Development tools that never ship, beyond keeping them free of known advisories.
+
+## Waiting on the owner
+
+- **A person's approval for each release,** as a required reviewer on the `npm` environment, or npm's
+  staged publishing.
+- **Signed tags,** and `release.yml` refusing an unsigned one.
+- **npm's dist-tags:** `latest` points at 0.4.0-rc.2 and `next` at rc.3, so the README's install command
+  gives the older one.
+- **Publishing the Scorecard.** It runs weekly and on master (`scorecard.yml`), and its findings go to code
+  scanning, but the score is not published.
+
+## Scorecard shortfalls accepted
+
+To be confirmed against the first run on master; each with its reason.
+
+- **Code-Review:** one maintainer, so changes are merged without a second person's approval. Agents
+  review in their place, and the maintainer approves each merge.
+- **Signed-Releases:** waits on the owner's decision on signed tags, above. Releases carry npm provenance
+  and a GitHub attestation in the meantime.
+- **CII-Best-Practices, Fuzzing:** not taken up for a UI library. Fuzzing has little to find in components
+  that render text as text.
