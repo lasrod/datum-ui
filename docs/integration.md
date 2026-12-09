@@ -74,6 +74,11 @@ These steps apply to any web product.
    them from the top level if all six are listed. pnpm needs an override for each of the six, at the
    workspace root. Either way no TypeScript transpile is needed, and nothing resolves back to this
    repository.
+
+   `@assurance-forge/datum-react` depends on exact versions of `react-aria` and `react-aria-components`
+   (see its `package.json`). A product that uses React Aria itself should depend on the same two
+   versions: a different one installs a second copy, which shares no context or focus state with
+   DATUM's, so a modal from one copy does not make the other's overlays inert.
 2. **Fix the cascade before importing anything.** DATUM's styles sit in
    `@layer datum.tokens, datum.base, datum.components`. CSS outside any layer beats every
    layer, regardless of specificity, so a product's global element rules, such as Simulation

@@ -2821,10 +2821,11 @@ const markGeometry = `(mark) => {
   check('consequence: a click outside without a press is Cancel', !after.question && after.said.endsWith('cancelled'), JSON.stringify(after));
   // #94: the modal that click opened takes focus, and Escape, pressed once focus is in it, closes it.
   const exportDialog = page.getByRole('dialog', { name: 'Export settings', exact: true });
-  const focused = await page.waitForFunction(() => !!document.activeElement?.closest('.datum-dialog-scrim [role="dialog"]'), null, { timeout: 2000, polling: 'raf' }).then(() => true, () => false);
-  check('consequence: the dialog a click without a press opened, as it cancelled a question, takes focus (#94)', focused);
+  const opened = await exportDialog.elementHandle({ timeout: 2000 }).catch(() => null);
+  const focused = !!opened && await page.waitForFunction((dialog) => dialog.contains(document.activeElement), opened, { timeout: 2000, polling: 'raf' }).then(() => true, () => false);
+  check('consequence: the dialog a click without a press opened, as it cancelled a question, takes focus (#94)', focused, opened ? '' : 'no Export settings dialog opened');
   await page.keyboard.press('Escape');
-  const closed = await exportDialog.waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false);
+  const closed = !!opened && await exportDialog.waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false);
   check('consequence: Escape then closes that dialog (#94)', closed);
   // And focus moving out.
   await wall.click();
