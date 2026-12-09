@@ -384,6 +384,53 @@
     align-items: start;
   }
 
+  /* The matrix's popovers take their cell's width, not their own. */
+  .wb-static-consequence.datum-consequence {
+    inline-size: auto;
+  }
+
+  /* A consequence bounded by its region: two regions on a frame, 8px apart, as a workspace's are. */
+  .wb-consequence-regions {
+    display: grid;
+    gap: var(--datum-space-8);
+  }
+
+  .wb-region-frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 14rem;
+    gap: var(--datum-space-8);
+    /* Room for the question under its header: two lines and a row of buttons. */
+    block-size: calc(2 * var(--datum-control-height) + 8rem);
+    padding: var(--datum-space-8);
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  /* Room for the narrowed question: three lines and two buttons, one above the other. */
+  .wb-region-frame[data-at="narrow"] {
+    block-size: calc(3 * var(--datum-control-height) + 9rem);
+  }
+
+  .wb-region-body {
+    margin: 0;
+    padding-inline: var(--datum-space-12);
+  }
+
+  .wb-region-anchored .datum-panel-header {
+    position: relative;
+  }
+
+  /* Where the rule puts it: 4px under the button, which is centred in the header, ending 8px inside the
+     region, and no wider than the region less 8px each side. The real one lands on the same spot. */
+  .wb-region-consequence.wb-static-consequence.datum-consequence {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: calc(50% + var(--datum-control-height) / 2 + var(--datum-space-4));
+    inset-inline-end: var(--datum-space-8);
+    inline-size: max-content;
+    max-inline-size: min(24rem, calc(100% - 2 * var(--datum-space-8)));
+  }
+
   .wb-help-demo {
     padding: var(--datum-space-16);
   }
@@ -1226,6 +1273,20 @@
     display: flex;
     align-items: center;
     gap: var(--datum-space-4);
+  }
+
+  /* Over the diagram's centre it is a toolbar, padded as one, so a bordered control at its end and a
+     focus ring are not cut by the centre's rounded, clipping edge. */
+  .datum-workspace-centre-header > .wb-diagram-bar {
+    padding: var(--datum-space-4) var(--datum-space-12);
+  }
+
+  /* What sits at the bar's end, such as a review's Cancel review. */
+  .wb-diagram-bar-end {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-4);
+    margin-inline-start: auto;
   }
 
   .wb-diagram-bar .datum-quantity-cell {

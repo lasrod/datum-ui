@@ -213,11 +213,15 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
   const shown = await page.evaluate(() => {
     const pop = document.getElementById('informing').getBoundingClientRect();
     const label = document.getElementById('buildings').closest('label').getBoundingClientRect();
-    return { focus: document.activeElement.id, gap: pop.top - label.bottom, start: pop.left - label.left, end: innerWidth - pop.right, width: pop.width };
+    const panel = document.querySelector('.overlay.datum-panel').getBoundingClientRect();
+    return { focus: document.activeElement.id, gap: pop.top - label.bottom, start: pop.left - label.left,
+      inStart: pop.left - panel.left, inEnd: panel.right - pop.right, width: pop.width };
   });
-  // Start-aligned where its own width fits; where it does not, kept inside the viewport.
-  check('an informing consequence opens under the checkbox, 4px clear, without taking focus, start-aligned or 12px inside the viewport',
-    shown.focus === 'buildings' && Math.abs(shown.gap - 4) <= 1 && (Math.abs(shown.start) <= 1 || shown.end >= 11.5), JSON.stringify(shown));
+  // Start-aligned where its own width fits inside its region, the panel; where it does not, moved back
+  // inside it, 8px from its end (decisions/0036, D15).
+  check('an informing consequence opens under the checkbox, 4px clear, without taking focus, start-aligned or moved back 8px inside its panel',
+    shown.focus === 'buildings' && Math.abs(shown.gap - 4) <= 1 && shown.inStart >= 7.5 && shown.inEnd >= 7.5
+      && (Math.abs(shown.start) <= 1 || Math.abs(shown.inEnd - 8) <= 1), JSON.stringify(shown));
   await page.keyboard.press('F6');
   check('F6 goes to its Undo before the notice', await page.evaluate(() => document.activeElement.textContent === 'Undo'));
   await page.keyboard.press('F6');
@@ -292,12 +296,15 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
     const d = document.getElementById('confirming');
     const r = d.getBoundingClientRect();
     const o = document.querySelector('[popovertarget="layers-menu"]').getBoundingClientRect();
+    const p = document.querySelector('.overlay.datum-panel').getBoundingClientRect();
     return { open: d.open, modal: d.matches(':modal'), focus: document.activeElement.textContent, gap: r.top - o.bottom,
-      width: r.width, inside: r.left >= 11.5 && r.right <= innerWidth - 11.5 };
+      width: r.width, room: p.width - 16, inStart: r.left - p.left, inEnd: p.right - r.right };
   });
-  // At its own width beside a trigger at the viewport's end, flipped to fit rather than squeezed.
-  check('Enter on a menu item asks: a non-modal dialog under the trigger, at its own width, starting on its action',
-    asked.open && !asked.modal && asked.focus === 'Reset' && Math.abs(asked.gap - 4) <= 1 && asked.inside && asked.width >= 300, JSON.stringify(asked));
+  // Options is at the end of its region, the panel, which is narrower than the question: it moves back
+  // inside and narrows to the panel, 8px in on each side (decisions/0036, D15).
+  check('Enter on a menu item asks: a non-modal dialog under the trigger, inside its panel and narrowed to it, starting on its action',
+    asked.open && !asked.modal && asked.focus === 'Reset' && Math.abs(asked.gap - 4) <= 1 && Math.abs(asked.inEnd - 8) <= 1 && asked.inStart >= 7.5
+      && asked.width <= asked.room + 0.5, JSON.stringify(asked));
   await page.keyboard.press('Tab');
   const one = await page.evaluate(() => document.activeElement.textContent);
   await page.keyboard.press('Tab');

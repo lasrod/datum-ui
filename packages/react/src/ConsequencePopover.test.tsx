@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Menu, MenuItem, Notice, type ConsequenceAnchor } from './index';
+import { consequenceBounds, placeConsequence } from './ConsequencePopover';
 
 /** A view preference whose change does more than its label says, and a field after it. Plain demonstration copy. */
 function Informing({ onUndo = () => {}, notice = false }: { onUndo?: () => void; notice?: boolean }) {
@@ -411,5 +412,64 @@ describe('ConsequencePopover, one at a time', () => {
     const open = document.querySelectorAll('.datum-consequence[data-open]');
     expect(open).toHaveLength(1);
     expect(open[0]).toHaveTextContent('Second');
+  });
+});
+
+describe('ConsequencePopover, inside its region (#53)', () => {
+  const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
+  const size = { width: 384, height: 80 };
+
+  it('is bounded 8px inside its region, and never nearer than 12px to the window', () => {
+    expect(consequenceBounds(box(464, 72, 1216, 568), 1480)).toEqual({ left: 472, right: 1208 });
+    expect(consequenceBounds(box(1224, 72, 1476, 688), 1480)).toEqual({ left: 1232, right: 1468 });
+    expect(consequenceBounds(null, 1480)).toEqual({ left: 12, right: 1468 });
+  });
+
+  it('stays start-aligned below its anchor where that fits', () => {
+    const at = placeConsequence({ anchor: box(500, 72, 600, 104), bounds: { left: 472, right: 1208 }, size, viewportHeight: 900, rtl: false });
+    expect(at).toEqual({ left: 500, top: 108 });
+  });
+
+  it('moves back inside the region where start-aligned would cross its end', () => {
+    const at = placeConsequence({ anchor: box(1111, 72, 1216, 104), bounds: { left: 472, right: 1208 }, size, viewportHeight: 900, rtl: false });
+    expect(at.left + size.width).toBe(1208);
+  });
+
+  it("starts at the region's start when it is wider than the region, as only its widest button makes it", () => {
+    const at = placeConsequence({ anchor: box(1300, 72, 1400, 104), bounds: { left: 1232, right: 1440 }, size: { width: 240, height: 160 }, viewportHeight: 900, rtl: false });
+    expect(at.left).toBe(1232);
+  });
+
+  it("aligns with its anchor's end, and moves back inside from the region's start, right to left", () => {
+    expect(placeConsequence({ anchor: box(800, 72, 900, 104), bounds: { left: 472, right: 1208 }, size, viewportHeight: 900, rtl: true }).left).toBe(900 - 384);
+    expect(placeConsequence({ anchor: box(472, 72, 580, 104), bounds: { left: 472, right: 1208 }, size, viewportHeight: 900, rtl: true }).left).toBe(472);
+  });
+
+  it('goes above its anchor where it does not fit below and there is more room above', () => {
+    expect(placeConsequence({ anchor: box(500, 840, 600, 872), bounds: { left: 12, right: 1468 }, size, viewportHeight: 900, rtl: false }).top).toBe(840 - 4 - 80);
+    expect(placeConsequence({ anchor: box(500, 40, 600, 72), bounds: { left: 12, right: 1468 }, size: { width: 384, height: 900 }, viewportHeight: 900, rtl: false }).top).toBe(76);
+  });
+
+  it('narrows to the nearest region that holds its anchor: a dock, the centre, a panel, or one a product marks', async () => {
+    const rect = (left: number, width: number) => ({ left, right: left + width, top: 0, bottom: 300, width, height: 300, x: left, y: 0, toJSON: () => ({}) }) as DOMRect;
+    for (const [region, width] of [['datum-workspace-dock', 224], ['datum-panel', 300], [null, 400]] as const) {
+      function Region() {
+        const anchor = useRef<HTMLButtonElement>(null);
+        return (
+          <div className={region ?? undefined} data-datum-region={region ? undefined : ''} data-testid="region">
+            <Button ref={anchor}>Cancel review</Button>
+            <ConsequencePopover mode="confirm" open anchor={anchor} message="Cancel this review?" confirmLabel="Cancel review" cancelLabel="Keep reviewing"
+              onConfirm={() => {}} onClose={() => {}} />
+          </div>
+        );
+      }
+      const { unmount } = render(<Region />);
+      const spy = vi.spyOn(screen.getByTestId('region'), 'getBoundingClientRect').mockReturnValue(rect(100, width));
+      // A render places it again.
+      await act(async () => { await new Promise((done) => requestAnimationFrame(() => done(null))); });
+      expect((document.querySelector('.datum-consequence[data-open]') as HTMLElement).style.getPropertyValue('--datum-consequence-room')).toBe(`${width - 16}px`);
+      spy.mockRestore();
+      unmount();
+    }
   });
 });

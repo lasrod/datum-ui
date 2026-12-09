@@ -2353,6 +2353,89 @@ for (const density of ['compact', 'touch']) {
   await page.context().close();
 }
 
+// --- Consequence popover inside its anchor's region (#53, decisions/0036 D15) ----------------------
+/** The open, live confirming popover, its anchor's region, its buttons and focus, in client pixels. */
+const regionGeometry = `(regionSelector) => {
+  const r = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width }; };
+  const pop = document.querySelector('.datum-consequence[data-mode="confirm"][data-open]:not(.wb-static-consequence)');
+  const region = document.querySelector(regionSelector);
+  if (!pop || !region) return null;
+  const buttons = [...pop.querySelectorAll('.datum-button')].map((b) => {
+    const box = r(b);
+    const hit = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2);
+    return { label: b.textContent, inside: box.left >= r(pop).left && box.right <= r(pop).right && box.bottom <= r(pop).bottom && box.bottom <= innerHeight, reachable: !!hit && b.contains(hit) };
+  });
+  return { pop: r(pop), region: r(region), buttons, focus: document.activeElement?.textContent };
+}`;
+{
+  for (const settings of [{}, { density: 'touch', locale: 'ja' }]) {
+    const tag = settings.density ? ' (touch, Japanese)' : '';
+    const page = await open(hash({ page: 'components', ...settings }));
+    for (const at of ['end', 'narrow']) {
+      const frame = page.locator(`[data-region-demo="${at}"]`);
+      await frame.scrollIntoViewIfNeeded();
+      const drawn = await frame.evaluate((f) => f.querySelector('.wb-region-consequence').getBoundingClientRect().toJSON());
+      const anchor = frame.locator('.wb-region-anchored .datum-panel-actions > .datum-button');
+      await anchor.click();
+      await page.waitForTimeout(100);
+      const g = await page.evaluate(`(${regionGeometry})('[data-region-demo="${at}"] .wb-region-anchored')`);
+      const a = await anchor.boundingBox();
+      const inside = g.pop.left >= g.region.left + 7.5 && g.pop.right <= g.region.right - 7.5;
+      const gap = Math.round(g.pop.top - (a.y + a.height));
+      const same = Math.abs(g.pop.left - drawn.left) <= 1 && Math.abs(g.pop.top - drawn.top) <= 1 && Math.abs(g.pop.width - drawn.width) <= 1;
+      if (at === 'end') {
+        check(`consequence region${tag}: at its region's end edge it moves back inside, 8px from the end, 4px under its control, where the specimen draws it`,
+          inside && Math.abs(g.region.right - 8 - g.pop.right) <= 1 && gap === 4 && same, JSON.stringify({ ...g, gap, drawn }));
+      } else {
+        check(`consequence region${tag}: in a 14rem region it is no wider than the region less 8px each side, and its buttons are inside it and reachable`,
+          inside && g.pop.width <= g.region.width - 16 + 0.5 && g.buttons.every((b) => b.inside && b.reachable) && same, JSON.stringify({ ...g, drawn }));
+      }
+      // Focus and keys are unchanged: on the action, Tab between the two, Escape is Cancel and returns focus.
+      const start = g.focus;
+      await page.keyboard.press('Tab');
+      const one = await active(page);
+      await page.keyboard.press('Tab');
+      const two = await active(page);
+      await page.keyboard.press('Escape');
+      const back = await anchor.evaluate((el) => el === document.activeElement);
+      const open = await page.evaluate(() => !!document.querySelector('.datum-consequence[data-mode="confirm"][data-open]:not(.wb-static-consequence)'));
+      const said = await frame.locator('[role="status"]').textContent();
+      check(`consequence region${tag} (${at}): it starts on its action, Tab stays between the two, Escape is Cancel and focus returns`,
+        start === two && one !== two && back && !open && said.length > 0, JSON.stringify({ start, one, two, back, open, said }));
+    }
+    await page.context().close();
+  }
+
+  // The composition: Cancel review at the end of the diagram's bar asks inside the diagram, not over Details.
+  for (const width of [1600, 1024]) {
+    const page = await open(hash({ page: 'compositions' }), { viewport: { width, height: 1000 } });
+    const ws = page.locator('.wb-diagram-workspace');
+    await ws.scrollIntoViewIfNeeded();
+    const cancel = ws.locator('.wb-diagram-bar-end .datum-button');
+    await cancel.click();
+    await page.waitForTimeout(100);
+    const g = await page.evaluate(`(${regionGeometry})('.wb-diagram-workspace .datum-workspace-centre')`);
+    const details = await ws.locator('.datum-workspace-dock[data-dock="end"]').boundingBox();
+    const a = await cancel.boundingBox();
+    check(`consequence region: in the Diagram workspace at ${width}px, Cancel review asks inside the diagram, 8px from its end, clear of Details`,
+      g && g.pop.left >= g.region.left + 7.5 && Math.abs(g.region.right - 8 - g.pop.right) <= 1 && g.pop.right < details.x && Math.round(g.pop.top - (a.y + a.height)) === 4 && g.focus === 'Cancel review',
+      JSON.stringify({ ...g, details: details.x }));
+    // It follows its control through a resize, still inside.
+    await page.setViewportSize({ width: width - 200, height: 1000 });
+    await page.waitForTimeout(200);
+    const after = await page.evaluate(`(${regionGeometry})('.wb-diagram-workspace .datum-workspace-centre')`);
+    const moved = await cancel.boundingBox();
+    check(`consequence region: at ${width - 200}px after a resize it stays open, under its control and inside the diagram`,
+      after && after.pop.right <= after.region.right - 7.5 && after.pop.left >= after.region.left + 7.5 && Math.abs(after.pop.top - (moved.y + moved.height + 4)) <= 1,
+      JSON.stringify(after));
+    await page.keyboard.press('Enter');
+    const done = await page.evaluate(() => ({ open: !!document.querySelector('.datum-consequence[data-mode="confirm"][data-open]'), said: document.querySelector('.wb-diagram-workspace .datum-statusbar')?.textContent ?? '' }));
+    check('consequence region: Enter answers it, focus returns to Cancel review, and the status bar says nothing is behind it',
+      !done.open && done.said.includes('Cancel review') && await cancel.evaluate((el) => el === document.activeElement), JSON.stringify(done));
+    await page.context().close();
+  }
+}
+
 // --- In the Studio: a toggletip on each start position label, and an Undo for a dropped selection ---
 {
   const page = await open(studio);

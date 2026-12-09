@@ -1038,6 +1038,57 @@ function ConsequenceStates() {
   );
 }
 
+/**
+ * A confirming consequence bounded by its anchor's region (decisions/0036, D15): two regions on a frame,
+ * each with Cancel review at its header's end. Drawn open in place, where the rule puts it, until the
+ * button opens the real one, which lands on the same spot. Nothing is behind the answer.
+ */
+function ConsequenceRegions() {
+  return (
+    <div className="wb-surface wb-consequence-regions" data-testid="consequence-regions">
+      <span className="wb-matrix-head">confirming, its control at its region's end edge: moved back inside the region</span>
+      <ConsequenceRegion at="end" />
+      <span className="wb-matrix-head">confirming, its control in a 14rem region: narrowed to the region, the message and buttons wrapped</span>
+      <ConsequenceRegion at="narrow" />
+    </div>
+  );
+}
+
+function ConsequenceRegion({ at }: { at: 'end' | 'narrow' }) {
+  const c = useCopy().help;
+  const [open, setOpen] = useState(false);
+  const [last, setLast] = useState<string | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const action = (
+    <>
+      <Button ref={button} onClick={() => setOpen(true)}>{c.cancelReview}</Button>
+      {open ? null : (
+        <div className="datum-consequence wb-static-consequence wb-region-consequence" data-open="" data-mode="confirm" role="dialog" aria-label="Example">
+          <p className="datum-consequence-message">{c.cancelReviewAsk}</p>
+          <div className="datum-consequence-actions">
+            <Button tabIndex={-1}>{c.keepReviewing}</Button>
+            <Button tabIndex={-1} variant="primary" data-force="focus">{c.cancelReview}</Button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+  const region = (title: string, withAction: boolean) => (
+    <Panel title={title} level={3} actions={withAction ? action : undefined} className={withAction ? 'wb-region-anchored' : undefined}>
+      <p className="datum-meta wb-region-body">{withAction ? <span role="status">{c.last(last ?? c.none)}</span> : c.regionBody}</p>
+    </Panel>
+  );
+  return (
+    <div className="wb-region-frame" data-at={at} data-region-demo={at}>
+      {region(c.regionDiagram, at === 'end')}
+      {region(c.regionDetails, at === 'narrow')}
+      <ConsequencePopover mode="confirm" open={open} anchor={button} message={c.cancelReviewAsk}
+        confirmLabel={c.cancelReview} cancelLabel={c.keepReviewing}
+        onConfirm={() => setLast(c.reviewCancelled)} onCancel={() => setLast(c.reviewKept)} onClose={() => setOpen(false)} />
+    </div>
+  );
+}
+
 /** A consequence popover in place, open, for the state matrix. */
 function StaticConsequence({ mode = 'inform', message, actions, focus }: {
   mode?: 'inform' | 'confirm'; message: ReactNode; actions: Array<{ label: string; primary?: boolean; ghost?: boolean }>; focus?: string;
@@ -1619,8 +1670,9 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         <ToggletipTexts />
       </Block>
 
-      <Block title="Consequence popover" note="One line at the moment of action, anchored to the control just used: below it, start-aligned, 4px clear, flipping above. Informing says what was done, with Undo: it takes no focus, its message is a polite live region, F6 moves to Undo and back, as do Tab and Shift+Tab from Undo, which also close it, and the next press, key, wheel or scroll closes it; it does not time out. Confirming asks first, with the action's own verb: a non-modal dialog that starts on the action, or on Cancel for a risky one, keeps Tab between the two, answers Escape, a press or a click outside and focus moving out with Cancel, follows its anchor through a scroll, and returns focus to the control. After a menu command it anchors to the menu's trigger, or the context menu's point. Try the checkbox, the Wall 3 menu and the context menu above.">
+      <Block title="Consequence popover" note="One line at the moment of action, anchored to the control just used: below it, start-aligned, 4px clear, flipping above. Informing says what was done, with Undo: it takes no focus, its message is a polite live region, F6 moves to Undo and back, as do Tab and Shift+Tab from Undo, which also close it, and the next press, key, wheel or scroll closes it; it does not time out. Confirming asks first, with the action's own verb: a non-modal dialog that starts on the action, or on Cancel for a risky one, keeps Tab between the two, answers Escape, a press or a click outside and focus moving out with Cancel, follows its anchor through a scroll, and returns focus to the control. After a menu command it anchors to the menu's trigger, or the context menu's point. It stays inside the region that holds its control, the nearest dock, centre or panel, 8px in: where start-aligned would cross the region's end it moves back inside, and in a region narrower than itself it narrows and wraps, never crossing into the neighbouring one (decisions/0036, D15). Try the checkbox, the Wall 3 menu and the context menu above, and Cancel review below.">
         <ConsequenceStates />
+        <ConsequenceRegions />
       </Block>
 
       <Block title="Splitter and rail" note="A panel's seam is the 8px gap between two blocks on the frame. The splitter adds a hit area centred on it and an always-visible grip, so resizing is not found by hovering. A closed panel leaves a rail at the same edge, and all of it opens the panel again.">

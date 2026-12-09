@@ -94,7 +94,8 @@ not do, at a corner.
 12. **When the anchor scrolls (D10)**, confirming follows it, held at the edge of the region it scrolled out
     of, and never closes for a scroll, a resize or a layout change. A toggletip and an informing popover
     close on a scroll instead.
-13. **Place and layout (D11)**: below the anchor, start-aligned, 4px clear, above where it does not fit. The
+13. **Place and layout (D11)**: below the anchor, start-aligned, 4px clear, above where it does not fit
+    (bounded across by the anchor's region since #53: see the change below). The
     message and its buttons share one row and wrap to two when the message does not fit beside them; the
     buttons stay at the end, the action last; Undo is a ghost button. 8px inside the boundary, and the
     message 4px more, so its text is 12px in, as a notice's is, and a focused button's ring stays inside.
@@ -184,3 +185,80 @@ whole control and start-aligned to it, has none.
   already queued in NVDA or VoiceOver, which is what the delay relies on). The menu help's tooltip is hidden
   from assistive technology while the menu is open, since React Aria's menus hide what is outside them; the
   item's description carries the same text.
+
+## Changed after 0.4.0-rc.4: a consequence popover stays inside its anchor's region (#53)
+
+Assurance Forge put a "Cancel review" confirm on a control at the end of the diagram's bar. Placed
+start-aligned and bounded only by the window (React Aria's `useOverlayPosition`, 12px from the window's
+sides), it crossed into the next dock and covered Element Properties. The same happens in the workbench's
+Diagram workspace, where it covered the Details dock, and to a control at the end of a 14rem dock, where
+the window pushed it back over the diagram. The owner saw three options, shot from the running workspace
+at 1480px in both places: the end of the diagram's bar, and the end of the 14rem Details dock.
+
+- **A. As before**: start-aligned, bounded by the window. Covers the Details dock in the first case, and
+  spills out of the dock over the diagram in the second.
+- **B. Shift inside the anchor's region.** It moves back until its end is 8px inside the region; in a
+  region narrower than itself it narrows to the region and wraps, the message onto three lines and the
+  buttons one above the other. Inside in both cases, but tall in the narrow one. Chosen: the owner
+  preferred wrapping tall when narrow to spilling out.
+- **C. Flip to end-aligned** with the anchor. The same as B in the first case, where the anchor is flush
+  with the region's end; in the second it still reaches back over the diagram.
+
+**D15. Now.** A consequence popover, confirming and informing, is bounded across by its anchor's
+**region**: the nearest ancestor of the anchor that is a block of panel on the frame (design spec §2),
+that is the nearest of `[data-datum-region]`, `.datum-workspace-stack-view`, `.datum-workspace-dock`,
+`.datum-workspace-centre` and `.datum-panel` (`CONSEQUENCE_REGION` in `ConsequencePopover.tsx`). A product whose regions are not
+DATUM's marks its own with `data-datum-region`. With no region, the window bounds it, as before. For a
+rectangle anchor, such as a context menu's point, the region is the one under the rectangle's centre; when
+the anchor has gone, the one holding where focus went.
+
+- It stays 8px inside the region, the gap between two regions on the frame, and 12px inside the window as
+  before. A region partly scrolled out of view bounds it by the part that can be seen.
+- Start-aligned below its anchor where that fits; otherwise it moves back inside the region.
+- When the region is narrower than its own width, it narrows to the region (`--datum-consequence-room`,
+  which `max-inline-size` takes) and wraps: the message onto more lines, then the buttons one above the
+  other, at the end, the action last. It is never narrower than its widest button, so only a region
+  narrower than that lets it cross the region's edge, starting at the region's start.
+- Down, nothing changed: 4px below, above where it does not fit below in the window and there is more room
+  above. Confirming follows its anchor through scrolls and layout changes, held at the edge of the region
+  the anchor scrolled out of (D10); informing still closes on a scroll.
+
+**Informing too.** The harm is the same, an Undo covering the next dock, and one rule is easier to predict
+and to document; an informing message is usually shorter, so it moves less often.
+
+**Mechanism.** React Aria's `boundaryElement` was checked in react-aria 3.53.1 (`calculatePosition`): it
+does shift the overlay across to stay inside the boundary, but it does not narrow it (an overlay wider than
+the boundary is start-aligned and overflows the end), and it also bounds the block axis: the flip measures
+room inside the boundary, and the boundary's foot sets a `max-height` that a popover with visible overflow
+spills out of. A region such as a panel can be short. So `ConsequencePopover` no longer uses
+`useOverlayPosition`: it finds the region, sets `--datum-consequence-room` to the span it may take, measures
+itself and places itself, `position: fixed`, each frame while open, writing only when something moved. The
+flip and the window's 12px are as React Aria had them. The open popover is `inline-size: max-content` with
+`min-inline-size: min-content`, so where it is put does not size it. Start follows the anchor's own
+direction, as the menus' does.
+
+**Plain HTML.** `vanilla.html` does it with CSS anchor positioning: the panel is named (`anchor-name`), the
+popover's insets run from its control's start to 8px inside the panel's end, and a `@position-try` fallback
+puts it 8px inside the panel at both ends, end-aligned and at its own width up to that span, so it narrows;
+`flip-block` and both together follow. The recipe is in `consequence.css`'s header. A script that places
+it instead sets `--datum-consequence-room`.
+
+**What it costs.** In a narrow region a question is tall: three lines and two stacked buttons in a 14rem
+dock, covering more of that dock's own content. A popover from a control at a region's end no longer starts
+under it, so the eye travels back to its start.
+
+- Checked: unit tests of the bounds and the placement (start, moved back, wider than its region, right to
+  left, the flip) and of the region lookup for a dock, a panel and a marked region. In Chromium
+  (`interact.mjs`): on the Components page's specimen, at compact and at touch in Japanese, the confirm at a
+  region's end edge ends 8px inside it, 4px under its control, and the one in a 14rem region is no wider than
+  the region less 16px, with both buttons inside it and hit by a press at their centre, each landing where
+  the specimen draws it; it still starts on the action, keeps Tab between the two, and answers Escape with
+  Cancel, returning focus. In the Diagram workspace at 1600 and 1024px, Cancel review asks inside the
+  diagram, 8px from its end and clear of Details, follows its control through a resize, and Enter answers it
+  and returns focus. In `vanilla.html` (`vanilla.mjs`), both popovers are inside the panel, 8px from its
+  ends. Both themes, compact and touch, English and Japanese, at 1600, 1024 and 720px. The Components page's
+  Consequence popover block has visual baselines, dark compact English and light touch Japanese.
+- Not checked: the block axis against the region. A control in a centre's bar just above a bottom dock
+  still opens its popover over that dock when the window has room below; whether the region should bound
+  it down as well is the owner's to choose (`docs/backlog.md`). Right to left in a browser, Firefox and
+  Safari, and a toggletip, which keeps React Aria's window bound.

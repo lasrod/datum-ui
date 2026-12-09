@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { FocusScope } from 'react-aria/FocusScope';
-import { useOverlayPosition } from 'react-aria/useOverlayPosition';
 import type { AnchorRect } from './AnchoredTooltip';
 import { Button } from './Button';
 import { useOverlayRoot } from './DatumRoot';
 import { focusBack, focusableIn, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from './interaction';
-import { cx } from './internal';
+import { cx, isRtl } from './internal';
 
 /**
  * What a consequence points at: the control just used, a ref that follows it when it is replaced, or a
@@ -61,6 +60,16 @@ export type ConsequencePopoverProps = Common & (
   });
 
 const OFFSET = 4;
+/** How far inside the window it stays, as it did when React Aria placed it. */
+const WINDOW_INSET = 12;
+/** How far inside its region it stays: the gap between two regions on the frame. */
+const REGION_INSET = 8;
+/**
+ * What bounds it across (decisions/0036, D15): the nearest of these that holds its anchor. Each is a
+ * region, a block of panel on the frame: a dock's stacked view, a dock, the workspace's centre, a panel,
+ * or what a product marks with `data-datum-region`. With none, the window alone.
+ */
+export const CONSEQUENCE_REGION = '[data-datum-region], .datum-workspace-stack-view, .datum-workspace-dock, .datum-workspace-centre, .datum-panel';
 /** How long a closed informing message stays in its region: past any announcement of one line. */
 export const CONSEQUENCE_CLEAR_DELAY = 5000;
 /** Surfaces F6 reaches: focus moving to one does not leave a question unanswered. */
@@ -88,10 +97,55 @@ function visible(element: Element): DOMRect {
   return new DOMRect(left, top, right - left, bottom - top);
 }
 
+type Box = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * The span across that it may take: its region's, 8px in, and never closer than 12px to the window's
+ * sides. A region that is partly scrolled out of view bounds it by the part that can be seen.
+ */
+export function consequenceBounds(region: Box | null, viewportWidth: number): { left: number; right: number } {
+  return {
+    left: Math.max(WINDOW_INSET, region ? region.left + REGION_INSET : WINDOW_INSET),
+    right: Math.min(viewportWidth - WINDOW_INSET, region ? region.right - REGION_INSET : viewportWidth - WINDOW_INSET),
+  };
+}
+
+/**
+ * Where it goes (decisions/0036, D11 and D15). Across: start-aligned with its anchor where that fits
+ * inside the bounds, otherwise moved back inside them; one wider than the bounds (which only a region
+ * narrower than its widest button makes, since it narrows to the bounds) starts at their start. Down:
+ * 4px below the anchor, or 4px above it when it does not fit below in the window and there is more room
+ * above.
+ */
+export function placeConsequence({ anchor, bounds, size, viewportHeight, rtl }: {
+  anchor: Box;
+  bounds: { left: number; right: number };
+  size: { width: number; height: number };
+  viewportHeight: number;
+  rtl: boolean;
+}): { left: number; top: number } {
+  const start = rtl ? anchor.right - size.width : anchor.left;
+  const left = size.width > bounds.right - bounds.left
+    ? (rtl ? bounds.right - size.width : bounds.left)
+    : clamp(start, bounds.left, bounds.right - size.width);
+  const below = anchor.bottom + OFFSET;
+  const roomBelow = viewportHeight - WINDOW_INSET - below;
+  const roomAbove = anchor.top - OFFSET - WINDOW_INSET;
+  const top = size.height > roomBelow && roomAbove > roomBelow ? anchor.top - OFFSET - size.height : below;
+  return { left, top };
+}
+
 /**
  * One line at the moment of action, anchored to the control just used, saying what the action did or
  * is about to do (decisions/0036). Below the anchor, start-aligned, 4px clear, above where it does not
  * fit; on an overlay's surface, without a shadow. Controlled and kept mounted, as `Notice` is.
+ *
+ * It stays inside the anchor's region, the nearest `CONSEQUENCE_REGION` that holds the anchor (a dock,
+ * the workspace's centre, a panel, or what a product marks with `data-datum-region`), 8px in, and 12px
+ * inside the window; with no region, inside the window. Where start-aligned would cross the region's
+ * end it moves back inside, and in a region narrower than itself it narrows to the region and wraps,
+ * the message onto more lines and then the buttons one above the other. It never crosses into the
+ * neighbouring dock, unless the region is narrower than its widest button.
  *
  * Informing: it is done. The message is a polite live region that was in the page before it, and Undo
  * is outside it. It takes no focus: F6 moves to Undo and back, and Tab or Shift+Tab from Undo also goes
@@ -138,46 +192,60 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
 
   // Where it points: the anchor, what replaced it, or, if it went, where focus went. Kept inside the
   // regions that scroll it, so a waiting question holds at their edge.
-  const last = useRef<DOMRect | null>(null);
-  const targetRect = useCallback(() => {
+  const last = useRef<{ rect: DOMRect; element: Element | null } | null>(null);
+  const target = useCallback(() => {
     const a = latest.current.anchor;
-    let rect: DOMRect | null = null;
-    if (a && isRect(a)) rect = new DOMRect(a.x, a.y, a.width, a.height);
-    else {
+    if (a && isRect(a)) {
+      // A point has no element: what is under it says which region it is in.
+      const under = document.elementsFromPoint?.(a.x + a.width / 2, a.y + a.height / 2).find((el) => !ref.current?.contains(el)) ?? null;
+      last.current = { rect: new DOMRect(a.x, a.y, a.width, a.height), element: under };
+    } else {
       let element = elementOf(a);
       if (!element?.isConnected) element = workingFocus();
-      if (element?.isConnected) rect = visible(element);
+      if (element?.isConnected) last.current = { rect: visible(element), element };
     }
-    if (rect) last.current = rect;
-    return last.current ?? new DOMRect(0, 0, 0, 0);
+    return last.current ?? { rect: new DOMRect(0, 0, 0, 0), element: null };
   }, []);
-  // React Aria places from an element; the rectangle above is what it measures.
-  const page = useRef<Element | null>(typeof document === 'undefined' ? null : document.documentElement);
-  const { overlayProps, updatePosition } = useOverlayPosition({
-    targetRef: page,
-    overlayRef: ref,
-    placement: 'bottom start',
-    offset: OFFSET,
-    containerPadding: 12,
-    isOpen: open,
-    onClose: null,
-    getTargetRect: targetRect,
-  });
 
-  // Confirming follows its anchor through scrolls and layout changes. Each frame is cheap: one rectangle.
-  useEffect(() => {
-    if (!open || !confirming) return undefined;
+  // Placed from the anchor and its region each frame while it is open, so it follows a scroll, a resize
+  // and a layout change, and writes only when something moved. The region's span, as
+  // --datum-consequence-room, narrows it: its CSS wraps the message and then the buttons.
+  const place = useCallback(() => {
+    const el = ref.current;
+    const at = target();
+    if (!el) return '';
+    const view = document.documentElement;
+    const region = at.element?.closest(CONSEQUENCE_REGION);
+    const viewport = { width: view.clientWidth || window.innerWidth, height: view.clientHeight || window.innerHeight };
+    const bounds = consequenceBounds(region ? visible(region) : null, viewport.width);
+    const room = `${Math.max(0, bounds.right - bounds.left)}px`;
+    if (el.style.getPropertyValue('--datum-consequence-room') !== room) el.style.setProperty('--datum-consequence-room', room);
+    const { width, height } = el.getBoundingClientRect();
+    const rtl = isRtl(at.element ?? view);
+    const { left, top } = placeConsequence({ anchor: at.rect, bounds, size: { width, height }, viewportHeight: viewport.height, rtl });
+    const style = `${left}px ${top}px`;
+    if (`${el.style.left} ${el.style.top}` !== style) {
+      el.style.left = `${left}px`;
+      el.style.top = `${top}px`;
+    }
+    return style;
+  }, [target]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!open || !el) return undefined;
+    // Above what is open, as React Aria's placement put it.
+    el.style.zIndex = '100000';
+    place();
     let frame = 0;
-    let seen = '';
-    const follow = () => {
-      const r = targetRect();
-      const key = `${r.x} ${r.y} ${r.width} ${r.height}`;
-      if (key !== seen) { seen = key; updatePosition(); }
-      frame = requestAnimationFrame(follow);
-    };
+    const follow = () => { place(); frame = requestAnimationFrame(follow); };
     frame = requestAnimationFrame(follow);
-    return () => cancelAnimationFrame(frame);
-  }, [open, confirming, targetRect, updatePosition]);
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const property of ['left', 'top', 'z-index', '--datum-consequence-room']) el.style.removeProperty(property);
+    };
+  }, [open, place]);
+  // Its own size changes with its message: placed again at once, not a frame late.
+  useLayoutEffect(() => { if (open) place(); });
 
   // Escape closes it, or cancels, wherever focus is, and goes no further: the first Escape is its own.
   useEffect(() => {
@@ -306,7 +374,6 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
       data-open={open ? '' : undefined}
       role={open ? (confirming ? 'dialog' : 'group') : undefined}
       aria-labelledby={open ? messageId : undefined}
-      style={open ? overlayProps.style : undefined}
       {...focusProps}
       onKeyDown={onKeyDown}
     >

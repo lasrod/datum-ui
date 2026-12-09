@@ -270,7 +270,11 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   (`decisions/0036-toggletip-and-consequence-popover.md`).
 - A consequence popover (`ConsequencePopover`) is one line at the moment of action, anchored to the control
   just used: below it, start-aligned, 4px clear, above where it does not fit; after a menu command, at the
-  menu's trigger or the context menu's point. Informing says what the action also did, with Undo, takes no
+  menu's trigger or the context menu's point. It stays inside its anchor's region, the nearest dock's
+  stacked view, dock, workspace centre, panel or element marked `data-datum-region`, 8px in (the window
+  where there is none): where start-aligned would cross the region's end it moves back inside, and in a
+  region narrower than itself it narrows to the region and wraps, the message and then the buttons, so it
+  never crosses into the neighbouring dock (#53). Informing says what the action also did, with Undo, takes no
   focus, is announced politely, and closes at the next interaction; it does not time out, and its message
   leaves the live region a few seconds after it closes. Confirming asks
   first with the action's verb and Cancel, as a non-modal dialog, and follows its control through a scroll.

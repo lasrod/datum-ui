@@ -27,6 +27,13 @@ Known gaps, found while building v0.2. Highest value first.
   from assistive technology while the menu is open (React Aria's menu hides what is outside it); its
   description carries the text. A focused field-label mark's ring reaches 2px over the field's top edge.
   Assurance Forge's standing hints and notes are not yet moved behind marks.
+- Consequence popover inside its region (`decisions/0036`, D15, #53), the owner's call: whether the region
+  bounds it down as well as across. A control in a centre's bar just above a bottom dock still opens its
+  popover over that dock when the window has room below. Also open: a toggletip keeps React Aria's window
+  bound, so beside a mark at a dock's end its text can cross into the next dock; a region narrower than a
+  popover's widest button lets it cross, starting at the region's start; right to left is untested in a
+  browser; in `vanilla.html` the region is named per page, since an `@position-try` rule cannot take the
+  anchor's region from the element.
 - Status bar (`decisions/0037`), the owner's calls: at 0 a status-bar button's bare 48px rail can read
   as a dash between the label and the count, at 1x in light; an end mark on the rail would need a choice.
   Open and focused, the edge touches the ring, as a focused tab's does; a 1px gap would separate them, for
