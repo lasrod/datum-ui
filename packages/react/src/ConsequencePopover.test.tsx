@@ -350,6 +350,47 @@ describe('ConsequencePopover, confirming', () => {
   });
 });
 
+describe('ConsequencePopover, closed from outside (#53)', () => {
+  let close: () => void = () => {};
+  /** A confirm the product closes itself, after removing the control that opened it. */
+  function Removed({ withFallback }: { withFallback: boolean }) {
+    const [open, setOpen] = useState(false);
+    const [opener, setOpener] = useState(true);
+    const button = useRef<HTMLButtonElement>(null);
+    const region = useRef<HTMLDivElement>(null);
+    close = () => { setOpener(false); setOpen(false); };
+    return (
+      <DatumRoot theme="light" density="compact" lang="en">
+        <div ref={region}><input aria-label="Reviewer" /></div>
+        {opener ? <Button ref={button} onClick={() => setOpen(true)}>Cancel review</Button> : null}
+        <ConsequencePopover mode="confirm" open={open} anchor={button} message="Cancel this review?"
+          confirmLabel="Cancel review" cancelLabel="Keep reviewing" onConfirm={() => {}} onClose={() => setOpen(false)}
+          returnFocus={withFallback ? () => region.current : undefined} />
+      </DatumRoot>
+    );
+  }
+
+  it('sends focus to returnFocus when the control that opened it is gone', async () => {
+    const user = userEvent.setup();
+    render(<Removed withFallback />);
+    await user.click(screen.getByRole('button', { name: 'Cancel review' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Keep reviewing' })).toBeInTheDocument());
+    await waitFor(() => expect(popover().contains(document.activeElement)).toBe(true));
+    act(() => close());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Reviewer' })).toHaveFocus();
+  });
+
+  it('leaves focus on the body without one, as before', async () => {
+    const user = userEvent.setup();
+    render(<Removed withFallback={false} />);
+    await user.click(screen.getByRole('button', { name: 'Cancel review' }));
+    await waitFor(() => expect(popover().contains(document.activeElement)).toBe(true));
+    act(() => close());
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
 describe('ConsequencePopover, one at a time', () => {
   it('a new consequence replaces the one before it', async () => {
     const user = userEvent.setup();

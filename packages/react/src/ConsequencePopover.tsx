@@ -31,6 +31,14 @@ type Common = {
   message: ReactNode;
   /** Every way it closes: the next interaction, Escape, Undo, either answer. The product sets `open` to false. */
   onClose: () => void;
+  /**
+   * Where focus goes when it closes with nowhere else to be: when neither the control that had focus
+   * before it nor anything in the anchor is still in the page, as when the product removed the control
+   * that opened it. Give the region the person was working in, or a control in it: the element itself
+   * if it takes focus, else the first control inside it, gets focus. Without it, focus is left on the
+   * page's body (#53).
+   */
+  returnFocus?: () => HTMLElement | null;
   className?: string;
 };
 
@@ -242,9 +250,10 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     const active = document.activeElement;
     // Only when focus has nowhere else to be: an answer that moved focus on keeps it there.
     if (active && active !== document.body && !ref.current?.contains(active)) return;
-    const back = from.current?.isConnected ? from.current : focusableIn(elementOf(latest.current.anchor));
+    const back = (from.current?.isConnected ? from.current : focusableIn(elementOf(latest.current.anchor)))
+      ?? focusableIn(latest.current.props.returnFocus?.() ?? null);
     from.current = null;
-    if (back) focusBack(back);
+    if (back?.isConnected) focusBack(back);
   }, [open, confirming]);
 
   // Confirming: Tab and Shift+Tab stay among its buttons. Informing: they go back where F6 came from,
@@ -255,7 +264,8 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
       event.preventDefault();
       back();
       if (ref.current?.contains(document.activeElement) || document.activeElement === document.body) {
-        (focusableIn(elementOf(latest.current.anchor)) ?? workingFocus())?.focus({ preventScroll: true });
+        const fallback = focusableIn(elementOf(latest.current.anchor)) ?? workingFocus() ?? focusableIn(latest.current.props.returnFocus?.() ?? null);
+        if (fallback?.isConnected) focusBack(fallback);
       }
       close();
       return;
