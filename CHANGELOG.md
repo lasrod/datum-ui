@@ -43,6 +43,21 @@ React `Section`, or passed `onToggle`, moves to `button.datum-section-header[ari
 To migrate: a product that overrides `inset-block-end` on `.datum-notice` must add
 `var(--datum-notice-lift, 0px)` to it, or it loses the lift.
 
+- A `ConsequencePopover` stays inside its anchor's region, confirming and informing (`decisions/0036`, D15,
+  #53). The region is the nearest of `[data-datum-region]`, `.datum-workspace-stack-view`,
+  `.datum-workspace-dock`, `.datum-workspace-centre` and `.datum-panel` holding the anchor, or the window
+  where there is none. It keeps 8px inside the region and 12px inside the window. Start-aligned under its
+  control where that fits; otherwise moved back inside, so a control at a dock's end no longer opens a
+  popover over the next dock. In a region narrower than itself it narrows to the region and wraps, the
+  message onto more lines and the buttons one above the other; never narrower than its widest button. Down,
+  it still goes below, or above where it does not fit, and a confirming one still follows its control. It
+  now places itself rather than through React Aria's `useOverlayPosition`, whose `boundaryElement` moves an
+  overlay inside a boundary but does not narrow it, and also caps its height at the boundary's foot. Plain
+  HTML: `.datum-consequence[data-open]` is `inline-size: max-content` with `min-inline-size: min-content`, and
+  its `max-inline-size` takes `--datum-consequence-room`, the span a placing script gives it. With CSS anchor
+  positioning, name the region and add a `@position-try` fallback 8px inside it, as `consequence.css`'s
+  header and `vanilla.html` do; without either, a page's popover is bounded by the window, as before.
+
 - A dock's tab-bar action draws its focus ring inside its box, as the tabs beside it do, so a dock
   that clips no longer cuts off the ring's top edge at compact density (#73). Plain HTML: any
   `.datum-button` inside `.datum-tabs-actions` takes `outline-offset: calc(-1 * var(--datum-focus-width))`

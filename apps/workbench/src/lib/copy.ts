@@ -306,6 +306,14 @@ const en = {
     checksAsk: 'Turn off checks for this branch? Its findings stay, unreviewed.',
     turnOff: 'Turn off',
     archived: 'Moved to the Archive view.',
+    regionDiagram: 'Diagram',
+    regionDetails: 'Details',
+    regionBody: 'A region: a block of panel on the frame.',
+    cancelReview: 'Cancel review',
+    cancelReviewAsk: 'Cancel this review? Its findings so far stay in the case.',
+    keepReviewing: 'Keep reviewing',
+    reviewCancelled: 'review cancelled',
+    reviewKept: 'kept reviewing',
   },
 };
 
@@ -608,6 +616,14 @@ const ja: Copy = {
     checksAsk: 'このブランチのチェックをオフにしますか？ 既存の指摘は未レビューのまま残ります。',
     turnOff: 'オフにする',
     archived: 'アーカイブ ビューに移動しました。',
+    regionDiagram: 'ダイアグラム',
+    regionDetails: '詳細',
+    regionBody: '領域：フレーム上のパネルのブロック。',
+    cancelReview: 'レビューを中止',
+    cancelReviewAsk: 'このレビューを中止しますか？これまでの所見はケースに残ります。',
+    keepReviewing: 'レビューを続ける',
+    reviewCancelled: 'レビューを中止しました',
+    reviewKept: 'レビューを続けました',
   },
 };
 

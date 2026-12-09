@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronDown, ChevronUp, Maximize, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
-  AnchoredTooltip, Button, ContextMenu, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
+  AnchoredTooltip, Button, ConsequencePopover, ContextMenu, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
   StatusBar, StatusBarButton, StatusBarMessage, Submenu, Table, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
   type QuantityDef, type TableColumn, type TableSort, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@assurance-forge/datum-react';
@@ -231,12 +231,16 @@ function Terms({ node, lang, title }: { node: DiagramNode; lang: DiagramLang; ti
   );
 }
 
-/** The zoom controls a diagram's centre carries: the route that needs no drag or wheel. */
-function ZoomBar({ view, setView, size, onFit }: {
+/**
+ * The zoom controls a diagram's centre carries: the route that needs no drag or wheel. `end` is what
+ * sits at the bar's end, as a review's Cancel review does.
+ */
+function ZoomBar({ view, setView, size, onFit, end }: {
   view: DiagramView;
   setView: (f: (v: DiagramView) => DiagramView) => void;
   size: { width: number; height: number };
   onFit: () => void;
+  end?: ReactNode;
 }) {
   const zoomBy = (factor: number) => setView((v) => zoomAbout(v, factor, size.width / 2, size.height / 2));
   return (
@@ -246,6 +250,7 @@ function ZoomBar({ view, setView, size, onFit }: {
         onCommit={(value) => { if (value !== null) setView((v) => zoomAbout(v, value / 100 / v.zoom, size.width / 2, size.height / 2)); }} />
       <Tooltip text="Zoom in (+)"><Button variant="ghost" iconOnly icon={<Plus />} aria-label="Zoom in" onClick={() => zoomBy(1.25)} /></Tooltip>
       <Tooltip text="Fit all (Shift+1)"><Button variant="ghost" iconOnly icon={<Maximize />} aria-label="Fit all" onClick={onFit} /></Tooltip>
+      {end ? <div className="wb-diagram-bar-end">{end}</div> : null}
     </div>
   );
 }
@@ -268,6 +273,7 @@ const WORDS = {
     chooseFirst: 'Choose a node first: this goes under one.',
     menuIdle: 'Right-click a node or the ground, or press Shift+F10 or the menu key: a context menu lists what can be added there.',
     notice: 'Notice', filed: 'Route checker filed a finding on G2 for you to review. View it now?', notNow: 'Not now', viewIt: 'View', viewed: 'View the finding on G2',
+    cancelReview: 'Cancel review', cancelReviewAsk: 'Cancel this review? Its findings so far stay in the case.', keepReviewing: 'Keep reviewing',
   },
   ja: {
     evidence: 'エビデンス', evidenceName: '名前', supports: '支える対象', location: '場所', evidenceNone: 'エビデンスはまだありません', evidenceHint: 'Enter でエビデンスを表示', showEvidence: (ident: string) => `${ident}を表示`,
@@ -286,6 +292,7 @@ const WORDS = {
     chooseFirst: '先にノードを選んでください。これはノードの下に置きます。',
     menuIdle: 'ノードか余白を右クリックするか、Shift+F10またはメニューキーを押すと、そこに追加できるものがコンテキストメニューに表示されます。',
     notice: 'お知らせ', filed: 'Route checker が G2 に所見を登録しました。今すぐ確認しますか？', notNow: '後で', viewIt: '表示', viewed: 'G2 の所見を表示',
+    cancelReview: 'レビューを中止', cancelReviewAsk: 'このレビューを中止しますか？これまでの所見はケースに残ります。', keepReviewing: 'レビューを続ける',
   },
 };
 
@@ -343,6 +350,10 @@ export function DiagramWorkspace() {
   const [saidKey, setSaidKey] = useState(0);
   const setSaid = (next: typeof said) => { setSaidState(next); setSaidKey((n) => n + 1); };
   const [away, setAway] = useState(false);
+  // Cancel review, at the end of the diagram's bar, asks first: its question stays inside the diagram's
+  // region rather than crossing into Details (decisions/0036, D15). Nothing is behind the answer.
+  const cancelReview = useRef<HTMLButtonElement>(null);
+  const [asking, setAsking] = useState(false);
   // A finding filed by an agent, which the person did not do. It arrives after the first paint, into a
   // live region that is already in the page, as a product's would. Plain demonstration data.
   const [filed, setFiled] = useState(false);
@@ -475,7 +486,8 @@ export function DiagramWorkspace() {
         layout={layout}
         onLayoutChange={setLayout}
         onMeasure={setMeasure}
-        centreHeader={<ZoomBar view={view} setView={setView} size={size} onFit={() => setFit((n) => n + 1)} />}
+        centreHeader={<ZoomBar view={view} setView={setView} size={size} onFit={() => setFit((n) => n + 1)}
+          end={<Button ref={cancelReview} onClick={() => setAsking(true)}>{w.cancelReview}</Button>} />}
         start={{ name: w.explorer, arrangement: 'stacked', min: 14, icons: { hide: <PanelLeftClose />, show: <PanelLeftOpen /> },
           views: [
             { id: 'cases', label: w.cases, nameInText: w.casesInText, min: 7, content: (
@@ -509,6 +521,8 @@ export function DiagramWorkspace() {
         { label: w.notNow, onClick: () => setFiled(false) },
         { label: w.viewIt, primary: true, onClick: () => { setFiled(false); select('g2'); say(w.viewed); } },
       ]}>{w.filed}</Notice>
+      <ConsequencePopover mode="confirm" open={asking} anchor={cancelReview} message={w.cancelReviewAsk}
+        confirmLabel={w.cancelReview} cancelLabel={w.keepReviewing} onConfirm={() => say(w.cancelReview)} onClose={() => setAsking(false)} />
       <AwayGoalDialog open={away} onOpenChange={setAway} onAdd={(ident) => say(`${awayGoalWords[lang].title}: ${ident}`)} />
       <StatusBar>
         <StatusBarButton tone={problems.length ? 'warning' : undefined} aria-expanded={showing.includes('problems')} onClick={() => togglePanel('problems')}>

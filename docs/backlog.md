@@ -27,6 +27,13 @@ Known gaps, found while building v0.2. Highest value first.
   from assistive technology while the menu is open (React Aria's menu hides what is outside it); its
   description carries the text. A focused field-label mark's ring reaches 2px over the field's top edge.
   Assurance Forge's standing hints and notes are not yet moved behind marks.
+- Consequence popover inside its region (`decisions/0036`, D15, #53), the owner's call: whether the region
+  bounds it down as well as across. A control in a centre's bar just above a bottom dock still opens its
+  popover over that dock when the window has room below. Also open: a toggletip keeps React Aria's window
+  bound, so beside a mark at a dock's end its text can cross into the next dock; a region narrower than a
+  popover's widest button lets it cross, starting at the region's start; right to left is untested in a
+  browser; in `vanilla.html` the region is named per page, since an `@position-try` rule cannot take the
+  anchor's region from the element.
 - A toggletip after a label that wraps goes to a line of its own in a property label, a field's label line
   and a checkbox's group: a word joiner cannot hold it, since a browser may wrap before any inline-block
   (CSS Text 3, 5.1). A section's title line keeps it with the last word by not wrapping the line and
