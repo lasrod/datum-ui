@@ -82,11 +82,18 @@ itself, as it would any other markup.
 
 ## Scorecard shortfalls accepted
 
-To be confirmed against the first run on master; each with its reason.
+From the first run on master (9 December 2026), each with its reason. Findings are in code scanning.
 
-- **Code-Review:** one maintainer, so changes are merged without a second person's approval. Agents
+- **Code-Review (0):** one maintainer, so changes are merged without a second person's approval. Agents
   review in their place, and the maintainer approves each merge.
-- **Signed-Releases:** waits on the owner's decision on signed tags, above. Releases carry npm provenance
-  and a GitHub attestation in the meantime.
-- **CII-Best-Practices, Fuzzing:** not taken up for a UI library. Fuzzing has little to find in components
-  that render text as text.
+- **Branch-Protection (3):** master requires the CI checks and blocks force pushes and deletion, but no
+  approving review, for the same reason. A required review would follow the owner's decision on a
+  person's approval per release, above.
+- **Maintained (0):** the repository is under 90 days old. It clears itself.
+- **SAST (5):** CodeQL scans each change, but not the commits made before it was turned on. It rises as
+  new commits replace them in the window Scorecard reads.
+- **CII-Best-Practices (0), Fuzzing (0):** not taken up for a UI library. Fuzzing has little to find in
+  components that render text as text.
+- **Signed-Releases:** not scored yet, since no release has had attached files signed or attested. Waits
+  on the owner's decision on signed tags; releases carry npm provenance and a GitHub attestation in the
+  meantime.
