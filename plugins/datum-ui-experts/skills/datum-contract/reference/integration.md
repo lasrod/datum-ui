@@ -207,6 +207,14 @@ A context menu on a canvas or a tree is `ContextMenu` with `useContextMenu`
 `keyboardPosition` the selected node's point in client pixels; render the menu beside the element, not
 inside it. Items the target cannot take are `unavailable` with a `reason` that says why.
 
+A choice that must not be made for the person, as Assurance Forge's Use pattern… asks of each optional
+element, is a `SegmentedControl` with `value={null}`, `required`, and `aria-describedby` pointing at the
+element's statement (`decisions/0040-segmented-box-and-no-value.md`). Drop the `''` passed through the
+generic. Give each question still open an `error` after Apply, in the product's language with its
+`errorLabel`, and move focus to the first. A page without React writes the fieldset with
+`role="radiogroup"` and those attributes, and the message under the control, as `selection.css` shows.
+Every segmented control now draws its own box: remove any box a product drew round one.
+
 A form value from a list longer than a segmented control holds is `Select`
 (`decisions/0032-select.md`), not a styled `<select>`, whose popup ignores the theme. Give an option that
 cannot be chosen now its reason in `unavailable`; put a count in `detail`; group options in sections to set

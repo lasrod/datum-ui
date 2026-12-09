@@ -63,9 +63,71 @@ describe('SegmentedControl', () => {
       );
     }
     render(<Demo />);
-    expect(screen.getByRole('group', { name: 'Camera' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Camera' })).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: 'Free' }));
     expect(screen.getByRole('radio', { name: 'Free' })).toBeChecked();
+  });
+
+  const ANSWERS = [{ value: 'include', label: 'Include' }, { value: 'leave-out', label: 'Leave out' }] as const;
+
+  it('has no value: no radio is checked, and a choice arrives', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<SegmentedControl legend="Include G4?" value={null} onChange={onChange} options={ANSWERS} />);
+    for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
+    const group = screen.getByRole('radiogroup', { name: 'Include G4?' });
+    expect(group).not.toHaveAttribute('aria-required');
+    expect(group).not.toHaveAttribute('aria-invalid');
+    expect(group).not.toHaveAttribute('aria-describedby');
+    await user.click(screen.getByRole('radio', { name: 'Leave out' }));
+    expect(onChange).toHaveBeenCalledWith('leave-out');
+  });
+
+  it('reaches a group with no value by Tab, and an arrow key chooses', async () => {
+    const user = userEvent.setup();
+    function Demo() {
+      const [v, setV] = useState<'include' | 'leave-out' | null>(null);
+      return <SegmentedControl legend="Include G4?" value={v} onChange={setV} options={ANSWERS} />;
+    }
+    render(<Demo />);
+    await user.tab();
+    expect(screen.getByRole('radio', { name: 'Include' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'Include' })).not.toBeChecked();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Leave out' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Leave out' })).toHaveFocus();
+  });
+
+  it('is required, and described by the text it is about', () => {
+    render(<>
+      <p id="g4">Braking: hazard 2 is mitigated</p>
+      <SegmentedControl legend="Include G4?" value={null} onChange={() => {}} options={ANSWERS} required aria-describedby="g4" />
+    </>);
+    const group = screen.getByRole('radiogroup', { name: 'Include G4?' });
+    expect(group).toHaveAttribute('aria-required', 'true');
+    expect(group).not.toHaveAttribute('aria-invalid');
+    expect(group).toHaveAccessibleDescription('Braking: hazard 2 is mitigated');
+  });
+
+  it('says it is invalid with a prefixed message, read after its own description', () => {
+    render(<>
+      <p id="g4">Braking: hazard 2 is mitigated</p>
+      <SegmentedControl legend="Include G4?" value={null} onChange={() => {}} options={ANSWERS} required aria-describedby="g4"
+        hint="Optional in the pattern" error="Choose Include or Leave out." errorLabel="Fel" />
+    </>);
+    const group = screen.getByRole('radiogroup', { name: 'Include G4?' });
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+    expect(group).toHaveAccessibleDescription('Braking: hazard 2 is mitigated Fel: Choose Include or Leave out.');
+    // The error replaces the hint.
+    expect(screen.queryByText('Optional in the pattern')).not.toBeInTheDocument();
+  });
+
+  it('shows a hint, which describes the group', () => {
+    render(<SegmentedControl legend="Units" value="metric" onChange={() => {}} hint="Applies to every panel"
+      options={[{ value: 'metric', label: 'Metric' }, { value: 'imperial', label: 'Imperial' }]} />);
+    const group = screen.getByRole('radiogroup', { name: 'Units' });
+    expect(group).not.toHaveAttribute('aria-invalid');
+    expect(group).toHaveAccessibleDescription('Applies to every panel');
   });
 });
 

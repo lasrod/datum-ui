@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { cx, isRtl, nextIndex } from './internal';
+import { cx, ids, isRtl, nextIndex } from './internal';
 import { ReasonTip } from './Reason';
 
 export type Option<V extends string> = {
@@ -19,17 +19,33 @@ type SegmentedProps<V extends string> = {
   legend: ReactNode;
   showLegend?: boolean;
   options: ReadonlyArray<Option<V>>;
-  value: V;
+  /** The chosen value, or `null` for none: no radio is checked, as for a question not yet answered. */
+  value: V | null;
+  /** Called with an option that can be chosen. An unavailable one never arrives. */
   onChange: (value: V) => void;
   name?: string;
   disabled?: boolean;
+  /**
+   * An answer is needed (`aria-required` on the group). It looks as any group does: "not yet
+   * answered" stays neutral until the product sets `error`. The browser does not block a form for it.
+   */
+  required?: boolean;
+  /** Helper text shown below the control. */
+  hint?: ReactNode;
+  /** Error text. Sets aria-invalid, draws the error boundary, describes the group and replaces the hint. */
+  error?: ReactNode;
+  /** Text prefix that marks the message as an error without relying on colour. Localise it. */
+  errorLabel?: ReactNode;
+  /** Ids of text that describes the question, such as the statement it is about. Read before the message. */
+  'aria-describedby'?: string;
   className?: string;
 };
 
 /**
- * Mutually exclusive modes (camera Chase/Cockpit/Free, units, view modes).
- * Built on native radios: arrow keys, form participation and screen-reader
- * semantics come from the platform. Not for actions — use Buttons for those.
+ * Mutually exclusive modes (camera Chase/Cockpit/Free, units, view modes), or a question with a few
+ * answers. Built on native radios: arrow keys, form participation and screen-reader semantics come
+ * from the platform. The fieldset is the radio group, so it carries required, invalid and its
+ * description. Not for actions — use Buttons for those.
  */
 export function SegmentedControl<V extends string>({
   legend,
@@ -39,17 +55,32 @@ export function SegmentedControl<V extends string>({
   onChange,
   name,
   disabled,
+  required,
+  hint,
+  error,
+  errorLabel = 'Error',
+  'aria-describedby': describedBy,
   className,
 }: SegmentedProps<V>) {
   const autoName = useId();
+  const messageId = `${autoName}-message`;
+  const message = error ?? hint;
   return (
-    <fieldset className={cx('datum-segmented-group', className)} disabled={disabled}>
+    <fieldset className={cx('datum-segmented-group', className)} disabled={disabled} role="radiogroup"
+      aria-required={required ? true : undefined} aria-invalid={error ? true : undefined}
+      aria-describedby={ids(describedBy, message ? messageId : null)}>
       <legend className={showLegend ? 'datum-field-label' : 'datum-visually-hidden'}>{legend}</legend>
       <div className="datum-segmented">
       {options.map((option) => (
         <Segment key={option.value} option={option} group={name ?? autoName} checked={option.value === value} onChange={onChange} />
       ))}
       </div>
+      {message ? (
+        <p id={messageId} className="datum-field-message" data-tone={error ? 'error' : undefined}>
+          {error ? <strong>{errorLabel}: </strong> : null}
+          {message}
+        </p>
+      ) : null}
     </fieldset>
   );
 }
