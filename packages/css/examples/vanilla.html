@@ -251,6 +251,35 @@
       <li class="datum-list-item" role="treeitem" aria-level="2" aria-setsize="2" aria-posinset="2" aria-expanded="false" aria-selected="false" tabindex="-1">
         <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Kansai</span><span class="datum-list-item-meta">region</span></li>
     </ul>
+    <!-- Two sections, one of each form, which look the same. A title with a toggletip after it needs the
+         button form, as nothing interactive may go inside <summary>: an h3 (one below the panel's h2)
+         holding a disclosure button named by the title, and the title line over it, whose mark is beside
+         the heading rather than in it. The script below turns aria-expanded and the body's hidden over on
+         a click; Enter and Space are the button's. Closed, the body is hidden="until-found", so find in
+         page opens it, as it does a <details>. -->
+    <div class="datum-section">
+      <div class="datum-section-header-row">
+        <h3 class="datum-section-title"><button type="button" class="datum-section-header" aria-expanded="true"
+            aria-controls="views-body" aria-labelledby="views-title"></button></h3>
+        <div class="datum-section-header-text"><span class="datum-section-header-label" id="views-title" aria-hidden="true">Saved views</span>&#8288;<button
+            type="button" class="datum-toggletip" aria-label="More information: Saved views" aria-expanded="false"
+            aria-controls="views-help" popovertarget="views-help" style="anchor-name: --views-help"></button></div>
+      </div>
+      <div class="datum-section-body" id="views-body"><p class="datum-meta" style="margin: 0">No saved views yet.</p></div>
+    </div>
+    <details class="datum-section">
+      <summary class="datum-section-header">Recent places</summary>
+      <div class="datum-section-body"><p class="datum-meta" style="margin: 0">Shibuya station area</p></div>
+    </details>
+    <!-- After a title the mark's hit area starts at the title's end, with the glyph 8px in at every
+         density, so the caret's centre, 14px from the surface's start, is 2px past the hit area's start. -->
+    <div class="datum-toggletip-content" id="views-help" popover="auto"
+         style="position-anchor: --views-help; inset-block-start: calc(anchor(center) + 19px); inset-inline-start: calc(anchor(start) + 2px); position-try-fallbacks: flip-block"></div>
+    <p class="datum-visually-hidden" role="status" data-said-for="views-help"></p>
+    <template data-for="views-help">
+      <div class="datum-toggletip-caret" aria-hidden="true"></div>
+      <p class="datum-toggletip-text">A saved view keeps the camera and the layers, in this browser.</p>
+    </template>
   </section>
 
   <!-- A table: records under named columns, sorted by one, one row selected. Without script
@@ -362,6 +391,19 @@
   <script type="module">
     import { createTimeSeriesChart, formatClock, formatNumber } from '../../charts/dist/datum-charts.js';
     import { bindQuantityInput, describeQuantityProblem } from '../../quantity/dist/datum-quantity.js';
+
+    // A section in the button form: a click on its header turns aria-expanded and the body's hidden
+    // over (Enter and Space click a button), and find in page opens a closed one before it shows a match.
+    for (const header of document.querySelectorAll('button.datum-section-header[aria-controls]')) {
+      const body = document.getElementById(header.getAttribute('aria-controls'));
+      const show = (open) => {
+        header.setAttribute('aria-expanded', String(open));
+        if (open) body.removeAttribute('hidden');
+        else body.setAttribute('hidden', 'until-found');
+      };
+      header.addEventListener('click', () => show(header.getAttribute('aria-expanded') !== 'true'));
+      body.addEventListener('beforematch', () => show(true));
+    }
 
     // The status bar. aria-expanded follows each button's popover. A message is a new element in the
     // live region each time, so the same words said twice are announced twice; the next one replaces

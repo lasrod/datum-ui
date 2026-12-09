@@ -192,11 +192,47 @@
   }
 
   /* --- Section (collapsible group inside a panel) ---------------------------
+   * Two forms, which look the same in every state.
+   *
+   * Native <details>: keyboard and AT disclosure come from the browser, with no script.
    *   <details class="datum-section" open>
    *     <summary class="datum-section-header">Lane</summary>
    *     <div class="datum-section-body">…</div>
    *   </details>
-   * Native <details>: keyboard and AT disclosure come from the browser.
+   *
+   * A heading and a disclosure button (the WAI-ARIA APG accordion), for a section whose
+   * title has a toggletip after it: nothing interactive may go inside <summary>, so the
+   * mark needs this form (decisions/0041). The heading holds the button alone, and the
+   * button is named by the title; the title and the mark follow the heading, so the mark is
+   * never part of the button or the heading's name, and Tab goes header, mark, body.
+   *   <div class="datum-section">
+   *     <div class="datum-section-header-row">
+   *       <h3 class="datum-section-title">
+   *         <button type="button" class="datum-section-header" aria-expanded="true"
+   *                 aria-controls="behaviour-body" aria-labelledby="behaviour-title"></button>
+   *       </h3>
+   *       <div class="datum-section-header-text"><span class="datum-section-header-label" id="behaviour-title"
+   *         aria-hidden="true">Requested behaviour</span>&#8288;<button type="button" class="datum-toggletip"
+   *         aria-label="More information: Requested behaviour" …></button></div>
+   *     </div>
+   *     <div class="datum-section-body" id="behaviour-body">…</div>
+   *   </div>
+   * The row is one grid cell that the heading and the title line share. The button fills
+   * the heading, which covers the whole row, so the row is one target, and draws the
+   * summary's chevron, hover and focus ring; the title line lies over it, letting presses
+   * through to it, except on the mark. The title is not the button's content because a
+   * button is always an inline-block box: a title inside one wraps inside that box, and a
+   * mark after it would sit after the box rather than after the last word. The title line
+   * does not wrap and the title in it does, so the mark goes to a new line only with the
+   * last word: a word joiner alone cannot hold it, since a browser may always wrap before an
+   * inline-block (CSS Text 3, 5.1). The title is hidden from assistive technology, which
+   * reads it as the button's name.
+   * Closed, the button has aria-expanded="false" and the body `hidden` (hidden="until-found"
+   * lets the browser's find in page reach it, as a closed <details> does; the page opens it
+   * on `beforematch`). A click on the button turns both over; Enter and Space are the
+   * button's own. The page's script does that, as vanilla.html shows. Pick the heading
+   * level for the page's outline: one below the panel title, so h3 under a panel's h2.
+   *
    * A section heading sits below the panel title and above the labels it heads:
    * control size, semibold, primary text, so it ranks above the regular, secondary
    * labels under it. A later section owns the rule between two sections.
@@ -205,7 +241,10 @@
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
   }
 
-  .datum-section-header {
+  /* The button form's row is laid out by the same rule as a summary, so the two stay
+     together: the same height, inset, gap and centring. */
+  .datum-section-header,
+  .datum-section-header-row {
     display: flex;
     align-items: center;
     gap: var(--datum-space-8);
@@ -224,8 +263,11 @@
     display: none;
   }
 
-  /* Disclosure chevron: drawn, not an icon font, so it inherits colour and forced colours. */
-  .datum-section-header::before {
+  /* Disclosure chevron: drawn, not an icon font, so it inherits colour and forced colours.
+     The button form's row has an unseen copy, so its title starts where a summary's does,
+     whatever box the chevron gets. */
+  .datum-section-header::before,
+  .datum-section-header-row::before {
     content: "";
     flex: none;
     inline-size: 6px;
@@ -237,8 +279,59 @@
     transition: rotate var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
   }
 
-  .datum-section[open] > .datum-section-header::before {
+  .datum-section[open] > .datum-section-header::before,
+  .datum-section-header[aria-expanded="true"]::before {
     rotate: 45deg;
+  }
+
+  /* The button form. Nothing in the row is positioned, and nothing makes a stacking
+     context: either costs the title its subpixel antialiasing while a field below has focus.
+     The row's columns are the unseen chevron and the title line, so the title starts where
+     a summary's does whatever box the chevron gets. */
+  .datum-section-header-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    cursor: auto;
+  }
+
+  .datum-section-header-row::before {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  /* The heading spans the row and its inset, and the button fills it. */
+  .datum-section-title {
+    grid-area: 1 / 1 / auto / -1;
+    align-self: stretch;
+    display: flex;
+    margin: 0 calc(-1 * var(--datum-space-12));
+    font: inherit;
+  }
+
+  button.datum-section-header {
+    flex: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-family: inherit;
+    text-align: start;
+  }
+
+  /* The title line, over the button: a press goes through it, except on the mark. The line
+     never wraps at the mark, and the title in it wraps as text does. */
+  .datum-section-header-text {
+    grid-area: 1 / 2;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .datum-section-header-label {
+    white-space: normal;
+  }
+
+  .datum-section-header-text > .datum-toggletip {
+    pointer-events: auto;
   }
 
   .datum-section-header:hover {
@@ -252,6 +345,12 @@
 
   .datum-section-body {
     padding: var(--datum-space-4) var(--datum-space-12) var(--datum-space-12);
+  }
+
+  /* hidden="until-found" keeps the box, with its content skipped: no padding, so it takes
+     no room. Plain `hidden` is display: none anyway. */
+  .datum-section-body[hidden] {
+    padding: 0;
   }
 
   /* --- Property grid --------------------------------------------------------

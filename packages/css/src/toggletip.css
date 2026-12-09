@@ -22,11 +22,13 @@
  * The button draws its glyph (Lucide circle-help, or triangle-alert for data-variant="warning"): leave
  * it empty. It goes straight after the label's last word with a word joiner (&#8288;, U+2060), so it
  * never wraps alone, and never inside a <label>, whose name it would join: after a checkbox's label in a
- * .datum-checkbox-group, after a field's in a .datum-field-label-row. The layout sees only the glyph and
+ * .datum-checkbox-group, after a field's in a .datum-field-label-row, after a section's title in a
+ * .datum-section-header-row (never inside its <summary> or button). The layout sees only the glyph and
  * the 8px before it, so the label's line never grows and nothing wraps for it. Its hit area is a list row
  * square (24/32/48px) round the glyph, overhanging: centred on it, except after a <label> (a checkbox's, a
- * field's), a target of its own, where it starts at the text's end with the glyph 8px in. In a property
- * label it is no wider than the glyph and the column gap either side, so never on the value. Over a
+ * field's) or a section's title, each a target of its own, where it starts at the text's end with the
+ * glyph 8px in. In a property label it is no wider than the glyph and the column gap either side, so
+ * never on the value. Over a
  * control (a field's label line, a property label in a stacked row) it is 24px tall, the chip 2px round
  * the glyph and the focus ring on the chip's edge, so none of them touches the control. Elsewhere hover
  * and open show a chip 4px round the glyph, with the focus ring round the chip.
@@ -200,8 +202,11 @@
     vertical-align: middle;
   }
 
+  /* A section's title, in the button form (layout.css): the header button under it is a target of its
+     own too, so the hit area starts where the title ends, as after a <label>. */
   .datum-checkbox-group,
-  .datum-field-label-row {
+  .datum-field-label-row,
+  .datum-section-header-row {
     --_datum-toggletip-glyph-x: calc(var(--datum-space-8) + var(--datum-icon-size-small) / 2);
   }
 

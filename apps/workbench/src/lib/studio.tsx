@@ -339,7 +339,9 @@ function ObjectSections({ object }: { object: SceneObject }) {
   return (
     <>
       {groups.map((group) => (
-        <Section key={group} title={groupLabel(c, group)}>
+        <Section key={group} title={groupLabel(c, group)}
+          // What the numbers in it are: requests, which the observed values below may not meet (decisions/0041).
+          toggletip={group === 'behaviour' ? <Toggletip label={c.help.moreAbout(c.behaviour)}>{c.behaviourHelp}</Toggletip> : undefined}>
           <PropertyGrid>
             {group === 'position' && (object.kind === 'vehicle' || object.kind === 'person') ? <PlacementRows object={object} /> : null}
             {group === 'geometry' ? (

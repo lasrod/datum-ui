@@ -1,4 +1,4 @@
-import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, CircleStop, Copy, Crosshair, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, RotateCw, Trash2, Video } from 'lucide-react';
 import {
   Button,
@@ -1016,6 +1016,58 @@ function HelpDemo() {
   );
 }
 
+/* --- Section with a help mark (decisions/0041) ---------------------------------- */
+
+/** The real `Section`, with one pseudo-state forced on its header button alone, so the mark beside it keeps its own. */
+function ForcedSection({ header, ...props }: ComponentProps<typeof Section> & { header?: string }) {
+  const own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const button = own.current?.querySelector('.datum-section-header');
+    if (header) button?.setAttribute('data-force', header);
+    else button?.removeAttribute('data-force');
+  }, [header]);
+  return <Section ref={own} {...props} />;
+}
+
+const SECTION_HELP_STATES: Array<[string, { open?: boolean; header?: string; mark?: { open?: boolean; force?: string }; long?: boolean }]> = [
+  ['open', {}],
+  ['closed', { open: false }],
+  ['header hover', { header: 'hover' }],
+  ['header focus', { header: 'focus' }],
+  ['header focus, closed', { open: false, header: 'focus' }],
+  ['mark hover', { mark: { force: 'hover' } }],
+  ['mark focus', { mark: { force: 'focus' } }],
+  ['mark open', { mark: { open: true } }],
+  ['long title wraps: the mark after its last word', { long: true }],
+  ['long title wraps, mark focus', { long: true, mark: { force: 'focus' } }],
+];
+
+/**
+ * A section whose title has a toggletip, in every state of its header and of its mark, each with a closed
+ * section after it for the rule between two. The mark is the plain-HTML one, so a state can be forced on it.
+ */
+function SectionHelpStates() {
+  const c = useCopy();
+  return (
+    <div className="wb-surface wb-examples" data-testid="section-help-states">
+      {SECTION_HELP_STATES.map(([caption, state]) => {
+        const title = state.long ? c.help.sectionLong : c.behaviour;
+        return (
+          <Example key={caption} caption={caption}>
+            <div style={state.long ? { inlineSize: '13rem' } : undefined}>
+              <ForcedSection title={title} defaultOpen={state.open ?? true} header={state.header}
+                toggletip={<StaticMark name={c.help.moreAbout(title)} {...state.mark} />}>
+                <p className="datum-meta" style={{ margin: 0 }}>{c.help.sectionBody}</p>
+              </ForcedSection>
+              <Section title={c.observed} defaultOpen={false}><p>{c.help.sectionBody}</p></Section>
+            </div>
+          </Example>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Each kind of consequence, open in place. */
 function ConsequenceStates() {
   const c = useCopy().help;
@@ -1783,16 +1835,20 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Panel and section" note="The title names the region, or the object it shows, as a subject with its kind: one semibold anchor per region, the subject at heading size and a region's name at prose size. The body scrolls; the footer stays. No rule under the header: the title and spacing separate it. Section headings sit between the title and the labels, a size and a weight above the labels they head, and a later section owns the rule between two.">
+      <Block title="Panel and section" note="The title names the region, or the object it shows, as a subject with its kind: one semibold anchor per region, the subject at heading size and a region's name at prose size. The body scrolls; the footer stays. No rule under the header: the title and spacing separate it. Section headings sit between the title and the labels, a size and a weight above the labels they head, and a later section owns the rule between two. A section is a heading holding a disclosure button; a toggletip after its title is beside the heading, never toggles it, and stays after the last word when the title wraps (decisions/0041).">
         <Matrix
           cols={['default', 'hover', 'focus']}
           rows={[['section', () => <Section title="Position" defaultOpen={false}><p>Section body</p></Section>]]}
         />
+        <SectionHelpStates />
         <div className="wb-grid-2">
           <div className="wb-surface" style={{ blockSize: '18rem', display: 'grid' }}>
             <Panel title="Region name" footer={<span className="datum-meta">Footer: stays below the scrolling body</span>}>
               <Section title="Open section"><p className="datum-meta" style={{ margin: 0 }}>Section body</p></Section>
               <Section title="Closed section" defaultOpen={false}><p>Section body</p></Section>
+              <Section title="With a help mark" toggletip={<Toggletip label="More information: With a help mark">The mark comes after the title's last word. It opens this, and never the section.</Toggletip>}>
+                <p className="datum-meta" style={{ margin: 0 }}>Section body</p>
+              </Section>
             </Panel>
           </div>
           <div className="wb-surface" style={{ blockSize: '18rem', display: 'grid' }}>

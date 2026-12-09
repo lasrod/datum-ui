@@ -255,6 +255,7 @@ const en = {
   sHelp: 'Metres along road_0412 from its start.',
   tHelp: 'Metres from the reference line of road_0412, positive to its left.',
   headingHelp: 'Degrees clockwise from north.',
+  behaviourHelp: 'What the scenario asks of this vehicle. Its controller decides what it does, which shows under Observed at simulation time.',
   showHiddenHelp: 'Hidden entities stay in the scenario and its export. This only lists them.',
   deselectedHidden: (name: string) => `${name} is hidden, so it is no longer selected.`,
   help: {
@@ -298,6 +299,8 @@ const en = {
     last: (what: string) => `Last: ${what}`,
     none: 'nothing yet',
     undone: 'undone',
+    sectionLong: 'Requested behaviour at the start of the scenario',
+    sectionBody: 'Section body',
     cancelled: 'cancelled',
     hiddenLong: 'G3 is hidden, and no longer exported with the case, its PDF or its GSN exchange file.',
     checksAsk: 'Turn off checks for this branch? Its findings stay, unreviewed.',
@@ -562,6 +565,7 @@ const ja: Copy = {
   sHelp: 'road_0412 の始点からの距離（メートル）。',
   tHelp: 'road_0412 の基準線からの距離（メートル）。左側が正です。',
   headingHelp: '北から時計回りの角度。',
+  behaviourHelp: 'シナリオがこの車両に要求する挙動です。実際の挙動はコントローラーが決め、「シミュレーション時間の観測値」に表示されます。',
   showHiddenHelp: '非表示の項目もシナリオとエクスポートに含まれます。この設定は一覧への表示だけを切り替えます。',
   deselectedHidden: (name: string) => `${name}は非表示のため、選択を解除しました。`,
   help: {
@@ -605,6 +609,8 @@ const ja: Copy = {
     last: (what: string) => `直前の操作：${what}`,
     none: 'まだありません',
     undone: '元に戻しました',
+    sectionLong: 'シナリオ開始時にこの車両に要求する挙動',
+    sectionBody: 'セクションの本文',
     cancelled: 'キャンセルしました',
     hiddenLong: 'G3 を非表示にしました。ケース、その PDF、GSN 交換ファイルのいずれにもエクスポートされなくなります。',
     checksAsk: 'このブランチのチェックをオフにしますか？ 既存の指摘は未レビューのまま残ります。',
