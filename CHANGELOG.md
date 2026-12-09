@@ -6,35 +6,16 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
-### Added
+## 0.4.0-rc.5
 
-- `Field` takes `multiline`, for prose: a text area in its own box that grows with its text from `rows`
-  lines (3) to `maxRows` (10), then scrolls inside the box, with no resize grip; `maxRows={null}` lifts the
-  limit (`decisions/0042`, #50). Its first line sits where a single-line field's text sits, so one line is
-  one control tall. The label, `toggletip`, `hint` and `error` are `Field`'s. `unit` and `numeric` are
-  refused with `multiline` by the types. Plain HTML: `textarea.datum-input` grows the same way through
-  `field-sizing: content`, with `--datum-textarea-rows`, `--datum-textarea-max-rows` and
-  `data-max-rows="none"`; where `field-sizing` is not supported it keeps its `rows` and scrolls.
-- `FieldLabel`, a field's label row on its own: the `<label>` and a toggletip's mark after its last word.
-  `.datum-field-label-row` outside a `.datum-field` is the label cell of a product's own label | field grid:
-  its line is centred on the field's first line, and its mark's hit area stays in the label column (#50).
-- `textarea.datum-input` has hover, invalid (`aria-invalid`, with the focus ring outside) and disabled
-  looks, as a field's box has.
-
-### Fixed
-
-- A field label's toggletip mark no longer reaches the control under it. Its 24px hit area was centred on
-  the text's middle and overlapped the control's top edge by 0.91px at every density, so a click on the
-  field's top row of pixels could open the toggletip; it now hangs from the line's top and ends on the
-  control's edge. The glyph, chip and focus ring are 0.91px higher. No other host's mark moved (#50).
-- A field label's mark no longer wraps alone onto a line of its own when an English label wraps, and a
-  field label wraps between words, never inside one, as a property label does. A Japanese label wider than
-  its container can still leave the mark on a line of its own (in the backlog).
-
-### Contract
-
-- A tab's label is a word or two that tells it from its neighbours, with the full name in its panel's
-  title, so a narrow dock's tabs fit on one row; a longer label still wraps (`decisions/0039`, #51).
+Since 0.4.0-rc.4 a field can hold prose, and a product's own label | field grid can use a field's label
+row (#50). A section's title can carry a toggletip (#56), a segmented control can be a required question
+with no answer yet, and every segmented control has a box (#65). A consequence popover stays inside its
+control's region (#53), a notice rises clear of a focused control and rests above a status bar that wraps
+(#54, #72), and focus returning to a control brings it into view (#74). Three changes ask a product to
+migrate, each with its own note under Changed: `Section`'s markup, `SegmentedControl`'s role, and an
+overridden notice offset. Releases now carry a bill of materials and an attestation (#58). Published from
+the tag `v0.4.0-rc.5` under the `next` dist-tag.
 
 ### Changed
 
@@ -106,6 +87,19 @@ a segmented control removes it, or the box is doubled.
 
 ### Added
 
+- `Field` takes `multiline`, for prose: a text area in its own box that grows with its text from `rows`
+  lines (3) to `maxRows` (10), then scrolls inside the box, with no resize grip; `maxRows={null}` lifts the
+  limit (`decisions/0042`, #50). Its first line sits where a single-line field's text sits, so one line is
+  one control tall. The label, `toggletip`, `hint` and `error` are `Field`'s. `unit` and `numeric` are
+  refused with `multiline` by the types. Plain HTML: `textarea.datum-input` grows the same way through
+  `field-sizing: content`, with `--datum-textarea-rows`, `--datum-textarea-max-rows` and
+  `data-max-rows="none"`; where `field-sizing` is not supported it keeps its `rows` and scrolls.
+- `FieldLabel`, a field's label row on its own: the `<label>` and a toggletip's mark after its last word.
+  `.datum-field-label-row` outside a `.datum-field` is the label cell of a product's own label | field grid:
+  its line is centred on the field's first line, and its mark's hit area stays in the label column (#50).
+- `textarea.datum-input` has hover, invalid (`aria-invalid`, with the focus ring outside) and disabled
+  looks, as a field's box has.
+
 - `SegmentedControl` can have no value, and can be a required question (#65, `decisions/0040`). `value`
   is `V | null`: `null` checks no radio, in place of `''` through the generic. `required` sets
   `aria-required` on the group and changes nothing visible: not yet answered stays neutral. `error`,
@@ -139,6 +133,14 @@ a segmented control removes it, or the box is doubled.
 
 ### Fixed
 
+- A field label's toggletip mark no longer reaches the control under it. Its 24px hit area was centred on
+  the text's middle and overlapped the control's top edge by 0.91px at every density, so a click on the
+  field's top row of pixels could open the toggletip; it now hangs from the line's top and ends on the
+  control's edge. The glyph, chip and focus ring are 0.91px higher. No other host's mark moved (#50).
+- A field label's mark no longer wraps alone onto a line of its own when an English label wraps, and a
+  field label wraps between words, never inside one, as a property label does. A Japanese label wider than
+  its container can still leave the mark on a line of its own (in the backlog).
+
 - F6 back from a `Notice` or a `ConsequencePopover`, and focus returning when either closes, bring the
   control focus returns to into view when less than half of it can be seen, scrolling it the least
   distance. The page still does not move otherwise (#74).
@@ -147,6 +149,11 @@ a segmented control removes it, or the box is doubled.
   height, and keeps it current; the notice's default offset is that height plus 8px, and 24px plus 8px
   without it, as before. Plain HTML: set `--datum-statusbar-block-size` on the bar's parent when the bar's
   height changes, or set `--datum-notice-offset` as before. It reaches a notice that is inside that parent.
+
+### Contract
+
+- A tab's label is a word or two that tells it from its neighbours, with the full name in its panel's
+  title, so a narrow dock's tabs fit on one row; a longer label still wraps (`decisions/0039`, #51).
 
 ### Security
 
@@ -158,8 +165,8 @@ a segmented control removes it, or the box is doubled.
   the tarballs (`gh attestation verify <file> --repo lasrod/datum-ui`). The release jobs use no cache, and
   the publishing job installs nothing: it runs the npm its pinned Node ships (#58).
 - CI checks the workflows with zizmor, and makes the bill of materials on every change; OpenSSF Scorecard
-  runs weekly, its findings to code scanning; Dependabot proposes a version once it is 7 days old (#58). `docs/threat-model.md` records what is trusted, the
-  defence for each threat, and how to check a release.
+  runs weekly, its findings to code scanning; Dependabot proposes a version once it is 7 days old (#58).
+  `docs/threat-model.md` records what is trusted, the defence for each threat, and how to check a release.
 
 ## 0.4.0-rc.4
 
