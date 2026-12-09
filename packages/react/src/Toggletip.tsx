@@ -6,7 +6,7 @@ import { useOverlayPosition } from 'react-aria/useOverlayPosition';
 import { useAnchoredTooltip } from './AnchoredTooltip';
 import { useOverlayRoot } from './DatumRoot';
 import { HelpLead } from './HelpLead';
-import { canTakeFocus, nextTabbable, tipWarmth, useNextInteraction, useOneOpenTip } from './interaction';
+import { nextTabbable, tipWarmth, useNextInteraction, useOneOpenTip } from './interaction';
 import { cx } from './internal';
 
 export type ToggletipVariant = 'info' | 'warning';
@@ -103,8 +103,8 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
 
   const { close: closeHover, hover: report } = hover;
   const close = useCallback(() => {
-    // Focus inside the text goes back to the button, never to the page's body; not behind a modal (#94).
-    if (content.current?.contains(document.activeElement) && canTakeFocus(trigger.current)) trigger.current.focus({ preventScroll: true });
+    // Focus inside the text goes back to the button, never to the page's body.
+    if (content.current?.contains(document.activeElement)) trigger.current?.focus({ preventScroll: true });
     setPinned(false);
     closeHover();
     // A closed one opens again the next time the pointer comes to it.

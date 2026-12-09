@@ -186,20 +186,10 @@ Known gaps, found while building v0.2. Highest value first.
   not pass `Workspace` its Japanese copy, so the English default is used.
 - **Diagram workspace at 720px:** the Compositions page gives the workspace a minimum width wider
   than a 720px window, so the host, and the notice in its corner, run past the window's edge.
-- **Focus after a modal closes, when what had focus as it opened has gone (#94):** React Aria returns focus
-  to the element focused when the modal rendered. When the same click removed it, as a question's button or
-  a toggletip's link is removed when a click without a press on Export settings cancels or closes them,
-  focus lands on the page's body once the dialog closes (Chromium 149 and 159, before and after #94). Tab
-  still works from the page's start. `Dialog` could fall back to where the person was working
-  (`workingFocus`) when React Aria leaves it on the body.
-- **An informing popover and a click without a press (#94):** a confirming popover takes a click outside
-  that came without a press as Cancel (D9), but an informing one is not closed by it (D2 lists a press), so
-  a screen reader's or voice control's click elsewhere leaves it open where a mouse click closes it. Since
-  #94 it at least lets Escape go on to a modal opened over its control. Whether D2 should take such a click
-  too is a behaviour choice to make with the same arming as D9.
-- **A product's own modal that DATUM cannot see (#94):** a closing overlay tells a modal opened in the same
-  update only by `data-datum-modal`; a React Aria `ModalOverlay` used directly, without the mark, is seen
-  once it has made the page inert, and a native one when the browser refuses focus behind it.
+- **Focus when an overlay closes as a modal opens (#102):** a question cancelled by the click that opens a
+  `Dialog` sends focus back to its control as the modal mounts; the control is made inert a moment later and
+  React Aria then focuses the dialog, so a screen reader may announce the control on the way. Where focus
+  should go, and which product setups DATUM supports, is to be designed before it is built.
 
 ## To verify
 - The notice rising clear of keyboard focus (#54) in Firefox and Safari, with a touch keyboard, and over a

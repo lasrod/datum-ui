@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Button, DatumRoot, Dialog, Notice } from './index';
+import { DatumRoot, Notice } from './index';
 
 /** A product with a field the person is typing in, and a notice that arrives on its own. */
 function Product({ onView = () => {}, initial = false }: { onView?: () => void; initial?: boolean }) {
@@ -408,38 +408,5 @@ describe('Notice rising clear of keyboard focus', () => {
     expect(screen.queryByRole('region', { name: 'Notice' })).toBeNull();
     expect(lift()).toBe('');
     expect(notice()).not.toHaveAttribute('data-lift');
-  });
-});
-
-describe('Notice, an action that opens a modal (#94)', () => {
-  /** View opens a modal dialog and dismisses the notice in the same click. */
-  function OpensModal() {
-    const [open, setOpen] = useState(true);
-    const [viewing, setViewing] = useState(false);
-    return (
-      <DatumRoot theme="dark" density="compact" lang="en">
-        <input aria-label="Name" />
-        <Notice open={open} onDismiss={() => setOpen(false)}
-          actions={[{ label: 'View', primary: true, onClick: () => { setViewing(true); setOpen(false); } }]}>
-          Route checker proposed P1 for you to review.
-        </Notice>
-        <Dialog title="Proposal P1" open={viewing} onOpenChange={setViewing} actions={(close) => <Button onClick={close}>Close</Button>}>
-          <p>Route P1.</p>
-        </Dialog>
-      </DatumRoot>
-    );
-  }
-
-  it('does not send focus back behind the modal as it closes: the modal takes it', async () => {
-    render(<OpensModal />);
-    const name = screen.getByRole('textbox', { name: 'Name' });
-    await userEvent.click(name);
-    await userEvent.keyboard('{F6}');
-    expect(screen.getByRole('button', { name: 'View' })).toHaveFocus();
-    const sentBack = vi.spyOn(name, 'focus');
-    await userEvent.keyboard('{Enter}');
-    const modal = await screen.findByRole('dialog', { name: 'Proposal P1' });
-    expect(sentBack).not.toHaveBeenCalled();
-    await waitFor(() => expect(modal.contains(document.activeElement)).toBe(true));
   });
 });
