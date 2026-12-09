@@ -13,6 +13,12 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
+- Segmented control with no value (`decisions/0040`): a real screen reader's reading of the radio
+  group's required, invalid and description (NVDA, JAWS, VoiceOver; only Chromium's tree was read), and
+  Firefox and Safari. Assurance Forge's Use pattern… dialog moves from `value=''` to `value={null}`,
+  `required` and `aria-describedby`, and drops any box it drew. Every segmented control gained a box: on
+  the Studio screen that is eight more boxes, four of them in the workbench chrome; judge
+  the cumulative border count there with the owner if it reads heavy.
 - Menu bar: access keys (Alt+F), if a product needs them, and a way to keep the bar exposed to
   assistive technology while a menu is open (`decisions/0025`). An `unavailable` option in a
   `MenuSection` with `selection` would still change the selection.

@@ -106,7 +106,9 @@ shows several focused rows at once, which cannot happen and hides the real state
 - Separators, inside a region: when two neighbours need separating, one element owns the 1px
   rule, so it is never doubled. This does not put a rule between every pair of neighbours: use
   spacing where a rule adds no information. A later sibling owns a repeating rule
-  (`label + label`, `.datum-section + .datum-section`). Toolbar groups are separated by space,
+  (`.datum-section + .datum-section`). Inside a box whose items wrap, each item owns its start and top
+  rules and the first of each row lies under the box, so a row never starts with two (segmented,
+  `decisions/0040`). Toolbar groups are separated by space,
   and toolbars, panel headers and status bars have no rule.
 - Type anchors: one per region, semibold. The subject at heading size, a region's name at prose
   size, section headers and chart titles at control size. Labels stay regular and secondary.
@@ -114,8 +116,10 @@ shows several focused rows at once, which cannot happen and hides the real state
 - Control boundaries (`line.control`) are not separators. A control must stay recognisable, and the
   form that does so varies: a button or checkbox keeps its box; a single-line field is a raised fill
   with a bottom line, and its full box returns on hover, pending, invalid and disabled; a segmented
-  control has dividers and no outer box; a multi-line text area keeps its box
-  (`decisions/0015-open-fields.md`). A field's line must meet 3:1 on the surface it sits on.
+  control has a 1px `line.control` box round the group in every state, answered or not, with dividers
+  inside it (`decisions/0040-segmented-box-and-no-value.md`, amending 0015 for segmented controls); a
+  multi-line text area keeps its box (`decisions/0015-open-fields.md`). A field's line must meet 3:1 on
+  the surface it sits on.
 - Frame inset: every region starts and ends its content 12px from the frame (`space.12`):
   toolbar, tabs (by their text), panel header, section, list, footer and status bar. This is
   the shared datum line; do not give one region its own.
@@ -144,7 +148,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | --- | --- | --- |
 | Toolbar | one for its buttons from the first Tab, before any arrow key; it returns to the last focused | ←/→, Home/End (mirrored in RTL) |
 | Tabs | one | ←/→ move and select (automatic activation), Home/End; disabled skipped |
-| Segmented | one per group (native radios) | arrows (native). An `unavailable` option stays in the order, shows its reason on focus and after the pointer rests 300 ms, as an unavailable button does, and choosing it does nothing but say the reason in a polite region; an arrow key that arrives on it opens the reason and says nothing; the first Escape dismisses the reason and goes no further, in a dialog too. One that is on keeps its edge, in the disabled colour |
+| Segmented | one per group (native radios); with no value, Tab reaches the first radio, Shift+Tab the last | arrows (native) move and choose. An `unavailable` option stays in the order, shows its reason on focus and after the pointer rests 300 ms, as an unavailable button does, and choosing it does nothing but say the reason in a polite region; an arrow key that arrives on it opens the reason and says nothing; the first Escape dismisses the reason and goes no further, in a dialog too. One that is on keeps its edge, in the disabled colour |
 | Unavailable button or checkbox with a `reason` | its own: it stays in the Tab order | focus shows the reason under it; Enter or Space on a button, Space on a checkbox (Enter does nothing on a native checkbox), a click or a tap pins it, says it, and does nothing else (a checkbox keeps its state). The first Escape closes the reason and goes no further, in a dialog too; Tab moves on and closes it (`decisions/0038-unavailable-controls-say-why.md`) |
 | ListBox | one | ↑/↓ move and select, Home/End |
 | Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
@@ -764,6 +768,11 @@ visible text. Derive references rather than hard-coding them: a lane label comes
 - A draft problem is on the field: `aria-invalid`, and a text-prefixed message saying what to
   enter. A committed problem is a diagnostic, and stays in the diagnostics view. A draft
   never shows up in diagnostics, and a diagnostic never blocks Apply.
+- A choice that must not be made for the person starts with no value: a `SegmentedControl` with
+  `value={null}` and `required`, described by what it is about (`aria-describedby`). Not yet answered
+  is neutral. When the product checks, after Apply, each question still open gets `error`, a
+  text-prefixed message saying what to choose, and focus moves to the first; an answer clears its own
+  (`decisions/0040-segmented-box-and-no-value.md`).
 - Limits in the workbench are fixture data. Show them as such, and do not carry one into a
   product as a rule.
 

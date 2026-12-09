@@ -1368,6 +1368,27 @@
     inline-size: min(28rem, 100%);
   }
 
+  /* Use pattern: one question per optional element, the statement over its answer. Each answer
+     takes the dialog's width, as its other fields would, so its message has a line to itself. */
+  .wb-use-pattern {
+    display: grid;
+    gap: var(--datum-space-16);
+  }
+
+  .wb-use-pattern-item {
+    display: grid;
+    gap: var(--datum-space-4);
+  }
+
+  .wb-use-pattern-statement {
+    margin: 0;
+    color: var(--datum-text-primary);
+  }
+
+  .wb-use-pattern-specimen {
+    inline-size: min(26rem, 100%);
+  }
+
   /* Select specimens: fields at a form's width, and a list shown in place. */
   .wb-select-states {
     grid-template-columns: 6rem repeat(5, minmax(10rem, 1fr));

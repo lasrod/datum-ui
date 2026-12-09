@@ -63,7 +63,34 @@ To migrate: a product that overrides `inset-block-end` on `.datum-notice` must a
   `.datum-button` inside `.datum-tabs-actions` takes `outline-offset: calc(-1 * var(--datum-focus-width))`
   on `:focus-visible`.
 
+- Every segmented control has a 1px `line.control` box round the group, at the control radius, in every
+  state, answered or not (`decisions/0040`, #65), where `decisions/0015` had dividers and no outer box. The
+  dividers stay inside it, and the selected segment keeps its edge and text inside it. The box meets 3:1 on
+  every surface (3.11:1 to 4.96:1), where the divider that was the only boundary with nothing selected was
+  1.43:1. It turns to `status.error` when the group is invalid and to `line.divider` when the whole group
+  is disabled. The geometry is unchanged: it takes the transparent border's place. Segments that wrap meet
+  the box's side with one rule, and rows are parted by one rule. Visual baselines change wherever a
+  segmented control appears. Plain HTML: no markup change for the box; it is drawn by
+  `.datum-segmented::after`, and `.datum-segmented` now clips to its rounded box (`overflow: clip`).
+- `SegmentedControl`'s fieldset is a `radiogroup` (`role="radiogroup"`), so it can be required, invalid and
+  described.
+
+To migrate: a test that found a segmented control by role `group` finds it by `radiogroup`. A page
+without React adds `role="radiogroup"` to `.datum-segmented-group`. A product that drew its own box round
+a segmented control removes it, or the box is doubled.
+
 ### Added
+
+- `SegmentedControl` can have no value, and can be a required question (#65, `decisions/0040`). `value`
+  is `V | null`: `null` checks no radio, in place of `''` through the generic. `required` sets
+  `aria-required` on the group and changes nothing visible: not yet answered stays neutral. `error`,
+  `errorLabel` and `hint` are `Field`'s and `Select`'s: an error sets `aria-invalid`, draws the box in the
+  error colour and shows the prefixed message under the control, replacing the hint, and the group's
+  `aria-describedby` points at it. `aria-describedby` is passed to the group, before the message, so a
+  question can point at the statement it is about. A message wraps to the control's width, so an error
+  never moves a segment. Plain HTML: `aria-required`, `aria-invalid` and `aria-describedby` on the
+  fieldset, and a `.datum-field-message` (with `data-tone="error"` for an error) inside it after
+  `.datum-segmented`; the markup is in `selection.css`.
 
 - `Section` takes a `toggletip`, a `Toggletip` after the title's last word, on the title's line, as `Field`
   and `Checkbox` take one (`decisions/0041`, #56). It is beside the heading, never in the header button: it

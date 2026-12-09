@@ -1099,14 +1099,35 @@
  *
  * Segmented (mutually exclusive modes, e.g. camera Chase / Cockpit / Free):
  * native radios, so arrow keys, form value and AT semantics come from the browser.
+ * The fieldset is the radio group, named by its legend.
  *
- *   <fieldset class="datum-segmented-group">
+ *   <fieldset class="datum-segmented-group" role="radiogroup">
  *     <legend class="datum-visually-hidden">Camera</legend>
  *     <div class="datum-segmented">
  *       <label><input type="radio" name="cam" value="chase" checked><span>Chase</span></label>
  *       <label><input type="radio" name="cam" value="cockpit"><span>Cockpit</span></label>
  *     </div>
  *   </fieldset>
+ *
+ * The group has a 1px line.control box in every state, answered or not (decisions/0040,
+ * which amends 0015 for segmented controls), with the dividers inside it. No radio checked
+ * is a group with no value: it looks as any other until the product marks it invalid.
+ * A question that needs an answer, and one the product found unanswered, say so on the
+ * group, with a message under the control that the group's description points at:
+ *
+ *   <fieldset class="datum-segmented-group" role="radiogroup" aria-required="true"
+ *       aria-invalid="true" aria-describedby="g4-statement g4-message">
+ *     <legend class="datum-field-label">G4: include it?</legend>
+ *     <div class="datum-segmented">
+ *       <label><input type="radio" name="g4" value="include"><span>Include</span></label>
+ *       <label><input type="radio" name="g4" value="leave-out"><span>Leave out</span></label>
+ *     </div>
+ *     <p id="g4-message" class="datum-field-message" data-tone="error"><strong>Error:</strong> Choose one.</p>
+ *   </fieldset>
+ *
+ * aria-invalid="true" draws the box in status.error; the "Error:" prefix says it without
+ * colour. A message without data-tone is a hint. aria-required changes nothing visible:
+ * "not yet answered" stays neutral, and the browser does not block a form for it.
  *
  * When the segments do not fit, whole segments wrap onto another row rather than
  * truncating or breaking words: localisation grows the control, never clips it.
@@ -1136,28 +1157,57 @@
     padding: 0;
   }
 
+  /* A message under the control wraps to the control's width rather than widening it. */
+  .datum-segmented-group > .datum-field-message {
+    contain: inline-size;
+  }
+
+  /* The box (decisions/0040) is drawn over the segments by ::after, so the geometry is the one
+   * a 1px border gives. Each segment owns the rules at its start and top. Where a segment starts a
+   * row, or sits in the first row, that rule lies under the box and is not seen: a wrapped row
+   * starts at the box's side with one rule, not two, and rows are parted by one rule. The end
+   * and bottom padding are the box's own width there. */
   .datum-segmented {
+    position: relative;
     display: inline-flex;
     flex-wrap: wrap;
     max-inline-size: 100%;
     margin: 0;
-    padding: 0;
+    padding-block: 0 var(--datum-stroke-structural);
+    padding-inline: 0 var(--datum-stroke-structural);
     min-inline-size: 0;
-    /* No outer box: the dividers and the selected segment describe it (decisions/0015). */
-    border: var(--datum-stroke-structural) solid transparent;
     border-radius: var(--datum-radius-control);
+    /* Clipped to the rounded box: a segment's fill and rules stop at its corners. */
+    overflow: clip;
+  }
+
+  .datum-segmented::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: inherit;
+    pointer-events: none;
+    transition: border-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  /* Invalid: the product found it unanswered, or answered wrongly. Kept light, so disabled wins. */
+  :where(.datum-segmented-group[aria-invalid="true"]) > .datum-segmented::after {
+    border-color: var(--datum-status-error);
+  }
+
+  /* Nothing in it can be chosen: the disabled boundary, as a disabled field's, over invalid too. */
+  .datum-segmented:not(:has(> label > input:enabled))::after {
+    border-color: var(--datum-line-divider);
   }
 
   .datum-segmented > label {
     position: relative;
     display: inline-flex;
     flex: 1 1 auto;
-    cursor: pointer;
-  }
-
-  /* Shared edges are allocated once: each segment after the first owns its start rule. */
-  .datum-segmented > label + label {
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
     border-inline-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    cursor: pointer;
   }
 
   .datum-segmented > label > input {
@@ -1352,6 +1402,11 @@
     .datum-segmented > label[data-unavailable] > span,
     .datum-segmented > label > input:disabled + span {
       color: GrayText;
+    }
+
+    /* The box is forced to CanvasText, invalid included: the message's prefix says invalid. */
+    .datum-segmented:not(:has(> label > input:enabled))::after {
+      border-color: GrayText;
     }
   }
 }

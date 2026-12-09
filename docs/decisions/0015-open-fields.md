@@ -1,6 +1,7 @@
 # 0015 — Open fields, and segments without a box
 
-**Status:** accepted, 31 October 2026
+**Status:** accepted, 31 October 2026. Item 2 is amended for segmented controls by
+[0040](0040-segmented-box-and-no-value.md): a segmented control has a box in every state.
 
 Changes the rule in `component-contract.md` that a control boundary is never reduced.
 
