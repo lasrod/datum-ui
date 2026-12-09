@@ -128,6 +128,10 @@ export function consequenceBounds(region: Box | null, viewport: { width: number;
  * may cross the region's edge. `side` is the side it is on now: while that side still fits at the same
  * step it stays there, so a control moving across the point where both fit does not flip it back and
  * forth. Opening, it is below where that fits.
+ *
+ * An anchor held at the edge of a region it scrolled out of (D10) is a line on that edge, nearer to it
+ * than the region's 8px: inside the region, it is held 8px in rather than 4px from the line, so that
+ * the first two steps can still place it there.
  */
 export function placeConsequence({ anchor, bounds, size, viewportHeight, rtl, side }: {
   anchor: Box;
@@ -141,16 +145,20 @@ export function placeConsequence({ anchor, bounds, size, viewportHeight, rtl, si
   const left = size.width > bounds.right - bounds.left
     ? (rtl ? bounds.right - size.width : bounds.left)
     : clamp(start, bounds.left, bounds.right - size.width);
-  const topOf = (s: ConsequenceSide) => (s === 'below' ? anchor.bottom + OFFSET : anchor.top - OFFSET - size.height);
-  const fits = (s: ConsequenceSide, from: number, to: number) => topOf(s) >= from && topOf(s) + size.height <= to;
+  // Between `from` and `to`: 4px from the anchor, or held at `from` or `to` where the anchor is nearer.
+  const topOf = (s: ConsequenceSide, from = -Infinity, to = Infinity) =>
+    (s === 'below' ? Math.max(anchor.bottom + OFFSET, from) : Math.min(anchor.top - OFFSET, to) - size.height);
+  const fits = (s: ConsequenceSide, from: number, to: number) => topOf(s, from, to) >= from && topOf(s, from, to) + size.height <= to;
   const first: ConsequenceSide = side === 'above' ? 'above' : 'below';
   const order: ConsequenceSide[] = [first, first === 'above' ? 'below' : 'above'];
   const windowTop = WINDOW_INSET;
   const windowBottom = viewportHeight - WINDOW_INSET;
   const roomBelow = windowBottom - topOf('below');
   const roomAbove = anchor.top - OFFSET - windowTop;
-  const chosen = order.find((s) => fits(s, bounds.top, bounds.bottom))
-    ?? order.find((s) => fits(s, windowTop, windowBottom))
+  const inRegion = order.find((s) => fits(s, bounds.top, bounds.bottom));
+  if (inRegion) return { left, top: topOf(inRegion, bounds.top, bounds.bottom), side: inRegion };
+  // The window decides, as before D16: 4px from the anchor, never held.
+  const chosen = order.find((s) => topOf(s) >= windowTop && topOf(s) + size.height <= windowBottom)
     ?? (roomAbove > roomBelow ? 'above' : roomBelow > roomAbove ? 'below' : first);
   return { left, top: topOf(chosen), side: chosen };
 }
@@ -233,7 +241,9 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   // and a layout change, and writes only when something moved. The region's span, as
   // --datum-consequence-room, narrows it: its CSS wraps the message and then the buttons.
   // The side it is on, kept while it still fits there, so a moving control does not flip it each frame.
+  // A new anchor, or a new point, is a new opening: it starts below where that fits again.
   const side = useRef<ConsequenceSide | null>(null);
+  const placedFor = useRef<unknown>(null);
   const place = useCallback(() => {
     const el = ref.current;
     const at = target();
@@ -246,6 +256,10 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     if (el.style.getPropertyValue('--datum-consequence-room') !== room) el.style.setProperty('--datum-consequence-room', room);
     const { width, height } = el.getBoundingClientRect();
     const rtl = isRtl(at.element ?? view);
+    const a = latest.current.anchor;
+    const anchorKey = a && isRect(a) ? `${a.x} ${a.y} ${a.width} ${a.height}` : at.element;
+    if (anchorKey !== placedFor.current) side.current = null;
+    placedFor.current = anchorKey;
     const placed = placeConsequence({ anchor: at.rect, bounds, size: { width, height }, viewportHeight: viewport.height, rtl, side: side.current });
     const { left, top } = placed;
     side.current = placed.side;
@@ -262,6 +276,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     // Above what is open, as React Aria's placement put it. Each opening starts below where that fits.
     el.style.zIndex = '100000';
     side.current = null;
+    placedFor.current = null;
     place();
     let frame = 0;
     const follow = () => { place(); frame = requestAnimationFrame(follow); };

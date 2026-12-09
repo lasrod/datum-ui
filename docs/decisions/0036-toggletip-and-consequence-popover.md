@@ -291,9 +291,16 @@ a resize or a layout change, and is placed by these steps each frame.
   question is open, scrolled or resized, would otherwise flip it to and fro each time it crossed the point
   where both sides fit. The rule's order is kept between steps: inside the region always wins over keeping
   its side, so a question above in the window goes back inside the region as soon as either side fits
-  there. Opening, it is below where that fits. This is the React component's promise only: in plain HTML
+  there. Opening, it is below where that fits, and so is a new anchor (or a new point) given while it is
+  open: the side it kept was the old anchor's. This is the React component's promise only: in plain HTML
   the browser chooses among the fallbacks, and may keep the position that last fitted or go back below
   (see Plain HTML).
+- **An anchor held at a region's edge** (D10: a confirming popover's control scrolled out of its region is
+  a line on the edge it left) is nearer that edge than the region's 8px, so 4px from it would never be
+  inside the region and the window would always decide, regardless of the region's other edge. Inside the
+  region it is held 8px in instead, so the first two steps still apply: below a line at the region's top,
+  above a line at its foot, rather than over the dock beyond it. In the window step it is 4px from the
+  anchor, as before.
 - **The window step is as it was** (the owner's "as today"), rather than, say, the side of the region with
   more room: in a short region, which side it crosses is the same as before D16, and a product that relied
   on it does not change.
@@ -317,9 +324,10 @@ dependably, and the check asks only that it is inside the region, 4px clear, on 
 above the control, the work the person is in, rather than the neighbouring dock. In a region too short for
 it, it still crosses into the next region, as before.
 
-- Checked: unit tests of the three steps, keeping its side, a region taller than the window, a control
-  partly outside its region (crossing its foot, crossing its top, and held at the edge it scrolled out of),
-  and right to left giving the same vertical place. In Chromium (`interact.mjs`): the Components page's
+- Checked: unit tests of the three steps, keeping its side, starting below again for a new anchor while
+  open, a region taller than the window, a control partly outside its region (crossing its foot, crossing
+  its top), held at the edge it scrolled out of (8px inside the region at its top and at its foot, and the
+  window deciding when even that does not fit), and right to left giving the same vertical place. In Chromium (`interact.mjs`): the Components page's
   specimen gains two cases, a control in a bar at a region's foot above a bottom dock, which asks above
   itself inside the region though the window has room below, and a region no taller than its header, where
   the window decides, below, across the region's foot; each lands where the specimen draws it, at compact
@@ -331,7 +339,10 @@ it, it still crosses into the next region, as before.
   panel's foot, below in the window in a panel no taller than its header, above in the window when that
   panel is at the window's foot, and inside the panel, 4px clear of its control on either side, when its
   control moves to where below fits again. Both themes, compact and touch, English and Japanese, at
-  1600 and 1024px. The block's visual baselines, dark compact English and light touch Japanese, are now
+  1600 and 1024px, and at 720 and 400px: the Components and Compositions pages keep a minimum width (about
+  1110px and 920px) and scroll across below it, so at 720 and 400px the specimen is as at 1024px, and in the
+  Diagram workspace at 400px, whose centre is then partly out of the window, the question narrows to the
+  part in the window, 12px in, wraps, and stays under Cancel review inside the diagram. The block's visual baselines, dark compact English and light touch Japanese, are now
   shot in a 1600 by 2200 window, since the two new cases make it taller than 1600px.
 - Not in a composition: no screen in the workbench has a consequence in a centre's bar above a bottom dock
   (the Diagram's Cancel review is in the centre's top bar, and the Studio's playback strip asks nothing), so

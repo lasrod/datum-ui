@@ -418,18 +418,18 @@ describe('ConsequencePopover, one at a time', () => {
 describe('ConsequencePopover, inside its region (#53)', () => {
   const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
   const size = { width: 384, height: 80 };
-  const window = (width: number, height: number) => ({ width, height });
+  const viewport = (width: number, height: number) => ({ width, height });
   /** A region 8px in, as consequenceBounds gives it. */
   const inside = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
 
   it('is bounded 8px inside its region, and never nearer than 12px to the window', () => {
-    expect(consequenceBounds(box(464, 72, 1216, 568), window(1480, 900))).toEqual({ left: 472, top: 80, right: 1208, bottom: 560 });
-    expect(consequenceBounds(box(1224, 72, 1476, 688), window(1480, 900))).toEqual({ left: 1232, top: 80, right: 1468, bottom: 680 });
-    expect(consequenceBounds(null, window(1480, 900))).toEqual({ left: 12, top: 12, right: 1468, bottom: 888 });
+    expect(consequenceBounds(box(464, 72, 1216, 568), viewport(1480, 900))).toEqual({ left: 472, top: 80, right: 1208, bottom: 560 });
+    expect(consequenceBounds(box(1224, 72, 1476, 688), viewport(1480, 900))).toEqual({ left: 1232, top: 80, right: 1468, bottom: 680 });
+    expect(consequenceBounds(null, viewport(1480, 900))).toEqual({ left: 12, top: 12, right: 1468, bottom: 888 });
   });
 
   it('is bounded by the window where its region is taller or wider than the window', () => {
-    expect(consequenceBounds(box(-40, -200, 1600, 1400), window(1480, 900))).toEqual({ left: 12, top: 12, right: 1468, bottom: 888 });
+    expect(consequenceBounds(box(-40, -200, 1600, 1400), viewport(1480, 900))).toEqual({ left: 12, top: 12, right: 1468, bottom: 888 });
   });
 
   it('stays start-aligned below its anchor where that fits', () => {
@@ -502,8 +502,19 @@ describe('ConsequencePopover, inside its region (#53)', () => {
     expect(placeConsequence({ anchor: box(500, 540, 600, 580), bounds: centre, size, viewportHeight: 900, rtl: false })).toEqual({ left: 500, top: 456, side: 'above' });
     // Crossing the region's top: above cannot be inside, below can.
     expect(placeConsequence({ anchor: box(500, 60, 600, 92), bounds: centre, size, viewportHeight: 900, rtl: false })).toEqual({ left: 500, top: 96, side: 'below' });
-    // Held at the edge of a region it scrolled out of, a line at the region's top: the window decides, below.
-    expect(placeConsequence({ anchor: box(500, 72, 600, 72), bounds: centre, size, viewportHeight: 900, rtl: false })).toEqual({ left: 500, top: 76, side: 'below' });
+  });
+
+  it("with its control held at the edge of the region it scrolled out of, is held 8px inside that edge, inside the region", () => {
+    // A line at the region's top: below, 8px in, not 4px from the line.
+    expect(placeConsequence({ anchor: box(500, 72, 600, 72), bounds: centre, size, viewportHeight: 900, rtl: false })).toEqual({ left: 500, top: 80, side: 'below' });
+    // Tall, it still ends 8px inside the region's foot, clear of the dock below it.
+    const at = placeConsequence({ anchor: box(500, 72, 600, 72), bounds: centre, size: { width: 384, height: 470 }, viewportHeight: 900, rtl: false });
+    expect(at).toEqual({ left: 500, top: 80, side: 'below' });
+    expect(at.top + 470).toBeLessThanOrEqual(centre.bottom);
+    // A line at the region's foot: above, 8px in, not below it over the dock.
+    expect(placeConsequence({ anchor: box(500, 568, 600, 568), bounds: centre, size, viewportHeight: 900, rtl: false })).toEqual({ left: 500, top: 560 - 80, side: 'above' });
+    // Too tall for the region even so: the window decides, 4px from the line, as before.
+    expect(placeConsequence({ anchor: box(500, 72, 600, 72), bounds: centre, size: { width: 384, height: 490 }, viewportHeight: 900, rtl: false })).toEqual({ left: 500, top: 76, side: 'below' });
   });
 
   it('places it the same way down, right to left', () => {
@@ -511,6 +522,38 @@ describe('ConsequencePopover, inside its region (#53)', () => {
       const ltr = placeConsequence({ anchor, bounds: centre, size, viewportHeight: 900, rtl: false });
       const rtl = placeConsequence({ anchor, bounds: centre, size, viewportHeight: 900, rtl: true });
       expect([rtl.top, rtl.side]).toEqual([ltr.top, ltr.side]);
+    }
+  });
+
+  it("starts below again when its anchor changes while it is open, rather than keeping the old anchor's side", () => {
+    const rect = (top: number, height: number, left = 0, width = 1000) => ({ left, right: left + width, top, bottom: top + height, width, height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    function Two({ at }: { at: 'a' | 'b' }) {
+      const a = useRef<HTMLButtonElement>(null);
+      const b = useRef<HTMLButtonElement>(null);
+      return (
+        <div data-datum-region="" data-testid="region">
+          <button type="button" ref={b} data-testid="b">B</button>
+          <button type="button" ref={a} data-testid="a">A</button>
+          <ConsequencePopover open anchor={at === 'a' ? a : b} message="Hidden nodes are no longer exported." onClose={() => {}} />
+        </div>
+      );
+    }
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    const rects = new Map<string, DOMRect>([['region', rect(0, 600)], ['a', rect(540, 32, 20, 100)], ['b', rect(200, 32, 20, 100)]]);
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('datum-consequence')) return rect(0, 100, 0, 300);
+      return rects.get(this.dataset.testid ?? '') ?? original.call(this);
+    });
+    try {
+      const { rerender } = render(<Two at="a" />);
+      const pop = document.querySelector<HTMLElement>('.datum-consequence[data-open]')!;
+      // A at the region's foot: above it, inside the region.
+      expect(pop.style.top).toBe(`${540 - 4 - 100}px`);
+      // The product points it at B, in the middle of the region, without closing it: below B, where it fits.
+      rerender(<Two at="b" />);
+      expect(pop.style.top).toBe(`${200 + 32 + 4}px`);
+    } finally {
+      spy.mockRestore();
     }
   });
 

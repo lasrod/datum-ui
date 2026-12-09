@@ -847,6 +847,9 @@ check('the fonts load with no build step, including the semibold title', faces.i
 // the panel to the window's foot. The page's own placement is unchanged.
 {
   const moved = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  // Its console errors count with the first page's, in the last check.
+  moved.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  moved.on('pageerror', (e) => errors.push(String(e)));
   const at = (style) => moved.evaluate(async (css) => {
     document.getElementById('d16-test')?.remove();
     const tag = Object.assign(document.createElement('style'), { id: 'd16-test', textContent: css });

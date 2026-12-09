@@ -2603,6 +2603,9 @@ const regionGeometry = `(regionSelector) => {
       (n ?? document.scrollingElement).scrollTop -= 260 - w.getBoundingClientRect().top;
     });
     await page.waitForTimeout(100);
+    const wsTop = (await ws.boundingBox()).y;
+    check('consequence region: set-up, the Diagram workspace is 260px down the window, with room above it for the question',
+      Math.abs(wsTop - 260) <= 1, `${wsTop}`);
     await cancel.evaluate((el) => el.click());
     await page.waitForTimeout(150);
     const low = await cancel.boundingBox();
