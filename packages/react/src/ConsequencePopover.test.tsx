@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Dialog, Menu, MenuItem, Notice, type ConsequenceAnchor } from './index';
+import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Dialog, Menu, MenuItem, Notice, Popover, type ConsequenceAnchor } from './index';
 import { consequenceBounds, placeConsequence } from './ConsequencePopover';
 
 /** A view preference whose change does more than its label says, and a field after it. Plain demonstration copy. */
@@ -545,6 +545,101 @@ describe('ConsequencePopover, in a dialog opened from a dialog (#94)', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Reset every setting?' })).toBeNull();
     expect(reset).toHaveFocus();
+  });
+});
+
+describe("ConsequencePopover, above a modal and inside a product's own (#94, review 2)", () => {
+  it('returns focus to a control in a popover opened from a dialog, which is above the dialog, not behind it', async () => {
+    const user = userEvent.setup();
+    function DialogPopover() {
+      const [anchor, setAnchor] = useState<ConsequenceAnchor | null>(null);
+      return (
+        <DatumRoot theme="dark" density="compact" lang="en">
+          <Dialog title="Layers" open onOpenChange={() => {}} actions={(close) => <Button onClick={close}>Close</Button>}>
+            <Popover label="Layer options" trigger={<Button>Options</Button>}>
+              <Button onClick={(event) => setAnchor(event.currentTarget)}>Reset order</Button>
+            </Popover>
+          </Dialog>
+          <ConsequencePopover mode="confirm" open={anchor !== null} anchor={anchor} message="Reset the layer order?"
+            confirmLabel="Reset" onConfirm={() => {}} onClose={() => setAnchor(null)} />
+        </DatumRoot>
+      );
+    }
+    render(<DialogPopover />);
+    await user.click(await screen.findByRole('button', { name: 'Options' }));
+    const reset = await screen.findByRole('button', { name: 'Reset order' });
+    await user.click(reset);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Reset' })).toHaveFocus());
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Reset the layer order?' })).toBeNull();
+    expect(reset).toHaveFocus();
+  });
+
+  it("returns focus to a menu's trigger inside a product's own modal, which DATUM does not mark", async () => {
+    const user = userEvent.setup();
+    function ProductModal() {
+      const [anchor, setAnchor] = useState<ConsequenceAnchor | null>(null);
+      return (
+        <DatumRoot theme="dark" density="compact" lang="en">
+          <div role="dialog" aria-modal="true" aria-label="Export">
+            <Menu label="Layers" trigger={<Button>Layers</Button>} onAction={(id, from) => { if (id === 'reset') setAnchor(from); }}>
+              <MenuItem id="reset">Reset order</MenuItem>
+            </Menu>
+          </div>
+          <ConsequencePopover mode="confirm" open={anchor !== null} anchor={anchor} message="Reset the layer order?"
+            confirmLabel="Reset" onConfirm={() => {}} onClose={() => setAnchor(null)} />
+        </DatumRoot>
+      );
+    }
+    render(<ProductModal />);
+    const layers = screen.getByRole('button', { name: 'Layers' });
+    await user.click(layers);
+    await user.click(screen.getByRole('menuitem', { name: 'Reset order' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Reset' })).toHaveFocus());
+    await frames();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Reset the layer order?' })).toBeNull();
+    expect(layers).toHaveFocus();
+  });
+
+  it('informing at a point, under a modal opened over the point, lets the one Escape close both', async () => {
+    const user = userEvent.setup();
+    function AtPoint() {
+      const [open, setOpen] = useState(false);
+      const [exporting, setExporting] = useState(false);
+      return (
+        <DatumRoot theme="dark" density="compact" lang="en">
+          <div data-testid="canvas" style={{ width: 400, height: 300 }} />
+          <Button onClick={() => setOpen(true)}>Hide node</Button>
+          <Button onClick={() => setExporting(true)}>Export settings</Button>
+          <ConsequencePopover open={open} anchor={{ x: 100, y: 100, width: 0, height: 0 }} message="Node hidden." onClose={() => setOpen(false)} />
+          <Dialog title="Export settings" open={exporting} onOpenChange={setExporting} actions={(close) => <Button onClick={close}>Close</Button>}>
+            <input aria-label="File name" />
+          </Dialog>
+        </DatumRoot>
+      );
+    }
+    // What is under the point: the canvas, until a modal's scrim covers it.
+    const had = document.elementsFromPoint;
+    document.elementsFromPoint = () => {
+      const scrim = document.querySelector('.datum-dialog-scrim');
+      return scrim ? [scrim] : [screen.getByTestId('canvas')];
+    };
+    try {
+      render(<AtPoint />);
+      await user.click(screen.getByRole('button', { name: 'Hide node' }));
+      await frames();
+      expect(popover()).toHaveAttribute('data-open');
+      act(() => { screen.getByRole('button', { name: 'Export settings' }).click(); });
+      const modal = await screen.findByRole('dialog', { name: 'Export settings' });
+      await waitFor(() => expect(modal.contains(document.activeElement)).toBe(true));
+      await frames();
+      await user.keyboard('{Escape}');
+      expect(popover()).not.toHaveAttribute('data-open');
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Export settings' })).toBeNull());
+    } finally {
+      document.elementsFromPoint = had;
+    }
   });
 });
 

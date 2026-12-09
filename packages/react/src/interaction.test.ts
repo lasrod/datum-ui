@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { canTakeFocus, focusBack } from './interaction';
+import { canTakeFocus, focusBack, focusFirst } from './interaction';
 
 /** A box for the element, in window coordinates. */
 const place = (element: Element, left: number, top: number, width = 120, height = 32) =>
@@ -75,7 +75,7 @@ describe('focus never goes where it cannot stay (#94)', () => {
     expect(control).not.toHaveFocus();
   });
 
-  it('does not take it behind a modal that is open, before the modal has made the page inert', () => {
+  it('does not take it behind a DATUM dialog that is open, before it has made the page inert', () => {
     const { control, inModal, scrim } = page();
     scrim.setAttribute('data-datum-modal', '');
     expect(canTakeFocus(control)).toBe(false);
@@ -87,44 +87,53 @@ describe('focus never goes where it cannot stay (#94)', () => {
     expect(inModal).toHaveFocus();
   });
 
-  it('counts only the topmost of stacked modals: a dialog opened from a dialog is not behind the first', () => {
-    const { control, inModal, scrim } = page();
+  it('leaves what is after the dialog in the page to take focus: a popover or a dialog opened from it is above it', () => {
+    const { control, scrim } = page();
     scrim.setAttribute('data-datum-modal', '');
-    // A second dialog, portaled after the first, as React Aria puts each ModalOverlay at the body's end.
-    const second = document.createElement('div');
-    second.setAttribute('data-datum-modal', '');
-    second.innerHTML = '<section role="dialog"><button>Done</button></section>';
-    document.body.append(second);
-    const inSecond = second.querySelector('button')!;
-    expect(canTakeFocus(inSecond)).toBe(true);
-    expect(focusBack(inSecond)).toBe(true);
-    expect(canTakeFocus(inModal)).toBe(false);
+    // Portaled after the dialog, as React Aria puts a popover or a second dialog at the body's end.
+    const later = document.createElement('div');
+    later.className = 'datum-popover';
+    later.innerHTML = '<button>Reset order</button>';
+    document.body.append(later);
+    const inLater = later.querySelector('button')!;
+    expect(canTakeFocus(inLater)).toBe(true);
+    expect(focusBack(inLater)).toBe(true);
     expect(canTakeFocus(control)).toBe(false);
   });
 
-  it("does not count one that says it is modal but is not rendered, as a product's static markup", () => {
-    const { control, scrim } = page();
-    scrim.querySelector('section')!.setAttribute('aria-modal', 'true');
-    scrim.hidden = true;
-    expect(canTakeFocus(control)).toBe(true);
-  });
-
-  it('does not count one that says it is modal inside a modal that is closing, as it does not count that modal', () => {
-    const { control, scrim } = page();
-    scrim.querySelector('section')!.setAttribute('aria-modal', 'true');
-    scrim.setAttribute('data-datum-modal', '');
-    scrim.setAttribute('data-exiting', '');
-    expect(canTakeFocus(control)).toBe(true);
-  });
-
-  it('takes it again once the modal is closing, and behind one that says it is modal, does not', () => {
+  it("while the dialog closes, or for a modal of the product's, leaves it to inert and the browser", () => {
     const { control, scrim } = page();
     scrim.setAttribute('data-datum-modal', '');
     scrim.setAttribute('data-exiting', '');
     expect(canTakeFocus(control)).toBe(true);
+    // A product's own modal that says so, hidden or not, is the browser's and inert's to decide.
     scrim.removeAttribute('data-datum-modal');
-    scrim.removeAttribute('data-exiting');
     scrim.querySelector('section')!.setAttribute('aria-modal', 'true');
-    expect(canTakeFocus(control)).toBe(false);
+    expect(canTakeFocus(control)).toBe(true);
   });
+
+  it('says focus did not go where the browser would not take it, as behind a native modal', () => {
+    const { control } = page();
+    vi.spyOn(control, 'focus').mockImplementation(() => {});
+    expect(canTakeFocus(control)).toBe(true);
+    expect(focusBack(control)).toBe(false);
+  });
+
+  it('focusFirst goes on to the next that takes focus', () => {
+    const { control, inModal } = page();
+    vi.spyOn(control, 'focus').mockImplementation(() => {});
+    expect(focusFirst([() => null, () => control, () => inModal])).toBe(true);
+    expect(inModal).toHaveFocus();
+  });
+
+  it("does not refuse a native modal dialog earlier in the page over a DATUM dialog: the top layer is above it", () => {
+    document.body.innerHTML = '<dialog open class="product"><button>Save</button></dialog><div data-datum-modal=""><section role="dialog"><button>Close</button></section></div>';
+    const dialog = document.querySelector('dialog')!;
+    const matches = dialog.matches.bind(dialog);
+    vi.spyOn(dialog, 'matches').mockImplementation((selector: string) => selector === ':modal' || matches(selector));
+    const save = dialog.querySelector('button')!;
+    expect(canTakeFocus(save)).toBe(true);
+    expect(focusBack(save)).toBe(true);
+  });
+
 });

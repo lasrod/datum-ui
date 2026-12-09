@@ -136,45 +136,43 @@ export function seenBox(element: Element) {
   return { top: Math.max(top, 0), bottom: Math.min(bottom, window.innerHeight), left: Math.max(left, 0), right: Math.min(right, window.innerWidth) };
 }
 
-/**
- * A modal: DATUM's `Dialog` (marked, since React Aria's makes the rest of the page inert only once it
- * has finished entering), a native one, or one that says it is.
- */
-const MODAL = '[data-datum-modal], dialog[open], [aria-modal="true"]';
-/** Open: a native dialog shown as a modal, rendered, and not inside one that is closing. */
-const isOpenModal = (element: Element) => {
-  if (element.localName === 'dialog') {
-    try { if (!element.matches(':modal')) return false; } catch { return false; }
-  }
-  if (element.closest('[hidden], [data-exiting]')) return false;
-  return (element as HTMLElement).checkVisibility?.() ?? true;
+/** The element's ancestor that is a child of the body: the page's root, or the portal it is in. */
+const portalOf = (element: Element) => {
+  let node = element;
+  while (node.parentElement && node.parentElement !== node.ownerDocument.body) node = node.parentElement;
+  return node;
+};
+
+/** Whether `element` is in a native modal `<dialog>`, which is in the top layer, above everything else. */
+const inTopLayer = (element: Element) => {
+  const dialog = element.closest('dialog');
+  try { return !!dialog?.matches(':modal'); } catch { return false; }
 };
 
 /**
- * The modal on top, if one is open: the last open one in the document, as React Aria puts each dialog
- * at the body's end and a native one nested in another comes after it. Only it holds what the person
- * can reach: a dialog opened from a dialog is not behind the first.
+ * Whether `element` is behind a DATUM `Dialog` that is open. React Aria makes the rest of the page inert
+ * only once its modal has entered, so a surface closing in the update that opened one (a click without a
+ * press that cancels a question and opens a dialog, #94) cannot tell from `inert` yet: the dialog is
+ * marked (`data-datum-modal`) for this. Behind it is outside it and in a portal before it in the page; a
+ * popover or menu opened from it, or a dialog opened over it, comes after it and is above it, and a
+ * native modal `<dialog>` is in the top layer, above it wherever it is. A dialog that is closing
+ * (`data-exiting`) no longer counts. Everything else, `inert` and the browser refusing focus decide.
  */
-export function topModal(): Element | null {
-  const open = [...document.querySelectorAll(MODAL)].filter(isOpenModal);
-  return open[open.length - 1] ?? null;
+function behindDatumModal(element: Element): boolean {
+  const modals = document.querySelectorAll('[data-datum-modal]:not([data-exiting])');
+  if (!modals.length || inTopLayer(element)) return false;
+  const own = portalOf(element);
+  return [...modals].some((modal) =>
+    !modal.contains(element) && !!(own.compareDocumentPosition(portalOf(modal)) & Node.DOCUMENT_POSITION_FOLLOWING));
 }
 
 /**
- * Whether focus may go to `element`: it is in the page, not inert, and not behind a modal that is open.
- * A modal makes what is outside it inert, at once or when it has finished entering; focus sent there is
- * lost to the page's body (Chromium 159 moves it there as the element turns inert), where Escape reaches
- * nothing (#94). A modal that opened in the same update counts: its own focus goes in.
+ * Whether focus may go to `element`: it is in the page, not inert, and not behind a DATUM dialog that is
+ * open. What a modal blocks in other ways, as a native `<dialog>` opened with `showModal()` does, the
+ * browser refuses, which `focusBack` checks.
  */
 export function canTakeFocus(element: Element | null | undefined): element is HTMLElement {
-  return element instanceof HTMLElement && element.isConnected && !behindModal(element);
-}
-
-/** Whether `element` is inert, or outside the modal on top: what the person can no longer reach. */
-export function behindModal(element: Element): boolean {
-  if (element.closest('[inert]')) return true;
-  const modal = topModal();
-  return !!modal && !modal.contains(element);
+  return element instanceof HTMLElement && element.isConnected && !element.closest('[inert]') && !behindDatumModal(element);
 }
 
 /**
@@ -184,17 +182,29 @@ export function behindModal(element: Element): boolean {
  * not left where it cannot be seen (WCAG 2.4.11, #74). Half, not all: a large element such as a canvas
  * may be clipped on purpose, and scrolling its container would move what it shows.
  *
- * Never to an element that cannot take it (`canTakeFocus`): inert, or behind a modal that is open, as
- * when the click that closed the surface opened that modal (#94). Says whether focus went.
+ * Never to an element that cannot take it (`canTakeFocus`), as when the click that closed the surface
+ * opened a modal (#94), and it says whether focus went: an element the browser would not focus, behind
+ * a native modal say, is not focus gone there.
  */
 export function focusBack(element: HTMLElement): boolean {
   if (!canTakeFocus(element)) return false;
   element.focus({ preventScroll: true });
+  const active = document.activeElement;
+  if (active !== element && !element.contains(active)) return false;
   const box = element.getBoundingClientRect();
   const seen = seenBox(element);
   const area = Math.max(0, seen.bottom - seen.top) * Math.max(0, seen.right - seen.left);
   if (area < (box.width * box.height) / 2) element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   return true;
+}
+
+/** Focus to the first of these that takes it (`focusBack`); each is asked only if those before it did not. */
+export function focusFirst(candidates: Array<() => Element | null | undefined>): boolean {
+  for (const candidate of candidates) {
+    const element = candidate();
+    if (element instanceof HTMLElement && focusBack(element)) return true;
+  }
+  return false;
 }
 
 /* --- F6 ---------------------------------------------------------------------- */
@@ -289,22 +299,30 @@ export function nextTabbable(after: Element, skip: Element | null): HTMLElement 
 
 /** Overlays: focus inside one is not where a person was working. */
 const OVERLAY = '.datum-popover, .datum-dialog, .datum-consequence, .datum-toggletip-content, .datum-notice';
-/** Overlays that come and go over the work: all of them but a modal dialog, which is work while it is on top. */
+/** Overlays that come and go over the work: all of them but a dialog, which is work while it is open. */
 const PASSING = '.datum-popover, .datum-consequence, .datum-toggletip-content, .datum-notice';
-let lastOutside: HTMLElement | null = null;
-let lastInDialog: HTMLElement | null = null;
+// Held weakly: a dialog that closed is not kept alive by having been focused.
+let lastOutside: WeakRef<HTMLElement> | null = null;
+let lastWorking: WeakRef<HTMLElement> | null = null;
 let watchers = 0;
 const track = (event: Event) => {
   if (!(event.target instanceof HTMLElement)) return;
-  if (!event.target.closest(OVERLAY)) lastOutside = event.target;
-  else if (!event.target.closest(PASSING)) lastInDialog = event.target;
+  if (!event.target.closest(OVERLAY)) lastOutside = new WeakRef(event.target);
+  if (!event.target.closest(PASSING)) lastWorking = new WeakRef(event.target);
+};
+const connected = (ref: WeakRef<HTMLElement> | null) => {
+  const element = ref?.deref();
+  return element?.isConnected ? element : null;
 };
 
 /** Keeps `workingFocus` current while a component that needs it is mounted. */
 export function useWorkingFocus() {
   useEffect(() => {
     if (watchers++ === 0) document.addEventListener('focusin', track, true);
-    if (!lastOutside && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) lastOutside = document.activeElement;
+    if (!connected(lastOutside) && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+      lastOutside = new WeakRef(document.activeElement);
+      lastWorking ??= lastOutside;
+    }
     return () => {
       if (--watchers === 0) document.removeEventListener('focusin', track, true);
     };
@@ -313,21 +331,15 @@ export function useWorkingFocus() {
 
 /**
  * Where the person was working: the focused element, or, while focus is on the body or in an overlay
- * that is closing, such as a menu that ran a command, the last element focused outside any overlay.
- * While a modal is open, the work is in it: the focused element there, or the last one focused there,
- * never one behind it (#94).
+ * that is passing, such as a menu that ran a command, the last element focused outside one. A dialog is
+ * work while it is open, DATUM's or a product's own: a control in it, focused last, is where they were
+ * (#94). When that has gone, as a dialog that closed, the last element focused outside every overlay.
+ * Cheap: no layout and no search of the page, so it may be asked each frame.
  */
 export function workingFocus(): HTMLElement | null {
   const active = document.activeElement;
-  const modal = topModal();
-  if (modal) {
-    const inModal = (element: Element | null): element is HTMLElement =>
-      element instanceof HTMLElement && element.isConnected && modal.contains(element) && !element.closest(PASSING);
-    if (inModal(active)) return active;
-    return inModal(lastInDialog) ? lastInDialog : null;
-  }
-  if (active instanceof HTMLElement && active !== document.body && !active.closest(OVERLAY)) return active;
-  return lastOutside?.isConnected ? lastOutside : null;
+  if (active instanceof HTMLElement && active !== document.body && !active.closest(PASSING)) return active;
+  return connected(lastWorking) ?? connected(lastOutside);
 }
 
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';

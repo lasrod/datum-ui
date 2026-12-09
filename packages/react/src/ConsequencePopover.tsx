@@ -4,7 +4,7 @@ import { FocusScope } from 'react-aria/FocusScope';
 import type { AnchorRect } from './AnchoredTooltip';
 import { Button } from './Button';
 import { useOverlayRoot } from './DatumRoot';
-import { canTakeFocus, focusBack, focusableIn, topModal, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from './interaction';
+import { focusableIn, focusFirst, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from './interaction';
 import { cx, isRtl } from './internal';
 
 /**
@@ -87,15 +87,11 @@ const isRect = (anchor: ConsequenceAnchor): anchor is AnchorRect => !('current' 
 const elementOf = (anchor: ConsequenceAnchor | null): Element | null =>
   !anchor || isRect(anchor) ? null : anchor instanceof Element ? anchor : anchor.current;
 const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
-/**
- * Focus to the first of these that can take it: never one that is gone, inert, or behind a modal, as the
- * one a click that opened a dialog left behind it (#94). Each is asked only if those before it cannot.
- */
-const focusFirst = (candidates: Array<() => Element | null>) => {
-  for (const candidate of candidates) {
-    const element = candidate();
-    if (canTakeFocus(element)) { focusBack(element); return; }
-  }
+/** The modal that holds `element`: DATUM's `Dialog`, a native modal `<dialog>`, or one that says it is modal. */
+const modalHolding = (element: Element | null): Element | null => {
+  const modal = element?.closest('[data-datum-modal], dialog[open], [aria-modal="true"]') ?? null;
+  if (modal?.localName !== 'dialog') return modal;
+  try { return modal.matches(':modal') ? modal : modalHolding(modal.parentElement); } catch { return null; }
 };
 
 /** The part of an element's box that its scrolling and clipping ancestors leave in view. */
@@ -250,12 +246,15 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   // Where it points: the anchor, what replaced it, or, if it went, where focus went. Kept inside the
   // regions that scroll it, so a waiting question holds at their edge.
   const last = useRef<{ rect: DOMRect; element: Element | null } | null>(null);
+  // For a point, what was under it as it opened: a modal opened later covers the point with its scrim.
+  const origin = useRef<Element | null>(null);
   const target = useCallback(() => {
     const a = latest.current.anchor;
     if (a && isRect(a)) {
       // A point has no element: what is under it says which region it is in.
       const under = document.elementsFromPoint?.(a.x + a.width / 2, a.y + a.height / 2).find((el) => !ref.current?.contains(el)) ?? null;
       last.current = { rect: new DOMRect(a.x, a.y, a.width, a.height), element: under };
+      origin.current ??= under;
     } else {
       let element = elementOf(a);
       if (!element?.isConnected) element = workingFocus();
@@ -308,6 +307,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     el.style.zIndex = '100000';
     kept.current = null;
     placedFor.current = null;
+    origin.current = null;
     place();
     let frame = 0;
     const follow = () => { place(); frame = requestAnimationFrame(follow); };
@@ -321,16 +321,18 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   useLayoutEffect(() => { if (open) place(); });
 
   // Escape closes it, or cancels, wherever focus is, and goes no further: the first Escape is its own.
-  // Informing, not when a modal opened over its control and focus is in that modal: the person is in the
-  // modal, so the Escape closes it and goes on to close the modal too, rather than needing two (#94). A
-  // control inert for another reason, as a region loading, keeps the Escape its own.
+  // Informing, not when focus is in a modal that does not hold its control (its element, or for a point
+  // what was under the point as it opened): a modal opened over it, so the Escape closes it and goes on to
+  // close the modal too, rather than needing two (#94). A control inert for another reason, as a region
+  // loading, keeps the Escape its own, and so does one whose control is not known.
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      const control = elementOf(latest.current.anchor) ?? last.current?.element;
-      const modal = latest.current.props.mode === 'confirm' ? null : topModal();
-      const passOn = !!modal && !!control?.isConnected && !modal.contains(control) && modal.contains(document.activeElement);
+      const a = latest.current.anchor;
+      const control = a && isRect(a) ? origin.current : elementOf(a);
+      const modal = latest.current.props.mode === 'confirm' ? null : modalHolding(document.activeElement);
+      const passOn = !!modal && !!control?.isConnected && !modal.contains(control);
       if (!passOn) {
         event.preventDefault();
         event.stopPropagation();
@@ -380,12 +382,15 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   const { back, focusProps } = useF6Route(open && !confirming && !!undo, ref, () => ref.current?.querySelector<HTMLElement>('.datum-button') ?? null);
 
   // Confirming: focus moves to the starting button, and back to the control when it closes.
-  const from = useRef<HTMLElement | null>(null);
+  // Where focus was as it opened: the element itself, which a popover that stays open keeps, and where the
+  // person was working, for when that element has gone, as a menu's item has.
+  const from = useRef<Array<HTMLElement | null>>([]);
   const wasConfirming = useRef(false);
   const risky = confirming && props.risky;
   useEffect(() => {
     if (!open || !confirming) return undefined;
-    from.current = workingFocus();
+    const active = document.activeElement;
+    from.current = [active instanceof HTMLElement && active !== document.body && !ref.current?.contains(active) ? active : null, workingFocus()];
     const start = () => ref.current?.querySelector<HTMLElement>(risky ? '[data-consequence="cancel"]' : '[data-consequence="confirm"]')?.focus();
     start();
     // A menu that ran the command may still be handing focus back to its trigger.
@@ -398,13 +403,13 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     wasConfirming.current = false;
     const active = document.activeElement;
     const came = from.current;
-    from.current = null;
+    from.current = [];
     // Only when focus has nowhere else to be: an answer that moved focus on keeps it there.
     if (active && active !== document.body && !ref.current?.contains(active)) return;
     // The first of these that can take focus: never one that is inert, or behind a modal the same click
     // opened (a click outside without a press, on a control that opens a dialog), whose own focus goes
     // in (#94).
-    focusFirst([() => came, () => focusableIn(elementOf(latest.current.anchor)), () => focusableIn(latest.current.props.returnFocus?.() ?? null)]);
+    focusFirst([() => came[0], () => came[1], () => focusableIn(elementOf(latest.current.anchor)), () => focusableIn(latest.current.props.returnFocus?.() ?? null)]);
   }, [open, confirming]);
 
   // Confirming: Tab and Shift+Tab stay among its buttons. Informing: they go back where F6 came from,

@@ -197,12 +197,9 @@ Known gaps, found while building v0.2. Highest value first.
   a screen reader's or voice control's click elsewhere leaves it open where a mouse click closes it. Since
   #94 it at least lets Escape go on to a modal opened over its control. Whether D2 should take such a click
   too is a behaviour choice to make with the same arming as D9.
-- **Escape and a point-anchored popover under a modal (#94):** a consequence anchored to a point (a context
-  menu's) finds its control from what is under the point, which is the modal's scrim once one opens over
-  it, so its Escape is still its own and the person needs two to close the modal.
-- **A product's own modal that DATUM cannot see (#94):** a closing overlay can tell a modal opened in the
-  same update only by `data-datum-modal`, a native modal `<dialog>` or `aria-modal="true"`; a React Aria
-  `ModalOverlay` used directly, without the mark, is seen only once it has made the page inert.
+- **A product's own modal that DATUM cannot see (#94):** a closing overlay tells a modal opened in the same
+  update only by `data-datum-modal`; a React Aria `ModalOverlay` used directly, without the mark, is seen
+  once it has made the page inert, and a native one when the browser refuses focus behind it.
 
 ## To verify
 - The notice rising clear of keyboard focus (#54) in Firefox and Safari, with a touch keyboard, and over a
