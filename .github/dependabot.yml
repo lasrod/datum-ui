@@ -2,12 +2,16 @@
 # workflows' actions. Each major update comes on its own, because one can change shipped files
 # (fonts, generated output) or need its own migration, and one failing major must not hold back the rest.
 # Security updates come on their own, as soon as an advisory is published.
+# A version is proposed once it is 7 days old: most compromised releases are found and pulled within days
+# (cooldown; security updates do not wait).
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       packages:
         patterns: ['*']
@@ -16,6 +20,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ['*']

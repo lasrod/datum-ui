@@ -132,7 +132,7 @@ a segmented control removes it, or the box is doubled.
   the tarballs (`gh attestation verify <file> --repo lasrod/datum-ui`). The release jobs use no cache, and
   the publishing job installs nothing: it runs the npm its pinned Node ships (#58).
 - CI checks the workflows with zizmor, and makes the bill of materials on every change; OpenSSF Scorecard
-  runs weekly, its findings to code scanning (#58). `docs/threat-model.md` records what is trusted, the
+  runs weekly, its findings to code scanning; Dependabot proposes a version once it is 7 days old (#58). `docs/threat-model.md` records what is trusted, the
   defence for each threat, and how to check a release.
 
 ## 0.4.0-rc.4

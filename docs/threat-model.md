@@ -27,6 +27,7 @@ a product that its author never wrote or reviewed.
 | A stolen npm token publishes | No token is stored: each package trusts `release.yml` in the `npm` environment, and nothing else. |
 | What is published differs from what was checked | The publish job publishes the tarballs `release:verify` installed in clean consumers, downloaded from the job that built them, and builds nothing. |
 | A changed action runs in a workflow | Every action is pinned to a commit, with its version in a comment. Dependabot proposes updates weekly. |
+| A compromised release of a dependency or action is taken up | Dependabot proposes a version only once it is 7 days old, by when most are found and pulled; security updates do not wait. The lockfile pins each package's integrity hash. |
 | A workflow is written unsafely | zizmor checks every workflow in CI (the `workflows` job): unpinned actions, persisted credentials, cache poisoning, template injection, excessive permissions. Any finding fails it. |
 | A cache poisons a release | The release jobs use no cache: they install what the lockfile names. |
 | The job holding the publishing identity runs something unvetted | It installs nothing: it runs the npm that its exact Node version ships, and checks the version. |
