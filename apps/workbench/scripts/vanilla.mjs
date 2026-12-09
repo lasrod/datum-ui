@@ -706,6 +706,49 @@ check('the fonts load with no build step, including the semibold title', faces.i
   await plainPage.context().close();
 }
 
+// A multi-line field in plain HTML (decisions/0042): a text area with its own box and no grip, growing a
+// line at a time from 3 lines to 10 and then scrolling, its first line where an input's text sits, and its
+// label's mark ending on the box's top edge (#50).
+{
+  const prose = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  prose.on('pageerror', (e) => errors.push(String(e)));
+  await prose.goto(url);
+  await prose.evaluate(() => document.fonts.ready);
+  const area = prose.getByRole('textbox', { name: 'Note' });
+  const shape = await area.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const lh = parseFloat(cs.lineHeight);
+    const control = parseFloat(cs.getPropertyValue('--datum-control-height'));
+    const heights = [];
+    for (let lines = 1; lines <= 12; lines += 1) {
+      el.value = Array.from({ length: lines }, (_, i) => `Line ${i + 1}`).join('\n');
+      heights.push(el.getBoundingClientRect().height);
+    }
+    const scrolls = el.scrollHeight > el.clientHeight;
+    el.value = '';
+    el.style.setProperty('--datum-textarea-rows', '1');
+    const one = el.getBoundingClientRect().height;
+    el.style.removeProperty('--datum-textarea-rows');
+    return { lh, control, resize: cs.resize, heights: heights.map(Math.round), scrolls, one, empty: el.getBoundingClientRect().height,
+      description: document.getElementById(el.getAttribute('aria-describedby')).textContent };
+  });
+  const rise = shape.heights.slice(3, 10).map((h, i) => h - shape.heights[i + 2]);
+  check('a text area keeps 3 lines empty, grows a line at a time to 10, then scrolls, with no resize grip',
+    shape.resize === 'none' && Math.round(shape.empty) === shape.control + 2 * shape.lh && rise.every((d) => d === shape.lh)
+      && shape.heights[9] === shape.heights[11] && shape.heights[9] === shape.control + 9 * shape.lh && shape.scrolls, JSON.stringify(shape));
+  check('one line of it is exactly one control tall', shape.one === shape.control, `${shape.one} ${shape.control}`);
+  check('its hint is its description', shape.description.startsWith('Plain text'), shape.description);
+  const mark = await prose.evaluate(() => {
+    const button = document.querySelector('[aria-controls="note-help"]');
+    const b = button.getBoundingClientRect();
+    const box = document.getElementById('place-note').getBoundingClientRect();
+    const label = document.querySelector('label[for="place-note"]').getBoundingClientRect();
+    return { hitToBox: Math.round((box.top - b.bottom) * 100) / 100, offLabel: b.left >= label.right - 0.5 };
+  });
+  check("the label's mark ends on the box's top edge, and starts at the label's end", mark.hitToBox >= 0 && mark.hitToBox <= 0.5 && mark.offLabel, JSON.stringify(mark));
+  await prose.context().close();
+}
+
 // The notice and a press (#54): a press holds back only what the pointer causes. Keyboard focus during
 // a press still lifts it; a modifier alone measures nothing; a press whose release never reaches the
 // page ends when the window loses focus.

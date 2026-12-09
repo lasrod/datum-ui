@@ -3,7 +3,7 @@
 
 export { DatumRoot, type Theme, type Density } from './DatumRoot';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
-export { Field, Checkbox } from './Field';
+export { Field, FieldLabel, Checkbox, type FieldProps, type FieldLabelProps } from './Field';
 export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowProps } from './Quantity';
 export type { QuantityDef, QuantityProblem, QuantityValue } from '@assurance-forge/datum-quantity';
 export { SegmentedControl, Tabs, type Option } from './Selection';

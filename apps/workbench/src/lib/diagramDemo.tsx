@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronDown, ChevronUp, Maximize, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
-  AnchoredTooltip, Button, ConsequencePopover, ContextMenu, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
-  StatusBar, StatusBarButton, StatusBarMessage, Submenu, Table, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
+  AnchoredTooltip, Button, ConsequencePopover, ContextMenu, Field, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
+  StatusBar, StatusBarButton, StatusBarMessage, Submenu, Table, Toggletip, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
   type QuantityDef, type TableColumn, type TableSort, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@assurance-forge/datum-react';
 import { awayGoalWords, AwayGoalDialog } from './awayGoal';
@@ -274,6 +274,8 @@ const WORDS = {
     menuIdle: 'Right-click a node or the ground, or press Shift+F10 or the menu key: a context menu lists what can be added there.',
     notice: 'Notice', filed: 'Route checker filed a finding on G2 for you to review. View it now?', notNow: 'Not now', viewIt: 'View', viewed: 'View the finding on G2',
     cancelReview: 'Cancel review', cancelReviewAsk: 'Cancel this review? Its findings so far stay in the case.', keepReviewing: 'Keep reviewing',
+    description: 'Description', descriptionAbout: 'More information: Description', descriptionTip: 'What the statement leaves out: context, assumptions, where it came from.',
+    descriptionHint: 'Plain text. Nothing reads it in this demonstration.',
   },
   ja: {
     evidence: 'エビデンス', evidenceName: '名前', supports: '支える対象', location: '場所', evidenceNone: 'エビデンスはまだありません', evidenceHint: 'Enter でエビデンスを表示', showEvidence: (ident: string) => `${ident}を表示`,
@@ -293,6 +295,8 @@ const WORDS = {
     menuIdle: 'ノードか余白を右クリックするか、Shift+F10またはメニューキーを押すと、そこに追加できるものがコンテキストメニューに表示されます。',
     notice: 'お知らせ', filed: 'Route checker が G2 に所見を登録しました。今すぐ確認しますか？', notNow: '後で', viewIt: '表示', viewed: 'G2 の所見を表示',
     cancelReview: 'レビューを中止', cancelReviewAsk: 'このレビューを中止しますか？これまでの所見はケースに残ります。', keepReviewing: 'レビューを続ける',
+    description: '説明', descriptionAbout: '「説明」の詳細', descriptionTip: '記述に書かれていないこと：背景、前提、出典。',
+    descriptionHint: 'プレーンテキスト。このデモでは何にも使われません。',
   },
 };
 
@@ -358,6 +362,8 @@ export function DiagramWorkspace() {
   // live region that is already in the page, as a product's would. Plain demonstration data.
   const [filed, setFiled] = useState(false);
   useEffect(() => { setFiled(true); }, []);
+  // Each node's description, as typed: plain demonstration data that nothing else reads.
+  const [descriptions, setDescriptions] = useState<Record<string, string>>({});
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(fixture.nodes.filter((n) => n.children?.length).map((n) => n.id)));
   const onSize = useCallback((s: { width: number; height: number }) => setSize(s), []);
   // Open on the whole diagram, once the centre has a size.
@@ -395,6 +401,10 @@ export function DiagramWorkspace() {
         <PropertyRow label={w.kind} value={n.kind[lang]} />
         <PropertyRow label={w.status} value={n.status?.[lang]} missingLabel={w.none} />
       </PropertyGrid>
+      {/* Prose the person writes: a multi-line field, which grows to ten lines and then scrolls (decisions/0042). */}
+      <Field multiline className="wb-diagram-description" label={w.description} hint={w.descriptionHint}
+        toggletip={<Toggletip label={w.descriptionAbout}>{w.descriptionTip}</Toggletip>}
+        value={descriptions[n.id] ?? ''} onChange={(event) => { const text = event.target.value; setDescriptions((all) => ({ ...all, [n.id]: text })); }} />
       <Terms node={n} lang={lang} title={w.terms} />
     </Section>
   ) : <p className="datum-meta">{w.nothing}</p>;

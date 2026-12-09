@@ -6,6 +6,31 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Added
+
+- `Field` takes `multiline`, for prose: a text area in its own box that grows with its text from `rows`
+  lines (3) to `maxRows` (10), then scrolls inside the box, with no resize grip; `maxRows={null}` lifts the
+  limit (`decisions/0042`, #50). Its first line sits where a single-line field's text sits, so one line is
+  one control tall. The label, `toggletip`, `hint` and `error` are `Field`'s. `unit` and `numeric` are
+  refused with `multiline` by the types. Plain HTML: `textarea.datum-input` grows the same way through
+  `field-sizing: content`, with `--datum-textarea-rows`, `--datum-textarea-max-rows` and
+  `data-max-rows="none"`; where `field-sizing` is not supported it keeps its `rows` and scrolls.
+- `FieldLabel`, a field's label row on its own: the `<label>` and a toggletip's mark after its last word.
+  `.datum-field-label-row` outside a `.datum-field` is the label cell of a product's own label | field grid:
+  its line is centred on the field's first line, and its mark's hit area stays in the label column (#50).
+- `textarea.datum-input` has hover, invalid (`aria-invalid`, with the focus ring outside) and disabled
+  looks, as a field's box has.
+
+### Fixed
+
+- A field label's toggletip mark no longer reaches the control under it. Its 24px hit area was centred on
+  the text's middle and overlapped the control's top edge by 0.91px at every density, so a click on the
+  field's top row of pixels could open the toggletip; it now hangs from the line's top and ends on the
+  control's edge. The glyph, chip and focus ring are 0.91px higher. No other host's mark moved (#50).
+- A field label's mark no longer wraps alone onto a line of its own when an English label wraps, and a
+  field label wraps between words, never inside one, as a property label does. A Japanese label wider than
+  its container can still leave the mark on a line of its own (in the backlog).
+
 ### Contract
 
 - A tab's label is a word or two that tells it from its neighbours, with the full name in its panel's

@@ -363,6 +363,24 @@
     grid-template-columns: 9rem repeat(var(--cols), minmax(10rem, 1fr));
   }
 
+  /* A multi-line field takes the width it is given: each cell a narrow dock's, 14rem, down to 11rem. */
+  .wb-prose-states {
+    grid-template-columns: 8rem repeat(var(--cols), minmax(11rem, 14rem));
+    align-items: start;
+  }
+
+  /* A product's own label | field grid, on the property grid's label column (layout.css). */
+  .wb-label-grid {
+    display: grid;
+    grid-template-columns: minmax(var(--datum-property-label-width, 7rem), min-content) minmax(0, 1fr);
+    column-gap: var(--datum-space-8);
+    row-gap: var(--datum-row-gap);
+    align-items: start;
+    max-inline-size: 24rem;
+    margin-block-start: var(--datum-space-12);
+    padding: var(--datum-space-16);
+  }
+
   /* The open text in place, with room for its caret. */
   /* In flow, and still the caret's containing block. */
   .wb-static-toggletip.datum-toggletip-content {
@@ -1316,6 +1334,10 @@
   .wb-diagram-statement {
     margin: 0 0 var(--datum-space-8);
     overflow-wrap: break-word;
+  }
+
+  .wb-diagram-description {
+    margin-block-start: var(--datum-space-16);
   }
 
   /* The terms a node uses, with their definitions: prose under a small heading. */

@@ -118,7 +118,7 @@ shows several focused rows at once, which cannot happen and hides the real state
   with a bottom line, and its full box returns on hover, pending, invalid and disabled; a segmented
   control has a 1px `line.control` box round the group in every state, answered or not, with dividers
   inside it (`decisions/0040-segmented-box-and-no-value.md`, amending 0015 for segmented controls); a
-  multi-line text area keeps its box (`decisions/0015-open-fields.md`). A field's line must meet 3:1 on
+  multi-line text area keeps its box (`decisions/0015-open-fields.md`), and grows to a limit (Fields, below). A field's line must meet 3:1 on
   the surface it sits on.
 - Frame inset: every region starts and ends its content 12px from the frame (`space.12`):
   toolbar, tabs (by their text), panel header, section, list, footer and status bar. This is
@@ -267,7 +267,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   `status.warning` and starts with a lead the product writes whole ("Warning:", "注意："), kept on a line
   with the first word. Its hit area is a list row, outside the layout, and never reaches a neighbour's: in a
   property label it stops at the column gap, after a `<label>` or a section's title it starts at the text's
-  end, and over a control it ends above it. Never inside a `<summary>` or a button: after a section's title
+  end, and over a control it ends on the control's top edge, hung from the line's top (`decisions/0042`). Never inside a `<summary>` or a button: after a section's title
   it is beside the heading, which takes `Section`'s `toggletip` (`decisions/0041`). A word joiner does not
   keep it with a wrapping label's last word, since a browser may wrap before any inline-block; a host keeps
   it there by not wrapping its line and letting the label in it wrap, as a section's title line does. An instruction needed to fill a field is the field's hint, not a toggletip (WCAG
@@ -740,6 +740,27 @@ Selected, focused, hovered and status stay four separate things on every surface
 A linked reference (`ReferenceLink`) opens the object that owns data. It keeps the text colour with an
 underline, because the accent means selected in a property panel, and its name starts with the
 visible text. Derive references rather than hard-coding them: a lane label comes from the position.
+
+## Fields
+
+- A field (`Field`) is a label above its control, a `toggletip` straight after the label's last word and
+  never inside the `<label>`, and one message under the control, linked by `aria-describedby`: the `hint`,
+  an instruction needed to fill it (WCAG 3.3.2), or the `error` with its text prefix in its place.
+- Prose is `Field` with `multiline`: a text area in its own box, with no input group. It grows with its
+  text from `rows` lines (3) to `maxRows` (10), then scrolls inside the box; `maxRows={null}` lifts the
+  limit. The limits are lines, never pixels. It has no resize grip, which could widen it out of its dock.
+  Its first line sits where a single-line field's text sits, so one line is one control tall: the block
+  inset is `(control height − 1lh) / 2 − stroke`, an optical value derived from tokens. Where the browser
+  cannot size a field to its content it keeps `rows` lines and scrolls; there is no script fallback. A
+  quantity is never multi-line: `unit` and `numeric` are a single line's (`decisions/0042-multiline-field.md`).
+- The label row is `FieldLabel` (`.datum-field-label-row`). Above its control it goes in a `.datum-field`.
+  On its own it is the label cell of a product's own label | field grid: its line is centred on the field's
+  first line, one line or many, and its mark's hit area stays in the label column, as a property label's
+  does. Give such a grid the property grid's label column (`--datum-property-label-width`) and its 8px gap,
+  so it lines up with property grids in the same panel, and a label column that grows for a word that will
+  not fit. The row does not wrap at the mark; the label in it wraps between words.
+- A field label's mark is hung from the line's top: its 24px hit area is the 4px above the line, the line,
+  and the 4px gap, and ends on the control's top edge, so the control keeps every row of its pixels.
 
 ## Pending changes
 

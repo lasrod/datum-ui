@@ -13,6 +13,18 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
+- Multi-line field (`decisions/0042`): keeping the caret in view while a box grows inside a dock that
+  scrolls (the browser scrolls the box, not always the dock); scroll chaining at the box's end, where a
+  wheel passes to the dock; WebKitGTK (the geodata viewer's and Tauri's Linux WebView) and Firefox before
+  152 without `field-sizing`; 400% zoom and a 320px reflow with a capped box; a real screen reader's
+  reading of the box and its hint. Only Chromium was measured. The Translation screen's segment editor
+  sets its own size over the shared text area (two lines, a 4px inset, a vertical grip): move it onto
+  `Field multiline`, or record why a table cell differs. A standalone `input.datum-input` (no group) has
+  no invalid or disabled box, as a text area now has.
+- A Japanese field label with no break between its words, wider than its container, can leave its mark on
+  a line of its own: Chromium breaks before the mark as it wraps the label's run as a last resort
+  (`decisions/0042`, item 7). A section's title line may share it. A grid whose label column is
+  `min-content` never narrows below such a label.
 - Segmented control with no value (`decisions/0040`): a real screen reader's reading of the radio
   group's required, invalid and description (NVDA, JAWS, VoiceOver; only Chromium's tree was read), and
   Firefox and Safari. Assurance Forge's Use pattern… dialog moves from `value=''` to `value={null}`,

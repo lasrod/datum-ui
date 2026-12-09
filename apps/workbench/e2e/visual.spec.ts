@@ -74,6 +74,10 @@ const blocks: Array<View & { title: string }> = [
   { page: 'components', title: 'Selection and focus' },
   { page: 'components', title: 'Table' },
   { page: 'components', title: 'Table', theme: 'light', density: 'touch' },
+  // A multi-line field in every state, short, past its limit, with a mark and a hint, invalid, and a label |
+  // field grid (#50). Taller than 1000px at touch density.
+  { page: 'components', title: 'Multi-line field', height: 1600 },
+  { page: 'components', title: 'Multi-line field', theme: 'light', density: 'touch', locale: 'ja', height: 1600 },
   { page: 'components', title: 'Select' },
   { page: 'components', title: 'Select', theme: 'light', density: 'touch' },
   // Taller than 1000px since it shows the notice rising clear of keyboard focus (#54).

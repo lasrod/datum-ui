@@ -9,6 +9,7 @@ import {
   ContextMenu,
   Dialog,
   Field,
+  FieldLabel,
   ListBox,
   Menu,
   MenuBar,
@@ -1063,6 +1064,61 @@ function HelpDemo() {
   );
 }
 
+/* --- Multi-line field (decisions/0042) ------------------------------------------ */
+
+const PROSE_STATES: Array<[string, { force?: string; disabled?: boolean }]> = [
+  ['default', {}], ['hover', { force: 'hover' }], ['focus', { force: 'focus' }], ['disabled', { disabled: true }],
+];
+
+/** Each state forced on the text area alone, so a mark beside its label keeps its own. */
+function MultilineMatrix() {
+  const c = useCopy();
+  const p = c.prose;
+  const rows: Array<[string, (state: { force?: string; disabled?: boolean }) => ReactNode]> = [
+    ['short', ({ force, disabled }) => <Field multiline label={p.label} defaultValue={p.short} disabled={disabled} data-force={force} />],
+    ['long, past 10 lines', ({ force, disabled }) => <Field multiline label={p.label} defaultValue={p.long} disabled={disabled} data-force={force} />],
+    ['toggletip and hint', ({ force, disabled }) => (
+      <Field multiline label={p.label} defaultValue={p.short} hint={p.hint} disabled={disabled} data-force={force}
+        toggletip={<Toggletip label={p.more}>{p.help}</Toggletip>} />
+    )],
+    ['invalid', ({ force, disabled }) => <Field multiline label={p.label} defaultValue="" hint={p.hint} error={p.error} errorLabel={c.levels.error} disabled={disabled} data-force={force} />],
+  ];
+  return (
+    <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: PROSE_STATES.length }} data-testid="multiline-states">
+      <span />
+      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {rows.map(([name, render]) => (
+        <Fragment key={name}>
+          <span className="wb-matrix-head">{name}</span>
+          {PROSE_STATES.map(([state, s]) => <div key={state}>{render(s)}</div>)}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A product's own label | field grid, with `FieldLabel` as the label cell: each label's line on its
+ * field's first line, the mark's hit area in the label column. The grid is the product's layout CSS.
+ */
+function FieldLabelGrid() {
+  const p = useCopy().prose;
+  const id = useId();
+  return (
+    <div className="wb-surface wb-label-grid" data-testid="field-label-grid">
+      <FieldLabel htmlFor={`${id}-name`}>{p.name}</FieldLabel>
+      <div className="datum-field"><div className="datum-input-group"><input id={`${id}-name`} className="datum-input" defaultValue="G3" /></div></div>
+      <FieldLabel htmlFor={`${id}-text`} toggletip={<Toggletip label={p.more}>{p.help}</Toggletip>}>{p.label}</FieldLabel>
+      <div className="datum-field">
+        <textarea id={`${id}-text`} className="datum-input" rows={3} defaultValue={p.long} aria-describedby={`${id}-hint`} />
+        <p id={`${id}-hint`} className="datum-field-message">{p.hint}</p>
+      </div>
+      <FieldLabel htmlFor={`${id}-owner`}>{p.owner}</FieldLabel>
+      <div className="datum-field"><div className="datum-input-group"><input id={`${id}-owner`} className="datum-input" defaultValue={p.ownerValue} /></div></div>
+    </div>
+  );
+}
+
 /* --- Section with a help mark (decisions/0041) ---------------------------------- */
 
 /** The real `Section`, with one pseudo-state forced on its header button alone, so the mark beside it keeps its own. */
@@ -1316,6 +1372,11 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
             ['hint', (s) => <Field label="Name" defaultValue="Ego" hint="Shown in the outliner" disabled={s === 'disabled'} />],
           ]}
         />
+      </Block>
+
+      <Block title="Multi-line field" note="Prose: Field with multiline. It keeps its box, and grows with its text from 3 lines to 10, then scrolls inside the box, so a long text never pushes the hint and the next field out of reach. No resize grip: a box widened by hand would leave its dock. Its first line sits where a single-line field's text sits, so one line is one control tall. Where the browser cannot size a field to its content it keeps 3 lines and scrolls. Below it, FieldLabel as the label cell of a product's own label | field grid: each label's line is on its field's first line, and the mark's hit area stays in the label column.">
+        <MultilineMatrix />
+        <FieldLabelGrid />
       </Block>
 
       <Block title="Quantity" note="A value and its unit, read-only or editable, on one geometry: the value's end and the unit's start are the same in every state, and neither focus, pending nor invalid moves a digit. At rest a field's text reads exactly like a read-only value. Arrow keys step, Shift ten times, Alt a tenth; Escape returns to the text at focus. A draft has a dashed boundary until it is applied.">

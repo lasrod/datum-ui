@@ -173,6 +173,23 @@
     --_datum-toggletip-ring-inset: var(--datum-focus-width);
   }
 
+  /* Hung from the line's top, as in a stacked property row below, so the 24px hit area is the 4px above
+     the 16px line, the line and the 4px gap under it, and ends on the control's top edge. Centred by
+     vertical-align: middle it sat on the text's middle, 0.91px below the line's centre, and reached
+     0.91px into the control, so its top row of pixels opened the toggletip (#50). The glyph is centred
+     on the line. */
+  .datum-field-label-row .datum-toggletip {
+    vertical-align: top;
+    --_datum-toggletip-lift: calc(var(--datum-space-4) - var(--_hit-block) / 2);
+    --_datum-toggletip-glyph-dy: calc(var(--datum-type-metadata-line-height) / 2 + var(--datum-space-4) - var(--_hit-block) / 2);
+  }
+
+  /* Beside its field, in a product's own label | field grid (field.css): the hit area reaches across the
+     column gap and no further, as in a property label. */
+  .datum-field-label-row:not(.datum-field > *) {
+    --_datum-toggletip-hit-inline: min(var(--datum-list-row-height), var(--datum-icon-size-small) + 2 * var(--datum-space-8));
+  }
+
   /* The same narrow panel that stacks a property row (layout.css). The value starts right under the
      label's line, and the row gap above the label is 4px or more, so the 24px hit area is exactly the
      4px above the line and the line: hung from the line's top rather than centred on the text's middle,
@@ -235,6 +252,8 @@
     overflow-wrap: anywhere;
     word-break: keep-all;
     line-break: strict;
+    /* In place in the DOM, as a native popover is, it may sit in a host line that does not wrap. */
+    white-space: normal;
     pointer-events: none;
   }
 

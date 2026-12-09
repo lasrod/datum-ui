@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useId, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
 import { assignRef, cx, ids, useUnavailableWarning } from './internal';
 import { ReasonTip } from './Reason';
 
-type FieldProps = Omit<ComponentPropsWithRef<'input'>, 'size'> & {
+type FieldCommon = {
   label: ReactNode;
   /** Hide the label visually; it remains the accessible name. Use inside property grids. */
   hideLabel?: boolean;
@@ -17,48 +17,69 @@ type FieldProps = Omit<ComponentPropsWithRef<'input'>, 'size'> & {
   error?: ReactNode;
   /** Text prefix that marks the message as an error without relying on colour. Localise it. */
   errorLabel?: ReactNode;
+};
+
+type SingleLineFieldProps = FieldCommon & Omit<ComponentPropsWithRef<'input'>, 'size'> & {
+  multiline?: false;
   /** Unit suffix shown inside the control boundary, e.g. "m", "km/h", "°". */
   unit?: ReactNode;
   /** Right-aligned tabular digits for comparable numbers. */
   numeric?: boolean;
+  rows?: never;
+  maxRows?: never;
 };
 
+type MultiLineFieldProps = FieldCommon & Omit<ComponentPropsWithRef<'textarea'>, 'rows'> & {
+  /** Prose: a text area that grows with its text up to `maxRows` lines, then scrolls (decisions/0042). */
+  multiline: true;
+  /** The lines it shows when empty or short: its least height. 3 by default. */
+  rows?: number;
+  /** The lines it grows to before it scrolls: 10 by default. `null` lets it grow with its text without limit. */
+  maxRows?: number | null;
+  /** A quantity is a single-line field, or a `QuantityField`. */
+  unit?: never;
+  numeric?: never;
+};
+
+export type FieldProps = SingleLineFieldProps | MultiLineFieldProps;
+
+const ROWS = 3;
+const MAX_ROWS = 10;
+
 /**
- * Labelled text or quantity input. The unit lives inside the boundary so the
- * value/unit pair reads as one quantity and units line up down a panel.
+ * Labelled text or quantity input, or with `multiline` a text area for prose. The unit lives inside the
+ * boundary so the value/unit pair reads as one quantity and units line up down a panel.
  */
-export function Field({
-  label,
-  hideLabel,
-  hint,
-  error,
-  errorLabel = 'Error',
-  unit,
-  numeric,
-  toggletip,
-  id,
-  className,
-  ...input
-}: FieldProps) {
+export function Field({ label, hideLabel, hint, error, errorLabel = 'Error', toggletip, id, className, ...props }: FieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const messageId = `${inputId}-message`;
   const unitId = `${inputId}-unit`;
   const message = error ?? hint;
-  // The unit is part of the value's meaning, so it is announced, not hidden.
-  const describedBy = [unit ? unitId : null, message ? messageId : null].filter(Boolean).join(' ') || undefined;
-  return (
-    <div className={cx('datum-field', className)}>
-      {toggletip && !hideLabel ? (
-        <div className="datum-field-label-row">
-          <label className="datum-field-label" htmlFor={inputId}>{label}</label>
-          {toggletip}
-        </div>
-      ) : (
-        <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>
-          {label}
-        </label>
-      )}
+  let control: ReactNode;
+  if (props.multiline) {
+    const { multiline: _multiline, rows = ROWS, maxRows = MAX_ROWS, style, ...textarea } = props;
+    const unbounded = maxRows === null || maxRows === Infinity;
+    // The lines are the CSS's to use: rows for a browser without field-sizing, the properties for one with it.
+    const lines = {
+      ...(rows === ROWS ? null : { '--datum-textarea-rows': rows }),
+      ...(unbounded || maxRows === MAX_ROWS ? null : { '--datum-textarea-max-rows': maxRows }),
+    };
+    control = (
+      <textarea
+        id={inputId}
+        className="datum-input"
+        rows={rows}
+        data-max-rows={unbounded ? 'none' : undefined}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={ids(message ? messageId : null)}
+        style={Object.keys(lines).length ? { ...lines, ...style } as CSSProperties : style}
+        {...textarea}
+      />
+    );
+  } else {
+    const { multiline: _multiline, unit, numeric, ...input } = props;
+    control = (
       <div className="datum-input-group">
         <input
           id={inputId}
@@ -66,7 +87,8 @@ export function Field({
           data-numeric={numeric ? '' : undefined}
           inputMode={numeric ? 'decimal' : undefined}
           aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
+          // The unit is part of the value's meaning, so it is announced, not hidden.
+          aria-describedby={ids(unit ? unitId : null, message ? messageId : null)}
           {...input}
         />
         {unit ? (
@@ -75,12 +97,50 @@ export function Field({
           </span>
         ) : null}
       </div>
+    );
+  }
+  return (
+    <div className={cx('datum-field', className)}>
+      {toggletip && !hideLabel ? (
+        <FieldLabel htmlFor={inputId} toggletip={toggletip}>{label}</FieldLabel>
+      ) : (
+        <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>
+          {label}
+        </label>
+      )}
+      {control}
       {message ? (
         <p id={messageId} className="datum-field-message" data-tone={error ? 'error' : undefined}>
           {error ? <strong>{errorLabel}: </strong> : null}
           {message}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+export type FieldLabelProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+  /** The id of the control it labels. */
+  htmlFor: string;
+  /** The label's text. */
+  children: ReactNode;
+  /** A `Toggletip` after the label's last word, beside the `<label>`, never inside it. */
+  toggletip?: ReactNode;
+  /** An id for the `<label>` itself, for a control named by `aria-labelledby`. */
+  labelId?: string;
+};
+
+/**
+ * A field's label row: the `<label>`, and a toggletip's mark after its last word. `Field` draws it; use it
+ * on its own as the label cell of a product's own label | field grid, where its line is centred on the
+ * field's first line and the mark's hit area stays in the label column (decisions/0042). Above a control
+ * of your own, put it in a `.datum-field`.
+ */
+export function FieldLabel({ htmlFor, children, toggletip, labelId, className, ...row }: FieldLabelProps) {
+  return (
+    <div className={cx('datum-field-label-row', className)} {...row}>
+      <label id={labelId} className="datum-field-label" htmlFor={htmlFor}>{children}</label>
+      {toggletip}
     </div>
   );
 }
