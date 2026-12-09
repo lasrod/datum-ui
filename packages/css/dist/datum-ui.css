@@ -2659,6 +2659,15 @@
     color: var(--datum-text-disabled);
   }
 
+  /* Stands for rows a long list does not render (React only, decisions/0043): their height in
+   * --datum-list-spacer-size, and nothing else. Never the anchor the browser keeps in place
+   * when rows above change height, which must be a row.
+   *   <li class="datum-list-spacer" aria-hidden="true" style="--datum-list-spacer-size: 1280px"></li> */
+  .datum-list-spacer {
+    block-size: var(--datum-list-spacer-size, 0);
+    overflow-anchor: none;
+  }
+
   .datum-list-item[aria-disabled="true"] > .datum-list-item-meta {
     color: inherit;
   }
@@ -2686,8 +2695,9 @@
  * and the long-tree rendering hint.
  *
  * Rows are siblings in one list, in visible order, each with aria-level, aria-setsize and
- * aria-posinset. A flat list keeps the DOM the same shape as the rows on screen, so a
- * product can render only the rows in view.
+ * aria-posinset. A flat list keeps the DOM the same shape as the rows on screen, so only the
+ * rows in view need be rendered: React's Tree does that past 200 rows, with a
+ * .datum-list-spacer (list.css) for each run of rows it leaves out (decisions/0043).
  *
  *   <ul class="datum-list datum-tree" role="tree" aria-label="Argument">
  *     <li class="datum-list-item" role="treeitem" aria-level="1" aria-setsize="1"
@@ -2706,10 +2716,19 @@
  */
 @layer datum.components {
   /* Skips layout and paint of rows out of view; a remembered size keeps the scrollbar
-   * steady when a long name has wrapped. Rows stay in the accessibility tree. */
+   * steady when a long name has wrapped. In plain HTML every row stays in the accessibility
+   * tree and in find in page; a windowed React tree has only the rows it renders. The size is
+   * the content's, inside the row's optical padding, so a row not yet seen is as tall as a
+   * one-line row that has been. */
   .datum-tree > .datum-list-item {
     content-visibility: auto;
-    contain-intrinsic-block-size: auto var(--datum-list-row-height);
+    contain-intrinsic-block-size: auto calc(var(--datum-list-row-height) - 2 * 2px);
+  }
+
+  /* A tree that renders only the rows in view (data-windowed, set by React) lays out each
+   * row it renders, so each is measured at its real height. */
+  .datum-tree[data-windowed] > .datum-list-item {
+    content-visibility: visible;
   }
 
   /* The toggle column is one indent step wide, followed by the row's gap, so a child's
@@ -2814,6 +2833,11 @@
  * The heading row sticks to the top of the nearest scroller, which is the table's region (a
  * dock's body, a tab panel): the table has no scroller of its own. Selection, keys and the
  * full text of a truncated cell are the consumer's without React.
+ *
+ * Past 200 rows React's Table renders only the rows in view (decisions/0043): the body has
+ * data-windowed, each run of rows left out is one spacer row of their height, and the table
+ * says its size with aria-rowcount and each row's place with aria-rowindex:
+ *   <tr class="datum-table-spacer" aria-hidden="true" style="--datum-table-spacer-size: 2500px"></tr>
  */
 @layer datum.components {
   .datum-table {
@@ -2859,10 +2883,24 @@
     scroll-margin-block-start: var(--datum-table-head-size, var(--datum-list-row-height));
   }
 
+  /* A body that renders only the rows in view lays out each row it renders, so each is
+   * measured at its real height. */
+  .datum-table-body[data-windowed] > .datum-table-row {
+    content-visibility: visible;
+  }
+
   /* Rows that wrap are where a rule is information: it says which cells are one record.
-   * The later row owns it, so it is never doubled. */
-  .datum-table-body > .datum-table-row + .datum-table-row {
+   * The later row owns it, so it is never doubled. A row after a spacer is a later row too. */
+  .datum-table-body > :is(.datum-table-row, .datum-table-spacer) + .datum-table-row {
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  /* Stands for rows the body does not render: their height, and nothing else. Never the
+   * anchor the browser keeps in place when rows above change height, which must be a row. */
+  .datum-table-spacer {
+    display: block;
+    block-size: var(--datum-table-spacer-size, 0);
+    overflow-anchor: none;
   }
 
   .datum-table-cell,

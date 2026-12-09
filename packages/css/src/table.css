@@ -42,6 +42,11 @@
  * The heading row sticks to the top of the nearest scroller, which is the table's region (a
  * dock's body, a tab panel): the table has no scroller of its own. Selection, keys and the
  * full text of a truncated cell are the consumer's without React.
+ *
+ * Past 200 rows React's Table renders only the rows in view (decisions/0043): the body has
+ * data-windowed, each run of rows left out is one spacer row of their height, and the table
+ * says its size with aria-rowcount and each row's place with aria-rowindex:
+ *   <tr class="datum-table-spacer" aria-hidden="true" style="--datum-table-spacer-size: 2500px"></tr>
  */
 @layer datum.components {
   .datum-table {
@@ -87,10 +92,24 @@
     scroll-margin-block-start: var(--datum-table-head-size, var(--datum-list-row-height));
   }
 
+  /* A body that renders only the rows in view lays out each row it renders, so each is
+   * measured at its real height. */
+  .datum-table-body[data-windowed] > .datum-table-row {
+    content-visibility: visible;
+  }
+
   /* Rows that wrap are where a rule is information: it says which cells are one record.
-   * The later row owns it, so it is never doubled. */
-  .datum-table-body > .datum-table-row + .datum-table-row {
+   * The later row owns it, so it is never doubled. A row after a spacer is a later row too. */
+  .datum-table-body > :is(.datum-table-row, .datum-table-spacer) + .datum-table-row {
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  /* Stands for rows the body does not render: their height, and nothing else. Never the
+   * anchor the browser keeps in place when rows above change height, which must be a row. */
+  .datum-table-spacer {
+    display: block;
+    block-size: var(--datum-table-spacer-size, 0);
+    overflow-anchor: none;
   }
 
   .datum-table-cell,

@@ -91,12 +91,18 @@ Known gaps, found while building v0.2. Highest value first.
   Not yet in either product.
 - Remember panel sizes between sessions. They reset on reload, which keeps screenshots repeatable;
   a product would persist them.
-- Windowing for `Tree`: render only the rows in view. Rows are flat and `treeRows` gives their order,
-  so it fits without a change to the markup; until then `content-visibility` skips their layout. Names
-  wrap, so a windowed tree must measure rows rather than assume one height.
+- Windowed `Tree` and `Table` (`decisions/0043`): WebKit (Safari, Tauri on macOS) has no scroll anchoring,
+  so a wrapped row measured just above the view while scrolling up moves the rows in view by the
+  difference, once; a manual correction there would double Chromium's. Not checked in WebKit or Firefox,
+  nor with a real screen reader (NVDA, JAWS, VoiceOver). `ListBox` and `Select` lists are not windowed.
+  Find in page and browse mode reach only rendered rows (`windowFrom={Infinity}` opts out); a find that
+  searched the row list and rendered its hits, as an in-list filter, is not built.
+  `interact.mjs` holds the tree to the 50 ms budget in the development build, but the table only to
+  100 ms there (its End measured up to 47 ms alone, 83 ms within a full accept run, so that bound has
+  little margin); a check against the production build would hold both.
 - Tree: multiple selection, drag and drop, renaming in the row. A context menu works on it through
   `useContextMenu`, below the focused row from the keyboard, but no screen wires one yet.
-- Table (`decisions/0029`): windowing (with `aria-rowcount` and `aria-rowindex`), multiple selection,
+- Table (`decisions/0029`): multiple selection,
   resizing and reordering columns, a cell that holds a control and → into the cells, editing a cell,
   typeahead on the row-header column, disabled rows, a loading state, truncating at the start or middle
   of a path. The Studio's `.scr-table`s wait on a cell that holds a control. To check: NVDA and

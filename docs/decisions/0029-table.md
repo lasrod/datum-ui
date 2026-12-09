@@ -89,7 +89,7 @@ laid out.
 
 ## Not done
 
-Windowing (`aria-rowcount` and `aria-rowindex` then), multiple selection, resizing and reordering
+Windowing (`aria-rowcount` and `aria-rowindex` then; done in [0043](0043-windowed-tree-and-table.md)), multiple selection, resizing and reordering
 columns, editing a cell, a cell that holds a control and → into the cells, typeahead on the row-header
 column, disabled rows, a loading state, truncating at the start or the middle of a path, and selecting
 text in a cell. The Studio's `.scr-table`s hold buttons in their cells, so they stay as they are until a

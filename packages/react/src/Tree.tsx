@@ -1,5 +1,6 @@
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { memo, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { cx, isRtl } from './internal';
+import { useRowWindow, WINDOW_FROM } from './windowing';
 
 export type TreeNode<V extends string> = {
   value: V;
@@ -26,10 +27,7 @@ export type TreeRow<V extends string> = {
   setSize: number;
 };
 
-/**
- * The rows a tree shows for a set of open branches, in visible order. A product that
- * renders only the rows in view can lay out from this list.
- */
+/** The rows a tree shows for a set of open branches, in visible order. */
 export function treeRows<V extends string>(nodes: ReadonlyArray<TreeNode<V>>, expanded: ReadonlySet<V>): TreeRow<V>[] {
   const rows: TreeRow<V>[] = [];
   const walk = (list: ReadonlyArray<TreeNode<V>>, level: number, parent: V | null) => {
@@ -54,7 +52,23 @@ type TreeProps<V extends string> = {
   expanded: ReadonlySet<V>;
   onExpandedChange: (expanded: Set<V>) => void;
   className?: string;
+  /**
+   * More visible rows than this, and only the rows in view are rendered (decisions/0043). 200
+   * by default. `Infinity` renders every row, so find in page and a screen reader's browse mode
+   * reach them all, at the cost of a slower tree when it is long.
+   */
+  windowFrom?: number;
+  ref?: Ref<TreeHandle<V>>;
 };
+
+export interface TreeHandle<V extends string> {
+  /**
+   * Scrolls the row that shows a node into view, the least distance that shows it: the node's
+   * own row, or its nearest visible ancestor's while a branch above it is closed. It moves
+   * neither focus nor selection. For a selection made elsewhere, such as on a diagram.
+   */
+  scrollToRow: (value: V) => void;
+}
 
 const TYPEAHEAD_MS = 500;
 
@@ -66,10 +80,14 @@ const TYPEAHEAD_MS = 500;
  * action. The mark toggles a branch without selecting it, as a double click does.
  *
  * Rows are drawn flat, with aria-level, aria-setsize and aria-posinset, so the DOM has
- * the shape of what is on screen. For trees of thousands of rows, keep `nodes` stable
+ * the shape of what is on screen. A tree of more than `windowFrom` (200) visible rows renders
+ * only those in view, their ancestors, and spacers for the rest; the focused row and the Tab
+ * stop are always rendered, and every key works on the rows that are not (decisions/0043).
+ * Find in page and a screen reader's browse mode then reach only the rendered rows; its focus
+ * mode, in the tree, reaches every row. Keep `nodes` stable
  * between renders: rows that did not change then do not render again.
  */
-export function Tree<V extends string>({ label, nodes, selected, onSelect, expanded, onExpandedChange, className }: TreeProps<V>) {
+export function Tree<V extends string>({ label, nodes, selected, onSelect, expanded, onExpandedChange, className, windowFrom = WINDOW_FROM, ref: handle }: TreeProps<V>) {
   const ref = useRef<HTMLUListElement>(null);
   const rows = useMemo(() => treeRows(nodes, expanded), [nodes, expanded]);
   const indexOf = useMemo(() => new Map(rows.map((row, index) => [row.node.value, index])), [rows]);
@@ -103,18 +121,69 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
 
   const rowElement = (value: V) => ref.current?.querySelector<HTMLElement>(`[role="treeitem"][data-value="${CSS.escape(value)}"]`);
 
-  // If a branch closes over the focused row, focus moves to the branch. If new data removed
-  // the row and every ancestor, it moves to the Tab stop. Never to <body>.
+  // A row to focus or bring into view that is not rendered yet: it is rendered, then reached.
+  const [target, setTarget] = useState<{ value: V; focus: boolean } | null>(null);
+  const keys = useMemo(() => rows.map((row) => row.node.value), [rows]);
+  const keep = [tabStop, target?.value].flatMap((value) => (value != null && indexOf.has(value) ? [indexOf.get(value)!] : []));
+  const ancestors = useCallback((index: number) => {
+    const chain: number[] = [];
+    for (let parent = rows[index]?.parent ?? null; parent !== null; parent = rows[indexOf.get(parent)!]?.parent ?? null) chain.push(indexOf.get(parent)!);
+    return chain;
+  }, [rows, indexOf]);
+  const view = useRowWindow({ list: ref, keys, attribute: 'data-value', keep, ancestors, enabled: rows.length > windowFrom });
+  const reach = (value: V, focus: boolean) => {
+    const element = rowElement(value);
+    if (!element) return false;
+    if (focus) element.focus();
+    else element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    view.update();
+    return true;
+  };
+  const focusRow = (value: V) => {
+    if (!reach(value, true)) setTarget({ value, focus: true });
+  };
+  useLayoutEffect(() => {
+    if (!target) return;
+    setTarget(null);
+    reach(target.value, target.focus);
+  });
+  useImperativeHandle(handle, () => ({
+    scrollToRow: (value) => {
+      const row = shown(value);
+      if (row !== null && !reach(row, false)) setTarget({ value: row, focus: false });
+    },
+  }));
+
+  // If a branch closes over the focused row, focus moves to the branch. If new data removed the
+  // row, it moves to its parent if that remains, else to the nearest row that remains, after it
+  // and then before it, as they were drawn; the Tab stop only if none does. Never to <body>.
   const focused = useRef<V | null>(null);
+  const previous = useRef({ keys, parentOf });
   useLayoutEffect(() => {
     const value = focused.current;
     if (value === null || indexOf.has(value)) return;
     const active = document.activeElement;
     if (active && active !== document.body && ref.current?.contains(active)) return;
     if (active && active !== document.body) { focused.current = null; return; }
-    const replacement = shown(value) ?? tabStop;
+    const before = previous.current;
+    let replacement: V | null = null;
+    if (parentOf.has(value)) replacement = shown(value);
+    else {
+      const parent = before.parentOf.get(value) ?? null;
+      if (parent !== null && parentOf.has(parent)) replacement = shown(parent);
+      else {
+        const at = before.keys.indexOf(value);
+        for (let i = at + 1; at >= 0 && i < before.keys.length && replacement === null; i++) if (indexOf.has(before.keys[i]!)) replacement = before.keys[i]!;
+        for (let i = at - 1; i >= 0 && replacement === null; i--) if (indexOf.has(before.keys[i]!)) replacement = before.keys[i]!;
+      }
+    }
+    replacement ??= tabStop;
     focused.current = replacement;
-    if (replacement !== null) rowElement(replacement)?.focus();
+    if (replacement !== null) focusRow(replacement);
+  });
+  // What the rows were, for the rescue above when new data has removed the focused one.
+  useLayoutEffect(() => {
+    previous.current = { keys, parentOf };
   });
 
   const setOpen = useCallback((value: V, open: boolean) => {
@@ -133,7 +202,7 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
     if (!row) return;
     onSelect(row.node.value);
     focused.current = row.node.value;
-    rowElement(row.node.value)?.focus();
+    focusRow(row.node.value);
   };
 
   const typed = useRef({ text: '', at: 0 });
@@ -188,7 +257,8 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
   };
 
   return (
-    <ul ref={ref} role="tree" aria-label={label} className={cx('datum-list', 'datum-tree', className)} onKeyDown={onKeyDown}
+    <ul ref={ref} role="tree" aria-label={label} className={cx('datum-list', 'datum-tree', className)}
+      data-windowed={view.slices ? '' : undefined} onKeyDown={onKeyDown}
       onFocus={(event) => {
         const item = (event.target as HTMLElement).closest<HTMLElement>('[role="treeitem"]');
         if (!item) return;
@@ -201,10 +271,14 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
           setWithin(null);
         }
       }}>
-      {rows.map((row) => (
-        <TreeItem key={row.node.value} row={row} selected={row.node.value === selected}
-          tabbable={row.node.value === tabStop} onSelect={select} onToggle={toggle} />
-      ))}
+      {/* One flat list of keyed rows and spacers, so a row keeps its element, and the focus, as the view moves. */}
+      {(view.slices ?? [{ kind: 'rows', start: 0, end: rows.length }]).flatMap((slice) => slice.kind === 'gap'
+        ? [<li key={`s${slice.start}`} className="datum-list-spacer" aria-hidden="true"
+          style={{ '--datum-list-spacer-size': `${view.span(slice.start, slice.end)}px` } as CSSProperties} />]
+        : rows.slice(slice.start, slice.end).map((row) => (
+          <TreeItem key={`r${row.node.value}`} row={row} selected={row.node.value === selected}
+            tabbable={row.node.value === tabStop} onSelect={select} onToggle={toggle} />
+        )))}
     </ul>
   );
 }

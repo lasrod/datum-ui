@@ -235,27 +235,83 @@ const STORYBOARD: TreeNode<string>[] = [
   leaf('stop', 'Stop after 40 s', 'trigger'),
 ];
 
-/** About 1,500 rows when every branch is open: the length the products reach. */
+/** 5,010 rows when every branch is open: the size of Assurance Forge's largest case (#40). */
 function longStoryboard(): TreeNode<string>[] {
   return Array.from({ length: 10 }, (_, a) => ({
     value: `a${a}`, label: `Act ${a + 1}`, meta: 'act',
     children: Array.from({ length: 10 }, (_, m) => ({
       value: `a${a}m${m}`, label: `Maneuver ${a + 1}.${m + 1}`, meta: 'maneuver',
-      children: Array.from({ length: 14 }, (_, e) => leaf(`a${a}m${m}e${e}`, `Event ${a + 1}.${m + 1}.${e + 1}`, 'event')),
+      children: Array.from({ length: 49 }, (_, e) => leaf(`a${a}m${m}e${e}`, `Event ${a + 1}.${m + 1}.${e + 1}`, 'event')),
     })),
   }));
 }
 
+/** A copy of the nodes with one node changed: only the arrays on its path are new, as in a product's edit. */
+function editTree(list: ReadonlyArray<TreeNode<string>>, value: string, change: (node: TreeNode<string>) => TreeNode<string>[]): ReadonlyArray<TreeNode<string>> {
+  let changed = false;
+  const next = list.flatMap((node) => {
+    if (node.value === value) { changed = true; return change(node); }
+    if (!node.children) return [node];
+    const children = editTree(node.children, value, change);
+    if (children === node.children) return [node];
+    changed = true;
+    return [{ ...node, children }];
+  });
+  return changed ? next : list;
+}
+
+const openBranches = (nodes: ReadonlyArray<TreeNode<string>>) => new Set(nodes.flatMap((act) => [act.value, ...(act.children ?? []).map((m) => m.value)]));
+
 function TreeDemo({ long }: { long: boolean }) {
-  const nodes = useMemo(() => (long ? longStoryboard() : STORYBOARD), [long]);
-  const [selected, setSelected] = useState<string | null>(long ? 'a0m0e0' : 'change');
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(long
-    ? nodes.flatMap((act) => [act.value, ...(act.children ?? []).map((m) => m.value)])
-    : ['story', 'act', 'group', 'maneuver', 'event']));
+  if (long) return <LongTreeDemo />;
+  return <ShortTreeDemo />;
+}
+
+function ShortTreeDemo() {
+  const [selected, setSelected] = useState<string | null>('change');
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(['story', 'act', 'group', 'maneuver', 'event']));
   return (
-    <div className="wb-surface" style={{ maxInlineSize: '24rem', ...(long ? { maxBlockSize: '28rem', overflow: 'auto' } : null) }}>
-      <Tree label="Storyboard" nodes={nodes} selected={selected} onSelect={setSelected} expanded={expanded} onExpandedChange={setExpanded} />
+    <div className="wb-surface" style={{ maxInlineSize: '24rem' }}>
+      <Tree label="Storyboard" nodes={STORYBOARD} selected={selected} onSelect={setSelected} expanded={expanded} onExpandedChange={setExpanded} />
     </div>
+  );
+}
+
+/** The stress view: 5,010 rows, and the edits a product makes, so their cost can be measured. */
+function LongTreeDemo() {
+  const [opened, setOpened] = useState(0);
+  const [nodes, setNodes] = useState<ReadonlyArray<TreeNode<string>>>(longStoryboard);
+  const [selected, setSelected] = useState<string | null>('a0m0e0');
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => openBranches(nodes));
+  const added = useRef(0);
+  const rename = () => selected && setNodes((list) => editTree(list, selected, (node) => [{
+    ...node, label: typeof node.label === 'string' && node.label.endsWith(' (renamed)') ? node.label.slice(0, -10) : `${String(node.label)} (renamed)`,
+  }]));
+  const add = () => {
+    if (!selected) return;
+    const value = `added${++added.current}`;
+    setNodes((list) => editTree(list, selected, (node) => [node, leaf(value, `Added event ${added.current}`, 'event')]));
+    setSelected(value);
+  };
+  const reopen = () => {
+    const fresh = longStoryboard();
+    setNodes(fresh);
+    setExpanded(openBranches(fresh));
+    setSelected('a0m0e0');
+    setOpened((n) => n + 1);
+  };
+  return (
+    <>
+      <div className="wb-row" data-tree-stress="">
+        <Button onClick={reopen}>Open again</Button>
+        <Button onClick={rename} unavailable={selected === null} reason="Select a row first">Rename the selected row</Button>
+        <Button onClick={add} unavailable={selected === null} reason="Select a row first">Add a row after it</Button>
+        <span className="datum-meta">Demonstration: the edits are this page's own.</span>
+      </div>
+      <div className="wb-surface" style={{ maxInlineSize: '24rem', maxBlockSize: '28rem', overflow: 'auto' }}>
+        <Tree key={opened} label="Storyboard" nodes={nodes} selected={selected} onSelect={setSelected} expanded={expanded} onExpandedChange={setExpanded} />
+      </div>
+    </>
   );
 }
 
@@ -297,7 +353,7 @@ function sortRecords(rows: ReadonlyArray<EvidenceRecord>, sort: TableSort | null
   return [...rows].sort((a, b) => sign * (typeof a[key] === 'number' ? (a[key] as number) - (b[key] as number) : collator.compare(String(a[key]), String(b[key]))));
 }
 function stressRecords(): EvidenceRecord[] {
-  return Array.from({ length: 300 }, (_, i) => {
+  return Array.from({ length: 3000 }, (_, i) => {
     const base = RECORDS[i % RECORDS.length]!;
     return { ...base, id: `s${i}`, ident: `E${i + 1}`, name: `${base.name} ${Math.floor(i / RECORDS.length) + 1}` };
   });
@@ -322,9 +378,16 @@ function TableDemo({ long }: { long: boolean }) {
   const rows = useMemo(() => sortRecords(source, sort), [source, sort]);
   const [selected, setSelected] = useState<string | null>(long ? 's4' : 'e3');
   const [acted, setActed] = useState<string | null>(null);
+  const [opened, setOpened] = useState(0);
   return (
     <>
-      <div className="wb-surface" data-table-demo="live" style={{ maxInlineSize: '44rem', blockSize: long ? '28rem' : '12rem', overflow: 'auto', padding: 0 }}>
+      {long ? (
+        <div className="wb-row" data-table-stress="">
+          <Button onClick={() => setOpened((n) => n + 1)}>Open again</Button>
+          <span className="datum-meta">Demonstration: shows the same 3,000 rows again, as opening a register does.</span>
+        </div>
+      ) : null}
+      <div key={opened} className="wb-surface" data-table-demo="live" style={{ maxInlineSize: '44rem', blockSize: long ? '28rem' : '12rem', overflow: 'auto', padding: 0 }}>
         <Table label="Evidence" columns={EN_COLUMNS} rows={rows} getRowId={(r) => r.id} selected={selected} onSelect={setSelected}
           sort={sort} onSortChange={setSort} onAction={setActed} actionHint="Enter shows the evidence on the diagram" />
       </div>
@@ -1525,13 +1588,13 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
       </Block>
 
       <Block title="Tree" note={fixture === 'stress'
-        ? 'Stress: about 1,500 rows, every act and maneuver open. Rows out of view are not laid out or painted.'
+        ? 'Stress: 5,010 rows, every act and maneuver open, and the edits a product makes. Only the rows in view, 10 more at each end and the focused row are in the page; spacers stand for the rest, so the scrollbar is the whole list’s (decisions/0043).'
         : 'An outliner: the same rows, edge and indent as a list, with a mark for each branch and aligned space for a leaf. Indentation has no depth limit. ↑/↓ move and select, → opens or goes to the first child, ← closes or goes to the parent, Home/End, * opens the siblings, and typing a name moves to it. The mark toggles without selecting.'}>
         <TreeDemo key={fixture} long={fixture === 'stress'} />
       </Block>
 
       <Block title="Table" note={fixture === 'stress'
-        ? 'Stress: 300 rows. Rows out of view are not laid out or painted; the heading row stays at the top of the scroller.'
+        ? 'Stress: 3,000 rows, one in eight wrapping. Only the rows in view, 10 more at each end and the focused row are in the page, and the grid says it has 3,001 rows; the heading row stays at the top of the scroller (decisions/0043).'
         : 'Records in rows under named columns, read-only. One Tab stop: ↑/↓ move and select a row, Home/End, PageUp/PageDown; ↑ from the first row goes to the headings, where ←/→ move, Enter sorts and ↓ returns. Enter on a row is its action. A heading sorts the rows, and the product does the sorting; a column is a fixed width or a share of the rest. Cells wrap between words; a column of paths truncates.'}>
         <TableDemo key={fixture} long={fixture === 'stress'} />
       </Block>

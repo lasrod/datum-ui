@@ -201,6 +201,17 @@ A View menu that checks and toggles panels reads each view's `shown` from `onMea
 `ref.showView` and `ref.hideView` (`decisions/0026-workspace-view-placement.md`): do not copy the tier
 rule, or what `hidden` means, into the product.
 
+A `Tree` or `Table` of thousands of rows renders only the rows in view by itself, past 200 rows
+(`decisions/0043-windowed-tree-and-table.md`). Assurance Forge's Case Explorer and registers need no change
+to get it: they sit in a dock body, which is the bounded scroller it needs; keep `nodes` and `rows` stable
+between renders, as before. Where the product reveals a node selected elsewhere, such as on the diagram,
+call `ref.scrollToRow(value)` on the tree (and open the branches above it first, as the Studio does): a row
+that is not rendered cannot be found in the DOM to scroll to, and `selected` alone does not scroll. Tests
+that counted every row in the DOM, or looked a far row up by role, see only the rows in view. Find in page
+(Ctrl+F) and a screen reader's browse mode reach only the rendered rows, too; keys in the tree or grid
+reach every row. A register read as a document, where find in page must reach every row, takes
+`windowFrom={Infinity}`.
+
 A context menu on a canvas or a tree is `ContextMenu` with `useContextMenu`
 (`decisions/0028-context-menu.md`). Spread `triggerProps` on the element, calling them from its own
 `onKeyDown` first if it has one; in `onOpen`, hit-test the point and select what is there; give
