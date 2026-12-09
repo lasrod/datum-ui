@@ -1,7 +1,8 @@
 # OpenSSF Scorecard: how the repository's own practices measure against supply-chain checks
 # (branch protection, pinned dependencies, token permissions, signed releases and more). Findings go to
-# code scanning. Whether to publish the score is the owner's decision (#58), so it is not published yet;
-# the shortfalls accepted, and why, are in docs/threat-model.md.
+# code scanning, and the score is published (scorecard.dev, the README's badge): the owner chose to (#58).
+# The shortfalls accepted, and why, are in docs/threat-model.md. Publishing needs the job's OIDC token, and
+# allows only Scorecard's approved actions in this workflow.
 name: Scorecard
 
 on:
@@ -20,6 +21,7 @@ jobs:
       contents: read
       actions: read
       security-events: write # upload the findings to code scanning
+      id-token: write # publish the results to the Scorecard API
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,7 +30,7 @@ jobs:
         with:
           results_file: scorecard.sarif
           results_format: sarif
-          publish_results: false
+          publish_results: true
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: scorecard.sarif

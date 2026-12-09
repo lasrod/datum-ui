@@ -1,5 +1,7 @@
 # DATUM UI
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/lasrod/datum-ui/badge)](https://scorecard.dev/viewer/?uri=github.com/lasrod/datum-ui)
+
 DATUM is the design system of [Assurance Forge](https://github.com/lasrod/assurance-forge): its
 tokens, styles, components, charts and fonts, and the UI expert agents that work to its rules. Its
 author's other tools (Simulation Studio, its geodata viewer and the Structured Translation Lab)

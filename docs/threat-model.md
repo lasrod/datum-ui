@@ -21,9 +21,10 @@ a product that its author never wrote or reviewed.
 
 | Threat | Defence |
 | --- | --- |
-| A change reaches master unchecked | A ruleset on master requires the CI checks and blocks force pushes and deletion. Branches are deleted on merge. |
+| A change reaches master unchecked | A ruleset on master requires the CI checks (`secrets`, `check`, `browser`, `release`, `workflows`, `sbom`) and blocks force pushes and deletion. Branches are deleted on merge. |
 | A tag is moved to other code after it is published | A ruleset on `v*` tags blocks moving or deleting them. |
-| Any tag publishes | `release.yml` refuses a tag that is not on master, and one that does not name the version in `package.json`. The `npm` environment deploys only from `v*` tags. |
+| Any tag publishes | `release.yml` refuses a tag that is not on master, one that does not name the version in `package.json`, and one that is not an annotated tag whose signature GitHub verified. The `npm` environment deploys only from `v*` tags. |
+| A release goes out that no person approved | The `npm` environment requires the maintainer's approval before the publish job runs. An agent never approves a deployment. |
 | A stolen npm token publishes | No token is stored: each package trusts `release.yml` in the `npm` environment, and nothing else. |
 | What is published differs from what was checked | The publish job publishes the tarballs `release:verify` installed in clean consumers, downloaded from the job that built them, and builds nothing. |
 | A changed action runs in a workflow | Every action is pinned to a commit, with its version in a comment. Dependabot proposes updates weekly. |
@@ -70,15 +71,19 @@ itself, as it would any other markup.
 - Denial of service: DATUM serves nothing.
 - Development tools that never ship, beyond keeping them free of known advisories.
 
-## Waiting on the owner
+## Decided by the owner
 
-- **A person's approval for each release,** as a required reviewer on the `npm` environment, or npm's
-  staged publishing.
-- **Signed tags,** and `release.yml` refusing an unsigned one.
-- **npm's dist-tags:** `latest` points at 0.4.0-rc.2 and `next` at rc.3, so the README's install command
-  gives the older one.
-- **Publishing the Scorecard.** It runs weekly and on master (`scorecard.yml`), and its findings go to code
-  scanning, but the score is not published.
+On 9 December 2026 (#58):
+
+- **A person approves each release.** The maintainer is a required reviewer on the `npm` environment, so the
+  publish job waits after the tarballs are built and verified.
+- **Tags are signed.** `release.yml` refuses a tag GitHub has not verified. Tag with `git tag -s`, or with
+  `tag.gpgSign` set, using a signing key added to the tagger's GitHub account.
+- **The Scorecard is published,** with a badge in the README, and the shortfalls below accepted.
+- **Every CI job is a required check on master,** `workflows` and `sbom` included.
+
+Still open: npm's `latest` dist-tag points at 0.4.0-rc.2, so a plain install gives the older version. It is
+not a security question, and moves with the first final release, or by hand with `npm dist-tag`.
 
 ## Scorecard shortfalls accepted
 
@@ -87,13 +92,12 @@ From the first run on master (9 December 2026), each with its reason. Findings a
 - **Code-Review (0):** one maintainer, so changes are merged without a second person's approval. Agents
   review in their place, and the maintainer approves each merge.
 - **Branch-Protection (3):** master requires the CI checks and blocks force pushes and deletion, but no
-  approving review, for the same reason. A required review would follow the owner's decision on a
-  person's approval per release, above.
+  approving review, for the same reason: a sole maintainer cannot approve their own pull request. Releases
+  need the maintainer's approval instead, on the `npm` environment.
 - **Maintained (0):** the repository is under 90 days old. It clears itself.
 - **SAST (5):** CodeQL scans each change, but not the commits made before it was turned on. It rises as
   new commits replace them in the window Scorecard reads.
 - **CII-Best-Practices (0), Fuzzing (0):** not taken up for a UI library. Fuzzing has little to find in
   components that render text as text.
-- **Signed-Releases:** not scored yet, since no release has had attached files signed or attested. Waits
-  on the owner's decision on signed tags; releases carry npm provenance and a GitHub attestation in the
-  meantime.
+- **Signed-Releases:** not scored yet, since no release had attached files signed or attested when it ran.
+  Tags are signed and verified, and releases carry npm provenance and a GitHub attestation of their files.
