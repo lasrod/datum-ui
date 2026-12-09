@@ -56,7 +56,10 @@ itself, as it would any other markup.
 - **The npm provenance:** `npm audit signatures` in a project that installed the packages, or the
   provenance shown on each package's npm page, which names this repository, `release.yml` and the commit.
 - **The files attached to a GitHub release** (the tarballs and `datum-ui.cdx.json`, the CycloneDX bill of
-  materials): `gh attestation verify <file> --repo lasrod/datum-ui`.
+  materials): `gh attestation verify <file> --repo lasrod/datum-ui`. The bill of materials is the
+  repository's: every package the lockfile resolves, development tools included, and the workflows' actions.
+  It is a superset of what the packages ship. One per package, of only what it ships, waits on `pnpm sbom`
+  (pnpm 12).
 - **The tarballs against `manifest.json`** attached alongside them, which names the commit and each
   tarball's SHA-256.
 

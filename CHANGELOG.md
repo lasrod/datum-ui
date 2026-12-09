@@ -128,7 +128,8 @@ a segmented control removes it, or the box is doubled.
 - `Toggletip`'s `link.href` must be relative, or use http, https, mailto or the page's own scheme; any other,
   such as `javascript:` or `data:`, is left out, with a warning in the console (#58). `safeHref` is exported,
   for a product's own links. `docs/threat-model.md` says which props are safe for content from outside.
-- Releases attach a CycloneDX bill of materials, `datum-ui.cdx.json`, and a GitHub attestation of it and
+- Releases attach a CycloneDX bill of materials, `datum-ui.cdx.json`, of every package the lockfile resolves
+  (development tools included) and the workflows' actions, and a GitHub attestation of it and
   the tarballs (`gh attestation verify <file> --repo lasrod/datum-ui`). The release jobs use no cache, and
   the publishing job installs nothing: it runs the npm its pinned Node ships (#58).
 - CI checks the workflows with zizmor, and makes the bill of materials on every change; OpenSSF Scorecard
