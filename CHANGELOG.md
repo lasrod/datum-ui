@@ -39,6 +39,12 @@ To migrate: a product that overrides `inset-block-end` on `.datum-notice` must a
   Give one when the body holds a table, a list or many fields, so a screen reader does not read all of it
   as the dialog opens (#37). Plain HTML: point the dialog's `aria-describedby` at that paragraph.
 
+- `ConsequencePopover` takes `returnFocus`: where focus goes when it closes and neither the control that
+  had focus before it nor anything in its anchor is still in the page, as when the product removed the
+  control that opened it. The element itself if it takes focus, else the first control inside it. Without
+  it, focus is left on the body, as before (#53). The contract now says how to name the other button when
+  the action's own verb is Cancel: for what it keeps, "Keep reviewing".
+
 ### Fixed
 
 - F6 back from a `Notice` or a `ConsequencePopover`, and focus returning when either closes, bring the
