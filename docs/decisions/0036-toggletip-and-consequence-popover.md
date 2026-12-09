@@ -291,9 +291,9 @@ a resize or a layout change, and is placed by these steps each frame.
   question is open, scrolled or resized, would otherwise flip it to and fro each time it crossed the point
   where both sides fit. The rule's order is kept between steps: inside the region always wins over keeping
   its side, so a question above in the window goes back inside the region as soon as either side fits
-  there. Opening, it is below where that fits. CSS anchor positioning does the same with its fallbacks:
-  Chromium 149 kept the plain-HTML popover above its control after its control moved to where below fitted
-  again, as the specification's remembered last successful position option has it.
+  there. Opening, it is below where that fits. This is the React component's promise only: in plain HTML
+  the browser chooses among the fallbacks, and may keep the position that last fitted or go back below
+  (see Plain HTML).
 - **The window step is as it was** (the owner's "as today"), rather than, say, the side of the region with
   more room: in a short region, which side it crosses is the same as before D16, and a product that relied
   on it does not change.
@@ -308,8 +308,10 @@ alone cannot do as the script does, said in `consequence.css`'s header and the e
 fallbacks the popover ends 8px inside the region's end rather than starting under its control, because
 Chromium 149 tried no more than five fallbacks (a sixth was never used, even where it alone fitted), and
 keeping start-aligned window positions as well would make seven; and where nothing fits, the browser keeps
-the first position rather than taking the side with more room. Keeping its side while the control moves it
-does itself, as above.
+the first position rather than taking the side with more room; and while the control moves, the browser
+may keep the position that last fitted or go back below where that fits again. The same Chromium did each
+on different machines (above on the author's, below in CI), so plain HTML does not keep its side
+dependably, and the check asks only that it is inside the region, 4px clear, on either side.
 
 **What it costs.** A question from a control near its region's foot now covers the region's own content
 above the control, the work the person is in, rather than the neighbouring dock. In a region too short for
@@ -327,8 +329,8 @@ it, it still crosses into the next region, as before.
   largest, and in a window too short under it the window decides, above, across the diagram's top. In plain
   HTML (`vanilla.mjs`, with a test style moving the panel): above its control inside the panel at the
   panel's foot, below in the window in a panel no taller than its header, above in the window when that
-  panel is at the window's foot, and still above, as the browser keeps the position that last fitted, when
-  its control moves to where below fits again. Both themes, compact and touch, English and Japanese, at
+  panel is at the window's foot, and inside the panel, 4px clear of its control on either side, when its
+  control moves to where below fits again. Both themes, compact and touch, English and Japanese, at
   1600 and 1024px. The block's visual baselines, dark compact English and light touch Japanese, are now
   shot in a 1600 by 2200 window, since the two new cases make it taller than 1600px.
 - Not in a composition: no screen in the workbench has a consequence in a centre's bar above a bottom dock

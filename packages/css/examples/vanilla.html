@@ -57,8 +57,9 @@
        the panel do the last two use the window's edges alone, below and then above, and may cross the
        panel's top or foot. What CSS cannot do as the script does: those two always end 8px inside the
        panel's end rather than starting under the control, since Chromium 149 tried no more than five
-       fallbacks and start-aligned ones would make seven; and where nothing fits, the browser keeps the
-       first position rather than the side with more room. */
+       fallbacks and start-aligned ones would make seven; where nothing fits, the browser keeps the
+       first position rather than the side with more room; and while its control moves, the browser may
+       keep the position that last fitted or go back below, where the React component keeps its side. */
     #confirming, #informing { inset: auto;
       inset-block: calc(anchor(bottom) + 4px) max(12px, calc(anchor(--layers-panel bottom) + 8px)); align-self: start;
       inset-inline: anchor(start) calc(anchor(--layers-panel end) + 8px);

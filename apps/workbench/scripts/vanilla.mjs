@@ -866,13 +866,16 @@ check('the fonts load with no build step, including the semibold title', faces.i
   const foot = await geometry('informing', 'label:has(#buildings)');
   check('plain HTML: a consequence whose control is at its region\'s foot goes above it, 4px clear, inside the region, though the window has room below',
     Math.abs(foot.anchor.top - 4 - foot.pop.bottom) <= 1 && foot.pop.top >= foot.panel.top + 7.5 && foot.vh - 12 - (foot.anchor.bottom + 4) > foot.pop.bottom - foot.pop.top, JSON.stringify(foot));
-  // Its control moved up, open, to where below fits again: the browser keeps the position that last
-  // fitted, above, as the React one keeps its side (D16).
+  // Its control moved up, open, to where below fits again. Which side is the browser's choice (it may keep
+  // the position that last fitted, or go back below), so only what DATUM sets is asserted: inside the
+  // region, 4px clear of its control, on either side (D16).
   await at('.overlay.datum-panel > .datum-panel-body { padding-block-start: 140px !important } .overlay.datum-panel { block-size: 400px !important; inset-block-end: auto !important }');
   await moved.waitForTimeout(100);
   const kept = await geometry('informing', 'label:has(#buildings)');
-  check('plain HTML: its control moved to where below fits again, it stays above it, 4px clear, inside the region',
-    Math.abs(kept.anchor.top - 4 - kept.pop.bottom) <= 1 && kept.pop.top >= kept.panel.top + 7.5 && kept.anchor.bottom + 4 + (kept.pop.bottom - kept.pop.top) <= kept.panel.bottom - 8, JSON.stringify(kept));
+  const keptAbove = Math.abs(kept.anchor.top - 4 - kept.pop.bottom) <= 1;
+  const keptBelow = Math.abs(kept.pop.top - kept.anchor.bottom - 4) <= 1;
+  check('plain HTML: its control moved to where below fits again, it is inside the region, 4px clear of its control, on either side',
+    (keptAbove || keptBelow) && kept.pop.top >= kept.panel.top + 7.5 && kept.pop.bottom <= kept.panel.bottom - 7.5, JSON.stringify({ ...kept, side: keptAbove ? 'above' : keptBelow ? 'below' : 'neither' }));
   await moved.keyboard.press('Escape');
   // A panel no taller than its header: the question fits on neither side inside it, so the window decides,
   // below, across the panel's foot; at the window's foot, above, across its top.

@@ -51,7 +51,9 @@ Known gaps, found while building v0.2. Highest value first.
   untested in a browser; in `vanilla.html` the region is named per page, since an `@position-try` rule
   cannot take the anchor's region from the element. In plain HTML the window fallbacks end 8px inside the
   region's end rather than starting under the control (Chromium 149 tried no more than five fallbacks), and
-  where nothing fits the browser keeps the first position, not the side with more room. No screen in the
+  where nothing fits the browser keeps the first position, not the side with more room; while its control
+  moves, the browser may keep its last position or go back below (Chromium did each on different
+  machines), so only the React component keeps its side. No screen in the
   workbench has a consequence in a centre's bar above a bottom dock, so D16's case is shown by the Components
   specimen, not a composition.
 - A toggletip after a label that wraps goes to a line of its own in a property label, a field's label line

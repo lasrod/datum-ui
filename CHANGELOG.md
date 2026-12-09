@@ -32,8 +32,9 @@ rendered. A test that counted every row of a long list counts the rows in view.
   of the region's foot, as before where that fits; else above its control inside the region, so a control in
   a centre's bar just above a bottom dock asks above itself rather than over the dock; else, in a region too
   short for it on either side, the window decides as before (below, else above, else the side with more
-  room), and it may cross the region's edge. It keeps the side it is on while that still fits, so a control
-  moving under an open question does not flip it to and fro. 4px from its control, across and everything
+  room), and it may cross the region's edge. `ConsequencePopover` keeps the side it is on while that still
+  fits, so a control moving under an open question does not flip it to and fro; in plain HTML the browser
+  may keep its last position or go back below. 4px from its control, across and everything
   else unchanged. Plain HTML: `consequence.css`'s recipe and `vanilla.html` add the region's foot to the
   first position's bottom inset, `align-self: start` (which `flip-block` turns to `end`, so a flipped
   popover sits against its control: without it, one that flipped went to the top of the space above), and

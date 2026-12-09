@@ -4079,8 +4079,9 @@
  * inside the region's top. What CSS alone does not do as a script can: in the window's fallback it
  * ends 8px inside the region's end rather than starting under the control (Chromium 149 tried no more
  * than five fallbacks, and start-aligned ones would make seven); and where nothing fits, the browser
- * keeps the first position rather than taking the side with more room. Like the script, the browser
- * keeps the position that last fitted while its control moves, so it does not flip to and fro.
+ * keeps the first position rather than taking the side with more room. While its control moves, the
+ * browser may keep the position that last fitted or go back below where that fits again: only the
+ * React component promises to keep the side it is on, so that it does not flip to and fro.
  *
  * Informing takes no focus: the page fills the region when it opens, gives F6 to Undo, and F6, Tab or
  * Shift+Tab back to where focus was, and closes it at the next interaction (a press outside, a key that
