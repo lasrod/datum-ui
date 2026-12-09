@@ -1,5 +1,6 @@
+import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { canTakeFocus, focusBack, focusFirst } from './interaction';
+import { canTakeFocus, focusBack, focusFirst, useWorkingFocus, workingFocus } from './interaction';
 
 /** A box for the element, in window coordinates. */
 const place = (element: Element, left: number, top: number, width = 120, height = 32) =>
@@ -136,4 +137,71 @@ describe('focus never goes where it cannot stay (#94)', () => {
     expect(focusBack(save)).toBe(true);
   });
 
+  it("does not refuse what React Aria keeps above a modal, though it was portaled before the dialog in the same commit", () => {
+    // A toggletip or consequence popover inside a Dialog's content: React places its portal before the dialog's own.
+    document.body.innerHTML = '<div data-react-aria-top-layer=""><button>Undo</button></div><div data-datum-modal=""><section role="dialog"><button>Close</button></section></div>';
+    const undo = document.querySelector('button')!;
+    expect(canTakeFocus(undo)).toBe(true);
+    expect(focusBack(undo)).toBe(true);
+  });
+
+  it('refuses the page behind a dialog portaled into a container inside the app, not only at the body', () => {
+    // UNSAFE_PortalProvider: the page and the dialog's portal share the app's root.
+    document.body.innerHTML = '<div id="app"><main><button>Wall 3</button></main><div id="portals"><div data-datum-modal=""><section role="dialog"><button>Close</button></section></div></div></div>';
+    const [control, inModal] = [...document.querySelectorAll('button')] as [HTMLButtonElement, HTMLButtonElement];
+    expect(canTakeFocus(control)).toBe(false);
+    expect(canTakeFocus(inModal)).toBe(true);
+    // A popover opened from the dialog, after it in the same container, is above it.
+    const later = document.createElement('div');
+    later.innerHTML = '<button>Reset order</button>';
+    document.getElementById('portals')!.append(later);
+    expect(canTakeFocus(later.querySelector('button'))).toBe(true);
+  });
+
+  it('says focus went to an element in a shadow root, where the document sees only the host', () => {
+    document.body.innerHTML = '<div id="host"></div>';
+    const root = document.getElementById('host')!.attachShadow({ mode: 'open' });
+    root.innerHTML = '<button>Inside</button>';
+    const inside = root.querySelector('button')!;
+    expect(focusBack(inside)).toBe(true);
+    expect(root.activeElement).toBe(inside);
+    // Where it is in the page is where its host is: behind a dialog after it, not behind one around it.
+    const scrim = document.createElement('div');
+    scrim.setAttribute('data-datum-modal', '');
+    document.body.append(scrim);
+    expect(canTakeFocus(inside)).toBe(false);
+    scrim.append(document.getElementById('host')!);
+    expect(canTakeFocus(inside)).toBe(true);
+  });
+});
+
+describe('workingFocus after a time with no component watching (#94, review 3)', () => {
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  it('starts again from where focus is, not from an element focused before', () => {
+    document.body.innerHTML = '<button>Y</button><button>X</button><div class="datum-popover"><button>Reset</button></div>';
+    const [y, x, item] = [...document.querySelectorAll('button')] as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
+    const first = renderHook(() => useWorkingFocus());
+    y.focus();
+    first.unmount();
+    // Unwatched: X is focused, then a menu opens from it and its command asks the question.
+    x.focus();
+    const second = renderHook(() => useWorkingFocus());
+    item.focus();
+    expect(workingFocus()).toBe(x);
+    second.unmount();
+  });
+
+  it('forgets an element focused before it stopped watching, when it starts again in a menu', () => {
+    document.body.innerHTML = '<button>Y</button><button>X</button><div class="datum-popover"><button>Reset</button></div>';
+    const [y, x, item] = [...document.querySelectorAll('button')] as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
+    const first = renderHook(() => useWorkingFocus());
+    y.focus();
+    first.unmount();
+    x.focus();
+    item.focus();
+    const second = renderHook(() => useWorkingFocus());
+    expect(workingFocus()).not.toBe(y);
+    second.unmount();
+  });
 });

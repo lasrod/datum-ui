@@ -4,7 +4,7 @@ import { FocusScope } from 'react-aria/FocusScope';
 import type { AnchorRect } from './AnchoredTooltip';
 import { Button } from './Button';
 import { useOverlayRoot } from './DatumRoot';
-import { focusableIn, focusFirst, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from './interaction';
+import { focusableIn, focusFirst, PASSING, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from './interaction';
 import { cx, isRtl } from './internal';
 
 /**
@@ -246,15 +246,18 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   // Where it points: the anchor, what replaced it, or, if it went, where focus went. Kept inside the
   // regions that scroll it, so a waiting question holds at their edge.
   const last = useRef<{ rect: DOMRect; element: Element | null } | null>(null);
-  // For a point, what was under it as it opened: a modal opened later covers the point with its scrim.
-  const origin = useRef<Element | null>(null);
+  // For a point, what was under it when it opened or last moved, passing over a menu or a notice on top:
+  // a modal opened later covers the point with its scrim, without moving it.
+  const origin = useRef<{ at: string; element: Element | null } | null>(null);
   const target = useCallback(() => {
     const a = latest.current.anchor;
     if (a && isRect(a)) {
       // A point has no element: what is under it says which region it is in.
-      const under = document.elementsFromPoint?.(a.x + a.width / 2, a.y + a.height / 2).find((el) => !ref.current?.contains(el)) ?? null;
+      const all = document.elementsFromPoint?.(a.x + a.width / 2, a.y + a.height / 2).filter((el) => !ref.current?.contains(el)) ?? [];
+      const under = all[0] ?? null;
       last.current = { rect: new DOMRect(a.x, a.y, a.width, a.height), element: under };
-      origin.current ??= under;
+      const at = `${a.x} ${a.y} ${a.width} ${a.height}`;
+      if (origin.current?.at !== at) origin.current = { at, element: all.find((el) => !el.closest(PASSING)) ?? null };
     } else {
       let element = elementOf(a);
       if (!element?.isConnected) element = workingFocus();
@@ -322,15 +325,15 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
 
   // Escape closes it, or cancels, wherever focus is, and goes no further: the first Escape is its own.
   // Informing, not when focus is in a modal that does not hold its control (its element, or for a point
-  // what was under the point as it opened): a modal opened over it, so the Escape closes it and goes on to
-  // close the modal too, rather than needing two (#94). A control inert for another reason, as a region
+  // what was under the point when it opened or last moved): a modal opened over it, so the Escape closes
+  // it and goes on to close the modal too, rather than needing two (#94). A control inert for another reason, as a region
   // loading, keeps the Escape its own, and so does one whose control is not known.
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       const a = latest.current.anchor;
-      const control = a && isRect(a) ? origin.current : elementOf(a);
+      const control = a && isRect(a) ? origin.current?.element : elementOf(a);
       const modal = latest.current.props.mode === 'confirm' ? null : modalHolding(document.activeElement);
       const passOn = !!modal && !!control?.isConnected && !modal.contains(control);
       if (!passOn) {
@@ -413,11 +416,13 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   }, [open, confirming]);
 
   // Confirming: Tab and Shift+Tab stay among its buttons. Informing: they go back where F6 came from,
-  // as F6 does, and close it: it is a moment, not a place in the page's order.
+  // as F6 does, and close it: it is a moment, not a place in the page's order. Not on to a Dialog's
+  // focus containment, which would move on from where it put focus (#94, review 3).
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Tab') return;
     if (!confirming) {
       event.preventDefault();
+      event.stopPropagation();
       back();
       if (ref.current?.contains(document.activeElement) || document.activeElement === document.body) {
         focusFirst([() => focusableIn(elementOf(latest.current.anchor)), workingFocus, () => focusableIn(latest.current.props.returnFocus?.() ?? null)]);

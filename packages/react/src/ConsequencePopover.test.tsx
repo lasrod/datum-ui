@@ -643,6 +643,96 @@ describe("ConsequencePopover, above a modal and inside a product's own (#94, rev
   });
 });
 
+describe('ConsequencePopover, round 3 of the #94 review', () => {
+  it('informing at a point that moved, first under a passing notice, still lets the one Escape close it and a modal over the point', async () => {
+    const user = userEvent.setup();
+    let move: () => void = () => {};
+    function Moving() {
+      const [open, setOpen] = useState(false);
+      const [exporting, setExporting] = useState(false);
+      const [x, setX] = useState(100);
+      move = () => setX(300);
+      return (
+        <DatumRoot theme="dark" density="compact" lang="en">
+          <div data-testid="first" style={{ width: 200, height: 300 }} />
+          <div data-testid="canvas" style={{ width: 200, height: 300 }} />
+          <Button onClick={() => setOpen(true)}>Hide node</Button>
+          <Button onClick={() => setExporting(true)}>Export settings</Button>
+          <ConsequencePopover open={open} anchor={{ x, y: 100, width: 0, height: 0 }} message="Node hidden." onClose={() => setOpen(false)} />
+          <Dialog title="Export settings" open={exporting} onOpenChange={setExporting} actions={(close) => <Button onClick={close}>Close</Button>}>
+            <input aria-label="File name" />
+          </Dialog>
+        </DatumRoot>
+      );
+    }
+    // A notice over the point as it opens; then the product moves the point onto the canvas and the first
+    // element goes; then a modal's scrim covers everything.
+    const notice = document.createElement('div');
+    notice.className = 'datum-notice';
+    const had = document.elementsFromPoint;
+    document.elementsFromPoint = (x: number) => {
+      const scrim = document.querySelector('.datum-dialog-scrim');
+      if (scrim) return [scrim];
+      return x < 200 ? [notice, screen.getByTestId('first')] : [screen.getByTestId('canvas')];
+    };
+    try {
+      render(<Moving />);
+      await user.click(screen.getByRole('button', { name: 'Hide node' }));
+      await frames();
+      expect(popover()).toHaveAttribute('data-open');
+      act(() => move());
+      await frames();
+      act(() => screen.getByTestId('first').remove());
+      act(() => { screen.getByRole('button', { name: 'Export settings' }).click(); });
+      const modal = await screen.findByRole('dialog', { name: 'Export settings' });
+      await waitFor(() => expect(modal.contains(document.activeElement)).toBe(true));
+      await frames();
+      await user.keyboard('{Escape}');
+      expect(popover()).not.toHaveAttribute('data-open');
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Export settings' })).toBeNull());
+    } finally {
+      document.elementsFromPoint = had;
+    }
+  });
+
+  it("inside a Dialog, its portal placed before the dialog's, works as anywhere: F6 to Undo, Tab back, Cancel back to its control", async () => {
+    const user = userEvent.setup();
+    function InDialog() {
+      const [shown, setShown] = useState(true);
+      const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+      const box = useRef<HTMLSpanElement>(null);
+      return (
+        <DatumRoot theme="dark" density="compact" lang="en">
+          <Dialog title="Layers" open onOpenChange={() => {}} actions={(close) => <Button onClick={close}>Close</Button>}>
+            <Checkbox label="Show hidden nodes" checked={shown} onChange={(event) => setShown(event.target.checked)} />
+            <span ref={box} />
+            <Button onClick={(event) => setAnchor(event.currentTarget)}>Reset order</Button>
+            <ConsequencePopover open={!shown} anchor={box} message="Hidden nodes are no longer exported."
+              undo={{ onUndo: () => setShown(true) }} onClose={() => setShown(true)} />
+            <ConsequencePopover mode="confirm" open={anchor !== null} anchor={anchor} message="Reset the layer order?"
+              confirmLabel="Reset" onConfirm={() => {}} onClose={() => setAnchor(null)} />
+          </Dialog>
+        </DatumRoot>
+      );
+    }
+    render(<InDialog />);
+    const scrim = document.querySelector('[data-datum-modal]')!;
+    const consequences = [...document.querySelectorAll('.datum-consequence')];
+    expect(consequences.every((c) => c.compareDocumentPosition(scrim) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    await user.click(check());
+    await user.keyboard('{F6}');
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+    await user.tab();
+    expect(check()).toHaveFocus();
+
+    const reset = screen.getByRole('button', { name: 'Reset order' });
+    await user.click(reset);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Reset' })).toHaveFocus());
+    await user.keyboard('{Escape}');
+    expect(reset).toHaveFocus();
+  });
+});
+
 describe('ConsequencePopover, informing, with its control made inert (#94)', () => {
   let setInert: (inert: boolean) => void = () => {};
   /** An informing popover anchored to a control in a region the product makes inert, as while loading. */

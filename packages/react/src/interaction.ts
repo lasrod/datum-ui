@@ -136,13 +136,6 @@ export function seenBox(element: Element) {
   return { top: Math.max(top, 0), bottom: Math.min(bottom, window.innerHeight), left: Math.max(left, 0), right: Math.min(right, window.innerWidth) };
 }
 
-/** The element's ancestor that is a child of the body: the page's root, or the portal it is in. */
-const portalOf = (element: Element) => {
-  let node = element;
-  while (node.parentElement && node.parentElement !== node.ownerDocument.body) node = node.parentElement;
-  return node;
-};
-
 /** Whether `element` is in a native modal `<dialog>`, which is in the top layer, above everything else. */
 const inTopLayer = (element: Element) => {
   const dialog = element.closest('dialog');
@@ -153,17 +146,21 @@ const inTopLayer = (element: Element) => {
  * Whether `element` is behind a DATUM `Dialog` that is open. React Aria makes the rest of the page inert
  * only once its modal has entered, so a surface closing in the update that opened one (a click without a
  * press that cancels a question and opens a dialog, #94) cannot tell from `inert` yet: the dialog is
- * marked (`data-datum-modal`) for this. Behind it is outside it and in a portal before it in the page; a
- * popover or menu opened from it, or a dialog opened over it, comes after it and is above it, and a
- * native modal `<dialog>` is in the top layer, above it wherever it is. A dialog that is closing
+ * marked (`data-datum-modal`) for this. Behind it is outside it and before it in the page, wherever its
+ * portal is; a popover or menu opened from it, or a dialog opened over it, comes after it and is above
+ * it. Not behind it: a native modal `<dialog>`, in the top layer above it wherever it is, and what React
+ * Aria keeps above a modal (`data-react-aria-top-layer`), as a toggletip or a consequence popover is,
+ * whose portal React may place before the dialog's when both mount together. A dialog that is closing
  * (`data-exiting`) no longer counts. Everything else, `inert` and the browser refusing focus decide.
  */
 function behindDatumModal(element: Element): boolean {
   const modals = document.querySelectorAll('[data-datum-modal]:not([data-exiting])');
-  if (!modals.length || inTopLayer(element)) return false;
-  const own = portalOf(element);
+  if (!modals.length || inTopLayer(element) || element.closest('[data-react-aria-top-layer]')) return false;
+  // In a shadow root, where it is in the page is where its outermost host is.
+  let at: Element = element;
+  for (let root = at.getRootNode(); root instanceof ShadowRoot; root = at.getRootNode()) at = root.host;
   return [...modals].some((modal) =>
-    !modal.contains(element) && !!(own.compareDocumentPosition(portalOf(modal)) & Node.DOCUMENT_POSITION_FOLLOWING));
+    !modal.contains(at) && !!(at.compareDocumentPosition(modal) & Node.DOCUMENT_POSITION_FOLLOWING));
 }
 
 /**
@@ -189,7 +186,8 @@ export function canTakeFocus(element: Element | null | undefined): element is HT
 export function focusBack(element: HTMLElement): boolean {
   if (!canTakeFocus(element)) return false;
   element.focus({ preventScroll: true });
-  const active = document.activeElement;
+  // Asked of its own root: in a shadow root, the document's active element is the host.
+  const active = (element.getRootNode() as Document | ShadowRoot).activeElement;
   if (active !== element && !element.contains(active)) return false;
   const box = element.getBoundingClientRect();
   const seen = seenBox(element);
@@ -300,16 +298,17 @@ export function nextTabbable(after: Element, skip: Element | null): HTMLElement 
 /** Overlays: focus inside one is not where a person was working. */
 const OVERLAY = '.datum-popover, .datum-dialog, .datum-consequence, .datum-toggletip-content, .datum-notice';
 /** Overlays that come and go over the work: all of them but a dialog, which is work while it is open. */
-const PASSING = '.datum-popover, .datum-consequence, .datum-toggletip-content, .datum-notice';
+export const PASSING = '.datum-popover, .datum-consequence, .datum-toggletip-content, .datum-notice';
 // Held weakly: a dialog that closed is not kept alive by having been focused.
 let lastOutside: WeakRef<HTMLElement> | null = null;
 let lastWorking: WeakRef<HTMLElement> | null = null;
 let watchers = 0;
-const track = (event: Event) => {
-  if (!(event.target instanceof HTMLElement)) return;
-  if (!event.target.closest(OVERLAY)) lastOutside = new WeakRef(event.target);
-  if (!event.target.closest(PASSING)) lastWorking = new WeakRef(event.target);
+const note = (element: EventTarget | null) => {
+  if (!(element instanceof HTMLElement) || element === document.body) return;
+  if (!element.closest(OVERLAY)) lastOutside = new WeakRef(element);
+  if (!element.closest(PASSING)) lastWorking = new WeakRef(element);
 };
+const track = (event: Event) => note(event.target);
 const connected = (ref: WeakRef<HTMLElement> | null) => {
   const element = ref?.deref();
   return element?.isConnected ? element : null;
@@ -318,10 +317,11 @@ const connected = (ref: WeakRef<HTMLElement> | null) => {
 /** Keeps `workingFocus` current while a component that needs it is mounted. */
 export function useWorkingFocus() {
   useEffect(() => {
-    if (watchers++ === 0) document.addEventListener('focusin', track, true);
-    if (!connected(lastOutside) && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
-      lastOutside = new WeakRef(document.activeElement);
-      lastWorking ??= lastOutside;
+    if (watchers++ === 0) {
+      // Nothing was watching: where focus went since is unknown, so start again from where it is.
+      lastOutside = lastWorking = null;
+      note(document.activeElement);
+      document.addEventListener('focusin', track, true);
     }
     return () => {
       if (--watchers === 0) document.removeEventListener('focusin', track, true);

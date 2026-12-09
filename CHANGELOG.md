@@ -54,21 +54,27 @@ uses `flip-block`.
   reached nothing, and the rest of the page was inert (#94). React Aria 3.53.1 stopped listening after the
   first of several `transitioncancel` events on one element, which Chromium 159 sends when a menu makes its
   trigger inert mid-transition, and then waited for that element for good before focusing any modal opened
-  without a press: `react-aria` is now 3.54.0 and `react-aria-components` 1.23.0, which fix it.
+  without a press: `react-aria` is now 3.54.0 and `react-aria-components` 1.23.0, which fix it. Both are
+  exact, so a consumer cannot resolve a later `react-aria-components` that brings a second `react-aria`.
 - A `ConsequencePopover`, a `Notice`, F6 back and a `Toggletip` never send focus back to an element that is
   inert, that the browser will not focus (the next place is tried), or that is behind a `Dialog` opened by
   the same input (`decisions/0036`, D17, #94). A question cancelled by the click that opened a modal used to
   focus its control as the modal opened, which then became inert. `Dialog` marks its overlay
   `data-datum-modal`, since React Aria makes the page inert only once its modal has entered: what is
-  outside it and portaled before it is behind it, while a popover opened from it, a dialog over it and a
-  native modal `<dialog>` are not. A confirming question returns focus first to the element that had focus
+  outside it and before it in the page is behind it, wherever the portals are, while a popover opened
+  from it, a dialog over it, a native modal `<dialog>` and what React Aria keeps above a modal (a
+  toggletip or consequence popover in the dialog's content) are not. A confirming question returns focus first to the element that had focus
   as it opened, so one asked from a popover that stays open goes back there, and where the person was
   working counts a dialog, DATUM's or a product's own, as work: one asked from a dialog's control, or from
   a menu in a product's modal, goes back into that dialog rather than to the page behind it.
 - An informing `ConsequencePopover` closes on an Escape pressed in a modal that does not hold its control,
   and lets that Escape close the modal too, rather than taking it for itself (#94). For one anchored at a
-  point, its control is what was under the point as it opened. A control inert for another reason, with
-  no modal open, keeps the Escape the popover's own.
+  point, its control is what was under the point when it opened or last moved, passing over a menu or a
+  notice on top. A control inert for another reason, with no modal open, keeps the Escape the popover's
+  own.
+- In a `Dialog`, Tab from an informing `ConsequencePopover`'s Undo went back to its control and then on to
+  the control after it, as the dialog's focus containment moved on from there. It now stays on its
+  control, as outside a dialog.
 - A tree row not yet laid out counted its 4px optical padding twice, so a long tree, in plain HTML too, was
   about 16% too long at compact density until every row had been seen, and its scrollbar moved as it was
   read. It is now the height of a one-line row.

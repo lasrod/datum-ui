@@ -393,7 +393,8 @@ the dialog 96 ms after the click.
    good, so every later modal opened without a press waited forever, with or without a question: the menu,
    Rename, and then a click without a press on Export settings strands focus the same way. React Aria
    3.54.0 listens for every `transitioncancel`. **Fix:** `react-aria` 3.54.0 and `react-aria-components`
-   1.23.0, the version that pins it.
+   1.23.0, the version that pins it, both exact: a range on `react-aria-components` would let a consumer
+   resolve a later one that pins another `react-aria`, and two copies split React Aria's focus state.
 2. **The question sent focus back to its control as the modal opened.** The cancelled question's focus
    return ran in the same update that mounted the modal, and focused Wall 3; the modal makes the page
    inert only once it has finished entering, and Chromium 159 then moves focus from the now inert Wall 3 to
@@ -408,9 +409,12 @@ and the browser decides that wherever it can:
 - One guess is kept, for the race #94 found. React Aria makes the rest of the page inert only once its
   modal has entered, so in the update that opens a DATUM `Dialog` nothing is inert yet. `Dialog` marks
   its overlay `data-datum-modal`, and while one is open and not closing (`data-exiting`), an element
-  outside it whose portal (its ancestor that is a child of the body) comes before the dialog's is behind
-  it. A popover or menu opened from the dialog, or a dialog opened over it, is portaled after it and is
-  above it; a native modal `<dialog>` is in the top layer and above it wherever it is in the page.
+  outside it and before it in the page is behind it, wherever the portals are (at the body, or in a
+  container a product names with React Aria's `UNSAFE_PortalProvider`). A popover or menu opened from
+  the dialog, or a dialog opened over it, is portaled after it and is above it; a native modal `<dialog>`
+  is in the top layer and above it wherever it is in the page; and what React Aria keeps above a modal
+  (`data-react-aria-top-layer`), as a toggletip or consequence popover in the dialog's content is, is not
+  behind it, though React places its portal before the dialog's when both mount in the same update.
 
 A confirming popover closing takes the first of these that takes focus: the element that had focus as
 it opened (a control in a popover that stays open keeps it), where the person was working then (for a
@@ -420,15 +424,18 @@ Undo takes the first that takes focus the same way, and the shared `focusBack`, 
 notice or informing popover, and a toggletip closing with focus in its text, follow the same rule. Where
 the person was working (`workingFocus`) counts a dialog as work, DATUM's or a product's own: a control in
 it focused last is where they were, so a question asked from a dialog's button, its anchor cleared by the
-product as it closes, returns focus to that button, not to the page behind the dialog.
+product as it closes, returns focus to that button, not to the page behind the dialog. Where the person
+was working is known only while a component that asks is mounted; when the first mounts again it starts
+from where focus is then, not from an element focused before. In a dialog, Tab from Undo is not passed
+on to the dialog's focus containment, which would move on one place from where it put focus.
 
 **Escape in that modal is the modal's.** An informing popover is not closed by a click without a press
 (D2), so it stays open when such a click opens a modal over its control, and its Escape, the first one
 pressed, was its own: the person in the modal needed two. Now, when focus is in a modal (DATUM's
 `Dialog`, a native modal `<dialog>`, or one that says `aria-modal="true"`) that does not hold the
 popover's control, it closes on that Escape and lets it go on to the modal, which closes too. Its control
-is its element, or for one anchored at a point, what was under the point as it opened, since a modal
-opened later covers the point with its scrim. Informing only: a question asked from inside a dialog has
+is its element, or for one anchored at a point, what was under the point when it opened or last moved,
+passing over a menu or notice on top, since a modal opened later covers the point with its scrim. Informing only: a question asked from inside a dialog has
 its control in the dialog, and a control that is inert for another reason, a region loading, say, keeps
 the Escape the popover's own, as before. Behaviour only, chosen without the owner.
 
@@ -450,7 +457,13 @@ or inside them; in these flows none sent focus behind the modal. DATUM's did.
   earlier in the page than a DATUM dialog is not behind it; an element the browser does not focus is not
   counted as focused, and the next one is tried; an informing popover keeps its Escape when its region is
   inert without a modal; Tab from Undo passes over an inert control; and one Escape closes an informing
-  popover anchored at a point and the modal opened over it. Each of those tests failed before its fix.
+  popover anchored at a point and the modal opened over it. After a third: with the dialog portaled
+  into a container inside the app, the page is behind it; something kept above a modal and portaled
+  before it is not; a focus that arrived inside a shadow root counts; where the person was working starts
+  again from where focus is when the first component that asks mounts; an informing popover at a point
+  that moved, first under a notice, still lets one Escape close it and the modal; and in a Dialog, Tab
+  from Undo goes back to the checkbox that showed it, not the control after it. Each of those tests failed
+  before its fix.
   The first review's model, the last open modal in the page counting as the one on top, missed a native
   modal (in the top layer wherever it is) and a popover opened from a dialog: the browser now decides. In Chromium 149 and 159 (Playwright 1.61.1 and 1.65.2), 3 runs each: focus is
   in the dialog 76 ms (159) and 92 ms (149) after the click, never on Wall 3, and Escape closes it.

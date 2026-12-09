@@ -194,8 +194,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - Focus going back as an overlay closes never goes where the person can no longer reach: not to an
   inert element, nor to one the browser will not focus (it tries the next place), nor behind a `Dialog`
   that the same input opened (`decisions/0036`, D17, #94). React Aria makes the rest inert only once its
-  modal has entered, so `Dialog` is marked `data-datum-modal`: what is outside it and portaled before it
-  is behind it; a popover opened from it, a dialog over it and a native modal `<dialog>` are not.
+  modal has entered, so `Dialog` is marked `data-datum-modal`: what is outside it and before it in the
+  page is behind it; a popover opened from it, a dialog over it, a native modal `<dialog>` and what React
+  Aria keeps above a modal (`data-react-aria-top-layer`) are not.
 - Choose by what the user must do. A **tooltip** names or explains, in plain text, and holds
   nothing interactive; it must be hoverable and is never the only route to essential
   information. A **popover** is anchored and non-modal, and can hold controls. A **menu** holds

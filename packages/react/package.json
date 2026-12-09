@@ -36,7 +36,7 @@
     "@assurance-forge/datum-quantity": "workspace:*",
     "@assurance-forge/datum-tokens": "workspace:*",
     "react-aria": "3.54.0",
-    "react-aria-components": "^1.23.0"
+    "react-aria-components": "1.23.0"
   },
   "peerDependencies": {
     "react": "^19.0.0",
