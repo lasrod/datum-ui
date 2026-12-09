@@ -17,6 +17,7 @@ Read the reference that matches the task:
 | Any visual decision: colour, spacing, type, radius, states | `reference/design-spec.md` |
 | Building or changing a component | `reference/component-contract.md` |
 | Bringing DATUM into a product, or a product's constraints | `reference/integration.md` |
+| How far a component is proven: draft, candidate or stable, and what it lacks | `reference/component-status.md` |
 
 ## The rules that are broken most often
 

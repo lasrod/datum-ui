@@ -13,6 +13,8 @@ use.
 - `pnpm fonts`: rebuild `packages/fonts/dist` after a font-weight token or a fontsource version changes
 - `pnpm charts:bundle`: rebuild `packages/charts/dist/datum-charts.js` and `packages/quantity/dist/datum-quantity.js` after editing either package's `src`
 - `pnpm plugin:sync`: copy `docs/` into the agents' plugin after editing docs
+- `pnpm registry`: check `docs/components.json` and rebuild `docs/component-status.md` after adding a
+  component or changing its evidence (matrix, plain-HTML example, keyboard checks, screen-reader records)
 - `pnpm check`: types, tests and generated-file checks. Run it before saying work is done.
 - `pnpm accept`: interaction, vanilla consumer, axe and visual comparison in a real browser.
   `--update` rewrites baselines, after a person or reviewer has looked at what changed.
@@ -26,7 +28,8 @@ use.
 
 - Generated files are committed and never edited by hand: `packages/tokens/dist/*`,
   `packages/css/dist/*`, `packages/fonts/dist/*`, `packages/charts/dist/*`, `packages/quantity/dist/*`, and
-  `plugins/datum-ui-experts/skills/datum-contract/reference/*` and `plugins/datum-ui-experts/LICENSE`.
+  `plugins/datum-ui-experts/skills/datum-contract/reference/*`, `plugins/datum-ui-experts/LICENSE` and
+  `docs/component-status.md`.
 - `LICENSE` covers everything the author wrote here (`docs/decisions/0034`). Third-party material
   keeps its own licence and is listed in `THIRD_PARTY_NOTICES.md`; add any new one there.
 - Every component works as plain HTML plus `@assurance-forge/datum-css`, because the geodata viewer has
@@ -35,7 +38,8 @@ use.
 - Use semantic tokens only. Add no new colour, radius, spacing value or interaction pattern
   without a recorded reason in `docs/decisions/`.
 - Every component appears in a state matrix on the Components page and in at least one
-  composition or screen.
+  composition or screen, and has a row in `docs/components.json`. Its status is computed from that
+  row's evidence; never raise it by citing a check that does not test what the row claims.
 - Look at the rendered result in both themes, at compact and touch density, in English and
   Japanese, and at a narrow width before calling UI work finished. Report what you checked.
 - Judge the complete screen as well as its parts (`docs/design-spec.md` §8), and follow the

@@ -91,6 +91,8 @@ node apps/workbench/scripts/interact.mjs
 - **Quantity rules and charts:** edit `packages/quantity/src` or `packages/charts/src`, then run
   `pnpm charts:bundle`, which rebuilds both ES modules.
 - **Design docs** used by the agents: edit `docs/`, then run `pnpm plugin:sync`.
+- **A component added, or its evidence changed:** edit its row in `docs/components.json`, then run
+  `pnpm registry`, which checks the row and rewrites `docs/component-status.md`, and `pnpm plugin:sync`.
 - **After a visual change,** look at it, then run `pnpm accept --update`. A comparison detects
   change; a reviewer decides whether it is right.
 
@@ -123,7 +125,8 @@ quantities, the progress bar, steps, live time-series charts, overlays, a menu b
 a workspace of docks and a tree, and the fonts ship as their own package. Behaviour for complex widgets comes from React Aria
 Components, except quantities, which are framework-free (`docs/decisions/0011-quantities.md`);
 icons are Lucide. See `CHANGELOG.md` for what changed and how to migrate, `docs/backlog.md` for
-known gaps and `docs/integration.md` for what each product can use. Evidence for each piece of work
+known gaps, `docs/integration.md` for what each product can use and `docs/component-status.md` for
+how far each component is proven. Evidence for each piece of work
 is in `docs/designs/` and in the pull request that merged it.
 
 ## Licence
