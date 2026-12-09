@@ -49,6 +49,13 @@ uses `flip-block`.
 
 ### Fixed
 
+- A modal `Dialog` opened by a click that came without a press (a screen reader's or voice control's
+  activation) now takes focus in Chromium 159, where focus was left on the page's body behind it, Escape
+  reached nothing, and the rest of the page was inert (#94). React Aria 3.53.1 stopped listening after the
+  first of several `transitioncancel` events on one element, which Chromium 159 sends when a menu makes its
+  trigger inert mid-transition, and then waited for that element for good before focusing any modal opened
+  without a press: `react-aria` is now 3.54.0 and `react-aria-components` 1.23.0, which fix it. Both are
+  exact, so a consumer cannot resolve a later `react-aria-components` that brings a second `react-aria`.
 - A tree row not yet laid out counted its 4px optical padding twice, so a long tree, in plain HTML too, was
   about 16% too long at compact density until every row had been seen, and its scrollbar moved as it was
   read. It is now the height of a one-line row.

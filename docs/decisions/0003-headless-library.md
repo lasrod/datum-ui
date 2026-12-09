@@ -37,6 +37,6 @@ How it is used:
 
 - The geodata viewer cannot use it (no React). Overlays there need their own framework-free
   behaviour; that remains on the backlog.
-- Neither React Aria (checked in 1.22.1) nor `@assurance-forge/datum-react` carries a `"use client"`
+- Neither React Aria (checked in 1.23.0) nor `@assurance-forge/datum-react` carries a `"use client"`
   directive. In the Next.js App Router, use DATUM's React components from client
   components until the package adds the directive (backlog).

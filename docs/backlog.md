@@ -186,6 +186,10 @@ Known gaps, found while building v0.2. Highest value first.
   not pass `Workspace` its Japanese copy, so the English default is used.
 - **Diagram workspace at 720px:** the Compositions page gives the workspace a minimum width wider
   than a 720px window, so the host, and the notice in its corner, run past the window's edge.
+- **Focus when an overlay closes as a modal opens (#102):** a question cancelled by the click that opens a
+  `Dialog` sends focus back to its control as the modal mounts; the control is made inert a moment later and
+  React Aria then focuses the dialog, so a screen reader may announce the control on the way. Where focus
+  should go, and which product setups DATUM supports, is to be designed before it is built.
 
 ## To verify
 - The notice rising clear of keyboard focus (#54) in Firefox and Safari, with a touch keyboard, and over a
