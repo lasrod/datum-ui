@@ -34,6 +34,13 @@ rendered. A test that counted every row of a long list counts the rows in view.
   that remains, else to the nearest row that remains, instead of the selection or the first row, which in a
   long list scrolled the view to the top.
 
+### Security
+
+- A release needs the maintainer's approval: the `npm` environment requires it before the publish job runs.
+  A tag must be annotated and signed, with a signature GitHub verified, or `release.yml` publishes nothing.
+  The OpenSSF Scorecard is published, with a badge in the README, and every CI job is a required check on
+  master (#58, `docs/threat-model.md`).
+
 ## 0.4.0-rc.5
 
 Since 0.4.0-rc.4 a field can hold prose, and a product's own label | field grid can use a field's label

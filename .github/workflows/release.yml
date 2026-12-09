@@ -22,6 +22,17 @@ jobs:
       - name: The tag points at a commit on master
         shell: bash
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+      # An annotated tag whose signature GitHub verified against a signing key on the tagger's account
+      # (docs/threat-model.md). A lightweight or unsigned tag publishes nothing.
+      - name: The tag is signed, and GitHub verified the signature
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -r type sha < <(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object.type + " " + .object.sha')
+          test "$type" = tag || { echo "$GITHUB_REF_NAME is a lightweight tag: tag with git tag -s (or tag.gpgSign)."; exit 1; }
+          verified=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq '.verification.verified')
+          test "$verified" = true || { echo "$GITHUB_REF_NAME's signature is not verified by GitHub."; exit 1; }
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       # No cache: a release is built from what the lockfile names, never from a cache another workflow
       # could have written (cache poisoning).
