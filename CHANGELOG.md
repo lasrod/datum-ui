@@ -13,6 +13,17 @@ break the contract, and this file says how to migrate. See
 
 ### Changed
 
+- `Section` renders a heading holding a disclosure button, the WAI-ARIA APG accordion, instead of
+  `<details>` and `<summary>`, so that a toggletip can follow its title (`decisions/0041`, #56). It looks the
+  same in every state, and Enter and Space still toggle it. The heading is one level below the `Panel` or
+  `Section` it is in (h3 under a panel's h2), or `level`. Closed, its body is `hidden="until-found"`, so
+  the browser's find in page opens it, as it did a `<details>`. Its props are a `div`'s rather than a
+  `details`'s.
+
+To migrate: a product that styled or queried `.datum-section[open]`, `summary` or `details` inside a
+React `Section`, or passed `onToggle`, moves to `button.datum-section-header[aria-expanded]` and
+`onOpenChange`. Plain HTML: nothing changes; `.datum-section` on `<details>` stays, and looks the same.
+
 - A `Notice` rises clear of a keyboard-focused control it covers (WCAG 2.4.11, `decisions/0033`, #54). When
   focus that matches `:focus-visible` lands on an element no taller, as seen, than the notice, and the notice at
   rest covers part of it, the notice rises until its foot is 8px above that element, never nearer than 8px to
@@ -38,6 +49,15 @@ To migrate: a product that overrides `inset-block-end` on `.datum-notice` must a
   on `:focus-visible`.
 
 ### Added
+
+- `Section` takes a `toggletip`, a `Toggletip` after the title's last word, on the title's line, as `Field`
+  and `Checkbox` take one (`decisions/0041`, #56). It is beside the heading, never in the header button: it
+  never toggles the section, its name never joins the section's, and Tab reaches it after the header. It
+  stays after the last word when the title wraps. `open` and `onOpenChange` control a section, and `level`
+  sets its heading. Plain HTML: a second form of `.datum-section`, for a title with a mark, with
+  `.datum-section-header-row`, `.datum-section-title`, `.datum-section-header` on a `<button
+  aria-expanded>`, `.datum-section-header-text` and `.datum-section-header-label`, and a few lines of script
+  that turn `aria-expanded` and the body's `hidden` over; `vanilla.html` has both forms.
 
 - `Dialog` takes a `description`: a sentence or two, drawn as the body's first paragraph, that alone
   becomes the dialog's accessible description. Without it the whole body is the description, as before.
