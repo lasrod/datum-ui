@@ -92,10 +92,11 @@ const blocks: Array<View & { title: string }> = [
   // Taller than the others: at touch density the block is higher than 1000px, and an image holds what the window does.
   { page: 'components', title: 'Unavailable, with a reason', height: 1400 },
   { page: 'components', title: 'Unavailable, with a reason', theme: 'light', density: 'touch', height: 1400 },
-  // A confirming consequence bounded by its anchor's region: moved back inside, and narrowed in 14rem
-  // (#53). Taller than 1000px, so the whole block, the narrow region included, is in view.
-  { page: 'components', title: 'Consequence popover', height: 1600 },
-  { page: 'components', title: 'Consequence popover', theme: 'light', density: 'touch', locale: 'ja', height: 1600 },
+  // A confirming consequence bounded by its anchor's region: moved back inside, narrowed in 14rem (#53), above
+  // its control at its region's foot, and below in the window from a region too short for it (D16). Taller
+  // than 2000px at touch, so the whole block, the short region included, is in view.
+  { page: 'components', title: 'Consequence popover', height: 2200 },
+  { page: 'components', title: 'Consequence popover', theme: 'light', density: 'touch', locale: 'ja', height: 2200 },
   { page: 'compositions', title: 'Quantity group' },
   { page: 'compositions', title: 'Quantity group', locale: 'ja' },
   { page: 'compositions', title: 'Telemetry at dock sizes' },

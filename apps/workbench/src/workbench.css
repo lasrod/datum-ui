@@ -429,12 +429,38 @@
     block-size: calc(3 * var(--datum-control-height) + 9rem);
   }
 
+  /* A region with its action in a bar at its foot, above a bottom dock (decisions/0036, D16). Each frame
+     takes its height from its regions, and each region from the lines and controls it must hold, so it
+     follows density, language and width: the regions are not sized in fixed units. */
+  .wb-region-frame:is([data-at="foot"], [data-at="short"]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    block-size: auto;
+  }
+
+  /* Room above the bar for the question inside the region: up to four lines of message, as it wraps in
+     Japanese or in a narrow window, and its row of buttons. */
+  .wb-region-frame[data-at="foot"] .wb-region-anchored .datum-panel-body {
+    min-block-size: calc(4 * var(--datum-type-control-line-height) + var(--datum-space-24));
+  }
+
+  /* The bottom dock: its title and a line of text, with the panel's own padding under it. */
+  .wb-region-frame[data-at="foot"] .datum-panel:not(.wb-region-anchored) .datum-panel-body {
+    min-block-size: calc(var(--datum-type-metadata-line-height) + var(--datum-space-16));
+  }
+
+  /* A strip no taller than its header, above a bottom dock tall enough to hold the question that crosses
+     into it: four lines, a row of buttons and the surface's padding. */
+  .wb-region-frame[data-at="short"] .datum-panel:not(.wb-region-anchored) {
+    min-block-size: calc(4 * var(--datum-type-control-line-height) + var(--datum-control-height) + var(--datum-space-48));
+  }
+
   .wb-region-body {
     margin: 0;
     padding-inline: var(--datum-space-12);
   }
 
-  .wb-region-anchored .datum-panel-header {
+  .wb-region-anchored :is(.datum-panel-header, .datum-panel-footer) {
     position: relative;
   }
 
@@ -447,6 +473,13 @@
     inset-inline-end: var(--datum-space-8);
     inline-size: max-content;
     max-inline-size: min(24rem, calc(100% - 2 * var(--datum-space-8)));
+  }
+
+  /* In a bar at the region's foot: 4px above the button, whose top is the bar's 8px padding, and
+     start-aligned with it, 12px in. The real one lands on the same spot. */
+  .wb-region-frame[data-at="foot"] .wb-region-consequence.wb-static-consequence.datum-consequence {
+    inset-block: auto calc(100% - var(--datum-space-8) + var(--datum-space-4));
+    inset-inline: var(--datum-space-12) auto;
   }
 
   .wb-help-demo {

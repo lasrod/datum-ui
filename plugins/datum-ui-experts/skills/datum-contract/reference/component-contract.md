@@ -283,7 +283,11 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   stacked view, dock, workspace centre, panel or element marked `data-datum-region`, 8px in (the window
   where there is none): where start-aligned would cross the region's end it moves back inside, and in a
   region narrower than itself it narrows to the region and wraps, the message and then the buttons, so it
-  never crosses into the neighbouring dock (#53). Informing says what the action also did, with Undo, takes no
+  never crosses into the neighbouring dock (#53). Down, it goes below its control inside the region, else
+  above it inside the region; only where neither fits, in a region too short for it, does the window
+  decide, below, else above, else the side with more room, and it may then cross the region's edge.
+  `ConsequencePopover` keeps the side it is on while that still fits at the step that chose it, so a
+  moving control does not flip it to and fro; in plain HTML that is the browser's choice (`decisions/0036`, D16). Informing says what the action also did, with Undo, takes no
   focus, is announced politely, and closes at the next interaction; it does not time out, and its message
   leaves the live region a few seconds after it closes. Confirming asks
   first with the action's verb and Cancel, as a non-modal dialog, and follows its control through a scroll.

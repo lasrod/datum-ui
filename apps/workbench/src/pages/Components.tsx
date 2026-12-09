@@ -1257,9 +1257,10 @@ function ConsequenceStates() {
 }
 
 /**
- * A confirming consequence bounded by its anchor's region (decisions/0036, D15): two regions on a frame,
- * each with Cancel review at its header's end. Drawn open in place, where the rule puts it, until the
- * button opens the real one, which lands on the same spot. Nothing is behind the answer.
+ * A confirming consequence bounded by its anchor's region (decisions/0036, D15 and D16): regions on a
+ * frame, 8px apart, as a workspace's are, each with Cancel review in one of them. Drawn open in place,
+ * where the rule puts it, until the button opens the real one, which lands on the same spot. Nothing is
+ * behind the answer.
  */
 function ConsequenceRegions() {
   return (
@@ -1268,15 +1269,22 @@ function ConsequenceRegions() {
       <ConsequenceRegion at="end" />
       <span className="wb-matrix-head">confirming, its control in a 14rem region: narrowed to the region, the message and buttons wrapped</span>
       <ConsequenceRegion at="narrow" />
+      <span className="wb-matrix-head">confirming, its control in a bar at its region's foot, above a bottom dock: above the control, inside the region, though the window has room below</span>
+      <ConsequenceRegion at="foot" />
+      <span className="wb-matrix-head">confirming, its control in a region too short for it on either side: the window decides, below, across the region's foot</span>
+      <ConsequenceRegion at="short" />
     </div>
   );
 }
 
-function ConsequenceRegion({ at }: { at: 'end' | 'narrow' }) {
+type RegionCase = 'end' | 'narrow' | 'foot' | 'short';
+
+function ConsequenceRegion({ at }: { at: RegionCase }) {
   const c = useCopy().help;
   const [open, setOpen] = useState(false);
   const [last, setLast] = useState<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const said = <span role="status">{c.last(last ?? c.none)}</span>;
   const action = (
     <>
       <Button ref={button} onClick={() => setOpen(true)}>{c.cancelReview}</Button>
@@ -1291,15 +1299,33 @@ function ConsequenceRegion({ at }: { at: 'end' | 'narrow' }) {
       )}
     </>
   );
+  const body = <p className="datum-meta wb-region-body">{c.regionBody}</p>;
   const region = (title: string, withAction: boolean) => (
     <Panel title={title} level={3} actions={withAction ? action : undefined} className={withAction ? 'wb-region-anchored' : undefined}>
-      <p className="datum-meta wb-region-body">{withAction ? <span role="status">{c.last(last ?? c.none)}</span> : c.regionBody}</p>
+      <p className="datum-meta wb-region-body">{withAction ? said : c.regionBody}</p>
     </Panel>
+  );
+  const regions = at === 'foot' ? (
+    <>
+      {/* The action in a bar at the region's foot, as a centre's bar above a bottom dock. */}
+      <Panel title={c.regionDiagram} level={3} className="wb-region-anchored" footer={<>{action}<span className="datum-meta">{said}</span></>}>{body}</Panel>
+      <Panel title={c.regionProblems} level={3}>{body}</Panel>
+    </>
+  ) : at === 'short' ? (
+    <>
+      {/* A strip no taller than its header: the question fits on neither side of the control inside it. */}
+      <Panel title={c.regionReview} level={3} className="wb-region-anchored" actions={<><span className="datum-meta">{said}</span>{action}</>} />
+      <Panel title={c.regionProblems} level={3}>{body}</Panel>
+    </>
+  ) : (
+    <>
+      {region(c.regionDiagram, at === 'end')}
+      {region(c.regionDetails, at === 'narrow')}
+    </>
   );
   return (
     <div className="wb-region-frame" data-at={at} data-region-demo={at}>
-      {region(c.regionDiagram, at === 'end')}
-      {region(c.regionDetails, at === 'narrow')}
+      {regions}
       <ConsequencePopover mode="confirm" open={open} anchor={button} message={c.cancelReviewAsk}
         confirmLabel={c.cancelReview} cancelLabel={c.keepReviewing}
         onConfirm={() => setLast(c.reviewCancelled)} onCancel={() => setLast(c.reviewKept)} onClose={() => setOpen(false)} />
@@ -1894,7 +1920,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         <ToggletipTexts />
       </Block>
 
-      <Block title="Consequence popover" note="One line at the moment of action, anchored to the control just used: below it, start-aligned, 4px clear, flipping above. Informing says what was done, with Undo: it takes no focus, its message is a polite live region, F6 moves to Undo and back, as do Tab and Shift+Tab from Undo, which also close it, and the next press, key, wheel or scroll closes it; it does not time out. Confirming asks first, with the action's own verb: a non-modal dialog that starts on the action, or on Cancel for a risky one, keeps Tab between the two, answers Escape, a press or a click outside and focus moving out with Cancel, follows its anchor through a scroll, and returns focus to the control. After a menu command it anchors to the menu's trigger, or the context menu's point. It stays inside the region that holds its control, the nearest dock, centre or panel, 8px in: where start-aligned would cross the region's end it moves back inside, and in a region narrower than itself it narrows and wraps, never crossing into the neighbouring one (decisions/0036, D15). Try the checkbox, the Wall 3 menu and the context menu above, and Cancel review below.">
+      <Block title="Consequence popover" note="One line at the moment of action, anchored to the control just used: below it, start-aligned, 4px clear, flipping above. Informing says what was done, with Undo: it takes no focus, its message is a polite live region, F6 moves to Undo and back, as do Tab and Shift+Tab from Undo, which also close it, and the next press, key, wheel or scroll closes it; it does not time out. Confirming asks first, with the action's own verb: a non-modal dialog that starts on the action, or on Cancel for a risky one, keeps Tab between the two, answers Escape, a press or a click outside and focus moving out with Cancel, follows its anchor through a scroll, and returns focus to the control. After a menu command it anchors to the menu's trigger, or the context menu's point. It stays inside the region that holds its control, the nearest dock, centre or panel, 8px in: where start-aligned would cross the region's end it moves back inside, and in a region narrower than itself it narrows and wraps, never crossing into the neighbouring one (decisions/0036, D15). Down, it goes below the control inside the region, else above it inside the region; only in a region too short for it on either side does the window decide, and it may then cross the region's edge (D16). Try the checkbox, the Wall 3 menu and the context menu above, and Cancel review below.">
         <ConsequenceStates />
         <ConsequenceRegions />
       </Block>

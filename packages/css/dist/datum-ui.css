@@ -4054,22 +4054,34 @@
  * opened it, beside what they did (decisions/0009). The message and its buttons share one row, and
  * wrap to two when the message does not fit beside them; the buttons stay at the end, the action last.
  *
- * Inside its region (decisions/0036, D15): the nearest block on the frame that holds the control, that
- * is the nearest of [data-datum-region], .datum-workspace-stack-view, .datum-workspace-dock,
- * .datum-workspace-centre and .datum-panel, or the window where there is none. It stays 8px inside the
- * region and 12px inside the window. Where start-aligned would cross the region's end it moves back
- * inside; in a region narrower than itself it narrows to the region and wraps, the message onto more
- * lines and then the buttons one above the other. Never narrower than its widest button.
+ * Inside its region (decisions/0036, D15 and D16): the nearest block on the frame that holds the
+ * control, that is the nearest of [data-datum-region], .datum-workspace-stack-view,
+ * .datum-workspace-dock, .datum-workspace-centre and .datum-panel, or the window where there is none.
+ * It stays 8px inside the region and 12px inside the window. Where start-aligned would cross the
+ * region's end it moves back inside; in a region narrower than itself it narrows to the region and
+ * wraps, the message onto more lines and then the buttons one above the other. Never narrower than its
+ * widest button. Down: below the control inside the region, else above it inside the region; only where
+ * neither fits, in a region too short for it, below or above in the window, across the region's edge.
  * A script that places it sets --datum-consequence-room, the span it may take in pixels, and it narrows
- * to that. With CSS anchor positioning, name the region and try a second position inside it:
+ * to that. With CSS anchor positioning, name the region and try positions inside it, then the window:
  *
  *   <section class="datum-panel" style="anchor-name: --layers-panel">…</section>
- *   #confirming { position-anchor: --options; inset: auto;
- *     inset-block: calc(anchor(bottom) + 4px) 12px;
+ *   #confirming { position-anchor: --options; inset: auto; align-self: start;
+ *     inset-block: calc(anchor(bottom) + 4px) max(12px, calc(anchor(--layers-panel bottom) + 8px));
  *     inset-inline: anchor(start) calc(anchor(--layers-panel end) + 8px);
- *     position-try-fallbacks: --in-panel, flip-block, --in-panel flip-block; }
+ *     position-try-fallbacks: --in-panel, flip-block, --in-panel flip-block, --in-window, --in-window flip-block; }
  *   @position-try --in-panel { inset-inline-start: calc(anchor(--layers-panel start) + 8px);
  *     justify-self: end; inline-size: auto; }
+ *   @position-try --in-window { inset-block-end: 12px;
+ *     inset-inline-start: calc(anchor(--layers-panel start) + 8px); justify-self: end; inline-size: auto; }
+ *
+ * flip-block flips the anchor() sides and align-self too, so above it sits against its control, 8px
+ * inside the region's top. What CSS alone does not do as a script can: in the window's fallback it
+ * ends 8px inside the region's end rather than starting under the control (Chromium 149 tried no more
+ * than five fallbacks, and start-aligned ones would make seven); and where nothing fits, the browser
+ * keeps the first position rather than taking the side with more room. While its control moves, the
+ * browser may keep the position that last fitted or go back below where that fits again: only the
+ * React component promises to keep the side it is on, so that it does not flip to and fro.
  *
  * Informing takes no focus: the page fills the region when it opens, gives F6 to Undo, and F6, Tab or
  * Shift+Tab back to where focus was, and closes it at the next interaction (a press outside, a key that

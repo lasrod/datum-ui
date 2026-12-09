@@ -25,6 +25,11 @@ export type ConsequenceUndo = {
 type Common = {
   /** Keep it mounted and switch this, so its live region is in the page before its text. */
   open: boolean;
+  /**
+   * The control it belongs to: an element, a ref, or a point. Pass a stable ref (`useRef`), not a new ref
+   * object each render: a different element or ref counts as another anchor and starts below again (D16),
+   * while a point may move freely. For a new question at a new point, close it and open it again.
+   */
   anchor: ConsequenceAnchor | null;
   /** One line: what the action did ("Hidden nodes are no longer exported"), or what it will do. */
   message: ReactNode;
@@ -65,9 +70,9 @@ const WINDOW_INSET = 12;
 /** How far inside its region it stays: the gap between two regions on the frame. */
 const REGION_INSET = 8;
 /**
- * What bounds it across (decisions/0036, D15): the nearest of these that holds its anchor. Each is a
- * region, a block of panel on the frame: a dock's stacked view, a dock, the workspace's centre, a panel,
- * or what a product marks with `data-datum-region`. With none, the window alone.
+ * What bounds it, across and down (decisions/0036, D15 and D16): the nearest of these that holds its
+ * anchor. Each is a region, a block of panel on the frame: a dock's stacked view, a dock, the workspace's
+ * centre, a panel, or what a product marks with `data-datum-region`. With none, the window alone.
  */
 export const CONSEQUENCE_REGION = '[data-datum-region], .datum-workspace-stack-view, .datum-workspace-dock, .datum-workspace-centre, .datum-panel';
 /** How long a closed informing message stays in its region: past any announcement of one line. */
@@ -98,41 +103,79 @@ function visible(element: Element): DOMRect {
 }
 
 type Box = { left: number; top: number; right: number; bottom: number };
+/** Which side of its anchor it is on. */
+export type ConsequenceSide = 'below' | 'above';
 
 /**
- * The span across that it may take: its region's, 8px in, and never closer than 12px to the window's
- * sides. A region that is partly scrolled out of view bounds it by the part that can be seen.
+ * Where it may go: its region's box, 8px in, and never closer than 12px to the window's edges. A region
+ * that is partly scrolled out of view bounds it by the part that can be seen; one taller or wider than
+ * the window, by the window.
  */
-export function consequenceBounds(region: Box | null, viewportWidth: number): { left: number; right: number } {
+export function consequenceBounds(region: Box | null, viewport: { width: number; height: number }): Box {
+  const window = { left: WINDOW_INSET, top: WINDOW_INSET, right: viewport.width - WINDOW_INSET, bottom: viewport.height - WINDOW_INSET };
+  if (!region) return window;
   return {
-    left: Math.max(WINDOW_INSET, region ? region.left + REGION_INSET : WINDOW_INSET),
-    right: Math.min(viewportWidth - WINDOW_INSET, region ? region.right - REGION_INSET : viewportWidth - WINDOW_INSET),
+    left: Math.max(window.left, region.left + REGION_INSET),
+    top: Math.max(window.top, region.top + REGION_INSET),
+    right: Math.min(window.right, region.right - REGION_INSET),
+    bottom: Math.min(window.bottom, region.bottom - REGION_INSET),
   };
 }
 
+/** Which side of its anchor it is on, and which step put it there: its region, or the window (D16). */
+export type ConsequencePlace = { side: ConsequenceSide; step: 'region' | 'window' };
+
 /**
- * Where it goes (decisions/0036, D11 and D15). Across: start-aligned with its anchor where that fits
- * inside the bounds, otherwise moved back inside them; one wider than the bounds (which only a region
- * narrower than its widest button makes, since it narrows to the bounds) starts at their start. Down:
- * 4px below the anchor, or 4px above it when it does not fit below in the window and there is more room
- * above.
+ * Where it goes (decisions/0036, D11, D15 and D16). Across: start-aligned with its anchor where that
+ * fits inside the bounds, otherwise moved back inside them; one wider than the bounds (which only a
+ * region narrower than its widest button makes, since it narrows to the bounds) starts at their start.
+ *
+ * Down, 4px from its anchor: below it inside the bounds; else above it inside the bounds; else, when
+ * neither side fits inside them (a short region), the window decides as it did before the region
+ * bounded it down: below where it fits in the window, else above, else the side with more room, which
+ * may cross the region's edge. `kept` is where it is now: while its side still fits at the same step it
+ * stays there, so a control moving across the point where both fit does not flip it back and forth. A
+ * side the other step chose is not kept: each step starts below. Opening, it is below where that fits.
+ *
+ * An anchor held at the edge of a region it scrolled out of (D10) is a line on that edge, nearer to it
+ * than the region's 8px: inside the region, it is held 8px in rather than 4px from the line, so that
+ * the first two steps can still place it there. Only an anchor that near is held: one further out,
+ * beyond the window's edge on a page that scrolls the document, is placed 4px from it, out of view
+ * with it, as before.
  */
-export function placeConsequence({ anchor, bounds, size, viewportHeight, rtl }: {
+export function placeConsequence({ anchor, bounds, size, viewportHeight, rtl, kept }: {
   anchor: Box;
-  bounds: { left: number; right: number };
+  bounds: Box;
   size: { width: number; height: number };
   viewportHeight: number;
   rtl: boolean;
-}): { left: number; top: number } {
+  kept?: ConsequencePlace | null;
+}): { left: number; top: number } & ConsequencePlace {
   const start = rtl ? anchor.right - size.width : anchor.left;
   const left = size.width > bounds.right - bounds.left
     ? (rtl ? bounds.right - size.width : bounds.left)
     : clamp(start, bounds.left, bounds.right - size.width);
-  const below = anchor.bottom + OFFSET;
-  const roomBelow = viewportHeight - WINDOW_INSET - below;
-  const roomAbove = anchor.top - OFFSET - WINDOW_INSET;
-  const top = size.height > roomBelow && roomAbove > roomBelow ? anchor.top - OFFSET - size.height : below;
-  return { left, top };
+  // Between `from` and `to`: 4px from the anchor, or held at `from` or `to` where the anchor is on that
+  // edge, nearer to it than the region's inset.
+  const topOf = (s: ConsequenceSide, from = -Infinity, to = Infinity) => {
+    if (s === 'below') return anchor.bottom >= from - REGION_INSET ? Math.max(anchor.bottom + OFFSET, from) : anchor.bottom + OFFSET;
+    return (anchor.top <= to + REGION_INSET ? Math.min(anchor.top - OFFSET, to) : anchor.top - OFFSET) - size.height;
+  };
+  const fits = (s: ConsequenceSide, from: number, to: number) => topOf(s, from, to) >= from && topOf(s, from, to) + size.height <= to;
+  // Below first, unless it is above now and this step put it there.
+  const order = (step: ConsequencePlace['step']): [ConsequenceSide, ConsequenceSide] =>
+    kept?.step === step && kept.side === 'above' ? ['above', 'below'] : ['below', 'above'];
+  const inRegion = order('region').find((s) => fits(s, bounds.top, bounds.bottom));
+  if (inRegion) return { left, top: topOf(inRegion, bounds.top, bounds.bottom), side: inRegion, step: 'region' };
+  // The window decides, as before D16: 4px from the anchor, never held.
+  const windowTop = WINDOW_INSET;
+  const windowBottom = viewportHeight - WINDOW_INSET;
+  const roomBelow = windowBottom - topOf('below');
+  const roomAbove = anchor.top - OFFSET - windowTop;
+  const inWindow = order('window');
+  const chosen = inWindow.find((s) => topOf(s) >= windowTop && topOf(s) + size.height <= windowBottom)
+    ?? (roomAbove > roomBelow ? 'above' : roomBelow > roomAbove ? 'below' : inWindow[0]);
+  return { left, top: topOf(chosen), side: chosen, step: 'window' };
 }
 
 /**
@@ -145,7 +188,9 @@ export function placeConsequence({ anchor, bounds, size, viewportHeight, rtl }: 
  * inside the window; with no region, inside the window. Where start-aligned would cross the region's
  * end it moves back inside, and in a region narrower than itself it narrows to the region and wraps,
  * the message onto more lines and then the buttons one above the other. It never crosses into the
- * neighbouring dock, unless the region is narrower than its widest button.
+ * neighbouring dock, unless the region is narrower than its widest button. Down, it goes below the
+ * control inside the region, else above it inside the region; only where neither fits, in a region too
+ * short for it, does the window decide, and it may then cross the region's top or foot (D16).
  *
  * Informing: it is done. The message is a polite live region that was in the page before it, and Undo
  * is outside it. It takes no focus: F6 moves to Undo and back, and Tab or Shift+Tab from Undo also goes
@@ -210,6 +255,14 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   // Placed from the anchor and its region each frame while it is open, so it follows a scroll, a resize
   // and a layout change, and writes only when something moved. The region's span, as
   // --datum-consequence-room, narrows it: its CSS wraps the message and then the buttons.
+  // The side it is on, and the step that chose it, kept while it still fits there, so a moving control
+  // does not flip it each frame. Another anchor is a new opening: it starts below where that fits again.
+  // Another anchor is the one the product passes, not where it resolves: another element or ref, or a
+  // point where it pointed at an element. A point that moves (a canvas panned, a menu following its
+  // content), a ref whose element remounts (a virtualised row) and the fallback to where focus went are
+  // the same anchor, which a threshold on distance could not tell from another reliably.
+  const kept = useRef<ConsequencePlace | null>(null);
+  const placedFor = useRef<unknown>(null);
   const place = useCallback(() => {
     const el = ref.current;
     const at = target();
@@ -217,12 +270,18 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     const view = document.documentElement;
     const region = at.element?.closest(CONSEQUENCE_REGION);
     const viewport = { width: view.clientWidth || window.innerWidth, height: view.clientHeight || window.innerHeight };
-    const bounds = consequenceBounds(region ? visible(region) : null, viewport.width);
+    const bounds = consequenceBounds(region ? visible(region) : null, viewport);
     const room = `${Math.max(0, bounds.right - bounds.left)}px`;
     if (el.style.getPropertyValue('--datum-consequence-room') !== room) el.style.setProperty('--datum-consequence-room', room);
     const { width, height } = el.getBoundingClientRect();
     const rtl = isRtl(at.element ?? view);
-    const { left, top } = placeConsequence({ anchor: at.rect, bounds, size: { width, height }, viewportHeight: viewport.height, rtl });
+    const a = latest.current.anchor;
+    const anchorKey = a && isRect(a) ? 'point' : a;
+    if (anchorKey !== placedFor.current) kept.current = null;
+    placedFor.current = anchorKey;
+    const placed = placeConsequence({ anchor: at.rect, bounds, size: { width, height }, viewportHeight: viewport.height, rtl, kept: kept.current });
+    const { left, top } = placed;
+    kept.current = { side: placed.side, step: placed.step };
     const style = `${left}px ${top}px`;
     if (`${el.style.left} ${el.style.top}` !== style) {
       el.style.left = `${left}px`;
@@ -233,8 +292,10 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!open || !el) return undefined;
-    // Above what is open, as React Aria's placement put it.
+    // Above what is open, as React Aria's placement put it. Each opening starts below where that fits.
     el.style.zIndex = '100000';
+    kept.current = null;
+    placedFor.current = null;
     place();
     let frame = 0;
     const follow = () => { place(); frame = requestAnimationFrame(follow); };

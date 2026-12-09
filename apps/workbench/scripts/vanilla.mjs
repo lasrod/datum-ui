@@ -842,6 +842,69 @@ check('the fonts load with no build step, including the semibold title', faces.i
   await short.context().close();
 }
 
+// The consequence popover bounded down by its region too (decisions/0036, D16), with CSS anchor positioning
+// alone. A test style moves the panel: its checkbox to its foot, the panel no taller than its header, and
+// the panel to the window's foot. The page's own placement is unchanged.
+{
+  const moved = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  // Its console errors count with the first page's, in the last check.
+  moved.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  moved.on('pageerror', (e) => errors.push(String(e)));
+  const at = (style) => moved.evaluate(async (css) => {
+    document.getElementById('d16-test')?.remove();
+    const tag = Object.assign(document.createElement('style'), { id: 'd16-test', textContent: css });
+    document.head.append(tag);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }, style);
+  const geometry = (id, anchor) => moved.evaluate(([i, a]) => {
+    const r = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
+    return { pop: r(document.getElementById(i)), anchor: r(document.querySelector(a)), panel: r(document.querySelector('.overlay.datum-panel')), vh: innerHeight };
+  }, [id, anchor]);
+  await moved.goto(url);
+  await moved.waitForLoadState('networkidle');
+  // The checkbox at the panel's foot, with the window's foot far below: above it, inside the panel.
+  await at('.overlay.datum-panel > .datum-panel-body { padding-block-start: 240px !important } .overlay.datum-panel { block-size: 400px !important; inset-block-end: auto !important }');
+  await moved.locator('#buildings').evaluate((el) => el.click());
+  await moved.waitForSelector('#informing[data-open]');
+  const foot = await geometry('informing', 'label:has(#buildings)');
+  check('plain HTML: a consequence whose control is at its region\'s foot goes above it, 4px clear, inside the region, though the window has room below',
+    Math.abs(foot.anchor.top - 4 - foot.pop.bottom) <= 1 && foot.pop.top >= foot.panel.top + 7.5 && foot.vh - 12 - (foot.anchor.bottom + 4) > foot.pop.bottom - foot.pop.top, JSON.stringify(foot));
+  // Its control moved up, open, to where below fits again. Which side is the browser's choice (it may keep
+  // the position that last fitted, or go back below), so only what DATUM sets is asserted: inside the
+  // region, 4px clear of its control, on either side (D16).
+  await at('.overlay.datum-panel > .datum-panel-body { padding-block-start: 140px !important } .overlay.datum-panel { block-size: 400px !important; inset-block-end: auto !important }');
+  await moved.waitForTimeout(100);
+  const kept = await geometry('informing', 'label:has(#buildings)');
+  const keptAbove = Math.abs(kept.anchor.top - 4 - kept.pop.bottom) <= 1;
+  const keptBelow = Math.abs(kept.pop.top - kept.anchor.bottom - 4) <= 1;
+  check('plain HTML: its control moved to where below fits again, it is inside the region, 4px clear of its control, on either side',
+    (keptAbove || keptBelow) && kept.pop.top >= kept.panel.top + 7.5 && kept.pop.bottom <= kept.panel.bottom - 7.5, JSON.stringify({ ...kept, side: keptAbove ? 'above' : keptBelow ? 'below' : 'neither' }));
+  await moved.keyboard.press('Escape');
+  // A panel no taller than its header: the question fits on neither side inside it, so the window decides,
+  // below, across the panel's foot; at the window's foot, above, across its top.
+  const ask = async () => {
+    await moved.getByRole('button', { name: 'Options' }).focus();
+    await moved.keyboard.press('Enter');
+    await moved.waitForFunction(() => document.getElementById('layers-menu').contains(document.activeElement));
+    await moved.keyboard.press('ArrowDown');
+    await moved.keyboard.press('ArrowDown');
+    await moved.keyboard.press('Enter');
+    await moved.waitForFunction(() => document.getElementById('confirming').open);
+    return geometry('confirming', '[popovertarget="layers-menu"]');
+  };
+  await at('.overlay.datum-panel { block-size: 100px !important; inset-block-end: auto !important }');
+  const below = await ask();
+  await moved.keyboard.press('Escape');
+  check('plain HTML: in a region too short for it, the window decides: below, 4px clear, across the region\'s foot',
+    Math.abs(below.pop.top - below.anchor.bottom - 4) <= 1 && below.pop.bottom > below.panel.bottom && below.pop.bottom <= below.vh - 12 + 0.5 && below.pop.right <= below.panel.right - 7.5, JSON.stringify(below));
+  await at('.overlay.datum-panel { block-size: 100px !important; inset-block: auto 12px !important }');
+  const above = await ask();
+  await moved.keyboard.press('Escape');
+  check('plain HTML: in a short region at the window\'s foot, above, 4px clear, across the region\'s top',
+    Math.abs(above.anchor.top - 4 - above.pop.bottom) <= 1 && above.pop.top < above.panel.top && above.pop.top >= 12 - 0.5 && above.pop.right <= above.panel.right - 7.5, JSON.stringify(above));
+  await moved.context().close();
+}
+
 if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla.png') });
 check('no console errors', errors.length === 0, errors.join('; '));
 
