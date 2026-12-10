@@ -14,7 +14,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { Button } from './Button';
+import { Button } from './components/button/Button';
 import { assignRef, cx, ids, isRtl, nextIndex, useUnavailableWarning } from './internal';
 import { ReasonTip } from './Reason';
 

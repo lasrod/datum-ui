@@ -37,13 +37,12 @@ import {
   ToolbarGroup,
   ToolbarSpacer,
   Tooltip,
-  type ButtonVariant,
   type QuantityDef,
 } from '@assurance-forge/datum-react';
 
 import { DiagramLive, DiagramMatrix, DiagramZooms } from '../lib/diagramDemo';
 import { useCopy } from '../lib/copy';
-import { Block, Example, Matrix, type State } from '../lib/specimen';
+import { Block, Example, Matrix } from '../lib/specimen';
 import { TableSpecimen, tableCell } from '../components/table/TableSpecimen';
 import { TreeSpecimen, treeCell } from '../components/tree/TreeSpecimen';
 import { SelectSpecimen } from '../components/select/SelectSpecimen';
@@ -56,6 +55,7 @@ import { SplitterAndRailSpecimen } from '../components/splitter-and-rail/Splitte
 import { ProgressBarSpecimen } from '../components/progress-bar/ProgressBarSpecimen';
 import { TimeSeriesChartSpecimen } from '../components/time-series-chart/TimeSeriesChartSpecimen';
 import { WorkspaceSpecimen } from '../components/workspace/WorkspaceSpecimen';
+import { ButtonSpecimen } from '../components/button/ButtonSpecimen';
 
 const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2, max: 5, step: 0.1 };
 const OFFSET: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
@@ -652,9 +652,6 @@ function SectionHelpStates() {
 
 export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference' | 'stress' }) {
   const [camera, setCamera] = useState<'chase' | 'cockpit' | 'free'>('chase');
-  const [toggle, setToggle] = useState(true);
-
-  const variants: ButtonVariant[] = ['secondary', 'primary', 'ghost', 'danger'];
   return (
     <div className="wb-page">
       <header>
@@ -666,28 +663,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         Hover, pressed and focus columns on this page are forced for display. Use the real controls with mouse and keyboard too.
       </p>
 
-      <Block title="Button" note="At most one primary action in a task group, and none where no action leads. Danger is outlined: status colours are not validated as fills. Toggles use the selected treatment, not the action fill.">
-        <Matrix
-          rows={[
-            ...variants.map((v): [string, (s: State) => ReactNode] => [
-              v,
-              (s) => (
-                <Button variant={v} disabled={s === 'disabled'} icon={v === 'primary' ? <Play /> : undefined}>
-                  {v === 'danger' ? 'Delete road' : v === 'primary' ? 'Run' : 'Apply'}
-                </Button>
-              ),
-            ]),
-            ['toggle on', (s) => <Button pressed disabled={s === 'disabled'}>Snap</Button>],
-            ['icon only', (s) => <Button variant="ghost" iconOnly icon={<Crosshair />} aria-label="Recenter" disabled={s === 'disabled'} />],
-          ]}
-        />
-        <div className="wb-surface wb-row">
-          <Button loading>Saving</Button>
-          <Button unavailable reason="Connect a runtime first">Run on device</Button>
-          <Button pressed={toggle} onClick={() => setToggle(!toggle)}>Toggle: {toggle ? 'on' : 'off'}</Button>
-          <span className="datum-meta">Loading · unavailable, with its reason on hover, focus and a press · live toggle</span>
-        </div>
-      </Block>
+      <ButtonSpecimen />
 
       <Block title="Field" note="Text entry. Errors carry a text prefix, never colour alone. A value with a unit is a quantity, below.">
         <Matrix

@@ -16,8 +16,8 @@
     {
       "name": "Button",
       "exports": ["Button"],
-      "react": ["packages/react/src/Button.tsx"],
-      "css": ["packages/css/src/button.css"],
+      "react": ["packages/react/src/components/button/Button.tsx"],
+      "css": ["packages/css/src/components/button/button.css"],
       "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/Reason.test.tsx"],
       "matrix": ["Button"],
       "html": [

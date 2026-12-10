@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { Button } from '../../Button';
+import { Button } from '../../components/button/Button';
 import { MODIFIERS, seenBox, useF6Route } from '../../interaction';
 import { cx } from '../../internal';
 

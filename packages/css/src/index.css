@@ -8,7 +8,7 @@
 
 @import "@assurance-forge/datum-tokens/datum.css" layer(datum.tokens);
 @import "./base.css";
-@import "./button.css";
+@import "./components/button/button.css";
 @import "./field.css";
 @import "./quantity.css";
 @import "./selection.css";
