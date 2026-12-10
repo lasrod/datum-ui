@@ -1,0 +1,91 @@
+// The Select's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
+// dev server. Its helpers come from there, so every check prints and counts as the others do.
+export default async function selectChecks({ hash, check, open, active }) {
+  // Select: keys, an unavailable option's reason, the cut value's tooltip, right to left, forced colours
+  {
+    // The list that opened; the Components page also shows lists in place.
+    const opened = (p) => p.locator('.datum-popover[data-kind="listbox"] [role="listbox"][data-rac]');
+    const page = await open(hash({ page: 'components', theme: 'light', density: 'touch' }));
+    const live = page.locator('[data-select-demo="live"]');
+    const field = live.locator('.datum-select').first();
+    await field.scrollIntoViewIfNeeded();
+    await field.focus();
+    await page.keyboard.press('Enter');
+    const list = opened(page);
+    await list.waitFor();
+    const popover = await list.evaluate((el) => {
+      const pop = el.closest('.datum-popover');
+      return { theme: pop.getAttribute('data-datum-theme'), density: pop.getAttribute('data-datum-density'), width: pop.getBoundingClientRect().width };
+    });
+    const fieldWidth = (await field.boundingBox()).width;
+    check('select: the list carries the root\'s theme and density', popover.theme === 'light' && popover.density === 'touch', JSON.stringify(popover));
+    check('select: the list is at least as wide as the field', popover.width >= fieldWidth - 0.5, `${popover.width} / ${fieldWidth}`);
+    check('select: it opens on the chosen option', await page.evaluate(() => document.activeElement?.getAttribute('aria-selected')) === 'true');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    const reached = await page.evaluate(() => {
+      const el = document.activeElement;
+      const note = document.getElementById(el?.getAttribute('aria-describedby')?.split(' ')[0] ?? '');
+      return { name: el?.querySelector('[slot="label"]')?.textContent, disabled: el?.getAttribute('aria-disabled'), note: note?.textContent };
+    });
+    check('select: ↓ reaches an unavailable option, described by its reason', reached.disabled === 'true' && reached.note === 'No goals', JSON.stringify(reached));
+    await page.keyboard.press('Enter');
+    check('select: Enter on it does nothing, and the list stays open', await list.isVisible());
+    await page.keyboard.press('ArrowDown');
+    const skipped = await page.evaluate(() => document.activeElement?.querySelector('[slot="label"]')?.textContent);
+    check('select: ↓ goes on past a disabled option', skipped === 'Sensor fusion and object tracking', String(skipped));
+    await page.keyboard.press('Escape');
+    await list.waitFor({ state: 'detached' });
+    check('select: Escape closes it, and the field has the focus', await page.evaluate(() => document.activeElement?.classList.contains('datum-select')));
+    // The cut value: whole in one tooltip on keyboard focus, and Escape dismisses it.
+    const narrow = page.locator('[data-select-demo="narrow"] .datum-select');
+    const cut = await narrow.evaluate((el) => { const t = el.querySelector('.datum-select-value-text'); return t.scrollWidth > t.clientWidth; });
+    await live.locator('.datum-select').nth(1).focus();
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(300);
+    const tips = await page.locator('.datum-tooltip:not(.wb-static-overlay)', { hasText: 'Sensor fusion and object tracking' }).count();
+    check('select: a cut value shows whole in one tooltip on keyboard focus', cut && tips === 1, `cut ${cut}, ${tips} tooltips`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+    check('select: Escape dismisses that tooltip, and the field keeps the focus',
+      (await page.locator('.datum-tooltip', { hasText: 'Sensor fusion and object tracking' }).count()) === 0 && await page.evaluate(() => document.activeElement?.classList.contains('datum-select')));
+    // Right to left: the list hangs from the field's end, the right.
+    await page.evaluate(() => document.querySelector('[data-select-demo="narrow"]').setAttribute('dir', 'rtl'));
+    await narrow.click();
+    await opened(page).waitFor();
+    const ends = await page.evaluate(() => ({
+      field: document.querySelector('[data-select-demo="narrow"] .datum-select').getBoundingClientRect().right,
+      list: document.querySelector('[role="listbox"][data-rac]').closest('.datum-popover').getBoundingClientRect().right,
+    }));
+    check('select: right to left, the list is aligned to the field\'s end', Math.abs(ends.field - ends.list) <= 1, JSON.stringify(ends));
+    await page.keyboard.press('Escape');
+    await page.context().close();
+    // Forced colours: a focused unavailable option keeps an outline, so where focus is still shows.
+    const forced = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+    const first = forced.locator('[data-select-demo="live"] .datum-select').first();
+    await first.scrollIntoViewIfNeeded();
+    await first.focus();
+    await forced.keyboard.press('Enter');
+    await opened(forced).waitFor();
+    await forced.keyboard.press('ArrowDown');
+    await forced.keyboard.press('ArrowDown');
+    const outline = await forced.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+    check('select: in forced colours a focused unavailable option keeps an outline', outline !== 'none', outline);
+    await forced.context().close();
+    // The composition: the dialog from the Diagram workspace's Edit menu, chosen by keyboard.
+    const comp = await open(hash({ page: 'compositions' }));
+    await comp.locator('.wb-diagram-workspace .datum-menubar').getByRole('menuitem', { name: 'Edit' }).click();
+    await comp.getByRole('menuitem', { name: 'Add an away goal…' }).click();
+    const dialog = comp.getByRole('dialog', { name: 'Add an away goal' });
+    await dialog.waitFor();
+    await dialog.locator('.datum-select').focus();
+    await comp.keyboard.press('Enter');
+    await opened(comp).waitFor();
+    await comp.keyboard.press('ArrowDown');
+    await comp.keyboard.press('Enter');
+    await opened(comp).waitFor({ state: 'detached' });
+    const rows = await dialog.getByRole('grid').locator('tbody [role="row"]').count();
+    check('away goal: choosing a module lists only its goals, and the dialog stays open', rows === 4 && await dialog.isVisible(), `${rows} rows`);
+    await comp.context().close();
+  }
+}

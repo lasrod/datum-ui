@@ -7,7 +7,7 @@ export { Field, FieldLabel, Checkbox, type FieldProps, type FieldLabelProps } fr
 export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowProps } from './Quantity';
 export type { QuantityDef, QuantityProblem, QuantityValue } from '@assurance-forge/datum-quantity';
 export { SegmentedControl, Tabs, type Option } from './Selection';
-export { Select, type SelectItem, type SelectOption, type SelectProps, type SelectSection } from './Select';
+export { Select, type SelectItem, type SelectOption, type SelectProps, type SelectSection } from './components/select/Select';
 export { Notice, type NoticeAction, type NoticeProps } from './Notice';
 export { safeHref, Toggletip, TOGGLETIP_DELAY, type ToggletipLink, type ToggletipProps, type ToggletipVariant } from './Toggletip';
 export {

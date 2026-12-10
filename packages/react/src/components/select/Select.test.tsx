@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { DatumRoot, Select, type SelectItem } from './index';
+import { DatumRoot, Select, type SelectItem } from '../../index';
 
 /**
  * Assurance Forge's away goal: a module to cite a goal from, with "All modules" set apart.
