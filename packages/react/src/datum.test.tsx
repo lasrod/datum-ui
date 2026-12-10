@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { bindQuantityInput } from '@assurance-forge/datum-quantity';
-import { CommitBar, DatumRoot, Dialog, Field, ListBox, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, Rail, SegmentedControl, Splitter, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, ProgressBar, Steps, TimeSeriesChart, ChartGroup, nextIndex } from './index';
+import { CommitBar, DatumRoot, Dialog, Field, ListBox, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, Rail, SegmentedControl, Splitter, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, ProgressBar, TimeSeriesChart, ChartGroup, nextIndex } from './index';
 
 describe('nextIndex', () => {
   it('wraps, skips disabled items and supports Home/End', () => {
@@ -567,16 +567,6 @@ describe('TimeSeriesChart', () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<ChartGroup><TimeSeriesChart title="Too many" series={[...series, ...series]} /></ChartGroup>)).toThrow(/at most 3/);
     quiet.mockRestore();
-  });
-});
-
-describe('Steps', () => {
-  it('marks the current step and gives every state a word', () => {
-    render(<Steps aria-label="Startup" steps={[{ label: 'Load', state: 'done' }, { label: 'Connect', state: 'current' }, { label: 'Compile', state: 'waiting' }]} />);
-    const items = screen.getAllByRole('listitem');
-    expect(items[1]).toHaveAttribute('aria-current', 'step');
-    expect(items[0]).toHaveTextContent('LoadDone');
-    expect(items[2]).toHaveTextContent('CompileWaiting');
   });
 });
 

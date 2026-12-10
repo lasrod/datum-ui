@@ -32,7 +32,6 @@ import {
   StatusBarButton,
   StatusBarMessage,
   StatusBarSpacer,
-  Steps,
   Subject,
   Submenu,
   Tabs,
@@ -60,6 +59,7 @@ import { SelectSpecimen } from '../components/select/SelectSpecimen';
 import { NoticeSpecimen } from '../components/notice/NoticeSpecimen';
 import { ConsequencePopoverSpecimen } from '../components/consequence-popover/ConsequencePopoverSpecimen';
 import { ToggletipSpecimen, StaticMark } from '../components/toggletip/ToggletipSpecimen';
+import { StepsSpecimen } from '../components/steps/StepsSpecimen';
 
 const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2, max: 5, step: 0.1 };
 const OFFSET: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
@@ -1009,31 +1009,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Steps" note="Stages of a long operation, each with its state as shape plus word. The current or failed step carries aria-current. Step names may wrap; state words do not.">
-        <div className="wb-surface wb-examples">
-          <Example caption="running">
-            <Steps aria-label="Import" steps={[
-              { label: 'Read file', state: 'done' },
-              { label: 'Validate geometry against OpenDRIVE 1.8', state: 'current' },
-              { label: 'Write map', state: 'waiting' },
-            ]} />
-          </Example>
-          <Example caption="failed">
-            <Steps aria-label="Import" steps={[
-              { label: 'Read file', state: 'done' },
-              { label: 'Validate geometry against OpenDRIVE 1.8', state: 'failed' },
-              { label: 'Write map', state: 'skipped' },
-            ]} />
-          </Example>
-          <Example caption="complete">
-            <Steps aria-label="Import" steps={[
-              { label: 'Read file', state: 'done' },
-              { label: 'Validate geometry against OpenDRIVE 1.8', state: 'done' },
-              { label: 'Write map', state: 'done' },
-            ]} />
-          </Example>
-        </div>
-      </Block>
+      <StepsSpecimen />
 
       <Block title="Time-series chart" note="Live telemetry plots: thin lines, hairline grid, an end mark on the latest value. Values sit in the header in text colours; the series colour is only on the key. At most three series per plot. The plot is a slider over time: focus it and use the arrow keys, Home and End to inspect; Escape leaves.">
         <div className="wb-surface wb-examples">
