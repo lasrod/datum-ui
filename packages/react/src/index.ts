@@ -89,7 +89,7 @@ export {
   type WorkspaceTier,
   type WorkspaceView,
   type WorkspaceViewMeasure,
-} from './Workspace';
+} from './components/workspace/Workspace';
 export { ProgressBar, type ProgressBarProps } from './components/progress-bar/Progress';
 export { Steps, type StepsProps, type StepState } from './components/steps/Steps';
 export { ChartGroup, TimeContext, TimeSeriesChart, type ChartGroupProps, type TimeContextProps, type TimeSeriesChartProps } from './components/time-series-chart/Chart';

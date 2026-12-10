@@ -10,7 +10,7 @@ import {
   type WorkspaceHandle,
   type WorkspaceLayout,
   type WorkspaceMeasure,
-} from './index';
+} from '../../index';
 
 const icons = { hide: <svg />, show: <svg /> };
 const view = (id: string, label: string) => ({ id, label, content: <p>{label} content</p> });

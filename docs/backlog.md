@@ -180,7 +180,7 @@ Known gaps, found while building v0.2. Highest value first.
   `Workspace`; the touch check tests only the vertical overlap.
 - **A dock header's first control loses the top of its focus ring at compact density:** the Problems dock's
   Hide button is flush with the dock's top, `.datum-workspace-dock` has `overflow: hidden`
-  (`packages/css/src/workspace.css`), and `--_seam-clear` is 0 at compact, so the ring's top edge is clipped.
+  (`packages/css/src/components/workspace/workspace.css`), and `--_seam-clear` is 0 at compact, so the ring's top edge is clipped.
   It was so before #54.
 - **Diagram workspace in Japanese:** the docks' Hide and Show buttons read "Hide 問題": the composition does
   not pass `Workspace` its Japanese copy, so the English default is used.

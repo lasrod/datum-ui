@@ -22,7 +22,7 @@
 @import "./components/toggletip/toggletip.css";
 @import "./components/consequence-popover/consequence-popover.css";
 @import "./components/splitter-and-rail/splitter-and-rail.css";
-@import "./workspace.css";
+@import "./components/workspace/workspace.css";
 @import "./components/progress-bar/progress-bar.css";
 @import "./components/steps/steps.css";
 @import "./components/time-series-chart/time-series-chart.css";
