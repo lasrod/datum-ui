@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { Button } from './Button';
-import { MODIFIERS, seenBox, useF6Route } from './interaction';
-import { cx } from './internal';
+import { Button } from '../../Button';
+import { MODIFIERS, seenBox, useF6Route } from '../../interaction';
+import { cx } from '../../internal';
 
 export type NoticeAction = {
   label: string;

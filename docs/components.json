@@ -450,9 +450,9 @@
     {
       "name": "Notice",
       "exports": ["Notice"],
-      "react": ["packages/react/src/Notice.tsx"],
-      "css": ["packages/css/src/notice.css"],
-      "tests": ["packages/react/src/Notice.test.tsx"],
+      "react": ["packages/react/src/components/notice/Notice.tsx"],
+      "css": ["packages/css/src/components/notice/notice.css"],
+      "tests": ["packages/react/src/components/notice/Notice.test.tsx"],
       "matrix": ["Notice"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-notice" }
@@ -460,10 +460,10 @@
       "contract": ["Overlays"],
       "decisions": ["0033"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "notice: F6 moves to its first action" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "notice: F6 again returns to the field" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "notice: Escape inside dismisses it" },
-        { "in": "packages/react/src/Notice.test.tsx", "label": "moves focus in with F6 and back with F6" }
+        { "in": "apps/workbench/src/components/notice/notice.checks.mjs", "label": "notice: F6 moves to its first action" },
+        { "in": "apps/workbench/src/components/notice/notice.checks.mjs", "label": "notice: F6 again returns to the field" },
+        { "in": "apps/workbench/src/components/notice/notice.checks.mjs", "label": "notice: Escape inside dismisses it" },
+        { "in": "packages/react/src/components/notice/Notice.test.tsx", "label": "moves focus in with F6 and back with F6" }
       ],
       "screenReaders": []
     },

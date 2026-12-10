@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DatumRoot, Notice } from './index';
+import { DatumRoot, Notice } from '../../index';
 
 /** A product with a field the person is typing in, and a notice that arrives on its own. */
 function Product({ onView = () => {}, initial = false }: { onView?: () => void; initial?: boolean }) {
