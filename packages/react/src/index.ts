@@ -9,7 +9,7 @@ export type { QuantityDef, QuantityProblem, QuantityValue } from '@assurance-for
 export { SegmentedControl, Tabs, type Option } from './Selection';
 export { Select, type SelectItem, type SelectOption, type SelectProps, type SelectSection } from './components/select/Select';
 export { Notice, type NoticeAction, type NoticeProps } from './components/notice/Notice';
-export { safeHref, Toggletip, TOGGLETIP_DELAY, type ToggletipLink, type ToggletipProps, type ToggletipVariant } from './Toggletip';
+export { safeHref, Toggletip, TOGGLETIP_DELAY, type ToggletipLink, type ToggletipProps, type ToggletipVariant } from './components/toggletip/Toggletip';
 export {
   ConsequencePopover,
   CONSEQUENCE_CLEAR_DELAY,

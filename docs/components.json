@@ -3,7 +3,7 @@
   "browsersChecked": "Chromium only: axe and the interaction checks run in Playwright's Chromium, and its accessibility tree is the only one checked. No Firefox or WebKit run yet.",
   "support": [
     { "exports": ["DatumRoot"], "react": "packages/react/src/DatumRoot.tsx", "purpose": "Sets theme, density and language on a subtree; not a control." },
-    { "exports": ["safeHref", "TOGGLETIP_DELAY"], "react": "packages/react/src/Toggletip.tsx", "purpose": "The Toggletip's link filter and its delay, for products that time their own." },
+    { "exports": ["safeHref", "TOGGLETIP_DELAY"], "react": "packages/react/src/components/toggletip/Toggletip.tsx", "purpose": "The Toggletip's link filter and its delay, for products that time their own." },
     { "exports": ["CONSEQUENCE_CLEAR_DELAY"], "react": "packages/react/src/components/consequence-popover/ConsequencePopover.tsx", "purpose": "How long a consequence popover's region keeps its text." },
     { "exports": ["TOOLTIP_WARM", "useAnchoredTooltip"], "react": "packages/react/src/AnchoredTooltip.tsx", "purpose": "Timing for an AnchoredTooltip from a product's own hit test." },
     { "exports": ["useContextMenu"], "react": "packages/react/src/Overlay.tsx", "purpose": "Opens a ContextMenu from a product's own element." },
@@ -51,7 +51,7 @@
       "exports": ["Checkbox"],
       "react": ["packages/react/src/Field.tsx"],
       "css": ["packages/css/src/field.css"],
-      "tests": ["packages/react/src/Reason.test.tsx", "packages/react/src/Toggletip.test.tsx"],
+      "tests": ["packages/react/src/Reason.test.tsx", "packages/react/src/components/toggletip/Toggletip.test.tsx"],
       "matrix": ["Checkbox"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-checkbox" }
@@ -233,7 +233,7 @@
       "name": "Unavailable, with a reason",
       "exports": [],
       "react": ["packages/react/src/Reason.tsx"],
-      "css": ["packages/css/src/toggletip.css"],
+      "css": ["packages/css/src/components/toggletip/toggletip.css"],
       "tests": ["packages/react/src/Reason.test.tsx"],
       "matrix": ["Unavailable, with a reason"],
       "html": [
@@ -470,9 +470,9 @@
     {
       "name": "Toggletip",
       "exports": ["Toggletip"],
-      "react": ["packages/react/src/Toggletip.tsx"],
-      "css": ["packages/css/src/toggletip.css"],
-      "tests": ["packages/react/src/Toggletip.test.tsx"],
+      "react": ["packages/react/src/components/toggletip/Toggletip.tsx"],
+      "css": ["packages/css/src/components/toggletip/toggletip.css"],
+      "tests": ["packages/react/src/components/toggletip/Toggletip.test.tsx"],
       "matrix": ["Toggletip"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-toggletip" }
@@ -480,10 +480,10 @@
       "contract": ["Overlays"],
       "decisions": ["0036"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "toggletip: Enter opens it" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "toggletip: Tab from an open one reaches its link" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "toggletip: Shift+Tab goes back to the mark" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "toggletip: Escape closes it, and focus stays on the mark" }
+        { "in": "apps/workbench/src/components/toggletip/toggletip.checks.mjs", "label": "toggletip: Enter opens it" },
+        { "in": "apps/workbench/src/components/toggletip/toggletip.checks.mjs", "label": "toggletip: Tab from an open one reaches its link" },
+        { "in": "apps/workbench/src/components/toggletip/toggletip.checks.mjs", "label": "toggletip: Shift+Tab goes back to the mark" },
+        { "in": "apps/workbench/src/components/toggletip/toggletip.checks.mjs", "label": "toggletip: Escape closes it, and focus stays on the mark" }
       ],
       "screenReaders": []
     },

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Checkbox, safeHref, DatumRoot, Field, PropertyGrid, PropertyRow, Toggletip, TOGGLETIP_DELAY } from './index';
+import { Checkbox, safeHref, DatumRoot, Field, PropertyGrid, PropertyRow, Toggletip, TOGGLETIP_DELAY } from '../../index';
 
 /** A property panel with two settings explained behind marks, and a field after them. Plain demonstration copy. */
 function Panel({ onKey = () => {} }: { onKey?: () => void }) {

@@ -3,11 +3,11 @@ import { createPortal } from 'react-dom';
 import { useLocale } from 'react-aria-components';
 import { FocusScope } from 'react-aria/FocusScope';
 import { useOverlayPosition } from 'react-aria/useOverlayPosition';
-import { useAnchoredTooltip } from './AnchoredTooltip';
-import { useOverlayRoot } from './DatumRoot';
-import { HelpLead } from './HelpLead';
-import { nextTabbable, tipWarmth, useNextInteraction, useOneOpenTip } from './interaction';
-import { cx } from './internal';
+import { useAnchoredTooltip } from '../../AnchoredTooltip';
+import { useOverlayRoot } from '../../DatumRoot';
+import { HelpLead } from '../../HelpLead';
+import { nextTabbable, tipWarmth, useNextInteraction, useOneOpenTip } from '../../interaction';
+import { cx } from '../../internal';
 
 export type ToggletipVariant = 'info' | 'warning';
 
