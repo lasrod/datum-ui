@@ -43,7 +43,7 @@ import {
 
 import { DiagramLive, DiagramMatrix, DiagramZooms } from '../lib/diagramDemo';
 import { useCopy } from '../lib/copy';
-import { Block, Example } from '../lib/specimen';
+import { Block, Example, Matrix, type State } from '../lib/specimen';
 import { TableSpecimen, tableCell } from '../components/table/TableSpecimen';
 import { TreeSpecimen, treeCell } from '../components/tree/TreeSpecimen';
 import { SelectSpecimen } from '../components/select/SelectSpecimen';
@@ -61,40 +61,6 @@ const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2, max: 5, step
 const OFFSET: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
 const HEADING: QuantityDef = { unit: '°', displayDecimals: 1, min: 0, max: 360, wrap: true, step: 1 };
 const SPEED: QuantityDef = { unit: 'km/h', displayDecimals: 0, min: 0, max: 130, step: 1 };
-
-const STATES = ['default', 'hover', 'pressed', 'focus', 'disabled'] as const;
-type State = (typeof STATES)[number];
-
-/** One matrix cell: forces a pseudo-state on its contents for display. */
-function Cell({ state, children }: { state: State; children: ReactNode }) {
-  const force = state === 'hover' ? 'hover' : state === 'pressed' ? 'hover active' : state === 'focus' ? 'focus' : undefined;
-  return <div data-force={force}>{children}</div>;
-}
-
-function Matrix({ rows, cols = STATES }: { rows: Array<[string, (state: State) => ReactNode]>; cols?: readonly State[] }) {
-  return (
-    <div className="wb-surface wb-matrix" style={{ ['--cols' as string]: cols.length }}>
-      <span />
-      {cols.map((c) => (
-        <span key={c} className="wb-matrix-head">{c}</span>
-      ))}
-      {rows.map(([name, render]) => (
-        <Row key={name} name={name} render={render} cols={cols} />
-      ))}
-    </div>
-  );
-}
-
-function Row({ name, render, cols }: { name: string; render: (s: State) => ReactNode; cols: readonly State[] }) {
-  return (
-    <>
-      <span className="wb-matrix-head">{name}</span>
-      {cols.map((c) => (
-        <Cell key={c} state={c}>{render(c)}</Cell>
-      ))}
-    </>
-  );
-}
 
 type BarState = { name: string; force?: string; open?: boolean; disabled?: boolean };
 // Two tables, so seven states fit the page: a progress button is wide.
