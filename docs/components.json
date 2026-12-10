@@ -4,7 +4,7 @@
   "support": [
     { "exports": ["DatumRoot"], "react": "packages/react/src/DatumRoot.tsx", "purpose": "Sets theme, density and language on a subtree; not a control." },
     { "exports": ["safeHref", "TOGGLETIP_DELAY"], "react": "packages/react/src/Toggletip.tsx", "purpose": "The Toggletip's link filter and its delay, for products that time their own." },
-    { "exports": ["CONSEQUENCE_CLEAR_DELAY"], "react": "packages/react/src/ConsequencePopover.tsx", "purpose": "How long a consequence popover's region keeps its text." },
+    { "exports": ["CONSEQUENCE_CLEAR_DELAY"], "react": "packages/react/src/components/consequence-popover/ConsequencePopover.tsx", "purpose": "How long a consequence popover's region keeps its text." },
     { "exports": ["TOOLTIP_WARM", "useAnchoredTooltip"], "react": "packages/react/src/AnchoredTooltip.tsx", "purpose": "Timing for an AnchoredTooltip from a product's own hit test." },
     { "exports": ["useContextMenu"], "react": "packages/react/src/Overlay.tsx", "purpose": "Opens a ContextMenu from a product's own element." },
     { "exports": ["treeRows"], "react": "packages/react/src/components/tree/Tree.tsx", "purpose": "Flattens a tree for a product that renders its own rows." },
@@ -490,9 +490,9 @@
     {
       "name": "Consequence popover",
       "exports": ["ConsequencePopover"],
-      "react": ["packages/react/src/ConsequencePopover.tsx"],
-      "css": ["packages/css/src/consequence.css"],
-      "tests": ["packages/react/src/ConsequencePopover.test.tsx"],
+      "react": ["packages/react/src/components/consequence-popover/ConsequencePopover.tsx"],
+      "css": ["packages/css/src/components/consequence-popover/consequence-popover.css"],
+      "tests": ["packages/react/src/components/consequence-popover/ConsequencePopover.test.tsx"],
       "matrix": ["Consequence popover"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-consequence" }
@@ -500,11 +500,11 @@
       "contract": ["Overlays"],
       "decisions": ["0036"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "consequence: F6 moves to its Undo" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "consequence: F6 again goes back" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "consequence: Tab stays between its two buttons" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "consequence: Escape is Cancel" },
-        { "in": "packages/react/src/ConsequencePopover.test.tsx", "label": "moves focus to Undo with F6 and back with F6, without closing" }
+        { "in": "apps/workbench/src/components/consequence-popover/consequence-popover.checks.mjs", "label": "consequence: F6 moves to its Undo" },
+        { "in": "apps/workbench/src/components/consequence-popover/consequence-popover.checks.mjs", "label": "consequence: F6 again goes back" },
+        { "in": "apps/workbench/src/components/consequence-popover/consequence-popover.checks.mjs", "label": "consequence: Tab stays between its two buttons" },
+        { "in": "apps/workbench/src/components/consequence-popover/consequence-popover.checks.mjs", "label": "consequence: Escape is Cancel" },
+        { "in": "packages/react/src/components/consequence-popover/ConsequencePopover.test.tsx", "label": "moves focus to Undo with F6 and back with F6, without closing" }
       ],
       "screenReaders": []
     },

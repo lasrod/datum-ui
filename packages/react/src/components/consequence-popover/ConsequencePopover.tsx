@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { FocusScope } from 'react-aria/FocusScope';
-import type { AnchorRect } from './AnchoredTooltip';
-import { Button } from './Button';
-import { useOverlayRoot } from './DatumRoot';
-import { focusBack, focusableIn, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from './interaction';
-import { cx, isRtl } from './internal';
+import type { AnchorRect } from '../../AnchoredTooltip';
+import { Button } from '../../Button';
+import { useOverlayRoot } from '../../DatumRoot';
+import { focusBack, focusableIn, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from '../../interaction';
+import { cx, isRtl } from '../../internal';
 
 /**
  * What a consequence points at: the control just used, a ref that follows it when it is replaced, or a

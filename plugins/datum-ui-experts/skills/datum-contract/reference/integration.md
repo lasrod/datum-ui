@@ -303,7 +303,7 @@ the popover where the product says its own. The popover stays inside its anchor'
 DATUM's own blocks (a `Workspace`'s docks and centre, a `Panel`); mark a region of the product's own with
 `data-datum-region`, or the window bounds it. A control near its region's foot asks above itself, inside
 the region; only a region too short for the popover lets it cross into the next. Localise a warning's whole lead with `warningLead`
-("注意："). A page without React uses the markup in `toggletip.css` and `consequence.css`, the native
+("注意："). A page without React uses the markup in `toggletip.css` and `consequence-popover.css`, the native
 `popover` attribute and a non-modal `<dialog>`, with each live region a visually hidden paragraph beside
 its popover, since a closed popover is not in the accessibility tree, and adds hover, the next interaction
 and F6 itself (`vanilla.html`).
