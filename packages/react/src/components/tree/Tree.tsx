@@ -1,6 +1,6 @@
 import { memo, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
-import { cx, isRtl } from './internal';
-import { useRowWindow, WINDOW_FROM } from './windowing';
+import { cx, isRtl } from '../../internal';
+import { useRowWindow, WINDOW_FROM } from '../../windowing';
 
 export type TreeNode<V extends string> = {
   value: V;

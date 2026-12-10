@@ -7,7 +7,7 @@
     { "exports": ["CONSEQUENCE_CLEAR_DELAY"], "react": "packages/react/src/ConsequencePopover.tsx", "purpose": "How long a consequence popover's region keeps its text." },
     { "exports": ["TOOLTIP_WARM", "useAnchoredTooltip"], "react": "packages/react/src/AnchoredTooltip.tsx", "purpose": "Timing for an AnchoredTooltip from a product's own hit test." },
     { "exports": ["useContextMenu"], "react": "packages/react/src/Overlay.tsx", "purpose": "Opens a ContextMenu from a product's own element." },
-    { "exports": ["treeRows"], "react": "packages/react/src/Tree.tsx", "purpose": "Flattens a tree for a product that renders its own rows." },
+    { "exports": ["treeRows"], "react": "packages/react/src/components/tree/Tree.tsx", "purpose": "Flattens a tree for a product that renders its own rows." },
     { "exports": ["tableColumns"], "react": "packages/react/src/components/table/Table.tsx", "purpose": "Column widths for a product that lays out its own table." },
     { "exports": ["WorkspaceSizes"], "react": "packages/react/src/Workspace.tsx", "purpose": "Saved dock sizes." },
     { "exports": ["nextIndex"], "react": "packages/react/src/internal.ts", "purpose": "Roving index with wrap, skips and right-to-left; shared by the composites." }
@@ -157,9 +157,9 @@
     {
       "name": "Tree",
       "exports": ["Tree"],
-      "react": ["packages/react/src/Tree.tsx"],
-      "css": ["packages/css/src/tree.css"],
-      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/windowing.test.tsx", "packages/react/src/ContextMenu.test.tsx"],
+      "react": ["packages/react/src/components/tree/Tree.tsx"],
+      "css": ["packages/css/src/components/tree/tree.css"],
+      "tests": ["packages/react/src/components/tree/Tree.test.tsx", "packages/react/src/windowing.test.tsx", "packages/react/src/ContextMenu.test.tsx"],
       "matrix": ["Tree"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-tree" }
@@ -167,11 +167,11 @@
       "contract": ["Long lists"],
       "decisions": ["0019", "0043"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "tree: closing over the focused row moves focus to the branch" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "long tree: End reaches the last row" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "long tree: Home returns to the first row" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "long tree: an arrow key then continues from the focused row" },
-        { "in": "packages/react/src/datum.test.tsx", "label": "moves with the APG keys, and selection follows" }
+        { "in": "apps/workbench/src/components/tree/tree.checks.mjs", "label": "tree: closing over the focused row moves focus to the branch" },
+        { "in": "apps/workbench/src/components/tree/tree.checks.mjs", "label": "long tree: End reaches the last row" },
+        { "in": "apps/workbench/src/components/tree/tree.checks.mjs", "label": "long tree: Home returns to the first row" },
+        { "in": "apps/workbench/src/components/tree/tree.checks.mjs", "label": "long tree: an arrow key then continues from the focused row" },
+        { "in": "packages/react/src/components/tree/Tree.test.tsx", "label": "moves with the APG keys, and selection follows" }
       ],
       "screenReaders": []
     },
