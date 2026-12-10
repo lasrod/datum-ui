@@ -2,7 +2,6 @@ import { Fragment, useId, useLayoutEffect, useRef, useState, type ComponentProps
 import { ChevronDown, ChevronUp, CircleStop, Copy, Crosshair, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, RotateCw, Trash2, Video } from 'lucide-react';
 import {
   Button,
-  ChartGroup,
   Checkbox,
   CommitBar,
   Dialog,
@@ -33,7 +32,6 @@ import {
   Submenu,
   Tabs,
   TimeContext,
-  TimeSeriesChart,
   Toggletip,
   Toolbar,
   ToolbarGroup,
@@ -41,12 +39,11 @@ import {
   Tooltip,
   Workspace,
   type ButtonVariant,
-  type ChartCursor,
   type QuantityDef,
   type WorkspaceLayout,
 } from '@assurance-forge/datum-react';
-import { fmt, formatClock } from '../lib/parts';
-import { recording } from '../lib/recording';
+
+
 import { DiagramLive, DiagramMatrix, DiagramZooms } from '../lib/diagramDemo';
 import { useCopy } from '../lib/copy';
 import { Block, Example } from '../lib/specimen';
@@ -60,6 +57,7 @@ import { StepsSpecimen } from '../components/steps/StepsSpecimen';
 import { ListSpecimen } from '../components/list/ListSpecimen';
 import { SplitterAndRailSpecimen } from '../components/splitter-and-rail/SplitterAndRailSpecimen';
 import { ProgressBarSpecimen } from '../components/progress-bar/ProgressBarSpecimen';
+import { TimeSeriesChartSpecimen } from '../components/time-series-chart/TimeSeriesChartSpecimen';
 
 const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2, max: 5, step: 0.1 };
 const OFFSET: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
@@ -189,22 +187,6 @@ function StatusBarLive() {
       </StatusBar>
     </div>
   );
-}
-
-// A recorded, paused 20 s window, so the chart states are still enough to compare.
-const recorded = Array.from({ length: 601 }, (_, i) => {
-  const t = 4 + i / 30;
-  return { t, values: [recording.egoSpeed(t), recording.target1Speed(t)] };
-});
-const recordedAcceleration = recorded.map(({ t }) => ({ t, values: [recording.acceleration(t)] }));
-const speedSeries = [{ label: 'Ego' }, { label: 'Target 1' }];
-const chart = { window: 20, height: '5rem', formatTime: (t: number) => formatClock(t) };
-const PINNED: ChartCursor = { at: 'window', fraction: 0.62 };
-
-/** Shows the cursor at rest, and still answers the keyboard and pointer. */
-function InspectingChart({ children }: { children: (cursor: ChartCursor, onChange: (c: ChartCursor | null) => void) => ReactNode }) {
-  const [cursor, setCursor] = useState<ChartCursor>(PINNED);
-  return <>{children(cursor, (next) => setCursor(next ?? PINNED))}</>;
 }
 
 /** A menu as plain HTML, shown in place: the CSS contract, one forced state per cell. */
@@ -954,31 +936,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
 
       <StepsSpecimen />
 
-      <Block title="Time-series chart" note="Live telemetry plots: thin lines, hairline grid, an end mark on the latest value. Values sit in the header in text colours; the series colour is only on the key. At most three series per plot. The plot is a slider over time: focus it and use the arrow keys, Home and End to inspect; Escape leaves.">
-        <div className="wb-surface wb-examples">
-          <Example caption="two series + reference">
-            <TimeSeriesChart {...chart} title="Velocity" unit="km/h" series={speedSeries} initialSamples={recorded} references={[{ value: 60, label: 'Speed limit', kind: 'limit', displayValue: '60' }, { value: 50, label: 'Set speed', kind: 'target', displayValue: '50' }]} />
-          </Example>
-          <Example caption="inspecting (cursor)">
-            <InspectingChart>
-              {(cursor, onChange) => (
-                <TimeSeriesChart {...chart} title="Velocity" unit="km/h" series={speedSeries} initialSamples={recorded} references={[{ value: 60, label: 'Speed limit', kind: 'limit', displayValue: '60' }, { value: 50, label: 'Set speed', kind: 'target', displayValue: '50' }]} cursor={cursor} onCursorChange={onChange} />
-              )}
-            </InspectingChart>
-          </Example>
-          <Example caption="compact header">
-            <ChartGroup fill>
-              <TimeSeriesChart {...chart} title="Speed" unit="km/h" series={speedSeries} initialSamples={recorded} references={[{ value: 60, label: 'Speed limit', kind: 'limit', displayValue: '60' }]} />
-            </ChartGroup>
-          </Example>
-          <Example caption="one series, zero line" force="focus">
-            <TimeSeriesChart {...chart} title="Acceleration" unit="m/s²" series={[{ label: 'Ego' }]} initialSamples={recordedAcceleration} includeZero formatValue={(v) => fmt(v, 2)} />
-          </Example>
-          <Example caption="empty">
-            <TimeSeriesChart {...chart} title="Lateral offset" unit="m" series={[{ label: 'Ego' }]} />
-          </Example>
-        </div>
-      </Block>
+      <TimeSeriesChartSpecimen />
 
       <Block title="Property grid" note="Shared label | value | unit columns, with one fixed label width so separate grids line up. Read-only and editable quantities sit on the same tracks, so their digits and units share coordinates. Minus is U+2212; a missing value is an explicit dash. Words instead of quantities use data-values=&quot;text&quot; and start-align.">
         <div className="wb-surface" style={{ padding: 'var(--datum-space-12)', maxInlineSize: '24rem' }}>

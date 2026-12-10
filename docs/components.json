@@ -299,9 +299,9 @@
     {
       "name": "Time-series chart",
       "exports": ["TimeSeriesChart", "ChartGroup", "TimeContext"],
-      "react": ["packages/react/src/Chart.tsx"],
-      "css": ["packages/css/src/chart.css"],
-      "tests": ["packages/react/src/datum.test.tsx"],
+      "react": ["packages/react/src/components/time-series-chart/Chart.tsx"],
+      "css": ["packages/css/src/components/time-series-chart/time-series-chart.css"],
+      "tests": ["packages/react/src/components/time-series-chart/TimeSeriesChart.test.tsx", "packages/react/src/datum.test.tsx"],
       "matrix": ["Time-series chart"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-chart" }
@@ -309,8 +309,8 @@
       "contract": ["Charts", "Data inspection and time context"],
       "decisions": ["0006", "0012"],
       "keyboard": [
-        { "in": "packages/react/src/datum.test.tsx", "label": "speaks the latest values as soon as it has focus, and steps earlier by key" },
-        { "in": "packages/react/src/datum.test.tsx", "label": "keeps the same moment when Tab moves between charts in a group" }
+        { "in": "packages/react/src/components/time-series-chart/TimeSeriesChart.test.tsx", "label": "speaks the latest values as soon as it has focus, and steps earlier by key" },
+        { "in": "packages/react/src/components/time-series-chart/TimeSeriesChart.test.tsx", "label": "keeps the same moment when Tab moves between charts in a group" }
       ],
       "screenReaders": []
     },

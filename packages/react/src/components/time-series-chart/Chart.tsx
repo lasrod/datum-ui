@@ -22,7 +22,7 @@ import {
   type Sample,
   type TimeSeriesChart as ChartApi,
 } from '@assurance-forge/datum-charts';
-import { cx } from './internal';
+import { cx } from '../../internal';
 
 /* --- Time context --------------------------------------------------------- */
 
