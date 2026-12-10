@@ -18,7 +18,7 @@
 @import "./components/tree/tree.css";
 @import "./components/table/table.css";
 @import "./overlay.css";
-@import "./notice.css";
+@import "./components/notice/notice.css";
 @import "./toggletip.css";
 @import "./consequence.css";
 @import "./splitter.css";
