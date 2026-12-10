@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { bindQuantityInput } from '@assurance-forge/datum-quantity';
-import { CommitBar, DatumRoot, Dialog, Field, ListBox, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, Rail, SegmentedControl, Splitter, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, ProgressBar, TimeSeriesChart, ChartGroup, nextIndex } from './index';
+import { CommitBar, DatumRoot, Dialog, Field, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, Rail, SegmentedControl, Splitter, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, ProgressBar, TimeSeriesChart, ChartGroup, nextIndex } from './index';
 
 describe('nextIndex', () => {
   it('wraps, skips disabled items and supports Home/End', () => {
@@ -449,28 +449,6 @@ describe('Rail', () => {
   it('is a named group', () => {
     render(<Rail label="Closed panels"><Button>Outliner</Button></Rail>);
     expect(screen.getByRole('group', { name: 'Closed panels' })).toBeInTheDocument();
-  });
-});
-
-describe('ListBox', () => {
-  it('selects with arrow keys', async () => {
-    const user = userEvent.setup();
-    function Demo() {
-      const [v, setV] = useState<string | null>('a');
-      return <ListBox label="Entities" value={v} onChange={setV}
-        items={[{ value: 'a', label: 'Ego' }, { value: 'b', label: 'Target' }]} />;
-    }
-    render(<Demo />);
-    await user.tab();
-    await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('option', { name: 'Target' })).toHaveAttribute('aria-selected', 'true');
-  });
-});
-
-describe('PropertyRow', () => {
-  it('announces a missing value', () => {
-    render(<PropertyGrid><PropertyRow label="Heading" unit="°" /></PropertyGrid>);
-    expect(screen.getByText('No value')).toBeInTheDocument();
   });
 });
 

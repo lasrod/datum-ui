@@ -37,7 +37,7 @@ export {
   type StatusBarButtonTone,
   type Tone,
 } from './Layout';
-export { ListBox, type ListItem } from './List';
+export { ListBox, type ListItem } from './components/list/List';
 export { Tree, treeRows, type TreeHandle, type TreeNode, type TreeRow } from './components/tree/Tree';
 export { Table, tableColumns, type TableColumn, type TableHandle, type TableSort, type TableSortDirection } from './components/table/Table';
 export {

@@ -140,9 +140,9 @@
     {
       "name": "List",
       "exports": ["ListBox"],
-      "react": ["packages/react/src/List.tsx"],
-      "css": ["packages/css/src/list.css"],
-      "tests": ["packages/react/src/datum.test.tsx"],
+      "react": ["packages/react/src/components/list/List.tsx"],
+      "css": ["packages/css/src/components/list/list.css"],
+      "tests": ["packages/react/src/components/list/List.test.tsx"],
       "matrix": ["List"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-list" }
@@ -150,7 +150,7 @@
       "contract": ["Long lists"],
       "decisions": [],
       "keyboard": [
-        { "in": "packages/react/src/datum.test.tsx", "label": "selects with arrow keys" }
+        { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects with arrow keys" }
       ],
       "screenReaders": []
     },
@@ -288,7 +288,7 @@
       "exports": ["Steps"],
       "react": ["packages/react/src/components/steps/Steps.tsx"],
       "css": ["packages/css/src/components/steps/steps.css"],
-      "tests": ["packages/react/src/datum.test.tsx"],
+      "tests": ["packages/react/src/components/steps/Steps.test.tsx"],
       "matrix": ["Steps"],
       "html": [],
       "contract": ["Progress"],

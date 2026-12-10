@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { cx, nextIndex } from './internal';
+import { cx, nextIndex } from '../../internal';
 
 export type ListItem<V extends string> = {
   value: V;
