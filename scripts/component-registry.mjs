@@ -82,10 +82,18 @@ const rows = registry.components.map((row) => {
   for (const field of ['react', 'css', 'tests']) {
     for (const path of row[field]) if (!existsSync(at(path))) problem(where, `${field}: ${path} is not there`);
   }
+  // A test file counts when it imports one of the row's exports, or, for a pattern with none, imports
+  // from one of its React files. A name in a comment, a string or a local stand-in does not count.
   for (const path of row.tests) {
     const body = text(path);
-    if (body && !row.exports.some((e) => new RegExp(`\\b${e}\\b`).test(body)) && !row.react.some((r) => body.includes(r.split('/').pop().replace(/\.tsx?$/, ''))))
-      problem(where, `tests: ${path} uses none of ${row.exports.join(', ') || row.react.join(', ')}`);
+    if (body === null) continue;
+    const imports = [...body.matchAll(/^import\s[^;]*?\sfrom\s+'([^']*)';/gm)];
+    const names = imports.map((m) => m[0]).join('\n');
+    const modules = imports.map((m) => m[1].split('/').pop());
+    const uses = row.exports.length
+      ? row.exports.some((e) => new RegExp(`\\b${e}\\b`).test(names))
+      : row.react.some((r) => modules.includes(r.split('/').pop().replace(/\.tsx?$/, '')));
+    if (!uses) problem(where, `tests: ${path} imports none of ${row.exports.join(', ') || row.react.join(', ')}`);
   }
   for (const title of row.matrix) if (!blocks.has(title)) problem(where, `matrix: no block "${title}" on the Components page or a specimen it imports`);
   for (const { in: path, contains } of row.html) {

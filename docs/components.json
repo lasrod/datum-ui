@@ -159,7 +159,7 @@
       "exports": ["Tree"],
       "react": ["packages/react/src/components/tree/Tree.tsx"],
       "css": ["packages/css/src/components/tree/tree.css"],
-      "tests": ["packages/react/src/components/tree/Tree.test.tsx", "packages/react/src/windowing.test.tsx", "packages/react/src/ContextMenu.test.tsx"],
+      "tests": ["packages/react/src/components/tree/Tree.test.tsx", "packages/react/src/windowing.test.tsx"],
       "matrix": ["Tree"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-tree" }
