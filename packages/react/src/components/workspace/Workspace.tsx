@@ -9,7 +9,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { Button } from '../../Button';
+import { Button } from '../button/Button';
 import { Panel, PropertyGrid, PropertyRow, ToolbarSpacer } from '../../Layout';
 import { Tooltip } from '../../Overlay';
 import { Tabs } from '../../Selection';

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { createPortal } from 'react-dom';
 import { FocusScope } from 'react-aria/FocusScope';
 import type { AnchorRect } from '../../AnchoredTooltip';
-import { Button } from '../../Button';
+import { Button } from '../../components/button/Button';
 import { useOverlayRoot } from '../../DatumRoot';
 import { focusBack, focusableIn, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from '../../interaction';
 import { cx, isRtl } from '../../internal';
