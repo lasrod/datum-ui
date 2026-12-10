@@ -9,7 +9,7 @@
     { "exports": ["useContextMenu"], "react": "packages/react/src/Overlay.tsx", "purpose": "Opens a ContextMenu from a product's own element." },
     { "exports": ["treeRows"], "react": "packages/react/src/components/tree/Tree.tsx", "purpose": "Flattens a tree for a product that renders its own rows." },
     { "exports": ["tableColumns"], "react": "packages/react/src/components/table/Table.tsx", "purpose": "Column widths for a product that lays out its own table." },
-    { "exports": ["WorkspaceSizes"], "react": "packages/react/src/Workspace.tsx", "purpose": "Saved dock sizes." },
+    { "exports": ["WorkspaceSizes"], "react": "packages/react/src/components/workspace/Workspace.tsx", "purpose": "Saved dock sizes." },
     { "exports": ["nextIndex"], "react": "packages/react/src/internal.ts", "purpose": "Roving index with wrap, skips and right-to-left; shared by the composites." }
   ],
   "components": [
@@ -529,9 +529,9 @@
     {
       "name": "Workspace",
       "exports": ["Workspace"],
-      "react": ["packages/react/src/Workspace.tsx"],
-      "css": ["packages/css/src/workspace.css"],
-      "tests": ["packages/react/src/Workspace.test.tsx"],
+      "react": ["packages/react/src/components/workspace/Workspace.tsx"],
+      "css": ["packages/css/src/components/workspace/workspace.css"],
+      "tests": ["packages/react/src/components/workspace/Workspace.test.tsx"],
       "matrix": ["Workspace"],
       "html": [
         { "in": "packages/css/examples/workspace.html", "contains": "datum-workspace" }

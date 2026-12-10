@@ -9,12 +9,12 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { Button } from './Button';
-import { Panel, PropertyGrid, PropertyRow, ToolbarSpacer } from './Layout';
-import { Tooltip } from './Overlay';
-import { Tabs } from './Selection';
-import { Rail, Splitter } from './components/splitter-and-rail/Splitter';
-import { cx } from './internal';
+import { Button } from '../../Button';
+import { Panel, PropertyGrid, PropertyRow, ToolbarSpacer } from '../../Layout';
+import { Tooltip } from '../../Overlay';
+import { Tabs } from '../../Selection';
+import { Rail, Splitter } from '../../components/splitter-and-rail/Splitter';
+import { cx } from '../../internal';
 
 export type WorkspaceDockId = 'start' | 'end' | 'bottom';
 export type WorkspaceTier = 'wide' | 'medium' | 'narrow';

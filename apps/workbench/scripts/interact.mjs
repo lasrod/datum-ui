@@ -13,6 +13,7 @@ import selectChecks from '../src/components/select/select.checks.mjs';
 import noticeChecks from '../src/components/notice/notice.checks.mjs';
 import consequencePopoverChecks from '../src/components/consequence-popover/consequence-popover.checks.mjs';
 import toggletipChecks from '../src/components/toggletip/toggletip.checks.mjs';
+import workspaceChecks from '../src/components/workspace/workspace.checks.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
@@ -1346,25 +1347,7 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
 }
 
 // --- Three stacked views: a seam moves only the end of its view -------------------------------------
-{
-  const page = await open(hash({ page: 'components' }));
-  const example = page.locator('.wb-example', { hasText: 'three stacked views' });
-  await example.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(300);
-  const edges = () => example.evaluate((el) => Object.fromEntries([...el.querySelectorAll('.datum-workspace-stack-view')].map((view) => [view.dataset.view, view.getBoundingClientRect().toJSON()])));
-  const before = await edges();
-  const seam = await example.locator('.datum-workspace-stack > .datum-splitter[data-view="nav"]').boundingBox();
-  await page.mouse.move(seam.x + seam.width / 2, seam.y + seam.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(seam.x + seam.width / 2, seam.y + seam.height / 2 + 40, { steps: 8 });
-  await page.mouse.up();
-  await page.waitForTimeout(200);
-  const after = await edges();
-  check('stacked dock: with three views, the second seam follows the pointer, and the first seam stays',
-    Math.abs(after.nav.bottom - before.nav.bottom - 40) < 2 && Math.abs(after.cases.bottom - before.cases.bottom) < 1,
-    `seam moved ${after.nav.bottom - before.nav.bottom}, the one before it ${after.cases.bottom - before.cases.bottom}`);
-  await page.context().close();
-}
+await workspaceChecks({ hash, check, open });
 
 // --- A View menu asks the workspace: right at the wide tier and below it ---------------------------
 {
