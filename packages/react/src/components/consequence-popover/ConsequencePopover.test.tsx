@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Menu, MenuItem, Notice, type ConsequenceAnchor } from './index';
+import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Menu, MenuItem, Notice, type ConsequenceAnchor } from '../../index';
 import { consequenceBounds, placeConsequence } from './ConsequencePopover';
 
 /** A view preference whose change does more than its label says, and a field after it. Plain demonstration copy. */

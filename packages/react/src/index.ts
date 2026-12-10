@@ -16,7 +16,7 @@ export {
   type ConsequenceAnchor,
   type ConsequencePopoverProps,
   type ConsequenceUndo,
-} from './ConsequencePopover';
+} from './components/consequence-popover/ConsequencePopover';
 export {
   Toolbar,
   ToolbarGroup,
