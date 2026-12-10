@@ -24,5 +24,5 @@
 @import "./splitter.css";
 @import "./workspace.css";
 @import "./progress.css";
-@import "./steps.css";
+@import "./components/steps/steps.css";
 @import "./chart.css";

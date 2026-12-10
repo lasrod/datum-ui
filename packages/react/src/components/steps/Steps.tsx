@@ -1,5 +1,5 @@
-import { Status, type Tone } from './Layout';
-import { cx } from './internal';
+import { Status, type Tone } from '../../Layout';
+import { cx } from '../../internal';
 
 /** `skipped`: will not run, because an earlier step failed. */
 export type StepState = 'done' | 'current' | 'waiting' | 'failed' | 'skipped';
