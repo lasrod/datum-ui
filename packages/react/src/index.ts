@@ -90,7 +90,7 @@ export {
   type WorkspaceView,
   type WorkspaceViewMeasure,
 } from './Workspace';
-export { ProgressBar, type ProgressBarProps } from './Progress';
+export { ProgressBar, type ProgressBarProps } from './components/progress-bar/Progress';
 export { Steps, type StepsProps, type StepState } from './components/steps/Steps';
 export { ChartGroup, TimeContext, TimeSeriesChart, type ChartGroupProps, type TimeContextProps, type TimeSeriesChartProps } from './Chart';
 export type { Cursor as ChartCursor, Reference as ChartReference, ReferenceKind as ChartReferenceKind } from '@assurance-forge/datum-charts';

@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { bindQuantityInput } from '@assurance-forge/datum-quantity';
-import { CommitBar, DatumRoot, Dialog, Field, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, SegmentedControl, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, ProgressBar, TimeSeriesChart, ChartGroup, nextIndex } from './index';
+import { CommitBar, DatumRoot, Dialog, Field, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, SegmentedControl, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, TimeSeriesChart, ChartGroup, nextIndex } from './index';
 
 describe('nextIndex', () => {
   it('wraps, skips disabled items and supports Home/End', () => {
@@ -383,30 +383,6 @@ describe('Dialog', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await waitFor(() => expect(opener).toHaveFocus());
-  });
-});
-
-describe('ProgressBar', () => {
-  it('exposes the value and a custom value label', () => {
-    render(<ProgressBar label="Loading road network" value={2} maxValue={5} valueLabel="Step 2 of 5" />);
-    const bar = screen.getByRole('progressbar', { name: 'Loading road network' });
-    expect(bar).toHaveAttribute('aria-valuenow', '2');
-    expect(bar).toHaveAttribute('aria-valuetext', 'Step 2 of 5');
-    expect(screen.getByText('Step 2 of 5')).toBeInTheDocument();
-  });
-
-  it('links the detail, so an error is read with the value', () => {
-    render(<ProgressBar label="Connecting" value={28} tone="error" detail="Error: no answer" />);
-    expect(screen.getByRole('progressbar', { name: 'Connecting' })).toHaveAccessibleDescription('Error: no answer');
-  });
-
-  it('has no value while indeterminate, but still says so in text', () => {
-    render(<ProgressBar label="Connecting" indeterminate indeterminateLabel="Waiting" />);
-    const bar = screen.getByRole('progressbar', { name: 'Connecting' });
-    expect(bar).not.toHaveAttribute('aria-valuenow');
-    expect(bar).toHaveAttribute('data-indeterminate');
-    expect(screen.getByText('Waiting')).toBeInTheDocument();
-    expect(bar).toHaveAccessibleDescription('Waiting');
   });
 });
 

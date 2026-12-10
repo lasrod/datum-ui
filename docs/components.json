@@ -271,9 +271,9 @@
     {
       "name": "Progress bar",
       "exports": ["ProgressBar"],
-      "react": ["packages/react/src/Progress.tsx"],
-      "css": ["packages/css/src/progress.css"],
-      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/StatusBar.test.tsx"],
+      "react": ["packages/react/src/components/progress-bar/Progress.tsx"],
+      "css": ["packages/css/src/components/progress-bar/progress-bar.css"],
+      "tests": ["packages/react/src/components/progress-bar/ProgressBar.test.tsx"],
       "matrix": ["Progress bar", "Inline progress on the frame"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-progress" }
