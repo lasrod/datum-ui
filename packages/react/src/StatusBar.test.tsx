@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DatumRoot, Popover, ProgressBar, StatusBar, StatusBarButton, StatusBarMessage } from './index';
+import { DatumRoot, Popover, StatusBar, StatusBarButton, StatusBarMessage } from './index';
 
 describe('StatusBarButton', () => {
   it('is a native button named by its label, with the tone as an attribute and no glyph element', () => {
@@ -168,19 +168,6 @@ describe('StatusBarMessage, edge cases', () => {
     expect(region.firstElementChild).not.toBe(first);
     expect(region).toHaveTextContent('Undone');
     expect(region.children).toHaveLength(1);
-  });
-});
-
-describe('ProgressBar, reserved value', () => {
-  it('reserves the longest value hidden from assistive technology, and keeps the value text', () => {
-    render(<ProgressBar inline label="Review R2" value={9} maxValue={12} valueLabel="9 of 12 checked" longestValueLabel="12 of 12 checked" />);
-    const bar = screen.getByRole('progressbar', { name: 'Review R2' });
-    expect(bar).toHaveAttribute('aria-valuetext', '9 of 12 checked');
-    const sizer = bar.querySelector('.datum-progress-value-sizer')!;
-    expect(sizer).toHaveAttribute('aria-hidden', 'true');
-    expect(sizer).toHaveTextContent('12 of 12 checked');
-    expect(sizer.parentElement).toHaveClass('datum-progress-value');
-    expect(sizer.nextElementSibling).toHaveTextContent('9 of 12 checked');
   });
 });
 

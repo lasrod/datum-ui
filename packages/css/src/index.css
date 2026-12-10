@@ -23,6 +23,6 @@
 @import "./components/consequence-popover/consequence-popover.css";
 @import "./components/splitter-and-rail/splitter-and-rail.css";
 @import "./workspace.css";
-@import "./progress.css";
+@import "./components/progress-bar/progress-bar.css";
 @import "./components/steps/steps.css";
 @import "./chart.css";

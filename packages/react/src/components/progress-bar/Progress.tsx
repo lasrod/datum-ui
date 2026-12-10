@@ -1,6 +1,6 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { Label, ProgressBar as AriaProgressBar } from 'react-aria-components';
-import { cx } from './internal';
+import { cx } from '../../internal';
 
 export interface ProgressBarProps {
   /** What is in progress, e.g. "Loading road network". Always visible. */
