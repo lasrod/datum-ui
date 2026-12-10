@@ -59,7 +59,13 @@ for (const name of exported) if (!claimed.has(name)) problem(INDEX, `exports ${n
 for (const s of registry.support) if (!existsSync(at(s.react))) problem(`support (${s.exports.join(', ')})`, `${s.react} is not there`);
 
 // The evidence the rows point at.
-const blocks = new Set([...read(MATRIX_PAGE).matchAll(/<Block\s+title="([^"]+)"/g)].map((m) => m[1]));
+// A block counts when the Components page renders it: on the page itself, or in a specimen in a
+// component's own folder (apps/workbench/src/components/<name>/) that the page imports.
+const specimens = [...read(MATRIX_PAGE).matchAll(/from '\.\.\/components\/([a-z0-9-]+\/[A-Za-z0-9]+)'/g)]
+  .map((m) => `apps/workbench/src/components/${m[1]}.tsx`);
+for (const path of specimens) if (!existsSync(at(path))) problem(MATRIX_PAGE, `imports ${path}, which is not there`);
+const blocks = new Set([MATRIX_PAGE, ...specimens.filter((path) => existsSync(at(path)))]
+  .flatMap((path) => [...read(path).matchAll(/<Block\s+title="([^"]+)"/g)].map((m) => m[1])));
 const headings = new Set([...read(CONTRACT).matchAll(/^#{2,4} (.+)$/gm)].map((m) => m[1].trim()));
 const decisions = readdirSync(at('docs/decisions')).filter((f) => /^\d{4}-.*\.md$/.test(f));
 // axe runs on the Components page, in both themes, as part of pnpm accept.
@@ -81,7 +87,7 @@ const rows = registry.components.map((row) => {
     if (body && !row.exports.some((e) => new RegExp(`\\b${e}\\b`).test(body)) && !row.react.some((r) => body.includes(r.split('/').pop().replace(/\.tsx?$/, ''))))
       problem(where, `tests: ${path} uses none of ${row.exports.join(', ') || row.react.join(', ')}`);
   }
-  for (const title of row.matrix) if (!blocks.has(title)) problem(where, `matrix: no block "${title}" on ${MATRIX_PAGE}`);
+  for (const title of row.matrix) if (!blocks.has(title)) problem(where, `matrix: no block "${title}" on the Components page or a specimen it imports`);
   for (const { in: path, contains } of row.html) {
     if (text(path) === null) problem(where, `html: ${path} is not there`);
     else if (!text(path).includes(contains)) problem(where, `html: ${path} does not contain ${contains}`);

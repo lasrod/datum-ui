@@ -20,7 +20,7 @@ Every DATUM component meets these rules. The `ui-component-engineer` agent build
 | Layer of a screen | Lives in | Holds |
 | --- | --- | --- |
 | Workbench chrome | `App.tsx`, `workbench.css` `.wb-*` | Page list, theme, density, copy, fixture and specimen controls. Not product. It stays quieter than a specimen, and its look never sets a rule for one. |
-| Shared components | `packages/css`, `packages/react` | Controls and their states. A fix that any product would want goes here. |
+| Shared components | `packages/css`, `packages/react`, a folder per component in each (`decisions/0044`) | Controls and their states. A fix that any product would want goes here. |
 | Product composition | `screens/`, `workbench.css` `.scr-*` | How one product arranges those parts: which docks it has and what is in them, what is open, its bars. |
 | Demonstration data | `lib/*Model.ts`, `lib/recording.ts`, `lib/copy.ts` | Fixture values, limits and mock signals. Never a design rule, and never a product requirement. Keep it plain data: this repository proves UI, and simulation or domain logic belongs in the products. |
 

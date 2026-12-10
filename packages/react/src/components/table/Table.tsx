@@ -1,9 +1,9 @@
 import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
-import { useOverlayRoot } from './DatumRoot';
-import { cx, isRtl } from './internal';
-import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from './Overlay';
-import { useRowWindow, WINDOW_FROM } from './windowing';
+import { useOverlayRoot } from '../../DatumRoot';
+import { cx, isRtl } from '../../internal';
+import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../Overlay';
+import { useRowWindow, WINDOW_FROM } from '../../windowing';
 
 export type TableColumn<R> = {
   id: string;

@@ -8,6 +8,9 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- Named entry points for one component's styles, which do not follow the source layout:
+  `@assurance-forge/datum-css/components/<name>.css` (for example `components/table.css`) and
+  `@assurance-forge/datum-css/base.css` (`decisions/0044`, #60).
 - `Tree` and `Table` with more than 200 rows render only the rows in view, 10 more at each end, and a
   spacer for the rest (`decisions/0043`, #40). Heights are measured, so rows look as they did, names wrap
   as before, and the scrollbar is the whole list's. The focused row and the Tab stop are always in the page,
@@ -27,6 +30,11 @@ rendered. A test that counted every row of a long list counts the rows in view.
 
 ### Changed
 
+- Each component is moving to a folder of its own in each package (`decisions/0044`, #60), one family
+  at a time; nothing it draws or does changes. Moved so far: Table
+  (`packages/css/src/components/table/table.css`). To migrate: import a component's styles by its named
+  entry point above. `@assurance-forge/datum-css/src/*` reaches only files not yet moved, and goes when
+  the last family has moved.
 - A `ConsequencePopover`'s region bounds it down as well as across, confirming and informing
   (`decisions/0036`, D16, #53; the owner's choice). It goes below its control inside the region, 8px clear
   of the region's foot, as before where that fits; else above its control inside the region, so a control in

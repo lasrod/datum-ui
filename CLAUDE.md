@@ -40,6 +40,8 @@ use.
 - Every component appears in a state matrix on the Components page and in at least one
   composition or screen, and has a row in `docs/components.json`. Its status is computed from that
   row's evidence; never raise it by citing a check that does not test what the row claims.
+- A component's CSS, React, tests, specimen and browser checks each live in its own folder in their
+  package, named as its registry row (`docs/decisions/0044`). Moving one changes nothing it does.
 - Look at the rendered result in both themes, at compact and touch density, in English and
   Japanese, and at a narrow width before calling UI work finished. Report what you checked.
 - Judge the complete screen as well as its parts (`docs/design-spec.md` §8), and follow the
