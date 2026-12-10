@@ -21,7 +21,7 @@
 @import "./components/notice/notice.css";
 @import "./components/toggletip/toggletip.css";
 @import "./components/consequence-popover/consequence-popover.css";
-@import "./splitter.css";
+@import "./components/splitter-and-rail/splitter-and-rail.css";
 @import "./workspace.css";
 @import "./progress.css";
 @import "./components/steps/steps.css";

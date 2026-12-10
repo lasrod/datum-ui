@@ -511,9 +511,9 @@
     {
       "name": "Splitter and rail",
       "exports": ["Splitter", "Rail"],
-      "react": ["packages/react/src/Splitter.tsx"],
-      "css": ["packages/css/src/splitter.css"],
-      "tests": ["packages/react/src/datum.test.tsx"],
+      "react": ["packages/react/src/components/splitter-and-rail/Splitter.tsx"],
+      "css": ["packages/css/src/components/splitter-and-rail/splitter-and-rail.css"],
+      "tests": ["packages/react/src/components/splitter-and-rail/SplitterAndRail.test.tsx"],
       "matrix": ["Splitter and rail"],
       "html": [
         { "in": "packages/css/examples/workspace.html", "contains": "datum-splitter" }
@@ -522,7 +522,7 @@
       "decisions": ["0010"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "keyboard: an arrow key resizes" },
-        { "in": "packages/react/src/datum.test.tsx", "label": "resizes with arrow keys, in bigger steps with Shift, within its limits" }
+        { "in": "packages/react/src/components/splitter-and-rail/SplitterAndRail.test.tsx", "label": "resizes with arrow keys, in bigger steps with Shift, within its limits" }
       ],
       "screenReaders": []
     },

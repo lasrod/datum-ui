@@ -72,7 +72,7 @@ export {
   type AnchoredTooltipTarget,
   type UseAnchoredTooltipOptions,
 } from './AnchoredTooltip';
-export { Rail, Splitter } from './Splitter';
+export { Rail, Splitter } from './components/splitter-and-rail/Splitter';
 export {
   Workspace,
   WorkspaceSizes,
