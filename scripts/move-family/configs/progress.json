@@ -1,0 +1,1 @@
+{ "name": "progress-bar", "Name": "ProgressBar", "label": "Progress bar", "css": ["progress.css"], "react": ["Progress.tsx"], "describes": { "datum.test.tsx": ["ProgressBar"], "StatusBar.test.tsx": ["ProgressBar, reserved value"] }, "blocks": ["Progress bar", "Inline progress on the frame"] }

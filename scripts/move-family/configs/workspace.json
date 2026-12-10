@@ -1,0 +1,1 @@
+{ "name": "workspace", "Name": "Workspace", "css": ["workspace.css"], "react": ["Workspace.tsx"], "tests": ["Workspace.test.tsx"], "blocks": ["Workspace"], "checks": ["// --- Three stacked views"] }

@@ -1,0 +1,1 @@
+{ "name": "consequence-popover", "Name": "ConsequencePopover", "label": "Consequence popover", "css": ["consequence.css"], "react": ["ConsequencePopover.tsx"], "tests": ["ConsequencePopover.test.tsx"], "blocks": ["Consequence popover"], "checks": ["// --- Consequence popover: informing", "// --- Consequence popover inside"] }

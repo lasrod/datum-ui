@@ -1,0 +1,1 @@
+{ "name": "select", "Name": "Select", "css": ["select.css"], "react": ["Select.tsx"], "tests": ["Select.test.tsx"], "blocks": ["Select"], "checks": ["// --- Select:"] }

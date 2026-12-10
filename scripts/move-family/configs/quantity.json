@@ -1,0 +1,1 @@
+{ "name": "quantity", "Name": "Quantity", "css": ["quantity.css"], "react": ["Quantity.tsx"], "describes": { "datum.test.tsx": ["QuantityField", "QuantityRow", "QuantityField governed by its owner"] }, "blocks": ["Quantity"] }

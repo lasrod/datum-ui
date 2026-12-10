@@ -1,0 +1,1 @@
+{ "name": "notice", "Name": "Notice", "css": ["notice.css"], "react": ["Notice.tsx"], "tests": ["Notice.test.tsx"], "blocks": ["Notice"], "checks": ["// --- Notice: arrives", "// --- Notice: rests", "// --- Notice: rises"] }

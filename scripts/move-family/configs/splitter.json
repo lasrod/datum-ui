@@ -1,0 +1,1 @@
+{ "name": "splitter-and-rail", "Name": "SplitterAndRail", "label": "Splitter and rail", "css": ["splitter.css"], "react": ["Splitter.tsx"], "describes": { "datum.test.tsx": ["Splitter", "Rail"] }, "blocks": ["Splitter and rail"] }

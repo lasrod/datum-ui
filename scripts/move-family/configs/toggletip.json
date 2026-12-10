@@ -1,0 +1,1 @@
+{ "name": "toggletip", "Name": "Toggletip", "css": ["toggletip.css"], "react": ["Toggletip.tsx"], "tests": ["Toggletip.test.tsx"], "blocks": ["Toggletip"], "checks": ["// --- Toggletip: keys"] }
