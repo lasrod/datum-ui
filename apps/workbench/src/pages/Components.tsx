@@ -60,6 +60,7 @@ import { NoticeSpecimen } from '../components/notice/NoticeSpecimen';
 import { ConsequencePopoverSpecimen } from '../components/consequence-popover/ConsequencePopoverSpecimen';
 import { ToggletipSpecimen, StaticMark } from '../components/toggletip/ToggletipSpecimen';
 import { StepsSpecimen } from '../components/steps/StepsSpecimen';
+import { ListSpecimen } from '../components/list/ListSpecimen';
 
 const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2, max: 5, step: 0.1 };
 const OFFSET: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
@@ -768,7 +769,6 @@ function WorkspaceDemo({ open = { start: true, end: true, bottom: true }, span =
 
 export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference' | 'stress' }) {
   const [camera, setCamera] = useState<'chase' | 'cockpit' | 'free'>('chase');
-  const [entity, setEntity] = useState<string | null>('ego');
   const [toggle, setToggle] = useState(true);
 
   const variants: ButtonVariant[] = ['secondary', 'primary', 'ghost', 'danger'];
@@ -915,18 +915,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
 
       <SelectSpecimen />
 
-      <Block title="List" note="Selection marks the inline-start edge (the list family's edge), with the full selected surface: a list selection names the object being worked on.">
-        <div className="wb-surface" style={{ maxInlineSize: '20rem' }}>
-          <ListBox label="Entities" value={entity} onChange={setEntity}
-            items={[
-              { value: 'ego', label: 'Ego', meta: 'vehicle' },
-              { value: 't1', label: 'Target 1', meta: 'vehicle' },
-              { value: 't1-route', label: 'Route', meta: 'trajectory', level: 2 },
-              { value: 'ped', label: 'Pedestrian 3', meta: 'person' },
-              { value: 'locked', label: 'Signal group (locked)', meta: 'signal', disabled: true },
-            ]} />
-        </div>
-      </Block>
+      <ListSpecimen />
 
       <TreeSpecimen fixture={fixture} />
 
