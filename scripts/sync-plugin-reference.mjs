@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dest = resolve(root, 'plugins/datum-ui-experts/skills/datum-contract/reference');
-const FILES = ['design-spec.md', 'component-contract.md', 'integration.md'];
+const FILES = ['design-spec.md', 'component-contract.md', 'integration.md', 'component-status.md'];
 const banner = '<!-- Copied from datum-ui/docs by scripts/sync-plugin-reference.mjs. Edit the original. -->\n\n';
 
 let stale = [];

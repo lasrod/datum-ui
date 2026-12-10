@@ -1,0 +1,636 @@
+{
+  "about": "The DATUM component registry (#59). One row per component, with the files that make it and the evidence for it. scripts/component-registry.mjs checks every row against the repository, computes each status, and writes component-status.md. Status is computed, never set: draft until the row has a workbench matrix, a plain-HTML example, axe on the Components page and keyboard evidence; candidate with all four; stable when a screen-reader record is added as well. Deprecated is the one state set by hand. Paths are from the repository root.",
+  "browsersChecked": "Chromium only: axe and the interaction checks run in Playwright's Chromium, and its accessibility tree is the only one checked. No Firefox or WebKit run yet.",
+  "support": [
+    { "exports": ["DatumRoot"], "react": "packages/react/src/DatumRoot.tsx", "purpose": "Sets theme, density and language on a subtree; not a control." },
+    { "exports": ["safeHref", "TOGGLETIP_DELAY"], "react": "packages/react/src/Toggletip.tsx", "purpose": "The Toggletip's link filter and its delay, for products that time their own." },
+    { "exports": ["CONSEQUENCE_CLEAR_DELAY"], "react": "packages/react/src/ConsequencePopover.tsx", "purpose": "How long a consequence popover's region keeps its text." },
+    { "exports": ["TOOLTIP_WARM", "useAnchoredTooltip"], "react": "packages/react/src/AnchoredTooltip.tsx", "purpose": "Timing for an AnchoredTooltip from a product's own hit test." },
+    { "exports": ["useContextMenu"], "react": "packages/react/src/Overlay.tsx", "purpose": "Opens a ContextMenu from a product's own element." },
+    { "exports": ["treeRows"], "react": "packages/react/src/Tree.tsx", "purpose": "Flattens a tree for a product that renders its own rows." },
+    { "exports": ["tableColumns"], "react": "packages/react/src/Table.tsx", "purpose": "Column widths for a product that lays out its own table." },
+    { "exports": ["WorkspaceSizes"], "react": "packages/react/src/Workspace.tsx", "purpose": "Saved dock sizes." },
+    { "exports": ["nextIndex"], "react": "packages/react/src/internal.ts", "purpose": "Roving index with wrap, skips and right-to-left; shared by the composites." }
+  ],
+  "components": [
+    {
+      "name": "Button",
+      "exports": ["Button"],
+      "react": ["packages/react/src/Button.tsx"],
+      "css": ["packages/css/src/button.css"],
+      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/Reason.test.tsx"],
+      "matrix": ["Button"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-button" }
+      ],
+      "contract": ["Emphasis", "States"],
+      "decisions": ["0007"],
+      "keyboard": { "native": "<button>" },
+      "screenReaders": []
+    },
+    {
+      "name": "Field",
+      "exports": ["Field", "FieldLabel"],
+      "react": ["packages/react/src/Field.tsx"],
+      "css": ["packages/css/src/field.css"],
+      "tests": ["packages/react/src/Field.test.tsx", "packages/react/src/datum.test.tsx"],
+      "matrix": ["Field", "Multi-line field"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-field" }
+      ],
+      "contract": ["Fields", "Editing"],
+      "decisions": ["0015", "0016", "0042"],
+      "keyboard": [
+        { "in": "packages/react/src/Field.test.tsx", "label": "takes new lines from Enter" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "the field keeps focus after Enter" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Checkbox",
+      "exports": ["Checkbox"],
+      "react": ["packages/react/src/Field.tsx"],
+      "css": ["packages/css/src/field.css"],
+      "tests": ["packages/react/src/Reason.test.tsx", "packages/react/src/Toggletip.test.tsx"],
+      "matrix": ["Checkbox"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-checkbox" }
+      ],
+      "contract": ["Fields"],
+      "decisions": [],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "checkbox: Space and a click on the box are cancelled too" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "checkbox: a mixed one stays mixed through Space" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Quantity",
+      "exports": ["QuantityField", "QuantityRow"],
+      "react": ["packages/react/src/Quantity.tsx"],
+      "css": ["packages/css/src/quantity.css"],
+      "tests": ["packages/react/src/datum.test.tsx"],
+      "matrix": ["Quantity"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-quantity" }
+      ],
+      "contract": ["Quantities", "Editing"],
+      "decisions": ["0011", "0017"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "an arrow key steps by the quantity" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "Escape returns to the text at focus" },
+        { "in": "packages/react/src/datum.test.tsx", "label": "steps by arrow key from the stored digits" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Segmented control",
+      "exports": ["SegmentedControl"],
+      "react": ["packages/react/src/Selection.tsx"],
+      "css": ["packages/css/src/selection.css"],
+      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/Reason.test.tsx"],
+      "matrix": ["Segmented selector"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-segmented" }
+      ],
+      "contract": ["Families and their active edge"],
+      "decisions": ["0040"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "segmented: Space on an unavailable segment says its reason" },
+        { "in": "packages/react/src/datum.test.tsx", "label": "reaches a group with no value by Tab, and an arrow key chooses" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Tabs",
+      "exports": ["Tabs"],
+      "react": ["packages/react/src/Selection.tsx"],
+      "css": ["packages/css/src/selection.css"],
+      "tests": ["packages/react/src/datum.test.tsx"],
+      "matrix": ["Tabs"],
+      "html": [],
+      "contract": ["Families and their active edge"],
+      "decisions": ["0039"],
+      "keyboard": [
+        { "in": "packages/react/src/datum.test.tsx", "label": "has one tab stop and moves selection with arrow keys" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Select",
+      "exports": ["Select"],
+      "react": ["packages/react/src/Select.tsx"],
+      "css": ["packages/css/src/select.css"],
+      "tests": ["packages/react/src/Select.test.tsx"],
+      "matrix": ["Select"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-select" }
+      ],
+      "contract": ["Overlays", "Fields"],
+      "decisions": ["0032"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "select: ↓ reaches an unavailable option" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "select: ↓ goes on past a disabled option" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "select: Escape closes it, and the field has the focus" },
+        { "in": "packages/react/src/Select.test.tsx", "label": "chooses with Enter, closes, and returns focus to the field" },
+        { "in": "packages/react/src/Select.test.tsx", "label": "goes to the ends with Home and End" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "List",
+      "exports": ["ListBox"],
+      "react": ["packages/react/src/List.tsx"],
+      "css": ["packages/css/src/list.css"],
+      "tests": ["packages/react/src/datum.test.tsx"],
+      "matrix": ["List"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-list" }
+      ],
+      "contract": ["Long lists"],
+      "decisions": [],
+      "keyboard": [
+        { "in": "packages/react/src/datum.test.tsx", "label": "selects with arrow keys" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Tree",
+      "exports": ["Tree"],
+      "react": ["packages/react/src/Tree.tsx"],
+      "css": ["packages/css/src/tree.css"],
+      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/windowing.test.tsx", "packages/react/src/ContextMenu.test.tsx"],
+      "matrix": ["Tree"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-tree" }
+      ],
+      "contract": ["Long lists"],
+      "decisions": ["0019", "0043"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "tree: closing over the focused row moves focus to the branch" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "long tree: End reaches the last row" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "long tree: Home returns to the first row" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "long tree: an arrow key then continues from the focused row" },
+        { "in": "packages/react/src/datum.test.tsx", "label": "moves with the APG keys, and selection follows" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Table",
+      "exports": ["Table"],
+      "react": ["packages/react/src/Table.tsx"],
+      "css": ["packages/css/src/table.css"],
+      "tests": ["packages/react/src/Table.test.tsx", "packages/react/src/windowing.test.tsx"],
+      "matrix": ["Table"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-table" }
+      ],
+      "contract": ["Table", "Long lists"],
+      "decisions": ["0029", "0043"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "table: ↓ moves the focus and the selection together" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "table: ↑ from the first row goes to the sorted heading" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "table: Enter on a heading flips its direction" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "long table: End reaches the last row" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "long table: PageUp moves a screenful" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "long table: an arrow key then continues from the focused row" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Property grid",
+      "exports": ["PropertyGrid", "PropertyRow"],
+      "react": ["packages/react/src/Layout.tsx"],
+      "css": ["packages/css/src/layout.css", "packages/css/src/quantity.css"],
+      "tests": ["packages/react/src/datum.test.tsx"],
+      "matrix": ["Property grid"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-property-grid" }
+      ],
+      "contract": ["Quantities"],
+      "decisions": ["0016"],
+      "keyboard": { "none": "A layout of labels and values; the fields in it carry their own keyboard behaviour." },
+      "screenReaders": []
+    },
+    {
+      "name": "Subject, commit and reference",
+      "exports": ["Subject", "CommitBar", "ReferenceLink"],
+      "react": ["packages/react/src/Layout.tsx"],
+      "css": ["packages/css/src/layout.css"],
+      "tests": ["packages/react/src/datum.test.tsx"],
+      "matrix": ["Subject, commit and reference"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-panel-subject" }
+      ],
+      "contract": ["Selection and subject", "Pending changes"],
+      "decisions": [],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "reference: focus moves to the new subject" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Unavailable, with a reason",
+      "exports": [],
+      "react": ["packages/react/src/Reason.tsx"],
+      "css": ["packages/css/src/toggletip.css"],
+      "tests": ["packages/react/src/Reason.test.tsx"],
+      "matrix": ["Unavailable, with a reason"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "id=\"reason-tip\"" }
+      ],
+      "contract": ["States"],
+      "decisions": ["0038"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "reason: keyboard focus opens it" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "reason: Enter pins it" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "reason: Space does the same" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "reason: Escape closes it, empties the region" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu reason: Enter shows it at once" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu reason: the first Escape closes the reason and keeps the menu" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu reason: an arrow key moves on and closes it" },
+        { "in": "packages/react/src/Reason.test.tsx", "label": "closes on Escape, which goes no further, and empties the region" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Status",
+      "exports": ["Status"],
+      "react": ["packages/react/src/Layout.tsx"],
+      "css": ["packages/css/src/layout.css"],
+      "tests": [],
+      "matrix": ["Status"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-status\"" }
+      ],
+      "contract": ["States"],
+      "decisions": [],
+      "keyboard": { "none": "A label with a state mark; it takes no focus." },
+      "screenReaders": []
+    },
+    {
+      "name": "Progress bar",
+      "exports": ["ProgressBar"],
+      "react": ["packages/react/src/Progress.tsx"],
+      "css": ["packages/css/src/progress.css"],
+      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/StatusBar.test.tsx"],
+      "matrix": ["Progress bar", "Inline progress on the frame"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-progress" }
+      ],
+      "contract": ["Progress"],
+      "decisions": ["0037"],
+      "keyboard": { "none": "A progressbar takes no focus." },
+      "screenReaders": []
+    },
+    {
+      "name": "Steps",
+      "exports": ["Steps"],
+      "react": ["packages/react/src/Steps.tsx"],
+      "css": ["packages/css/src/steps.css"],
+      "tests": ["packages/react/src/datum.test.tsx"],
+      "matrix": ["Steps"],
+      "html": [],
+      "contract": ["Progress"],
+      "decisions": [],
+      "keyboard": { "none": "A list of states; it takes no focus." },
+      "screenReaders": []
+    },
+    {
+      "name": "Time-series chart",
+      "exports": ["TimeSeriesChart", "ChartGroup", "TimeContext"],
+      "react": ["packages/react/src/Chart.tsx"],
+      "css": ["packages/css/src/chart.css"],
+      "tests": ["packages/react/src/datum.test.tsx"],
+      "matrix": ["Time-series chart"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-chart" }
+      ],
+      "contract": ["Charts", "Data inspection and time context"],
+      "decisions": ["0006", "0012"],
+      "keyboard": [
+        { "in": "packages/react/src/datum.test.tsx", "label": "speaks the latest values as soon as it has focus, and steps earlier by key" },
+        { "in": "packages/react/src/datum.test.tsx", "label": "keeps the same moment when Tab moves between charts in a group" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Menu",
+      "exports": ["Menu", "MenuItem", "MenuSection", "MenuSeparator", "Submenu"],
+      "react": ["packages/react/src/Overlay.tsx"],
+      "css": ["packages/css/src/overlay.css"],
+      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/MenuBar.test.tsx"],
+      "matrix": ["Menu"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-menu" }
+      ],
+      "contract": ["Overlays", "Keyboard"],
+      "decisions": ["0009"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu: opening moves focus inside" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu: Escape returns focus to the trigger" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "submenu: → opens it on its first item" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "submenu: ← returns to its item" },
+        { "in": "apps/workbench/scripts/vanilla.mjs", "label": "a menu opens on its first item" },
+        { "in": "packages/react/src/datum.test.tsx", "label": "opens from the keyboard, skips disabled items and returns focus on Escape" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Menu bar",
+      "exports": ["MenuBar", "MenuBarMenu"],
+      "react": ["packages/react/src/Overlay.tsx"],
+      "css": ["packages/css/src/overlay.css"],
+      "tests": ["packages/react/src/MenuBar.test.tsx"],
+      "matrix": ["Menu bar"],
+      "html": [
+        { "in": "packages/css/examples/workspace.html", "contains": "datum-menubar" }
+      ],
+      "contract": ["Overlays"],
+      "decisions": ["0025"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu bar: one Tab stop among its titles" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu bar: → moves between titles" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu bar: in a menu, → opens the neighbouring menu" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu bar: Escape returns to the title" },
+        { "in": "packages/react/src/MenuBar.test.tsx", "label": "moves between titles with the arrow keys, Home, End and a letter" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Context menu",
+      "exports": ["ContextMenu"],
+      "react": ["packages/react/src/Overlay.tsx"],
+      "css": ["packages/css/src/overlay.css"],
+      "tests": ["packages/react/src/ContextMenu.test.tsx"],
+      "matrix": ["Context menu"],
+      "html": [],
+      "contract": ["Overlays"],
+      "decisions": ["0028"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "context menu: ↓ reaches the first item" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "context menu: Shift+F10 opens it" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "context menu: Enter chooses" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "context menu: the context-menu key opens it too" },
+        { "in": "packages/react/src/ContextMenu.test.tsx", "label": "moves with the arrow keys and typeahead" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Tooltip",
+      "exports": ["Tooltip"],
+      "react": ["packages/react/src/Overlay.tsx"],
+      "css": ["packages/css/src/overlay.css"],
+      "tests": ["packages/react/src/datum.test.tsx"],
+      "matrix": ["Tooltip"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-tooltip" }
+      ],
+      "contract": ["Overlays"],
+      "decisions": ["0009"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "tooltip: shows on keyboard focus" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "tooltip: Escape dismisses it" },
+        { "in": "packages/react/src/datum.test.tsx", "label": "appears on keyboard focus, describes the control, and Escape dismisses it" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Anchored tooltip",
+      "exports": ["AnchoredTooltip"],
+      "react": ["packages/react/src/AnchoredTooltip.tsx"],
+      "css": ["packages/css/src/overlay.css"],
+      "tests": ["packages/react/src/AnchoredTooltip.test.tsx"],
+      "matrix": ["Diagram canvas"],
+      "html": [],
+      "contract": ["Overlays", "Diagram canvas"],
+      "decisions": ["0030"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "definitions: Escape dismisses it, and focus stays where it was" },
+        { "in": "packages/react/src/AnchoredTooltip.test.tsx", "label": "Escape dismisses it without moving focus, and goes no further" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Popover",
+      "exports": ["Popover"],
+      "react": ["packages/react/src/Overlay.tsx"],
+      "css": ["packages/css/src/overlay.css"],
+      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/StatusBar.test.tsx"],
+      "matrix": ["Popover"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-popover" }
+      ],
+      "contract": ["Overlays"],
+      "decisions": ["0009"],
+      "keyboard": [
+        { "in": "packages/react/src/datum.test.tsx", "label": "moves focus in, and Escape returns it to the trigger" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Dialog",
+      "exports": ["Dialog"],
+      "react": ["packages/react/src/Overlay.tsx"],
+      "css": ["packages/css/src/overlay.css"],
+      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/MenuBar.test.tsx"],
+      "matrix": ["Dialog"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-dialog" }
+      ],
+      "contract": ["Overlays"],
+      "decisions": ["0009"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: starts on the safe choice" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: Tab stays inside" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: Escape returns focus to the menu trigger" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Notice",
+      "exports": ["Notice"],
+      "react": ["packages/react/src/Notice.tsx"],
+      "css": ["packages/css/src/notice.css"],
+      "tests": ["packages/react/src/Notice.test.tsx"],
+      "matrix": ["Notice"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-notice" }
+      ],
+      "contract": ["Overlays"],
+      "decisions": ["0033"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "notice: F6 moves to its first action" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "notice: F6 again returns to the field" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "notice: Escape inside dismisses it" },
+        { "in": "packages/react/src/Notice.test.tsx", "label": "moves focus in with F6 and back with F6" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Toggletip",
+      "exports": ["Toggletip"],
+      "react": ["packages/react/src/Toggletip.tsx"],
+      "css": ["packages/css/src/toggletip.css"],
+      "tests": ["packages/react/src/Toggletip.test.tsx"],
+      "matrix": ["Toggletip"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-toggletip" }
+      ],
+      "contract": ["Overlays"],
+      "decisions": ["0036"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "toggletip: Enter opens it" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "toggletip: Tab from an open one reaches its link" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "toggletip: Shift+Tab goes back to the mark" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "toggletip: Escape closes it, and focus stays on the mark" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Consequence popover",
+      "exports": ["ConsequencePopover"],
+      "react": ["packages/react/src/ConsequencePopover.tsx"],
+      "css": ["packages/css/src/consequence.css"],
+      "tests": ["packages/react/src/ConsequencePopover.test.tsx"],
+      "matrix": ["Consequence popover"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-consequence" }
+      ],
+      "contract": ["Overlays"],
+      "decisions": ["0036"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "consequence: F6 moves to its Undo" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "consequence: F6 again goes back" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "consequence: Tab stays between its two buttons" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "consequence: Escape is Cancel" },
+        { "in": "packages/react/src/ConsequencePopover.test.tsx", "label": "moves focus to Undo with F6 and back with F6, without closing" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Splitter and rail",
+      "exports": ["Splitter", "Rail"],
+      "react": ["packages/react/src/Splitter.tsx"],
+      "css": ["packages/css/src/splitter.css"],
+      "tests": ["packages/react/src/datum.test.tsx"],
+      "matrix": ["Splitter and rail"],
+      "html": [
+        { "in": "packages/css/examples/workspace.html", "contains": "datum-splitter" }
+      ],
+      "contract": ["Panels"],
+      "decisions": ["0010"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "keyboard: an arrow key resizes" },
+        { "in": "packages/react/src/datum.test.tsx", "label": "resizes with arrow keys, in bigger steps with Shift, within its limits" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Workspace",
+      "exports": ["Workspace"],
+      "react": ["packages/react/src/Workspace.tsx"],
+      "css": ["packages/css/src/workspace.css"],
+      "tests": ["packages/react/src/Workspace.test.tsx"],
+      "matrix": ["Workspace"],
+      "html": [
+        { "in": "packages/css/examples/workspace.html", "contains": "datum-workspace" }
+      ],
+      "contract": ["Workspace"],
+      "decisions": ["0022", "0024", "0026"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "stacked dock: End leaves the other view its minimum, and Home goes to this one" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Toolbar",
+      "exports": ["Toolbar", "ToolbarGroup", "ToolbarSpacer"],
+      "react": ["packages/react/src/Layout.tsx"],
+      "css": ["packages/css/src/layout.css"],
+      "tests": ["packages/react/src/datum.test.tsx"],
+      "matrix": ["Toolbar and status bar"],
+      "html": [
+        { "in": "packages/css/examples/workspace.html", "contains": "datum-toolbar" }
+      ],
+      "contract": ["Keyboard"],
+      "decisions": [],
+      "keyboard": [
+        { "in": "packages/react/src/datum.test.tsx", "label": "keeps a single tab stop for its buttons" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Status bar",
+      "exports": ["StatusBar", "StatusBarSpacer"],
+      "react": ["packages/react/src/Layout.tsx"],
+      "css": ["packages/css/src/layout.css"],
+      "tests": ["packages/react/src/StatusBar.test.tsx"],
+      "matrix": ["Toolbar and status bar"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-statusbar" }
+      ],
+      "contract": ["Status bar"],
+      "decisions": [],
+      "keyboard": { "none": "A frame of items; its buttons and messages carry their own keyboard behaviour." },
+      "screenReaders": []
+    },
+    {
+      "name": "Status-bar button",
+      "exports": ["StatusBarButton"],
+      "react": ["packages/react/src/Layout.tsx"],
+      "css": ["packages/css/src/layout.css"],
+      "tests": ["packages/react/src/StatusBar.test.tsx"],
+      "matrix": ["Status-bar button"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-statusbar-button" }
+      ],
+      "contract": ["Status bar"],
+      "decisions": ["0037"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "status-bar button: Tab reaches it and Enter opens its popover" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "status-bar button: Escape closes it and returns focus" },
+        { "in": "packages/react/src/StatusBar.test.tsx", "label": "passes button props through: aria-expanded, a click, Enter and Space" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Status-bar message",
+      "exports": ["StatusBarMessage"],
+      "react": ["packages/react/src/Layout.tsx"],
+      "css": ["packages/css/src/layout.css"],
+      "tests": ["packages/react/src/StatusBar.test.tsx"],
+      "matrix": ["Status-bar message"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-statusbar-message" }
+      ],
+      "contract": ["Status bar"],
+      "decisions": ["0037"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "status message: Undo is replaced by the next message, and focus moves to it" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Panel and section",
+      "exports": ["Panel", "Section"],
+      "react": ["packages/react/src/Layout.tsx"],
+      "css": ["packages/css/src/layout.css"],
+      "tests": ["packages/react/src/Section.test.tsx"],
+      "matrix": ["Panel and section"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-section" }
+      ],
+      "contract": ["Panels"],
+      "decisions": ["0041"],
+      "keyboard": [
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "section: Tab goes header, mark, body" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "section: Enter on the mark opens its text" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "section: Enter on the header closes it" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "section: Space on the header opens it again" },
+        { "in": "packages/react/src/Section.test.tsx", "label": "toggles with a click, Enter and Space" }
+      ],
+      "screenReaders": []
+    }
+  ]
+}
