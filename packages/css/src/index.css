@@ -16,7 +16,7 @@
 @import "./layout.css";
 @import "./list.css";
 @import "./tree.css";
-@import "./table.css";
+@import "./components/table/table.css";
 @import "./overlay.css";
 @import "./notice.css";
 @import "./toggletip.css";

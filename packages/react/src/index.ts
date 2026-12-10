@@ -39,7 +39,7 @@ export {
 } from './Layout';
 export { ListBox, type ListItem } from './List';
 export { Tree, treeRows, type TreeHandle, type TreeNode, type TreeRow } from './Tree';
-export { Table, tableColumns, type TableColumn, type TableHandle, type TableSort, type TableSortDirection } from './Table';
+export { Table, tableColumns, type TableColumn, type TableHandle, type TableSort, type TableSortDirection } from './components/table/Table';
 export {
   ContextMenu,
   Dialog,

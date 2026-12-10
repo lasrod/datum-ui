@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { Table, tableColumns, type TableColumn, type TableSort } from './index';
+import { Table, tableColumns, type TableColumn, type TableSort } from '../../index';
 
 type Row = { id: string; ident: string; name: string; size: number };
 const ROWS: Row[] = [

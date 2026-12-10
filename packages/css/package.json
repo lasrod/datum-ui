@@ -18,6 +18,8 @@
       "types": "./src/index.d.ts",
       "default": "./dist/datum-ui.css"
     },
+    "./base.css": "./src/base.css",
+    "./components/*.css": "./src/components/*/*.css",
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },

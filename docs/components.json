@@ -8,7 +8,7 @@
     { "exports": ["TOOLTIP_WARM", "useAnchoredTooltip"], "react": "packages/react/src/AnchoredTooltip.tsx", "purpose": "Timing for an AnchoredTooltip from a product's own hit test." },
     { "exports": ["useContextMenu"], "react": "packages/react/src/Overlay.tsx", "purpose": "Opens a ContextMenu from a product's own element." },
     { "exports": ["treeRows"], "react": "packages/react/src/Tree.tsx", "purpose": "Flattens a tree for a product that renders its own rows." },
-    { "exports": ["tableColumns"], "react": "packages/react/src/Table.tsx", "purpose": "Column widths for a product that lays out its own table." },
+    { "exports": ["tableColumns"], "react": "packages/react/src/components/table/Table.tsx", "purpose": "Column widths for a product that lays out its own table." },
     { "exports": ["WorkspaceSizes"], "react": "packages/react/src/Workspace.tsx", "purpose": "Saved dock sizes." },
     { "exports": ["nextIndex"], "react": "packages/react/src/internal.ts", "purpose": "Roving index with wrap, skips and right-to-left; shared by the composites." }
   ],
@@ -178,9 +178,9 @@
     {
       "name": "Table",
       "exports": ["Table"],
-      "react": ["packages/react/src/Table.tsx"],
-      "css": ["packages/css/src/table.css"],
-      "tests": ["packages/react/src/Table.test.tsx", "packages/react/src/windowing.test.tsx"],
+      "react": ["packages/react/src/components/table/Table.tsx"],
+      "css": ["packages/css/src/components/table/table.css"],
+      "tests": ["packages/react/src/components/table/Table.test.tsx", "packages/react/src/windowing.test.tsx"],
       "matrix": ["Table"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-table" }
@@ -188,12 +188,12 @@
       "contract": ["Table", "Long lists"],
       "decisions": ["0029", "0043"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "table: ↓ moves the focus and the selection together" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "table: ↑ from the first row goes to the sorted heading" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "table: Enter on a heading flips its direction" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "long table: End reaches the last row" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "long table: PageUp moves a screenful" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "long table: an arrow key then continues from the focused row" }
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: ↓ moves the focus and the selection together" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: ↑ from the first row goes to the sorted heading" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: Enter on a heading flips its direction" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table: End reaches the last row" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table: PageUp moves a screenful" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table: an arrow key then continues from the focused row" }
       ],
       "screenReaders": []
     },
