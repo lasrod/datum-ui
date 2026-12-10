@@ -31,7 +31,7 @@ rendered. A test that counted every row of a long list counts the rows in view.
 ### Changed
 
 - Each component is moving to a folder of its own in each package (`decisions/0044`, #60), one family
-  at a time; nothing it draws or does changes. Moved so far: Table, Tree
+  at a time; nothing it draws or does changes. Moved so far: Table, Tree, Select
   (`packages/css/src/components/table/table.css`). To migrate: import a component's styles by its named
   entry point above. `@assurance-forge/datum-css/src/*` reaches only files not yet moved, and goes when
   the last family has moved.

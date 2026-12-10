@@ -12,7 +12,7 @@
 @import "./field.css";
 @import "./quantity.css";
 @import "./selection.css";
-@import "./select.css";
+@import "./components/select/select.css";
 @import "./layout.css";
 @import "./list.css";
 @import "./components/tree/tree.css";

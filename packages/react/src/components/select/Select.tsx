@@ -15,10 +15,10 @@ import {
   useLocale,
   type Key,
 } from 'react-aria-components';
-import { useOverlayRoot } from './DatumRoot';
-import { cx, isRtl } from './internal';
-import { OVERLAY_OFFSET, TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY, TOOLTIP_OFFSET, quietFocusReturn, useInputTracking } from './Overlay';
-import type { Option } from './Selection';
+import { useOverlayRoot } from '../../DatumRoot';
+import { cx, isRtl } from '../../internal';
+import { OVERLAY_OFFSET, TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY, TOOLTIP_OFFSET, quietFocusReturn, useInputTracking } from '../../Overlay';
+import type { Option } from '../../Selection';
 
 export type SelectOption<V extends string> = Option<V> & {
   /** Secondary text at the row's end, on one line, such as a count: "4 goals". Keep it short: the name wraps around it. */

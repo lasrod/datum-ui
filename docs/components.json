@@ -119,9 +119,9 @@
     {
       "name": "Select",
       "exports": ["Select"],
-      "react": ["packages/react/src/Select.tsx"],
-      "css": ["packages/css/src/select.css"],
-      "tests": ["packages/react/src/Select.test.tsx"],
+      "react": ["packages/react/src/components/select/Select.tsx"],
+      "css": ["packages/css/src/components/select/select.css"],
+      "tests": ["packages/react/src/components/select/Select.test.tsx"],
       "matrix": ["Select"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-select" }
@@ -129,11 +129,11 @@
       "contract": ["Overlays", "Fields"],
       "decisions": ["0032"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "select: ↓ reaches an unavailable option" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "select: ↓ goes on past a disabled option" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "select: Escape closes it, and the field has the focus" },
-        { "in": "packages/react/src/Select.test.tsx", "label": "chooses with Enter, closes, and returns focus to the field" },
-        { "in": "packages/react/src/Select.test.tsx", "label": "goes to the ends with Home and End" }
+        { "in": "apps/workbench/src/components/select/select.checks.mjs", "label": "select: ↓ reaches an unavailable option" },
+        { "in": "apps/workbench/src/components/select/select.checks.mjs", "label": "select: ↓ goes on past a disabled option" },
+        { "in": "apps/workbench/src/components/select/select.checks.mjs", "label": "select: Escape closes it, and the field has the focus" },
+        { "in": "packages/react/src/components/select/Select.test.tsx", "label": "chooses with Enter, closes, and returns focus to the field" },
+        { "in": "packages/react/src/components/select/Select.test.tsx", "label": "goes to the ends with Home and End" }
       ],
       "screenReaders": []
     },
