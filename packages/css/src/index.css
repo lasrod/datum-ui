@@ -25,4 +25,4 @@
 @import "./workspace.css";
 @import "./components/progress-bar/progress-bar.css";
 @import "./components/steps/steps.css";
-@import "./chart.css";
+@import "./components/time-series-chart/time-series-chart.css";

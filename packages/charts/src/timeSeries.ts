@@ -141,9 +141,9 @@ const LINE = 1.25; // a series, thinner than a 2px rule and still clear where tw
 const DOT = 4; // end and cursor marks: about 8px across
 const RING = 2; // surface ring around dots
 // In forced-colours mode every line is CanvasText, so dash patterns carry identity.
-// The legend keys in chart.css draw the same patterns.
+// The legend keys in time-series-chart.css draw the same patterns.
 const FORCED_DASH: number[][] = [[], [10, 3, 2, 3], [2, 3]];
-// Reference lines, by what they mean. The legend keys in chart.css draw the same.
+// Reference lines, by what they mean. The legend keys in time-series-chart.css draw the same.
 const REFERENCE_DASH: Record<ReferenceKind, number[]> = { limit: [4, 3], target: [8, 3], reference: [2, 3] };
 // Beyond this a taller plot gains resolution, not more rules (DESIGN-SPEC §2).
 const MAX_VALUE_TICKS = 7;
