@@ -4,7 +4,17 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.4.0-rc.6
+
+Since 0.4.0-rc.5 a product can lead out of itself: `ExternalLink` opens only the addresses its rule admits
+(#121), a menu item's note can hold an address (#123), a `Table` cell can hold links reached with F2 (#122),
+and the diagram canvas contract says how an address drawn in a node's text behaves (#124). A `ListBox` can
+open its items instead of selecting them (#128), long `Tree`s and `Table`s render only the rows in view
+(#40), a `ConsequencePopover` is bounded down by its region as well as across (#53), and each component is
+moving to a folder of its own (#60). Three changes ask a product to migrate, each with its note under
+Changed: Enter on a `Table` row with no `onAction` moves to the row's first link or button, a moved
+component's styles are imported by their named entry point, and a page that copied the plain-HTML popover
+recipe takes the new one. Published from the tag `v0.4.0-rc.6` under the `next` dist-tag.
 
 ### Added
 

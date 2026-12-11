@@ -65,8 +65,8 @@ These steps apply to any web product.
 
    ```json
    {
-     "dependencies": { "@assurance-forge/datum-react": "file:vendor/datum-ui/assurance-forge-datum-react-0.4.0-rc.5.tgz" },
-     "pnpm": { "overrides": { "@assurance-forge/datum-tokens": "file:vendor/datum-ui/assurance-forge-datum-tokens-0.4.0-rc.5.tgz" } }
+     "dependencies": { "@assurance-forge/datum-react": "file:vendor/datum-ui/assurance-forge-datum-react-0.4.0-rc.6.tgz" },
+     "pnpm": { "overrides": { "@assurance-forge/datum-tokens": "file:vendor/datum-ui/assurance-forge-datum-tokens-0.4.0-rc.6.tgz" } }
    }
    ```
 

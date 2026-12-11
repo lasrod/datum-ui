@@ -7,7 +7,7 @@ body:
     attributes:
       label: Where
       description: The component or class, and the package version or commit.
-      placeholder: "Select (`@assurance-forge/datum-react` 0.4.0-rc.5)"
+      placeholder: "Select (`@assurance-forge/datum-react` 0.4.0-rc.6)"
     validations:
       required: true
   - type: textarea
