@@ -433,7 +433,10 @@
       grid-column: 1 / -1;
     }
 
-    .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented) {
+    /* Words under their label too: in the stacked grid, column 2 is the unit's, and a long value placed
+     * there took the whole width from the label's column and stood a gap in from the label. */
+    .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented),
+    .datum-property-grid[data-values="text"] > .datum-property-row > dd {
       grid-column: 1 / -1;
     }
   }

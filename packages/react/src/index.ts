@@ -8,6 +8,7 @@ export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowPr
 export type { QuantityDef, QuantityProblem, QuantityValue } from '@assurance-forge/datum-quantity';
 export { SegmentedControl, Tabs, type Option } from './Selection';
 export { Select, type SelectItem, type SelectOption, type SelectProps, type SelectSection } from './components/select/Select';
+export { EXTERNAL_SCHEMES, ExternalLink, externalHref, type ExternalLinkProps } from './components/external-link/ExternalLink';
 export { Notice, type NoticeAction, type NoticeProps } from './components/notice/Notice';
 export { safeHref, Toggletip, TOGGLETIP_DELAY, type ToggletipLink, type ToggletipProps, type ToggletipVariant } from './components/toggletip/Toggletip';
 export {

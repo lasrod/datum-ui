@@ -151,6 +151,34 @@ export default async function tableChecks({ open, hash, check, active, box, wind
     check('long table: no task over 100 ms in the development build: open, a key, End, PageUp',
       Object.values(bounded).every((t) => t < 100), `${Object.entries(tableTimes).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')} ms; a sort includes the page's own sort of 3,000 records`);
     await stress.context().close();
+    // Links in a cell (#122): not a Tab stop; F2 reaches them from the row, Escape returns, a focused
+    // link in a cut cell shows its ring and the cell's full text, and Enter on it opens the link.
+    const linked = await open(hash({ page: 'components' }));
+    const linkGrid = linked.locator('[data-table-demo="live"]').getByRole('grid', { name: 'Evidence' });
+    const stops = await linkGrid.evaluate((table) => [...table.querySelectorAll('a[href]')].map((a) => a.tabIndex));
+    check('table: a link in a cell is not a Tab stop', stops.length > 0 && stops.every((t) => t === -1), JSON.stringify(stops));
+    await linkGrid.locator('tbody [role="row"]').filter({ has: linked.locator('a[href]') }).first().focus();
+    await linked.keyboard.press('F2');
+    const onLink = await linked.evaluate(() => document.activeElement?.tagName);
+    check('table: F2 on a row moves to its link', onLink === 'A', String(onLink));
+    await linked.waitForFunction(() => [...document.querySelectorAll('[role="tooltip"]')].some((t) => t.textContent.includes('https://')), null, { timeout: 3000 }).catch(() => {});
+    const seen = await linked.evaluate(() => {
+      const text = document.activeElement.closest('.datum-table-cell-text');
+      return { ring: text ? getComputedStyle(text).outlineStyle : 'no text box', tip: [...document.querySelectorAll('[role="tooltip"]')].map((t) => t.textContent).find((t) => t.includes('https://')) ?? '' };
+    });
+    check('table: a focused link in a cut cell shows a ring and the cell\'s full text', seen.ring !== 'none' && seen.tip.includes('https://'), JSON.stringify(seen));
+    // The first Escape closes the tooltip without moving the focus (WCAG 1.4.13); the next goes back to the row.
+    await linked.keyboard.press('Escape');
+    const closed = await linked.evaluate(() => ({ on: document.activeElement?.tagName, tips: document.querySelectorAll('[role="tooltip"]').length }));
+    check('table: Escape on a link closes its cell\'s tooltip and keeps the focus', closed.on === 'A' && closed.tips === 0, JSON.stringify(closed));
+    await linked.keyboard.press('Escape');
+    const back = await linked.evaluate(() => document.activeElement?.getAttribute('role'));
+    check('table: Escape then returns from the link to its row', back === 'row', String(back));
+    await linked.keyboard.press('F2');
+    await linked.keyboard.press('Enter');
+    const said = await linked.locator('[data-table-said]').textContent();
+    check('table: Enter on the link opens it, not the row\'s action', said.startsWith('Opened https://'), said);
+    await linked.context().close();
     // Right to left, the selected row's edge is on its inline start, the right.
     const rtl = await open(hash({ page: 'components' }));
     const edge = await rtl.evaluate(() => {

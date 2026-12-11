@@ -8,6 +8,43 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `ExternalLink` and `.datum-external-link`, a way out of the product to an address (#121,
+  `decisions/0045`): a real `<a href>` in the text's own colour with an underline (2px under the pointer and
+  pressed), an arrow drawn after its last line, and where it opens in its name (`opensLabel`, "(opens in a new
+  tab)" by default). Only what `externalHref` admits is a link: http and https by default, or the `schemes` a
+  product gives, written in lower case, absolute, with no user name or password, white space, control, bidi or
+  zero-width character or backslash; anything else is the same text with no link. Its `href` is the parser's,
+  with a host that is not ASCII in punycode. Without `onOpen` the browser opens a new tab (`noopener
+  noreferrer`); with it the product opens the address itself, inside the click, as a desktop shell does, and a
+  middle click comes there too. A text that is not the address, or is cut, shows the address in a tooltip. An
+  address breaks anywhere (`breakAnywhere`, on when the text is the address); `mono` sets it in monospace.
+  Cut means the link reaches past the inline edges of the nearest box that clips it; in a `Table` cell that
+  truncates it adds no tooltip, since the cell shows its own. A refused address keeps the `ref` (typed
+  `HTMLAnchorElement | HTMLSpanElement`) and what a span takes: id, `aria-*`, `data-*`, title, style.
+- `noteMono` on `MenuItem`, and `data-break="anywhere"` on `.datum-menu-item-note` with `.datum-mono`: a note
+  that is an address or a path, such as the web address an "Open evidence" item opens, in mono and breaking
+  between any two characters, so a long one wraps at the menu's widest (24rem, or the window less 8px each
+  side) rather than widening it (#123).
+- The diagram canvas contract covers an address out of the product drawn in a node's text (#124): its
+  underline in the text's colour on every wrapped line (2px under the pointer), its glyph boxes as the hit
+  area, a plain click to open with Ctrl or ⌘ click still for the selection, a 4px move to pan, a tap that
+  selects rather than opens, the address in an `AnchoredTooltip` after a delay, the cursor not carrying it
+  alone, and the node's context menu as the keyboard route. Rules for the product's renderer; nothing in
+  DATUM's code changes.
+- Links in a `Table` cell (#122, `decisions/0046`): a cell may hold links and buttons, such as an `ExternalLink`
+  per web address. None is a Tab stop; F2 on a row, or Enter on a row with no action, moves to the row's first,
+  ← and → (mirrored in RTL), Home and End move along them, Escape or F2 goes back to the row, and ↑ and ↓ go
+  back to the rows and move; ↑ from the first row goes to the headings. A key the Table handles there, and an
+  Escape that closes a cut cell's tooltip, goes no further, so a dialog or popover the table is in stays open.
+  Each link or button is taken out of the Tab order when it appears, also when a cell adds it after its row
+  rendered. `linksHint` says how in the grid's description once any cell has held a link, or from the start
+  for a column marked `links: true`, so it does not come and go as a windowed table's rows are rendered. A click
+  on a link selects its row and opens it; a double click opens it once and is not the row's action. A truncated
+  cell's tooltip shows its text as seen, without a link's hidden words, also while a link in it has keyboard
+  focus, and a focused link in a cut cell has its ring round the cell's text.
+- `externalHref(text, schemes?)` and `EXTERNAL_SCHEMES`: the External link's rule, for a product that checks an
+  address before it shows or opens it.
+
 - Named entry points for one component's styles, which do not follow the source layout:
   `@assurance-forge/datum-css/components/<name>.css` (for example `components/table.css`) and
   `@assurance-forge/datum-css/base.css` (`decisions/0044`, #60).
@@ -30,6 +67,9 @@ rendered. A test that counted every row of a long list counts the rows in view.
 
 ### Changed
 
+- `Table`: Enter on a row with no `onAction` moves to the row's first link or button when it holds one (#122),
+  where it bubbled before. To migrate: a product that listened for Enter on such a row above the table gives
+  the Table an `onAction` instead; a row with no link or button still lets Enter bubble.
 - Each component is moving to a folder of its own in each package (`decisions/0044`, #60), one family
   at a time; nothing it draws or does changes. Moved so far: Table, Tree, Select, Notice, Consequence popover, Toggletip, Steps, List, Splitter and rail, Progress bar, Time-series chart, Workspace, Button
   (`packages/css/src/components/table/table.css`). To migrate: import a component's styles by its named
@@ -57,6 +97,8 @@ uses `flip-block`.
 
 ### Fixed
 
+- A property grid with `data-values="text"` in a narrow panel put a long value in the unit's column, a gap in
+  from its label and as wide as the value's longest line; the value now starts under its label.
 - A modal `Dialog` opened by a click that came without a press (a screen reader's or voice control's
   activation) now takes focus in Chromium 159, where focus was left on the page's body behind it, Escape
   reached nothing, and the rest of the page was inert (#94). React Aria 3.53.1 stopped listening after the

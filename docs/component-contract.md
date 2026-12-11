@@ -153,10 +153,11 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | ListBox | one | ↑/↓ move and select, Home/End |
 | Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`) |
-| Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action. ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`) |
+| Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action. ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`). F2, or Enter on a row with no action, moves into the row's links; ←/→, Home/End along them; Escape or F2 back to the row (`decisions/0046`) |
 | Section | one per header, then its toggletip's mark | Enter/Space toggle: a native `<details>`, or a heading holding a `<button aria-expanded>` (the APG accordion), which `Section` always renders. A mark after the title is beside the heading, never in it or the button: it never toggles, and Tab goes header, mark, body. Closed, the body is `hidden="until-found"`, so find in page opens it (`decisions/0041`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
+| External link | one each (native `<a href>`) | Enter opens it, in a new tab or through the product's `onOpen`; a tooltip with the address shows on keyboard focus where the text is not the address or is cut, and Escape dismisses it |
 | Status-bar button | one each (native `<button>`) | Enter or Space opens its panel or popover; `aria-expanded` says which. Escape in a popover returns focus to it (`decisions/0037`) |
 | Status-bar message | its action, if it has one | Tab reaches the action after the message; when the action goes while focused, focus moves to the message that replaced it, and nowhere if there is none |
 | Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓ and typeahead move; Enter chooses; Escape closes and returns focus. On an item with a submenu, → or Enter opens it on its first item, and ← or Escape returns to the item. Enter or Space on an `unavailable` item with a `reason` shows it beside the menu and keeps the menu open; resting on it 300 ms shows it too. The first Escape closes a reason or a `help` text that is showing, however it opened, and keeps the menu; the next closes the submenu or menu |
@@ -217,6 +218,10 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A `note` is standing text on a line under an item's name, and its description: for a `disabled` item,
   which the arrow keys skip, so it has no other way to say why, or where the words should stand. Do not
   use it for the reason of an unavailable item: a menu of them grows by a line each.
+- A note that is an address or a path, such as the web address an "Open evidence" item opens, takes
+  `noteMono`: it is in mono and breaks between any two characters, so it is whole before the item is chosen,
+  and read as its description. A menu is at most 24rem wide, or the window less 8px each side, so a
+  300-character address wraps at that width rather than widening the menu across the window (#123).
 - A submenu is an item with a drawn chevron at its end (`Submenu`). It stays marked while its submenu
   is open, and the submenu shares its parent's boundary. Keep to two levels where you can. A shortcut
   on an item is text: binding the key is the application's.
@@ -409,7 +414,22 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   row's name, and a tooltip shows it on hover and on the focused row.
 - **Rules:** one `line.divider` under the heading row and between rows, owned by the later row; none
   between columns, which a 16px gap separates.
-- **No control in a cell** yet: a cell would then need focus of its own.
+- **Links in a cell** (`decisions/0046`, #122): a cell may hold links and buttons, such as an `ExternalLink` for
+  each web address in a Location column; nothing else that takes input. They are not Tab stops (`tabindex="-1"`):
+  F2 on a row, or Enter on a row with no action, moves to the row's first; ← and → (mirrored in RTL), Home and
+  End move along the row's links without wrapping; Escape or F2 goes back to the row (an Escape while the cell's
+  tooltip shows closes it first, without moving the focus); ↑ and ↓ go back to the rows
+  and move, and ↑ from the first row to the headings. A key the Table handles there goes no further, so the
+  Escape back to the row does not also close a dialog or popover the table is in. Enter, Space and Tab are the
+  link's own, so Enter opens it and Tab leaves the table. A link a cell adds after its row rendered leaves the
+  Tab order too. A grid says how to reach them in its description (`linksHint`) once a cell has held one, or
+  from the start for a column marked `links`, so the hint stays put as a windowed table's rows change. A click on a link selects its row as well as
+  opening it; the second click of a double click opens nothing more and is not the row's action, which a double
+  click elsewhere on the row still is.
+- **A truncated cell** shows its text as seen, without a link's hidden words, in its tooltip on hover, on the
+  focused row, and while one of its links has keyboard focus, so an address is seen before Enter opens it. A
+  focused link in a cut cell may run on past the ellipsis, so the ring is drawn round the cell's text and the
+  link takes its 2px underline.
 - The heading row sticks in the region's scroller; the table has none of its own.
 
 ## Long lists
@@ -628,6 +648,27 @@ the rules it draws to.
   box, and is also in a panel, such as the node's details, which is the route for touch and the keyboard.
   Dashes and status colours stay for status. A linked reference keeps a link's underline in the text's own
   colour (`decisions/0030`).
+- **An address out of the product,** an http or https address written in a node's text (what
+  `externalHref` admits, as for `ExternalLink`), is a link (#124, `decisions/0045`):
+  - **Look.** A 1px underline in the text's own colour on every line the address wraps to, at the baseline
+    plus 2px at 100% (scaling with the text, as a term's line does); 2px under the pointer, every line at
+    once. A term's quieter `text.secondary` line tells the two apart, and a term's line never cuts an address:
+    the address wins. No glyph, badge or change of colour.
+  - **Hit area.** The address's glyph boxes across its wrapped lines (the line box over its stretch, as a
+    term's), never the node's padding. Far out, where only identifiers are drawn, no line and no hit.
+  - **Gestures.** A plain click opens it, as other links in node text do, and does not also select the node.
+    Ctrl or ⌘ click falls through to the node and adds or removes it from the selection. A press that moves
+    4px or more pans and never opens. It is inert while a node is dragged, or a move or a connection's target
+    is being chosen. A tap on touch, or a pen without hover, selects the node and does not open: nothing
+    showed the address first, and the node's details and its context menu show it whole.
+  - **Hover.** After the tooltip delay, an `AnchoredTooltip` at the line under the pointer shows the address
+    that opens, in mono, with a host that is not ASCII in punycode.
+  - **Cursor.** The canvas already shows a pointer over every node, so the cursor cannot carry the link on
+    its own: the underline does, and the tooltip.
+  - **Keyboard.** The route is the node's context menu: an item per address, with the address as its note
+    (`noteMono`), and the node's details, where each is an `ExternalLink`.
+  - **Opening** is the product's, inside the click, by `ExternalLink`'s rules. A double-click added to the
+    canvas later must not begin with a click that opened an address.
 - **Lines keep their screen width.** Outlines and connectors are 1px at every zoom, the focus ring
   2px; shapes, text and arrowheads scale. Snap straight lines to whole device pixels.
 - **Zoomed far out,** when node text would be under 7px on screen, draw only each node's identifier at
@@ -639,8 +680,8 @@ the rules it draws to.
   | Scroll, two-finger scroll | Pans, on both axes. Shift with a mouse wheel pans sideways |
   | Ctrl or ⌘ with the wheel, a touchpad pinch | Zooms about the pointer, in proportion to the gesture |
   | Primary or middle drag | Pans. A press that moves less than 4px is a click |
-  | Click; Ctrl or ⌘ click | Selects; adds or removes |
-  | Touch | One finger pans, two pinch, a tap selects |
+  | Click; Ctrl or ⌘ click | Selects; adds or removes. On an address in node text a click opens it, and Ctrl or ⌘ click still adds or removes the node |
+  | Touch | One finger pans, two pinch, a tap selects, on an address in node text too |
   | + and − | Zoom about the centre of the view |
   | Shift+1, Shift+2, Shift+0 | Fit all, fit the selection, 100%, by key position |
 
@@ -773,6 +814,34 @@ Selected, focused, hovered and status stay four separate things on every surface
 A linked reference (`ReferenceLink`) opens the object that owns data. It keeps the text colour with an
 underline, because the accent means selected in a property panel, and its name starts with the
 visible text. Derive references rather than hard-coding them: a lane label comes from the position.
+
+## External link
+
+A way out of the product to an address, with the address as its text (`ExternalLink`,
+`.datum-external-link`, `decisions/0045-external-link.md`). Not `ReferenceLink`, which is a button to an
+object inside the product.
+
+- **A real `<a href>`.** Enter opens it, the browser shows where it goes, and it is announced as a link. It
+  keeps the text's own colour and is carried by its underline: 1px at rest, 2px under the pointer and while
+  pressed (with `surface.pressed` behind it), the focus ring round each of its lines, and no visited colour.
+  In a selected row it takes the row's text colour.
+- **Only what may open is a link.** `externalHref(text, schemes)` admits http and https by default, or the
+  schemes a product gives, as written in lower case, absolute, with `//` and a host, and with no user name
+  or password, white space, control, bidi or zero-width character or backslash anywhere. Anything else is the
+  same text with no link (`.datum-external-link-text`), so there is no disabled link. The `href` is the
+  parser's, with a host that is not ASCII in punycode: the address shown is the address opened.
+- **Where it goes is seen before the click:** the address is its text by default; where the text is not that
+  address, or is cut, a tooltip shows it on hover and keyboard focus, in mono. In a truncating table cell the
+  table's own tooltip shows the cell's text instead.
+- **The arrow** (Lucide's arrow-up-right) is drawn by the CSS in the link's end padding, on its last line,
+  so it never wraps alone and is not underlined; it is not read. Where the link opens is visually hidden
+  text in its name, in the product's words ("(opens in a new tab)", "(opens in your browser)").
+- **Opening is inside the click.** Without `onOpen`, the browser's own default opens a new tab with
+  `rel="noopener noreferrer"`. With it, the default is prevented and the product opens the address itself,
+  synchronously, as a desktop shell hands it to the system's browser; a middle click comes there too. An
+  opening after an `await` is blocked as a popup in WebKit.
+- **An address breaks anywhere** (`data-break="anywhere"`, on by default when the text is the address), so a
+  300-character address fills its lines and never widens what holds it; `.datum-mono` sets it in mono.
 
 ## Fields
 

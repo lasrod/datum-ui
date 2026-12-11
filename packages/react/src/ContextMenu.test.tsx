@@ -321,4 +321,35 @@ describe('ContextMenu', () => {
     expect(surface).toHaveAttribute('data-datum-density', 'touch');
     expect(surface).toHaveAttribute('lang', 'ja');
   });
+
+  it('shows a note that is an address whole, in mono, breaking anywhere, as the item\'s description (#123)', async () => {
+    const address = `https://wiki.example.org/display/SAF/${'HIL-run-0412/'.repeat(20)}results`;
+    function Evidence() {
+      const menu = useContextMenu({ keyboardPosition: () => ({ x: 120, y: 80 }) });
+      return (
+        <>
+          <canvas tabIndex={0} aria-label="Diagram" {...menu.triggerProps} />
+          <ContextMenu label="Solution Sn2" {...menu.menuProps}>
+            <MenuItem id="open" note={address} noteMono>Open evidence</MenuItem>
+            <MenuItem id="plain" note="Only a strategy or a goal takes one.">Add Context</MenuItem>
+          </ContextMenu>
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Evidence />);
+    screen.getByLabelText('Diagram').focus();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    const open = await screen.findByRole('menuitem', { name: 'Open evidence' });
+    await waitFor(() => expect(open).toHaveFocus());
+    expect(open).toHaveAccessibleDescription(address);
+    const note = open.querySelector('.datum-menu-item-note')!;
+    expect(note.textContent).toBe(address);
+    expect(note).toHaveClass('datum-mono');
+    expect(note).toHaveAttribute('data-break', 'anywhere');
+    // A note in words is not an address.
+    const plain = screen.getByRole('menuitem', { name: 'Add Context' }).querySelector('.datum-menu-item-note')!;
+    expect(plain).not.toHaveClass('datum-mono');
+    expect(plain).not.toHaveAttribute('data-break');
+  });
 });

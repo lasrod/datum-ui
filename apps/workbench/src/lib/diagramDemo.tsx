@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronDown, ChevronUp, Maximize, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
-  AnchoredTooltip, Button, ConsequencePopover, ContextMenu, Field, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
+  AnchoredTooltip, Button, ConsequencePopover, ContextMenu, ExternalLink, externalHref, Field, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
   StatusBar, StatusBarButton, StatusBarMessage, Submenu, Table, Toggletip, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
   type QuantityDef, type TableColumn, type TableSort, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@assurance-forge/datum-react';
@@ -187,8 +187,19 @@ function useDiagramMenu({ lang, fixture, canvas, selection, setSelection, onFit,
   });
   const node = about ? byId.get(about) : undefined;
   const label = node ? `${node.kind[lang]} ${node.ident}` : w.diagram;
+  const location = node ? EVIDENCE_PATHS[node.id] : undefined;
+  const href = location !== undefined ? externalHref(location) : null;
   const element = (
     <ContextMenu label={label} {...menu.menuProps}>
+      {/* Reading comes first, apart from the edits: the address it opens is the item's note, whole, before it
+          is chosen. A location that is not a web address leaves the item unavailable, saying why. */}
+      {location !== undefined ? (
+        <>
+          <MenuItem id="open-evidence" note={href ?? undefined} noteMono unavailable={href === null} reason={w.onlyWeb}
+            onAction={() => { if (href) say(href); }}>{w.openEvidence}</MenuItem>
+          <MenuSeparator />
+        </>
+      ) : null}
       <MenuSection title={w.add}>
         {ADDS.map((add) => {
           const reason = refused(node, add, w);
@@ -257,7 +268,7 @@ function ZoomBar({ view, setView, size, onFit, end }: {
 
 const WORDS = {
   en: {
-    evidence: 'Evidence', evidenceName: 'Name', supports: 'Supports', location: 'Location', evidenceNone: 'No evidence yet', evidenceHint: 'Enter shows the evidence', showEvidence: (ident: string) => `Show ${ident}`,
+    evidence: 'Evidence', evidenceName: 'Name', supports: 'Supports', location: 'Location', evidenceNone: 'No evidence yet', evidenceHint: 'Enter shows the evidence', linksHint: 'F2 moves to the row’s links, Escape back', showEvidence: (ident: string) => `Show ${ident}`,
     diagram: 'Diagram', name: 'Assurance diagram', outline: 'Outline', details: 'Details', node: 'Node', problems: 'Problems', ident: 'Identifier', kind: 'Kind', statement: 'Statement', status: 'Status', none: 'No problems', nothing: 'No node selected',
     explorer: 'Explorer', cases: 'Cases', casesInText: 'cases', outlineInText: 'outline',
     application: 'Application', file: 'File', edit: 'Edit', view: 'View', newCase: 'New case…', open: 'Open…', save: 'Save', saveNote: 'Nothing has changed',
@@ -276,9 +287,10 @@ const WORDS = {
     cancelReview: 'Cancel review', cancelReviewAsk: 'Cancel this review? Its findings so far stay in the case.', keepReviewing: 'Keep reviewing',
     description: 'Description', descriptionAbout: 'More information: Description', descriptionTip: 'What the statement leaves out: context, assumptions, where it came from.',
     descriptionHint: 'Plain text. Nothing reads it in this demonstration.',
+    opens: '(opens in a new tab)', openEvidence: 'Open evidence', onlyWeb: 'Only an http or https address opens.',
   },
   ja: {
-    evidence: 'エビデンス', evidenceName: '名前', supports: '支える対象', location: '場所', evidenceNone: 'エビデンスはまだありません', evidenceHint: 'Enter でエビデンスを表示', showEvidence: (ident: string) => `${ident}を表示`,
+    evidence: 'エビデンス', evidenceName: '名前', supports: '支える対象', location: '場所', evidenceNone: 'エビデンスはまだありません', evidenceHint: 'Enter でエビデンスを表示', linksHint: 'F2 で行のリンクへ移動、Esc で戻る', showEvidence: (ident: string) => `${ident}を表示`,
     diagram: 'ダイアグラム', name: 'アシュアランスダイアグラム', outline: 'アウトライン', details: '詳細', node: 'ノード', problems: '問題', ident: '識別子', kind: '種類', statement: '記述', status: '状態', none: '問題なし', nothing: 'ノードが選択されていません',
     explorer: 'エクスプローラー', cases: 'ケース', casesInText: 'ケース', outlineInText: 'アウトライン',
     application: 'アプリケーション', file: 'ファイル', edit: '編集', view: '表示', newCase: '新規ケース…', open: '開く…', save: '保存', saveNote: '変更はありません',
@@ -297,24 +309,25 @@ const WORDS = {
     cancelReview: 'レビューを中止', cancelReviewAsk: 'このレビューを中止しますか？これまでの所見はケースに残ります。', keepReviewing: 'レビューを続ける',
     description: '説明', descriptionAbout: '「説明」の詳細', descriptionTip: '記述に書かれていないこと：背景、前提、出典。',
     descriptionHint: 'プレーンテキスト。このデモでは何にも使われません。',
+    opens: '（新しいタブで開きます）', openEvidence: 'エビデンスを開く', onlyWeb: 'http または https のアドレスだけが開きます。',
   },
 };
 
-/** Plain demonstration data: where each piece of evidence is kept. */
+/** Plain demonstration data: where each piece of evidence is kept, a path or a web address. */
 const EVIDENCE_PATHS: Record<string, string> = {
   sn1: 'safety/fta/FTA-12-loss-of-braking.fta',
-  sn2: 'reports/2026/hil/brake-hil-run-0412.pdf',
+  sn2: 'https://wiki.example.org/display/SAF/Brake-HIL-campaign-2026/HIL-run-0412',
 };
 
 type EvidenceRow = { id: string; ident: string; name: string; supports: string; path: string };
 
-/** The evidence register's columns, in the language shown. */
-function evidenceColumns(w: (typeof WORDS)['en'] | (typeof WORDS)['ja']): TableColumn<EvidenceRow>[] {
+/** The evidence register's columns, in the language shown. A web address in Location is a link (F2 from its row). */
+function evidenceColumns(w: (typeof WORDS)['en'] | (typeof WORDS)['ja'], onOpen: (href: string) => void): TableColumn<EvidenceRow>[] {
   return [
     { id: 'ident', header: w.ident, cell: (r) => r.ident, width: '4.5rem', sortable: true, className: 'datum-mono' },
     { id: 'name', header: w.evidenceName, cell: (r) => r.name, share: 2, minWidth: '8rem', sortable: true, rowHeader: true },
     { id: 'supports', header: w.supports, cell: (r) => r.supports, width: '6rem', sortable: true, className: 'datum-mono' },
-    { id: 'path', header: w.location, cell: (r) => r.path, minWidth: '8rem', truncate: true },
+    { id: 'path', header: w.location, cell: (r) => <ExternalLink href={r.path} mono opensLabel={w.opens} onOpen={onOpen} />, minWidth: '8rem', truncate: true, links: true },
   ];
 }
 
@@ -380,7 +393,9 @@ export function DiagramWorkspace() {
   // The evidence register: each Solution, what it supports and where it is kept. Sorted here, as a
   // product sorts; a row selects its node in the shared selection.
   const [evidenceSort, setEvidenceSort] = useState<TableSort | null>({ column: 'ident', direction: 'ascending' });
-  const columns = useMemo(() => evidenceColumns(w), [w]);
+  // Opening a link says so in the status bar; the latest `say`, so the columns stay stable.
+  const opener = useRef<(href: string) => void>(() => {});
+  const columns = useMemo(() => evidenceColumns(w, (href) => opener.current(href)), [w]);
   const evidence = useMemo(() => {
     const parentOf = new Map(fixture.nodes.flatMap((n) => (n.children ?? []).map((child) => [child, n] as const)));
     const rows: EvidenceRow[] = fixture.nodes.filter((n) => n.shape === 'round').map((n) => ({
@@ -401,6 +416,14 @@ export function DiagramWorkspace() {
         <PropertyRow label={w.kind} value={n.kind[lang]} />
         <PropertyRow label={w.status} value={n.status?.[lang]} missingLabel={w.none} />
       </PropertyGrid>
+      {/* Where the evidence is kept: a web address is a link out, with the address as its text; a path is text. */}
+      {EVIDENCE_PATHS[n.id] ? (
+        <PropertyGrid data-values="text">
+          <PropertyRow label={w.location}>
+            <ExternalLink href={EVIDENCE_PATHS[n.id]!} mono opensLabel={w.opens} onOpen={(href) => say(href)} />
+          </PropertyRow>
+        </PropertyGrid>
+      ) : null}
       {/* Prose the person writes: a multi-line field, which grows to ten lines and then scrolls (decisions/0042). */}
       <Field multiline className="wb-diagram-description" label={w.description} hint={w.descriptionHint}
         toggletip={<Toggletip label={w.descriptionAbout}>{w.descriptionTip}</Toggletip>}
@@ -424,6 +447,7 @@ export function DiagramWorkspace() {
     else workspace.current?.hideView(change.id);
   };
   const say = (command: string) => setSaid({ command });
+  opener.current = say;
   // A status-bar button opens the panel that holds its state, and closes it again.
   const togglePanel = (id: string) => {
     const shown = showing.includes(id);
@@ -519,7 +543,7 @@ export function DiagramWorkspace() {
             <Table label={w.evidence} columns={columns} rows={evidence} getRowId={(r) => r.id}
               selected={evidence.some((r) => r.id === selection.active) ? selection.active : null} onSelect={select}
               sort={evidenceSort} onSortChange={setEvidenceSort} emptyLabel={w.evidenceNone}
-              onAction={(id) => say(w.showEvidence(byId.get(id)?.ident ?? id))} actionHint={w.evidenceHint} />
+              onAction={(id) => say(w.showEvidence(byId.get(id)?.ident ?? id))} actionHint={w.evidenceHint} linksHint={w.linksHint} />
           ) }] }}
       >
         <DiagramCanvas label={w.name} fixture={fixture} lang={lang} selection={selection} onSelectionChange={setSelection}

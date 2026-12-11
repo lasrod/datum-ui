@@ -18,6 +18,7 @@
 @import "./components/tree/tree.css";
 @import "./components/table/table.css";
 @import "./overlay.css";
+@import "./components/external-link/external-link.css";
 @import "./components/notice/notice.css";
 @import "./components/toggletip/toggletip.css";
 @import "./components/consequence-popover/consequence-popover.css";

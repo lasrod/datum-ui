@@ -9,7 +9,7 @@ plain-HTML example, axe on the Components page and keyboard evidence; **candidat
 
 **Browsers:** Chromium only: axe and the interaction checks run in Playwright's Chromium, and its accessibility tree is the only one checked. No Firefox or WebKit run yet.
 
-34 components: 0 stable, 30 candidate, 4 draft, 0 deprecated. Supporting exports, not components: `DatumRoot`, `safeHref`, `TOGGLETIP_DELAY`, `CONSEQUENCE_CLEAR_DELAY`, `TOOLTIP_WARM`, `useAnchoredTooltip`, `useContextMenu`, `treeRows`, `tableColumns`, `WorkspaceSizes`, `nextIndex`.
+35 components: 0 stable, 31 candidate, 4 draft, 0 deprecated. Supporting exports, not components: `DatumRoot`, `safeHref`, `TOGGLETIP_DELAY`, `externalHref`, `EXTERNAL_SCHEMES`, `CONSEQUENCE_CLEAR_DELAY`, `TOOLTIP_WARM`, `useAnchoredTooltip`, `useContextMenu`, `treeRows`, `tableColumns`, `WorkspaceSizes`, `nextIndex`.
 
 | Component | Status | What is missing | Exports | Matrix | Plain HTML | Keyboard | Screen readers | Contract | Decisions |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -22,9 +22,10 @@ plain-HTML example, axe on the Components page and keyboard evidence; **candidat
 | Select | candidate | needs a screen-reader record | `Select` | Select | vanilla.html | 5 checks | none yet | [Overlays](component-contract.md#overlays), [Fields](component-contract.md#fields) | [0032](decisions/0032-select.md) |
 | List | candidate | needs a screen-reader record | `ListBox` | List | vanilla.html | 1 check | none yet | [Long lists](component-contract.md#long-lists) | none |
 | Tree | candidate | needs a screen-reader record | `Tree` | Tree | vanilla.html | 5 checks | none yet | [Long lists](component-contract.md#long-lists) | [0019](decisions/0019-tree.md), [0043](decisions/0043-windowed-tree-and-table.md) |
-| Table | candidate | needs a screen-reader record | `Table` | Table | vanilla.html | 6 checks | none yet | [Table](component-contract.md#table), [Long lists](component-contract.md#long-lists) | [0029](decisions/0029-table.md), [0043](decisions/0043-windowed-tree-and-table.md) |
+| Table | candidate | needs a screen-reader record | `Table` | Table | vanilla.html | 6 checks | none yet | [Table](component-contract.md#table), [Long lists](component-contract.md#long-lists) | [0029](decisions/0029-table.md), [0043](decisions/0043-windowed-tree-and-table.md), [0046](decisions/0046-links-in-table-cells.md) |
 | Property grid | candidate | needs a screen-reader record | `PropertyGrid`, `PropertyRow` | Property grid | vanilla.html | no focus of its own | none yet | [Quantities](component-contract.md#quantities) | [0016](decisions/0016-quiet-labels-and-grid.md) |
 | Subject, commit and reference | candidate | needs a screen-reader record | `Subject`, `CommitBar`, `ReferenceLink` | Subject, commit and reference | vanilla.html | 1 check | none yet | [Selection and subject](component-contract.md#selection-and-subject), [Pending changes](component-contract.md#pending-changes) | none |
+| External link | candidate | needs a screen-reader record | `ExternalLink` | External link | vanilla.html | 2 checks | none yet | [External link](component-contract.md#external-link) | [0045](decisions/0045-external-link.md) |
 | Unavailable, with a reason | candidate | needs a screen-reader record | none of its own | Unavailable, with a reason | vanilla.html | 8 checks | none yet | [States](component-contract.md#states) | [0038](decisions/0038-unavailable-controls-say-why.md) |
 | Status | candidate | needs a screen-reader record | `Status` | Status | vanilla.html | no focus of its own | none yet | [States](component-contract.md#states) | none |
 | Progress bar | candidate | needs a screen-reader record | `ProgressBar` | Progress bar; Inline progress on the frame | vanilla.html | no focus of its own | none yet | [Progress](component-contract.md#progress) | [0037](decisions/0037-status-bar-button-inline-progress-and-message.md) |

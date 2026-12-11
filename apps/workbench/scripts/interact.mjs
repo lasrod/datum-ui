@@ -13,6 +13,7 @@ import selectChecks from '../src/components/select/select.checks.mjs';
 import noticeChecks from '../src/components/notice/notice.checks.mjs';
 import consequencePopoverChecks from '../src/components/consequence-popover/consequence-popover.checks.mjs';
 import toggletipChecks from '../src/components/toggletip/toggletip.checks.mjs';
+import externalLinkChecks from '../src/components/external-link/external-link.checks.mjs';
 import workspaceChecks from '../src/components/workspace/workspace.checks.mjs';
 
 const args = Object.fromEntries(
@@ -1421,6 +1422,15 @@ await workspaceChecks({ hash, check, open });
   const sn1 = await node('Sn1').boundingBox();
   await page.mouse.click(sn1.x + sn1.width / 2, sn1.y + sn1.height / 2, { button: 'right' });
   await page.waitForTimeout(250);
+  // Reading comes first: Sn1's location is a path, not a web address, so Open evidence is in reach and says why (#123).
+  await page.keyboard.press('ArrowDown');
+  const reading = await page.evaluate(() => {
+    const el = document.activeElement;
+    return { name: el.querySelector('[slot=label]')?.textContent, disabled: el.getAttribute('aria-disabled'),
+      why: (el.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent).filter(Boolean).join(' ') };
+  });
+  check('context menu: on evidence that is not a web address, Open evidence comes first, in reach, and says why',
+    reading.name === 'Open evidence' && reading.disabled === 'true' && reading.why === 'Only an http or https address opens.', JSON.stringify(reading));
   await page.keyboard.press('ArrowDown');
   const leaf = await page.evaluate(() => {
     const el = document.activeElement;
@@ -1430,7 +1440,7 @@ await workspaceChecks({ hash, check, open });
       items: open.querySelectorAll('[role=menuitem][aria-disabled=true]').length, tips: document.querySelectorAll('.datum-tooltip[role="tooltip"]').length };
   });
   check('context menu: on a leaf, each Add item stays in reach, described by its reason, with no line under its name and nothing shown on arriving',
-    leaf.name === 'Add Goal' && leaf.disabled === 'true' && leaf.why === 'A Solution is a leaf: nothing goes under it.' && leaf.lines === 0 && leaf.items === 6 && leaf.tips === 0, JSON.stringify(leaf));
+    leaf.name === 'Add Goal' && leaf.disabled === 'true' && leaf.why === 'A Solution is a leaf: nothing goes under it.' && leaf.lines === 0 && leaf.items === 7 && leaf.tips === 0, JSON.stringify(leaf));
   await page.keyboard.press('Enter');
   await page.waitForTimeout(150);
   const refused = await page.evaluate(() => {
@@ -1736,6 +1746,7 @@ await noticeChecks({ hash, check, open, active });
 
 // --- Toggletip: keys, focus, what closes it, hover timing, its caret, the flip, its hit area ------
 await toggletipChecks({ hash, check, open, active, box });
+await externalLinkChecks({ hash, check, open, active });
 
 // --- Consequence popover: informing with Undo, confirming after a menu command, and the menu's help ---
 await consequencePopoverChecks({ hash, check, open, active, box });
@@ -2778,6 +2789,21 @@ const markGeometry = `(mark) => {
   const description = page.getByRole('textbox', { name: 'Description', exact: true });
   const said = await description.evaluate((el) => ({ tag: el.tagName, hint: document.getElementById(el.getAttribute('aria-describedby'))?.textContent, help: !!el.closest('.datum-field').querySelector('.datum-field-label-row .datum-toggletip') }));
   check('diagram details: a Description text area, with its hint as its description and a mark after its label', said.tag === 'TEXTAREA' && said.hint?.startsWith('Plain text') && said.help, JSON.stringify(said));
+  await page.context().close();
+}
+
+// Menu: a note that is an address is mono and wraps at the menu's widest (#123)
+{
+  const page = await open(hash({ page: 'components' }));
+  const menu = page.locator('[data-menu-address]');
+  await menu.scrollIntoViewIfNeeded();
+  const m = await menu.evaluate((el) => {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const note = el.querySelector('.datum-menu-item-note');
+    return { rem: el.getBoundingClientRect().width / rem, lines: Math.round(note.getBoundingClientRect().height / parseFloat(getComputedStyle(note).lineHeight)),
+      overflow: el.scrollWidth > el.clientWidth, mono: getComputedStyle(note).fontFamily.includes('Mono') };
+  });
+  check('menu: a note that is an address is mono, and wraps at the menu\'s widest, 24rem', Math.abs(m.rem - 24) <= 0.1 && m.lines >= 2 && !m.overflow && m.mono, JSON.stringify(m));
   await page.context().close();
 }
 

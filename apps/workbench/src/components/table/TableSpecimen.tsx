@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Button, Table, type TableColumn, type TableSort } from '@assurance-forge/datum-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Button, ExternalLink, Table, type TableColumn, type TableSort } from '@assurance-forge/datum-react';
 import { fmt } from '../../lib/parts';
 import { Block, Example } from '../../lib/specimen';
 
@@ -8,9 +8,9 @@ type EvidenceRecord = { id: string; ident: string; name: string; kind: string; s
 const RECORDS: EvidenceRecord[] = [
   { id: 'e1', ident: 'E1', name: 'Brake test report', kind: 'Test result', size: 412, path: 'reports/2026/brake/run-0412.pdf' },
   { id: 'e2', ident: 'E2', name: 'Hazard log', kind: 'Analysis', size: 96, path: 'safety/hazards/hazard-log.xlsx' },
-  { id: 'e3', ident: 'E3', name: 'Fault tree analysis of the electronic stability control under a sensor fault', kind: 'Analysis', size: 1280, path: 'safety/fta/esc-sensor-fault.fta' },
+  { id: 'e3', ident: 'E3', name: 'Fault tree analysis of the electronic stability control under a sensor fault', kind: 'Analysis', size: 1280, path: 'https://wiki.example.org/display/SAF/ESC/fault-tree-sensor-fault' },
   { id: 'e4', ident: 'E4', name: 'Code review record', kind: 'Review', size: 18, path: 'reviews/2026-11/esc-controller.md' },
-  { id: 'e5', ident: 'E5', name: 'Unit test results', kind: 'Test result', size: 2048, path: 'ci/runs/8812/junit.xml' },
+  { id: 'e5', ident: 'E5', name: 'Unit test results', kind: 'Test result', size: 2048, path: 'https://ci.example.org/runs/8812/junit.xml' },
   { id: 'e6', ident: 'E6', name: 'Requirements trace', kind: 'Trace', size: 340, path: 'requirements/trace/esc.csv' },
   { id: 'e7', ident: 'E7', name: 'Field data summary', kind: 'Observation', size: 75, path: 'field/2026/q3/summary.pdf' },
   { id: 'e8', ident: 'E8', name: 'Independent assessment', kind: 'Review', size: 220, path: 'assessments/independent/esc-v2.pdf' },
@@ -20,12 +20,19 @@ const RECORDS_JA: EvidenceRecord[] = [
   { id: 'j2', ident: 'E2', name: 'ハザードログ', kind: '分析', size: 96, path: 'safety/hazards/hazard-log.xlsx' },
   { id: 'j3', ident: 'E3', name: 'センサー故障時の横滑り防止装置のフォールトツリー解析', kind: '分析', size: 1280, path: 'safety/fta/esc-sensor-fault.fta' },
 ];
+/**
+ * Where a record is kept: a web address is a link, which F2 reaches from its row (#122); a path is text. Opening is
+ * the demonstration's: the live table's note says which address, and nothing leaves the workbench. The columns are
+ * module constants, as a table wants them stable, so the note is reached through this.
+ */
+let openLink: (href: string) => void = () => {};
+const location = (r: EvidenceRecord) => <ExternalLink href={r.path} onOpen={(href) => openLink(href)} />;
 const recordColumns = (heads: { ident: string; name: string; kind: string; size: string; path: string }): TableColumn<EvidenceRecord>[] => [
   { id: 'ident', header: heads.ident, cell: (r) => r.ident, width: '3.5rem', sortable: true, className: 'datum-mono' },
   { id: 'name', header: heads.name, cell: (r) => r.name, share: 2, minWidth: '10rem', sortable: true, rowHeader: true },
   { id: 'kind', header: heads.kind, cell: (r) => r.kind, minWidth: '6rem', sortable: true },
   { id: 'size', header: heads.size, cell: (r) => fmt(r.size, 0), width: '5rem', align: 'end', sortable: true },
-  { id: 'path', header: heads.path, cell: (r) => r.path, minWidth: '8rem', truncate: true },
+  { id: 'path', header: heads.path, cell: location, minWidth: '8rem', truncate: true, links: true },
 ];
 const EN_COLUMNS = recordColumns({ ident: 'ID', name: 'Name', kind: 'Kind', size: 'Size (KB)', path: 'Location' });
 // A narrow dock: the name and the location give way to their minimums, and the location truncates.
@@ -65,8 +72,13 @@ function TableDemo({ long }: { long: boolean }) {
   const [sort, setSort] = useState<TableSort | null>({ column: 'ident', direction: 'ascending' });
   const rows = useMemo(() => sortRecords(source, sort), [source, sort]);
   const [selected, setSelected] = useState<string | null>(long ? 's4' : 'e3');
-  const [acted, setActed] = useState<string | null>(null);
   const [opened, setOpened] = useState(0);
+  // One line for what was last done, a row's action or a link opened: the later replaces the earlier.
+  const [said, setSaid] = useState<string | null>(null);
+  useEffect(() => {
+    openLink = (href) => setSaid(`Opened ${href} (demonstration: nothing leaves the workbench).`);
+    return () => { openLink = () => {}; };
+  }, []);
   return (
     <>
       {long ? (
@@ -77,9 +89,9 @@ function TableDemo({ long }: { long: boolean }) {
       ) : null}
       <div key={opened} className="wb-surface" data-table-demo="live" style={{ maxInlineSize: '44rem', blockSize: long ? '28rem' : '12rem', overflow: 'auto', padding: 0 }}>
         <Table label="Evidence" columns={EN_COLUMNS} rows={rows} getRowId={(r) => r.id} selected={selected} onSelect={setSelected}
-          sort={sort} onSortChange={setSort} onAction={setActed} actionHint="Enter shows the evidence on the diagram" />
+          sort={sort} onSortChange={setSort} onAction={(id) => setSaid(`Row action on ${rows.find((r) => r.id === id)?.ident ?? id} (nothing behind it here).`)} actionHint="Enter shows the evidence on the diagram" />
       </div>
-      <p className="wb-note">{acted ? `Row action on ${rows.find((r) => r.id === acted)?.ident ?? acted} (nothing behind it here).` : 'Enter or a double click is the row’s action.'}</p>
+      <p className="wb-note" data-table-said="">{said ?? 'Enter or a double click is the row’s action. A web address in Location is a link: F2 reaches it from its row, Escape returns.'}</p>
       <div className="wb-examples">
         <Example caption="Empty">
           <div className="wb-surface" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>
@@ -129,7 +141,7 @@ export function TableSpecimen({ fixture }: { fixture: string }) {
   return (
     <Block title="Table" note={fixture === 'stress'
       ? 'Stress: 3,000 rows, one in eight wrapping. Only the rows in view, 10 more at each end and the focused row are in the page, and the grid says it has 3,001 rows; the heading row stays at the top of the scroller (decisions/0043).'
-      : 'Records in rows under named columns, read-only. One Tab stop: ↑/↓ move and select a row, Home/End, PageUp/PageDown; ↑ from the first row goes to the headings, where ←/→ move, Enter sorts and ↓ returns. Enter on a row is its action. A heading sorts the rows, and the product does the sorting; a column is a fixed width or a share of the rest. Cells wrap between words; a column of paths truncates.'}>
+      : 'Records in rows under named columns, read-only. One Tab stop: ↑/↓ move and select a row, Home/End, PageUp/PageDown; ↑ from the first row goes to the headings, where ←/→ move, Enter sorts and ↓ returns. Enter on a row is its action. A link in a cell is reached with F2, ← and → move along the row’s links, and Escape returns; a click on one selects its row and opens it. A heading sorts the rows, and the product does the sorting; a column is a fixed width or a share of the rest. Cells wrap between words; a column of paths truncates.'}>
       <TableDemo key={fixture} long={fixture === 'stress'} />
     </Block>
   );

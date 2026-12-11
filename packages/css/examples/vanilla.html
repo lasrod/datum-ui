@@ -28,6 +28,7 @@
       display: grid; gap: 12px; background: var(--datum-surface-panel); }
     .overlay.start { inset-inline: 12px auto; inline-size: 16rem; }
     .overlay.sources { inset-block: auto 36px; inset-inline: auto 12px; inline-size: 30rem; max-block-size: 12rem; overflow: auto; padding: 0; }
+    .sources-credit { margin: var(--datum-space-8) var(--datum-space-12); }
     /* The status bar is the window's bottom edge, on the frame; the overlays above stand 12px clear of it. */
     .statusbar { position: absolute; inset-inline: 0; inset-block-end: 0; background: var(--datum-surface-frame); }
     /* Where a reason shows: centred under its control, 4px clear (8px while the control shows its
@@ -342,10 +343,14 @@
         <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
           <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">Road network</span></th>
           <td class="datum-table-cell" role="gridcell" data-align="end"><span class="datum-table-cell-text">36</span></td>
-          <td class="datum-table-cell" role="gridcell" data-truncate><span class="datum-table-cell-text">vectors/roads/osm.pbf</span></td>
+          <!-- A link in a cell (table.css, #122): out of the Tab order; the page's F2 reaches it from the row. -->
+          <td class="datum-table-cell" role="gridcell" data-truncate><span class="datum-table-cell-text"><a class="datum-external-link" href="https://example.org/roads/osm-extract-2026.pbf" target="_blank" rel="noopener noreferrer" tabindex="-1">https://example.org/roads/osm-extract-2026.pbf<span class="datum-visually-hidden"> (opens in a new tab)</span></a></span></td>
         </tr>
       </tbody>
     </table>
+    <!-- A way out to an address (external-link.css): a real link, checked first, the arrow drawn by the CSS. -->
+    <p class="datum-meta sources-credit">Road data:
+      <a class="datum-external-link" href="https://example.org/road-data/licence" target="_blank" rel="noopener noreferrer">licence and contributors<span class="datum-visually-hidden"> (opens in a new tab)</span></a></p>
   </section>
 
   <section class="overlay bottom" data-datum data-datum-theme="dark" data-datum-density="compact" aria-label="Viewer performance">
