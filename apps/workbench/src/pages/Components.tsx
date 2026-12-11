@@ -154,10 +154,10 @@ function StatusBarLive() {
   );
 }
 
-/** A menu as plain HTML, shown in place: the CSS contract, one forced state per cell. */
 /** Plain demonstration data: a 160-character web address, as a Solution's location may be. */
 const EVIDENCE_LONG = 'https://wiki.example.org/display/SAF/Brake+system+hardware-in-the-loop+test+campaign+2026/HIL-run-0412?view=attachments&version=12#results-summary';
 
+/** A menu as plain HTML, shown in place: the CSS contract, one forced state per cell. */
 function StaticMenu({ force, children }: { force?: string; children: ReactNode }) {
   return <div className="datum-menu" role="menu" aria-label="Example" data-force={force}>{children}</div>;
 }

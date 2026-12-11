@@ -29,6 +29,11 @@ export type TableColumn<R> = {
   rowHeader?: boolean;
   /** Added to the column's cells, such as `datum-mono` for identifiers. */
   className?: string;
+  /**
+   * Its cells hold links or buttons, such as an `ExternalLink` per address (#122), so the grid's
+   * description says how to reach them (`linksHint`) whichever rows are rendered.
+   */
+  links?: boolean;
 };
 
 export type TableSortDirection = 'ascending' | 'descending';
@@ -53,7 +58,8 @@ type TableProps<R, K extends string> = {
   /** Says what Enter does, read once when the table is entered. Needed with `onAction`. */
   actionHint?: string;
   /**
-   * Says how to reach the links in a row, read once when the table is entered, while a cell holds one (#122).
+   * Says how to reach the links in a row, read once when the table is entered (#122): once a cell has held one,
+   * or from the start when a column is marked `links`.
    * "F2 moves to the row's links, Escape back" by default. Localise it.
    */
   linksHint?: string;
@@ -103,8 +109,8 @@ export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, '
  * Up and Down move and select a row, without wrapping; Home and End go to the first and
  * last row; PageUp and PageDown move by a screenful. Up from the first row goes to the
  * headings, where Left and Right move between those that sort, Enter or Space sorts, and
- * Down returns. Enter on a row calls `onAction`, as a double click does, and bubbles when
- * there is none.
+ * Down returns. Enter on a row calls `onAction`, as a double click does; with none, it moves to the
+ * row's first link or button, and bubbles when the row holds none.
  *
  * A cell may hold links, such as an `ExternalLink` (#122). They are not Tab stops: F2 on a row, or Enter
  * on a row with no `onAction`, moves to the row's first, ← and → move along them, and Escape or F2
@@ -241,6 +247,12 @@ export function Table<R, K extends string>({
     return Math.max(1, Math.floor((height - (head.current?.offsetHeight ?? 0)) / row) - 1);
   };
 
+  // Up a row; from the first, to the sorted heading, else the last one chosen, else the first that sorts.
+  const up = (current: number) => {
+    if (current > 0) moveTo(current - 1);
+    else toHeading(sort && sortable.some((c) => c.id === sort.column) ? sort.column : lastHeading.current ?? sortable[0]?.id);
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
     // Escape closes the tooltip, and stops one that is waiting to open. Only a tooltip that
     // shows takes the key; otherwise it goes on to do what it does.
@@ -248,7 +260,9 @@ export function Table<R, K extends string>({
       const shown = tip !== null;
       hide(true);
       if (shown) {
+        // Not on to an enclosing dialog or popover: this Escape was the tooltip's.
         event.preventDefault();
+        event.stopPropagation();
         return;
       }
     }
@@ -291,10 +305,7 @@ export function Table<R, K extends string>({
       else if (event.key === 'End') moveTo(ids.length - 1);
       else handled = false;
     } else if (event.key === 'ArrowDown') moveTo(current + 1);
-    else if (event.key === 'ArrowUp') {
-      if (current > 0) moveTo(current - 1);
-      else toHeading(sort && sortable.some((c) => c.id === sort.column) ? sort.column : lastHeading.current ?? sortable[0]?.id);
-    } else if (event.key === 'Home') moveTo(0);
+    else if (event.key === 'ArrowUp') up(current); else if (event.key === 'Home') moveTo(0);
     else if (event.key === 'End') moveTo(ids.length - 1);
     else if (event.key === 'PageDown') moveTo(current + pageRows(current));
     else if (event.key === 'PageUp') moveTo(current - pageRows(current));
@@ -333,9 +344,15 @@ export function Table<R, K extends string>({
     else if (key === 'ArrowLeft') widgets[Math.max(0, at - 1)]?.focus();
     else if (key === 'Home') widgets[0]?.focus();
     else if (key === 'End') widgets[widgets.length - 1]?.focus();
-    else if ((key === 'ArrowDown' || key === 'ArrowUp') && current !== undefined && !event.ctrlKey) moveTo(current + (key === 'ArrowDown' ? 1 : -1));
+    else if (key === 'ArrowDown' && current !== undefined && !event.ctrlKey) moveTo(current + 1);
+    else if (key === 'ArrowUp' && current !== undefined && !event.ctrlKey) up(current);
     else handled = false;
-    if (handled) event.preventDefault();
+    // Handled here, the key goes no further: an Escape back to the row must not also close a dialog or
+    // popover the table sits in.
+    if (handled) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
   };
 
   const chooseSort = (column: TableColumn<R>) => {
@@ -361,11 +378,26 @@ export function Table<R, K extends string>({
 
   const hintId = `${useId()}-hint`;
   const linksHintId = `${hintId}-links`;
-  // Whether any rendered cell holds a link or a button, so the way to reach them is said.
-  const [hasWidgets, setHasWidgets] = useState(false);
+  // Whether a cell holds a link or a button, so the way to reach them is said: a column that says so, or
+  // one seen in the body. Once seen it stays, so the hint does not come and go as a windowed table's
+  // rows are rendered. The body is watched, since a cell may add a link after its row rendered (rows are
+  // memoised), and each link or button is taken out of the Tab order: the grid is one Tab stop.
+  const [seenWidgets, setSeenWidgets] = useState(false);
+  const hasWidgets = seenWidgets || columns.some((column) => column.links);
+  const settleWidgets = useCallback(() => {
+    const widgets = body.current?.querySelectorAll<HTMLElement>(TABLE_CELL_WIDGETS) ?? [];
+    widgets.forEach((widget) => { if (widget.tabIndex !== -1) widget.tabIndex = -1; });
+    if (widgets.length > 0) setSeenWidgets(true);
+  }, []);
+  // After each render, and after any change in the body between them.
+  useLayoutEffect(settleWidgets);
   useLayoutEffect(() => {
-    setHasWidgets(!!body.current?.querySelector(TABLE_CELL_WIDGETS));
-  });
+    const element = body.current;
+    if (!element || typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(settleWidgets);
+    observer.observe(element, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [settleWidgets]);
 
   // The full text of a truncated cell that is cut (decisions/0029): on hover of the cell, and
   // on the row that has keyboard focus, one line per cut cell. It opens after the tooltip
@@ -556,13 +588,8 @@ type TableRowProps<R, K extends string> = {
 };
 
 const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns, selected, tabbable, rowIndex, onSelect, onAction }: TableRowProps<R, K>) {
-  // The grid is one Tab stop: a link or a button in a cell is reached by F2, never by Tab (#122).
-  const own = useRef<HTMLTableRowElement>(null);
-  useLayoutEffect(() => {
-    own.current?.querySelectorAll<HTMLElement>(TABLE_CELL_WIDGETS).forEach((widget) => { if (widget.tabIndex !== -1) widget.tabIndex = -1; });
-  });
   return (
-    <tr ref={own} className="datum-table-row" role="row" data-id={id} aria-rowindex={rowIndex} aria-selected={selected} tabIndex={tabbable ? 0 : -1}
+    <tr className="datum-table-row" role="row" data-id={id} aria-rowindex={rowIndex} aria-selected={selected} tabIndex={tabbable ? 0 : -1}
       // A click on a link selects the row and opens the link; a double click on one is not the row's action.
       onClick={() => onSelect(id)}
       onDoubleClick={onAction ? (event) => { if (!(event.target as Element).closest?.(TABLE_CELL_WIDGETS)) onAction(id); } : undefined}>

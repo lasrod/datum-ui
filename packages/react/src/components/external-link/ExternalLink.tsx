@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type ComponentPropsWithRef, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Focusable, Tooltip as AriaTooltip, TooltipTrigger } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
 import { assignRef, cx } from '../../internal';
@@ -49,7 +49,9 @@ export function externalHref(text: string, schemes: readonly string[] = EXTERNAL
   return url.href;
 }
 
-export type ExternalLinkProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'children' | 'target' | 'rel'> & {
+export type ExternalLinkProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'children' | 'target' | 'rel' | 'ref'> & {
+  /** The link, or the text that stands in its place when the address may not open. */
+  ref?: Ref<HTMLAnchorElement | HTMLSpanElement>;
   /** The address, as the product holds it. It opens only if `externalHref` accepts it; otherwise it shows as text. */
   href: string;
   /**
@@ -110,31 +112,54 @@ export function ExternalLink({
     assignRef(ref, node);
   }, [ref]);
 
-  // Cut: the box that clips the link is narrower than its text. A truncating table cell shows its own.
+  // Cut: the link reaches past the inline edges of the box that clips it, the nearest ancestor whose
+  // overflow is not visible. A truncating table cell shows its own tooltip, so the link adds none there.
   const [cut, setCut] = useState(false);
+  const [inCell, setInCell] = useState(false);
   useLayoutEffect(() => {
     const link = own.current;
-    if (!link || typeof ResizeObserver === 'undefined' || link.closest('[data-truncate]')) return;
-    let box: HTMLElement | null = link.parentElement;
-    for (let depth = 0; box && depth < 4 && getComputedStyle(box).overflowX === 'visible'; depth += 1) box = box.parentElement;
-    if (!box || getComputedStyle(box).overflowX === 'visible') return;
-    const clip = box;
-    const measure = () => setCut(clip.scrollWidth > clip.clientWidth + 1);
+    if (!link) return;
+    if (link.closest('[data-truncate]')) {
+      setInCell(true);
+      return;
+    }
+    setInCell(false);
+    if (typeof ResizeObserver === 'undefined') return;
+    let clip: HTMLElement | null = link.parentElement;
+    const clips = (element: HTMLElement) => !['visible', ''].includes(getComputedStyle(element).overflowX);
+    while (clip && clip !== document.body && !clips(clip)) clip = clip.parentElement;
+    if (!clip || clip === document.body) return;
+    const box = clip;
+    const measure = () => {
+      const edges = box.getBoundingClientRect();
+      const start = edges.left + box.clientLeft;
+      const end = start + box.clientWidth;
+      const own = link.getBoundingClientRect();
+      setCut(own.left < start - 1 || own.right > end + 1);
+    };
     const observer = new ResizeObserver(measure);
-    observer.observe(clip);
+    observer.observe(box);
     observer.observe(link);
     measure();
     return () => observer.disconnect();
   }, [href]);
 
   if (href === null) {
-    return <span className={cx('datum-external-link-text', mono && 'datum-mono', className)} data-break={anywhere ? 'anywhere' : undefined}>{children ?? given}</span>;
+    // The same text with no link, keeping what applies to a span: id, aria-*, data-*, title, style and
+    // the ref. What only a link has goes, and so do onClick and onAuxClick, which are about opening.
+    const { download: _download, hrefLang: _hrefLang, media: _media, ping: _ping, referrerPolicy: _referrerPolicy, type: _type, ...span } = rest;
+    return (
+      <span ref={ref as Ref<HTMLSpanElement>} {...(span as ComponentPropsWithoutRef<'span'>)}
+        className={cx('datum-external-link-text', mono && 'datum-mono', className)} data-break={anywhere ? 'anywhere' : undefined}>
+        {children ?? given}
+      </span>
+    );
   }
 
   const differs = children !== undefined && children !== href;
   const gap = /^[\x00-\x7f]/.test(opensLabel) ? ' ' : '';
   return (
-    <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={!differs && !cut}>
+    <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={inCell || (!differs && !cut)}>
       <Focusable>
         <a
           ref={setRef}

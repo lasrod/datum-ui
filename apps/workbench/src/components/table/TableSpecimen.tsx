@@ -32,7 +32,7 @@ const recordColumns = (heads: { ident: string; name: string; kind: string; size:
   { id: 'name', header: heads.name, cell: (r) => r.name, share: 2, minWidth: '10rem', sortable: true, rowHeader: true },
   { id: 'kind', header: heads.kind, cell: (r) => r.kind, minWidth: '6rem', sortable: true },
   { id: 'size', header: heads.size, cell: (r) => fmt(r.size, 0), width: '5rem', align: 'end', sortable: true },
-  { id: 'path', header: heads.path, cell: location, minWidth: '8rem', truncate: true },
+  { id: 'path', header: heads.path, cell: location, minWidth: '8rem', truncate: true, links: true },
 ];
 const EN_COLUMNS = recordColumns({ ident: 'ID', name: 'Name', kind: 'Kind', size: 'Size (KB)', path: 'Location' });
 // A narrow dock: the name and the location give way to their minimums, and the location truncates.
@@ -72,11 +72,11 @@ function TableDemo({ long }: { long: boolean }) {
   const [sort, setSort] = useState<TableSort | null>({ column: 'ident', direction: 'ascending' });
   const rows = useMemo(() => sortRecords(source, sort), [source, sort]);
   const [selected, setSelected] = useState<string | null>(long ? 's4' : 'e3');
-  const [acted, setActed] = useState<string | null>(null);
   const [opened, setOpened] = useState(0);
-  const [link, setLink] = useState<string | null>(null);
+  // One line for what was last done, a row's action or a link opened: the later replaces the earlier.
+  const [said, setSaid] = useState<string | null>(null);
   useEffect(() => {
-    openLink = setLink;
+    openLink = (href) => setSaid(`Opened ${href} (demonstration: nothing leaves the workbench).`);
     return () => { openLink = () => {}; };
   }, []);
   return (
@@ -89,9 +89,9 @@ function TableDemo({ long }: { long: boolean }) {
       ) : null}
       <div key={opened} className="wb-surface" data-table-demo="live" style={{ maxInlineSize: '44rem', blockSize: long ? '28rem' : '12rem', overflow: 'auto', padding: 0 }}>
         <Table label="Evidence" columns={EN_COLUMNS} rows={rows} getRowId={(r) => r.id} selected={selected} onSelect={setSelected}
-          sort={sort} onSortChange={setSort} onAction={setActed} actionHint="Enter shows the evidence on the diagram" />
+          sort={sort} onSortChange={setSort} onAction={(id) => setSaid(`Row action on ${rows.find((r) => r.id === id)?.ident ?? id} (nothing behind it here).`)} actionHint="Enter shows the evidence on the diagram" />
       </div>
-      <p className="wb-note" data-table-said="">{link ? `Opened ${link} (demonstration: nothing leaves the workbench).` : acted ? `Row action on ${rows.find((r) => r.id === acted)?.ident ?? acted} (nothing behind it here).` : 'Enter or a double click is the row’s action. A web address in Location is a link: F2 reaches it from its row, Escape returns.'}</p>
+      <p className="wb-note" data-table-said="">{said ?? 'Enter or a double click is the row’s action. A web address in Location is a link: F2 reaches it from its row, Escape returns.'}</p>
       <div className="wb-examples">
         <Example caption="Empty">
           <div className="wb-surface" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>

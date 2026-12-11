@@ -419,8 +419,11 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   F2 on a row, or Enter on a row with no action, moves to the row's first; ← and → (mirrored in RTL), Home and
   End move along the row's links without wrapping; Escape or F2 goes back to the row (an Escape while the cell's
   tooltip shows closes it first, without moving the focus); ↑ and ↓ go back to the rows
-  and move. Enter, Space and Tab are the link's own, so Enter opens it and Tab leaves the table. A grid that holds
-  any says how to reach them in its description (`linksHint`). A click on a link selects its row as well as
+  and move, and ↑ from the first row to the headings. A key the Table handles there goes no further, so the
+  Escape back to the row does not also close a dialog or popover the table is in. Enter, Space and Tab are the
+  link's own, so Enter opens it and Tab leaves the table. A link a cell adds after its row rendered leaves the
+  Tab order too. A grid says how to reach them in its description (`linksHint`) once a cell has held one, or
+  from the start for a column marked `links`, so the hint stays put as a windowed table's rows change. A click on a link selects its row as well as
   opening it; the second click of a double click opens nothing more and is not the row's action, which a double
   click elsewhere on the row still is.
 - **A truncated cell** shows its text as seen, without a link's hidden words, in its tooltip on hover, on the

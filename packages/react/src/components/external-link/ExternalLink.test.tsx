@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DatumRoot, ExternalLink, externalHref } from '../../index';
 
 const WIKI = 'https://wiki.example.org/display/SAF/HIL-run-0412';
@@ -111,6 +111,20 @@ describe('ExternalLink', () => {
     }
   });
 
+  it('keeps its ref and the props a span takes when the address may not open', () => {
+    const ref = { current: null as HTMLAnchorElement | HTMLSpanElement | null };
+    render(<ExternalLink ref={ref} href="file:///C:/Reports/run-0412.pdf" id="where" title="Location" data-row="e3"
+      aria-describedby="why" style={{ color: 'red' }} download="x" />);
+    const text = document.getElementById('where')!;
+    expect(text.tagName).toBe('SPAN');
+    expect(ref.current).toBe(text);
+    expect(text).toHaveAttribute('title', 'Location');
+    expect(text).toHaveAttribute('data-row', 'e3');
+    expect(text).toHaveAttribute('aria-describedby', 'why');
+    expect(text.style.color).toBe('red');
+    expect(text).not.toHaveAttribute('download');
+  });
+
   it('opens in a new tab by the browser\'s own default when the product does not route it', () => {
     render(<ExternalLink href={WIKI} />);
     // After React's handler has run: nothing prevented the browser's default, which opens the tab
@@ -176,5 +190,49 @@ describe('ExternalLink', () => {
     act(() => screen.getByRole('link').focus());
     act(() => { vi.advanceTimersByTime(700); });
     expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('adds no tooltip of its own in a table cell that truncates, which shows the cell\'s', async () => {
+    vi.useFakeTimers();
+    render(<DatumRoot><div data-truncate=""><ExternalLink href={WIKI}>HIL run 0412</ExternalLink></div></DatumRoot>);
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => screen.getByRole('link').focus());
+    act(() => { vi.advanceTimersByTime(700); });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  describe('cut by the box that clips it', () => {
+    const rect = (left: number, right: number) => ({ left, right, top: 0, bottom: 20, x: left, y: 0, width: right - left, height: 20, toJSON: () => ({}) }) as DOMRect;
+    beforeEach(() => {
+      vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} });
+    });
+    afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+    // A clip box 100px wide, `levels` above the link, made to scroll 400px wide by a wide sibling.
+    function place(linkRight: number, levels: number) {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        // The boxes between the link and the clip are as wide as what they hold; only the clip is 100px.
+        return this.tagName === 'A' ? rect(0, linkRight) : this.style.overflowX === 'hidden' ? rect(0, 100) : rect(0, 400);
+      });
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.style.overflowX === 'hidden' ? 100 : 400;
+      });
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400);
+      let inner = <ExternalLink href={WIKI} />;
+      for (let level = 1; level < levels; level += 1) inner = <div>{inner}</div>;
+      render(<DatumRoot><div style={{ overflowX: 'hidden' }}><div style={{ inlineSize: '400px' }} />{inner}</div></DatumRoot>);
+      fireEvent.keyDown(document.body, { key: 'Tab' });
+      act(() => screen.getByRole('link').focus());
+      act(() => { vi.advanceTimersByTime(700); });
+    }
+    it('shows the address when the link runs past the clip, however far up the clip is', () => {
+      vi.useFakeTimers();
+      place(300, 6);
+      expect(screen.getByRole('tooltip')).toHaveTextContent(WIKI);
+    });
+    it('shows none when the link fits, though a wide sibling makes the clip scroll', () => {
+      vi.useFakeTimers();
+      place(80, 1);
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    });
   });
 });

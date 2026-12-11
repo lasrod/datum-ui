@@ -19,10 +19,16 @@ keyboard as from the pointer, without the row's double-click action going off as
    Home and End move along them without wrapping, as the row keys do not wrap; Escape or F2 returns to the row,
    though an Escape while the cell's tooltip shows closes the tooltip first and leaves the focus where it is, so the
    tooltip can be dismissed without moving the focus (WCAG 1.4.13), as on a row; ↑
-   and ↓ return to the rows and move, which is where a person pressing them means to go. Enter, Space and Tab are
-   the link's: Enter opens it, Tab leaves the table and Shift+Tab returns to the row.
+   and ↓ return to the rows and move, which is where a person pressing them means to go, and ↑ from the first
+   row goes to the headings, as on the row. Enter, Space and Tab are the link's: Enter opens it, Tab leaves the
+   table and Shift+Tab returns to the row. A key the Table handles in a cell, and an Escape that closes a cut
+   cell's tooltip, stops there: it is the table's, and a dialog or popover the table is in must not close too.
+   The Table watches its body and takes each link or button out of the Tab order as it appears, since rows are
+   memoised and a cell may add one later, for example once it has resolved an address.
 2. **Said once.** A grid with any link says how to reach them in its description, `linksHint`, "F2 moves to the
-   row's links, Escape back" by default.
+   row's links, Escape back" by default. It is said once a cell has held a link, and stays, or from the start
+   for a column marked `links: true`: a windowed table renders only the rows in view, and a description that
+   came and went with them would be read differently each time the grid is entered.
 3. **Pointer.** A click on a link selects its row and opens it, so the rest of the product shows which evidence
    was opened. The second click of a double click on a link is prevented, so the link opens once, and a double
    click on a link is not the row's action.

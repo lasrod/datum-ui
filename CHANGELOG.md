@@ -18,6 +18,9 @@ break the contract, and this file says how to migrate. See
   noreferrer`); with it the product opens the address itself, inside the click, as a desktop shell does, and a
   middle click comes there too. A text that is not the address, or is cut, shows the address in a tooltip. An
   address breaks anywhere (`breakAnywhere`, on when the text is the address); `mono` sets it in monospace.
+  Cut means the link reaches past the inline edges of the nearest box that clips it; in a `Table` cell that
+  truncates it adds no tooltip, since the cell shows its own. A refused address keeps the `ref` (typed
+  `HTMLAnchorElement | HTMLSpanElement`) and what a span takes: id, `aria-*`, `data-*`, title, style.
 - `noteMono` on `MenuItem`, and `data-break="anywhere"` on `.datum-menu-item-note` with `.datum-mono`: a note
   that is an address or a path, such as the web address an "Open evidence" item opens, in mono and breaking
   between any two characters, so a long one wraps at the menu's widest (24rem, or the window less 8px each
@@ -31,7 +34,11 @@ break the contract, and this file says how to migrate. See
 - Links in a `Table` cell (#122, `decisions/0046`): a cell may hold links and buttons, such as an `ExternalLink`
   per web address. None is a Tab stop; F2 on a row, or Enter on a row with no action, moves to the row's first,
   ← and → (mirrored in RTL), Home and End move along them, Escape or F2 goes back to the row, and ↑ and ↓ go
-  back to the rows and move. `linksHint` says so in the grid's description while any cell holds a link. A click
+  back to the rows and move; ↑ from the first row goes to the headings. A key the Table handles there, and an
+  Escape that closes a cut cell's tooltip, goes no further, so a dialog or popover the table is in stays open.
+  Each link or button is taken out of the Tab order when it appears, also when a cell adds it after its row
+  rendered. `linksHint` says how in the grid's description once any cell has held a link, or from the start
+  for a column marked `links: true`, so it does not come and go as a windowed table's rows are rendered. A click
   on a link selects its row and opens it; a double click opens it once and is not the row's action. A truncated
   cell's tooltip shows its text as seen, without a link's hidden words, also while a link in it has keyboard
   focus, and a focused link in a cut cell has its ring round the cell's text.
@@ -60,6 +67,9 @@ rendered. A test that counted every row of a long list counts the rows in view.
 
 ### Changed
 
+- `Table`: Enter on a row with no `onAction` moves to the row's first link or button when it holds one (#122),
+  where it bubbled before. To migrate: a product that listened for Enter on such a row above the table gives
+  the Table an `onAction` instead; a row with no link or button still lets Enter bubble.
 - Each component is moving to a folder of its own in each package (`decisions/0044`, #60), one family
   at a time; nothing it draws or does changes. Moved so far: Table, Tree, Select, Notice, Consequence popover, Toggletip, Steps, List, Splitter and rail, Progress bar, Time-series chart, Workspace, Button
   (`packages/css/src/components/table/table.css`). To migrate: import a component's styles by its named
