@@ -28,6 +28,13 @@ break the contract, and this file says how to migrate. See
   selects rather than opens, the address in an `AnchoredTooltip` after a delay, the cursor not carrying it
   alone, and the node's context menu as the keyboard route. Rules for the product's renderer; nothing in
   DATUM's code changes.
+- Links in a `Table` cell (#122, `decisions/0046`): a cell may hold links and buttons, such as an `ExternalLink`
+  per web address. None is a Tab stop; F2 on a row, or Enter on a row with no action, moves to the row's first,
+  ← and → (mirrored in RTL), Home and End move along them, Escape or F2 goes back to the row, and ↑ and ↓ go
+  back to the rows and move. `linksHint` says so in the grid's description while any cell holds a link. A click
+  on a link selects its row and opens it; a double click opens it once and is not the row's action. A truncated
+  cell's tooltip shows its text as seen, without a link's hidden words, also while a link in it has keyboard
+  focus, and a focused link in a cut cell has its ring round the cell's text.
 - `externalHref(text, schemes?)` and `EXTERNAL_SCHEMES`: the External link's rule, for a product that checks an
   address before it shows or opens it.
 

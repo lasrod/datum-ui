@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
-import { cx, isRtl } from '../../internal';
+import { cx, ids as describedBy, isRtl } from '../../internal';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../Overlay';
 import { useRowWindow, WINDOW_FROM } from '../../windowing';
 
@@ -52,6 +52,11 @@ type TableProps<R, K extends string> = {
   onAction?: (id: K) => void;
   /** Says what Enter does, read once when the table is entered. Needed with `onAction`. */
   actionHint?: string;
+  /**
+   * Says how to reach the links in a row, read once when the table is entered, while a cell holds one (#122).
+   * "F2 moves to the row's links, Escape back" by default. Localise it.
+   */
+  linksHint?: string;
   emptyLabel?: ReactNode;
   /** The spoken result of a sort. */
   sortedLabel?: (header: string, direction: TableSortDirection) => string;
@@ -75,6 +80,19 @@ export interface TableHandle<K extends string> {
 
 const defaultSorted = (header: string, direction: TableSortDirection) => `Sorted by ${header}, ${direction}`;
 
+/**
+ * What a cell may hold that acts: links and buttons (#122). None is a Tab stop, since the grid is one; F2 on
+ * a row, or Enter on a row with no action, moves to the row's first, and Escape returns to the row.
+ */
+export const TABLE_CELL_WIDGETS = 'a[href], button';
+
+/** A cell's text as it is seen: without the visually hidden words a link adds to its name. */
+function shownText(element: Element): string {
+  const copy = element.cloneNode(true) as Element;
+  copy.querySelectorAll('.datum-visually-hidden').forEach((hidden) => hidden.remove());
+  return copy.textContent ?? '';
+}
+
 /** The grid's column tracks: a fixed width, or a share of the rest with a minimum. */
 export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, 'width' | 'share' | 'minWidth'>>): string {
   return columns.map((column) => column.width ?? `minmax(${column.minWidth ?? '6rem'}, ${column.share ?? 1}fr)`).join(' ');
@@ -88,6 +106,11 @@ export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, '
  * Down returns. Enter on a row calls `onAction`, as a double click does, and bubbles when
  * there is none.
  *
+ * A cell may hold links, such as an `ExternalLink` (#122). They are not Tab stops: F2 on a row, or Enter
+ * on a row with no `onAction`, moves to the row's first, ← and → move along them, and Escape or F2
+ * returns to the row. A click on one selects its row and opens it; a double click opens it once and
+ * is not the row's action. A truncated cell's tooltip shows its text as seen.
+ *
  * Rows are memoised: keep `columns` stable and rows' identities between renders, and an
  * arrow key renders only the two rows whose state changed. A table of more than `windowFrom`
  * (200) rows renders only those in view, and spacers for the rest, with `aria-rowcount` and
@@ -97,7 +120,7 @@ export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, '
  */
 export function Table<R, K extends string>({
   label, columns, rows, getRowId, selected, onSelect, sort = null, onSortChange, onAction, actionHint,
-  emptyLabel = 'Nothing to list', sortedLabel = defaultSorted, className, windowFrom = WINDOW_FROM, ref: handle,
+  linksHint = 'F2 moves to the row\'s links, Escape back', emptyLabel = 'Nothing to list', sortedLabel = defaultSorted, className, windowFrom = WINDOW_FROM, ref: handle,
 }: TableProps<R, K>) {
   const ref = useRef<HTMLTableElement>(null);
   const head = useRef<HTMLTableSectionElement>(null);
@@ -231,6 +254,12 @@ export function Table<R, K extends string>({
     }
     if (event.altKey || event.metaKey) return;
     const target = event.target as HTMLElement;
+    // A link or button in a cell: its own keys, but for the grid's way back and along the row (#122).
+    const widgetRow = target.matches(TABLE_CELL_WIDGETS) ? target.closest<HTMLElement>('.datum-table-body [role="row"]') : null;
+    if (widgetRow) {
+      onWidgetKey(event, widgetRow, target);
+      return;
+    }
     const heading = target.closest<HTMLElement>('[role="columnheader"]');
     if (heading) {
       if (event.ctrlKey) {
@@ -271,14 +300,41 @@ export function Table<R, K extends string>({
     else if (event.key === 'PageUp') moveTo(current - pageRows(current));
     else if (event.key === ' ') {
       if (!event.repeat && ids[current] !== selected) onSelect(ids[current]!);
+    } else if (event.key === 'F2') {
+      // Into the row's links and buttons, the APG grid's way into a cell's widgets.
+      const first = row!.querySelector<HTMLElement>(TABLE_CELL_WIDGETS);
+      if (first) first.focus();
+      else handled = false;
     } else if (event.key === 'Enter') {
       if (event.repeat) return;
+      const first = onAction ? null : row!.querySelector<HTMLElement>(TABLE_CELL_WIDGETS);
       if (onAction) act(ids[current]!);
+      else if (first) first.focus();
       else {
         if (ids[current] !== selected) onSelect(ids[current]!);
         handled = false;
       }
     } else handled = false;
+    if (handled) event.preventDefault();
+  };
+
+  // In a row's links and buttons: Escape or F2 goes back to the row; ← and → (mirrored in RTL), Home and End
+  // move along the row's widgets, without wrapping; ↑ and ↓ go back to the rows and move, as on the row. Enter,
+  // Space and Tab are the widget's own: Tab leaves the table, Shift+Tab returns to the row.
+  const onWidgetKey = (event: KeyboardEvent<HTMLTableElement>, row: HTMLElement, widget: HTMLElement) => {
+    const widgets = [...row.querySelectorAll<HTMLElement>(TABLE_CELL_WIDGETS)];
+    const at = widgets.indexOf(widget);
+    const rtl = isRtl(ref.current);
+    const key = rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : event.key;
+    const current = indexOf.get(row.dataset.id as K);
+    let handled = true;
+    if (key === 'Escape' || key === 'F2') row.focus();
+    else if (key === 'ArrowRight') widgets[Math.min(widgets.length - 1, at + 1)]?.focus();
+    else if (key === 'ArrowLeft') widgets[Math.max(0, at - 1)]?.focus();
+    else if (key === 'Home') widgets[0]?.focus();
+    else if (key === 'End') widgets[widgets.length - 1]?.focus();
+    else if ((key === 'ArrowDown' || key === 'ArrowUp') && current !== undefined && !event.ctrlKey) moveTo(current + (key === 'ArrowDown' ? 1 : -1));
+    else handled = false;
     if (handled) event.preventDefault();
   };
 
@@ -304,6 +360,12 @@ export function Table<R, K extends string>({
   }, [sort?.column, sort?.direction]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hintId = `${useId()}-hint`;
+  const linksHintId = `${hintId}-links`;
+  // Whether any rendered cell holds a link or a button, so the way to reach them is said.
+  const [hasWidgets, setHasWidgets] = useState(false);
+  useLayoutEffect(() => {
+    setHasWidgets(!!body.current?.querySelector(TABLE_CELL_WIDGETS));
+  });
 
   // The full text of a truncated cell that is cut (decisions/0029): on hover of the cell, and
   // on the row that has keyboard focus, one line per cut cell. It opens after the tooltip
@@ -325,7 +387,8 @@ export function Table<R, K extends string>({
   };
   const show = (at: HTMLElement, cells: HTMLElement[], labelled: boolean, source: 'hover' | 'focus') => {
     const lines = cells.filter(cut).map((cell) => {
-      const text = cell.querySelector('.datum-table-cell-text')?.textContent ?? '';
+      const box = cell.querySelector('.datum-table-cell-text');
+      const text = box ? shownText(box) : '';
       const header = columns.find((column) => column.id === cell.dataset.column)?.header;
       return labelled && header ? `${header}: ${text}` : text;
     });
@@ -382,10 +445,14 @@ export function Table<R, K extends string>({
 
   return (
     <>
-      <table ref={ref} role="grid" aria-label={label} aria-describedby={onAction && actionHint ? hintId : undefined}
+      <table ref={ref} role="grid" aria-label={label} aria-describedby={describedBy(onAction && actionHint && hintId, hasWidgets && linksHint && linksHintId)}
         aria-rowcount={view.slices ? rows.length + 1 : undefined}
         className={cx('datum-table', className)} style={{ '--datum-table-columns': tracks } as CSSProperties}
         onKeyDown={onKeyDown}
+        // The second click of a double click on a link opens nothing more: the first opened it (#122).
+        onClickCapture={(event) => {
+          if (event.detail > 1 && (event.target as Element).closest?.(TABLE_CELL_WIDGETS)) event.preventDefault();
+        }}
         onPointerOver={onPointerOver}
         onPointerOut={onPointerOut}
         onFocus={(event) => {
@@ -397,7 +464,14 @@ export function Table<R, K extends string>({
             focused.current = row.dataset.id as K;
             setWithin({ row: row.dataset.id as K });
             if (pending.current && !row.contains(pending.current.anchor)) hide(true);
-            tipRow(row);
+            // A link that has keyboard focus in a cut cell shows the cell's whole text, so the address is seen
+            // before Enter opens it (#122); back on the row, the row's cut cells show again.
+            const cell = target !== row && target.matches(TABLE_CELL_WIDGETS) ? target.closest<HTMLElement>('[data-truncate]') : null;
+            // A cut cell scrolled to show a focused link goes back to its start once the row has the focus.
+            if (target === row) row.querySelectorAll<HTMLElement>('[data-truncate] > .datum-table-cell-text').forEach((box) => { box.scrollLeft = 0; });
+            if (!cell) tipRow(row);
+            else if (target.matches(':focus-visible') && cut(cell)) show(cell, [cell], false, 'focus');
+            else hide(true);
           }
         }}
         onBlur={(event) => {
@@ -405,6 +479,9 @@ export function Table<R, K extends string>({
           // The focused row's tooltip, shown or waiting, goes with the focus.
           const own = pending.current;
           if (own?.source === 'focus' && !(next && own.anchor.closest('[role="row"]')?.contains(next))) hide(true);
+          // Leaving a row from one of its links: a cut cell scrolled to show the link goes back to its start.
+          const left = (event.target as HTMLElement).closest<HTMLElement>('.datum-table-body [role="row"]');
+          if (left && !(next && left.contains(next))) left.querySelectorAll<HTMLElement>('[data-truncate] > .datum-table-cell-text').forEach((box) => { box.scrollLeft = 0; });
           // Focus that leaves the table forgets the row it was on, so the Tab stop shows the
           // selection again. A row removed with the focus on it is not left: the rescue above
           // moves the focus to the Tab stop.
@@ -461,6 +538,7 @@ export function Table<R, K extends string>({
       </TooltipTriggerStateContext.Provider>
       <span className="datum-visually-hidden" role="status">{said}</span>
       {onAction && actionHint ? <span className="datum-visually-hidden" id={hintId}>{actionHint}</span> : null}
+      {hasWidgets && linksHint ? <span className="datum-visually-hidden" id={linksHintId}>{linksHint}</span> : null}
     </>
   );
 }
@@ -478,9 +556,16 @@ type TableRowProps<R, K extends string> = {
 };
 
 const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns, selected, tabbable, rowIndex, onSelect, onAction }: TableRowProps<R, K>) {
+  // The grid is one Tab stop: a link or a button in a cell is reached by F2, never by Tab (#122).
+  const own = useRef<HTMLTableRowElement>(null);
+  useLayoutEffect(() => {
+    own.current?.querySelectorAll<HTMLElement>(TABLE_CELL_WIDGETS).forEach((widget) => { if (widget.tabIndex !== -1) widget.tabIndex = -1; });
+  });
   return (
-    <tr className="datum-table-row" role="row" data-id={id} aria-rowindex={rowIndex} aria-selected={selected} tabIndex={tabbable ? 0 : -1}
-      onClick={() => onSelect(id)} onDoubleClick={onAction ? () => onAction(id) : undefined}>
+    <tr ref={own} className="datum-table-row" role="row" data-id={id} aria-rowindex={rowIndex} aria-selected={selected} tabIndex={tabbable ? 0 : -1}
+      // A click on a link selects the row and opens the link; a double click on one is not the row's action.
+      onClick={() => onSelect(id)}
+      onDoubleClick={onAction ? (event) => { if (!(event.target as Element).closest?.(TABLE_CELL_WIDGETS)) onAction(id); } : undefined}>
       {columns.map((column) => {
         const Cell = column.rowHeader ? 'th' : 'td';
         return (

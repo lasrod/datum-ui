@@ -343,7 +343,8 @@
         <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
           <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">Road network</span></th>
           <td class="datum-table-cell" role="gridcell" data-align="end"><span class="datum-table-cell-text">36</span></td>
-          <td class="datum-table-cell" role="gridcell" data-truncate><span class="datum-table-cell-text">vectors/roads/osm.pbf</span></td>
+          <!-- A link in a cell (table.css, #122): out of the Tab order; the page's F2 reaches it from the row. -->
+          <td class="datum-table-cell" role="gridcell" data-truncate><span class="datum-table-cell-text"><a class="datum-external-link" href="https://example.org/roads/osm-extract-2026.pbf" target="_blank" rel="noopener noreferrer" tabindex="-1">https://example.org/roads/osm-extract-2026.pbf<span class="datum-visually-hidden"> (opens in a new tab)</span></a></span></td>
         </tr>
       </tbody>
     </table>

@@ -2837,6 +2837,16 @@
  * dock's body, a tab panel): the table has no scroller of its own. Selection, keys and the
  * full text of a truncated cell are the consumer's without React.
  *
+ * A cell may hold links (external-link.css), such as the addresses in a Location column (#122). The grid is
+ * one Tab stop, so each has tabindex="-1": F2 on a row, or Enter where a row has no action, moves to its
+ * first, ← and → along them, and Escape or F2 back to the row. A click on one selects its row as well as
+ * opening it; the second click of a double click opens nothing more, and is not the row's action. Without
+ * React the page does this; the full text of a truncated cell leaves out the link's hidden words:
+ *
+ *   <td class="datum-table-cell" role="gridcell" data-truncate><span class="datum-table-cell-text"><a
+ *     class="datum-external-link" href="https://example.org/r/0412" target="_blank" rel="noopener noreferrer"
+ *     tabindex="-1">https://example.org/r/0412<span class="datum-visually-hidden"> (opens in a new tab)</span></a></span></td>
+ *
  * Past 200 rows React's Table renders only the rows in view (decisions/0043): the body has
  * data-windowed, each run of rows left out is one spacer row of their height, and the table
  * says its size with aria-rowcount and each row's place with aria-rowindex:
@@ -2936,6 +2946,23 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    /* Room for the focus ring of a link in it (the ring's width and 1px) inside the clip, taken back by the
+     * margin, so the text and its ellipsis stay where they were (#122). */
+    padding: calc(var(--datum-focus-width) + var(--datum-optical-offset-1));
+    margin: calc(-1 * (var(--datum-focus-width) + var(--datum-optical-offset-1)));
+  }
+
+  /* A link focused in a cut cell may run on past the ellipsis, where its own ring would be cut, and the cell
+   * may hold several: the ring is drawn round the cell's text, in the room above, and the focused link
+   * takes the 2px underline it has under the pointer (#122). */
+  .datum-table-cell[data-truncate] > .datum-table-cell-text:has(:focus-visible) {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .datum-table-cell[data-truncate] .datum-external-link:focus-visible {
+    outline: none;
+    text-decoration-thickness: calc(2 * var(--datum-stroke-structural));
   }
 
   /* Comparable numbers align at their end (design-spec §3). */

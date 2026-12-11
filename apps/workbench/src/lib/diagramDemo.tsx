@@ -268,7 +268,7 @@ function ZoomBar({ view, setView, size, onFit, end }: {
 
 const WORDS = {
   en: {
-    evidence: 'Evidence', evidenceName: 'Name', supports: 'Supports', location: 'Location', evidenceNone: 'No evidence yet', evidenceHint: 'Enter shows the evidence', showEvidence: (ident: string) => `Show ${ident}`,
+    evidence: 'Evidence', evidenceName: 'Name', supports: 'Supports', location: 'Location', evidenceNone: 'No evidence yet', evidenceHint: 'Enter shows the evidence', linksHint: 'F2 moves to the row’s links, Escape back', showEvidence: (ident: string) => `Show ${ident}`,
     diagram: 'Diagram', name: 'Assurance diagram', outline: 'Outline', details: 'Details', node: 'Node', problems: 'Problems', ident: 'Identifier', kind: 'Kind', statement: 'Statement', status: 'Status', none: 'No problems', nothing: 'No node selected',
     explorer: 'Explorer', cases: 'Cases', casesInText: 'cases', outlineInText: 'outline',
     application: 'Application', file: 'File', edit: 'Edit', view: 'View', newCase: 'New case…', open: 'Open…', save: 'Save', saveNote: 'Nothing has changed',
@@ -290,7 +290,7 @@ const WORDS = {
     opens: '(opens in a new tab)', openEvidence: 'Open evidence', onlyWeb: 'Only an http or https address opens.',
   },
   ja: {
-    evidence: 'エビデンス', evidenceName: '名前', supports: '支える対象', location: '場所', evidenceNone: 'エビデンスはまだありません', evidenceHint: 'Enter でエビデンスを表示', showEvidence: (ident: string) => `${ident}を表示`,
+    evidence: 'エビデンス', evidenceName: '名前', supports: '支える対象', location: '場所', evidenceNone: 'エビデンスはまだありません', evidenceHint: 'Enter でエビデンスを表示', linksHint: 'F2 で行のリンクへ移動、Esc で戻る', showEvidence: (ident: string) => `${ident}を表示`,
     diagram: 'ダイアグラム', name: 'アシュアランスダイアグラム', outline: 'アウトライン', details: '詳細', node: 'ノード', problems: '問題', ident: '識別子', kind: '種類', statement: '記述', status: '状態', none: '問題なし', nothing: 'ノードが選択されていません',
     explorer: 'エクスプローラー', cases: 'ケース', casesInText: 'ケース', outlineInText: 'アウトライン',
     application: 'アプリケーション', file: 'ファイル', edit: '編集', view: '表示', newCase: '新規ケース…', open: '開く…', save: '保存', saveNote: '変更はありません',
@@ -321,13 +321,13 @@ const EVIDENCE_PATHS: Record<string, string> = {
 
 type EvidenceRow = { id: string; ident: string; name: string; supports: string; path: string };
 
-/** The evidence register's columns, in the language shown. */
-function evidenceColumns(w: (typeof WORDS)['en'] | (typeof WORDS)['ja']): TableColumn<EvidenceRow>[] {
+/** The evidence register's columns, in the language shown. A web address in Location is a link (F2 from its row). */
+function evidenceColumns(w: (typeof WORDS)['en'] | (typeof WORDS)['ja'], onOpen: (href: string) => void): TableColumn<EvidenceRow>[] {
   return [
     { id: 'ident', header: w.ident, cell: (r) => r.ident, width: '4.5rem', sortable: true, className: 'datum-mono' },
     { id: 'name', header: w.evidenceName, cell: (r) => r.name, share: 2, minWidth: '8rem', sortable: true, rowHeader: true },
     { id: 'supports', header: w.supports, cell: (r) => r.supports, width: '6rem', sortable: true, className: 'datum-mono' },
-    { id: 'path', header: w.location, cell: (r) => r.path, minWidth: '8rem', truncate: true },
+    { id: 'path', header: w.location, cell: (r) => <ExternalLink href={r.path} mono opensLabel={w.opens} onOpen={onOpen} />, minWidth: '8rem', truncate: true },
   ];
 }
 
@@ -393,7 +393,9 @@ export function DiagramWorkspace() {
   // The evidence register: each Solution, what it supports and where it is kept. Sorted here, as a
   // product sorts; a row selects its node in the shared selection.
   const [evidenceSort, setEvidenceSort] = useState<TableSort | null>({ column: 'ident', direction: 'ascending' });
-  const columns = useMemo(() => evidenceColumns(w), [w]);
+  // Opening a link says so in the status bar; the latest `say`, so the columns stay stable.
+  const opener = useRef<(href: string) => void>(() => {});
+  const columns = useMemo(() => evidenceColumns(w, (href) => opener.current(href)), [w]);
   const evidence = useMemo(() => {
     const parentOf = new Map(fixture.nodes.flatMap((n) => (n.children ?? []).map((child) => [child, n] as const)));
     const rows: EvidenceRow[] = fixture.nodes.filter((n) => n.shape === 'round').map((n) => ({
@@ -445,6 +447,7 @@ export function DiagramWorkspace() {
     else workspace.current?.hideView(change.id);
   };
   const say = (command: string) => setSaid({ command });
+  opener.current = say;
   // A status-bar button opens the panel that holds its state, and closes it again.
   const togglePanel = (id: string) => {
     const shown = showing.includes(id);
@@ -540,7 +543,7 @@ export function DiagramWorkspace() {
             <Table label={w.evidence} columns={columns} rows={evidence} getRowId={(r) => r.id}
               selected={evidence.some((r) => r.id === selection.active) ? selection.active : null} onSelect={select}
               sort={evidenceSort} onSortChange={setEvidenceSort} emptyLabel={w.evidenceNone}
-              onAction={(id) => say(w.showEvidence(byId.get(id)?.ident ?? id))} actionHint={w.evidenceHint} />
+              onAction={(id) => say(w.showEvidence(byId.get(id)?.ident ?? id))} actionHint={w.evidenceHint} linksHint={w.linksHint} />
           ) }] }}
       >
         <DiagramCanvas label={w.name} fixture={fixture} lang={lang} selection={selection} onSelectionChange={setSelection}

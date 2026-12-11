@@ -155,7 +155,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | ListBox | one | ↑/↓ move and select, Home/End |
 | Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`) |
-| Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action. ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`) |
+| Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action. ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`). F2, or Enter on a row with no action, moves into the row's links; ←/→, Home/End along them; Escape or F2 back to the row (`decisions/0046`) |
 | Section | one per header, then its toggletip's mark | Enter/Space toggle: a native `<details>`, or a heading holding a `<button aria-expanded>` (the APG accordion), which `Section` always renders. A mark after the title is beside the heading, never in it or the button: it never toggles, and Tab goes header, mark, body. Closed, the body is `hidden="until-found"`, so find in page opens it (`decisions/0041`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
@@ -416,7 +416,19 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   row's name, and a tooltip shows it on hover and on the focused row.
 - **Rules:** one `line.divider` under the heading row and between rows, owned by the later row; none
   between columns, which a 16px gap separates.
-- **No control in a cell** yet: a cell would then need focus of its own.
+- **Links in a cell** (`decisions/0046`, #122): a cell may hold links and buttons, such as an `ExternalLink` for
+  each web address in a Location column; nothing else that takes input. They are not Tab stops (`tabindex="-1"`):
+  F2 on a row, or Enter on a row with no action, moves to the row's first; ← and → (mirrored in RTL), Home and
+  End move along the row's links without wrapping; Escape or F2 goes back to the row (an Escape while the cell's
+  tooltip shows closes it first, without moving the focus); ↑ and ↓ go back to the rows
+  and move. Enter, Space and Tab are the link's own, so Enter opens it and Tab leaves the table. A grid that holds
+  any says how to reach them in its description (`linksHint`). A click on a link selects its row as well as
+  opening it; the second click of a double click opens nothing more and is not the row's action, which a double
+  click elsewhere on the row still is.
+- **A truncated cell** shows its text as seen, without a link's hidden words, in its tooltip on hover, on the
+  focused row, and while one of its links has keyboard focus, so an address is seen before Enter opens it. A
+  focused link in a cut cell may run on past the ellipsis, so the ring is drawn round the cell's text and the
+  link takes its 2px underline.
 - The heading row sticks in the region's scroller; the table has none of its own.
 
 ## Long lists

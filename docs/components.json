@@ -187,7 +187,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-table" }
       ],
       "contract": ["Table", "Long lists"],
-      "decisions": ["0029", "0043"],
+      "decisions": ["0029", "0043", "0046"],
       "keyboard": [
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: ↓ moves the focus and the selection together" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: ↑ from the first row goes to the sorted heading" },

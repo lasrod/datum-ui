@@ -1,7 +1,7 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { Table, tableColumns, type TableColumn, type TableSort } from '../../index';
+import { ExternalLink, Table, tableColumns, type TableColumn, type TableSort } from '../../index';
 
 type Row = { id: string; ident: string; name: string; size: number };
 const ROWS: Row[] = [
@@ -213,5 +213,122 @@ describe('Table', () => {
     await user.click(within(heading('Name')).getByRole('button'));
     expect(screen.getByRole('status')).toHaveTextContent('');
     expect(heading('Name')).toHaveAttribute('aria-sort', 'none');
+  });
+
+  describe('links in a cell (#122)', () => {
+    type Evidence = { id: string; ident: string; locations: string[] };
+    const EVIDENCE: Evidence[] = [
+      { id: 'a', ident: 'Sn1', locations: ['C:\\Reports\\fta.pdf'] },
+      { id: 'b', ident: 'Sn2', locations: ['https://example.org/r/0412', 'https://example.org/r/0412/annex'] },
+      { id: 'c', ident: 'Sn3', locations: ['https://example.org/r/0413'] },
+    ];
+    function Register({ onAction, onOpen }: { onAction?: (id: string) => void; onOpen?: (href: string) => void }) {
+      const [selected, setSelected] = useState<string | null>('a');
+      const columns: TableColumn<Evidence>[] = [
+        { id: 'ident', header: 'ID', cell: (r) => r.ident, width: '4rem', rowHeader: true },
+        { id: 'location', header: 'Location', truncate: true, cell: (r) => r.locations.map((location, i) => (
+          <span key={location}>{i > 0 ? '; ' : null}<ExternalLink href={location} mono onOpen={onOpen} /></span>
+        )) },
+      ];
+      return (
+        <>
+          <button type="button">Before</button>
+          <Table label="Evidence" columns={columns} rows={EVIDENCE} getRowId={(r) => r.id} selected={selected} onSelect={setSelected}
+            onAction={onAction} actionHint={onAction ? 'Enter shows the evidence' : undefined} />
+          <button type="button">After</button>
+        </>
+      );
+    }
+    const link = (href: string) => screen.getByRole('link', { name: new RegExp(`^${href.replace(/[/.]/g, '\\$&')} `) });
+
+    it('keeps the grid one Tab stop, and says how to reach the links', async () => {
+      const user = userEvent.setup();
+      render(<Register onOpen={() => {}} />);
+      const grid = screen.getByRole('grid', { name: 'Evidence' });
+      for (const a of grid.querySelectorAll('a')) expect(a).toHaveAttribute('tabindex', '-1');
+      expect(grid).toHaveAccessibleDescription("F2 moves to the row's links, Escape back");
+      await user.tab();
+      await user.tab();
+      expect(row(/Sn1/)).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+      // A path is not a link.
+      expect(within(row(/Sn1/)).queryByRole('link')).toBeNull();
+    });
+
+    it('F2 moves into the row\'s links, ← and → along them, and Escape or F2 back to the row', async () => {
+      const user = userEvent.setup();
+      const onOpen = vi.fn();
+      render(<Register onOpen={onOpen} onAction={() => {}} />);
+      row(/Sn1/).focus();
+      await user.keyboard('{ArrowDown}');
+      expect(row(/Sn2/)).toHaveFocus();
+      await user.keyboard('{F2}');
+      expect(link('https://example.org/r/0412')).toHaveFocus();
+      await user.keyboard('{ArrowRight}');
+      expect(link('https://example.org/r/0412/annex')).toHaveFocus();
+      // No wrap at the row's end.
+      await user.keyboard('{ArrowRight}');
+      expect(link('https://example.org/r/0412/annex')).toHaveFocus();
+      await user.keyboard('{Home}');
+      expect(link('https://example.org/r/0412')).toHaveFocus();
+      await user.keyboard('{End}');
+      expect(link('https://example.org/r/0412/annex')).toHaveFocus();
+      // Enter is the link's: it opens, and is not the row's action.
+      await user.keyboard('{Enter}');
+      expect(onOpen).toHaveBeenCalledWith('https://example.org/r/0412/annex', expect.anything());
+      await user.keyboard('{Escape}');
+      expect(row(/Sn2/)).toHaveFocus();
+      await user.keyboard('{F2}{F2}');
+      expect(row(/Sn2/)).toHaveFocus();
+      // ↓ from a link goes back to the rows and moves.
+      await user.keyboard('{F2}{ArrowDown}');
+      expect(row(/Sn3/)).toHaveFocus();
+      expect(row(/Sn3/)).toHaveAttribute('aria-selected', 'true');
+      // F2 on a row with no link does nothing.
+      await user.keyboard('{ArrowUp}{ArrowUp}{F2}');
+      expect(row(/Sn1/)).toHaveFocus();
+    });
+
+    it('Enter goes into the links when the row has no action of its own', async () => {
+      const user = userEvent.setup();
+      render(<Register onOpen={() => {}} />);
+      row(/Sn1/).focus();
+      await user.keyboard('{ArrowDown}{Enter}');
+      expect(link('https://example.org/r/0412')).toHaveFocus();
+    });
+
+    it('a click on a link selects its row and opens it; a double click opens it once and is not the row\'s action', async () => {
+      const user = userEvent.setup();
+      const onOpen = vi.fn();
+      const onAction = vi.fn();
+      render(<Register onOpen={onOpen} onAction={onAction} />);
+      await user.click(link('https://example.org/r/0413'));
+      expect(row(/Sn3/)).toHaveAttribute('aria-selected', 'true');
+      expect(onOpen).toHaveBeenCalledTimes(1);
+      onOpen.mockClear();
+      const target = link('https://example.org/r/0412');
+      fireEvent.click(target, { detail: 1 });
+      fireEvent.click(target, { detail: 2 });
+      fireEvent.doubleClick(target, { detail: 2 });
+      expect(onOpen).toHaveBeenCalledTimes(1);
+      expect(onAction).not.toHaveBeenCalled();
+      expect(row(/Sn2/)).toHaveAttribute('aria-selected', 'true');
+      // A double click elsewhere on the row is still its action.
+      fireEvent.doubleClick(within(row(/Sn2/)).getByRole('rowheader'));
+      expect(onAction).toHaveBeenCalledWith('b');
+    });
+
+    it('the second click of a double click on a link that opens a tab itself is prevented, and the first is not', () => {
+      render(<Register />);
+      const seen: boolean[] = [];
+      const after = (event: Event) => { seen.push(event.defaultPrevented); event.preventDefault(); };
+      document.addEventListener('click', after);
+      const target = link('https://example.org/r/0413');
+      fireEvent.click(target, { detail: 1 });
+      fireEvent.click(target, { detail: 2 });
+      document.removeEventListener('click', after);
+      expect(seen).toEqual([false, true]);
+    });
   });
 });
