@@ -56,6 +56,7 @@ import { ProgressBarSpecimen } from '../components/progress-bar/ProgressBarSpeci
 import { TimeSeriesChartSpecimen } from '../components/time-series-chart/TimeSeriesChartSpecimen';
 import { WorkspaceSpecimen } from '../components/workspace/WorkspaceSpecimen';
 import { ButtonSpecimen } from '../components/button/ButtonSpecimen';
+import { ExternalLinkSpecimen } from '../components/external-link/ExternalLinkSpecimen';
 
 const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2, max: 5, step: 0.1 };
 const OFFSET: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
@@ -727,6 +728,8 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           </Example>
         </div>
       </Block>
+
+      <ExternalLinkSpecimen />
 
       <Block title="Checkbox">
         <Matrix

@@ -157,6 +157,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Section | one per header, then its toggletip's mark | Enter/Space toggle: a native `<details>`, or a heading holding a `<button aria-expanded>` (the APG accordion), which `Section` always renders. A mark after the title is beside the heading, never in it or the button: it never toggles, and Tab goes header, mark, body. Closed, the body is `hidden="until-found"`, so find in page opens it (`decisions/0041`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
+| External link | one each (native `<a href>`) | Enter opens it, in a new tab or through the product's `onOpen`; a tooltip with the address shows on keyboard focus where the text is not the address or is cut, and Escape dismisses it |
 | Status-bar button | one each (native `<button>`) | Enter or Space opens its panel or popover; `aria-expanded` says which. Escape in a popover returns focus to it (`decisions/0037`) |
 | Status-bar message | its action, if it has one | Tab reaches the action after the message; when the action goes while focused, focus moves to the message that replaced it, and nowhere if there is none |
 | Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓ and typeahead move; Enter chooses; Escape closes and returns focus. On an item with a submenu, → or Enter opens it on its first item, and ← or Escape returns to the item. Enter or Space on an `unavailable` item with a `reason` shows it beside the menu and keeps the menu open; resting on it 300 ms shows it too. The first Escape closes a reason or a `help` text that is showing, however it opened, and keeps the menu; the next closes the submenu or menu |
@@ -773,6 +774,34 @@ Selected, focused, hovered and status stay four separate things on every surface
 A linked reference (`ReferenceLink`) opens the object that owns data. It keeps the text colour with an
 underline, because the accent means selected in a property panel, and its name starts with the
 visible text. Derive references rather than hard-coding them: a lane label comes from the position.
+
+## External link
+
+A way out of the product to an address, with the address as its text (`ExternalLink`,
+`.datum-external-link`, `decisions/0045-external-link.md`). Not `ReferenceLink`, which is a button to an
+object inside the product.
+
+- **A real `<a href>`.** Enter opens it, the browser shows where it goes, and it is announced as a link. It
+  keeps the text's own colour and is carried by its underline: 1px at rest, 2px under the pointer and while
+  pressed (with `surface.pressed` behind it), the focus ring round each of its lines, and no visited colour.
+  In a selected row it takes the row's text colour.
+- **Only what may open is a link.** `externalHref(text, schemes)` admits http and https by default, or the
+  schemes a product gives, as written in lower case, absolute, with `//` and a host, and with no user name
+  or password, white space, control, bidi or zero-width character or backslash anywhere. Anything else is the
+  same text with no link (`.datum-external-link-text`), so there is no disabled link. The `href` is the
+  parser's, with a host that is not ASCII in punycode: the address shown is the address opened.
+- **Where it goes is seen before the click:** the address is its text by default; where the text is not that
+  address, or is cut, a tooltip shows it on hover and keyboard focus, in mono. In a truncating table cell the
+  table's own tooltip shows the cell's text instead.
+- **The arrow** (Lucide's arrow-up-right) is drawn by the CSS in the link's end padding, on its last line,
+  so it never wraps alone and is not underlined; it is not read. Where the link opens is visually hidden
+  text in its name, in the product's words ("(opens in a new tab)", "(opens in your browser)").
+- **Opening is inside the click.** Without `onOpen`, the browser's own default opens a new tab with
+  `rel="noopener noreferrer"`. With it, the default is prevented and the product opens the address itself,
+  synchronously, as a desktop shell hands it to the system's browser; a middle click comes there too. An
+  opening after an `await` is blocked as a popup in WebKit.
+- **An address breaks anywhere** (`data-break="anywhere"`, on by default when the text is the address), so a
+  300-character address fills its lines and never widens what holds it; `.datum-mono` sets it in mono.
 
 ## Fields
 

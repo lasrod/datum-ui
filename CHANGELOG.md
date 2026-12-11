@@ -8,6 +8,19 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `ExternalLink` and `.datum-external-link`, a way out of the product to an address (#121,
+  `decisions/0045`): a real `<a href>` in the text's own colour with an underline (2px under the pointer and
+  pressed), an arrow drawn after its last line, and where it opens in its name (`opensLabel`, "(opens in a new
+  tab)" by default). Only what `externalHref` admits is a link: http and https by default, or the `schemes` a
+  product gives, written in lower case, absolute, with no user name or password, white space, control, bidi or
+  zero-width character or backslash; anything else is the same text with no link. Its `href` is the parser's,
+  with a host that is not ASCII in punycode. Without `onOpen` the browser opens a new tab (`noopener
+  noreferrer`); with it the product opens the address itself, inside the click, as a desktop shell does, and a
+  middle click comes there too. A text that is not the address, or is cut, shows the address in a tooltip. An
+  address breaks anywhere (`breakAnywhere`, on when the text is the address); `mono` sets it in monospace.
+- `externalHref(text, schemes?)` and `EXTERNAL_SCHEMES`: the External link's rule, for a product that checks an
+  address before it shows or opens it.
+
 - Named entry points for one component's styles, which do not follow the source layout:
   `@assurance-forge/datum-css/components/<name>.css` (for example `components/table.css`) and
   `@assurance-forge/datum-css/base.css` (`decisions/0044`, #60).
@@ -57,6 +70,8 @@ uses `flip-block`.
 
 ### Fixed
 
+- A property grid with `data-values="text"` in a narrow panel put a long value in the unit's column, a gap in
+  from its label and as wide as the value's longest line; the value now starts under its label.
 - A modal `Dialog` opened by a click that came without a press (a screen reader's or voice control's
   activation) now takes focus in Chromium 159, where focus was left on the page's body behind it, Escape
   reached nothing, and the rest of the page was inert (#94). React Aria 3.53.1 stopped listening after the

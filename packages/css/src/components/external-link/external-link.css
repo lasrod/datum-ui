@@ -1,0 +1,117 @@
+/* External link: a way out of the product to an address, with the address as its text (#121).
+ *
+ *   <a class="datum-external-link datum-mono" data-break="anywhere"
+ *      href="https://wiki.example.org/display/SAF/HIL-run-0412" target="_blank" rel="noopener noreferrer"
+ *      >https://wiki.example.org/display/SAF/HIL-run-0412<span class="datum-visually-hidden"> (opens in a new tab)</span></a>
+ *
+ * A real <a href>, so Enter opens it, the browser shows where it goes, and a screen reader calls it a
+ * link. It is not ReferenceLink, which is a button to an object inside the product. The link keeps the
+ * text's own colour and is carried by its underline: the accent means selected in a property panel and
+ * in a selected row, where a link takes the row's text colour as its own (component-contract.md,
+ * Emphasis). 1px under the text at rest, 2px under the pointer and while pressed, the focus ring
+ * round each line of it, and no visited colour, which would show the case's history to whoever looks
+ * at the screen and which a desktop shell has none of.
+ *
+ * The glyph after the text (an arrow up and away, Lucide's arrow-up-right) is drawn here: leave it
+ * out of the markup. It sits in the link's end padding, on the link's last line, so it never wraps
+ * alone and is not underlined. It is not read: the visually hidden text says where the link opens,
+ * in the product's words, after a space ("(opens in a new tab)", "(opens in your browser)",
+ * "（新しいタブで開きます）" with no space before full-width punctuation).
+ *
+ * .datum-mono sets an address in the monospace face. data-break="anywhere" lets it break between any
+ * two characters, so a long address fills its lines and never widens what holds it; without it the
+ * text breaks between words as prose does, and a word longer than the line breaks anywhere.
+ *
+ * Only http and https addresses are links (or the schemes a product allows). Anything else is the
+ * same text with no link, so a path or another scheme looks as written and does nothing:
+ *
+ *   <span class="datum-external-link-text datum-mono" data-break="anywhere">C:\Reports\hil\run-0412.pdf</span>
+ *
+ * Without React the page checks the address before writing an <a> (React's externalHref does, and
+ * shows a host that is not ASCII in its punycode form), and opens it: target="_blank" with
+ * rel="noopener noreferrer" in a browser, or, in a desktop shell, a click handler that prevents the
+ * default and hands the address to the system, at once, inside the handler. A middle click is an
+ * auxclick, which a shell must catch too. Where the text is cut, or is not the address that opens, a
+ * tooltip (overlay.css) shows the address on hover and focus.
+ */
+@layer datum.components {
+  .datum-external-link,
+  .datum-external-link-text {
+    overflow-wrap: anywhere;
+  }
+
+  .datum-external-link {
+    position: relative;
+    /* The glyph's room, on the last line only: an inline box's end padding is on its last fragment. */
+    padding-inline-end: 1em;
+    border-radius: 2px;
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--datum-stroke-structural);
+    text-decoration-color: currentColor;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .datum-external-link:is(:hover, :active) {
+    /* 2px, as a term in node text takes under the pointer (Diagram canvas). */
+    text-decoration-thickness: calc(2 * var(--datum-stroke-structural));
+  }
+
+  .datum-external-link:active {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-external-link:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: var(--datum-optical-offset-1);
+  }
+
+  /* Out of the flow, at its static position: straight after the last character, on the last line, in
+   * the room the end padding keeps. Absolutely positioned boxes take no text decoration. One line box
+   * high, so the arrow is centred on the line in any type size. The arrow is Lucide's arrow-up-right,
+   * under the ISC licence quoted in toggletip.css. */
+  .datum-external-link::after {
+    content: "";
+    position: absolute;
+    inline-size: 1em;
+    block-size: 1lh;
+    background: currentColor;
+    mask: var(--_datum-external-arrow) center / 1em no-repeat;
+    --_datum-external-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  /* Right to left, away is up and to the left. */
+  .datum-external-link:dir(rtl)::after {
+    scale: -1 1;
+  }
+
+  /* An address breaks between any two characters, filling its lines; break-all keeps the no-break
+   * glue the glyph does not need but a product's text may hold. */
+  :is(.datum-external-link, .datum-external-link-text)[data-break="anywhere"] {
+    word-break: break-all;
+  }
+
+  .datum-external-link-tooltip {
+    font-family: var(--datum-font-family-mono);
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+
+  @media (forced-colors: active) {
+    .datum-external-link {
+      color: LinkText;
+    }
+
+    .datum-external-link:active {
+      background: none;
+    }
+
+    /* The arrow is a background: forced colours would take it away. */
+    .datum-external-link::after {
+      forced-color-adjust: none;
+      background: LinkText;
+    }
+  }
+}

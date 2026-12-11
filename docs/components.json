@@ -4,6 +4,7 @@
   "support": [
     { "exports": ["DatumRoot"], "react": "packages/react/src/DatumRoot.tsx", "purpose": "Sets theme, density and language on a subtree; not a control." },
     { "exports": ["safeHref", "TOGGLETIP_DELAY"], "react": "packages/react/src/components/toggletip/Toggletip.tsx", "purpose": "The Toggletip's link filter and its delay, for products that time their own." },
+    { "exports": ["externalHref", "EXTERNAL_SCHEMES"], "react": "packages/react/src/components/external-link/ExternalLink.tsx", "purpose": "The External link's rule for what may open, and its default schemes, for a product that checks an address before it shows or opens it." },
     { "exports": ["CONSEQUENCE_CLEAR_DELAY"], "react": "packages/react/src/components/consequence-popover/ConsequencePopover.tsx", "purpose": "How long a consequence popover's region keeps its text." },
     { "exports": ["TOOLTIP_WARM", "useAnchoredTooltip"], "react": "packages/react/src/AnchoredTooltip.tsx", "purpose": "Timing for an AnchoredTooltip from a product's own hit test." },
     { "exports": ["useContextMenu"], "react": "packages/react/src/Overlay.tsx", "purpose": "Opens a ContextMenu from a product's own element." },
@@ -226,6 +227,24 @@
       "decisions": [],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "reference: focus moves to the new subject" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "External link",
+      "exports": ["ExternalLink"],
+      "react": ["packages/react/src/components/external-link/ExternalLink.tsx"],
+      "css": ["packages/css/src/components/external-link/external-link.css"],
+      "tests": ["packages/react/src/components/external-link/ExternalLink.test.tsx"],
+      "matrix": ["External link"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-external-link" }
+      ],
+      "contract": ["External link"],
+      "decisions": ["0045"],
+      "keyboard": [
+        { "in": "packages/react/src/components/external-link/ExternalLink.test.tsx", "label": "opens with Enter, and a middle click goes to onOpen too" },
+        { "in": "apps/workbench/src/components/external-link/external-link.checks.mjs", "label": "external link: Enter opens it, through the product" }
       ],
       "screenReaders": []
     },

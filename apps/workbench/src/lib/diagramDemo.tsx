@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronDown, ChevronUp, Maximize, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
-  AnchoredTooltip, Button, ConsequencePopover, ContextMenu, Field, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
+  AnchoredTooltip, Button, ConsequencePopover, ContextMenu, ExternalLink, Field, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
   StatusBar, StatusBarButton, StatusBarMessage, Submenu, Table, Toggletip, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
   type QuantityDef, type TableColumn, type TableSort, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@assurance-forge/datum-react';
@@ -276,6 +276,7 @@ const WORDS = {
     cancelReview: 'Cancel review', cancelReviewAsk: 'Cancel this review? Its findings so far stay in the case.', keepReviewing: 'Keep reviewing',
     description: 'Description', descriptionAbout: 'More information: Description', descriptionTip: 'What the statement leaves out: context, assumptions, where it came from.',
     descriptionHint: 'Plain text. Nothing reads it in this demonstration.',
+    opens: '(opens in a new tab)',
   },
   ja: {
     evidence: 'エビデンス', evidenceName: '名前', supports: '支える対象', location: '場所', evidenceNone: 'エビデンスはまだありません', evidenceHint: 'Enter でエビデンスを表示', showEvidence: (ident: string) => `${ident}を表示`,
@@ -297,13 +298,14 @@ const WORDS = {
     cancelReview: 'レビューを中止', cancelReviewAsk: 'このレビューを中止しますか？これまでの所見はケースに残ります。', keepReviewing: 'レビューを続ける',
     description: '説明', descriptionAbout: '「説明」の詳細', descriptionTip: '記述に書かれていないこと：背景、前提、出典。',
     descriptionHint: 'プレーンテキスト。このデモでは何にも使われません。',
+    opens: '（新しいタブで開きます）',
   },
 };
 
-/** Plain demonstration data: where each piece of evidence is kept. */
+/** Plain demonstration data: where each piece of evidence is kept, a path or a web address. */
 const EVIDENCE_PATHS: Record<string, string> = {
   sn1: 'safety/fta/FTA-12-loss-of-braking.fta',
-  sn2: 'reports/2026/hil/brake-hil-run-0412.pdf',
+  sn2: 'https://wiki.example.org/display/SAF/Brake-HIL-campaign-2026/HIL-run-0412',
 };
 
 type EvidenceRow = { id: string; ident: string; name: string; supports: string; path: string };
@@ -401,6 +403,14 @@ export function DiagramWorkspace() {
         <PropertyRow label={w.kind} value={n.kind[lang]} />
         <PropertyRow label={w.status} value={n.status?.[lang]} missingLabel={w.none} />
       </PropertyGrid>
+      {/* Where the evidence is kept: a web address is a link out, with the address as its text; a path is text. */}
+      {EVIDENCE_PATHS[n.id] ? (
+        <PropertyGrid data-values="text">
+          <PropertyRow label={w.location}>
+            <ExternalLink href={EVIDENCE_PATHS[n.id]!} mono opensLabel={w.opens} onOpen={(href) => say(href)} />
+          </PropertyRow>
+        </PropertyGrid>
+      ) : null}
       {/* Prose the person writes: a multi-line field, which grows to ten lines and then scrolls (decisions/0042). */}
       <Field multiline className="wb-diagram-description" label={w.description} hint={w.descriptionHint}
         toggletip={<Toggletip label={w.descriptionAbout}>{w.descriptionTip}</Toggletip>}
