@@ -1422,6 +1422,15 @@ await workspaceChecks({ hash, check, open });
   const sn1 = await node('Sn1').boundingBox();
   await page.mouse.click(sn1.x + sn1.width / 2, sn1.y + sn1.height / 2, { button: 'right' });
   await page.waitForTimeout(250);
+  // Reading comes first: Sn1's location is a path, not a web address, so Open evidence is in reach and says why (#123).
+  await page.keyboard.press('ArrowDown');
+  const reading = await page.evaluate(() => {
+    const el = document.activeElement;
+    return { name: el.querySelector('[slot=label]')?.textContent, disabled: el.getAttribute('aria-disabled'),
+      why: (el.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent).filter(Boolean).join(' ') };
+  });
+  check('context menu: on evidence that is not a web address, Open evidence comes first, in reach, and says why',
+    reading.name === 'Open evidence' && reading.disabled === 'true' && reading.why === 'Only an http or https address opens.', JSON.stringify(reading));
   await page.keyboard.press('ArrowDown');
   const leaf = await page.evaluate(() => {
     const el = document.activeElement;
@@ -1431,7 +1440,7 @@ await workspaceChecks({ hash, check, open });
       items: open.querySelectorAll('[role=menuitem][aria-disabled=true]').length, tips: document.querySelectorAll('.datum-tooltip[role="tooltip"]').length };
   });
   check('context menu: on a leaf, each Add item stays in reach, described by its reason, with no line under its name and nothing shown on arriving',
-    leaf.name === 'Add Goal' && leaf.disabled === 'true' && leaf.why === 'A Solution is a leaf: nothing goes under it.' && leaf.lines === 0 && leaf.items === 6 && leaf.tips === 0, JSON.stringify(leaf));
+    leaf.name === 'Add Goal' && leaf.disabled === 'true' && leaf.why === 'A Solution is a leaf: nothing goes under it.' && leaf.lines === 0 && leaf.items === 7 && leaf.tips === 0, JSON.stringify(leaf));
   await page.keyboard.press('Enter');
   await page.waitForTimeout(150);
   const refused = await page.evaluate(() => {

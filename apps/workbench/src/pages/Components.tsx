@@ -915,7 +915,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         <div className="wb-examples">
           <Example caption="A note that is an address: mono, breaking anywhere, at the menu's widest (24rem)">
             {/* The menu's own surface, standing in the page, so its widest is the one a popup has. */}
-            <div className="datum-popover" data-kind="menu" data-menu-address="">
+            <div className="datum-popover wb-static-overlay" data-kind="menu" data-menu-address="">
               <StaticMenu>
                 <StaticItem note={EVIDENCE_LONG} noteMono force="focus">Open evidence 1</StaticItem>
                 <StaticItem note="https://example.org/r/0412" noteMono>Open evidence 2</StaticItem>
