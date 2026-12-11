@@ -14,6 +14,7 @@ import noticeChecks from '../src/components/notice/notice.checks.mjs';
 import consequencePopoverChecks from '../src/components/consequence-popover/consequence-popover.checks.mjs';
 import toggletipChecks from '../src/components/toggletip/toggletip.checks.mjs';
 import externalLinkChecks from '../src/components/external-link/external-link.checks.mjs';
+import listChecks from '../src/components/list/list.checks.mjs';
 import workspaceChecks from '../src/components/workspace/workspace.checks.mjs';
 
 const args = Object.fromEntries(
@@ -1747,6 +1748,7 @@ await noticeChecks({ hash, check, open, active });
 // --- Toggletip: keys, focus, what closes it, hover timing, its caret, the flip, its hit area ------
 await toggletipChecks({ hash, check, open, active, box });
 await externalLinkChecks({ hash, check, open, active });
+await listChecks({ hash, check, open });
 
 // --- Consequence popover: informing with Undo, confirming after a menu command, and the menu's help ---
 await consequencePopoverChecks({ hash, check, open, active, box });
