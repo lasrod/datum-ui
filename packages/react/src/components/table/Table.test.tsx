@@ -239,7 +239,7 @@ describe('Table', () => {
         </>
       );
     }
-    const link = (href: string) => screen.getByRole('link', { name: new RegExp(`^${href.replace(/[/.]/g, '\\$&')} `) });
+    const link = (href: string) => screen.getByRole('link', { name: new RegExp(`^${href.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')} `) });
 
     it('keeps the grid one Tab stop, and says how to reach the links', async () => {
       const user = userEvent.setup();
