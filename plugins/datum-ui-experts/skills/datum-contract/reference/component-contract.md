@@ -152,7 +152,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Tabs | one | ←/→ move and select (automatic activation), Home/End; disabled skipped |
 | Segmented | one per group (native radios); with no value, Tab reaches the first radio, Shift+Tab the last | arrows (native) move and choose. An `unavailable` option stays in the order, shows its reason on focus and after the pointer rests 300 ms, as an unavailable button does, and choosing it does nothing but say the reason in a polite region; an arrow key that arrives on it opens the reason and says nothing; the first Escape dismisses the reason and goes no further, in a dialog too. One that is on keeps its edge, in the disabled colour |
 | Unavailable button or checkbox with a `reason` | its own: it stays in the Tab order | focus shows the reason under it; Enter or Space on a button, Space on a checkbox (Enter does nothing on a native checkbox), a click or a tap pins it, says it, and does nothing else (a checkbox keeps its state). The first Escape closes the reason and goes no further, in a dialog too; Tab moves on and closes it (`decisions/0038-unavailable-controls-say-why.md`) |
-| ListBox | one | ↑/↓ move and select, Home/End |
+| ListBox | one | ↑/↓ move and select, Home/End. With `onAction` (a list whose items open something): ↑/↓, Home/End move only and nothing is selected; Enter, or Space on its release, with no modifier, or a click, opens the focused item, once while held and once for a double click; the Tab stop is the item last focused (`decisions/0047`) |
 | Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`) |
 | Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action. ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`). F2, or Enter on a row with no action, moves into the row's links; ←/→, Home/End along them; Escape or F2 back to the row (`decisions/0046`) |
@@ -433,6 +433,24 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   focused link in a cut cell may run on past the ellipsis, so the ring is drawn round the cell's text and the
   link takes its 2px underline.
 - The heading row sticks in the region's scroller; the table has none of its own.
+
+## A list whose items open something
+
+A list of things to open, such as a welcome page's recent files, is a `ListBox` with `onAction`, not with
+`onChange` (`decisions/0047`, #128). Opening on an arrow key changes the context on focus (WCAG 3.2.2).
+
+- **Nothing is selected.** The arrows, Home and End move the focus only. Every option is
+  `aria-selected="false"`, so neither a screen reader nor the eye is told that anything is chosen, and the
+  list has no selection surface or edge, in forced colours too.
+- **Enter or Space with no modifier, or a click, opens the focused item.** Enter on the way down; Space on
+  the way up, as a button, so a dialog the action opens does not take the release on its first button. A key
+  held down opens once, and a double click once. An unavailable item opens nothing and a click does not
+  focus it. A pressed item, by the pointer or by Enter or Space while it is down, has the pressed surface.
+- **The Tab stop is the item last focused**, kept by the list when the focus leaves it, also to another
+  window. It falls back to the first available item when that one goes, and to the first item when none is
+  available.
+- **Records with columns are a `Table`** with `onAction`; two or three actions are buttons. A list whose
+  items hold buttons or links of their own is not a listbox (APG).
 
 ## Long lists
 

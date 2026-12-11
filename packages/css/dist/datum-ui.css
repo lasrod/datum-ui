@@ -2579,6 +2579,19 @@
  *       <span class="datum-list-item-meta">vehicle</span>
  *     </li>
  *   </ul>
+ *
+ * A list whose items open something (decisions/0047, #128) has an action, not a selection:
+ * data-action on the list, and every option aria-selected="false", so nothing is announced or
+ * drawn as selected. The arrows move the focus only; Enter, Space or a click opens the focused
+ * item. The focused option shows the ring; a pressed one, by the pointer (:active) or by Enter or
+ * Space while the key is down (data-pressed), the pressed surface.
+ *
+ *   <ul class="datum-list" role="listbox" aria-label="Recent files" data-action>
+ *     <li class="datum-list-item" role="option" aria-selected="false" tabindex="0">
+ *       <span class="datum-list-item-label">Braking system</span>
+ *       <span class="datum-list-item-meta">AEB-2</span>
+ *     </li>
+ *   </ul>
  */
 @property --datum-level {
   syntax: "<integer>";
@@ -2662,6 +2675,12 @@
     color: var(--datum-text-disabled);
   }
 
+  /* An action list: pressing an item is the only state it adds. Never a selection surface or edge:
+   * nothing in it is selected. */
+  .datum-list[data-action] > .datum-list-item:is(:active, [data-pressed]):not([aria-disabled="true"]) {
+    background: var(--datum-surface-pressed);
+  }
+
   /* Stands for rows a long list does not render (React only, decisions/0043): their height in
    * --datum-list-spacer-size, and nothing else. Never the anchor the browser keeps in place
    * when rows above change height, which must be a row.
@@ -2678,6 +2697,18 @@
   @media (forced-colors: active) {
     .datum-list-item[aria-disabled="true"] {
       color: GrayText;
+    }
+
+    /* An action list draws no selection (no option is aria-selected="true"), and no outline but its focus
+     * ring, the 2px outline in the system's colour: focus never looks like a selection. Written as all
+     * items off, then the focused one on, rather than :not(:focus-visible). */
+    .datum-list[data-action] > .datum-list-item {
+      outline: none;
+    }
+
+    .datum-list[data-action] > .datum-list-item:focus-visible {
+      outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+      outline-offset: calc(-1 * var(--datum-focus-width));
     }
 
     .datum-list-item[aria-selected="true"] {
