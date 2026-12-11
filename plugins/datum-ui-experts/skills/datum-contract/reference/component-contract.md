@@ -635,6 +635,27 @@ the rules it draws to.
   box, and is also in a panel, such as the node's details, which is the route for touch and the keyboard.
   Dashes and status colours stay for status. A linked reference keeps a link's underline in the text's own
   colour (`decisions/0030`).
+- **An address out of the product,** an http or https address written in a node's text (what
+  `externalHref` admits, as for `ExternalLink`), is a link (#124, `decisions/0045`):
+  - **Look.** A 1px underline in the text's own colour on every line the address wraps to, at the baseline
+    plus 2px at 100% (scaling with the text, as a term's line does); 2px under the pointer, every line at
+    once. A term's quieter `text.secondary` line tells the two apart, and a term's line never cuts an address:
+    the address wins. No glyph, badge or change of colour.
+  - **Hit area.** The address's glyph boxes across its wrapped lines (the line box over its stretch, as a
+    term's), never the node's padding. Far out, where only identifiers are drawn, no line and no hit.
+  - **Gestures.** A plain click opens it, as other links in node text do, and does not also select the node.
+    Ctrl or ⌘ click falls through to the node and adds or removes it from the selection. A press that moves
+    4px or more pans and never opens. It is inert while a node is dragged, or a move or a connection's target
+    is being chosen. A tap on touch, or a pen without hover, selects the node and does not open: nothing
+    showed the address first, and the node's details and its context menu show it whole.
+  - **Hover.** After the tooltip delay, an `AnchoredTooltip` at the line under the pointer shows the address
+    that opens, in mono, with a host that is not ASCII in punycode.
+  - **Cursor.** The canvas already shows a pointer over every node, so the cursor cannot carry the link on
+    its own: the underline does, and the tooltip.
+  - **Keyboard.** The route is the node's context menu: an item per address, with the address as its note
+    (`noteMono`), and the node's details, where each is an `ExternalLink`.
+  - **Opening** is the product's, inside the click, by `ExternalLink`'s rules. A double-click added to the
+    canvas later must not begin with a click that opened an address.
 - **Lines keep their screen width.** Outlines and connectors are 1px at every zoom, the focus ring
   2px; shapes, text and arrowheads scale. Snap straight lines to whole device pixels.
 - **Zoomed far out,** when node text would be under 7px on screen, draw only each node's identifier at
@@ -646,8 +667,8 @@ the rules it draws to.
   | Scroll, two-finger scroll | Pans, on both axes. Shift with a mouse wheel pans sideways |
   | Ctrl or ⌘ with the wheel, a touchpad pinch | Zooms about the pointer, in proportion to the gesture |
   | Primary or middle drag | Pans. A press that moves less than 4px is a click |
-  | Click; Ctrl or ⌘ click | Selects; adds or removes |
-  | Touch | One finger pans, two pinch, a tap selects |
+  | Click; Ctrl or ⌘ click | Selects; adds or removes. On an address in node text a click opens it, and Ctrl or ⌘ click still adds or removes the node |
+  | Touch | One finger pans, two pinch, a tap selects, on an address in node text too |
   | + and − | Zoom about the centre of the view |
   | Shift+1, Shift+2, Shift+0 | Fit all, fit the selection, 100%, by key position |
 

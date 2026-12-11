@@ -22,6 +22,12 @@ break the contract, and this file says how to migrate. See
   that is an address or a path, such as the web address an "Open evidence" item opens, in mono and breaking
   between any two characters, so a long one wraps at the menu's widest (24rem, or the window less 8px each
   side) rather than widening it (#123).
+- The diagram canvas contract covers an address out of the product drawn in a node's text (#124): its
+  underline in the text's colour on every wrapped line (2px under the pointer), its glyph boxes as the hit
+  area, a plain click to open with Ctrl or ⌘ click still for the selection, a 4px move to pan, a tap that
+  selects rather than opens, the address in an `AnchoredTooltip` after a delay, the cursor not carrying it
+  alone, and the node's context menu as the keyboard route. Rules for the product's renderer; nothing in
+  DATUM's code changes.
 - `externalHref(text, schemes?)` and `EXTERNAL_SCHEMES`: the External link's rule, for a product that checks an
   address before it shows or opens it.
 

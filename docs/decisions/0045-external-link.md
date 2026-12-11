@@ -40,6 +40,16 @@ Windows protocol handler handed to the system is how a document could run someth
 5. **An address breaks anywhere** (`word-break: break-all`, on by default when the text is the address),
    so a long one fills its lines and never widens its container.
 
+6. **On a diagram canvas (#124)**, an address written in a node's text is a link the product draws: a 1px
+   underline in the text's own colour on every wrapped line, 2px under the pointer, its glyph boxes as its hit
+   area, a plain click to open (Ctrl or ⌘ click still adds or removes the node, as on a term), a 4px move to
+   pan instead, a tap or a pen without hover to select rather than open, the address in an `AnchoredTooltip`,
+   and the node's context menu as the keyboard route. The rules are in the contract's Diagram canvas section.
+   A plain click, not Ctrl or ⌘ click, because every other link in node text opens on a plain click, and
+   DATUM's navigation gives Ctrl or ⌘ click to the selection; a modifier to open would also need a sentence
+   to be found, which the products' rules forbid. Touch selects because a tap is imprecise on dense text and
+   no hover has shown the address first.
+
 ## Rejected
 
 - **A confirmation before opening.** The product owner decided against it: the click is the consent, and the
