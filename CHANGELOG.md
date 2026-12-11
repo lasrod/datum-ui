@@ -10,10 +10,13 @@ break the contract, and this file says how to migrate. See
 
 - `ListBox` with `onAction(value)` in place of `value` and `onChange`, for a list whose items open something,
   such as recent files (#128, `decisions/0047`). The arrows, Home and End move the focus only, and every option
-  is `aria-selected="false"`; Enter or Space with no modifier, or a click, calls `onAction` with the focused
-  item, once while a key is held; the Tab stop is the item last focused, also after the window loses the
-  focus, and is never drawn as a selection. `data-action` on `.datum-list` marks it for the CSS: a pressed
-  item has the pressed surface, and there is no selection surface or edge. A list with `value` and
+  is `aria-selected="false"`; Enter (on keydown) or Space (on its release, so a dialog the action opens does
+  not take it) with no modifier, or a click, calls `onAction` with the focused item, once while a key is held
+  and once for a double click; a click on an unavailable item neither opens nor focuses it. The Tab stop is
+  the item last focused, also after the window loses the focus, and is never drawn as a selection.
+  `data-action` on `.datum-list` marks it for the CSS: an item pressed by the pointer (`:active`) or by Enter
+  or Space while it is down (`data-pressed`) has the pressed surface; there is no selection surface or edge,
+  and in forced colours no outline but the focus ring. A list with `value` and
   `onChange` is unchanged.
 - `ExternalLink` and `.datum-external-link`, a way out of the product to an address (#121,
   `decisions/0045`): a real `<a href>` in the text's own colour with an underline (2px under the pointer and

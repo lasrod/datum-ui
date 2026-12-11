@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ListBox, PropertyGrid, PropertyRow } from '../../index';
 
 describe('ListBox', () => {
@@ -92,6 +93,57 @@ describe('ListBox with an action (#128)', () => {
     fireEvent.keyDown(first, { key: 'Enter', repeat: true });
     fireEvent.keyDown(first, { key: ' ', repeat: true });
     expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens on Space\'s release, so a button the action focuses does not take the release', async () => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    function Confirming() {
+      const [asking, setAsking] = useState(false);
+      const discard = useRef<HTMLButtonElement>(null);
+      // The action opens a question and focuses its first button, as a product's dialog does.
+      return (
+        <>
+          <ListBox label="Recent files" items={FILES} onAction={() => { flushSync(() => setAsking(true)); discard.current?.focus(); }} />
+          {/* A button that, like Firefox's own, acts when Space comes up on it. */}
+          {asking ? <button type="button" ref={discard} onKeyUp={(event) => { if (event.key === ' ') onPress(); }}>Discard</button> : null}
+        </>
+      );
+    }
+    render(<Confirming />);
+    await user.tab();
+    await user.keyboard(' ');
+    expect(screen.getByRole('button', { name: 'Discard' })).toHaveFocus();
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('shows a key\'s press on the item while Enter or Space is down', () => {
+    render(<Recent onAction={() => {}} />);
+    const first = option('Braking system');
+    act(() => first.focus());
+    fireEvent.keyDown(first, { key: ' ' });
+    expect(first).toHaveAttribute('data-pressed');
+    fireEvent.keyUp(first, { key: ' ' });
+    expect(first).not.toHaveAttribute('data-pressed');
+  });
+
+  it('opens once for a double click', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<Recent onAction={onAction} />);
+    await user.dblClick(option('Steering assistance'));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith('lka');
+  });
+
+  it('keeps the focus off an unavailable item a click lands on, so the keys go on from where they were', async () => {
+    const user = userEvent.setup();
+    render(<Recent onAction={() => {}} />);
+    await user.click(option('Steering assistance'));
+    await user.click(option('Archived case'));
+    expect(option('Steering assistance')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(option('Perception')).toHaveFocus();
   });
 
   it('keeps the Tab stop on the last item focused, without selecting it, also when the window loses the focus', async () => {

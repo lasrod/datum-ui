@@ -55,7 +55,19 @@ export default async function listChecks({ open, hash, check }) {
     await list.getByRole('option', { name: /Braking system/ }).click();
     check('action list: a click opens the item', (await opens()) === 4 && (await note.textContent()).startsWith('Opened Braking system'), await note.textContent());
     await list.getByRole('option', { name: /Archived case/ }).click({ force: true });
-    check('action list: a click on an unavailable item opens nothing', (await opens()) === 4, String(await opens()));
+    check('action list: a click on an unavailable item opens nothing and leaves the focus where it was',
+      (await opens()) === 4 && (await focused()) === 'Braking system', `${await opens()} ${await focused()}`);
+    await list.getByRole('option', { name: /Perception/ }).dblclick();
+    check('action list: a double click opens once', (await opens()) === 5, String(await opens()));
+    // Space shows the press while it is down, and opens as it comes up. The pointer goes away first, so
+    // the surface is the press's, not the hover's.
+    await page.mouse.move(0, 0);
+    await page.keyboard.down(' ');
+    const down = await page.evaluate(() => ({ pressed: document.activeElement.hasAttribute('data-pressed'), background: getComputedStyle(document.activeElement).backgroundColor }));
+    const before = await opens();
+    await page.keyboard.up(' ');
+    check('action list: Space shows the pressed surface while down and opens on its release',
+      down.pressed && down.background !== 'rgba(0, 0, 0, 0)' && before === 5 && (await opens()) === 6, `${JSON.stringify(down)} ${before} ${await opens()}`);
     await page.context().close();
   }
   {

@@ -56,6 +56,8 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   // An action list's Tab stop: the item last focused, kept when the focus leaves the list (a blur to
   // another window has no related target, and must not lose it).
   const [last, setLast] = useState<V | null>(null);
+  // The item an Enter or Space is pressing, for the pressed look, until the key comes up.
+  const [pressed, setPressed] = useState<V | null>(null);
   const value = action ? null : props.value;
   const firstEnabled = items.findIndex((item) => !item.disabled);
   const selectedIndex = items.findIndex((item) => item.value === value);
@@ -64,14 +66,23 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     ? (lastIndex >= 0 ? lastIndex : firstEnabled >= 0 ? firstEnabled : 0)
     : selectedIndex >= 0 ? selectedIndex : firstEnabled;
 
+  const itemAt = (target: EventTarget) => {
+    const at = (target as HTMLElement).closest<HTMLElement>('[role="option"]');
+    return at ? items[Number(at.dataset.index)] : undefined;
+  };
+  const plain = (event: KeyboardEvent) => !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey);
+
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
     if (action && (event.key === 'Enter' || event.key === ' ')) {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!plain(event)) return;
+      // Space never scrolls the page. It opens when it comes up, as a button's does: opened on the way
+      // down, a dialog the product opens would take the key's release on its first button.
       event.preventDefault();
       if (event.repeat) return;
-      const at = (event.target as HTMLElement).closest<HTMLElement>('[role="option"]');
-      const item = at ? items[Number(at.dataset.index)] : undefined;
-      if (item && !item.disabled) props.onAction(item.value);
+      const item = itemAt(event.target);
+      if (!item || item.disabled) return;
+      setPressed(item.value);
+      if (event.key === 'Enter') props.onAction(item.value);
       return;
     }
     const index = nextIndex(event.key, focusIndex, items.length, 'vertical', (i) => !items[i]?.disabled);
@@ -86,6 +97,15 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
 
   return (
     <ul ref={ref} role="listbox" aria-label={label} className={cx('datum-list', className)} onKeyDown={onKeyDown}
+      onKeyUp={action ? (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const item = itemAt(event.target);
+        const was = pressed;
+        setPressed(null);
+        // Only the Space that went down on this item, with no modifier, opens it.
+        if (event.key === ' ' && plain(event) && item && !item.disabled && item.value === was) props.onAction?.(item.value);
+      } : undefined}
+      onBlur={action ? () => setPressed(null) : undefined}
       data-action={action ? '' : undefined}>
       {items.map((item, index) => (
         <li
@@ -96,12 +116,18 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
           aria-disabled={item.disabled || undefined}
           data-level={item.level}
           data-index={action ? index : undefined}
+          data-pressed={action && pressed === item.value ? '' : undefined}
           tabIndex={index === focusIndex ? 0 : -1}
           onFocus={action ? () => setLast(item.value) : undefined}
-          onClick={() => {
+          // An unavailable item in an action list does not take the focus from a click, so the arrows and
+          // the Tab stop go on from the item that had it.
+          onMouseDown={action && item.disabled ? (event) => event.preventDefault() : undefined}
+          onClick={(event) => {
             if (item.disabled) return;
-            if (props.onAction) props.onAction(item.value);
-            else props.onChange(item.value);
+            if (props.onAction) {
+              // Once per press: the second click of a double click opens nothing more.
+              if (event.detail <= 1) props.onAction(item.value);
+            } else props.onChange(item.value);
           }}
         >
           {item.icon}

@@ -39,16 +39,22 @@ other, never both.
    `"true"`. A single-selection listbox whose options carry no `aria-selected` is read with selection
    following focus (Chromium reports the focused option as selected), so the focused item would be said to
    be "selected" though choosing it does nothing.
-2. **Enter or Space with no modifier, or a click, calls `onAction`** with the focused item. A key held down
-   opens once: a repeat (`event.repeat`) is ignored. An unavailable item opens nothing. Shift, Ctrl, Alt or ⌘
+2. **Enter or Space with no modifier, or a click, calls `onAction`** with the focused item. Enter opens as it
+   goes down. Space opens as it comes up, as a button's does, and only if it went down on the same item: an
+   action that opens a dialog and focuses its first button would otherwise hand the key's release to that
+   button (Firefox presses a button on Space's release). Space's keydown is still prevented, so the page does
+   not scroll. A key held down opens once: a repeat (`event.repeat`) is ignored. A double click opens once:
+   the second click (`detail` 2) does nothing more. An unavailable item opens nothing, and a click on it does
+   not take the focus, so the keys and the Tab stop go on from the item that had it. Shift, Ctrl, Alt or ⌘
    with Enter or Space are left to the product.
 3. **The Tab stop is the item last focused.** It is kept in the list's own state, not in `value`, and is never
    drawn as a selection. Nothing clears it on blur, so Tab returns to it after the window loses and regains
    the focus. If that item goes or becomes unavailable, the stop falls back to the first available item. If
    none is available, the first item keeps it, so the list can still be reached and read.
-4. **The look.** `data-action` on the list. The focused item has the ring and a pressed one the pressed
-   surface. There is never a selection surface or edge, so in forced colours the focus ring is the only
-   outline in the list.
+4. **The look.** `data-action` on the list. The focused item has the ring. A pressed one has the pressed
+   surface, whether the pointer presses it (`:active`) or Enter or Space does (`data-pressed`, while the key
+   is down). There is never a selection surface or edge. In forced colours a rule keeps every outline off the
+   list's items except the focus ring, so the ring is the only outline in the list.
 5. **Selection lists are unchanged.** A list with `value` and `onChange` behaves and looks exactly as before.
 
 ## Consequences
