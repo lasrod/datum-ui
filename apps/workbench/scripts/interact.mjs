@@ -2783,6 +2783,21 @@ const markGeometry = `(mark) => {
   await page.context().close();
 }
 
+// Menu: a note that is an address is mono and wraps at the menu's widest (#123)
+{
+  const page = await open(hash({ page: 'components' }));
+  const menu = page.locator('[data-menu-address]');
+  await menu.scrollIntoViewIfNeeded();
+  const m = await menu.evaluate((el) => {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const note = el.querySelector('.datum-menu-item-note');
+    return { rem: el.getBoundingClientRect().width / rem, lines: Math.round(note.getBoundingClientRect().height / parseFloat(getComputedStyle(note).lineHeight)),
+      overflow: el.scrollWidth > el.clientWidth, mono: getComputedStyle(note).fontFamily.includes('Mono') };
+  });
+  check('menu: a note that is an address is mono, and wraps at the menu\'s widest, 24rem', Math.abs(m.rem - 24) <= 0.1 && m.lines >= 2 && !m.overflow && m.mono, JSON.stringify(m));
+  await page.context().close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

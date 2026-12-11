@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChevronDown, ChevronUp, Maximize, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
-  AnchoredTooltip, Button, ConsequencePopover, ContextMenu, ExternalLink, Field, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
+  AnchoredTooltip, Button, ConsequencePopover, ContextMenu, ExternalLink, externalHref, Field, ListBox, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Notice, PropertyGrid, PropertyRow, QuantityField, Section,
   StatusBar, StatusBarButton, StatusBarMessage, Submenu, Table, Toggletip, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
   type QuantityDef, type TableColumn, type TableSort, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@assurance-forge/datum-react';
@@ -187,8 +187,19 @@ function useDiagramMenu({ lang, fixture, canvas, selection, setSelection, onFit,
   });
   const node = about ? byId.get(about) : undefined;
   const label = node ? `${node.kind[lang]} ${node.ident}` : w.diagram;
+  const location = node ? EVIDENCE_PATHS[node.id] : undefined;
+  const href = location !== undefined ? externalHref(location) : null;
   const element = (
     <ContextMenu label={label} {...menu.menuProps}>
+      {/* Reading comes first, apart from the edits: the address it opens is the item's note, whole, before it
+          is chosen. A location that is not a web address leaves the item unavailable, saying why. */}
+      {location !== undefined ? (
+        <>
+          <MenuItem id="open-evidence" note={href ?? undefined} noteMono unavailable={href === null} reason={w.onlyWeb}
+            onAction={() => { if (href) say(href); }}>{w.openEvidence}</MenuItem>
+          <MenuSeparator />
+        </>
+      ) : null}
       <MenuSection title={w.add}>
         {ADDS.map((add) => {
           const reason = refused(node, add, w);
@@ -276,7 +287,7 @@ const WORDS = {
     cancelReview: 'Cancel review', cancelReviewAsk: 'Cancel this review? Its findings so far stay in the case.', keepReviewing: 'Keep reviewing',
     description: 'Description', descriptionAbout: 'More information: Description', descriptionTip: 'What the statement leaves out: context, assumptions, where it came from.',
     descriptionHint: 'Plain text. Nothing reads it in this demonstration.',
-    opens: '(opens in a new tab)',
+    opens: '(opens in a new tab)', openEvidence: 'Open evidence', onlyWeb: 'Only an http or https address opens.',
   },
   ja: {
     evidence: 'エビデンス', evidenceName: '名前', supports: '支える対象', location: '場所', evidenceNone: 'エビデンスはまだありません', evidenceHint: 'Enter でエビデンスを表示', showEvidence: (ident: string) => `${ident}を表示`,
@@ -298,7 +309,7 @@ const WORDS = {
     cancelReview: 'レビューを中止', cancelReviewAsk: 'このレビューを中止しますか？これまでの所見はケースに残ります。', keepReviewing: 'レビューを続ける',
     description: '説明', descriptionAbout: '「説明」の詳細', descriptionTip: '記述に書かれていないこと：背景、前提、出典。',
     descriptionHint: 'プレーンテキスト。このデモでは何にも使われません。',
-    opens: '（新しいタブで開きます）',
+    opens: '（新しいタブで開きます）', openEvidence: 'エビデンスを開く', onlyWeb: 'http または https のアドレスだけが開きます。',
   },
 };
 

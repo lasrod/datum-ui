@@ -18,6 +18,10 @@ break the contract, and this file says how to migrate. See
   noreferrer`); with it the product opens the address itself, inside the click, as a desktop shell does, and a
   middle click comes there too. A text that is not the address, or is cut, shows the address in a tooltip. An
   address breaks anywhere (`breakAnywhere`, on when the text is the address); `mono` sets it in monospace.
+- `noteMono` on `MenuItem`, and `data-break="anywhere"` on `.datum-menu-item-note` with `.datum-mono`: a note
+  that is an address or a path, such as the web address an "Open evidence" item opens, in mono and breaking
+  between any two characters, so a long one wraps at the menu's widest (24rem, or the window less 8px each
+  side) rather than widening it (#123).
 - `externalHref(text, schemes?)` and `EXTERNAL_SCHEMES`: the External link's rule, for a product that checks an
   address before it shows or opens it.
 

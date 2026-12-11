@@ -155,11 +155,14 @@ function StatusBarLive() {
 }
 
 /** A menu as plain HTML, shown in place: the CSS contract, one forced state per cell. */
+/** Plain demonstration data: a 160-character web address, as a Solution's location may be. */
+const EVIDENCE_LONG = 'https://wiki.example.org/display/SAF/Brake+system+hardware-in-the-loop+test+campaign+2026/HIL-run-0412?view=attachments&version=12#results-summary';
+
 function StaticMenu({ force, children }: { force?: string; children: ReactNode }) {
   return <div className="datum-menu" role="menu" aria-label="Example" data-force={force}>{children}</div>;
 }
 
-function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note, reason, chosen, help, force }: {
+function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note, noteMono, reason, chosen, help, force }: {
   role?: string; checked?: boolean; disabled?: boolean; danger?: boolean; children: ReactNode; shortcut?: string;
   /** A help mark at the end (decisions/0036): its text is the item's description, and a tooltip beside the menu. */
   help?: { text: string; variant?: 'warning' };
@@ -167,6 +170,8 @@ function StaticItem({ role = 'menuitem', checked, disabled, danger, children, sh
   submenu?: 'closed' | 'open';
   /** Standing text: a line under the name, and the item's description. */
   note?: string;
+  /** The note is an address: mono, breaking anywhere (#123). */
+  noteMono?: boolean;
   /** Why an unavailable item cannot be chosen: its description, hidden, and shown beside the menu when it is chosen. */
   reason?: string;
   /** The item whose reason shows: focused, and what the specimen's tooltip is level with. */
@@ -182,7 +187,7 @@ function StaticItem({ role = 'menuitem', checked, disabled, danger, children, sh
       aria-describedby={note || help || reason ? noteId : undefined} data-force={chosen ? 'focus' : force} data-chosen={chosen ? '' : undefined}>
       <span className="datum-menu-item-label">
         <span id={nameId}>{children}</span>
-        {note ? <span className="datum-menu-item-note" id={noteId}>{note}</span> : null}
+        {note ? <span className={noteMono ? 'datum-menu-item-note datum-mono' : 'datum-menu-item-note'} data-break={noteMono ? 'anywhere' : undefined} id={noteId}>{note}</span> : null}
         {help && !note ? <span className="datum-visually-hidden" id={noteId}>{help.text}</span> : null}
         {reason && !note && !help ? <span className="datum-visually-hidden" id={noteId}>{reason}</span> : null}
       </span>
@@ -906,6 +911,19 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <span />
           <StaticMenu force="focus"><StaticItem disabled shortcut="Ctrl+S" note="Nothing has changed">Save</StaticItem></StaticMenu>
           <StaticMenu><StaticItem disabled shortcut="Ctrl+S" note="Nothing has changed">Save</StaticItem></StaticMenu>
+        </div>
+        <div className="wb-examples">
+          <Example caption="A note that is an address: mono, breaking anywhere, at the menu's widest (24rem)">
+            {/* The menu's own surface, standing in the page, so its widest is the one a popup has. */}
+            <div className="datum-popover" data-kind="menu" data-menu-address="">
+              <StaticMenu>
+                <StaticItem note={EVIDENCE_LONG} noteMono force="focus">Open evidence 1</StaticItem>
+                <StaticItem note="https://example.org/r/0412" noteMono>Open evidence 2</StaticItem>
+                <hr className="datum-menu-separator" />
+                <StaticItem>Add Context</StaticItem>
+              </StaticMenu>
+            </div>
+          </Example>
         </div>
         <ReasonMenus />
       </Block>

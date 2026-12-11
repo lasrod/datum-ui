@@ -203,6 +203,12 @@ type MenuItemProps = {
    */
   note?: string;
   /**
+   * The note is an address or a path, such as the web address an "Open evidence" item opens: in mono, and
+   * breaking between any two characters, so a long one wraps at the menu's widest (24rem, or the window less
+   * 8px each side) rather than widening it (#123).
+   */
+  noteMono?: boolean;
+  /**
    * What the command does that its name does not say, or a condition worth knowing before choosing it: a
    * toggletip's text, for an item (decisions/0036, D8). A mark at the item's end, not focusable; the text
    * is the item's description, and shows in a tooltip beside the menu while the item has focus or the
@@ -220,7 +226,7 @@ type MenuItemProps = {
   onAction?: (anchor: MenuAnchor | null) => void;
 };
 
-export function MenuItem({ id, children, icon, shortcut, danger, disabled, unavailable, textValue, note, reason, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
+export function MenuItem({ id, children, icon, shortcut, danger, disabled, unavailable, textValue, note, noteMono, reason, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
   const menu = useContext(MenuActionContext);
   const say = useContext(MenuSayContext);
   const item = useRef<HTMLDivElement>(null);
@@ -260,7 +266,8 @@ export function MenuItem({ id, children, icon, shortcut, danger, disabled, unava
           <span className="datum-menu-item-label">
             <Text slot="label">{children}</Text>
             {note || hidden ? (
-              <Text slot="description" className={note ? 'datum-menu-item-note' : 'datum-visually-hidden'}>
+              <Text slot="description" className={note ? cx('datum-menu-item-note', noteMono && 'datum-mono') : 'datum-visually-hidden'}
+                data-break={note && noteMono ? 'anywhere' : undefined}>
                 {note}{note && hidden ? <span className="datum-visually-hidden"> {hidden}</span> : null}{note ? null : hidden}
               </Text>
             ) : null}

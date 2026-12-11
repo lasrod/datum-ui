@@ -220,6 +220,10 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A `note` is standing text on a line under an item's name, and its description: for a `disabled` item,
   which the arrow keys skip, so it has no other way to say why, or where the words should stand. Do not
   use it for the reason of an unavailable item: a menu of them grows by a line each.
+- A note that is an address or a path, such as the web address an "Open evidence" item opens, takes
+  `noteMono`: it is in mono and breaks between any two characters, so it is whole before the item is chosen,
+  and read as its description. A menu is at most 24rem wide, or the window less 8px each side, so a
+  300-character address wraps at that width rather than widening the menu across the window (#123).
 - A submenu is an item with a drawn chevron at its end (`Submenu`). It stays marked while its submenu
   is open, and the submenu shares its parent's boundary. Keep to two levels where you can. A shortcut
   on an item is text: binding the key is the application's.

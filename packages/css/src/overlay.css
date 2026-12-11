@@ -56,6 +56,13 @@
  *   <span class="datum-menu-item-label"><span>Delete</span>
  *     <span class="datum-menu-item-note" id="del-why">The ego vehicle cannot be deleted</span></span>
  *
+ * A note that is an address or a path, such as the web address an item opens, is in mono and breaks
+ * between any two characters (data-break="anywhere"), so it is whole, before the item is chosen, and a
+ * long one wraps at the menu's widest, 24rem (or the window less 8px each side), rather than widening it:
+ *
+ *   <span class="datum-menu-item-label"><span>Open evidence</span>
+ *     <span class="datum-menu-item-note datum-mono" data-break="anywhere">https://wiki.example.org/display/SAF/HIL-run-0412</span></span>
+ *
  * A context menu is the same menu, opened at a point: a popover="manual" placed by the page with
  * position: fixed at the pointer (inset: auto, then left and top from clientX and clientY), or
  * below the focused item for the context-menu key and Shift+F10. Keeping it in the viewport,
@@ -177,6 +184,10 @@
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
     line-height: var(--datum-type-metadata-line-height);
+  }
+
+  .datum-menu-item-note[data-break="anywhere"] {
+    word-break: break-all;
   }
 
   .datum-menu-shortcut {
