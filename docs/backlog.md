@@ -13,6 +13,16 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
+- External link, menu note and links in Table cells (`decisions/0045`, `0046`; #121 to #124): only Chromium
+  was measured, and only its accessibility tree read; no real screen reader (NVDA, JAWS, VoiceOver) has read
+  the link's "(opens …)" words, the grid's links hint or F2 into a cell. Firefox and WebKit unchecked,
+  including WebKitGTK, where the glyph's mask and `1lh` need a look. A path is shown percent-encoded
+  (`/%E3%83%91…`), as the browser serialises it, which is exact but unreadable for a Japanese path; a
+  decoded display that still shows every byte that differs would need a rule of its own. No length cap: a
+  very long address wraps in full. The vanilla example's Table link has `tabindex="-1"` but no script for
+  F2 or Escape; the geodata viewer would need its own. In the Diagram workspace composition at touch
+  density the evidence register is shorter than a row with its heading, so the focused row sits under the
+  sticky head; a composition matter, not the Table's.
 - Multi-line field (`decisions/0042`): keeping the caret in view while a box grows inside a dock that
   scrolls (the browser scrolls the box, not always the dock); scroll chaining at the box's end, where a
   wheel passes to the dock; WebKitGTK (the geodata viewer's and Tauri's Linux WebView) and Firefox before
