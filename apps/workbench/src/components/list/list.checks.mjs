@@ -182,6 +182,18 @@ export default async function listChecks({ open, hash, check }) {
     await status.filter({ hasText: 'moved' }).waitFor();
     check('grouped list: a change while the focus is outside the list leaves the focus where it is',
       await move.evaluate((el) => document.activeElement === el), await page.evaluate(() => document.activeElement?.textContent));
+    // What moves is the finding selected when the change arrives, not when its button was pressed: the arrows
+    // in the list during the wait choose another.
+    await changes.getByRole('button', { name: 'Restore' }).click();
+    await list.getByRole('option', { name: target }).click();
+    await move.click();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('ArrowUp');
+    const chosen = (await read()).focused;
+    await status.filter({ hasText: 'moved' }).waitFor();
+    const after = await read();
+    check('grouped list demo: the finding selected when the change arrives is the one that moves, and keeps the focus',
+      chosen === 'The claim does not say in which operating domain it holds.' && after.focused === chosen && after.group === 'G2', JSON.stringify({ chosen, after }));
     await page.context().close();
   }
   {

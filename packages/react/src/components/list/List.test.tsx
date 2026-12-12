@@ -574,6 +574,38 @@ describe('ListBox keeps the focus when its items change (#145)', () => {
     expect(stops()).toHaveLength(1);
   });
 
+  it('ends the Tab stop the focus was given back to once the product sets a value itself, so nothing selected starts again from the first', async () => {
+    const user = userEvent.setup();
+    const controlled = (groups: Group[], value: string | null) => (
+      <><ListBox label="Findings" value={value} onChange={() => {}} groups={groups} /><button type="button">After</button></>
+    );
+    const shorter = [{ ...A, items: [A.items[0]!] }, B];
+    const { rerender } = render(controlled(START, null));
+    await user.click(option('Stale tree'));
+    rerender(controlled(shorter, null));
+    expect(option('No evidence')).toHaveFocus();
+    // The product chooses, then clears its choice: the list has nothing selected as at the start.
+    rerender(controlled(shorter, 'p0'));
+    rerender(controlled(shorter, null));
+    expect(option('No target')).toHaveAttribute('tabindex', '0');
+    expect(stops()).toHaveLength(1);
+  });
+
+  it('keeps the Tab stop with the focus when the product refuses a choice made from the item the focus was given back to', async () => {
+    const user = userEvent.setup();
+    const refusing = (groups: Group[]) => (
+      <><ListBox label="Findings" value={null} onChange={() => {}} groups={groups} /><button type="button">After</button></>
+    );
+    const { rerender } = render(refusing(START));
+    await user.click(option('Stale tree'));
+    rerender(refusing([{ ...A, items: [A.items[0]!] }, B]));
+    expect(option('No evidence')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(option('Scope unclear')).toHaveFocus();
+    expect(option('Scope unclear')).toHaveAttribute('tabindex', '0');
+    expect(stops()).toHaveLength(1);
+  });
+
   it('moves the focus to the option that went\'s place in a flat list too', async () => {
     const user = userEvent.setup();
     const flat = (items: Item[]) => <ListBox label="Recent files" items={items} onAction={() => {}} />;

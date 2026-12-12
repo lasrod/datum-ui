@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, ListBox, type ListGroup } from '@assurance-forge/datum-react';
 import { Block, Example, Matrix, type State } from '../../lib/specimen';
 
@@ -72,9 +72,17 @@ function GroupsDemo() {
   const [waiting, setWaiting] = useState(false);
   const [said, setSaid] = useState('Nothing has changed yet.');
   const present = groups.some((group) => group.items.some((item) => item.value === finding));
-  const later = (change: () => void) => {
+  // The change acts on the finding selected when it arrives: the arrows may choose another in the wait.
+  const selected = useRef(finding);
+  useEffect(() => { selected.current = finding; }, [finding]);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const later = (change: (value: string) => void) => {
     setWaiting(true);
-    window.setTimeout(() => { setWaiting(false); change(); }, 2000);
+    timer.current = window.setTimeout(() => {
+      setWaiting(false);
+      if (selected.current) change(selected.current);
+    }, 2000);
   };
   const why = waiting ? 'A change is on its way' : 'Nothing selected';
   return (
@@ -83,13 +91,12 @@ function GroupsDemo() {
         <ListBox label="Findings" value={finding} onChange={setFinding} groups={groups} />
       </div>
       <div className="wb-list-changes" data-list-changes="">
-        <Button unavailable={waiting || !present} reason={why} onClick={() => later(() => {
-          if (!finding) return;
-          setGroups((before) => moveOn(before, finding));
+        <Button unavailable={waiting || !present} reason={why} onClick={() => later((value) => {
+          setGroups((before) => moveOn(before, value));
           setSaid('The selected finding moved to the next element.');
         })}>Move it in 2 seconds</Button>
-        <Button unavailable={waiting || !present} reason={why} onClick={() => later(() => {
-          setGroups((before) => before.map((group) => ({ ...group, items: group.items.filter((item) => item.value !== finding) })));
+        <Button unavailable={waiting || !present} reason={why} onClick={() => later((value) => {
+          setGroups((before) => before.map((group) => ({ ...group, items: group.items.filter((item) => item.value !== value) })));
           setSaid('The selected finding was withdrawn.');
         })}>Withdraw it in 2 seconds</Button>
         <Button unavailable={waiting || groups === FINDINGS} reason={waiting ? 'A change is on its way' : 'Nothing has changed'}

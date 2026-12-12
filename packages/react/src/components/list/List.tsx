@@ -103,9 +103,12 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   const id = useId();
   const ref = useRef<HTMLElement>(null);
   // An action list's Tab stop: the item last focused, kept when the focus leaves the list (a blur to
-  // another window has no related target, and must not lose it). In a selection list with nothing
-  // selected, the item the focus was given back to after its own item went (#145), until one is chosen.
+  // another window has no related target, and must not lose it).
   const [last, setLast] = useState<V | null>(null);
+  // A selection list's Tab stop with nothing selected, once the focus was given back to an item after its
+  // own went (#145), or moved from there by a choice the product has not taken. It holds only while
+  // `value` is what it was then: any new value, the product's own included, ends it.
+  const [caret, setCaret] = useState<{ item: V; value: V | null } | null>(null);
   // The option that has the focus, while the focus is in the list (#145). An option that moves to another
   // group is mounted again under that group, and one that goes is removed: either way the browser leaves
   // the focus on the page's body, and the effect below gives it back.
@@ -117,10 +120,14 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   const value = action ? null : props.value;
   const firstEnabled = items.findIndex((item) => !item.disabled);
   const selectedIndex = items.findIndex((item) => item.value === value);
-  const lastIndex = items.findIndex((item) => item.value === last && !item.disabled);
+  // A new value ends the caret for good, so a value cleared again later starts from the first (decisions/0049).
+  if (caret && caret.value !== value) setCaret(null);
+  const lastIndex = action ? items.findIndex((item) => item.value === last && !item.disabled) : -1;
+  const caretIndex = !action && selectedIndex < 0 && caret && caret.value === value
+    ? items.findIndex((item) => item.value === caret.item && !item.disabled) : -1;
   const focusIndex = action
     ? (lastIndex >= 0 ? lastIndex : firstEnabled >= 0 ? firstEnabled : 0)
-    : selectedIndex >= 0 ? selectedIndex : lastIndex >= 0 ? lastIndex : firstEnabled;
+    : selectedIndex >= 0 ? selectedIndex : caretIndex >= 0 ? caretIndex : firstEnabled;
 
   // After the items change, give the focus back if its option was mounted again or removed (#145): to the
   // same item if it is still there, else (in a selection list) to the selected item, else to the item now
@@ -139,7 +146,8 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     if (!item) return;
     // The Tab stop goes with the focus: an action list's is the item focused; a selection list's is the
     // selected item, or with nothing selected the item the focus is given to.
-    if (action || selectedIndex < 0) setLast(item.value);
+    if (action) setLast(item.value);
+    else if (selectedIndex < 0) setCaret({ item: item.value, value });
     ref.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
   });
 
@@ -165,7 +173,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     // With nothing selected, the arrows start from before the first item, as a native list box's do
     // (#140): Down selects the first available item, the one holding the Tab stop, and Up the last.
     // Not when the focus was given back to an item after its own went (#145): the arrows go on from there.
-    const unselected = !action && selectedIndex < 0 && lastIndex < 0;
+    const unselected = !action && selectedIndex < 0 && caretIndex < 0;
     const key = unselected && event.key === 'ArrowDown' ? 'Home' : unselected && event.key === 'ArrowUp' ? 'End' : event.key;
     const index = nextIndex(key, focusIndex, items.length, 'vertical', (i) => !items[i]?.disabled);
     if (index === null) return;
@@ -177,10 +185,11 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     ref.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
   };
 
-  // A choice ends the Tab stop the focus was given back to: the selection holds it from now on.
+  // A choice from the item the focus was given back to carries that Tab stop to the item chosen, in case
+  // the product does not take it; once it does, the new value ends it.
   const select = (chosen: V) => {
     if (action) return;
-    if (last !== null) setLast(null);
+    if (caretIndex >= 0) setCaret({ item: chosen, value });
     props.onChange(chosen);
   };
 

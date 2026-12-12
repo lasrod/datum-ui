@@ -29,8 +29,9 @@ nowhere (on `<body>`), `ListBox` gives it back:
    what a native list box does when its focused option is removed. The Tab stop goes with it, and the arrows
    move on from it. In a selection list with nothing selected, the item takes the Tab stop without being
    selected: a change of data never calls `onChange`. The arrows then move from that item, rather than from
-   before the first as `decisions/0049` has it, since the user can see where they are. The next choice
-   ends it.
+   before the first as `decisions/0049` has it, since the user can see where they are. A choice the product
+   does not take carries this Tab stop to the item chosen; any new `value`, the product's own included,
+   ends it, so a value cleared again later starts from before the first item as before.
 4. **Only when the focus was in the list.** The list records the focused option on focus and lets go of it
    when the focus leaves for another element, or for nothing, as a click on the page leaves it. A window
    losing the focus keeps it, since the focus comes back to the option. A change never takes the focus from
