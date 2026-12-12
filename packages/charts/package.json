@@ -1,6 +1,6 @@
 {
   "name": "@assurance-forge/datum-charts",
-  "version": "0.4.0-rc.7",
+  "version": "0.4.0-rc.8",
   "description": "Framework-free canvas charts for DATUM: live telemetry plots that read their colours from the DATUM tokens.",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {

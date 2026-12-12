@@ -4,7 +4,11 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.4.0-rc.8
+
+Since 0.4.0-rc.7 a `ListBox` keeps the focus when its items change under it, also when the focused item
+moves to another group (#145). Nothing asks a product to migrate. Published from the tag `v0.4.0-rc.8` under the
+`next` dist-tag.
 
 ### Fixed
 
