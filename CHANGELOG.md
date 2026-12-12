@@ -4,7 +4,13 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.4.0-rc.7
+
+Since 0.4.0-rc.6 a `ListBox` item can carry a second line, its description, such as a finding's marks (#136),
+and a `ListBox` can group its items under headings in one list, with one Tab stop and the arrows crossing the
+groups (#137), in both its selection and its action mode. With nothing selected, the first ArrowDown now
+selects the first item instead of the one after it (#140). Nothing asks a product to migrate. Published from
+the tag `v0.4.0-rc.7` under the `next` dist-tag.
 
 ### Added
 
