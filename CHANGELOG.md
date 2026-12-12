@@ -4,7 +4,12 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.4.0-rc.9
+
+Since 0.4.0-rc.8 a short, narrow `Workspace` gives its centre surface the height a closed or short
+bottom dock leaves (#154). Nothing asks a product to migrate, but the rule needs its host to be a size
+container that scrolls, as `docs/integration.md` now says. Published from the tag `v0.4.0-rc.9` under the
+`next` dist-tag.
 
 ### Fixed
 
