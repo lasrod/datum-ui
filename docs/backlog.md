@@ -137,6 +137,11 @@ Known gaps, found while building v0.2. Highest value first.
   first line at its unshifted place, so at touch density a one-line label's icon is 2px above the
   centred text. To check: NVDA and VoiceOver on a group's name and an option's description,
   Firefox and WebKit.
+- ListBox selection keys (#140, `decisions/0049`): a selection list moves and selects on an arrow, Home or
+  End held with Shift, Ctrl, Alt or ⌘, and prevents the key's default, where an action list leaves those
+  chords alone (`decisions/0047`); with nothing selected, Shift+Down now also acts as Home. With nothing
+  selected, Down is mapped from `value`, so a product whose `onChange` stores the value late, or refuses
+  it, sees each Down select the first item again.
 
 ## Known defects
 - **List and tree rows right to left:** the selected edge is drawn with a physical x offset, so right to
