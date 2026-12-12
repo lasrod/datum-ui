@@ -134,6 +134,57 @@ export default async function listChecks({ open, hash, check }) {
     await page.context().close();
   }
   {
+    // The items change under the focus (#145, decisions/0050): the selected finding moves to the next element
+    // two seconds after its button, while the focus is back in the list. Each group is its own list element,
+    // so the option is mounted again under the other group; the focus and the Tab stop stay on it. Withdrawn,
+    // the focus goes to the finding now at its place.
+    const page = await open(hash({ page: 'components' }));
+    const demo = page.locator('[data-list-groups-demo]');
+    const list = demo.getByRole('listbox', { name: 'Findings' });
+    const changes = page.locator('[data-list-changes]');
+    const status = page.locator('[data-list-changed]');
+    const target = 'No failure rate target is stated for the hazard.';
+    const read = () => list.evaluate((el) => {
+      const active = document.activeElement;
+      const option = active?.closest('[role="option"]');
+      const inside = option && el.contains(option);
+      return {
+        focused: inside ? option.querySelector('.datum-list-item-label')?.textContent : active?.tagName,
+        group: inside ? option.closest('[role="group"]')?.querySelector('.datum-list-heading')?.textContent?.slice(0, 2) : undefined,
+        stop: el.querySelector('[tabindex="0"] .datum-list-item-label')?.textContent,
+        stops: el.querySelectorAll('[tabindex="0"]').length,
+      };
+    });
+    await list.getByRole('option', { name: target }).click();
+    await changes.getByRole('button', { name: 'Move it in 2 seconds' }).click();
+    await page.keyboard.press('Shift+Tab');
+    const before = await read();
+    await status.filter({ hasText: 'moved' }).waitFor();
+    const moved = await read();
+    check('grouped list: the focused option moved to another group keeps the focus and the Tab stop',
+      before.focused === target && before.group === 'G2' && moved.focused === target && moved.group === 'G3' && moved.stop === target && moved.stops === 1,
+      JSON.stringify({ before, moved }));
+    await page.keyboard.press('ArrowUp');
+    check('grouped list: the keys go on from the moved option, in its new place',
+      (await read()).focused === 'No evidence is linked, so the claim stands unsupported.', JSON.stringify(await read()));
+    await page.keyboard.press('ArrowDown');
+    await changes.getByRole('button', { name: 'Withdraw it in 2 seconds' }).click();
+    await list.locator('[tabindex="0"]').focus();
+    await status.filter({ hasText: 'withdrawn' }).waitFor();
+    const gone = await read();
+    check('grouped list: when the focused option goes, the focus and the Tab stop go to the option now at its place, the last',
+      gone.focused === 'No evidence is linked, so the claim stands unsupported.' && gone.stop === gone.focused && gone.stops === 1, JSON.stringify(gone));
+    // With the focus outside the list, a change takes nothing from it.
+    await changes.getByRole('button', { name: 'Restore' }).click();
+    await list.getByRole('option', { name: target }).click();
+    const move = changes.getByRole('button', { name: 'Move it in 2 seconds' });
+    await move.click();
+    await status.filter({ hasText: 'moved' }).waitFor();
+    check('grouped list: a change while the focus is outside the list leaves the focus where it is',
+      await move.evaluate((el) => document.activeElement === el), await page.evaluate(() => document.activeElement?.textContent));
+    await page.context().close();
+  }
+  {
     // Nothing selected (#140): in the Diagram workspace's Review, a grouped list with no finding chosen, the
     // first ArrowDown selects the item holding the Tab stop, the first group's first item, not the one after.
     const page = await open(hash({ page: 'compositions' }), { viewport: { width: 1600, height: 1000 } });

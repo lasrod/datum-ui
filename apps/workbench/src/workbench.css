@@ -499,6 +499,14 @@
     gap: var(--datum-space-12);
   }
 
+  /* The List's changes that arrive while the focus is in it (decisions/0050). */
+  .wb-list-changes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-8) var(--datum-space-12);
+  }
+
   /* A stand-in for a canvas: somewhere to open a context menu. */
   .wb-help-demo-board {
     padding: var(--datum-space-16) var(--datum-space-12);

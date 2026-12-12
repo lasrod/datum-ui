@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { cx, nextIndex } from '../../internal';
 
 export type ListItem<V extends string> = {
@@ -57,6 +57,22 @@ type ListBoxAction<V extends string> = ListBoxCommon<V> & {
 type ListBoxProps<V extends string> = ListBoxSelect<V> | ListBoxAction<V>;
 
 /**
+ * Where the focus goes back to after the items change under it (#145): the item with the value that had it,
+ * if it is still there and available; else the selected item, in a selection list; else the item now at the
+ * place it had, the last if the list is shorter, or the nearest available one after it, then before it.
+ * -1 when no item is available.
+ */
+function refocusIndex<V extends string>(items: ReadonlyArray<ListItem<V>>, value: V, place: number, selectedIndex: number): number {
+  const same = items.findIndex((item) => item.value === value);
+  if (same >= 0 && !items[same]?.disabled) return same;
+  if (selectedIndex >= 0 && !items[selectedIndex]?.disabled) return selectedIndex;
+  const at = Math.min(Math.max(place, 0), items.length - 1);
+  for (let i = at; i < items.length; i++) if (!items[i]?.disabled) return i;
+  for (let i = at - 1; i >= 0; i--) if (!items[i]?.disabled) return i;
+  return -1;
+}
+
+/**
  * Single-selection list (WAI-ARIA listbox): one Tab stop, Up/Down/Home/End move
  * and select. Selection is marked on the inline-start edge. With nothing selected, Down selects
  * the first available item and Up the last, as a native list box does (decisions/0049).
@@ -71,6 +87,10 @@ type ListBoxProps<V extends string> = ListBoxSelect<V> | ListBoxAction<V>;
  * `groups` in place of `items`, the options stand in groups, each named by its heading, which is never
  * focused: the list keeps one Tab stop and the keys move through every group's items in order.
  *
+ * When the items change under the focus (decisions/0050), the focus stays on its item, also when the
+ * item moves to another group; if the item goes, the focus goes to the item now at its place. Only
+ * when the focus was in the list: it is never taken from anything else.
+ *
  * For an expandable hierarchy use `Tree`; `level` here only
  * indents a flat list.
  */
@@ -83,17 +103,45 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   const id = useId();
   const ref = useRef<HTMLElement>(null);
   // An action list's Tab stop: the item last focused, kept when the focus leaves the list (a blur to
-  // another window has no related target, and must not lose it).
+  // another window has no related target, and must not lose it). In a selection list with nothing
+  // selected, the item the focus was given back to after its own item went (#145), until one is chosen.
   const [last, setLast] = useState<V | null>(null);
+  // The option that has the focus, while the focus is in the list (#145). An option that moves to another
+  // group is mounted again under that group, and one that goes is removed: either way the browser leaves
+  // the focus on the page's body, and the effect below gives it back.
+  const held = useRef<{ element: HTMLElement; value: V } | null>(null);
+  // The items as last drawn, to find where the option that had the focus stood.
+  const drawn = useRef(items);
   // The item an Enter or Space is pressing, for the pressed look, until the key comes up.
   const [pressed, setPressed] = useState<V | null>(null);
   const value = action ? null : props.value;
   const firstEnabled = items.findIndex((item) => !item.disabled);
   const selectedIndex = items.findIndex((item) => item.value === value);
-  const lastIndex = action ? items.findIndex((item) => item.value === last && !item.disabled) : -1;
+  const lastIndex = items.findIndex((item) => item.value === last && !item.disabled);
   const focusIndex = action
     ? (lastIndex >= 0 ? lastIndex : firstEnabled >= 0 ? firstEnabled : 0)
-    : selectedIndex >= 0 ? selectedIndex : firstEnabled;
+    : selectedIndex >= 0 ? selectedIndex : lastIndex >= 0 ? lastIndex : firstEnabled;
+
+  // After the items change, give the focus back if its option was mounted again or removed (#145): to the
+  // same item if it is still there, else (in a selection list) to the selected item, else to the item now
+  // at its place. Only when the focus was in the list and is now nowhere, so it is never taken from
+  // anything else.
+  useLayoutEffect(() => {
+    const was = held.current;
+    const before = drawn.current;
+    drawn.current = items;
+    if (!was || was.element.isConnected) return;
+    held.current = null;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    const index = refocusIndex(items, was.value, before.findIndex((item) => item.value === was.value), action ? -1 : selectedIndex);
+    const item = items[index];
+    if (!item) return;
+    // The Tab stop goes with the focus: an action list's is the item focused; a selection list's is the
+    // selected item, or with nothing selected the item the focus is given to.
+    if (action || selectedIndex < 0) setLast(item.value);
+    ref.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
+  });
 
   const itemAt = (target: EventTarget) => {
     const at = (target as HTMLElement).closest<HTMLElement>('[role="option"]');
@@ -116,7 +164,8 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     }
     // With nothing selected, the arrows start from before the first item, as a native list box's do
     // (#140): Down selects the first available item, the one holding the Tab stop, and Up the last.
-    const unselected = !action && selectedIndex < 0;
+    // Not when the focus was given back to an item after its own went (#145): the arrows go on from there.
+    const unselected = !action && selectedIndex < 0 && lastIndex < 0;
     const key = unselected && event.key === 'ArrowDown' ? 'Home' : unselected && event.key === 'ArrowUp' ? 'End' : event.key;
     const index = nextIndex(key, focusIndex, items.length, 'vertical', (i) => !items[i]?.disabled);
     if (index === null) return;
@@ -124,8 +173,15 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     const item = items[index];
     if (!item) return;
     if (action) setLast(item.value);
-    else props.onChange(item.value);
+    else select(item.value);
     ref.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
+  };
+
+  // A choice ends the Tab stop the focus was given back to: the selection holds it from now on.
+  const select = (chosen: V) => {
+    if (action) return;
+    if (last !== null) setLast(null);
+    props.onChange(chosen);
   };
 
   const option = (item: ListItem<V>, index: number) => {
@@ -148,7 +204,10 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
         data-index={action ? index : undefined}
         data-pressed={action && pressed === item.value ? '' : undefined}
         tabIndex={index === focusIndex ? 0 : -1}
-        onFocus={action ? () => setLast(item.value) : undefined}
+        onFocus={(event) => {
+          held.current = { element: event.currentTarget, value: item.value };
+          if (action) setLast(item.value);
+        }}
         // An unavailable item in an action list does not take the focus from a click, so the arrows and
         // the Tab stop go on from the item that had it.
         onMouseDown={action && item.disabled ? (event) => event.preventDefault() : undefined}
@@ -157,7 +216,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
           if (props.onAction) {
             // Once per press: the second click of a double click opens nothing more.
             if (event.detail <= 1) props.onAction(item.value);
-          } else props.onChange(item.value);
+          } else select(item.value);
         }}
       >
         {item.icon}
@@ -185,7 +244,21 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       // Only the Space that went down on this item, with no modifier, opens it.
       if (event.key === ' ' && plain(event) && item && !item.disabled && item.value === was) props.onAction?.(item.value);
     } : undefined,
-    onBlur: action ? () => setPressed(null) : undefined,
+    onBlur: (event: FocusEvent<HTMLElement>) => {
+      if (action) setPressed(null);
+      const to = event.relatedTarget as Node | null;
+      if (to && ref.current?.contains(to)) return;
+      const was = held.current;
+      if (to) {
+        held.current = null;
+        return;
+      }
+      // No related target: a click on the page, which leaves the focus on its body, or the window losing
+      // the focus, which leaves it on the option. Once the focus has settled, only the first lets go.
+      queueMicrotask(() => {
+        if (held.current === was && was && document.activeElement !== was.element) held.current = null;
+      });
+    },
     'data-action': action ? '' : undefined,
   };
 
