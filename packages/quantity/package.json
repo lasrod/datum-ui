@@ -1,6 +1,6 @@
 {
   "name": "@assurance-forge/datum-quantity",
-  "version": "0.4.0-rc.7",
+  "version": "0.4.0-rc.8",
   "description": "Framework-free quantity rules for DATUM: parsing, formatting, stepping, bounds and a small input binding.",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
