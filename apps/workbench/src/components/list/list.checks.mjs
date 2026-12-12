@@ -116,4 +116,21 @@ export default async function listChecks({ open, hash, check }) {
     check('grouped list: a long label stops at two lines, and the second line is one', clamp.lines === 2 && clamp.cut && clamp.descriptionLines === 1, JSON.stringify(clamp));
     await page.context().close();
   }
+  {
+    // At touch density a short two-line item is shorter than the row's minimum: its text is centred in the
+    // row, label and second line together, not spread to its edges.
+    const page = await open(hash({ page: 'components', density: 'touch' }));
+    const list = page.locator('[data-list-groups-demo]').getByRole('listbox', { name: 'Findings' });
+    const at = await list.getByRole('option', { name: 'No failure rate target is stated for the hazard.' }).evaluate((option) => {
+      const row = option.getBoundingClientRect();
+      const label = option.querySelector('.datum-list-item-label').getBoundingClientRect();
+      const description = option.querySelector('.datum-list-item-description').getBoundingClientRect();
+      const line = parseFloat(getComputedStyle(option.querySelector('.datum-list-item-label')).lineHeight);
+      // The label's box is its one line: a box grown to fill the row would put the space between the lines.
+      return { above: label.top - row.top, below: row.bottom - description.bottom, between: description.top - label.bottom, labelSpare: label.height - line, height: row.height };
+    });
+    check('grouped list: at touch density a short two-line item is centred in its row, its two lines together',
+      Math.abs(at.above - at.below) < 0.6 && Math.abs(at.between) < 0.6 && Math.abs(at.labelSpare) < 0.6 && at.height >= 48, JSON.stringify(at));
+    await page.context().close();
+  }
 }

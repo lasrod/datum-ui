@@ -374,6 +374,11 @@ export function DiagramWorkspace() {
   const [openCase, setOpenCase] = useState('braking');
   // The review's findings, grouped under the node each is on; choosing one selects its node too.
   const [finding, setFinding] = useState<string | null>(null);
+  // The finding stays chosen while its node is the selection, and is let go when the selection moves on:
+  // one subject, not two, and coming back to the node does not choose a finding for the person.
+  useEffect(() => {
+    if (finding && FINDINGS.find((f) => f.id === finding)?.node !== selection.active) setFinding(null);
+  }, [finding, selection.active]);
   const findingGroups = fixture.nodes.flatMap((n) => {
     const items = FINDINGS.filter((f) => f.node === n.id).map((f) => ({ value: f.id, label: f.summary[lang], description: f.marks[lang] }));
     return items.length ? [{ id: n.id, heading: `${n.ident} ${n.text[lang]}`, items }] : [];
@@ -561,8 +566,7 @@ export function DiagramWorkspace() {
               items={problems.map((p) => ({ value: p.id, label: `${p.ident}: ${p.status![lang]}`, meta: p.kind[lang] }))} />
           ) }, { id: 'review', label: `${w.review} (${FINDINGS.length})`, content: (
             <ListBox label={w.review} groups={findingGroups}
-              // The finding stays chosen while its node is the selection: one subject, not two.
-              value={FINDINGS.find((f) => f.id === finding)?.node === selection.active ? finding : null}
+              value={finding}
               onChange={(id) => { setFinding(id); const on = FINDINGS.find((f) => f.id === id)?.node; if (on) select(on); }} />
           ) }, { id: 'evidence', label: `${w.evidence} (${evidence.length})`, content: (
             <Table label={w.evidence} columns={columns} rows={evidence} getRowId={(r) => r.id}

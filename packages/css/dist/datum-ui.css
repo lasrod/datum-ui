@@ -2702,7 +2702,9 @@
     min-block-size: calc(var(--datum-list-row-height) - 2 * var(--datum-space-4));
   }
 
+  /* flex: none: the label is its lines, never stretched to fill the column (it is flex: 1 in a row). */
   .datum-list-item-text > .datum-list-item-label {
+    flex: none;
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
@@ -2736,8 +2738,9 @@
     overflow-wrap: anywhere;
   }
 
+  /* The list's own 4px is the space above the first heading. */
   .datum-list-group:first-child > .datum-list-heading {
-    padding-block-start: var(--datum-space-4);
+    padding-block-start: 0;
   }
 
   .datum-list-item:hover {
@@ -2767,7 +2770,7 @@
 
   /* An action list: pressing an item is the only state it adds. Never a selection surface or edge:
    * nothing in it is selected. */
-  :is(.datum-list[data-action], .datum-list[data-action] > .datum-list-group) > .datum-list-item:is(:active, [data-pressed]):not([aria-disabled="true"]) {
+  :is(.datum-list[data-action], :where(.datum-list[data-action] > .datum-list-group)) > .datum-list-item:is(:active, [data-pressed]):not([aria-disabled="true"]) {
     background: var(--datum-surface-pressed);
   }
 
@@ -2793,11 +2796,11 @@
     /* An action list draws no selection (no option is aria-selected="true"), and no outline but its focus
      * ring, the 2px outline in the system's colour: focus never looks like a selection. Written as all
      * items off, then the focused one on, rather than :not(:focus-visible). */
-    :is(.datum-list[data-action], .datum-list[data-action] > .datum-list-group) > .datum-list-item {
+    :is(.datum-list[data-action], :where(.datum-list[data-action] > .datum-list-group)) > .datum-list-item {
       outline: none;
     }
 
-    :is(.datum-list[data-action], .datum-list[data-action] > .datum-list-group) > .datum-list-item:focus-visible {
+    :is(.datum-list[data-action], :where(.datum-list[data-action] > .datum-list-group)) > .datum-list-item:focus-visible {
       outline: var(--datum-focus-width) solid var(--datum-focus-ring);
       outline-offset: calc(-1 * var(--datum-focus-width));
     }

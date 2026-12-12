@@ -66,7 +66,8 @@ arrows; headings the product draws between options break the listbox's semantics
 - Assurance Forge passes a finding's first sentence as `label` and its marks as `description`, and the
   elements' findings as `groups`.
 - The action-list rules that reached only an item that is the list's child now reach a grouped item too
-  (`:is(.datum-list[data-action], .datum-list[data-action] > .datum-list-group) > .datum-list-item`).
+  (`:is(.datum-list[data-action], :where(.datum-list[data-action] > .datum-list-group)) > .datum-list-item`),
+  with the flat list's specificity unchanged, so a product's override of the old selector still wins.
 - Not part of this: sticky headings in a long grouped list, collapsing a group, and windowing a `ListBox`.
 - A screen-reader record (NVDA, VoiceOver) of how a grouped listbox's group name and an option's description
   are spoken is still to be made; only Chromium's accessibility tree has been checked.
