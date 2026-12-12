@@ -58,7 +58,8 @@ type ListBoxProps<V extends string> = ListBoxSelect<V> | ListBoxAction<V>;
 
 /**
  * Single-selection list (WAI-ARIA listbox): one Tab stop, Up/Down/Home/End move
- * and select. Selection is marked on the inline-start edge.
+ * and select. Selection is marked on the inline-start edge. With nothing selected, Down selects
+ * the first available item and Up the last, as a native list box does (decisions/0049).
  *
  * With `onAction` instead of `value` and `onChange`, a list of things to open (decisions/0047):
  * Up/Down/Home/End move the focus only, every option is `aria-selected="false"`, and Enter or
@@ -113,7 +114,11 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       if (event.key === 'Enter') props.onAction(item.value);
       return;
     }
-    const index = nextIndex(event.key, focusIndex, items.length, 'vertical', (i) => !items[i]?.disabled);
+    // With nothing selected, the arrows start from before the first item, as a native list box's do
+    // (#140): Down selects the first available item, the one holding the Tab stop, and Up the last.
+    const unselected = !action && selectedIndex < 0;
+    const key = unselected && event.key === 'ArrowDown' ? 'Home' : unselected && event.key === 'ArrowUp' ? 'End' : event.key;
+    const index = nextIndex(key, focusIndex, items.length, 'vertical', (i) => !items[i]?.disabled);
     if (index === null) return;
     event.preventDefault();
     const item = items[index];

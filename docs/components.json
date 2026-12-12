@@ -149,13 +149,15 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-list" }
       ],
       "contract": ["Long lists", "A list whose items open something", "A list item with a second line, and groups"],
-      "decisions": ["0047", "0048"],
+      "decisions": ["0047", "0048", "0049"],
       "keyboard": [
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects with arrow keys" },
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "opens the focused item with Enter or Space with no modifier, and with a click" },
         { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "action list: a held Enter opens once" },
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "has one Tab stop, never on a heading, and the arrows, Home and End cross the groups, skipping unavailable items" },
-        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "grouped list: ArrowDown crosses into the next group, past its heading" }
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "grouped list: ArrowDown crosses into the next group, past its heading" },
+        { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects the item that holds the Tab stop with the first ArrowDown, then moves on" },
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "grouped list with nothing selected: the first ArrowDown selects the first item, not the one after it" }
       ],
       "screenReaders": []
     },

@@ -19,6 +19,124 @@ describe('ListBox', () => {
   });
 });
 
+describe('ListBox with nothing selected (#140)', () => {
+  const FLAT = [
+    { value: 'a', label: 'Ego' },
+    { value: 'b', label: 'Target' },
+    { value: 'c', label: 'Pedestrian' },
+  ];
+  const GROUPS = [
+    { id: 'g7', heading: 'G7 Software is acceptably safe', items: [
+      { value: 'f1', label: 'No hazard named' },
+      { value: 'f2', label: 'Plan, not result' },
+    ] },
+    { id: 'sn2', heading: 'Sn2 Test report', items: [
+      { value: 'f3', label: 'Report undated' },
+      { value: 'f4', label: 'Scope unclear', disabled: true },
+    ] },
+  ];
+  type Item = { value: string; label: string; disabled?: boolean };
+  type Group = { id: string; heading: string; items: Item[] };
+  function Flat({ items }: { items: Item[] }) {
+    const [v, setV] = useState<string | null>(null);
+    return <ListBox label="Entities" value={v} onChange={setV} items={items} />;
+  }
+  function Grouped({ groups }: { groups: Group[] }) {
+    const [v, setV] = useState<string | null>(null);
+    return <ListBox label="Findings" value={v} onChange={setV} groups={groups} />;
+  }
+  const option = (name: string) => screen.getByRole('option', { name });
+  const selected = () => screen.getAllByRole('option').filter((o) => o.getAttribute('aria-selected') === 'true')
+    .map((o) => o.textContent);
+
+  it('selects the item that holds the Tab stop with the first ArrowDown, then moves on', async () => {
+    const user = userEvent.setup();
+    render(<Flat items={FLAT} />);
+    await user.tab();
+    expect(option('Ego')).toHaveFocus();
+    expect(selected()).toEqual([]);
+    await user.keyboard('{ArrowDown}');
+    expect(option('Ego')).toHaveFocus();
+    expect(selected()).toEqual(['Ego']);
+    await user.keyboard('{ArrowDown}');
+    expect(option('Target')).toHaveFocus();
+    expect(selected()).toEqual(['Target']);
+  });
+
+  it('selects the first available item with the first ArrowDown when the first is unavailable', async () => {
+    const user = userEvent.setup();
+    render(<Flat items={[{ ...FLAT[0]!, disabled: true }, FLAT[1]!, FLAT[2]!]} />);
+    await user.tab();
+    expect(option('Target')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(option('Target')).toHaveFocus();
+    expect(selected()).toEqual(['Target']);
+  });
+
+  it('selects the last available item with the first ArrowUp, as a native list box does', async () => {
+    const user = userEvent.setup();
+    render(<Flat items={[FLAT[0]!, FLAT[1]!, { ...FLAT[2]!, disabled: true }]} />);
+    await user.tab();
+    await user.keyboard('{ArrowUp}');
+    expect(option('Target')).toHaveFocus();
+    expect(selected()).toEqual(['Target']);
+  });
+
+  it('keeps Home and End as they were', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Flat items={FLAT} />);
+    await user.tab();
+    await user.keyboard('{End}');
+    expect(selected()).toEqual(['Pedestrian']);
+    unmount();
+    render(<Flat items={FLAT} />);
+    await user.tab();
+    await user.keyboard('{Home}');
+    expect(selected()).toEqual(['Ego']);
+  });
+
+  it('selects the first group\'s first item with the first ArrowDown in a grouped list', async () => {
+    const user = userEvent.setup();
+    render(<Grouped groups={GROUPS} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(option('No hazard named')).toHaveFocus();
+    expect(selected()).toEqual(['No hazard named']);
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(option('Report undated')).toHaveFocus();
+  });
+
+  it('selects the first available item, in a later group, with the first ArrowDown when the ones before are unavailable', async () => {
+    const user = userEvent.setup();
+    render(<Grouped groups={[
+      { ...GROUPS[0]!, items: GROUPS[0]!.items.map((item) => ({ ...item, disabled: true })) },
+      { ...GROUPS[1]!, items: GROUPS[1]!.items.map((item) => ({ ...item, disabled: false })) },
+    ]} />);
+    await user.tab();
+    expect(option('Report undated')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(option('Report undated')).toHaveFocus();
+    expect(selected()).toEqual(['Report undated']);
+  });
+
+  it('treats a value that is not among the items as nothing selected', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ListBox label="Entities" value={'gone' as string} onChange={onChange} items={FLAT} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(onChange).toHaveBeenLastCalledWith('a');
+  });
+
+  it('leaves an action list moving from the item that holds the Tab stop (decisions/0047)', async () => {
+    const user = userEvent.setup();
+    render(<ListBox label="Recent files" items={FLAT} onAction={() => {}} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(option('Target')).toHaveFocus();
+  });
+});
+
 describe('ListBox with an action (#128)', () => {
   const FILES = [
     { value: 'aeb', label: 'Braking system' },
@@ -289,7 +407,8 @@ describe('ListBox in groups (#137)', () => {
     expect(screen.getByText('G7 Software is acceptably safe')).not.toHaveAttribute('tabindex');
     await user.tab();
     expect(option('No hazard named')).toHaveFocus();
-    await user.keyboard('{ArrowDown}');
+    // The first ArrowDown selects the item holding the Tab stop (#140); the next crosses the group.
+    await user.keyboard('{ArrowDown}{ArrowDown}');
     expect(option('Report undated')).toHaveFocus();
     expect(option('Report undated')).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{End}');

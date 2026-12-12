@@ -19,6 +19,12 @@ break the contract, and this file says how to migrate. See
   cross the groups, past the headings, which are never focused. A group with no items is left out. Both
   additions work with `value` and `onChange` and with `onAction`. New type: `ListGroup`.
 
+### Fixed
+
+- `ListBox` with nothing selected: the first ArrowDown selects the first available item, the one holding the
+  Tab stop, instead of the one after it (#140, `decisions/0049`), in a flat or grouped list. ArrowUp selects
+  the last available item, as before; Home, End and an action list (`onAction`) are unchanged.
+
 ## 0.4.0-rc.6
 
 Since 0.4.0-rc.5 a product can lead out of itself: `ExternalLink` opens only the addresses its rule admits
