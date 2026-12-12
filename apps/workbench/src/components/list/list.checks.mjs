@@ -83,4 +83,37 @@ export default async function listChecks({ open, hash, check }) {
       focusedOutline === 'solid' && kept === 'none', `${focusedOutline} ${kept}`);
     await page.context().close();
   }
+  {
+    // Groups and a second line (#136, #137, decisions/0048): one Tab stop, the arrows cross the groups past
+    // their headings, the name is the label and the second line the description, and nothing moves.
+    const page = await open(hash({ page: 'components' }));
+    const list = page.locator('[data-list-groups-demo]').getByRole('listbox', { name: 'Findings' });
+    const focused = () => page.evaluate(() => document.activeElement?.querySelector('.datum-list-item-label')?.textContent ?? document.activeElement?.tagName);
+    const stops = await list.evaluate((el) => el.querySelectorAll('[tabindex="0"]').length);
+    const headingStops = await list.evaluate((el) => [...el.querySelectorAll('.datum-list-heading')].filter((h) => h.tabIndex >= 0).length);
+    check('grouped list: one Tab stop, and no heading takes the focus', stops === 1 && headingStops === 0, `${stops} ${headingStops}`);
+    await list.getByRole('option', { name: /operating domain/ }).click();
+    await page.keyboard.press('ArrowDown');
+    check('grouped list: ArrowDown crosses into the next group, past its heading',
+      (await focused()) === 'No failure rate target is stated for the hazard.', await focused());
+    await page.keyboard.press('End');
+    check('grouped list: End reaches the last group\'s last item', (await focused()).startsWith('No evidence is linked'), await focused());
+    const read = await list.evaluate((el) => {
+      const o = document.activeElement;
+      const text = (ids) => (ids ?? '').split(' ').map((id) => document.getElementById(id)?.textContent).join(' ');
+      return { name: text(o.getAttribute('aria-labelledby')), description: text(o.getAttribute('aria-describedby')), groups: el.querySelectorAll('[role="group"][aria-labelledby]').length };
+    });
+    check('grouped list: an option is named by its label and meta and described by its second line, in a named group',
+      read.name === 'No evidence is linked, so the claim stands unsupported. gap' && read.description === 'F-4 · SCCG 5.1 · Gap' && read.groups === 3, JSON.stringify(read));
+    // The label stops at two lines and the second line at one, each with an ellipsis.
+    const clamp = await list.evaluate((el) => {
+      const item = [...el.querySelectorAll('.datum-list-item-label')].find((l) => l.textContent.startsWith('The fault tree'));
+      const line = parseFloat(getComputedStyle(item).lineHeight);
+      const description = item.nextElementSibling;
+      return { lines: Math.round(item.getBoundingClientRect().height / line), cut: item.scrollHeight > item.clientHeight,
+        descriptionLines: Math.round(description.getBoundingClientRect().height / parseFloat(getComputedStyle(description).lineHeight)) };
+    });
+    check('grouped list: a long label stops at two lines, and the second line is one', clamp.lines === 2 && clamp.cut && clamp.descriptionLines === 1, JSON.stringify(clamp));
+    await page.context().close();
+  }
 }

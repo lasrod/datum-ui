@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { cx, nextIndex } from '../../internal';
 
 export type ListItem<V extends string> = {
@@ -6,16 +6,36 @@ export type ListItem<V extends string> = {
   label: ReactNode;
   icon?: ReactNode;
   meta?: ReactNode;
+  /**
+   * A second line under the label (decisions/0048, #136), such as a finding's marks. It describes the
+   * option (`aria-describedby`) and is not part of its name. With one, the label wraps to two lines at
+   * most and the second line to one, each cut with an ellipsis: give the full text elsewhere, such as
+   * in the selected item's details.
+   */
+  description?: ReactNode;
   /** 1-based nesting level for outliner-style indentation. */
   level?: number;
   disabled?: boolean;
 };
 
+/** A group of items under a heading (decisions/0048, #137). `id` keys it and is never shown. */
+export type ListGroup<V extends string> = {
+  id: string;
+  heading: ReactNode;
+  items: ReadonlyArray<ListItem<V>>;
+};
+
 type ListBoxCommon<V extends string> = {
   label: string;
-  items: ReadonlyArray<ListItem<V>>;
   className?: string;
-};
+} & (
+  | { items: ReadonlyArray<ListItem<V>>; groups?: never }
+  /**
+   * Groups under headings in one list, in place of `items`: one Tab stop, and the arrows, Home and End
+   * cross from group to group. A group with no items is left out. Values are unique across the groups.
+   */
+  | { groups: ReadonlyArray<ListGroup<V>>; items?: never }
+);
 
 /** Selection: the arrows, Home, End and a click choose an item, and the list shows which. */
 type ListBoxSelect<V extends string> = ListBoxCommon<V> & {
@@ -46,13 +66,21 @@ type ListBoxProps<V extends string> = ListBoxSelect<V> | ListBoxAction<V>;
  * once. The Tab stop stays on the last item focused, also after the window loses the focus, and
  * is never drawn as a selection.
  *
+ * An item's `description` is a second line, read as the option's description (decisions/0048). With
+ * `groups` in place of `items`, the options stand in groups, each named by its heading, which is never
+ * focused: the list keeps one Tab stop and the keys move through every group's items in order.
+ *
  * For an expandable hierarchy use `Tree`; `level` here only
  * indents a flat list.
  */
 export function ListBox<V extends string>(props: ListBoxProps<V>) {
-  const { label, items, className } = props;
+  const { label, className } = props;
+  const groups = props.groups?.filter((group) => group.items.length > 0);
+  // Every item in order, across the groups: the keys and the Tab stop work on this.
+  const items: ReadonlyArray<ListItem<V>> = groups ? groups.flatMap((group) => group.items) : props.items ?? [];
   const action = props.onAction !== undefined;
-  const ref = useRef<HTMLUListElement>(null);
+  const id = useId();
+  const ref = useRef<HTMLElement>(null);
   // An action list's Tab stop: the item last focused, kept when the focus leaves the list (a blur to
   // another window has no related target, and must not lose it).
   const [last, setLast] = useState<V | null>(null);
@@ -72,7 +100,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   };
   const plain = (event: KeyboardEvent) => !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (action && (event.key === 'Enter' || event.key === ' ')) {
       if (!plain(event)) return;
       // Space never scrolls the page. It opens when it comes up, as a button's does: opened on the way
@@ -95,46 +123,91 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     ref.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
   };
 
+  const option = (item: ListItem<V>, index: number) => {
+    const text = item.description != null && item.description !== false;
+    const labelId = text ? `${id}-${index}-label` : undefined;
+    const metaId = text && item.meta ? `${id}-${index}-meta` : undefined;
+    const descriptionId = text ? `${id}-${index}-description` : undefined;
+    const itemLabel = <span className="datum-list-item-label" id={labelId}>{item.label}</span>;
+    return (
+      <li
+        key={item.value}
+        role="option"
+        className="datum-list-item"
+        aria-selected={action ? false : item.value === value}
+        aria-disabled={item.disabled || undefined}
+        // With a second line, the name is the label (and meta) alone, and the line its description.
+        aria-labelledby={labelId ? [labelId, metaId].filter(Boolean).join(' ') : undefined}
+        aria-describedby={descriptionId}
+        data-level={item.level}
+        data-index={action ? index : undefined}
+        data-pressed={action && pressed === item.value ? '' : undefined}
+        tabIndex={index === focusIndex ? 0 : -1}
+        onFocus={action ? () => setLast(item.value) : undefined}
+        // An unavailable item in an action list does not take the focus from a click, so the arrows and
+        // the Tab stop go on from the item that had it.
+        onMouseDown={action && item.disabled ? (event) => event.preventDefault() : undefined}
+        onClick={(event) => {
+          if (item.disabled) return;
+          if (props.onAction) {
+            // Once per press: the second click of a double click opens nothing more.
+            if (event.detail <= 1) props.onAction(item.value);
+          } else props.onChange(item.value);
+        }}
+      >
+        {item.icon}
+        {text ? (
+          <span className="datum-list-item-text">
+            {itemLabel}
+            <span className="datum-list-item-description" id={descriptionId}>{item.description}</span>
+          </span>
+        ) : itemLabel}
+        {item.meta ? <span className="datum-list-item-meta" id={metaId}>{item.meta}</span> : null}
+      </li>
+    );
+  };
+
+  const listProps = {
+    role: 'listbox',
+    'aria-label': label,
+    className: cx('datum-list', className),
+    onKeyDown,
+    onKeyUp: action ? (event: KeyboardEvent<HTMLElement>) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const item = itemAt(event.target);
+      const was = pressed;
+      setPressed(null);
+      // Only the Space that went down on this item, with no modifier, opens it.
+      if (event.key === ' ' && plain(event) && item && !item.disabled && item.value === was) props.onAction?.(item.value);
+    } : undefined,
+    onBlur: action ? () => setPressed(null) : undefined,
+    'data-action': action ? '' : undefined,
+  };
+
+  if (groups) {
+    // The WAI-ARIA listbox with grouped options: a group's first row is its heading, presentational, and
+    // names the group. A <div> holds the groups, since a <ul> may hold only <li>.
+    let at = 0;
+    return (
+      <div ref={ref as RefObject<HTMLDivElement>} {...listProps}>
+        {groups.map((group, g) => {
+          const headingId = `${id}-group-${g}`;
+          const first = at;
+          at += group.items.length;
+          return (
+            <ul key={group.id} role="group" className="datum-list-group" aria-labelledby={headingId}>
+              <li role="presentation" className="datum-list-heading" id={headingId}>{group.heading}</li>
+              {group.items.map((item, i) => option(item, first + i))}
+            </ul>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
-    <ul ref={ref} role="listbox" aria-label={label} className={cx('datum-list', className)} onKeyDown={onKeyDown}
-      onKeyUp={action ? (event) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        const item = itemAt(event.target);
-        const was = pressed;
-        setPressed(null);
-        // Only the Space that went down on this item, with no modifier, opens it.
-        if (event.key === ' ' && plain(event) && item && !item.disabled && item.value === was) props.onAction?.(item.value);
-      } : undefined}
-      onBlur={action ? () => setPressed(null) : undefined}
-      data-action={action ? '' : undefined}>
-      {items.map((item, index) => (
-        <li
-          key={item.value}
-          role="option"
-          className="datum-list-item"
-          aria-selected={action ? false : item.value === value}
-          aria-disabled={item.disabled || undefined}
-          data-level={item.level}
-          data-index={action ? index : undefined}
-          data-pressed={action && pressed === item.value ? '' : undefined}
-          tabIndex={index === focusIndex ? 0 : -1}
-          onFocus={action ? () => setLast(item.value) : undefined}
-          // An unavailable item in an action list does not take the focus from a click, so the arrows and
-          // the Tab stop go on from the item that had it.
-          onMouseDown={action && item.disabled ? (event) => event.preventDefault() : undefined}
-          onClick={(event) => {
-            if (item.disabled) return;
-            if (props.onAction) {
-              // Once per press: the second click of a double click opens nothing more.
-              if (event.detail <= 1) props.onAction(item.value);
-            } else props.onChange(item.value);
-          }}
-        >
-          {item.icon}
-          <span className="datum-list-item-label">{item.label}</span>
-          {item.meta ? <span className="datum-list-item-meta">{item.meta}</span> : null}
-        </li>
-      ))}
+    <ul ref={ref as RefObject<HTMLUListElement>} {...listProps}>
+      {items.map(option)}
     </ul>
   );
 }

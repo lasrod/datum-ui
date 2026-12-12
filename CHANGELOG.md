@@ -4,6 +4,21 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Added
+
+- `ListItem.description`, a second line under an item's label, such as a finding's marks (#136,
+  `decisions/0048`). It is the option's description (`aria-describedby`), not part of its name: the option is
+  `aria-labelledby` its label and meta. With one, the label wraps to two lines at most and the second line to
+  one, each with an ellipsis, so give the full text elsewhere. Plain HTML: `.datum-list-item-text` holding
+  `.datum-list-item-label` and `.datum-list-item-description`.
+- `ListBox` with `groups` in place of `items`: items under headings in one list (#137, `decisions/0048`), the
+  WAI-ARIA listbox with grouped options. The list is a `<div role="listbox">`, each group a `<ul role="group">`
+  named by its heading (`.datum-list-heading`, `role="presentation"`). One Tab stop; Up, Down, Home and End
+  cross the groups, past the headings, which are never focused. A group with no items is left out. Both
+  additions work with `value` and `onChange` and with `onAction`. New type: `ListGroup`.
+
 ## 0.4.0-rc.6
 
 Since 0.4.0-rc.5 a product can lead out of itself: `ExternalLink` opens only the addresses its rule admits
