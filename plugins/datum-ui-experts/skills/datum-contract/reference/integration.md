@@ -324,7 +324,11 @@ it, and pass it in as `layout` with `onLayoutChange`; give each dock its views, 
 `WorkspaceSizes` in the product's View menu or a dialog. Simulation Studio's dock layout maps
 to it directly with `bottomSpan="full"`; the decision lists what changes on the way (sizes in rem with a
 centre minimum, DATUM's splitter, named rails, focus moves, no store inside). Assurance Forge can start on
-it. A page without React uses `.datum-workspace` and adds dragging and keys itself.
+it. A page without React uses `.datum-workspace` and adds dragging and keys itself. Host the Workspace
+in a block between the product's bars that is a size container (`container-type: size`) and scrolls
+(`overflow: auto`): short and narrow, under 40rem tall, the dock below then takes its content's height,
+the surface what is left down to its minimum, and that block scrolls (`decisions/0022`, item 7). Without
+the size container that rule never applies, and the workspace's minimums overflow whatever holds it.
 
 ### Geodata viewer specifics
 

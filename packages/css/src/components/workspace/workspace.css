@@ -92,7 +92,10 @@
  *
  * The workspace has no padding: the frame around it gives the 8px edge, so its bars and
  * the blocks share one inset. A short stacked workspace (narrow, in a size container under
- * 40rem tall) gives the dock its content's height, and the container scrolls instead.
+ * 40rem tall) gives the dock its content's height and the surface what is left, down to its
+ * minimum, and the container scrolls instead. So host the workspace in a block that is a size
+ * container (container-type: size) and scrolls (overflow: auto); without one the rule never
+ * applies.
  * Dragging, keys, rails and focus come from the React component or the consumer.
  */
 @layer datum.components {
@@ -439,10 +442,15 @@
 
   /* --- Short and stacked ------------------------------------------------------ */
   /* The container scrolls, so the dock takes its content's height rather than being a
-   * small scroller inside a scroller, and there is nothing to resize. */
+   * small scroller inside a scroller, and there is nothing to resize. The surface takes
+   * what the dock leaves, down to its minimum: a closed or short dock leaves no empty frame
+   * below it, and a tall one overflows the workspace for the container to scroll.
+   * The workspace keeps block-size: 100%. A min-block-size would take away the minimum a
+   * host's 1fr grid row reads from the content, so the bars after the workspace would be
+   * drawn over a tall dock (decisions/0022.7). */
   @container (block-size < 40rem) {
     .datum-workspace[data-tier="narrow"] {
-      grid-template-rows: [centre] max-content max-content max-content [bottom-gap] var(--datum-space-8) [bottom] max-content;
+      grid-template-rows: [centre] max-content minmax(var(--datum-workspace-centre-min-block, 13rem), 1fr) max-content [bottom-gap] var(--datum-space-8) [bottom] max-content;
     }
 
     .datum-workspace[data-tier="narrow"] > .datum-splitter {

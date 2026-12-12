@@ -210,6 +210,15 @@ Known gaps, found while building v0.2. Highest value first.
   Hide button is flush with the dock's top, `.datum-workspace-dock` has `overflow: hidden`
   (`packages/css/src/components/workspace/workspace.css`), and `--_seam-clear` is 0 at compact, so the ring's top edge is clipped.
   It was so before #54.
+- **A short narrow workspace with a tall view, in a host with padding at its end** (#154): scrolled to the
+  end, the dock sits on the host's edge without that padding (the Workspace examples' 8px). The workspace
+  keeps `block-size: 100%`, so its tracks overflow its box, and a scroller adds its end padding after its
+  children's boxes, not after what overflows them. A growing box (`min-block-size: 100%`) would keep the
+  padding but breaks a host that sizes the workspace in a `1fr` grid row (`decisions/0022` item 7), and
+  `block-size: max-content` works in Chromium and WebKit but not Firefox. Seen only in the examples; the
+  Studio's bars follow the workspace, and Assurance Forge's host is a grid. Stacked views left stacked in
+  this state (plain HTML only: React shows tabs below the wide tier) keep the dock at its floor and,
+  one above another, scroll inside it.
 - **Diagram workspace in Japanese:** the docks' Hide and Show buttons read "Hide 問題": the composition does
   not pass `Workspace` its Japanese copy, so the English default is used.
 - **Diagram workspace at 720px:** the Compositions page gives the workspace a minimum width wider

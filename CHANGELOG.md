@@ -4,6 +4,17 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Fixed
+
+- `Workspace`, short and narrow (in a size container under 40rem tall, at the narrow tier): the centre
+  surface takes the height a closed or short bottom dock leaves, down to its minimum, instead of staying at
+  its minimum above empty frame (#154, `decisions/0022` item 7). With a tall view open nothing changes: the
+  surface keeps its minimum and the container scrolls. Plain HTML gets it from `.datum-workspace` as before.
+  `docs/integration.md` now says what the rule needs: host the Workspace in a block between the product's
+  bars that is a size container (`container-type: size`) and scrolls (`overflow: auto`).
+
 ## 0.4.0-rc.8
 
 Since 0.4.0-rc.7 a `ListBox` keeps the focus when its items change under it, also when the focused item

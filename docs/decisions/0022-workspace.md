@@ -1,6 +1,6 @@
 # 0022 — Workspace: docks around a centre surface, shared
 
-**Status:** accepted, 17 November 2026. Answers issue #11. The name, the bottom span and controlled
+**Status:** accepted, 17 November 2026; item 7 amended 12 December 2026 (#154). Answers issue #11. The name, the bottom span and controlled
 state are the owner's choices, and the owner accepted the narrow tier's 12px below. Builds on [0010](0010-resizable-panels.md)
 and [0018](0018-surface-stack.md).
 
@@ -57,6 +57,15 @@ own copy, its dock layout, has drifted already (below).
    because it usually holds the subject's properties, which a tier opens on (contract, Composition).
    Short and narrow (a size container under 40rem tall) the dock takes its content's height and the
    container scrolls ([0010](0010-resizable-panels.md).7).
+   *Amended 12 December 2026 (#154): the surface takes what the dock leaves, down to its minimum
+   (`minmax(minimum, 1fr)`), so a closed or short dock leaves no empty frame below it (design-spec §8).
+   Every row was `max-content` before, and a size-contained surface's content height is its minimum, so
+   it stayed there. A tall dock still overflows the workspace, the surface keeps its minimum and the
+   container scrolls. The workspace keeps `block-size: 100%`: `block-size: auto; min-block-size: 100%`,
+   as the issue proposed, takes away the minimum a host's `1fr` grid row reads from the content (a
+   percentage minimum counts as 0 there), so the Studio's playback strip and status bar were drawn over
+   a tall dock, in Chromium, Firefox and WebKit alike. The host must be a size container that scrolls
+   ([integration](../integration.md)); without one the rule never applies.*
 8. **Focus.** Closing moves focus to the rail button that replaced Hide; opening moves it to the selected
    tab, or to Hide when the dock has one view; a tier change that drops focus on `<body>` hands it to
    the subject, a tab, a field or a rail, if focus was inside at that moment. `ref.focus(dock)` moves focus
