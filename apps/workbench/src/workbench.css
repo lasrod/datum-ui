@@ -657,6 +657,12 @@
     border-radius: var(--datum-radius-structural);
   }
 
+  /* The host a product gives a short workspace (decisions/0022.7): a size container that scrolls. */
+  .wb-workspace-cell[data-host='scrolls'] {
+    container-type: size;
+    overflow: auto;
+  }
+
   /* The bar on the frame, as a product has it, with the demonstration's note under it. */
   .wb-menubar-demo {
     display: grid;
