@@ -133,4 +133,24 @@ export default async function listChecks({ open, hash, check }) {
       Math.abs(at.above - at.below) < 0.6 && Math.abs(at.between) < 0.6 && Math.abs(at.labelSpare) < 0.6 && at.height >= 48, JSON.stringify(at));
     await page.context().close();
   }
+  {
+    // Nothing selected (#140): in the Diagram workspace's Review, a grouped list with no finding chosen, the
+    // first ArrowDown selects the item holding the Tab stop, the first group's first item, not the one after.
+    const page = await open(hash({ page: 'compositions' }), { viewport: { width: 1600, height: 1000 } });
+    const ws = page.locator('.wb-diagram-workspace');
+    await ws.scrollIntoViewIfNeeded();
+    await ws.getByRole('tab', { name: /^Review/ }).click();
+    const list = ws.getByRole('listbox', { name: 'Review' });
+    const before = await list.evaluate((el) => el.querySelectorAll('[aria-selected="true"]').length);
+    const stop = list.locator('[role="option"][tabindex="0"]');
+    await stop.evaluate((el) => { el.dataset.check140 = ''; el.focus(); });
+    await page.keyboard.press('ArrowDown');
+    const after = await list.evaluate((el) => {
+      const first = el.querySelector('[data-check140]');
+      return { first: document.activeElement === first, selected: first.getAttribute('aria-selected') };
+    });
+    check('grouped list with nothing selected: the first ArrowDown selects the first item, not the one after it',
+      before === 0 && after.first && after.selected === 'true', JSON.stringify({ before, ...after }));
+    await page.context().close();
+  }
 }
