@@ -288,6 +288,26 @@
       <summary class="datum-section-header">Recent places</summary>
       <div class="datum-section-body"><p class="datum-meta" style="margin: 0">Shibuya station area</p></div>
     </details>
+    <!-- A listbox in groups, each a role="group" named by its heading, and items with a second line,
+         named by the label and described by the line (decisions/0048). One Tab stop; the arrow keys
+         are the page's and cross the groups, never stopping on a heading. -->
+    <div class="datum-list" role="listbox" aria-label="Saved places">
+      <ul class="datum-list-group" role="group" aria-labelledby="saved-tokyo">
+        <li class="datum-list-heading" role="presentation" id="saved-tokyo">Tokyo</li>
+        <li class="datum-list-item" role="option" aria-selected="true" tabindex="0" aria-labelledby="saved-1-label" aria-describedby="saved-1-description">
+          <span class="datum-list-item-text"><span class="datum-list-item-label" id="saved-1-label">Shibuya station area</span><span
+            class="datum-list-item-description" id="saved-1-description">35.658° N · 139.702° E · 12 layers</span></span></li>
+        <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1" aria-labelledby="saved-2-label" aria-describedby="saved-2-description">
+          <span class="datum-list-item-text"><span class="datum-list-item-label" id="saved-2-label">Shinjuku west exit</span><span
+            class="datum-list-item-description" id="saved-2-description">35.690° N · 139.699° E · 4 layers</span></span></li>
+      </ul>
+      <ul class="datum-list-group" role="group" aria-labelledby="saved-osaka">
+        <li class="datum-list-heading" role="presentation" id="saved-osaka">Osaka</li>
+        <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1" aria-labelledby="saved-3-label" aria-describedby="saved-3-description">
+          <span class="datum-list-item-text"><span class="datum-list-item-label" id="saved-3-label">Umeda</span><span
+            class="datum-list-item-description" id="saved-3-description">34.702° N · 135.496° E · 7 layers</span></span></li>
+      </ul>
+    </div>
     <!-- After a title the mark's hit area starts at the title's end, with the glyph 8px in at every
          density, so the caret's centre, 14px from the surface's start, is 2px past the hit area's start. -->
     <div class="datum-toggletip-content" id="views-help" popover="auto"

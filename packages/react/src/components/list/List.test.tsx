@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -197,6 +197,129 @@ describe('ListBox selection (unchanged by #128)', () => {
     await user.click(screen.getByRole('option', { name: 'Target' }));
     expect(onChange).toHaveBeenCalledWith('b');
     expect(screen.getByRole('option', { name: 'Ego' })).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('ListBox item with a second line (#136)', () => {
+  const FINDINGS = [
+    { value: 'f1', label: 'The goal names no hazard it addresses.', description: 'F-12 · G7 · SCCG-3.1 · Stale', meta: 'gap' },
+    { value: 'f2', label: 'The evidence is a plan, not a result.', description: 'F-13 · Sn2 · New' },
+    { value: 'f3', label: 'No context for the operating domain.' },
+  ];
+
+  it('names an option by its label and describes it by its second line, in a selection list', async () => {
+    const user = userEvent.setup();
+    function Demo() {
+      const [v, setV] = useState<string | null>('f1');
+      return <ListBox label="Findings" value={v} onChange={setV} items={FINDINGS} />;
+    }
+    render(<Demo />);
+    const first = screen.getByRole('option', { name: 'The goal names no hazard it addresses. gap' });
+    expect(first).toHaveAccessibleDescription('F-12 · G7 · SCCG-3.1 · Stale');
+    expect(first).toHaveAttribute('aria-selected', 'true');
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    const second = screen.getByRole('option', { name: 'The evidence is a plan, not a result.' });
+    expect(second).toHaveFocus();
+    expect(second).toHaveAccessibleDescription('F-13 · Sn2 · New');
+    expect(second).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('names and describes an option the same way in an action list, and opens it', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<ListBox label="Findings" items={FINDINGS} onAction={onAction} />);
+    const second = screen.getByRole('option', { name: 'The evidence is a plan, not a result.' });
+    expect(second).toHaveAccessibleDescription('F-13 · Sn2 · New');
+    await user.tab();
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onAction).toHaveBeenCalledWith('f2');
+  });
+
+  it('gives an item with no second line no description, and draws the line only where there is one', () => {
+    render(<ListBox label="Findings" value={null} onChange={() => {}} items={FINDINGS} />);
+    const third = screen.getByRole('option', { name: 'No context for the operating domain.' });
+    expect(third).not.toHaveAttribute('aria-describedby');
+    expect(third.querySelector('.datum-list-item-description')).toBeNull();
+    const first = screen.getByRole('option', { name: /hazard/ });
+    expect(first.querySelector('.datum-list-item-text > .datum-list-item-description')).toHaveTextContent('F-12');
+  });
+
+  it('treats an empty second line as none', () => {
+    render(<ListBox label="Findings" value={null} onChange={() => {}} items={[{ value: 'a', label: 'No hazard named', description: '' }]} />);
+    const only = screen.getByRole('option', { name: 'No hazard named' });
+    expect(only).not.toHaveAttribute('aria-describedby');
+    expect(only.querySelector('.datum-list-item-description')).toBeNull();
+  });
+});
+
+describe('ListBox in groups (#137)', () => {
+  const GROUPS = [
+    { id: 'g7', heading: 'G7 Software is acceptably safe', items: [
+      { value: 'f1', label: 'No hazard named' },
+      { value: 'f2', label: 'Plan, not result', disabled: true },
+    ] },
+    { id: 'empty', heading: 'G8 Nothing found', items: [] },
+    { id: 'sn2', heading: 'Sn2 Test report', items: [
+      { value: 'f3', label: 'Report undated' },
+      { value: 'f4', label: 'Scope unclear' },
+    ] },
+  ];
+  const option = (name: string) => screen.getByRole('option', { name });
+
+  it('puts each group\'s options in a group named by its heading, and leaves out a group with none', () => {
+    render(<ListBox label="Findings" value={null} onChange={() => {}} groups={GROUPS} />);
+    const listbox = screen.getByRole('listbox', { name: 'Findings' });
+    const groups = within(listbox).getAllByRole('group');
+    expect(groups.map((g) => g.getAttribute('aria-labelledby') && document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent))
+      .toEqual(['G7 Software is acceptably safe', 'Sn2 Test report']);
+    expect(within(screen.getByRole('group', { name: 'G7 Software is acceptably safe' })).getAllByRole('option')).toHaveLength(2);
+    expect(screen.queryByText('G8 Nothing found')).toBeNull();
+  });
+
+  it('has one Tab stop, never on a heading, and the arrows, Home and End cross the groups, skipping unavailable items', async () => {
+    const user = userEvent.setup();
+    function Demo() {
+      const [v, setV] = useState<string | null>(null);
+      return <><ListBox label="Findings" value={v} onChange={setV} groups={GROUPS} /><button type="button">After</button></>;
+    }
+    render(<Demo />);
+    const listbox = screen.getByRole('listbox');
+    expect(listbox.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+    expect(screen.getByText('G7 Software is acceptably safe')).not.toHaveAttribute('tabindex');
+    await user.tab();
+    expect(option('No hazard named')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(option('Report undated')).toHaveFocus();
+    expect(option('Report undated')).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{End}');
+    expect(option('Scope unclear')).toHaveFocus();
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expect(option('No hazard named')).toHaveFocus();
+    await user.keyboard('{End}{Home}');
+    expect(option('No hazard named')).toHaveFocus();
+    expect(listbox.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+
+  it('opens an item in another group in an action list, selecting nothing', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<ListBox label="Findings" groups={GROUPS} onAction={onAction} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(onAction).toHaveBeenCalledWith('f4');
+    await user.click(option('Report undated'));
+    expect(onAction).toHaveBeenLastCalledWith('f3');
+    expect(screen.getAllByRole('option').every((o) => o.getAttribute('aria-selected') === 'false')).toBe(true);
+    expect(screen.getByRole('listbox').querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+  });
+
+  it('describes a grouped item by its second line', () => {
+    render(<ListBox label="Findings" value={null} onChange={() => {}}
+      groups={[{ id: 'g', heading: 'G7', items: [{ value: 'a', label: 'No hazard named', description: 'F-12 · Stale' }] }]} />);
+    expect(option('No hazard named')).toHaveAccessibleDescription('F-12 · Stale');
   });
 });
 

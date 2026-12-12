@@ -30,6 +30,32 @@
  *       <span class="datum-list-item-meta">AEB-2</span>
  *     </li>
  *   </ul>
+ *
+ * An item with a second line (decisions/0048, #136): the label and the line under it in
+ * .datum-list-item-text. The option is named by its label (and meta) with aria-labelledby and
+ * described by the second line with aria-describedby, so the arrows read the label first. The
+ * label wraps to two lines at most and the second line to one, each with an ellipsis: use it
+ * where the item's full text is shown elsewhere, such as the selected item's details.
+ *
+ *     <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1"
+ *         aria-labelledby="f12-label" aria-describedby="f12-description">
+ *       <span class="datum-list-item-text">
+ *         <span class="datum-list-item-label" id="f12-label">The goal names no hazard it addresses.</span>
+ *         <span class="datum-list-item-description" id="f12-description">F-12 · G7 · SCCG-3.1 · Stale</span>
+ *       </span>
+ *     </li>
+ *
+ * Groups under headings in one list (decisions/0048, #137), the WAI-ARIA listbox with grouped
+ * options: the list is a <div>, each group a role="group" <ul> named by its heading, the group's
+ * first row with role="presentation". A heading is never focusable; the list keeps one Tab stop
+ * and the arrows cross from one group into the next.
+ *
+ *   <div class="datum-list" role="listbox" aria-label="Findings">
+ *     <ul class="datum-list-group" role="group" aria-labelledby="g7-heading">
+ *       <li class="datum-list-heading" role="presentation" id="g7-heading">G7 Software is acceptably safe</li>
+ *       <li class="datum-list-item" role="option" aria-selected="true" tabindex="0">…</li>
+ *     </ul>
+ *   </div>
  */
 @property --datum-level {
   syntax: "<integer>";
@@ -88,6 +114,73 @@
     font-size: var(--datum-type-metadata-size);
   }
 
+  /* A second line (decisions/0048): the label and its line stack, and the row's other parts sit on
+   * the label's first line. The label wraps to two lines at most; the second line is one, in the
+   * metadata role. Both end in an ellipsis: unlike a one-line item, which names an object and never
+   * truncates, a two-line item summarises something shown in full elsewhere. */
+  .datum-list-item:has(> .datum-list-item-text) {
+    align-items: baseline;
+    padding-block: var(--datum-space-4);
+  }
+
+  .datum-list-item:has(> .datum-list-item-text) > svg {
+    align-self: flex-start;
+    /* Centred on the label's first line, derived from its line height. */
+    margin-block-start: calc((var(--datum-type-control-line-height) - var(--datum-icon-size-small)) / 2);
+  }
+
+  /* The text fills the row's minimum height and centres in it, so a short item at touch density is
+   * centred, not top-aligned; the meta follows the label's first line wherever that lands. */
+  .datum-list-item-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    min-inline-size: 0;
+    min-block-size: calc(var(--datum-list-row-height) - 2 * var(--datum-space-4));
+  }
+
+  /* flex: none: the label is its lines, never stretched to fill the column (it is flex: 1 in a row). */
+  .datum-list-item-text > .datum-list-item-label {
+    flex: none;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .datum-list-item-description {
+    overflow: hidden;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Groups (decisions/0048): a heading in the section-label role over its items, the space above it
+   * the only separation between groups. */
+  .datum-list-group {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .datum-list-heading {
+    padding: var(--datum-space-12) var(--datum-space-12) var(--datum-space-4);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    font-weight: var(--datum-font-weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  /* The list's own 4px is the space above the first heading. */
+  .datum-list-group:first-child > .datum-list-heading {
+    padding-block-start: 0;
+  }
+
   .datum-list-item:hover {
     background: var(--datum-surface-hover);
   }
@@ -115,7 +208,7 @@
 
   /* An action list: pressing an item is the only state it adds. Never a selection surface or edge:
    * nothing in it is selected. */
-  .datum-list[data-action] > .datum-list-item:is(:active, [data-pressed]):not([aria-disabled="true"]) {
+  :is(.datum-list[data-action], :where(.datum-list[data-action] > .datum-list-group)) > .datum-list-item:is(:active, [data-pressed]):not([aria-disabled="true"]) {
     background: var(--datum-surface-pressed);
   }
 
@@ -128,7 +221,8 @@
     overflow-anchor: none;
   }
 
-  .datum-list-item[aria-disabled="true"] > .datum-list-item-meta {
+  .datum-list-item[aria-disabled="true"] > .datum-list-item-meta,
+  .datum-list-item[aria-disabled="true"] > .datum-list-item-text > .datum-list-item-description {
     color: inherit;
   }
 
@@ -140,11 +234,11 @@
     /* An action list draws no selection (no option is aria-selected="true"), and no outline but its focus
      * ring, the 2px outline in the system's colour: focus never looks like a selection. Written as all
      * items off, then the focused one on, rather than :not(:focus-visible). */
-    .datum-list[data-action] > .datum-list-item {
+    :is(.datum-list[data-action], :where(.datum-list[data-action] > .datum-list-group)) > .datum-list-item {
       outline: none;
     }
 
-    .datum-list[data-action] > .datum-list-item:focus-visible {
+    :is(.datum-list[data-action], :where(.datum-list[data-action] > .datum-list-group)) > .datum-list-item:focus-visible {
       outline: var(--datum-focus-width) solid var(--datum-focus-ring);
       outline-offset: calc(-1 * var(--datum-focus-width));
     }

@@ -269,6 +269,7 @@ function ZoomBar({ view, setView, size, onFit, end }: {
 const WORDS = {
   en: {
     evidence: 'Evidence', evidenceName: 'Name', supports: 'Supports', location: 'Location', evidenceNone: 'No evidence yet', evidenceHint: 'Enter shows the evidence', linksHint: 'F2 moves to the row’s links, Escape back', showEvidence: (ident: string) => `Show ${ident}`,
+    review: 'Review',
     diagram: 'Diagram', name: 'Assurance diagram', outline: 'Outline', details: 'Details', node: 'Node', problems: 'Problems', ident: 'Identifier', kind: 'Kind', statement: 'Statement', status: 'Status', none: 'No problems', nothing: 'No node selected',
     explorer: 'Explorer', cases: 'Cases', casesInText: 'cases', outlineInText: 'outline',
     application: 'Application', file: 'File', edit: 'Edit', view: 'View', newCase: 'New case…', open: 'Open…', save: 'Save', saveNote: 'Nothing has changed',
@@ -291,6 +292,7 @@ const WORDS = {
   },
   ja: {
     evidence: 'エビデンス', evidenceName: '名前', supports: '支える対象', location: '場所', evidenceNone: 'エビデンスはまだありません', evidenceHint: 'Enter でエビデンスを表示', linksHint: 'F2 で行のリンクへ移動、Esc で戻る', showEvidence: (ident: string) => `${ident}を表示`,
+    review: 'レビュー',
     diagram: 'ダイアグラム', name: 'アシュアランスダイアグラム', outline: 'アウトライン', details: '詳細', node: 'ノード', problems: '問題', ident: '識別子', kind: '種類', statement: '記述', status: '状態', none: '問題なし', nothing: 'ノードが選択されていません',
     explorer: 'エクスプローラー', cases: 'ケース', casesInText: 'ケース', outlineInText: 'アウトライン',
     application: 'アプリケーション', file: 'ファイル', edit: '編集', view: '表示', newCase: '新規ケース…', open: '開く…', save: '保存', saveNote: '変更はありません',
@@ -340,6 +342,18 @@ const CASES = [
   { value: 'perception', label: { en: 'Perception', ja: '認識' }, meta: 'PER-4' },
 ];
 
+/** Review findings, each on a node: a one-sentence summary and its marks. Plain demonstration data. */
+const FINDINGS: ReadonlyArray<{ id: string; node: string; summary: Record<DiagramLang, string>; marks: Record<DiagramLang, string> }> = [
+  { id: 'f1', node: 'g1', summary: { en: 'The claim does not say in which operating domain it holds.', ja: 'どの運用領域で成り立つ主張かが書かれていない。' },
+    marks: { en: 'F-1 · SCCG 2.3 · Gap · New', ja: 'F-1 · SCCG 2.3 · 欠落 · 新規' } },
+  { id: 'f2', node: 'g2', summary: { en: 'No failure rate target is stated for the hazard.', ja: 'ハザードに対する故障率の目標が示されていない。' },
+    marks: { en: 'F-2 · SCCG 4.1 · Gap', ja: 'F-2 · SCCG 4.1 · 欠落' } },
+  { id: 'f3', node: 'g2', summary: { en: 'The fault tree is dated before the last design change, so it may not cover the current brake controller or its software.', ja: '故障木解析は最後の設計変更より前の日付であり、現在のブレーキ制御器とそのソフトウェアを対象としていない可能性がある。' },
+    marks: { en: 'F-3 · Sn1 · SCCG 5.2 · Doubt · Stale', ja: 'F-3 · Sn1 · SCCG 5.2 · 疑義 · 古い' } },
+  { id: 'f4', node: 'g3', summary: { en: 'No evidence is linked, so the claim stands unsupported.', ja: '根拠が接続されておらず、主張が裏付けられていない。' },
+    marks: { en: 'F-4 · SCCG 5.1 · Gap', ja: 'F-4 · SCCG 5.1 · 欠落' } },
+];
+
 /**
  * Assurance Forge's arrangement, with plain fixture data: a menu bar on the frame, and under it a
  * Workspace with the cases stacked above the outline, the diagram, the selected node's details and
@@ -358,6 +372,17 @@ export function DiagramWorkspace() {
   const [fit, setFit] = useState(0);
   const [layout, setLayout] = useState<WorkspaceLayout>({ open: { start: true, end: true, bottom: true }, size: {} });
   const [openCase, setOpenCase] = useState('braking');
+  // The review's findings, grouped under the node each is on; choosing one selects its node too.
+  const [finding, setFinding] = useState<string | null>(null);
+  // The finding stays chosen while its node is the selection, and is let go when the selection moves on:
+  // one subject, not two, and coming back to the node does not choose a finding for the person.
+  useEffect(() => {
+    if (finding && FINDINGS.find((f) => f.id === finding)?.node !== selection.active) setFinding(null);
+  }, [finding, selection.active]);
+  const findingGroups = fixture.nodes.flatMap((n) => {
+    const items = FINDINGS.filter((f) => f.node === n.id).map((f) => ({ value: f.id, label: f.summary[lang], description: f.marks[lang] }));
+    return items.length ? [{ id: n.id, heading: `${n.ident} ${n.text[lang]}`, items }] : [];
+  });
   const [theme, setTheme] = useState(['dark']);
   const [language, setLanguage] = useState(['en']);
   // The status bar's message: a command that has nothing behind it, a panel the bar showed or hid
@@ -437,7 +462,7 @@ export function DiagramWorkspace() {
   const workspace = useRef<WorkspaceHandle>(null);
   const [measure, setMeasure] = useState<WorkspaceMeasure | null>(null);
   const panels = [
-    { id: 'cases', name: w.cases }, { id: 'outline', name: w.outline }, { id: 'details', name: w.details }, { id: 'problems', name: w.problems }, { id: 'evidence', name: w.evidence },
+    { id: 'cases', name: w.cases }, { id: 'outline', name: w.outline }, { id: 'details', name: w.details }, { id: 'problems', name: w.problems }, { id: 'review', name: w.review }, { id: 'evidence', name: w.evidence },
   ];
   const showing = measure?.docks.flatMap((dock) => dock.views.filter((item) => item.shown).map((item) => item.id)) ?? [];
   const setPanels = (ids: string[]) => {
@@ -539,6 +564,10 @@ export function DiagramWorkspace() {
             <ListBox label={w.problems} value={problems.some((p) => p.id === selection.active) ? selection.active : null}
               onChange={(id) => { if (id) select(id); }}
               items={problems.map((p) => ({ value: p.id, label: `${p.ident}: ${p.status![lang]}`, meta: p.kind[lang] }))} />
+          ) }, { id: 'review', label: `${w.review} (${FINDINGS.length})`, content: (
+            <ListBox label={w.review} groups={findingGroups}
+              value={finding}
+              onChange={(id) => { setFinding(id); const on = FINDINGS.find((f) => f.id === id)?.node; if (on) select(on); }} />
           ) }, { id: 'evidence', label: `${w.evidence} (${evidence.length})`, content: (
             <Table label={w.evidence} columns={columns} rows={evidence} getRowId={(r) => r.id}
               selected={evidence.some((r) => r.id === selection.active) ? selection.active : null} onSelect={select}

@@ -1315,7 +1315,7 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   b = await parts();
-  check('stacked dock: the View menu shows the same layout, and checking a panel shows the view again', panels === 'true false true true false' && !!b['outline:view'], panels);
+  check('stacked dock: the View menu shows the same layout, and checking a panel shows the view again', panels === 'true false true true false false' && !!b['outline:view'], panels);
   await frame.locator('[data-workspace-hide-view="cases"]').click();
   await page.waitForTimeout(150);
   await frame.locator('[data-workspace-hide-view="outline"]').click();
@@ -1369,7 +1369,7 @@ await workspaceChecks({ hash, check, open });
   const selected = await frame.locator('[role=tab][aria-selected=true]').first().textContent();
   const second = await marks(medium);
   check('view menu: below the wide tier it marks the tab that shows, and checking a panel selects its tab',
-    first === 'Cases:false Outline:false Details:true Problems:true Evidence:false' && selected === 'Outline' && second === 'Cases:false Outline:true Details:false Problems:true Evidence:false', `${first} → ${second}, tab ${selected}`);
+    first === 'Cases:false Outline:false Details:true Problems:true Review:false Evidence:false' && selected === 'Outline' && second === 'Cases:false Outline:true Details:false Problems:true Review:false Evidence:false', `${first} → ${second}, tab ${selected}`);
   await medium.locator('.datum-popover [role=menuitemcheckbox]').nth(0).click();
   await medium.waitForTimeout(250);
   const third = await marks(medium);
@@ -1377,7 +1377,7 @@ await workspaceChecks({ hash, check, open });
   await medium.waitForTimeout(250);
   const closed = await frame.locator('.datum-workspace').getAttribute('data-end');
   check('view menu: unchecking the tab that shows closes the dock it is in, and every panel in it is unmarked',
-    third === 'Cases:true Outline:false Details:false Problems:true Evidence:false' && closed === 'closed' && (await marks(medium)) === 'Cases:false Outline:false Details:false Problems:true Evidence:false', `${third} → ${await marks(medium)}, ${closed}`);
+    third === 'Cases:true Outline:false Details:false Problems:true Review:false Evidence:false' && closed === 'closed' && (await marks(medium)) === 'Cases:false Outline:false Details:false Problems:true Review:false Evidence:false', `${third} → ${await marks(medium)}, ${closed}`);
   await medium.context().close();
 }
 

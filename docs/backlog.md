@@ -132,6 +132,11 @@ Known gaps, found while building v0.2. Highest value first.
 - Charts: a table view for recorded (not live) runs, once the data table exists; min/max
   decimation for long windows; an event/marker lane on the time axis (scenario events,
   collisions); right-to-left time axis if a consumer needs it (`decisions/0006`).
+- ListBox second line and groups (`decisions/0048`): sticky headings in a long grouped list,
+  collapsing a group, windowing a long `ListBox`. An icon in a two-line item sits on the label's
+  first line at its unshifted place, so at touch density a one-line label's icon is 2px above the
+  centred text. To check: NVDA and VoiceOver on a group's name and an option's description,
+  Firefox and WebKit.
 
 ## Known defects
 - **List and tree rows right to left:** the selected edge is drawn with a physical x offset, so right to

@@ -148,12 +148,14 @@
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-list" }
       ],
-      "contract": ["Long lists", "A list whose items open something"],
-      "decisions": ["0047"],
+      "contract": ["Long lists", "A list whose items open something", "A list item with a second line, and groups"],
+      "decisions": ["0047", "0048"],
       "keyboard": [
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects with arrow keys" },
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "opens the focused item with Enter or Space with no modifier, and with a click" },
-        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "action list: a held Enter opens once" }
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "action list: a held Enter opens once" },
+        { "in": "packages/react/src/components/list/List.test.tsx", "label": "has one Tab stop, never on a heading, and the arrows, Home and End cross the groups, skipping unavailable items" },
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "grouped list: ArrowDown crosses into the next group, past its heading" }
       ],
       "screenReaders": []
     },
