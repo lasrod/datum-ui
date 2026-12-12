@@ -174,6 +174,10 @@ export default async function listChecks({ open, hash, check }) {
     const gone = await read();
     check('grouped list: when the focused option goes, the focus and the Tab stop go to the option now at its place, the last',
       gone.focused === 'No evidence is linked, so the claim stands unsupported.' && gone.stop === gone.focused && gone.stops === 1, JSON.stringify(gone));
+    // The buttons say why they are unavailable: the selected finding went, not that nothing is selected.
+    const reason = await changes.getByRole('button', { name: 'Move it in 2 seconds' }).evaluate((el) =>
+      (el.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim());
+    check('grouped list demo: after a withdrawal, the changes say the selected finding was withdrawn', reason === 'The selected finding was withdrawn', reason);
     // With the focus outside the list, a change takes nothing from it.
     await changes.getByRole('button', { name: 'Restore' }).click();
     await list.getByRole('option', { name: target }).click();

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { cx, nextIndex } from '../../internal';
 
 export type ListItem<V extends string> = {
@@ -57,15 +57,20 @@ type ListBoxAction<V extends string> = ListBoxCommon<V> & {
 type ListBoxProps<V extends string> = ListBoxSelect<V> | ListBoxAction<V>;
 
 /**
- * Where the focus goes back to after the items change under it (#145): the item with the value that had it,
- * if it is still there and available; else the selected item, in a selection list; else the item now at the
- * place it had, the last if the list is shorter, or the nearest available one after it, then before it.
- * -1 when no item is available.
+ * Where the focus goes back to after the items change under it (#145, decisions/0050): in a selection list
+ * whose value changed in the same change, the newly selected item if it is available; else the item with
+ * the value that had the focus, if it is still there and available; else the selected item, in a selection
+ * list; else the item now at the place it had, the last if the list is shorter, or the nearest available one
+ * after it, then before it. -1 when no item is available.
  */
-function refocusIndex<V extends string>(items: ReadonlyArray<ListItem<V>>, value: V, place: number, selectedIndex: number): number {
+function refocusIndex<V extends string>(
+  items: ReadonlyArray<ListItem<V>>, value: V, place: number, selectedIndex: number, selectionChanged: boolean,
+): number {
+  const selected = selectedIndex >= 0 && !items[selectedIndex]?.disabled;
+  if (selectionChanged && selected) return selectedIndex;
   const same = items.findIndex((item) => item.value === value);
   if (same >= 0 && !items[same]?.disabled) return same;
-  if (selectedIndex >= 0 && !items[selectedIndex]?.disabled) return selectedIndex;
+  if (selected) return selectedIndex;
   const at = Math.min(Math.max(place, 0), items.length - 1);
   for (let i = at; i < items.length; i++) if (!items[i]?.disabled) return i;
   for (let i = at - 1; i >= 0; i--) if (!items[i]?.disabled) return i;
@@ -105,16 +110,18 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   // An action list's Tab stop: the item last focused, kept when the focus leaves the list (a blur to
   // another window has no related target, and must not lose it).
   const [last, setLast] = useState<V | null>(null);
-  // A selection list's Tab stop with nothing selected, once the focus was given back to an item after its
-  // own went (#145), or moved from there by a choice the product has not taken. It holds only while
-  // `value` is what it was then: any new value, the product's own included, ends it.
+  // A selection list's Tab stop while nothing available is selected, once the focus was given back to an
+  // item after its own went (#145), or moved from there by a choice the product has not taken. It holds
+  // only while `value` is what it was then: any new value, the product's own included, ends it.
   const [caret, setCaret] = useState<{ item: V; value: V | null } | null>(null);
   // The option that has the focus, while the focus is in the list (#145). An option that moves to another
   // group is mounted again under that group, and one that goes is removed: either way the browser leaves
   // the focus on the page's body, and the effect below gives it back.
   const held = useRef<{ element: HTMLElement; value: V } | null>(null);
-  // The items as last drawn, to find where the option that had the focus stood.
+  // The items and the value as last drawn, to find where the option that had the focus stood, and whether
+  // the product chose another item in the same change.
   const drawn = useRef(items);
+  const drawnValue = useRef<V | null | undefined>(action ? null : props.value);
   // The item an Enter or Space is pressing, for the pressed look, until the key comes up.
   const [pressed, setPressed] = useState<V | null>(null);
   const value = action ? null : props.value;
@@ -123,33 +130,55 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   // A new value ends the caret for good, so a value cleared again later starts from the first (decisions/0049).
   if (caret && caret.value !== value) setCaret(null);
   const lastIndex = action ? items.findIndex((item) => item.value === last && !item.disabled) : -1;
-  const caretIndex = !action && selectedIndex < 0 && caret && caret.value === value
+  const selectedAvailable = selectedIndex >= 0 && !items[selectedIndex]?.disabled;
+  const caretIndex = !action && !selectedAvailable && caret && caret.value === value
     ? items.findIndex((item) => item.value === caret.item && !item.disabled) : -1;
   const focusIndex = action
     ? (lastIndex >= 0 ? lastIndex : firstEnabled >= 0 ? firstEnabled : 0)
-    : selectedIndex >= 0 ? selectedIndex : caretIndex >= 0 ? caretIndex : firstEnabled;
+    : selectedAvailable ? selectedIndex : caretIndex >= 0 ? caretIndex : selectedIndex >= 0 ? selectedIndex : firstEnabled;
 
-  // After the items change, give the focus back if its option was mounted again or removed (#145): to the
-  // same item if it is still there, else (in a selection list) to the selected item, else to the item now
-  // at its place. Only when the focus was in the list and is now nowhere, so it is never taken from
-  // anything else.
+  // After the items change, give the focus back if the change lost it (#145, decisions/0050): its option
+  // was mounted again under another group, removed, or moved and not given back. Only when the focus was in
+  // the list and is now nowhere, so it is never taken from anything else.
   useLayoutEffect(() => {
     const was = held.current;
     const before = drawn.current;
+    const valueBefore = drawnValue.current;
     drawn.current = items;
-    if (!was || was.element.isConnected) return;
-    held.current = null;
+    drawnValue.current = value;
+    if (!was) return;
     const active = document.activeElement;
-    if (active && active !== document.body) return;
-    const index = refocusIndex(items, was.value, before.findIndex((item) => item.value === was.value), action ? -1 : selectedIndex);
+    if (active === was.element || (active && active !== document.body)) return;
+    held.current = null;
+    const index = refocusIndex(items, was.value, before.findIndex((item) => item.value === was.value),
+      action ? -1 : selectedIndex, !action && value !== valueBefore);
     const item = items[index];
     if (!item) return;
     // The Tab stop goes with the focus: an action list's is the item focused; a selection list's is the
-    // selected item, or with nothing selected the item the focus is given to.
+    // selected item, or the item the focus is given to when that is another.
     if (action) setLast(item.value);
-    else if (selectedIndex < 0) setCaret({ item: item.value, value });
+    else if (index !== selectedIndex) setCaret({ item: item.value, value });
     ref.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
   });
+
+  // Over a lost window focus the list keeps hold of its option, which the focus comes back to. Anything the
+  // user does elsewhere on the page when they come back lets go of it: a press, or a focus, outside the list.
+  useEffect(() => {
+    const outside = (event: Event) => {
+      if (held.current && !(event.target instanceof Node && ref.current?.contains(event.target))) held.current = null;
+    };
+    const back = () => {
+      if (held.current && !ref.current?.contains(document.activeElement)) held.current = null;
+    };
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('focusin', outside, true);
+    window.addEventListener('focus', back);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('focusin', outside, true);
+      window.removeEventListener('focus', back);
+    };
+  }, []);
 
   const itemAt = (target: EventTarget) => {
     const at = (target as HTMLElement).closest<HTMLElement>('[role="option"]');

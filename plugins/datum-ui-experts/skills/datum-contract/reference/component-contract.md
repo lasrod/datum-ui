@@ -470,9 +470,11 @@ A `ListBox` item may have a second line, and a list may stand in groups under he
 - **Groups are separated by the space over their headings**, not by a rule.
 - **The focus stays with its item when the items change** (`decisions/0050`, #145). An item that moves to
   another group keeps the focus and the Tab stop, though its element is drawn again under the other group.
-  If the focused item goes, the focus goes to the selected item, in a selection list, or else to the item
-  now at its place (the last, if the list is shorter), and the Tab stop and the arrows go with it; nothing
-  is selected by it. Only when the focus was in the list: it is never taken from elsewhere.
+  If the product selects another item in the same change, the focus goes to that item. If the focused item
+  goes, the focus goes to the selected item, in a selection list, or else to the item now at its place (the
+  last, if the list is shorter), and the Tab stop and the arrows go with it; nothing is selected by it. Only
+  when the focus was in the list: it is never taken from elsewhere. With no available item left, the
+  product moves the focus.
 
 ## Long lists
 

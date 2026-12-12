@@ -84,7 +84,7 @@ function GroupsDemo() {
       if (selected.current) change(selected.current);
     }, 2000);
   };
-  const why = waiting ? 'A change is on its way' : 'Nothing selected';
+  const why = waiting ? 'A change is on its way' : finding ? 'The selected finding was withdrawn' : 'Nothing selected';
   return (
     <>
       <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '22rem' }} data-list-groups-demo="">

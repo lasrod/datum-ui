@@ -10,9 +10,10 @@ break the contract, and this file says how to migrate. See
 
 - `ListBox` keeps the focus when its items change under it (#145, `decisions/0050`). With `groups`, an item
   that moved to another group lost the focus to the page, since its element is drawn again under the other
-  group; now the focus and the Tab stop stay on it. If the focused item goes, the focus goes to the selected
-  item, in a selection list, or else to the item now at its place (the last, if the list is shorter), and
-  the Tab stop and the arrows go on from there without selecting it. Only when the focus was in the list:
+  group; now the focus and the Tab stop stay on it, unless the product selects another item in the same
+  change, which then takes the focus. If the focused item goes, the focus goes to the selected item, in a
+  selection list, or else to the item now at its place (the last, if the list is shorter), and the Tab stop
+  and the arrows go on from there without selecting it. Only when the focus was in the list:
   a change never takes the focus from elsewhere. Flat and grouped lists, selection and action alike.
 
 ## 0.4.0-rc.7
