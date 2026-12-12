@@ -124,7 +124,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   };
 
   const option = (item: ListItem<V>, index: number) => {
-    const text = item.description != null && item.description !== false;
+    const text = item.description != null && item.description !== false && item.description !== '';
     const labelId = text ? `${id}-${index}-label` : undefined;
     const metaId = text && item.meta ? `${id}-${index}-meta` : undefined;
     const descriptionId = text ? `${id}-${index}-description` : undefined;

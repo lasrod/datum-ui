@@ -244,6 +244,13 @@ describe('ListBox item with a second line (#136)', () => {
     const first = screen.getByRole('option', { name: /hazard/ });
     expect(first.querySelector('.datum-list-item-text > .datum-list-item-description')).toHaveTextContent('F-12');
   });
+
+  it('treats an empty second line as none', () => {
+    render(<ListBox label="Findings" value={null} onChange={() => {}} items={[{ value: 'a', label: 'No hazard named', description: '' }]} />);
+    const only = screen.getByRole('option', { name: 'No hazard named' });
+    expect(only).not.toHaveAttribute('aria-describedby');
+    expect(only.querySelector('.datum-list-item-description')).toBeNull();
+  });
 });
 
 describe('ListBox in groups (#137)', () => {
