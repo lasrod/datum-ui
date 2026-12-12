@@ -30,12 +30,12 @@ export default async function workspaceChecks({ hash, check, open }) {
     const short = async (caption) => {
       const example = page.locator('.wb-example', { hasText: caption });
       await example.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(200);
+      await example.locator('.datum-workspace[data-tier="narrow"]').waitFor();
       return example.locator('.wb-workspace-cell').evaluate((host) => {
         const style = getComputedStyle(host);
         const workspace = host.querySelector('.datum-workspace');
         const surface = workspace.querySelector('.datum-workspace-surface');
-        const below = workspace.querySelector(':scope > .datum-rail, :scope > .datum-workspace-dock');
+        const below = workspace.querySelector(':scope > [data-dock="bottom"]:is(.datum-rail, .datum-workspace-dock)');
         // The end of what the host scrolls, and that less its padding: where the frame below the dock ends.
         const scrollEnd = host.getBoundingClientRect().top + host.clientTop - host.scrollTop + host.scrollHeight;
         const end = scrollEnd - parseFloat(style.paddingBlockEnd);
@@ -66,6 +66,24 @@ export default async function workspaceChecks({ hash, check, open }) {
     check(`short and narrow, ${density}, a tall view: the surface keeps its minimum, and the host scrolls to the end of the dock`,
       tall.tier === 'narrow' && tall.below === 'dock' && Math.abs(tall.surface - tall.minimum) <= 0.5 && tall.scrolls > 0 && tall.pastEnd <= 0.5 && tall.clipped <= 0,
       JSON.stringify(tall));
+
+    // Plain HTML, with no bottom dock at all: no gap track either, so the surface reaches the host's end.
+    const bare = await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.className = 'wb-workspace-cell';
+      host.dataset.host = 'scrolls';
+      host.style.cssText = 'inline-size: 20rem; block-size: 24rem';
+      host.innerHTML = '<div class="datum-workspace" data-tier="narrow"><section class="datum-workspace-centre" aria-label="Canvas"><div class="datum-workspace-surface"></div></section></div>';
+      document.querySelector('.wb-workspace-grid').append(host);
+      const surface = host.querySelector('.datum-workspace-surface').getBoundingClientRect();
+      const box = host.getBoundingClientRect();
+      const end = box.top + host.clientTop + host.clientHeight - parseFloat(getComputedStyle(host).paddingBlockEnd);
+      const result = { rows: getComputedStyle(host.firstElementChild).gridTemplateRows, frameBelow: Math.round((end - surface.bottom) * 10) / 10, scrolls: host.scrollHeight - host.clientHeight };
+      host.remove();
+      return result;
+    });
+    check(`short and narrow, ${density}, plain HTML without a bottom dock: no gap below the surface, which reaches the host's end`,
+      Math.abs(bare.frameBelow) <= 0.5 && bare.scrolls <= 0, JSON.stringify(bare));
     await page.context().close();
   }
 
@@ -74,11 +92,12 @@ export default async function workspaceChecks({ hash, check, open }) {
   // scrolls, and the bars after the workspace start below the dock, never over it.
   for (const density of ['compact', 'comfortable']) {
     const page = await open(hash({ view: 'specimen', density }), { viewport: { width: 640, height: 620 } });
+    await page.locator('.scr-studio-workspace[data-tier="narrow"]').waitFor();
     const studio = () => page.evaluate(() => {
       const workspace = document.querySelector('.scr-studio-workspace');
       const stage = workspace.closest('.wb-stage');
       const surface = workspace.querySelector('.datum-workspace-surface');
-      const below = workspace.querySelector(':scope > .datum-rail, :scope > .datum-workspace-dock');
+      const below = workspace.querySelector(':scope > [data-dock="bottom"]:is(.datum-rail, .datum-workspace-dock)');
       const next = workspace.nextElementSibling;
       return {
         tier: workspace.dataset.tier,
@@ -95,7 +114,7 @@ export default async function workspaceChecks({ hash, check, open }) {
       inspector.tier === 'narrow' && inspector.below === 'dock' && Math.abs(inspector.surface - inspector.minimum) <= 0.5 && inspector.scrolls > 0 && inspector.nextStartsBelow >= 0,
       JSON.stringify(inspector));
     await page.locator('[data-workspace-hide="bottom"]').evaluate((button) => button.click());
-    await page.waitForTimeout(200);
+    await page.locator('.scr-studio-workspace > .datum-rail[data-dock="bottom"]').waitFor();
     const closed = await studio();
     check(`studio, short and narrow, ${density}, the dock closed: the viewport takes the rest, and no frame is left below the rail`,
       closed.tier === 'narrow' && closed.below === 'rail' && closed.surface > closed.minimum + 8 && Math.abs(closed.frameBelow) <= 1 && closed.nextStartsBelow >= 0,

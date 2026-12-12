@@ -5066,10 +5066,12 @@
    * below it, and a tall one overflows the workspace for the container to scroll.
    * The workspace keeps block-size: 100%. A min-block-size would take away the minimum a
    * host's 1fr grid row reads from the content, so the bars after the workspace would be
-   * drawn over a tall dock (decisions/0022.7). */
+   * drawn over a tall dock (decisions/0022.7). The dock's track and its gap come from
+   * --_base, as in the base rule, so a workspace without a bottom dock has neither. */
   @container (block-size < 40rem) {
     .datum-workspace[data-tier="narrow"] {
-      grid-template-rows: [centre] max-content minmax(var(--datum-workspace-centre-min-block, 13rem), 1fr) max-content [bottom-gap] var(--datum-space-8) [bottom] max-content;
+      --_bottom: max-content;
+      grid-template-rows: [centre] max-content minmax(var(--datum-workspace-centre-min-block, 13rem), 1fr) max-content [bottom-gap] var(--_base,);
     }
 
     .datum-workspace[data-tier="narrow"] > .datum-splitter {
