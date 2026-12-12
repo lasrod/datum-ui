@@ -142,6 +142,14 @@ Known gaps, found while building v0.2. Highest value first.
   chords alone (`decisions/0047`); with nothing selected, Shift+Down now also acts as Home. With nothing
   selected, Down is mapped from `value`, so a product whose `onChange` stores the value late, or refuses
   it, sees each Down select the first item again.
+- ListBox focus when its items change (#145, `decisions/0050`): checked in Chromium (Playwright) and jsdom
+  only; Firefox and WebKit unchecked, and no screen reader has read the option the focus is given back to.
+  A focused item that becomes unavailable in place keeps the focus, but an action list's Tab stop and the
+  arrows go to the first available item, so they part from the focus (as before #145); an item that becomes
+  unavailable as it is drawn again under another group is treated as gone, and the focus moves to the
+  nearest available item. One rule for both is still to choose. When the last available item goes (an
+  empty or all-unavailable list), the focus stays on `<body>`: the product moves it, and ListBox has no
+  callback to say so; add one if a product needs it.
 
 ## Known defects
 - **List and tree rows right to left:** the selected edge is drawn with a physical x offset, so right to

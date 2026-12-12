@@ -288,6 +288,8 @@ describe('ListBox with an action (#128)', () => {
     const user = userEvent.setup();
     const { rerender } = render(<Recent onAction={() => {}} />);
     await user.click(option('Perception'));
+    // The focus is elsewhere: with it in the list, it goes to the item at the place of the one that went (#145).
+    await user.tab();
     rerender(<Recent onAction={() => {}} items={FILES.filter((f) => f.value !== 'per')} />);
     expect(option('Braking system')).toHaveAttribute('tabindex', '0');
     rerender(<Recent onAction={() => {}} items={FILES.map((f) => ({ ...f, disabled: true }))} />);
@@ -439,6 +441,280 @@ describe('ListBox in groups (#137)', () => {
     render(<ListBox label="Findings" value={null} onChange={() => {}}
       groups={[{ id: 'g', heading: 'G7', items: [{ value: 'a', label: 'No hazard named', description: 'F-12 · Stale' }] }]} />);
     expect(option('No hazard named')).toHaveAccessibleDescription('F-12 · Stale');
+  });
+});
+
+describe('ListBox keeps the focus when its items change (#145)', () => {
+  type Item = { value: string; label: string; disabled?: boolean };
+  type Group = { id: string; heading: string; items: Item[] };
+  const A: Group = { id: 'a', heading: 'G1 Braking', items: [{ value: 'p0', label: 'No target' }, { value: 'p1', label: 'Stale tree' }] };
+  const B: Group = { id: 'b', heading: 'G2 Steering', items: [{ value: 'q1', label: 'No evidence' }, { value: 'q2', label: 'Scope unclear' }] };
+  const START = [A, B];
+  // p1 moves from the first group to the second, its value unchanged.
+  const MOVED = [{ ...A, items: [A.items[0]!] }, { ...B, items: [...B.items, A.items[1]!] }];
+  const option = (name: string) => screen.getByRole('option', { name });
+  const stops = () => screen.getByRole('listbox').querySelectorAll('[tabindex="0"]');
+
+  function Select({ groups, initial = null }: { groups: Group[]; initial?: string | null }) {
+    const [v, setV] = useState<string | null>(initial);
+    return (
+      <>
+        <ListBox label="Findings" value={v} onChange={setV} groups={groups} />
+        <button type="button">After</button>
+      </>
+    );
+  }
+  function Action({ groups }: { groups: Group[] }) {
+    return (
+      <>
+        <ListBox label="Findings" groups={groups} onAction={() => {}} />
+        <button type="button">After</button>
+      </>
+    );
+  }
+
+  it('keeps the focus and the Tab stop on the focused option when it moves to another group, in a selection list', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Select groups={START} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(option('Stale tree')).toHaveFocus();
+    rerender(<Select groups={MOVED} />);
+    expect(within(screen.getByRole('group', { name: 'G2 Steering' })).getByRole('option', { name: 'Stale tree' })).toHaveFocus();
+    expect(option('Stale tree')).toHaveAttribute('tabindex', '0');
+    expect(stops()).toHaveLength(1);
+    // The keys go on from it, in its new place.
+    await user.keyboard('{ArrowUp}');
+    expect(option('Scope unclear')).toHaveFocus();
+    expect(option('Scope unclear')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps the focus and the Tab stop on the focused option when it moves to another group, in an action list', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Action groups={START} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(option('Stale tree')).toHaveFocus();
+    rerender(<Action groups={MOVED} />);
+    expect(option('Stale tree')).toHaveFocus();
+    expect(option('Stale tree')).toHaveAttribute('tabindex', '0');
+    expect(stops()).toHaveLength(1);
+    await user.keyboard('{ArrowUp}');
+    expect(option('Scope unclear')).toHaveFocus();
+  });
+
+  it('keeps the focus when the focused option\'s group is replaced by one with another id', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Select groups={START} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    rerender(<Select groups={[{ ...A, id: 'a2' }, B]} />);
+    expect(option('Stale tree')).toHaveFocus();
+  });
+
+  it('moves the focus to the option now at its place when the focused option goes, and the Tab stop and the keys with it', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Action groups={START} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(option('Stale tree')).toHaveFocus();
+    // p1 was second of four: the option now second, in the next group, takes the focus.
+    rerender(<Action groups={[{ ...A, items: [A.items[0]!] }, B]} />);
+    expect(option('No evidence')).toHaveFocus();
+    expect(option('No evidence')).toHaveAttribute('tabindex', '0');
+    expect(stops()).toHaveLength(1);
+    await user.keyboard('{ArrowDown}');
+    expect(option('Scope unclear')).toHaveFocus();
+  });
+
+  it('moves the focus to the last option when the focused last option goes', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Action groups={START} />);
+    await user.tab();
+    await user.keyboard('{End}');
+    expect(option('Scope unclear')).toHaveFocus();
+    rerender(<Action groups={[A, { ...B, items: [B.items[0]!] }]} />);
+    expect(option('No evidence')).toHaveFocus();
+  });
+
+  it('moves the focus past an unavailable option at its place to the next available one', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Action groups={START} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    rerender(<Action groups={[{ ...A, items: [A.items[0]!] }, { ...B, items: [{ ...B.items[0]!, disabled: true }, B.items[1]!] }]} />);
+    expect(option('Scope unclear')).toHaveFocus();
+  });
+
+  it('moves the focus to the option at its place in a selection list whose selection went, selecting nothing, and the arrows go on from it', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Select groups={START} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(option('Stale tree')).toHaveAttribute('aria-selected', 'true');
+    // The product leaves its value on the option that went: nothing is selected now.
+    rerender(<Select groups={[{ ...A, items: [A.items[0]!] }, B]} />);
+    expect(option('No evidence')).toHaveFocus();
+    expect(option('No evidence')).toHaveAttribute('tabindex', '0');
+    expect(stops()).toHaveLength(1);
+    expect(screen.getAllByRole('option').some((o) => o.getAttribute('aria-selected') === 'true')).toBe(false);
+    await user.keyboard('{ArrowDown}');
+    expect(option('Scope unclear')).toHaveFocus();
+    expect(option('Scope unclear')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('moves the focus to the selected option when the focused option goes and the product selects another', async () => {
+    const user = userEvent.setup();
+    const controlled = (groups: Group[], value: string) => <ListBox label="Findings" value={value} onChange={() => {}} groups={groups} />;
+    const { rerender } = render(controlled(START, 'p1'));
+    await user.tab();
+    expect(option('Stale tree')).toHaveFocus();
+    rerender(controlled([{ ...A, items: [A.items[0]!] }, B], 'q2'));
+    expect(option('Scope unclear')).toHaveFocus();
+    expect(stops()).toHaveLength(1);
+  });
+
+  it('ends the Tab stop the focus was given back to once the product sets a value itself, so nothing selected starts again from the first', async () => {
+    const user = userEvent.setup();
+    const controlled = (groups: Group[], value: string | null) => (
+      <><ListBox label="Findings" value={value} onChange={() => {}} groups={groups} /><button type="button">After</button></>
+    );
+    const shorter = [{ ...A, items: [A.items[0]!] }, B];
+    const { rerender } = render(controlled(START, null));
+    await user.click(option('Stale tree'));
+    rerender(controlled(shorter, null));
+    expect(option('No evidence')).toHaveFocus();
+    // The product chooses, then clears its choice: the list has nothing selected as at the start.
+    rerender(controlled(shorter, 'p0'));
+    rerender(controlled(shorter, null));
+    expect(option('No target')).toHaveAttribute('tabindex', '0');
+    expect(stops()).toHaveLength(1);
+  });
+
+  it('keeps the Tab stop with the focus when the product refuses a choice made from the item the focus was given back to', async () => {
+    const user = userEvent.setup();
+    const refusing = (groups: Group[]) => (
+      <><ListBox label="Findings" value={null} onChange={() => {}} groups={groups} /><button type="button">After</button></>
+    );
+    const { rerender } = render(refusing(START));
+    await user.click(option('Stale tree'));
+    rerender(refusing([{ ...A, items: [A.items[0]!] }, B]));
+    expect(option('No evidence')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(option('Scope unclear')).toHaveFocus();
+    expect(option('Scope unclear')).toHaveAttribute('tabindex', '0');
+    expect(stops()).toHaveLength(1);
+  });
+
+  it('keeps the focus on the focused option when a flat list is sorted again', async () => {
+    const user = userEvent.setup();
+    const flat = (items: Item[]) => <ListBox label="Recent files" items={items} onAction={() => {}} />;
+    const { rerender } = render(flat(A.items.concat(B.items)));
+    await user.tab();
+    expect(option('No target')).toHaveFocus();
+    rerender(flat([...B.items, ...A.items].reverse()));
+    expect(option('No target')).toHaveFocus();
+    expect(option('No target')).toHaveAttribute('tabindex', '0');
+  });
+
+  it('keeps the focus on the focused option when its group moves', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Select groups={START} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(option('Stale tree')).toHaveFocus();
+    rerender(<Select groups={[B, A]} />);
+    expect(option('Stale tree')).toHaveFocus();
+  });
+
+  it('moves the Tab stop with the focus when the selected item is unavailable and the focused one goes', async () => {
+    const user = userEvent.setup();
+    const groups = (b: Group, a: Group = A) => [a, b];
+    const unavailable: Group = { ...B, items: [{ ...B.items[0]!, disabled: true }, B.items[1]!] };
+    const controlled = (g: Group[]) => <ListBox label="Findings" value="q1" onChange={() => {}} groups={g} />;
+    const { rerender } = render(controlled(groups(unavailable)));
+    await user.click(option('Stale tree'));
+    expect(option('Stale tree')).toHaveFocus();
+    rerender(controlled(groups(unavailable, { ...A, items: [A.items[0]!] })));
+    expect(option('Scope unclear')).toHaveFocus();
+    expect(option('Scope unclear')).toHaveAttribute('tabindex', '0');
+    expect(stops()).toHaveLength(1);
+  });
+
+  it('moves the focus to the newly selected item when the product moves the focused one and selects another in the same change', async () => {
+    const user = userEvent.setup();
+    const controlled = (g: Group[], value: string) => <ListBox label="Findings" value={value} onChange={() => {}} groups={g} />;
+    const { rerender } = render(controlled(START, 'p1'));
+    await user.tab();
+    expect(option('Stale tree')).toHaveFocus();
+    rerender(controlled(MOVED, 'q2'));
+    expect(option('Scope unclear')).toHaveFocus();
+    expect(option('Scope unclear')).toHaveAttribute('tabindex', '0');
+    expect(stops()).toHaveLength(1);
+  });
+
+  it('lets go of the focus it held over a lost window focus once the user presses elsewhere on the page', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Select groups={START} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    // The window loses the focus: a blur with no related target, the option still the active element.
+    fireEvent.focusOut(option('Stale tree'), { relatedTarget: null });
+    await act(async () => {});
+    // The user comes back with a press on the page, outside the list.
+    fireEvent.pointerDown(document.body);
+    rerender(<Select groups={MOVED} />);
+    expect(option('Stale tree')).not.toHaveFocus();
+  });
+
+  it('lets go of the focus it held over a lost window focus once something outside the list takes the focus', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Select groups={START} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    fireEvent.focusOut(option('Stale tree'), { relatedTarget: null });
+    await act(async () => {});
+    fireEvent.focusIn(screen.getByRole('button', { name: 'After' }));
+    rerender(<Select groups={MOVED} />);
+    expect(option('Stale tree')).not.toHaveFocus();
+  });
+
+  it('moves the focus to the option that went\'s place in a flat list too', async () => {
+    const user = userEvent.setup();
+    const flat = (items: Item[]) => <ListBox label="Recent files" items={items} onAction={() => {}} />;
+    const all = [...A.items, ...B.items];
+    const { rerender } = render(flat(all));
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(option('Stale tree')).toHaveFocus();
+    rerender(flat(all.filter((item) => item.value !== 'p1')));
+    expect(option('No evidence')).toHaveFocus();
+  });
+
+  it('never takes the focus when it was outside the list', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Select groups={START} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await user.tab();
+    const after = screen.getByRole('button', { name: 'After' });
+    expect(after).toHaveFocus();
+    rerender(<Select groups={MOVED} />);
+    expect(after).toHaveFocus();
+    rerender(<Select groups={[{ ...A, items: [A.items[0]!] }, B]} />);
+    expect(after).toHaveFocus();
+    expect(option('No evidence')).not.toHaveFocus();
+  });
+
+  it('never takes the focus when it left the list for nothing, as a click on the page leaves it', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Select groups={START} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await user.click(document.body);
+    expect(document.body).toHaveFocus();
+    rerender(<Select groups={MOVED} />);
+    expect(document.body).toHaveFocus();
   });
 });
 

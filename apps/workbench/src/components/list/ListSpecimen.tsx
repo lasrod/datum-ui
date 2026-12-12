@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { ListBox, type ListGroup } from '@assurance-forge/datum-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Button, ListBox, type ListGroup } from '@assurance-forge/datum-react';
 import { Block, Example, Matrix, type State } from '../../lib/specimen';
 
 /** One option of a list in one state, as plain markup: the CSS contract, forced per cell. */
@@ -48,6 +48,65 @@ const FINDINGS: ReadonlyArray<ListGroup<string>> = [
   ] },
 ];
 
+/** The finding with `value` moved to the end of the next group, the last group's to the first. */
+function moveOn(groups: ReadonlyArray<ListGroup<string>>, value: string): ReadonlyArray<ListGroup<string>> {
+  const from = groups.findIndex((group) => group.items.some((item) => item.value === value));
+  const item = groups[from]?.items.find((it) => it.value === value);
+  if (!item) return groups;
+  const to = (from + 1) % groups.length;
+  return groups.map((group, g) => ({
+    ...group,
+    items: [...group.items.filter((it) => it.value !== value), ...(g === to ? [item] : [])],
+  }));
+}
+
+/**
+ * The grouped selection list, with changes that arrive two seconds after their button, as a product's data
+ * changes while the user works in the list: Shift+Tab back to the list in time, and the focus stays on the
+ * selected finding as it moves to the next element; withdrawn, the focus goes to the finding now in its
+ * place (decisions/0050). What the changes mean is demonstration only.
+ */
+function GroupsDemo() {
+  const [groups, setGroups] = useState(FINDINGS);
+  const [finding, setFinding] = useState<string | null>('f3');
+  const [waiting, setWaiting] = useState(false);
+  const [said, setSaid] = useState('Nothing has changed yet.');
+  const present = groups.some((group) => group.items.some((item) => item.value === finding));
+  // The change acts on the finding selected when it arrives: the arrows may choose another in the wait.
+  const selected = useRef(finding);
+  useEffect(() => { selected.current = finding; }, [finding]);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const later = (change: (value: string) => void) => {
+    setWaiting(true);
+    timer.current = window.setTimeout(() => {
+      setWaiting(false);
+      if (selected.current) change(selected.current);
+    }, 2000);
+  };
+  const why = waiting ? 'A change is on its way' : finding ? 'The selected finding was withdrawn' : 'Nothing selected';
+  return (
+    <>
+      <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '22rem' }} data-list-groups-demo="">
+        <ListBox label="Findings" value={finding} onChange={setFinding} groups={groups} />
+      </div>
+      <div className="wb-list-changes" data-list-changes="">
+        <Button unavailable={waiting || !present} reason={why} onClick={() => later((value) => {
+          setGroups((before) => moveOn(before, value));
+          setSaid('The selected finding moved to the next element.');
+        })}>Move it in 2 seconds</Button>
+        <Button unavailable={waiting || !present} reason={why} onClick={() => later((value) => {
+          setGroups((before) => before.map((group) => ({ ...group, items: group.items.filter((item) => item.value !== value) })));
+          setSaid('The selected finding was withdrawn.');
+        })}>Withdraw it in 2 seconds</Button>
+        <Button unavailable={waiting || groups === FINDINGS} reason={waiting ? 'A change is on its way' : 'Nothing has changed'}
+          onClick={() => { setGroups(FINDINGS); setSaid('The findings are as they were.'); }}>Restore</Button>
+      </div>
+      <span className="datum-meta" role="status" data-list-changed="">{said}</span>
+    </>
+  );
+}
+
 /** Plain demonstration data: recent files, as a welcome page lists them. */
 const RECENT = [
   { value: 'aeb', label: 'Braking system', meta: 'AEB-2' },
@@ -60,11 +119,10 @@ const RECENT = [
 export function ListSpecimen() {
   const [entity, setEntity] = useState<string | null>('ego');
   const [opened, setOpened] = useState<{ value: string; count: number } | null>(null);
-  const [finding, setFinding] = useState<string | null>('f3');
   const named = (value: string) => RECENT.find((r) => r.value === value)?.label
     ?? FINDINGS.flatMap((group) => group.items).find((item) => item.value === value)?.description ?? value;
   return (
-    <Block title="List" note="Selection marks the inline-start edge (the list family's edge), with the full selected surface: a list selection names the object being worked on. A list whose items open something has an action instead (decisions/0047): the arrows move the focus only, nothing is ever selected, and Enter, Space or a click opens the focused item. An item may have a second line, read as its description, not its name; and a list may stand in groups under headings, with one Tab stop and the arrows crossing the groups (decisions/0048).">
+    <Block title="List" note="Selection marks the inline-start edge (the list family's edge), with the full selected surface: a list selection names the object being worked on. A list whose items open something has an action instead (decisions/0047): the arrows move the focus only, nothing is ever selected, and Enter, Space or a click opens the focused item. An item may have a second line, read as its description, not its name; and a list may stand in groups under headings, with one Tab stop and the arrows crossing the groups (decisions/0048). When the items change under the focus, it stays on its item, also in another group, or goes to the item now in its place (decisions/0050).">
       <Matrix
         rows={[
           ['selection', (state: State) => <StaticOption action={false} selected={false} disabled={state === 'disabled'} />],
@@ -96,9 +154,7 @@ export function ListSpecimen() {
       </div>
       <div className="wb-examples">
         <Example caption="Groups and a second line: selection">
-          <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '22rem' }} data-list-groups-demo="">
-            <ListBox label="Findings" value={finding} onChange={setFinding} groups={FINDINGS} />
-          </div>
+          <GroupsDemo />
         </Example>
         <Example caption="Groups and a second line: action">
           <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '22rem' }} data-list-groups-action-demo="">
