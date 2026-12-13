@@ -1,7 +1,7 @@
 import { createRef, useState } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   Workspace,
   WorkspaceSizes,
@@ -481,5 +481,121 @@ describe('WorkspaceSizes', () => {
     render(<WorkspaceSizes measure={stacked} layout={ALL_OPEN} onLayoutChange={onChange} icons={{ smaller: <svg />, larger: <svg /> }} />);
     await user.click(screen.getByRole('button', { name: 'Make B larger' }));
     expect(onChange).toHaveBeenLastCalledWith({ ...ALL_OPEN, viewSize: { a: 10, b: 12 } }, { dock: 'start', kind: 'resize', view: 'b' });
+  });
+});
+
+describe('Workspace, focus across a tier change (#153)', () => {
+  const observers = new Set<(entries: unknown[]) => void>();
+  beforeEach(() => {
+    observers.clear();
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private readonly measure: (entries: unknown[]) => void) {}
+      observe() { observers.add(this.measure); }
+      unobserve() {}
+      disconnect() { observers.delete(this.measure); }
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  const widen = (rem: number) => {
+    vi.restoreAllMocks();
+    layoutOf({ root: rem * 16 });
+    act(() => [...observers].forEach((measure) => measure([])));
+  };
+
+  const withFields = (id: string, label: string) => ({ id, label, content: <><input aria-label={`Find in ${label}`} defaultValue="brake" /><button type="button">{`Open in ${label}`}</button></> });
+  function Case({ open = ALL_OPEN.open }: { open?: WorkspaceLayout['open'] }) {
+    const [layout, setLayout] = useState<WorkspaceLayout>({ open, size: {} });
+    const [view, setView] = useState('log');
+    return (
+      <Workspace centreLabel="Diagram" layout={layout} onLayoutChange={setLayout}
+        start={{ name: 'Explorer', arrangement: 'stacked', min: 14, icons, views: [withFields('cases', 'Cases'), withFields('outline', 'Outline')] }}
+        end={{ name: 'Review', min: 17, icons, views: [{ ...withFields('review', 'Review'), title: 'G2', actions: <button type="button">Refresh</button> }] }}
+        bottom={{ name: 'Bottom dock', min: 10, icons, activeView: view, onActiveViewChange: setView, views: [withFields('log', 'Log'), withFields('problems', 'Problems')] }}>x</Workspace>
+    );
+  }
+  const focused = () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent;
+
+  it('keeps the view and the control that had it, at every tier and back', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<Case />);
+    act(() => screen.getByRole('button', { name: 'Open in Outline' }).focus());
+    widen(50);
+    expect(screen.getByRole('tab', { name: 'Outline' })).toHaveAttribute('aria-selected', 'true');
+    expect(focused()).toBe('Open in Outline');
+    widen(30);
+    expect(focused()).toBe('Open in Outline');
+    widen(100);
+    expect(focused()).toBe('Open in Outline');
+  });
+
+  it('keeps a view of the bottom dock, and one whose header has controls of its own', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<Case />);
+    act(() => screen.getByRole('textbox', { name: 'Find in Log' }).focus());
+    widen(30);
+    expect(screen.getByRole('tab', { name: 'Log' })).toHaveAttribute('aria-selected', 'true');
+    expect(focused()).toBe('Find in Log');
+    widen(100);
+    act(() => screen.getByRole('button', { name: 'Open in Review' }).focus());
+    widen(50);
+    expect(focused()).toBe('Open in Review');
+  });
+
+  it('keeps the caret of a text field', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<Case />);
+    const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Find in Review' });
+    act(() => { field().focus(); field().setSelectionRange(1, 3); });
+    widen(50);
+    expect(field()).toHaveFocus();
+    expect([field().selectionStart, field().selectionEnd]).toEqual([1, 3]);
+  });
+
+  it('leaves the view chosen in another dock as it was', () => {
+    layoutOf({ root: 50 * 16 });
+    render(<Case />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Outline' }));
+    // Chosen without the focus in it: kept where that tier's dock holds it too.
+    act(() => document.body.focus());
+    act(() => (document.activeElement as HTMLElement).blur());
+    widen(30);
+    expect(screen.getByRole('tab', { name: 'Outline' })).toHaveAttribute('aria-selected', 'true');
+    widen(50);
+    act(() => screen.getByRole('textbox', { name: 'Find in Log' }).focus());
+    widen(30);
+    expect(screen.getByRole('tab', { name: 'Log' })).toHaveAttribute('aria-selected', 'true');
+    widen(50);
+    expect(screen.getByRole('tab', { name: 'Outline' })).toHaveAttribute('aria-selected', 'true');
+    expect(focused()).toBe('Find in Log');
+  });
+
+  it('keeps a Hide a Hide and a tab a tab', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<Case />);
+    act(() => screen.getByRole('button', { name: 'Hide Outline' }).focus());
+    widen(50);
+    expect(screen.getByRole('tab', { name: 'Outline' })).toHaveAttribute('aria-selected', 'true');
+    expect(focused()).toBe('Hide side dock');
+    act(() => screen.getByRole('tab', { name: 'Outline' }).focus());
+    widen(30);
+    expect(screen.getByRole('tab', { name: 'Outline' })).toHaveFocus();
+  });
+
+  it('leaves a closed dock closed, with the focus on the rail button of the view', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<Case open={{ start: true, end: false, bottom: true }} />);
+    act(() => screen.getByRole('textbox', { name: 'Find in Outline' }).focus());
+    widen(50);
+    expect(screen.queryByRole('tab', { name: 'Outline' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Outline' })).toHaveFocus();
+  });
+
+  it('chooses nothing when the focus was elsewhere', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<><Case /><button type="button">Outside</button></>);
+    act(() => screen.getByRole('button', { name: 'Outside' }).focus());
+    widen(50);
+    expect(screen.getByRole('tab', { name: 'Review' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Outside' })).toHaveFocus();
   });
 });

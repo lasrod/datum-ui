@@ -303,7 +303,8 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   above it inside the region; only where neither fits, in a region too short for it, does the window
   decide, below, else above, else the side with more room, and it may then cross the region's edge.
   `ConsequencePopover` keeps the side it is on while that still fits at the step that chose it, so a
-  moving control does not flip it to and fro; in plain HTML that is the browser's choice (`decisions/0036`, D16). Informing says what the action also did, with Undo, takes no
+  moving control does not flip it to and fro. Where focus has left the anchor, as when leaving a field
+  committed it, and below would cover the control that has it now, above is tried first (#184). In plain HTML that is the browser's choice (`decisions/0036`, D16). Informing says what the action also did, with Undo, takes no
   focus, is announced politely, and closes at the next interaction; it does not time out, and its message
   leaves the live region a few seconds after it closes. Confirming asks
   first with the action's verb and Cancel, as a non-modal dialog, and follows its control through a scroll.
@@ -405,7 +406,8 @@ Docks at the start, end and bottom of a centre surface, for any product that has
 - **Tiers.** Wide, both side docks; medium, one side dock of tabs at the end; narrow, every view in
   one dock below. Nothing is removed. Thresholds and minimums are props and custom properties in rem.
 - **Focus.** Closing moves to the rail button; opening to the selected tab, or Hide for one view; a tier
-  change rescues focus that fell to `<body>`. `ref.focus(dock)` moves into a dock the application opened.
+  change keeps it in its view (#153): that view is the one chosen where it is drawn next, with the focus on
+  the same control, or on its rail button where that dock is closed. `ref.focus(dock)` moves into a dock the application opened.
   In a stacked dock, hiding a view moves to the rail button it left, and showing it to its Hide.
 - **Without React**, the arrangement is `.datum-workspace` with `data-tier`, `data-bottom-span`,
   `data-start`, `data-end` and `data-bottom` (`open` or `closed`), and sizes as custom properties
@@ -464,6 +466,9 @@ A list of things to open, such as a welcome page's recent files, is a `ListBox` 
   available.
 - **Records with columns are a `Table`** with `onAction`; two or three actions are buttons. A list whose
   items hold buttons or links of their own is not a listbox (APG).
+- **One command on each item of a plain list**, such as a candidate with "File as finding…", is a secondary
+  button at the item's end, and its name starts with the words seen and says which item ("File as finding…: G2").
+  Where the items can be chosen, the command is one button that acts on the chosen item instead (#151).
 
 ## A list item with a second line, and groups
 
@@ -735,7 +740,10 @@ the rules it draws to.
   - **Opening** is the product's, inside the click, by `ExternalLink`'s rules. A double-click added to the
     canvas later must not begin with a click that opened an address.
 - **Lines keep their screen width.** Outlines and connectors are 1px at every zoom, the focus ring
-  2px; shapes, text and arrowheads scale. Snap straight lines to whole device pixels.
+  2px; shapes, text and arrowheads scale. Snap straight lines to whole device pixels: a 1px line is one CSS
+  pixel rounded to whole device rows, at least one, and a line of n px is n times those rows, never rounded
+  on its own. At a device pixel ratio of 1.5 that is 2 rows and 4, so a 2px line under the pointer is still
+  twice the 1px line at rest; rounded apart they would be 2 and 3 (#142).
 - **Zoomed far out,** when node text would be under 7px on screen, draw only each node's identifier at
   12px where it fits. Zoom reaches at least 200% (WCAG 1.4.4); 10% to 400% is a good range.
 - **Navigation,** shared with every DATUM canvas that pans:
@@ -848,7 +856,7 @@ in its flexible middle, what just happened (`decisions/0037-status-bar-button-in
 
 ## Product mark
 
-A product's own mark and its drawing are the product's; DATUM sets the limits on its motion
+A product's own mark, its drawing and its place beside a title are the product's; DATUM sets the limits on its motion
 (`decisions/0031-product-mark-motion.md`).
 
 - **Intro:** once per start, under one second, only where the mark is already shown; it never delays
@@ -859,8 +867,10 @@ A product's own mark and its drawing are the product's; DATUM sets the limits on
 - **Interactive:** only on a mark that is a link or a button, on top of its states; the focus ring stays.
 - Durations and easing from the motion tokens; nothing flashes more than three times a second. With
   `prefers-reduced-motion: reduce` the mark is still in every state.
-- Tonal steps of the accent, mixed from `brand.mark` with `color-mix()` (there are no step tokens), so a
-  change of accent reaches it. Identity, never status: it never takes a status colour. Named with the product's name where it is an image, `aria-hidden` beside the name in text.
+- A mark that takes the accent is drawn in tonal steps of it, mixed from `brand.mark` with `color-mix()`
+  (there are no step tokens), so a change of accent reaches it. A product may instead keep fixed identity
+  colours, recorded in its own brand notes and checked on both themes (#150). Either way it is identity,
+  never status: it never takes a status colour. Named with the product's name where it is an image, `aria-hidden` beside the name in text.
 
 ## Selection and subject
 
@@ -965,6 +975,8 @@ object inside the product.
 - Commit actions are scoped to the visible subject. When the subject changes, they follow it.
 - Announce results that otherwise change silently, such as Saved, Undone, or a changed warning
   count, in one polite region mounted from the start.
+- A command that opens a dialog for more before it acts ends in an ellipsis: "Delete…", "File finding…", in a
+  menu, a toolbar and a row alike. One that acts at once, or only shows something, has none (#151).
 - A name that includes a target must start with the visible text (WCAG 2.5.3):
   `road_0412: open Target 2`, not `Open Target 2`.
 - A draft problem is on the field: `aria-invalid`, and a text-prefixed message saying what to

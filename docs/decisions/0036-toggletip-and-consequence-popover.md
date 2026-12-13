@@ -296,6 +296,10 @@ a resize or a layout change, and is placed by these steps each frame.
   that, a question above its control inside the region, whose region then shrank too short for either
   side, stayed above in the window and crossed the region's top over the bar or dock above it, though
   below fitted.
+- **The side that does not cover the focus comes first** (#184). Where leaving a field commits it, the focus is
+  in the next control as an informing one opens, and below would cover that control and its ring. At each
+  step the side that covers nothing is tried first; where both or neither would, the order is as above. It
+  never crosses the region for this: where above does not fit inside it, it is below.
 - **What counts as another anchor** is the anchor the product passes, not where it resolves: another
   element, another ref object, or a point where an element was (or the reverse). Opening, it is below where
   that fits, and so it is for another anchor given while it is open: the side it kept was the old anchor's.

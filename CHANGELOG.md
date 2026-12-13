@@ -19,6 +19,11 @@ English"; "DE German", not "German".
   its hidden words to match (`packages/css/src/field.css`).
 - An `alertdialog` described by its paragraphs no longer reads out a control inside one, such as a `Toggletip`'s
   mark (#175, `decisions/0053`). A product's stand-in for this can go.
+- `Workspace`: a change of tier keeps the focus in the view that had it, on the same control, and that view is
+  the one chosen in its new dock (#153). A text field keeps its caret. Before, the focus went to another dock's tab. The dock the view belongs
+  to hears it through `onActiveViewChange`, as from `showView`. A product's stand-in for this can go.
+- `ConsequencePopover` opens above its control where, below, it would cover the control that the focus has moved
+  to, such as the next field after a Tab (#184).
 - `ListBox`: a key or a click on a control inside an item, such as a `Toggletip` in its `meta`, or in what it
   opens, is the control's (#177). Before, Space never opened it, the arrows left it, and a click on it also chose
   or opened its item. A product that stops those keys itself can stop doing so.
@@ -26,6 +31,13 @@ English"; "DE German", not "German".
   product's workaround for this can go.
 - `ChoiceField`: Escape on the choice takes the focus back to the option it puts back, the group's one Tab stop
   (#183).
+
+### Documentation
+
+- A canvas line of n px is n times a 1px line's device rows (#142). A product's mark may keep fixed identity
+  colours instead of steps of the accent (#150, `decisions/0031`). A rail's button is named by the view alone,
+  since `aria-expanded` says that it is closed (#100). One command on each item of a plain list is a button at
+  its end, and a command that opens a dialog for more ends in an ellipsis (#151).
 
 ## 0.4.0-rc.11
 

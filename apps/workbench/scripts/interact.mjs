@@ -422,6 +422,25 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
 }
 
 {
+  // #153: the focus stays in the view that had it, on the same control, at each tier and back.
+  const page = await open(studio);
+  await page.getByRole('treeitem', { name: /^Target 2/ }).click();
+  const at = () => page.evaluate(() => {
+    const el = document.activeElement;
+    return { item: el?.textContent?.trim().slice(0, 8), tree: el?.closest('[role="tree"]')?.getAttribute('aria-label') ?? null, tier: document.querySelector('.datum-workspace').dataset.tier };
+  });
+  const seen = [];
+  for (const width of [1600, 1000, 640, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(350);
+    seen.push(await at());
+  }
+  check('tier change: the focus stays on the same tree item, at every tier and back (#153)', new Set(seen.map((s) => s.tier)).size === 3
+    && seen.every((s) => s.item === 'Target 2' && s.tree === 'Outliner'), JSON.stringify(seen));
+  await page.context().close();
+}
+
+{
   const page = await open(studio);
   await page.getByRole('button', { name: 'View' }).click();
   await page.getByRole('menuitem', { name: 'Viewport only' }).click();
