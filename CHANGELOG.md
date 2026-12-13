@@ -12,13 +12,14 @@ break the contract, and this file says how to migrate. See
   language, committed together (#163, `decisions/0051`). The choice is a segmented control at the field's
   height, before the text, and wraps above it when the field is narrow. One draft: both boundaries dash while
   it differs, Escape puts both back, Enter or focus leaving the whole field commits both once, never during an
-  input method's composition, and a value awaiting its answer is not sent again. Refused (at once or from a
-  promise), read-only, unavailable with a reason, and disabled; `aria-describedby` takes a grid `FieldLabel`'s
+  input method's composition, and a value awaiting its answer is not sent again; a failed commit (a throw or a
+  rejected promise) leaves the draft not applied, to send again. Refused (at once or from a promise), read-only, unavailable with a reason, and disabled; `aria-describedby` takes a grid `FieldLabel`'s
   `statusId`. Plain HTML:
   `.datum-choice-field` (`@assurance-forge/datum-css/components/choice-field.css`).
 - A field in a language (#165): `language` on `Field` and `FieldLabel` shows the code in the label ("Description
   · EN"), says the language's name in the interface's language ("Description, English"), from
-  `Intl.DisplayNames`, and puts `lang` on the control; `null` is "no language" and `lang=""`. `ReadOnlyField`
+  `Intl.DisplayNames`, and puts `lang` on the control (`en_US` written as `en-US`); `null` is "no language" and
+  `lang=""`. `ReadOnlyField`
   shows a value where a field would be, as text, not a Tab stop. `LanguageLabel`, `languageCode` and
   `languageName` for a product's own labels. Plain HTML: `.datum-field-language`, `.datum-field-value`.
 - A status in the label row (#164): `status` on `Field`, `FieldLabel` (with `statusId`) and `ReadOnlyField`, a
@@ -29,6 +30,11 @@ break the contract, and this file says how to migrate. See
 - Workbench: the **Case languages** screen, Assurance Forge's element properties for a case in two languages,
   with fixtures for English and Japanese (reference), English only (with either interface language) and a
   stress case (four values, one with no language, a German name, long Japanese, a 200px dock).
+
+### Fixed
+
+- `Field`: an `aria-describedby` given to it adds to the description it builds (the hint or error, the unit)
+  instead of replacing it, so a grid `FieldLabel`'s status can be named without losing the rest.
 
 ## 0.4.0-rc.9
 

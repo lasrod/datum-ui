@@ -59,7 +59,7 @@ const MAX_ROWS = 10;
  */
 export function Field({
   label, hideLabel, hint, error, errorLabel = 'Error', toggletip, status, id, className,
-  language, languageName, locale, languageLabel, noLanguageLabel, ...props
+  language, languageName, locale, languageLabel, noLanguageLabel, 'aria-describedby': describedBy, ...props
 }: FieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
@@ -71,8 +71,10 @@ export function Field({
   const languageProps = { language, languageName, locale, languageLabel, noLanguageLabel };
   const row = (toggletip || status) && !hideLabel;
   const detail = languageDetail(language);
-  // Status first: "Description, English", then "Shown", then the full tag, the unit and the message.
-  const described = (...own: Array<string | null | false | undefined>) => ids(row && status ? statusId : null, detail ? detailId : null, ...own);
+  // Status first: "Description, English", then "Shown" (this field's, or a grid label's given in
+  // aria-describedby), then the full tag, the unit and the message. A given description adds to these.
+  const described = (...own: Array<string | null | false | undefined>) =>
+    ids(row && status ? statusId : null, describedBy, detail ? detailId : null, ...own);
   let control: ReactNode;
   if (props.multiline) {
     const { multiline: _multiline, rows = ROWS, maxRows = MAX_ROWS, style, ...textarea } = props;
@@ -197,14 +199,14 @@ export type ReadOnlyFieldProps = Omit<ComponentPropsWithRef<'div'>, 'children'> 
  */
 export function ReadOnlyField({
   label, children, toggletip, status, id, className,
-  language, languageName, locale, languageLabel, noLanguageLabel, ...rest
+  language, languageName, locale, languageLabel, noLanguageLabel, 'aria-describedby': describedBy, ...rest
 }: ReadOnlyFieldProps) {
   const autoId = useId();
   const base = id ?? autoId;
   const detail = languageDetail(language);
   return (
     <div role="group" id={id} className={cx('datum-field', className)} aria-labelledby={`${base}-label`}
-      aria-describedby={ids(status ? `${base}-status` : null, detail ? `${base}-language` : null)} {...rest}>
+      aria-describedby={ids(status ? `${base}-status` : null, describedBy, detail ? `${base}-language` : null)} {...rest}>
       <div className="datum-field-label-row">
         <span id={`${base}-label`} className="datum-field-label">
           <LanguageLabel {...{ language, languageName, locale, languageLabel, noLanguageLabel }}>{label}</LanguageLabel>

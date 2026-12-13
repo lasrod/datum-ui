@@ -125,6 +125,13 @@ describe('Field, in a language (decisions/0051)', () => {
     expect(screen.getByText('EN')).toBeInTheDocument();
   });
 
+  it('writes a tag given with an underscore as BCP 47 has it, on the control and in the description', () => {
+    render(<Field label="Description" language="en_US" />);
+    const input = screen.getByRole('textbox', { name: named('Description, English') });
+    expect(input).toHaveAttribute('lang', 'en-US');
+    expect(input).toHaveAccessibleDescription('en-US');
+  });
+
   it('says a value has no language, and marks it unknown, not guessed', () => {
     render(<Field multiline label="Description" language={null} />);
     const area = screen.getByRole('textbox', { name: named('Description, no language') });
@@ -157,6 +164,19 @@ describe('Field, with a status in the label row (decisions/0051)', () => {
     expect(screen.getByRole('textbox', { name: 'Description' })).toHaveFocus();
   });
 
+  it('in a grid, reads a FieldLabel’s status given in aria-describedby with its own description, not instead of it', () => {
+    render(
+      <>
+        <FieldLabel htmlFor="g" status={<Status>Shown</Status>} statusId="g-status">Length</FieldLabel>
+        <Field id="g" label="Length" hideLabel language="en-GB" unit="m" error="Too long." aria-describedby="g-status" />
+        <FieldLabel htmlFor="h" status={<Status>Shown</Status>} statusId="h-status">Note</FieldLabel>
+        <Field id="h" label="Note" hideLabel multiline language="en-GB" hint="Plain text." aria-describedby="h-status" />
+      </>,
+    );
+    expect(document.getElementById('g')).toHaveAccessibleDescription('Shown en-GB m Error: Too long.');
+    expect(document.getElementById('h')).toHaveAccessibleDescription('Shown en-GB Plain text.');
+  });
+
   it('on a FieldLabel, carries the id the control’s description names', () => {
     render(<><FieldLabel htmlFor="d" status={<Status>Shown</Status>} statusId="d-status">Description</FieldLabel><textarea id="d" aria-describedby="d-status" /></>);
     expect(screen.getByRole('textbox', { name: 'Description' })).toHaveAccessibleDescription('Shown');
@@ -172,5 +192,10 @@ describe('ReadOnlyField (decisions/0051)', () => {
     expect(screen.getByText('Hält an.')).toHaveAttribute('lang', 'de');
     await user.tab();
     expect(document.body).toHaveFocus();
+  });
+
+  it('reads a description it is given with its own', () => {
+    render(<><ReadOnlyField label="Description" language="en-GB" status={<Status>Shown</Status>} aria-describedby="r-note">Stops.</ReadOnlyField><span id="r-note">From the review</span></>);
+    expect(screen.getByRole('group', { name: named('Description, English') })).toHaveAccessibleDescription('Shown From the review en-GB');
   });
 });

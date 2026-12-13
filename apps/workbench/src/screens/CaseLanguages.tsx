@@ -27,8 +27,8 @@ import { useCopy } from '../lib/copy';
  */
 
 /** A text and its language; `null` for a value with no language. */
-type LangText = { lang: string | null; text: string };
-type CaseElement = { id: string; name: { text: string; lang: string | null }; description: LangText[] };
+export type LangText = { lang: string | null; text: string };
+export type CaseElement = { id: string; name: { text: string; lang: string | null }; description: LangText[] };
 
 export type LanguagesFixture = 'reference' | 'english' | 'stress';
 
@@ -90,10 +90,31 @@ function shownLanguage(values: LangText[], ui: string): string | null | undefine
   return values.find((v) => v.text !== '')?.lang;
 }
 
+/** The value a text is shown from: the first with text in the shown language, by primary subtag (en-GB is English). */
+export function showingValue(values: LangText[], shown: string | null | undefined): LangText | undefined {
+  return shown === undefined ? undefined : values.find((v) => primary(v.lang) === primary(shown) && v.text !== '');
+}
+
+/**
+ * An edit to one stored value, found by its own tag: en-GB stays en-GB, and a second English value is kept.
+ * Emptying it removes it; with no value under that tag, a new one is added (LG1).
+ */
+export function editDescription(values: LangText[], tag: string, text: string): LangText[] {
+  const at = values.findIndex((v) => v.lang === tag);
+  const next = [...values];
+  if (at === -1) { if (text !== '') next.push({ lang: tag, text }); }
+  else if (text === '') next.splice(at, 1);
+  else next[at] = { lang: tag, text };
+  return next;
+}
+
 const NO_TAG = 'none';
 
-/** One description field: its own draft, applied when focus leaves it; Escape puts back the stored text. */
-function DescriptionField({ lang, stored, status, onCommit }: { lang: string; stored: string; status: boolean; onCommit: (text: string) => void }) {
+/**
+ * One description field: its own draft, applied when focus leaves it; Escape puts back the stored text.
+ * `lang` is the stored value's own tag (en-GB stays en-GB); `testId` names it by its primary subtag.
+ */
+function DescriptionField({ lang, testId, stored, status, onCommit }: { lang: string; testId: string; stored: string; status: boolean; onCommit: (text: string) => void }) {
   const c = useCopy();
   const l = c.lang;
   const [draft, setDraft] = useState<string | null>(null);
@@ -112,20 +133,21 @@ function DescriptionField({ lang, stored, status, onCommit }: { lang: string; st
       value={text} onChange={(event) => setDraft(event.target.value === stored ? null : event.target.value)}
       onKeyDown={onKeyDown}
       onBlur={() => { if (draft !== null) { onCommit(draft); setDraft(null); } }}
-      data-testid={`description-${lang}`} />
+      data-testid={`description-${testId}`} />
   );
 }
 
-export function CaseLanguagesScreen({ fixture = 'reference' }: { fixture?: LanguagesFixture }) {
+/** `element` replaces the fixture's element, for a test of values the fixtures do not hold. */
+export function CaseLanguagesScreen({ fixture = 'reference', element }: { fixture?: LanguagesFixture; element?: CaseElement }) {
   const c = useCopy();
-  return <CaseLanguagesFrame key={`${fixture}-${c.lang.locale}`} fixture={fixture} />;
+  return <CaseLanguagesFrame key={`${fixture}-${c.lang.locale}`} fixture={fixture} start={element ?? FIXTURES[fixture]} />;
 }
 
-function CaseLanguagesFrame({ fixture }: { fixture: LanguagesFixture }) {
+function CaseLanguagesFrame({ fixture, start }: { fixture: LanguagesFixture; start: CaseElement }) {
   const c = useCopy();
   const l = c.lang;
   const ui = l.locale;
-  const [element, setElement] = useState<CaseElement>(FIXTURES[fixture]);
+  const [element, setElement] = useState<CaseElement>(start);
   const [replaced, setReplaced] = useState<{ before: CaseElement['name']; key: number } | null>(null);
   const choiceRef = useRef<HTMLFieldSetElement>(null);
 
@@ -144,18 +166,16 @@ function CaseLanguagesFrame({ fixture }: { fixture: LanguagesFixture }) {
   const offered = options.length >= 2 ? options : options.slice(0, 1);
 
   const shown = shownLanguage(element.description, ui);
-  const valueIn = (lang: string) => element.description.find((d) => primary(d.lang) === lang)?.text ?? '';
-  const others = element.description.filter((d) => d.lang === null || !langs.slice(0, second ? 2 : 1).includes(primary(d.lang)));
+  // The value a text is shown from: the first in the shown language, by its primary subtag (en-GB is English).
+  const showing = showingValue(element.description, shown);
+  // Each editable field edits one stored value, the first in its language, under that value's own tag.
+  const entryIn = (lang: string) => element.description.find((d) => primary(d.lang) === lang);
+  const english = entryIn('en');
+  const secondEntry = second ? entryIn(second) : undefined;
+  const others = element.description.filter((d) => d !== english && d !== secondEntry);
 
-  const setDescription = (lang: string, text: string) => {
-    setElement((current) => {
-      const rest = current.description.filter((d) => primary(d.lang) !== lang);
-      const at = current.description.findIndex((d) => primary(d.lang) === lang);
-      const next = [...rest];
-      // Emptying a field removes its value; others are kept as they are (LG1).
-      if (text !== '') next.splice(at === -1 ? next.length : at, 0, { lang, text });
-      return { ...current, description: next };
-    });
+  const setDescription = (tag: string, text: string) => {
+    setElement((current) => ({ ...current, description: editDescription(current.description, tag, text) }));
   };
 
   const commitName = (next: ChoiceFieldValue<string>) => {
@@ -168,14 +188,14 @@ function CaseLanguagesFrame({ fixture }: { fixture: LanguagesFixture }) {
   };
 
   const tag = { languageLabel: l.spoken, noLanguageLabel: l.noLanguage };
-  const node = element.description.find((d) => d.lang === shown)?.text ?? '';
+  const node = showing?.text ?? '';
   return (
     <div className="scr-lg" data-fixture={fixture}>
       <section className="scr-lg-canvas" aria-label={l.diagram}>
         <div className="scr-lg-node" data-testid="diagram-node">
           <span className="datum-mono datum-meta">{element.id}</span>
           <span lang={element.name.lang ?? ''}>{element.name.text}</span>
-          {node ? <span className="datum-meta" lang={shown ?? ''}>{node}</span> : null}
+          {node ? <span className="datum-meta" lang={showing?.lang ?? ''}>{node}</span> : null}
         </div>
         <p className="datum-meta scr-note">{l.canvasNote}</p>
       </section>
@@ -193,13 +213,15 @@ function CaseLanguagesFrame({ fixture }: { fixture: LanguagesFixture }) {
               errorLabel={c.levels.error} pendingLabel={c.notApplied} inputProps={{ 'data-testid': 'name' }} />
           </div>
           <div className="scr-lg-texts">
-            <DescriptionField lang="en" stored={valueIn('en')} status={shown === 'en' && ui !== 'en'} onCommit={(text) => setDescription('en', text)} />
+            <DescriptionField lang={english?.lang ?? 'en'} testId="en" stored={english?.text ?? ''}
+              status={!!showing && showing === english && ui !== 'en'} onCommit={(text) => setDescription(english?.lang ?? 'en', text)} />
             {second ? (
-              <DescriptionField lang={second} stored={valueIn(second)} status={shown === second && ui !== second} onCommit={(text) => setDescription(second, text)} />
+              <DescriptionField lang={secondEntry?.lang ?? second} testId={second} stored={secondEntry?.text ?? ''}
+                status={!!showing && showing === secondEntry && ui !== second} onCommit={(text) => setDescription(secondEntry?.lang ?? second, text)} />
             ) : null}
             {others.map((d, index) => (
               <ReadOnlyField key={`${d.lang}-${index}`} label={l.description} language={d.lang} {...tag}
-                status={d.lang === shown && shown !== ui ? <Status>{l.shown}</Status> : undefined}
+                status={d === showing && primary(d.lang) !== ui ? <Status>{l.shown}</Status> : undefined}
                 toggletip={index === 0 ? <Toggletip label={l.moreOthers}>{l.others}</Toggletip> : undefined}>
                 {d.text}
               </ReadOnlyField>

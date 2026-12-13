@@ -48,7 +48,7 @@
         { "in": "packages/react/src/Field.test.tsx", "label": "takes new lines from Enter" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "the field keeps focus after Enter" },
         { "in": "packages/react/src/Field.test.tsx", "label": "is no Tab stop: Tab goes from the mark to the control" },
-        { "in": "apps/workbench/src/components/choice-field/choice-field.checks.mjs", "label": "language field: read-only is a group named by its label, not a Tab stop" }
+        { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "language field: Tab passes over a read-only field, which is not a Tab stop" }
       ],
       "screenReaders": []
     },

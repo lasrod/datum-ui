@@ -22,7 +22,8 @@ drafts with two commits.
    capitals after a middle dot ("Description · EN"), seen and not read (`aria-hidden`). The name says the
    language's name in the interface's language, read and not seen (visually hidden): "Description,
    English", 「説明（英語）」. The control has `lang`. The full tag (en-GB) goes in the control's
-   description only, where it says more than the code.
+   description only, where it says more than the code. A tag given with `_` (en_US) is read, and written
+   as BCP 47 has it (en-US), on the control and in the description.
 2. **The interface's language** for the name is `locale`, or the `lang` of the nearest `DatumRoot` that
    has one, then English. The name comes from `Intl.DisplayNames`, so no table of names is kept, and a
    product can give `languageName` where the platform's is not the one wanted. The words round it are copy:
@@ -42,8 +43,9 @@ drafts with two commits.
 6. **`status` on `Field`, `FieldLabel` and `ReadOnlyField`,** a `Status`, in the label row beside the
    `<label>`, never inside it, so it is not part of the name. It is the control's description, before the
    full tag, the unit and the hint: "Description, English", then "Shown". `FieldLabel` takes `statusId` for
-   a product's control to name (a `ChoiceField` named from a grid's label cell takes it in
-   `aria-describedby`). Not a Tab stop.
+   a product's control to name: a `Field` or `ChoiceField` named from a grid's label cell takes it in
+   `aria-describedby`, which adds to the description the component builds (status, full tag, unit,
+   message) and never replaces it. Not a Tab stop.
 7. **At the row's end, floated.** It goes on the label's last line where it fits and takes a line of its
    own where it does not, at the end either way, so it never moves the label or its toggletip, never
    overflows a narrow label column, and marks line up down stacked fields. Metadata size, as the label.
@@ -70,7 +72,9 @@ drafts with two commits.
 10. **The owner decides.** `onCommit` may return a reason, at once or from a promise: the draft stays, both
     boundaries take the error colour, the reason is under the field with its prefix, and it is said in a
     polite region; it clears when the draft changes. An answer to an entry since changed is ignored, so a late
-    acceptance never clears a newer refusal. `error` says the same for a reason that arrives some
+    acceptance never clears a newer refusal. A commit that fails, by a throw or a rejected promise, applied
+    nothing: the draft stays, not applied, and the next Enter or leaving sends it again; reporting the
+    failure is the owner's (a throw is not swallowed). `error` says the same for a reason that arrives some
     other way. A value that changes while the field has no focus takes its draft away (an undo); with focus,
     the draft stays unless it equals the new value. `draft` and `onDraftChange` let the owner hold the
     draft, so it outlives the field.

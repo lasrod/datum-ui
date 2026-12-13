@@ -70,7 +70,7 @@ export function languageName(tag: string, locale = 'en'): string {
 
 /** The full tag, for the field's description, when it says more than the code does ("en-GB", not "en"). */
 export function languageDetail(language: string | null | undefined): string | null {
-  return language && /[-_]/.test(language) ? language : null;
+  return language && /[-_]/.test(language) ? language.replace(/_/g, '-') : null;
 }
 
 const SPOKEN = (name: string) => `, ${name}`;
@@ -97,5 +97,6 @@ export function LanguageLabel({ children, language, languageName: given, locale,
 
 /** The `lang` a control takes for a value in `language`: "" for none, which is "unknown"; undefined for a field not in a language. */
 export function langOf(language: string | null | undefined): string | undefined {
-  return language === undefined ? undefined : language ?? '';
+  // 'en_US' is read as the label reads it, and written as BCP 47 has it: 'en-US'.
+  return language === undefined ? undefined : (language ?? '').replace(/_/g, '-');
 }

@@ -26,7 +26,8 @@ type ChoiceFieldCommon<V extends string> = {
   /**
    * Called once with the text and the choice together, on Enter or when focus leaves the whole field, if
    * either differs from `value`. Return a reason to refuse it, at once or later: the draft stays, marked,
-   * with the reason under it, until it changes.
+   * with the reason under it, until it changes. A throw or a rejected promise applied nothing: the draft
+   * stays, not applied, and the next Enter or leaving sends it again.
    */
   onCommit: (next: ChoiceFieldValue<V>) => string | void | Promise<string | void>;
   /**
@@ -198,8 +199,17 @@ export function ChoiceField<V extends string>({
         setDraft(undefined);
       }
     };
-    const reply = send(current);
-    if (reply && typeof (reply as Promise<string | void>).then === 'function') (reply as Promise<string | void>).then(answer, () => undefined);
+    // A commit that fails, by a throw or a rejected promise, applied nothing: the draft stays, not applied,
+    // to be sent again by the next Enter or leaving. The failure is the owner's to report.
+    const failed = () => { if (sent.current === current) sent.current = null; };
+    let reply: string | void | Promise<string | void>;
+    try {
+      reply = send(current);
+    } catch (thrown) {
+      failed();
+      throw thrown;
+    }
+    if (reply && typeof (reply as Promise<string | void>).then === 'function') (reply as Promise<string | void>).then(answer, failed);
     else answer(reply as string | void);
     return true;
   };
@@ -308,7 +318,7 @@ export function ChoiceField<V extends string>({
             id={inputId}
             className="datum-input"
             type="text"
-            lang={chosen?.lang}
+            lang={offered ? chosen?.lang : options[0]?.lang}
             value={shown.text}
             readOnly={readOnly || unavailable}
             disabled={disabled}

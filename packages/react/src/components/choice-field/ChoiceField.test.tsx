@@ -226,6 +226,47 @@ describe('ChoiceField', () => {
     expect(commit).toHaveBeenCalledTimes(1);
   });
 
+  it('sends a draft again after its commit failed, by a rejected promise, and keeps it not applied', async () => {
+    const user = userEvent.setup();
+    let fail: () => void = () => {};
+    const commit = vi.fn()
+      .mockImplementationOnce(() => new Promise<void>((_resolve, reject) => { fail = () => reject(new Error('offline')); }))
+      .mockImplementationOnce(() => undefined);
+    render(<ChoiceField<Lang> label="Name" choiceLegend="Name language" options={OPTIONS}
+      value={{ text: 'Old', choice: 'en' }} onCommit={commit} />);
+    const text = screen.getByRole('textbox', { name: 'Name' });
+    await user.click(text);
+    await user.type(text, '!{Enter}');
+    await act(async () => { fail(); });
+    expect(text).toHaveValue('Old!');
+    expect(text).toHaveAccessibleDescription('Not applied');
+    await user.keyboard('{Enter}');
+    expect(commit).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends a draft again after its commit threw', async () => {
+    const user = userEvent.setup();
+    const commit = vi.fn()
+      .mockImplementationOnce(() => { throw new Error('broken'); })
+      .mockImplementationOnce(() => undefined);
+    const report = (event: ErrorEvent) => event.preventDefault();
+    window.addEventListener('error', report);
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      render(<ChoiceField<Lang> label="Name" choiceLegend="Name language" options={OPTIONS}
+        value={{ text: 'Old', choice: 'en' }} onCommit={commit} />);
+      const text = screen.getByRole('textbox', { name: 'Name' });
+      await user.click(text);
+      await user.type(text, '!{Enter}');
+      expect(text).toHaveAccessibleDescription('Not applied');
+      await user.keyboard('{Enter}');
+      expect(commit).toHaveBeenCalledTimes(2);
+    } finally {
+      window.removeEventListener('error', report);
+      quiet.mockRestore();
+    }
+  });
+
   it('keeps the refusal of a later entry when an earlier one is accepted afterwards', async () => {
     const user = userEvent.setup();
     let accept: () => void = () => {};
@@ -281,6 +322,12 @@ describe('ChoiceField', () => {
       value={{ text: 'Braking is safe', choice: 'en' }} onCommit={() => undefined} />);
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute('lang', 'en');
+  });
+
+  it('with one option, gives the text that option’s lang whatever the value’s choice', () => {
+    render(<ChoiceField<Lang> label="Name" choiceLegend="Name language" options={[OPTIONS[1]!]}
+      value={{ text: '制動は安全', choice: 'en' }} onCommit={() => undefined} />);
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute('lang', 'ja');
   });
 
   it('read-only: shows the code as text, in the text’s description, and commits nothing', async () => {
