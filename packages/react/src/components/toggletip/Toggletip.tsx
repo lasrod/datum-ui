@@ -84,8 +84,8 @@ const TIP_GAP = 2;
  * it, and focus leaving it close it. Tab from an open one reaches its link.
  *
  * Put it straight after the label's last word, with no space: it carries a word joiner so it never
- * wraps alone. Never inside a `<label>`: its name would join the control's (`Checkbox` and `Field` have a
- * `toggletip` slot). Not for an instruction someone needs to fill a field (WCAG 3.3.2): that is the
+ * wraps alone. Never inside a `<label>`: its name would join the control's (`Checkbox`, `Field`,
+ * `Select`, `Section` and `Dialog` have a `toggletip` slot). Not for an instruction someone needs to fill a field (WCAG 3.3.2): that is the
  * field's `hint`. Not for an icon-only control's name: that is a `Tooltip`.
  */
 export function Toggletip({ children, variant = 'info', label, warningLabel = 'Warning', warningLead = 'Warning:', link, placement = 'bottom start', className }: ToggletipProps) {

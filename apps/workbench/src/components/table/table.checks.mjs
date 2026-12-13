@@ -212,6 +212,26 @@ export default async function tableChecks({ open, hash, check, active, box, wind
       check(`table (${dir}): back on the row the cell is at its start with its ellipsis`, rest.scroll === 0 && rest.overflow === 'ellipsis', JSON.stringify(rest));
     }
     await linked.context().close();
+    // A (?) on every row (decisions/0056, #97): one Tab stop, F2 to the mark, and a click on it selects its row.
+    const asked = await open(hash({ page: 'components' }));
+    const help = asked.locator('[data-table-help]');
+    const chosen = () => help.locator('tbody [aria-selected="true"]').evaluateAll((rows) => rows.map((r) => r.textContent.replace(/\u2060/g, '')).join('|'));
+    const onMark = () => asked.evaluate(() => ({ on: document.activeElement.getAttribute('aria-label') ?? document.activeElement.getAttribute('role'), open: document.activeElement.getAttribute('aria-expanded') }));
+    check('table help: the marks are not Tab stops', await help.evaluate((el) => [...el.querySelectorAll('button, [tabindex]')].filter((n) => n.tabIndex === 0).length) === 1);
+    await help.locator('tbody [role="row"][tabindex="0"]').focus();
+    await asked.keyboard.press('F2');
+    await asked.keyboard.press('Enter');
+    let mark = await onMark();
+    check('table help: F2 goes to the row\'s mark, and Enter opens it', mark.on === 'About this problem: Plan given, not a result' && mark.open === 'true', JSON.stringify(mark));
+    await asked.keyboard.press('Escape');
+    mark = await onMark();
+    check('table help: Escape closes it and keeps the focus', mark.open === 'false', JSON.stringify(mark));
+    await asked.keyboard.press('Escape');
+    check('table help: Escape then returns to the row', (await onMark()).on === 'row');
+    const other = help.getByRole('button', { name: 'About this problem: Report has no date' });
+    await other.click();
+    check('table help: a click on another row\'s mark opens it and selects its row, as on a link', await other.getAttribute('aria-expanded') === 'true' && (await chosen()).startsWith('Report has no date'), await chosen());
+    await asked.context().close();
     // Right to left, the selected row's edge is on its inline start, the right.
     const rtl = await open(hash({ page: 'components' }));
     const edge = await rtl.evaluate(() => {

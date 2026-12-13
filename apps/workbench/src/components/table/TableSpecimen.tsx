@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, ExternalLink, Table, type TableColumn, type TableSort } from '@assurance-forge/datum-react';
+import { Button, ExternalLink, Table, Toggletip, type TableColumn, type TableSort } from '@assurance-forge/datum-react';
+import { COPY, useCopy } from '../../lib/copy';
 import { fmt } from '../../lib/parts';
 import { Block, Example } from '../../lib/specimen';
 
@@ -164,6 +165,37 @@ export function TableSpecimen({ fixture }: { fixture: string }) {
       ? 'Stress: 3,000 rows, one in eight wrapping. Only the rows in view, 10 more at each end and the focused row are in the page, and the grid says it has 3,001 rows; the heading row stays at the top of the scroller (decisions/0043).'
       : 'Records in rows under named columns, read-only. One Tab stop: ↑/↓ move and select a row, Home/End, PageUp/PageDown; ↑ from the first row goes to the headings, where ←/→ move, Enter sorts and ↓ returns. Enter on a row is its action. A link in a cell is reached with F2, ← and → move along the row’s links, and Escape returns; a click on one selects its row and opens it. A heading sorts the rows, and the product does the sorting; a column is a fixed width or a share of the rest. Cells wrap between words; a column of paths truncates.'}>
       <TableDemo key={fixture} long={fixture === 'stress'} />
+    </Block>
+  );
+}
+
+type Problem = { id: string; text: string; node: string; about: string };
+const PROBLEMS: Problem[] = [
+  { id: 'p1', text: 'No hazard named', node: 'G4', about: 'A goal about safety names the hazard it answers.' },
+  { id: 'p2', text: 'Plan given, not a result', node: 'Sn2', about: 'A plan says what will be done. Evidence shows what was found.' },
+  { id: 'p3', text: 'Report has no date', node: 'Sn5', about: 'Without a date nobody can tell which design the report covers.' },
+];
+const PROBLEMS_JA: Problem[] = [
+  { id: 'p1', text: 'ハザードの記載なし', node: 'G4', about: '安全に関するゴールには、対象のハザードを書きます。' },
+  { id: 'p2', text: '結果ではなく計画', node: 'Sn2', about: '計画は予定を示します。証拠は結果を示します。' },
+  { id: 'p3', text: 'レポートに日付なし', node: 'Sn5', about: '日付がないと、どの設計のレポートか分かりません。' },
+];
+
+/** Records that can each be asked about: a toggletip in a cell of its own (decisions/0056). */
+export function TableHelpSpecimen() {
+  const [selected, setSelected] = useState<string | null>('p2');
+  const ja = useCopy() === COPY.ja;
+  const columns: TableColumn<Problem>[] = [
+    { id: 'text', header: ja ? '問題' : 'Problem', cell: (r) => r.text, rowHeader: true },
+    { id: 'node', header: ja ? 'ノード' : 'Node', cell: (r) => r.node, width: '4rem', className: 'datum-mono' },
+    { id: 'about', header: ja ? '説明' : 'About', width: '4rem',
+      cell: (r) => <Toggletip label={ja ? `詳細情報：${r.text}` : `About this problem: ${r.text}`}>{r.about}</Toggletip> },
+  ];
+  return (
+    <Block title="Table, a (?) on every row" note="A list whose rows can each be asked about is a Table, not a ListBox: an option cannot hold a button. The (?) has a column of its own and is not a Tab stop. F2 on the row goes to it, Enter or Space opens it, Escape closes it, and Escape again returns to the row. A click on one opens it and selects its row.">
+      <div className="wb-surface" data-table-help="" style={{ inlineSize: '24rem', maxInlineSize: '100%', padding: 0, overflow: 'auto' }}>
+        <Table label={ja ? '問題' : 'Problems'} columns={columns} rows={ja ? PROBLEMS_JA : PROBLEMS} getRowId={(r) => r.id} selected={selected} onSelect={setSelected} />
+      </div>
     </Block>
   );
 }

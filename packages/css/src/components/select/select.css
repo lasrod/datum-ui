@@ -28,6 +28,11 @@
  *     </div>
  *   </div>
  *
+ * A toggletip's mark goes after the label, in a row that holds both, as a field's does (toggletip.css):
+ *
+ *     <div class="datum-field-label-row"><span class="datum-field-label" id="m-label">Module</span>&#8288;<button
+ *       type="button" class="datum-toggletip" aria-label="More information: Module" …></button></div>
+ *
  * The trigger is a field: a raised fill with a bottom line, whose full box returns on hover,
  * while open, invalid and disabled (decisions/0015), and a chevron at its end. It takes the
  * width of its container, and a long value ends in an ellipsis on one line; give its full text

@@ -155,7 +155,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-select" }
       ],
       "contract": ["Overlays", "Fields"],
-      "decisions": ["0032"],
+      "decisions": ["0032", "0056"],
       "keyboard": [
         { "in": "apps/workbench/src/components/select/select.checks.mjs", "label": "select: ↓ reaches an unavailable option" },
         { "in": "apps/workbench/src/components/select/select.checks.mjs", "label": "select: ↓ goes on past a disabled option" },
@@ -221,16 +221,17 @@
       "react": ["packages/react/src/components/table/Table.tsx"],
       "css": ["packages/css/src/components/table/table.css"],
       "tests": ["packages/react/src/components/table/Table.test.tsx", "packages/react/src/windowing.test.tsx"],
-      "matrix": ["Table", "Table, several links in a cell"],
+      "matrix": ["Table", "Table, several links in a cell", "Table, a (?) on every row"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-table" }
       ],
       "contract": ["Table", "Long lists"],
-      "decisions": ["0029", "0043", "0046"],
+      "decisions": ["0029", "0043", "0046", "0056"],
       "keyboard": [
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: ↓ moves the focus and the selection together" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: ↑ from the first row goes to the sorted heading" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: Enter on a heading flips its direction" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table help: Escape then returns to the row" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table: End reaches the last row" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table: PageUp moves a screenful" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table: an arrow key then continues from the focused row" }
@@ -497,7 +498,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-dialog" }
       ],
       "contract": ["Overlays"],
-      "decisions": ["0009", "0053", "0055"],
+      "decisions": ["0009", "0053", "0055", "0056"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: starts on the safe choice" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog focus: starts on the field it names" },
@@ -538,7 +539,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-toggletip" }
       ],
       "contract": ["Overlays"],
-      "decisions": ["0036"],
+      "decisions": ["0036", "0056"],
       "keyboard": [
         { "in": "apps/workbench/src/components/toggletip/toggletip.checks.mjs", "label": "toggletip: Enter opens it" },
         { "in": "apps/workbench/src/components/toggletip/toggletip.checks.mjs", "label": "toggletip: Tab from an open one reaches its link" },
