@@ -25,7 +25,8 @@ type ChoiceFieldCommon<V extends string> = {
   value: ChoiceFieldValue<V>;
   /**
    * Called once with the text and the choice together, on Enter or when focus leaves the whole field, if
-   * either differs from `value`. Return a reason to refuse it, at once or later: the draft stays, marked,
+   * either differs from `value`: also a draft typed before the field became read-only or unavailable, and at
+   * once for one typed before it was disabled, since that takes the focus. Return a reason to refuse it, at once or later: the draft stays, marked,
    * with the reason under it, until it changes. A throw or a rejected promise applied nothing: the draft
    * stays, not applied, and the next Enter or leaving sends it again.
    */
@@ -146,8 +147,15 @@ export function ChoiceField<V extends string>({
   const [refused, setRefused] = useState<string | null>(null);
   const [said, setSaid] = useState<{ text: string; key: number } | null>(null);
 
-  const latest = useRef({ draft, value, controlled, onDraftChange, onCommit });
-  latest.current = { draft, value, controlled, onDraftChange, onCommit };
+  const editable = !readOnly && !disabled && !unavailable;
+  const latest = useRef({ draft, value, controlled, onDraftChange, onCommit, editable, disabled });
+  latest.current = { draft, value, controlled, onDraftChange, onCommit, editable, disabled };
+
+  // Something was typed or chosen here and not sent yet: it is sent when focus leaves, also from a field that
+  // has stopped being editable meanwhile (#199). Not a refused draft, nor one the owner gave.
+  const unsent = useRef(false);
+  // A disabled control has no focus, though the browser says so only a moment later.
+  const focusIsIn = () => !latest.current.disabled && !!group.current?.contains(document.activeElement);
 
   const setDraft = useCallback((next: ChoiceFieldValue<V> | undefined) => {
     const { value: stored, controlled: isControlled, onDraftChange: tell } = latest.current;
@@ -163,15 +171,16 @@ export function ChoiceField<V extends string>({
     if (same(seen.current, value)) return;
     seen.current = value;
     const { draft: current } = latest.current;
-    const focused = !!group.current?.contains(document.activeElement);
+    // What was typed for the value that went is never sent in place of the one that came.
+    if (!latest.current.editable) unsent.current = false;
     if (!current) return;
-    if (!focused || same(current, value)) {
+    if (!focusIsIn() || same(current, value)) {
+      unsent.current = false;
       setDraft(undefined);
       setRefused(null);
     }
   }, [value.text, value.choice, setDraft]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const editable = !readOnly && !disabled && !unavailable;
   const offered = options.length >= 2;
   const chosen = options.find((option) => option.value === shown.choice);
 
@@ -186,7 +195,8 @@ export function ChoiceField<V extends string>({
   /** Sends the draft, if there is one to send; true when the field has a commit in hand. */
   const commit = () => {
     const { draft: current, value: stored, onCommit: send } = latest.current;
-    if (!editable || !current || same(current, stored)) return false;
+    unsent.current = false;
+    if (!current || same(current, stored)) return false;
     if (sent.current && same(sent.current, current)) return true;
     sent.current = current;
     const answer = (reply: string | void) => {
@@ -201,7 +211,10 @@ export function ChoiceField<V extends string>({
     };
     // A commit that fails, by a throw or a rejected promise, applied nothing: the draft stays, not applied,
     // to be sent again by the next Enter or leaving. The failure is the owner's to report.
-    const failed = () => { if (sent.current === current) sent.current = null; };
+    const failed = () => {
+      if (sent.current === current) sent.current = null;
+      unsent.current = focusIsIn();
+    };
     let reply: string | void | Promise<string | void>;
     try {
       reply = send(current);
@@ -214,7 +227,21 @@ export function ChoiceField<V extends string>({
     return true;
   };
 
+  /** Focus has left the field. */
+  const leave = () => {
+    if (latest.current.editable || unsent.current) commit();
+  };
+
+  // Disabling the field, or the choice going as it becomes read-only, takes the focus and React hears no blur.
+  // After the effects, so that a value that came with it has taken the draft, and a throw is the owner's.
+  const leaving = useRef(leave);
+  leaving.current = leave;
+  useEffect(() => {
+    if (!editable) queueMicrotask(() => { if (unsent.current && !focusIsIn()) leaving.current(); });
+  }, [editable]);
+
   const change = (next: ChoiceFieldValue<V>) => {
+    unsent.current = true;
     setDraft(next);
     setRefused(null);
   };
@@ -247,6 +274,7 @@ export function ChoiceField<V extends string>({
       event.preventDefault();
       event.stopPropagation();
       retype(value.text);
+      unsent.current = false;
       setDraft(undefined);
       setRefused(null);
       // On the choice, the focus goes back with it: the radio chosen is the group's one Tab stop (#183).
@@ -268,7 +296,7 @@ export function ChoiceField<V extends string>({
       removeEventListener('pointerup', release, true);
       removeEventListener('pointercancel', release, true);
       setTimeout(() => {
-        if (!group.current?.contains(document.activeElement)) commit();
+        if (!group.current?.contains(document.activeElement)) leave();
       });
     };
     addEventListener('pointerup', release, true);
@@ -278,7 +306,7 @@ export function ChoiceField<V extends string>({
     const next = event.relatedTarget as Node | null;
     if (next && group.current?.contains(next)) return;
     if (!next && pressing.current) return;
-    commit();
+    leave();
   };
 
   const choose = (choice: V) => {
@@ -324,7 +352,7 @@ export function ChoiceField<V extends string>({
         className="datum-choice-field"
         data-state={pending ? 'pending' : undefined}
         onKeyDown={editable ? onKeyDown : undefined}
-        onBlur={editable ? onBlur : undefined}
+        onBlur={onBlur}
         onPointerDown={editable ? onPointerDown : undefined}
       >
         {choice}

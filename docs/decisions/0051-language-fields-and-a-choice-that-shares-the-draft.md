@@ -32,7 +32,8 @@ drafts with two commits.
    `noLanguageLabel`) and the control has `lang=""`, which HTML defines as unknown. It is not guessed.
 4. **`LanguageLabel`** is the label's text with its language, for a product's own label (a property
    label, a section title). `languageCode` and `languageName` are exported for one that labels a language
-   in its own way.
+   in its own way, and `langOf` for one that marks text in a language itself: it gives the `lang` the fields
+   give (#196).
 5. **`ReadOnlyField`** is a value shown and not edited where a field would be: a label above its text,
    in a group named by the label, the text with `lang`. It is not a Tab stop: a value that cannot be changed
    here is not a control, and the plan's keyboard order passes over read-only rows. It takes `language`,
@@ -84,7 +85,7 @@ drafts with two commits.
     three. 8em is a usable minimum for a name, about 15 Latin letters or 8 Japanese characters; it is a
     custom property, `--datum-choice-field-text-min`.
 12. **States.** Read-only shows the chosen code as text in the choice's place, in the text's description,
-    and commits nothing. Unavailable (`unavailable`, `reason`) keeps every Tab stop and says why, as an
+    and nothing can be typed in it. Unavailable (`unavailable`, `reason`) keeps every Tab stop and says why, as an
     unavailable segment does (`0038`): each segment takes the reason, and the text gets the same tip; the
     text's box is `text.disabled` so it can be seen, as an unavailable checkbox's is. Disabled disables the
     fieldset and the text. With fewer than two options no choice is drawn and the text keeps the option's
@@ -105,6 +106,13 @@ drafts with two commits.
 
 ## Consequences
 
+- **Added by #199.** A field can stop being editable with a draft and the focus in it, as when a panel goes
+  read-only while the next object loads. The draft was then dropped without a word. Now what was typed or chosen
+  and not yet sent is sent as the focus leaves, as from an editable field, and at once where the change itself
+  takes the focus: a disabled field, or a choice that goes as the field becomes read-only. The owner still
+  decides, and can refuse it. A refused draft is not sent again, one the owner gave is not sent, and a draft
+  typed for one value is not sent from a read-only field whose value has since changed. No `waiting` state was
+  added: the rule needs none.
 - **Changed by #182.** The name first had the language and not the code seen, so a voice command that says
   the code matched nothing (WCAG 2.5.3), and Chromium put a space before the comma ("Description , English").
   The name is now "Description EN, English", with the code and the language in one hidden piece, and an option

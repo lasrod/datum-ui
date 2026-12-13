@@ -380,6 +380,106 @@ describe('ChoiceField', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
+  describe('a field that stops being editable with the focus and a draft in it (#199)', () => {
+    type Extra = { readOnly?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string };
+    const view = (commit: (next: ChoiceFieldValue<Lang>) => string | void | Promise<string | void>, extra: Extra = {}, text = 'Old') => (
+      <>
+        <ChoiceField<Lang> label="Name" choiceLegend="Name language" options={OPTIONS} value={{ text, choice: 'en' }} onCommit={commit} {...extra} />
+        <button type="button">Elsewhere</button>
+      </>
+    );
+    const settle = () => act(async () => {});
+    const states: [string, Extra][] = [['read only', { readOnly: true }], ['unavailable', { unavailable: true, reason: 'Loading' }]];
+
+    it.each(states)('%s: sends the draft once, as the focus leaves', async (_name, extra) => {
+      const user = userEvent.setup();
+      const commit = vi.fn();
+      const { rerender } = render(view(commit));
+      const text = screen.getByRole('textbox', { name: 'Name' });
+      await user.click(text);
+      await user.type(text, '!');
+      rerender(view(commit, extra));
+      await settle();
+      expect(commit).not.toHaveBeenCalled();
+      expect(text).toHaveValue('Old!');
+      await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+      expect(commit.mock.calls).toEqual([[{ text: 'Old!', choice: 'en' }]]);
+      await user.click(text);
+      await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+      expect(commit).toHaveBeenCalledTimes(1);
+    });
+
+    it('disabled: sends it at once, since a disabled field has no focus', async () => {
+      const user = userEvent.setup();
+      const commit = vi.fn();
+      const { rerender } = render(view(commit));
+      await user.type(screen.getByRole('textbox', { name: 'Name' }), '!');
+      rerender(view(commit, { disabled: true }));
+      await settle();
+      expect(commit.mock.calls).toEqual([[{ text: 'Old!', choice: 'en' }]]);
+    });
+
+    it('read only with the focus on the choice, which goes: sends it at once', async () => {
+      const user = userEvent.setup();
+      const commit = vi.fn();
+      const { rerender } = render(view(commit));
+      await user.click(screen.getByRole('radio', { name: 'JA Japanese' }));
+      rerender(view(commit, { readOnly: true }));
+      await settle();
+      expect(commit.mock.calls).toEqual([[{ text: 'Old', choice: 'ja' }]]);
+    });
+
+    it('does not send again what was refused, nor what Escape put back', async () => {
+      const user = userEvent.setup();
+      const commit = vi.fn(() => 'Taken');
+      const { rerender } = render(view(commit));
+      const text = screen.getByRole('textbox', { name: 'Name' });
+      await user.type(text, '!{Enter}');
+      expect(commit).toHaveBeenCalledTimes(1);
+      rerender(view(commit, { readOnly: true }));
+      await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+      expect(commit).toHaveBeenCalledTimes(1);
+      expect(text).toHaveValue('Old!');
+      rerender(view(commit));
+      await user.type(text, '?{Escape}');
+      rerender(view(commit, { disabled: true }));
+      await settle();
+      expect(commit).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends again on leaving what failed while the focus was in it', async () => {
+      const user = userEvent.setup();
+      const commit = vi.fn<(next: ChoiceFieldValue<Lang>) => Promise<void> | void>().mockImplementationOnce(() => Promise.reject(new Error('offline')));
+      const { rerender } = render(view(commit));
+      await user.type(screen.getByRole('textbox', { name: 'Name' }), '!{Enter}');
+      rerender(view(commit, { readOnly: true }));
+      await settle();
+      await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+      expect(commit).toHaveBeenCalledTimes(2);
+    });
+
+    it('never sends a draft typed for one value to the next: a value that changes with it takes the draft', async () => {
+      const user = userEvent.setup();
+      const commit = vi.fn();
+      const { rerender } = render(view(commit));
+      await user.type(screen.getByRole('textbox', { name: 'Name' }), '!');
+      rerender(view(commit, { disabled: true }, 'Other'));
+      await settle();
+      expect(commit).not.toHaveBeenCalled();
+      expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Other');
+    });
+
+    it('sends nothing for a draft the owner gave a field that was never editable', async () => {
+      const user = userEvent.setup();
+      const commit = vi.fn();
+      render(<ChoiceField<Lang> label="Name" choiceLegend="Name language" options={OPTIONS} value={{ text: 'Old', choice: 'en' }}
+        draft={{ text: 'Old!', choice: 'en' }} onDraftChange={() => undefined} onCommit={commit} readOnly />);
+      await user.click(screen.getByRole('textbox', { name: 'Name' }));
+      await user.tab();
+      expect(commit).not.toHaveBeenCalled();
+    });
+  });
+
   it('is named by a FieldLabel in a grid’s label cell, and gives the choice to a popover by choiceRef', () => {
     const ref = { current: null as HTMLFieldSetElement | null };
     render(

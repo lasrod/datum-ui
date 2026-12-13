@@ -97,7 +97,10 @@ export function LanguageLabel({ children, language, languageName: given, locale,
   );
 }
 
-/** The `lang` a control takes for a value in `language`: "" for none, which is "unknown"; undefined for a field not in a language. */
+/**
+ * The `lang` an element takes for text in `language`: "" for none (`null`), which is "unknown"; undefined for text
+ * that is not in a language of its own. For a product that marks such text itself, as in a tree row or a cell.
+ */
 export function langOf(language: string | null | undefined): string | undefined {
   // 'en_US' is read as the label reads it, and written as BCP 47 has it: 'en-US'.
   return language === undefined ? undefined : (language ?? '').replace(/_/g, '-');

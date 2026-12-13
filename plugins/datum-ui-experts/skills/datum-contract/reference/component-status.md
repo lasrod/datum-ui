@@ -11,7 +11,7 @@ plain-HTML example, axe on the Components page and keyboard evidence; **candidat
 
 **Browsers:** Chromium only: axe and the interaction checks run in Playwright's Chromium, and its accessibility tree is the only one checked. No Firefox or WebKit run yet.
 
-36 components: 0 stable, 32 candidate, 4 draft, 0 deprecated. Supporting exports, not components: `DatumRoot`, `safeHref`, `TOGGLETIP_DELAY`, `externalHref`, `EXTERNAL_SCHEMES`, `CONSEQUENCE_CLEAR_DELAY`, `TOOLTIP_WARM`, `useAnchoredTooltip`, `useContextMenu`, `treeRows`, `tableColumns`, `WorkspaceSizes`, `nextIndex`, `languageCode`, `languageName`.
+36 components: 0 stable, 32 candidate, 4 draft, 0 deprecated. Supporting exports, not components: `DatumRoot`, `safeHref`, `TOGGLETIP_DELAY`, `externalHref`, `EXTERNAL_SCHEMES`, `CONSEQUENCE_CLEAR_DELAY`, `TOOLTIP_WARM`, `useAnchoredTooltip`, `useContextMenu`, `treeRows`, `tableColumns`, `WorkspaceSizes`, `nextIndex`, `langOf`, `languageCode`, `languageName`.
 
 | Component | Status | What is missing | Exports | Matrix | Plain HTML | Keyboard | Screen readers | Contract | Decisions |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

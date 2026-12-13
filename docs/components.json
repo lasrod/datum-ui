@@ -12,7 +12,7 @@
     { "exports": ["tableColumns"], "react": "packages/react/src/components/table/Table.tsx", "purpose": "Column widths for a product that lays out its own table." },
     { "exports": ["WorkspaceSizes"], "react": "packages/react/src/components/workspace/Workspace.tsx", "purpose": "Saved dock sizes." },
     { "exports": ["nextIndex"], "react": "packages/react/src/internal.ts", "purpose": "Roving index with wrap, skips and right-to-left; shared by the composites." },
-    { "exports": ["languageCode", "languageName"], "react": "packages/react/src/language.tsx", "purpose": "A language's code as a label shows it, and its name in the interface's language, for a product that labels a language itself (decisions/0051)." }
+    { "exports": ["langOf", "languageCode", "languageName"], "react": "packages/react/src/language.tsx", "purpose": "The lang of an element whose text is in a language, the language's code as a label shows it, and its name in the interface's language, for a product that marks or labels a language itself (decisions/0051)." }
   ],
   "components": [
     {
