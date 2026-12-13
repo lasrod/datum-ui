@@ -961,8 +961,9 @@ object inside the product.
 - A text whose value carries one of a few options, such as a name and its language, is a `ChoiceField`
   (`decisions/0051`): the choice, a segmented control at the field's height, before the text, wrapping above
   it below 8em of text; one draft for both, dashed on both boundaries while it differs, put back by Escape,
-  committed once by Enter or by focus leaving the whole field. What was typed and not sent is also sent when the field
-  stops being editable, so make it read-only before it shows something else, not in the same render (#199). Options show a code, and
+  committed once by Enter or by focus leaving the whole field. What was typed and not sent is also sent when the
+  field stops being editable: make it read-only first, with the value and the `onCommit` it had, and show
+  something else in a later render (#199). Options show a code, and
   `accessibleName` is read after it ("DE German"), or is the whole name where it starts with the code. A refusal marks both boundaries and stands under the field.
 - A field label's mark is hung from the line's top: its 24px hit area is the 4px above the line, the line,
   and the 4px gap, and ends on the control's top edge, so the control keeps every row of its pixels.

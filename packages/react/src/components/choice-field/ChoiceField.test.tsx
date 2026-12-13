@@ -1,6 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { ChoiceField, FieldLabel, Status, type ChoiceFieldOption, type ChoiceFieldValue } from '../../index';
 
 type Lang = 'en' | 'ja' | 'de';
@@ -474,6 +476,47 @@ describe('ChoiceField', () => {
       rerender(view(second, {}, 'Other'));
       await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
       expect(second).not.toHaveBeenCalled();
+    });
+
+    it('goes to the value it was typed for, when the next one follows at once', async () => {
+      // Without `act`, which would run every effect between the two renders.
+      const host = document.body.appendChild(document.createElement('div'));
+      const root = createRoot(host);
+      const acting = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+      const [first, second] = [vi.fn<Commit>(), vi.fn<Commit>()];
+      await act(async () => root.render(view(first)));
+      await userEvent.setup().type(field(), '!');
+      const was = acting.IS_REACT_ACT_ENVIRONMENT;
+      acting.IS_REACT_ACT_ENVIRONMENT = false;
+      try {
+        flushSync(() => root.render(view(first, { readOnly: true })));
+        flushSync(() => root.render(view(second, {}, 'Other')));
+        await new Promise((done) => setTimeout(done, 20));
+      } finally {
+        acting.IS_REACT_ACT_ENVIRONMENT = was;
+        await act(async () => root.unmount());
+        host.remove();
+      }
+      expect(first.mock.calls).toEqual([[{ text: 'Old!', choice: 'en' }]]);
+      expect(second).not.toHaveBeenCalled();
+    });
+
+    it('a throw is reported, and does not take the page down', async () => {
+      const user = userEvent.setup();
+      const commit = vi.fn<Commit>(() => { throw new Error('broken'); });
+      const { rerender } = render(view(commit));
+      await user.type(field(), '!');
+      const real = globalThis.queueMicrotask;
+      const later: (() => void)[] = [];
+      globalThis.queueMicrotask = (task) => { later.push(task); };
+      try {
+        rerender(view(commit, { readOnly: true }));
+        expect(field()).toHaveValue('Old!');
+        expect(commit).toHaveBeenCalledTimes(1);
+        expect(later.some((task) => { try { task(); return false; } catch (thrown) { return (thrown as Error).message === 'broken'; } })).toBe(true);
+      } finally {
+        globalThis.queueMicrotask = real;
+      }
     });
 
     it('is not sent to a value that came in the same render', async () => {

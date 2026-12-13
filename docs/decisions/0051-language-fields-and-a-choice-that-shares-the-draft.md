@@ -111,8 +111,9 @@ drafts with two commits.
   and not yet sent is sent as the field stops being editable: nothing more can be typed, and the field still shows
   what it was typed for. The owner still decides, and can refuse it. A draft already refused is not sent then, nor
   one the owner gave. A value that changes in a field that is not editable takes the draft, with focus or
-  without. So the owner makes the field read-only before it shows something else, not in the same render, when the
-  draft cannot be told from one for the new value and goes unsent. Waiting for the focus to leave was tried first:
+  without. So the owner makes the field read-only first, with the value and the `onCommit` it had, and
+  shows something else in a later render. A new value in the same render leaves the draft unsent, and a new
+  `onCommit` there gets it, since the field cannot tell whose it is. Waiting for the focus to leave was tried first:
   the value could change before it did. No `waiting` state was added: the rule needs none.
 - **Changed by #182.** The name first had the language and not the code seen, so a voice command that says
   the code matched nothing (WCAG 2.5.3), and Chromium put a space before the comma ("Description , English").

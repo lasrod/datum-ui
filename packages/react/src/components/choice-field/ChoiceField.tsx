@@ -26,9 +26,11 @@ type ChoiceFieldCommon<V extends string> = {
   /**
    * Called once with the text and the choice together, if either differs from `value`: on Enter, when focus
    * leaves the whole field, or when the field stops being editable with a draft just typed in it. So make the
-   * field read-only before it shows something else, not in the same render. Return a reason to refuse it, at
+   * field read-only first, with the `value` and the `onCommit` it had, and show something else in a later
+   * render. Return a reason to refuse it, at
    * once or later: the draft stays, marked, with the reason under it, until it changes. A throw or a rejected
-   * promise applied nothing: the draft stays, not applied, and the next of these sends it again.
+   * promise applied nothing: the draft stays, not applied, and the next Enter, leaving an editable field, or
+   * its ceasing to be editable sends it again.
    */
   onCommit: (next: ChoiceFieldValue<V>) => string | void | Promise<string | void>;
   /**
@@ -226,9 +228,15 @@ export function ChoiceField<V extends string>({
   };
 
   // A field that stops being editable takes no more typing, and may lose the focus with no blur that React
-  // hears, so what was typed is sent now (#199). In a microtask: a throw is then the owner's, not React's.
+  // hears, so what was typed is sent now, before the owner can render another value (#199). Only a throw waits:
+  // out of the effect it is reported, and does not take the page down.
   useEffect(() => {
-    if (!editable && unsent.current) queueMicrotask(commit);
+    if (editable || !unsent.current) return;
+    try {
+      commit();
+    } catch (thrown) {
+      queueMicrotask(() => { throw thrown; });
+    }
   }, [editable]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const change = (next: ChoiceFieldValue<V>) => {
