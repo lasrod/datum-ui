@@ -313,7 +313,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   When the action's own verb is Cancel ("Cancel review"), the other button is named for what it keeps
   ("Keep reviewing"), so the two never share a word. Closing returns focus to the control that had it, or
   to the anchor; when the product has removed both, `returnFocus` names where it goes instead of the page's
-  body (#53). One at a time. Stopping the work for a decision is still a dialog's (`decisions/0036`).
+  body (#53). Focus goes back before an answer reaches the product, and a click outside without a press, as an
+  assistive technology sends, puts it on what was clicked, so a dialog that opens next finds it there
+  (`decisions/0057`). One at a time. Stopping the work for a decision is still a dialog's (`decisions/0036`).
 - A tooltip for a target with no element, such as a term drawn on a canvas, is `AnchoredTooltip` at a
   rectangle in client pixels, timed by `useAnchoredTooltip`: the product reports what its hit test finds
   under the pointer. It opens after a delay the product sets (600 ms by default), at once within 300 ms of

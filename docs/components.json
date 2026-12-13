@@ -559,7 +559,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-consequence" }
       ],
       "contract": ["Overlays"],
-      "decisions": ["0036"],
+      "decisions": ["0036", "0057"],
       "keyboard": [
         { "in": "apps/workbench/src/components/consequence-popover/consequence-popover.checks.mjs", "label": "consequence: F6 moves to its Undo" },
         { "in": "apps/workbench/src/components/consequence-popover/consequence-popover.checks.mjs", "label": "consequence: F6 again goes back" },

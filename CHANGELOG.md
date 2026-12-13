@@ -14,6 +14,10 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
+- `ConsequencePopover`, confirming: focus is no longer lost to the page when the question is followed by a dialog
+  (#102, `decisions/0057`). A click without a press, as an assistive technology sends, puts focus on what was
+  clicked, and any answer gives it back to the control that asked before `onConfirm` or `onCancel` runs. A click or
+  a focus that `onConfirm` makes itself no longer calls `onCancel` too.
 - `Table`: a click or a double click in what a control in a cell opened, such as a `Toggletip`'s text, no longer
   selects the row or runs its action, and a mark's focus ring is whole in a compact row.
 

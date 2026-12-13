@@ -2034,6 +2034,10 @@ const markGeometry = `(mark) => {
   await page.locator('.datum-popover').getByRole('menuitem', { name: 'Detach from template' }).click();
   await page.getByRole('dialog', { name: /Detach Wall 3 from its template/ }).waitFor();
   await page.waitForTimeout(100);
+  await page.evaluate(() => {
+    window.wentTo = [];
+    document.addEventListener('focusin', (event) => { window.wentTo.push(event.target.textContent.trim().slice(0, 15)); }, true);
+  });
   await live.getByRole('button', { name: /Export settings/ }).evaluate((el) => el.click());
   await page.waitForTimeout(100);
   const after = await page.evaluate(() => ({
@@ -2049,6 +2053,11 @@ const markGeometry = `(mark) => {
   await page.keyboard.press('Escape');
   const closed = !!opened && await exportDialog.waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false);
   check('consequence: Escape then closes that dialog (#94)', closed);
+  // #102: the click put focus on what was clicked, as a press does, so the dialog gives it back there.
+  const home = closed && await page.waitForFunction(() => document.activeElement?.textContent.startsWith('Export settings') && document.activeElement.matches('.datum-button'), null, { timeout: 2000, polling: 'raf' }).then(() => true, () => false);
+  const went = await page.evaluate(() => window.wentTo);
+  check('consequence: focus goes to what was clicked, never back to the question\'s control, and returns there (#102)',
+    home && went[0] === 'Export settings' && !went.includes('Wall 3'), JSON.stringify(went));
   // And focus moving out.
   await wall.click();
   await page.locator('.datum-popover').getByRole('menuitem', { name: 'Detach from template' }).click();

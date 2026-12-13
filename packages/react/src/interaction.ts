@@ -274,6 +274,11 @@ export function workingFocus(): HTMLElement | null {
 
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
 
+/** What a press on `target` would give focus to: itself, or the nearest thing around it that takes focus. */
+export function pressFocuses(target: Element): HTMLElement | null {
+  return target.closest<HTMLElement>(`:is(${FOCUSABLE}, summary, [contenteditable]:not([contenteditable="false"])):not(:disabled)`);
+}
+
 /** The element itself if it takes focus, else the first inside it that does. */
 export function focusableIn(element: Element | null): HTMLElement | null {
   if (!(element instanceof HTMLElement) || !element.isConnected) return null;
