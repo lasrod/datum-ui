@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ListBox, PropertyGrid, PropertyRow } from '../../index';
+import { ListBox, PropertyGrid, PropertyRow, Toggletip } from '../../index';
 
 describe('ListBox', () => {
   it('selects with arrow keys', async () => {
@@ -962,6 +962,41 @@ describe('ListBox type-ahead (#129)', () => {
     onChange.mockClear();
     fireEvent.keyDown(option('Steering assistance'), { key: 'c' });
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('ListBox with a control inside a row (#177)', () => {
+  const rows = [
+    { value: 'a', label: 'No hazard named' },
+    { value: 'b', label: 'Report undated', meta: <Toggletip label="About this problem">What the rule asks for.</Toggletip> },
+  ];
+  const about = () => screen.getByRole('button', { name: 'About this problem' });
+
+  it.each(['choice', 'action'] as const)('leaves every key and click to it, and to what it opens (%s list)', async (kind) => {
+    const user = userEvent.setup();
+    const chosen = vi.fn();
+    render(kind === 'choice'
+      ? <ListBox label="Problems" value="a" onChange={chosen} items={rows} />
+      : <ListBox label="Problems" onAction={chosen} items={rows} />);
+    for (const key of ['{Enter}', ' ', '[MouseLeft]']) {
+      act(() => about().focus());
+      if (key === '[MouseLeft]') await user.click(about());
+      else await user.keyboard(key);
+      expect(about()).toHaveAttribute('aria-expanded', 'true');
+      // Nor does a click on the tip's text, which is drawn elsewhere in the page.
+      await user.click(screen.getByText('What the rule asks for.'));
+      await user.keyboard('{Escape}');
+      expect(about()).toHaveAttribute('aria-expanded', 'false');
+    }
+    act(() => about().focus());
+    for (const key of ['n', '{ArrowUp}', '{ArrowDown}', '{Home}', '{End}']) {
+      await user.keyboard(key);
+      expect(about()).toHaveFocus();
+    }
+    expect(chosen).not.toHaveBeenCalled();
+    // The rest of the item is still the list's.
+    await user.click(screen.getByText('Report undated'));
+    expect(chosen).toHaveBeenCalledWith('b');
   });
 });
 

@@ -23,6 +23,9 @@ export function shownText(element: Element | DocumentFragment): string {
   return copy.textContent ?? '';
 }
 
+/** A control of its own, inside something that takes keys and clicks. */
+export const CONTROLS = 'button, a[href], input, select, textarea';
+
 export type Orientation = 'horizontal' | 'vertical';
 
 const NEXT: Record<Orientation, string> = { horizontal: 'ArrowRight', vertical: 'ArrowDown' };

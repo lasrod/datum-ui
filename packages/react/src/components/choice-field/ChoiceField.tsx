@@ -219,6 +219,9 @@ export function ChoiceField<V extends string>({
     setRefused(null);
   };
 
+  const radioOf = (choice: V) =>
+    [...(group.current?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? [])].find((radio) => radio.value === choice);
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (composing(event)) return;
     if (event.key === 'Escape') {
@@ -228,6 +231,8 @@ export function ChoiceField<V extends string>({
       event.stopPropagation();
       setDraft(undefined);
       setRefused(null);
+      // On the choice, the focus goes back with it: the radio chosen is the group's one Tab stop (#183).
+      if ((event.target as HTMLElement).matches('input[type="radio"]')) radioOf(value.choice)?.focus();
     } else if (event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) {
       // Only a commit takes the key: with nothing to send, Enter goes on, to submit a dialog's form.
       if (commit()) event.preventDefault();
@@ -261,7 +266,7 @@ export function ChoiceField<V extends string>({
   const choose = (choice: V) => {
     change({ text: shown.text, choice });
     // Focus follows the choice into the field, where a click on a radio does not give it.
-    const radio = [...(group.current?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? [])].find((r) => r.value === choice);
+    const radio = radioOf(choice);
     if (radio && !group.current?.contains(document.activeElement)) radio.focus();
   };
 

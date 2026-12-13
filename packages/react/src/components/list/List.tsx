@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
-import { cx, nextIndex, shownText } from '../../internal';
+import { CONTROLS, cx, nextIndex, shownText } from '../../internal';
 
 export type ListItem<V extends string> = {
   value: V;
@@ -225,6 +225,9 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    // A key on a control inside an item, such as a toggletip in its meta, or in what that control opened,
+    // is the control's (#177).
+    if (!(event.target as Element).matches('[role="option"]')) return;
     // With nothing selected, a selection list's keys start from before the first item, as a native list
     // box's do (#140). Not when the focus was given back to an item after its own went (#145): the keys go
     // on from there.
@@ -320,6 +323,9 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
         // the Tab stop go on from the item that had it.
         onMouseDown={action && item.disabled ? (event) => event.preventDefault() : undefined}
         onClick={(event) => {
+          // So is a click, which Enter or Space on the control also makes.
+          const at = event.target as Element;
+          if (!event.currentTarget.contains(at) || at.closest(`${CONTROLS}, [role="option"]`) !== event.currentTarget) return;
           if (item.disabled) return;
           // The next letter starts a new name.
           typed.current.text = '';
