@@ -396,7 +396,7 @@ export function Table<R, K extends string>({
   // on the row that has keyboard focus, one line per cut cell. It opens after the tooltip
   // delay, stays while the pointer is on it, and Escape closes it.
   const root = useOverlayRoot();
-  const [tip, setTip] = useState<{ anchor: HTMLElement; lines: string[] } | null>(null);
+  const [tip, setTip] = useState<{ anchor: HTMLElement; lines: TipLine[] } | null>(null);
   const anchor = useRef<HTMLElement | null>(null);
   const timer = useRef<number | undefined>(undefined);
   // The tooltip shown or waiting to show: its cell, and whether the pointer or the focus asked.
@@ -410,19 +410,24 @@ export function Table<R, K extends string>({
     const text = cell.querySelector<HTMLElement>('.datum-table-cell-text');
     return text !== null && text.scrollWidth > text.clientWidth;
   };
-  const show = (at: HTMLElement, cells: HTMLElement[], labelled: boolean, source: 'hover' | 'focus') => {
+  const show = (at: HTMLElement, cells: HTMLElement[], labelled: boolean, source: 'hover' | 'focus', link: Element | null = null) => {
     const lines = cells.filter(cut).map((cell) => {
       const box = cell.querySelector('.datum-table-cell-text');
-      const text = box ? shownText(box) : '';
+      const line: TipLine = box ? lineAt(box, link) : { text: '' };
       const header = columns.find((column) => column.id === cell.dataset.column)?.header;
-      return labelled && header ? `${header}: ${text}` : text;
+      return labelled && header ? { ...line, text: `${header}: ${line.text}` } : line;
     });
     if (lines.length === 0) return;
     pending.current = { anchor: at, source };
-    later(TOOLTIP_DELAY, () => {
+    const open = () => {
       anchor.current = at;
       setTip({ anchor: at, lines });
-    });
+    };
+    // From link to link in the cell whose tooltip shows: it stays, and marks the other at once.
+    if (link && tip?.anchor === at) {
+      window.clearTimeout(timer.current);
+      open();
+    } else later(TOOLTIP_DELAY, open);
   };
   const hide = (now = false) => {
     const close = () => {
@@ -493,10 +498,14 @@ export function Table<R, K extends string>({
             // A link that has keyboard focus in a cut cell shows the cell's whole text, so the address is seen
             // before Enter opens it (#122); back on the row, the row's cut cells show again.
             const cell = target !== row && target.matches(TABLE_CELL_WIDGETS) ? target.closest<HTMLElement>('[data-truncate]') : null;
-            // A cut cell scrolled to show a focused link goes back to its start once the row has the focus.
-            if (target === row) row.querySelectorAll<HTMLElement>('[data-truncate] > .datum-table-cell-text').forEach((box) => { box.scrollLeft = 0; });
+            // A cut cell scrolled to show a focused link goes back to its start, and to its ellipsis, once the
+            // focus is elsewhere in the row.
+            row.querySelectorAll<HTMLElement>('[data-truncate] > .datum-table-cell-text').forEach((box) => { if (!box.contains(target)) box.scrollLeft = 0; });
             if (!cell) tipRow(row);
-            else if (target.matches(':focus-visible') && cut(cell)) show(cell, [cell], false, 'focus');
+            else if (target.matches(':focus-visible') && cut(cell)) {
+              revealLink(target.closest<HTMLElement>('.datum-table-cell-text') ?? cell, target);
+              show(cell, [cell], false, 'focus', target);
+            }
             else hide(true);
           }
         }}
@@ -559,7 +568,9 @@ export function Table<R, K extends string>({
         <AriaTooltip {...root} className="datum-tooltip datum-table-tooltip" triggerRef={anchor} placement="bottom start" offset={4}
           onPointerEnter={() => window.clearTimeout(timer.current)}
           onPointerLeave={() => { if (pending.current?.source === 'hover') hide(); }}>
-          {tip?.lines.map((line, index) => <div key={index}>{line}</div>)}
+          {tip?.lines.map((line, index) => (
+            <div key={index}>{line.text}{line.current ? <span className="datum-table-tooltip-current">{line.current}</span> : null}{line.after}</div>
+          ))}
         </AriaTooltip>
       </TooltipTriggerStateContext.Provider>
       <span className="datum-visually-hidden" role="status">{said}</span>
@@ -567,6 +578,41 @@ export function Table<R, K extends string>({
       {hasWidgets && linksHint ? <span className="datum-visually-hidden" id={linksHintId}>{linksHint}</span> : null}
     </>
   );
+}
+
+/** A line of a cut cell's tooltip. `current` is the link that has focus, where the line holds more than it. */
+type TipLine = { text: string; current?: string; after?: string };
+
+/** A cell's text as seen, split round the link in it that has focus, unless the link is all of it. */
+function lineAt(box: Element, link: Element | null): TipLine {
+  if (!link) return { text: shownText(box) };
+  const range = document.createRange();
+  range.selectNodeContents(box);
+  range.setEndBefore(link);
+  const before = shownText(range.cloneContents());
+  range.selectNodeContents(box);
+  range.setStartAfter(link);
+  const after = shownText(range.cloneContents());
+  return before.trim() || after.trim() ? { text: before, current: shownText(link), after } : { text: shownText(link) };
+}
+
+const RTL_TEXT = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
+
+/**
+ * Scrolls a cut cell so a focused link is read from its start: not at all where the link is whole at the cell's
+ * start, else to the link's own start (#135). The browser's own scroll goes to whichever edge is nearer.
+ */
+function revealLink(box: HTMLElement, link: Element) {
+  box.scrollLeft = 0;
+  const style = getComputedStyle(box);
+  const outer = box.getBoundingClientRect();
+  const left = outer.left + (parseFloat(style.paddingLeft) || 0);
+  const right = outer.right - (parseFloat(style.paddingRight) || 0);
+  // Its text's own box: in mixed directions the room for a link's arrow can be a box apart from it.
+  const at = [...link.getClientRects()].reduce((widest, rect) => (rect.width > widest.width ? rect : widest), new DOMRect());
+  if (at.left >= left - 0.5 && at.right <= right + 0.5) return;
+  // An address is read from its left in a right-to-left table too; a name in a right-to-left script is not.
+  box.scrollLeft += RTL_TEXT.test(link.textContent ?? '') ? at.right - right : at.left - left;
 }
 
 type TableRowProps<R, K extends string> = {

@@ -440,7 +440,8 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
 - **A truncated cell** shows its text as seen, without a link's hidden words, in its tooltip on hover, on the
   focused row, and while one of its links has keyboard focus, so an address is seen before Enter opens it. A
   focused link in a cut cell may run on past the ellipsis, so the ring is drawn round the cell's text and the
-  link takes its 2px underline.
+  link takes its 2px underline. The cell scrolls to show that link from its start, without the ellipsis until
+  focus leaves the cell, and where the cell holds more than the link, the tooltip underlines it (#135).
 - The heading row sticks in the region's scroller; the table has none of its own.
 
 ## A list whose items open something

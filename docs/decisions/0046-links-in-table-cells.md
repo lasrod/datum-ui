@@ -35,7 +35,11 @@ keyboard as from the pointer, without the row's double-click action going off as
 4. **Truncated cells.** A cell's tooltip shows its text as seen, without the hidden words a link adds to its
    name, and shows while a link in it has keyboard focus, so the address is seen before Enter opens it. A link in
    a cut cell can run on past the ellipsis, and the cell can hold several, so its focus ring is drawn round the
-   cell's text, with room kept inside the clip, and the focused link takes its 2px underline.
+   cell's text, with room kept inside the clip, and the focused link takes its 2px underline. *Added 13 December
+   2026 (#135):* Chromium and WebKit paint a cell scrolled past its ellipsis blank, so the ellipsis goes while a
+   link in the cell has focus. The Table scrolls the cell to the link's start, since the browser shows whichever
+   end is nearer, and the tooltip underlines that link where the cell holds more than it. Showing the cell's whole
+   text in place was not taken: the row would change height, and the rows under it move, as focus arrives.
 
 ## Rejected
 

@@ -67,6 +67,27 @@ function ExampleTable({ label, columns, records, start, initialSort, emptyLabel 
 
 const NO_RECORDS: EvidenceRecord[] = [];
 
+/** Several addresses in one cut cell: F2, then → and ←, shows each from its start (#135). */
+type LinkedRecord = { id: string; ident: string; links: string[] };
+const LINKED: LinkedRecord[] = [
+  { id: 'l1', ident: 'E1', links: ['https://ci.example.org/runs/8812', 'https://wiki.example.org/display/SAF/ESC/fault-tree-sensor-fault', 'https://example.org/r/0412'] },
+  { id: 'l2', ident: 'E2', links: ['https://example.org/r/0413'] },
+];
+const LINKED_COLUMNS: TableColumn<LinkedRecord>[] = [
+  { id: 'ident', header: 'ID', cell: (r) => r.ident, width: '3.5rem', rowHeader: true, className: 'datum-mono' },
+  { id: 'links', header: 'Location', truncate: true, links: true, cell: (r) => r.links.map((href, i) => (
+    <span key={href}>{i > 0 ? '; ' : null}<ExternalLink href={href} onOpen={(address) => openLink(address)} /></span>
+  )) },
+];
+function LinkedTable({ label }: { label: string }) {
+  const [selected, setSelected] = useState<string | null>('l1');
+  return (
+    <div className="wb-surface" data-table-linked="" style={{ inlineSize: '18rem', maxInlineSize: '100%', padding: 0, overflow: 'auto' }}>
+      <Table label={label} columns={LINKED_COLUMNS} rows={LINKED} getRowId={(r) => r.id} selected={selected} onSelect={setSelected} />
+    </div>
+  );
+}
+
 function TableDemo({ long }: { long: boolean }) {
   const source = useMemo(() => (long ? stressRecords() : RECORDS), [long]);
   const [sort, setSort] = useState<TableSort | null>({ column: 'ident', direction: 'ascending' });
@@ -143,6 +164,15 @@ export function TableSpecimen({ fixture }: { fixture: string }) {
       ? 'Stress: 3,000 rows, one in eight wrapping. Only the rows in view, 10 more at each end and the focused row are in the page, and the grid says it has 3,001 rows; the heading row stays at the top of the scroller (decisions/0043).'
       : 'Records in rows under named columns, read-only. One Tab stop: ↑/↓ move and select a row, Home/End, PageUp/PageDown; ↑ from the first row goes to the headings, where ←/→ move, Enter sorts and ↓ returns. Enter on a row is its action. A link in a cell is reached with F2, ← and → move along the row’s links, and Escape returns; a click on one selects its row and opens it. A heading sorts the rows, and the product does the sorting; a column is a fixed width or a share of the rest. Cells wrap between words; a column of paths truncates.'}>
       <TableDemo key={fixture} long={fixture === 'stress'} />
+    </Block>
+  );
+}
+
+/** Several links in a cut cell, beside the Table's own block. */
+export function TableLinksSpecimen() {
+  return (
+    <Block title="Table, several links in a cell" note="A cut cell that holds several addresses. F2 on the row, then → and ←: the cell shows each link from its start, and the tooltip underlines it in the cell's whole text.">
+      <LinkedTable label="Linked" />
     </Block>
   );
 }

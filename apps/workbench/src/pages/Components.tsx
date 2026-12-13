@@ -44,7 +44,7 @@ import {
 import { DiagramLive, DiagramMatrix, DiagramZooms } from '../lib/diagramDemo';
 import { useCopy } from '../lib/copy';
 import { Block, Example, Matrix } from '../lib/specimen';
-import { TableSpecimen, tableCell } from '../components/table/TableSpecimen';
+import { TableLinksSpecimen, TableSpecimen, tableCell } from '../components/table/TableSpecimen';
 import { TreeSpecimen, treeCell } from '../components/tree/TreeSpecimen';
 import { SelectSpecimen } from '../components/select/SelectSpecimen';
 import { ChoiceFieldSpecimen } from '../components/choice-field/ChoiceFieldSpecimen';
@@ -918,6 +918,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
       <TreeSpecimen fixture={fixture} />
 
       <TableSpecimen fixture={fixture} />
+      <TableLinksSpecimen />
 
       <Block title="Selection and focus" note="Only one thing has focus at a time, so each cell here shows one control in one state. The ring stays on the outline and the active edge shows just inside it, so a focused selection is one clean rectangle that still reads as selected. Compare the cells at real size.">
         <div className="wb-surface wb-matrix wb-states" style={{ ['--cols' as string]: 4 }}>

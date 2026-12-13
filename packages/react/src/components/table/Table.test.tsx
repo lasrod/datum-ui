@@ -355,6 +355,54 @@ describe('Table', () => {
       }
     });
 
+    it('in a cut cell with several links, marks the focused one in the cell\'s text, at once as it moves (#135)', () => {
+      vi.useFakeTimers();
+      const wide = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400);
+      const narrow = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+      try {
+        render(<Register onOpen={() => {}} />);
+        const marked = () => [...screen.getByRole('tooltip').querySelectorAll('.datum-table-tooltip-current')].map((el) => el.textContent);
+        const both = 'https://example.org/r/0412; https://example.org/r/0412/annex';
+        act(() => row(/Sn2/).focus());
+        fireEvent.keyDown(row(/Sn2/), { key: 'F2' });
+        act(() => { vi.advanceTimersByTime(1000); });
+        expect(screen.getByRole('tooltip')).toHaveTextContent(both);
+        expect(marked()).toEqual(['https://example.org/r/0412']);
+        fireEvent.keyDown(link('https://example.org/r/0412'), { key: 'ArrowRight' });
+        expect(screen.getByRole('tooltip')).toHaveTextContent(both);
+        expect(marked()).toEqual(['https://example.org/r/0412/annex']);
+        // The row's own tooltip marks none, and neither does a cell that is one link: it is all of it.
+        fireEvent.keyDown(link('https://example.org/r/0412/annex'), { key: 'F2' });
+        act(() => { vi.advanceTimersByTime(1000); });
+        expect(marked()).toEqual([]);
+        fireEvent.keyDown(row(/Sn2/), { key: 'ArrowDown' });
+        fireEvent.keyDown(row(/Sn3/), { key: 'F2' });
+        act(() => { vi.advanceTimersByTime(1000); });
+        expect(screen.getByRole('tooltip')).toHaveTextContent('https://example.org/r/0413');
+        expect(marked()).toEqual([]);
+      } finally {
+        wide.mockRestore();
+        narrow.mockRestore();
+        vi.useRealTimers();
+      }
+    });
+
+    it('a cut cell goes back to its start as focus goes to a link in another cell of the row (#135)', () => {
+      const columns: TableColumn<Evidence>[] = [
+        { id: 'ident', header: 'ID', cell: (r) => r.ident, rowHeader: true },
+        { id: 'location', header: 'Location', truncate: true, cell: (r) => <ExternalLink href={r.locations[0]!} /> },
+        { id: 'annex', header: 'Annex', truncate: true, cell: (r) => <ExternalLink href={`${r.locations[0]!}/b`} /> },
+      ];
+      render(<Table label="Evidence" columns={columns} rows={EVIDENCE.slice(2)} getRowId={(r) => r.id} selected={null} onSelect={() => {}} />);
+      act(() => row(/Sn3/).focus());
+      fireEvent.keyDown(row(/Sn3/), { key: 'F2' });
+      const box = document.activeElement!.closest<HTMLElement>('.datum-table-cell-text')!;
+      box.scrollLeft = 120;
+      fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+      expect(link('https://example.org/r/0413/b')).toHaveFocus();
+      expect(box.scrollLeft).toBe(0);
+    });
+
     it('takes a link a cell adds later out of the Tab order, and then says how to reach it', async () => {
       let resolve: () => void = () => {};
       const ready = new Promise<void>((done) => { resolve = done; });
