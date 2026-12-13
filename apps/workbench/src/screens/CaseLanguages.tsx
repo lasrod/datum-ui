@@ -1,0 +1,227 @@
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  ChoiceField,
+  ConsequencePopover,
+  Field,
+  FieldLabel,
+  Panel,
+  ReadOnlyField,
+  Section,
+  Status,
+  StatusBar,
+  StatusBarSpacer,
+  Subject,
+  Toggletip,
+  languageName,
+  type ChoiceFieldOption,
+  type ChoiceFieldValue,
+} from '@assurance-forge/datum-react';
+import { useCopy } from '../lib/copy';
+
+/**
+ * Assurance Forge's element properties for a case in two languages (lasrod/assurance-forge#837, the
+ * languages design accepted on 13 December 2026): the name and its language as one value, a description
+ * field per language, other languages read-only, and a Status where the diagram shows another language
+ * than the interface's. The rules that choose the second language and the shown one are the product's;
+ * here they are a plain stand-in, so the parts can be seen working. Demonstration data throughout.
+ */
+
+/** A text and its language; `null` for a value with no language. */
+type LangText = { lang: string | null; text: string };
+type CaseElement = { id: string; name: { text: string; lang: string | null }; description: LangText[] };
+
+export type LanguagesFixture = 'reference' | 'english' | 'stress';
+
+const LONG_JA = [
+  'ブレーキシステムは、乾いた平坦な路面で、規定の最高速度までのどの速度からでも、定格荷重の状態で、規定の距離以内に車両を停止させる。',
+  'これは常用ブレーキと補助ブレーキの両方に当てはまる。補助ブレーキは常用ブレーキの回路を外した状態で試験し、停止距離はペダルを踏んだ時点から測る。',
+].join('');
+
+const FIXTURES: Record<LanguagesFixture, CaseElement> = {
+  // (c) English and Japanese.
+  reference: {
+    id: 'G2',
+    name: { text: 'Braking is acceptably safe', lang: 'en' },
+    description: [
+      { lang: 'en', text: 'The braking system stops the vehicle within the stated distance.' },
+      { lang: 'ja', text: 'ブレーキシステムは、規定の距離以内で車両を停止させる。' },
+    ],
+  },
+  // (a) with the English interface, (b) with the Japanese one.
+  english: {
+    id: 'G2',
+    name: { text: 'Braking is acceptably safe', lang: 'en' },
+    description: [{ lang: 'en', text: 'The braking system stops the vehicle within the stated distance.' }],
+  },
+  // (d) English, Japanese at length, German and a value with no language; a German name; a 200px dock.
+  stress: {
+    id: 'G2',
+    name: { text: 'Bremsen ist hinreichend sicher', lang: 'de' },
+    description: [
+      { lang: 'en', text: 'The braking system stops the vehicle within the stated distance on a dry, level road.' },
+      { lang: 'ja', text: LONG_JA },
+      { lang: 'de', text: 'Die Bremsanlage hält das Fahrzeug innerhalb der angegebenen Strecke an.' },
+      { lang: null, text: 'Stops within the stated distance.' },
+    ],
+  },
+};
+
+const primary = (lang: string | null) => (lang ?? '').split('-')[0]!.toLowerCase();
+
+/**
+ * The second language (the plan's LG4, simplified): the interface's if the texts hold it, else the
+ * non-English language most texts hold, ties by order; with none, the interface's if it is not English.
+ */
+function secondLanguage(element: CaseElement, ui: string): string | null {
+  const langs = [element.name.lang, ...element.description.map((d) => d.lang)].map(primary).filter((l) => l && l !== 'en');
+  if (langs.includes(ui)) return ui;
+  const counts = new Map<string, number>();
+  for (const l of langs) counts.set(l, (counts.get(l) ?? 0) + 1);
+  let best: string | null = null;
+  for (const [l, n] of counts) if (best === null || n > (counts.get(best) ?? 0)) best = l;
+  return best ?? (ui !== 'en' ? ui : null);
+}
+
+/** The language a text is shown in (LG5): the interface's if it has one, else English, else the first. */
+function shownLanguage(values: LangText[], ui: string): string | null | undefined {
+  const has = (l: string) => values.some((v) => primary(v.lang) === l && v.text !== '');
+  if (has(ui)) return ui;
+  if (has('en')) return 'en';
+  return values.find((v) => v.text !== '')?.lang;
+}
+
+const NO_TAG = 'none';
+
+/** One description field: its own draft, applied when focus leaves it; Escape puts back the stored text. */
+function DescriptionField({ lang, stored, status, onCommit }: { lang: string; stored: string; status: boolean; onCommit: (text: string) => void }) {
+  const c = useCopy();
+  const l = c.lang;
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? stored;
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape' && draft !== null) {
+      event.preventDefault();
+      event.stopPropagation();
+      setDraft(null);
+    }
+  };
+  return (
+    <Field multiline rows={2} label={l.description} language={lang} languageLabel={l.spoken} noLanguageLabel={l.noLanguage}
+      status={status ? <Status>{l.shown}</Status> : undefined}
+      value={text} onChange={(event) => setDraft(event.target.value === stored ? null : event.target.value)}
+      onKeyDown={onKeyDown}
+      onBlur={() => { if (draft !== null) { onCommit(draft); setDraft(null); } }}
+      data-testid={`description-${lang}`} />
+  );
+}
+
+export function CaseLanguagesScreen({ fixture = 'reference' }: { fixture?: LanguagesFixture }) {
+  const c = useCopy();
+  return <CaseLanguagesFrame key={`${fixture}-${c.lang.locale}`} fixture={fixture} />;
+}
+
+function CaseLanguagesFrame({ fixture }: { fixture: LanguagesFixture }) {
+  const c = useCopy();
+  const l = c.lang;
+  const ui = l.locale;
+  const [element, setElement] = useState<CaseElement>(FIXTURES[fixture]);
+  const [replaced, setReplaced] = useState<{ before: CaseElement['name']; key: number } | null>(null);
+  const choiceRef = useRef<HTMLFieldSetElement>(null);
+
+  const second = useMemo(() => secondLanguage(element, ui), [element, ui]);
+  const nameLang = element.name.lang === null ? NO_TAG : primary(element.name.lang);
+  const name = (lang: string) => (lang === NO_TAG ? l.noLanguage : languageName(lang, ui));
+  const langs = ['en', ...(second ? [second] : [])];
+  if (!langs.includes(nameLang)) langs.push(nameLang);
+  const options: ChoiceFieldOption<string>[] = langs.map((lang) => ({
+    value: lang,
+    label: lang === NO_TAG ? '—' : lang.toUpperCase(),
+    accessibleName: name(lang),
+    lang: lang === NO_TAG ? '' : lang,
+  }));
+  // With no second language and an English name there is nothing to choose: the panel is as it was.
+  const offered = options.length >= 2 ? options : options.slice(0, 1);
+
+  const shown = shownLanguage(element.description, ui);
+  const valueIn = (lang: string) => element.description.find((d) => primary(d.lang) === lang)?.text ?? '';
+  const others = element.description.filter((d) => d.lang === null || !langs.slice(0, second ? 2 : 1).includes(primary(d.lang)));
+
+  const setDescription = (lang: string, text: string) => {
+    setElement((current) => {
+      const rest = current.description.filter((d) => primary(d.lang) !== lang);
+      const at = current.description.findIndex((d) => primary(d.lang) === lang);
+      const next = [...rest];
+      // Emptying a field removes its value; others are kept as they are (LG1).
+      if (text !== '') next.splice(at === -1 ? next.length : at, 0, { lang, text });
+      return { ...current, description: next };
+    });
+  };
+
+  const commitName = (next: ChoiceFieldValue<string>) => {
+    if (next.text.trim() === '') return l.enterName;
+    const before = element.name;
+    const lang = next.choice === NO_TAG ? null : next.choice;
+    setElement((current) => ({ ...current, name: { text: next.text, lang } }));
+    if (primary(before.lang) !== primary(lang)) setReplaced({ before, key: (replaced?.key ?? 0) + 1 });
+    return undefined;
+  };
+
+  const tag = { languageLabel: l.spoken, noLanguageLabel: l.noLanguage };
+  const node = element.description.find((d) => d.lang === shown)?.text ?? '';
+  return (
+    <div className="scr-lg" data-fixture={fixture}>
+      <section className="scr-lg-canvas" aria-label={l.diagram}>
+        <div className="scr-lg-node" data-testid="diagram-node">
+          <span className="datum-mono datum-meta">{element.id}</span>
+          <span lang={element.name.lang ?? ''}>{element.name.text}</span>
+          {node ? <span className="datum-meta" lang={shown ?? ''}>{node}</span> : null}
+        </div>
+        <p className="datum-meta scr-note">{l.canvasNote}</p>
+      </section>
+
+      <Panel title={<Subject name={element.id} kind={l.goal} />} className="scr-lg-dock" data-datum-region="">
+        <Section title={c.properties}>
+          <div className="scr-lg-grid">
+            <FieldLabel htmlFor="scr-lg-id">{l.identifier}</FieldLabel>
+            <div className="datum-field">
+              <div className="datum-input-group"><input id="scr-lg-id" className="datum-input datum-mono" defaultValue={element.id} autoComplete="off" /></div>
+            </div>
+            <FieldLabel htmlFor="scr-lg-name">{l.name}</FieldLabel>
+            <ChoiceField<string> id="scr-lg-name" choiceLegend={l.nameLanguage} options={offered} choiceRef={choiceRef}
+              value={{ text: element.name.text, choice: nameLang }} onCommit={commitName}
+              errorLabel={c.levels.error} pendingLabel={c.notApplied} inputProps={{ 'data-testid': 'name' }} />
+          </div>
+          <div className="scr-lg-texts">
+            <DescriptionField lang="en" stored={valueIn('en')} status={shown === 'en' && ui !== 'en'} onCommit={(text) => setDescription('en', text)} />
+            {second ? (
+              <DescriptionField lang={second} stored={valueIn(second)} status={shown === second && ui !== second} onCommit={(text) => setDescription(second, text)} />
+            ) : null}
+            {others.map((d, index) => (
+              <ReadOnlyField key={`${d.lang}-${index}`} label={l.description} language={d.lang} {...tag}
+                status={d.lang === shown && shown !== ui ? <Status>{l.shown}</Status> : undefined}
+                toggletip={index === 0 ? <Toggletip label={l.moreOthers}>{l.others}</Toggletip> : undefined}>
+                {d.text}
+              </ReadOnlyField>
+            ))}
+          </div>
+        </Section>
+      </Panel>
+
+      <StatusBar className="scr-lg-status">
+        <span>{l.interfaceIs(languageName(ui, ui))}</span>
+        <span>{l.secondIs(second ? languageName(second, ui) : null)}</span>
+        <StatusBarSpacer />
+        {fixture === 'stress' ? <span>{l.narrow}</span> : null}
+      </StatusBar>
+
+      <ConsequencePopover
+        open={replaced !== null}
+        anchor={choiceRef}
+        message={replaced ? l.replaced(name(replaced.before.lang === null ? NO_TAG : primary(replaced.before.lang))) : ''}
+        undo={{ label: c.undo, onUndo: () => { if (replaced) setElement((current) => ({ ...current, name: replaced.before })); } }}
+        onClose={() => setReplaced(null)}
+      />
+    </div>
+  );
+}

@@ -243,6 +243,16 @@ Known gaps, found while building v0.2. Highest value first.
 - Long telemetry over a dock: at very short stages the dock's panel scrolls. Check this with
   real operators; the height rule is a judgement call (`decisions/0008`).
 
+- Language fields and `ChoiceField` (#163, #164, #165, `decisions/0051`) with NVDA and VoiceOver: the name
+  "Description, English" (Chromium computes "Description , English", with a space before the visually hidden
+  words), the status read as the description, the options' spoken names, and the refusal's polite region.
+  Firefox and Safari not run: in Safari a click on a radio does not focus it, which the field handles by
+  focusing the radio chosen; check it there, and with a Japanese input method on macOS and Windows (the
+  Enter that confirms a conversion must not commit). A voice command that says the code ("click
+  Description EN") does not match the name, which has the language's name instead.
+- `ChoiceField` in a product's pending mode, with a `CommitBar` holding its draft (`draft`, `onDraftChange`):
+  only immediate commit was composed.
+
 ## Infrastructure
 - Startup and loading screens: confirm the real Simulation Studio startup steps and timings
   with its code; the workbench uses plausible placeholders.

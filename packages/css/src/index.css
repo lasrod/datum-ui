@@ -12,6 +12,7 @@
 @import "./field.css";
 @import "./quantity.css";
 @import "./selection.css";
+@import "./components/choice-field/choice-field.css";
 @import "./components/select/select.css";
 @import "./layout.css";
 @import "./components/list/list.css";

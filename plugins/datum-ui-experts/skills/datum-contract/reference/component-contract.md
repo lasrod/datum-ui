@@ -173,6 +173,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Notice | its actions, reached by F6 | takes no focus when it arrives; F6 moves to its first action and back to where focus was, Tab between actions, Escape dismisses and returns focus; it rises clear of keyboard focus on a control it covers at rest, re-measures at each focus move and key and stays put while the next such control is already 8px clear, never uses a lift that covers more of the control than resting does, never moves up for pointer focus nor for anything the pointer causes during a press (keyboard focus and keys still measure; a modifier alone does not), rests only when focus moves to something it does not cover at rest, and keeps its lift while focus is inside it (`decisions/0033-notice.md`) |
 | Diagram canvas | one (`role="tree"`, the active node by `aria-activedescendant`) | ↑/↓ the previous or next node in tree order, → the first child, ← the parent, Home/End, typing a name or identifier moves to it; selection follows. + and − zoom, Shift+1 fits all, Shift+2 fits the selection, Shift+0 is 100% (`decisions/0023-diagram-canvas.md`) |
 | Splitter | one per seam (`role="separator"`) | arrows resize, Shift for bigger steps, Home/End go to the limits, Enter closes the panel |
+| Choice field | the choice (one, native radios), then the text | arrows move the choice; Escape anywhere in it puts back the text and the choice and keeps the focus, and with nothing to put back goes on; Enter, in the text or on a radio, or focus leaving the whole field, commits both once; nothing commits during an input method's composition (`decisions/0051`) |
 | Quantity field | one per field (`role="spinbutton"`) | ↑/↓ step, Shift or PageUp/PageDown ×10, Alt ÷10, Enter commits or applies, Escape returns to the text at focus. Home/End stay text keys (`decisions/0011-quantities.md`) |
 
 Toolbars, tabs and status bars never hide anything behind a scroll with no scrollbar. Whole
@@ -905,6 +906,20 @@ object inside the product.
   does. Give such a grid the property grid's label column (`--datum-property-label-width`) and its 8px gap,
   so it lines up with property grids in the same panel, and a label column that grows for a word that will
   not fit. The row does not wrap at the mark; the label in it wraps between words.
+- A value in a language (`decisions/0051`): `language` on `Field` or `FieldLabel` shows the primary subtag in
+  capitals in the label ("Description · EN"), seen and not read, and says the language's name in the
+  interface's language in the name ("Description, English", 「説明（英語）」), from `Intl.DisplayNames`, with
+  its words as copy. The control has `lang`; the full tag (en-GB) is in its description only. A value with no
+  language is `null`: "no language", and `lang=""`, never a guess. A value shown and not edited is a
+  `ReadOnlyField`: text in a group named by its label, not a Tab stop.
+- A status in the label row (`status`, `decisions/0051`) is a `Status` beside the `<label>`, never in it, at
+  the row's end: on the label's last line where it fits, on its own line where it does not. It is the
+  control's description, before the hint, and not a Tab stop.
+- A text whose value carries one of a few options, such as a name and its language, is a `ChoiceField`
+  (`decisions/0051`): the choice, a segmented control at the field's height, before the text, wrapping above
+  it below 8em of text; one draft for both, dashed on both boundaries while it differs, put back by Escape,
+  committed once by Enter or by focus leaving the whole field. Options show a code and are named by
+  `accessibleName`. A refusal marks both boundaries and stands under the field.
 - A field label's mark is hung from the line's top: its 24px hit area is the 4px above the line, the line,
   and the 4px gap, and ends on the control's top edge, so the control keeps every row of its pixels.
 

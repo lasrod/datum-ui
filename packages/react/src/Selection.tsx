@@ -1,10 +1,15 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { cx, ids, isRtl, nextIndex } from './internal';
 import { ReasonTip } from './Reason';
 
 export type Option<V extends string> = {
   value: V;
   label: ReactNode;
+  /**
+   * The name read for it, where the label is a code or an abbreviation: "English" for "EN". The label is
+   * then seen and not read, and this is read and not seen. Without it the label is the name.
+   */
+  accessibleName?: string;
   icon?: ReactNode;
   disabled?: boolean;
   /**
@@ -39,6 +44,8 @@ type SegmentedProps<V extends string> = {
   /** Ids of text that describes the question, such as the statement it is about. Read before the message. */
   'aria-describedby'?: string;
   className?: string;
+  /** The group, a `<fieldset>`: for a popover anchored to the choice, such as a consequence of it. */
+  ref?: Ref<HTMLFieldSetElement>;
 };
 
 /**
@@ -61,12 +68,13 @@ export function SegmentedControl<V extends string>({
   errorLabel = 'Error',
   'aria-describedby': describedBy,
   className,
+  ref,
 }: SegmentedProps<V>) {
   const autoName = useId();
   const messageId = `${autoName}-message`;
   const message = error ?? hint;
   return (
-    <fieldset className={cx('datum-segmented-group', className)} disabled={disabled} role="radiogroup"
+    <fieldset ref={ref} className={cx('datum-segmented-group', className)} disabled={disabled} role="radiogroup"
       aria-required={required ? true : undefined} aria-invalid={error ? true : undefined}
       aria-describedby={ids(describedBy, message ? messageId : null)}>
       <legend className={showLegend ? 'datum-field-label' : 'datum-visually-hidden'}>{legend}</legend>
@@ -106,7 +114,12 @@ function Segment<V extends string>({ option, group, checked, onChange }: { optio
       />
       <span id={reason ? `${reasonId}-name` : undefined}>
         {option.icon}
-        {option.label}
+        {option.accessibleName ? (
+          <>
+            <span aria-hidden="true">{option.label}</span>
+            <span className="datum-visually-hidden">{option.accessibleName}</span>
+          </>
+        ) : option.label}
       </span>
       {/* An unavailable segment says why as an unavailable button does (decisions/0038): the same tip,
           timing, Escape and polite region. Inside the label, since the input is named by the span

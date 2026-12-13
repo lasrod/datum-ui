@@ -1,0 +1,116 @@
+/* Choice field: a single-line text whose value carries one of a few options, such as a name and its
+ * language (decisions/0051). The choice is a segmented control at the field's height, before the text;
+ * where the field is too narrow for both, it wraps above the text. Text and choice are one draft.
+ *
+ *   <div class="datum-field">
+ *     <label class="datum-field-label" for="name">Name</label>
+ *     <div class="datum-choice-field">
+ *       <fieldset class="datum-segmented-group" role="radiogroup">
+ *         <legend class="datum-visually-hidden">Name language</legend>
+ *         <div class="datum-segmented">
+ *           <label><input type="radio" name="name-lang" value="en" checked><span><span
+ *               aria-hidden="true">EN</span><span class="datum-visually-hidden">English</span></span></label>
+ *           <label><input type="radio" name="name-lang" value="ja"><span><span
+ *               aria-hidden="true">JA</span><span class="datum-visually-hidden">Japanese</span></span></label>
+ *         </div>
+ *       </fieldset>
+ *       <div class="datum-input-group"><input id="name" class="datum-input" lang="en" value="Braking is safe"></div>
+ *     </div>
+ *   </div>
+ *
+ * Each option shows a code and is named by the language's name, in the interface's language. The
+ * text's lang follows the chosen option. The choice comes first, so Tab reaches it (one stop, arrow
+ * keys) before the text.
+ *
+ * States, on .datum-choice-field and its parts:
+ *   data-state="pending"         a draft of text, choice or both: both boundaries dashed. Put the
+ *                                words ("Not applied") in the text's and the group's description.
+ *   aria-invalid="true" on the   the owner refused the draft: both boundaries in the error colour, a
+ *   input                        text-prefixed message under the field, in both descriptions.
+ *   readonly on the input        shown, not edited: in place of the group, the chosen code as text,
+ *                                .datum-choice-field-value, in the text's description.
+ *   aria-disabled="true" on the  unavailable: the text and every segment keep their Tab stops and say
+ *   input, data-unavailable on   why, as an unavailable segment does (decisions/0038).
+ *   each segment's label
+ *   disabled                     on the fieldset and the input.
+ *
+ * Behaviour is the page's: Escape anywhere in it puts back the stored text and choice; Enter, or
+ * focus leaving the whole .datum-choice-field, commits both as one value; nothing commits while an
+ * input method is composing.
+ */
+@layer datum.components {
+  /* The text takes what the choice leaves, down to a usable minimum (8em, in the text's own size, so
+     it follows a larger text size: about 15 Latin letters or 8 Japanese characters). Below that, the
+     choice wraps onto a line of its own above the text, start-aligned, 4px over it. */
+  .datum-choice-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--datum-space-4) var(--datum-space-8);
+    min-inline-size: 0;
+  }
+
+  .datum-choice-field > .datum-segmented-group,
+  .datum-choice-field > .datum-choice-field-value {
+    flex: none;
+    max-inline-size: 100%;
+  }
+
+  .datum-choice-field > .datum-input-group {
+    flex: 1 1 var(--datum-choice-field-text-min, 8em);
+  }
+
+  /* Read-only: the chosen code as text, on the text's line, in the colour read-only text takes. */
+  .datum-choice-field-value {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--datum-control-height);
+    color: var(--datum-text-secondary);
+    white-space: nowrap;
+  }
+
+  /* Pending: one draft, so both boundaries say "not applied yet", as a quantity's does. */
+  .datum-choice-field[data-state="pending"] > .datum-input-group {
+    border-style: dashed;
+    border-color: var(--datum-text-secondary);
+  }
+
+  .datum-choice-field[data-state="pending"] > .datum-segmented-group > .datum-segmented::after {
+    border-style: dashed;
+    border-color: var(--datum-text-secondary);
+  }
+
+  /* Its ring moves outside, so a focused draft keeps the boundary that says so. */
+  .datum-choice-field[data-state="pending"] > .datum-input-group:focus-within {
+    outline-offset: var(--datum-optical-offset-1);
+  }
+
+  /* Refused: the owner refused the pair, so both boundaries take the error colour. */
+  .datum-choice-field:has(.datum-input[aria-invalid="true"]) > .datum-input-group,
+  .datum-choice-field:has(.datum-input[aria-invalid="true"]) > .datum-segmented-group > .datum-segmented::after {
+    border-style: solid;
+    border-color: var(--datum-status-error);
+  }
+
+  /* Unavailable: as disabled, but the text's box can be seen, 3:1 or more on the panel, since it keeps
+     focus and says why, as an unavailable checkbox's box does (decisions/0038). */
+  .datum-choice-field > .datum-input-group:has(.datum-input[aria-disabled="true"]) {
+    border-color: var(--datum-text-disabled);
+    background: var(--datum-surface-panel);
+  }
+
+  .datum-choice-field .datum-input[aria-disabled="true"] {
+    color: var(--datum-text-disabled);
+    cursor: not-allowed;
+  }
+
+  @media (forced-colors: active) {
+    .datum-choice-field .datum-input[aria-disabled="true"] {
+      color: GrayText;
+    }
+
+    .datum-choice-field > .datum-input-group:has(.datum-input[aria-disabled="true"]) {
+      border-color: GrayText;
+    }
+  }
+}

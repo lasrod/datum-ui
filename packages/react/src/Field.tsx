@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useRef, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
 import { assignRef, cx, ids, useUnavailableWarning } from './internal';
+import { LanguageLabel, langOf, languageDetail, type LanguageProps } from './language';
 import { ReasonTip } from './Reason';
 
-type FieldCommon = {
+type FieldCommon = LanguageProps & {
   label: ReactNode;
   /** Hide the label visually; it remains the accessible name. Use inside property grids. */
   hideLabel?: boolean;
@@ -13,6 +14,12 @@ type FieldCommon = {
   hint?: ReactNode;
   /** A `Toggletip` beside the label, never inside it, so it does not join the field's name. */
   toggletip?: ReactNode;
+  /**
+   * A `Status` in the label row, outside the `<label>`, at the row's end: something true of the value, such
+   * as "Shown". It is the control's description, not part of its name, and not a Tab stop (decisions/0051).
+   * Not drawn with `hideLabel`: give a `FieldLabel` its `status` in a grid's label cell instead.
+   */
+  status?: ReactNode;
   /** Error text. Sets aria-invalid and replaces the hint. */
   error?: ReactNode;
   /** Text prefix that marks the message as an error without relying on colour. Localise it. */
@@ -50,12 +57,22 @@ const MAX_ROWS = 10;
  * Labelled text or quantity input, or with `multiline` a text area for prose. The unit lives inside the
  * boundary so the value/unit pair reads as one quantity and units line up down a panel.
  */
-export function Field({ label, hideLabel, hint, error, errorLabel = 'Error', toggletip, id, className, ...props }: FieldProps) {
+export function Field({
+  label, hideLabel, hint, error, errorLabel = 'Error', toggletip, status, id, className,
+  language, languageName, locale, languageLabel, noLanguageLabel, ...props
+}: FieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const messageId = `${inputId}-message`;
   const unitId = `${inputId}-unit`;
+  const statusId = `${inputId}-status`;
+  const detailId = `${inputId}-language`;
   const message = error ?? hint;
+  const languageProps = { language, languageName, locale, languageLabel, noLanguageLabel };
+  const row = (toggletip || status) && !hideLabel;
+  const detail = languageDetail(language);
+  // Status first: "Description, English", then "Shown", then the full tag, the unit and the message.
+  const described = (...own: Array<string | null | false | undefined>) => ids(row && status ? statusId : null, detail ? detailId : null, ...own);
   let control: ReactNode;
   if (props.multiline) {
     const { multiline: _multiline, rows = ROWS, maxRows = MAX_ROWS, style, ...textarea } = props;
@@ -70,9 +87,10 @@ export function Field({ label, hideLabel, hint, error, errorLabel = 'Error', tog
         id={inputId}
         className="datum-input"
         rows={rows}
+        lang={langOf(language)}
         data-max-rows={unbounded ? 'none' : undefined}
         aria-invalid={error ? true : undefined}
-        aria-describedby={ids(message ? messageId : null)}
+        aria-describedby={described(message ? messageId : null)}
         style={Object.keys(lines).length ? { ...lines, ...style } as CSSProperties : style}
         {...textarea}
       />
@@ -84,11 +102,12 @@ export function Field({ label, hideLabel, hint, error, errorLabel = 'Error', tog
         <input
           id={inputId}
           className="datum-input"
+          lang={langOf(language)}
           data-numeric={numeric ? '' : undefined}
           inputMode={numeric ? 'decimal' : undefined}
           aria-invalid={error ? true : undefined}
           // The unit is part of the value's meaning, so it is announced, not hidden.
-          aria-describedby={ids(unit ? unitId : null, message ? messageId : null)}
+          aria-describedby={described(unit ? unitId : null, message ? messageId : null)}
           {...input}
         />
         {unit ? (
@@ -101,14 +120,15 @@ export function Field({ label, hideLabel, hint, error, errorLabel = 'Error', tog
   }
   return (
     <div className={cx('datum-field', className)}>
-      {toggletip && !hideLabel ? (
-        <FieldLabel htmlFor={inputId} toggletip={toggletip}>{label}</FieldLabel>
+      {row ? (
+        <FieldLabel htmlFor={inputId} toggletip={toggletip} status={status} statusId={statusId} {...languageProps}>{label}</FieldLabel>
       ) : (
         <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>
-          {label}
+          <LanguageLabel {...languageProps}>{label}</LanguageLabel>
         </label>
       )}
       {control}
+      {detail ? <span id={detailId} className="datum-visually-hidden">{detail}</span> : null}
       {message ? (
         <p id={messageId} className="datum-field-message" data-tone={error ? 'error' : undefined}>
           {error ? <strong>{errorLabel}: </strong> : null}
@@ -119,28 +139,81 @@ export function Field({ label, hideLabel, hint, error, errorLabel = 'Error', tog
   );
 }
 
-export type FieldLabelProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+export type FieldLabelProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & LanguageProps & {
   /** The id of the control it labels. */
   htmlFor: string;
   /** The label's text. */
   children: ReactNode;
   /** A `Toggletip` after the label's last word, beside the `<label>`, never inside it. */
   toggletip?: ReactNode;
+  /**
+   * A `Status` at the row's end, outside the `<label>`, so it is not part of the control's name: something
+   * true of the value, such as "Shown" (decisions/0051). Give it `statusId` and put that id in the
+   * control's `aria-describedby`, so it is read as the control's description. Not a Tab stop.
+   */
+  status?: ReactNode;
+  /** The id of the status's wrapper, for the control's `aria-describedby`. */
+  statusId?: string;
   /** An id for the `<label>` itself, for a control named by `aria-labelledby`. */
   labelId?: string;
 };
 
 /**
- * A field's label row: the `<label>`, and a toggletip's mark after its last word. `Field` draws it; use it
- * on its own as the label cell of a product's own label | field grid, where its line is centred on the
- * field's first line and the mark's hit area stays in the label column (decisions/0042). Above a control
- * of your own, put it in a `.datum-field`.
+ * A field's label row: the `<label>`, a toggletip's mark after its last word, and a status at the row's
+ * end. `Field` draws it; use it on its own as the label cell of a product's own label | field grid, where
+ * its line is centred on the field's first line and the mark's hit area stays in the label column
+ * (decisions/0042). Above a control of your own, put it in a `.datum-field`. With `language`, the label
+ * shows the language's code and its name says the language (decisions/0051); give the control `lang`.
  */
-export function FieldLabel({ htmlFor, children, toggletip, labelId, className, ...row }: FieldLabelProps) {
+export function FieldLabel({
+  htmlFor, children, toggletip, status, statusId, labelId, className,
+  language, languageName, locale, languageLabel, noLanguageLabel, ...row
+}: FieldLabelProps) {
   return (
     <div className={cx('datum-field-label-row', className)} {...row}>
-      <label id={labelId} className="datum-field-label" htmlFor={htmlFor}>{children}</label>
+      <label id={labelId} className="datum-field-label" htmlFor={htmlFor}>
+        <LanguageLabel {...{ language, languageName, locale, languageLabel, noLanguageLabel }}>{children}</LanguageLabel>
+      </label>
       {toggletip}
+      {status ? <span id={statusId} className="datum-field-label-status">{status}</span> : null}
+    </div>
+  );
+}
+
+export type ReadOnlyFieldProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & LanguageProps & {
+  label: ReactNode;
+  /** The value, as text. It is not a control: it takes no focus, and its words can be selected and copied. */
+  children: ReactNode;
+  /** A `Toggletip` after the label, as on `FieldLabel`. */
+  toggletip?: ReactNode;
+  /** A `Status` at the label row's end, the group's description, as on `FieldLabel`. */
+  status?: ReactNode;
+};
+
+/**
+ * A value shown and not edited, where a field would be: a label above its text, with the label's language
+ * (decisions/0051). It is a group named by the label, and the text has `lang`, so a screen reader reads it
+ * in its language. Not a Tab stop: a value that can be changed elsewhere is not a control here.
+ */
+export function ReadOnlyField({
+  label, children, toggletip, status, id, className,
+  language, languageName, locale, languageLabel, noLanguageLabel, ...rest
+}: ReadOnlyFieldProps) {
+  const autoId = useId();
+  const base = id ?? autoId;
+  const detail = languageDetail(language);
+  return (
+    <div role="group" id={id} className={cx('datum-field', className)} aria-labelledby={`${base}-label`}
+      aria-describedby={ids(status ? `${base}-status` : null, detail ? `${base}-language` : null)} {...rest}>
+      <div className="datum-field-label-row">
+        <span id={`${base}-label`} className="datum-field-label">
+          <LanguageLabel {...{ language, languageName, locale, languageLabel, noLanguageLabel }}>{label}</LanguageLabel>
+        </span>
+        {toggletip}
+        {status ? <span id={`${base}-status`} className="datum-field-label-status">{status}</span> : null}
+      </div>
+      <p className="datum-field-value" lang={langOf(language)}>{children}</p>
+      {detail ? <span id={`${base}-language`} className="datum-visually-hidden">{detail}</span> : null}
     </div>
   );
 }

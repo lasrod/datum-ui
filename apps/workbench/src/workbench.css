@@ -1474,4 +1474,111 @@
     gap: var(--datum-space-16);
     padding: var(--datum-space-16);
   }
+
+  /* --- Case languages (Assurance Forge's element properties, decisions/0051) ---------------------- */
+  /* The product's layout: a diagram surface and an end dock, on the frame. The dock is 22rem, 200px in
+     the stress fixture, where the name's choice wraps above its text and a status takes a line. */
+  .scr-lg {
+    --scr-lg-dock: 22rem;
+    display: grid;
+    block-size: 100%;
+    grid-template-columns: minmax(0, 1fr) var(--scr-lg-dock);
+    grid-template-rows: minmax(0, 1fr) max-content;
+    grid-template-areas: 'canvas dock' 'status status';
+    column-gap: var(--datum-space-8);
+    padding: var(--datum-space-8) var(--datum-space-8) 0;
+    background: var(--datum-surface-frame);
+  }
+
+  .scr-lg[data-fixture='stress'] {
+    --scr-lg-dock: 200px;
+  }
+
+  .scr-lg-canvas {
+    grid-area: canvas;
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--datum-space-12);
+    min-inline-size: 0;
+    padding: var(--datum-space-24);
+    border-radius: var(--datum-radius-structural);
+    background: var(--datum-surface-canvas);
+    overflow: auto;
+  }
+
+  /* A stand-in for a node on the diagram: the texts as the diagram shows them. */
+  .scr-lg-node {
+    display: grid;
+    gap: var(--datum-space-4);
+    max-inline-size: 20rem;
+    padding: var(--datum-space-8) var(--datum-space-12);
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    background: var(--datum-surface-canvas);
+    line-break: strict;
+  }
+
+  .scr-lg-canvas > .scr-note {
+    padding: 0;
+  }
+
+  .scr-lg-dock {
+    grid-area: dock;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  .scr-lg-status {
+    grid-area: status;
+  }
+
+  /* The label | field grid of Identifier and Name, on the property grid's label column. */
+  .scr-lg-grid {
+    display: grid;
+    grid-template-columns: minmax(var(--datum-property-label-width, 7rem), min-content) minmax(0, 1fr);
+    column-gap: var(--datum-space-8);
+    row-gap: var(--datum-row-gap);
+    align-items: start;
+  }
+
+  /* Prose stacked, full width, one field per language, under the grid. */
+  .scr-lg-texts {
+    display: grid;
+    gap: var(--datum-space-16);
+    margin-block-start: var(--datum-space-16);
+  }
+
+  /* Narrow: the label column goes above its field, as a stacked property row does. */
+  @container (max-width: 15rem) {
+    .scr-lg-grid {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--datum-space-4);
+    }
+
+    /* Above its field, a label's line is not centred on the field's first line. */
+    .scr-lg-grid > .datum-field-label-row {
+      padding-block-start: 0;
+    }
+
+    .scr-lg-grid > .datum-field + .datum-field-label-row {
+      margin-block-start: var(--datum-space-8);
+    }
+  }
+
+  /* Columns a field's width, so a hint wraps under its field rather than widening the column. */
+  .wb-choice-states {
+    grid-template-columns: 8rem repeat(var(--cols), minmax(15rem, 1fr));
+    align-items: start;
+  }
+
+  .wb-choice-demo {
+    display: grid;
+    gap: var(--datum-space-16);
+    max-inline-size: 28rem;
+    padding: var(--datum-space-16);
+  }
+
+  .wb-choice-demo > p {
+    margin: 0;
+  }
 }

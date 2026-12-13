@@ -57,7 +57,7 @@ function step(name, command, args, cwd = root) {
 step('Interaction', 'node', ['apps/workbench/scripts/interact.mjs']);
 step('Vanilla consumer', 'node', ['apps/workbench/scripts/vanilla.mjs']);
 const AXE = [
-  ['--pages', 'components,compositions,foundations,screen-studio,screen-geo,screen-translation,screen-startup', '--themes', 'dark,light'],
+  ['--pages', 'components,compositions,foundations,screen-studio,screen-geo,screen-translation,screen-startup,screen-languages', '--themes', 'dark,light'],
   ['--pages', 'screen-studio', '--themes', 'dark', '--density', 'touch', '--locale', 'ja'],
   ['--pages', 'screen-studio', '--themes', 'light', '--width', '640', '--height', '800'],
   ['--pages', 'screen-studio', '--themes', 'dark', '--query', 'fixture=validation'],

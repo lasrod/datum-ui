@@ -27,6 +27,14 @@ export function useOverlayRoot() {
 }
 
 /**
+ * The language of the interface around a component: the `lang` of the nearest `DatumRoot` that has
+ * one, or undefined. A field's own value may be in another language; this is the language its label is in.
+ */
+export function useRootLang(): string | undefined {
+  return useContext(RootContext).lang;
+}
+
+/**
  * Activates DATUM tokens and base styles for a subtree. Roots can nest, so a
  * single region of an existing product can adopt DATUM, or a preview can show
  * both themes side by side.

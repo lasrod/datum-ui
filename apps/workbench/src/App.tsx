@@ -20,9 +20,10 @@ import { SimulationStudioScreen } from './screens/SimulationStudio';
 import { StudioStartupScreen } from './screens/StudioStartup';
 import { GeoViewerScreen } from './screens/GeoViewer';
 import { TranslationScreen } from './screens/Translation';
+import { CaseLanguagesScreen } from './screens/CaseLanguages';
 
-type PageId = 'foundations' | 'components' | 'compositions' | 'screen-startup' | 'screen-studio' | 'screen-geo' | 'screen-translation';
-type FixtureId = 'reference' | 'validation' | 'stress' | 'running' | 'failed';
+type PageId = 'foundations' | 'components' | 'compositions' | 'screen-startup' | 'screen-studio' | 'screen-geo' | 'screen-translation' | 'screen-languages';
+type FixtureId = 'reference' | 'validation' | 'stress' | 'running' | 'failed' | 'english';
 
 interface Page {
   value: PageId;
@@ -60,6 +61,14 @@ const PAGES: readonly Page[] = [
     value: 'screen-translation', label: 'Translation tool', meta: 'screen', specimen: true,
     fixtures: [REFERENCE, STRESS],
     render: (fixture) => <TranslationScreen fixture={fixture === 'stress' ? 'stress' : 'reference'} />,
+  },
+  {
+    // Assurance Forge's element properties for a case in two languages. Reference: English and Japanese.
+    // English only: with the English interface no second language, with 日本語 copy a Japanese one.
+    // Stress: four values, one with no language, a German name, long Japanese, a 200px dock.
+    value: 'screen-languages', label: 'Case languages', meta: 'screen', specimen: true,
+    fixtures: [REFERENCE, { value: 'english', label: 'English only' }, STRESS],
+    render: (fixture) => <CaseLanguagesScreen fixture={fixture === 'stress' || fixture === 'english' ? fixture : 'reference'} />,
   },
 ];
 
@@ -114,7 +123,7 @@ export function App() {
   const [locale, setLocale] = useHashState<Locale>('locale', 'en', ['en', 'ja']);
   const [view, setView] = useHashState<View>('view', 'workbench', ['workbench', 'specimen']);
   const [nav, setNav] = useHashState<NavState>('nav', 'auto', ['auto', 'open', 'closed']);
-  const [fixtureParam, setFixture] = useHashState<FixtureId>('fixture', 'reference', ['reference', 'validation', 'stress', 'running', 'failed']);
+  const [fixtureParam, setFixture] = useHashState<FixtureId>('fixture', 'reference', ['reference', 'validation', 'stress', 'running', 'failed', 'english']);
   const navRoom = useNavRoom();
   const current = PAGES.find((p) => p.value === page) ?? PAGES[0]!;
   const fixtures = current.fixtures;

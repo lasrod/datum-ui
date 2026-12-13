@@ -41,6 +41,41 @@
  *
  * Above its control, put the label row in a .datum-field, whatever the control is.
  *
+ * A value in a language (decisions/0051): the label shows the primary subtag in capitals,
+ * seen and not read, and says the language's name in the interface's language, read and not
+ * seen; the control has lang. The full tag (en-GB), where it says more, is in the control's
+ * description only. A value with no language says so, and has lang="" (unknown, not a guess):
+ *
+ *   <div class="datum-field">
+ *     <label class="datum-field-label" for="d-en">Description<span class="datum-field-language"
+ *         aria-hidden="true">EN</span><span class="datum-visually-hidden">, English</span></label>
+ *     <textarea id="d-en" class="datum-input" lang="en" rows="3"></textarea>
+ *   </div>
+ *
+ *   <label …>Description<span class="datum-field-language" data-none aria-hidden="true">no language</span><span
+ *       class="datum-visually-hidden">, no language</span></label>
+ *
+ * A status in the label row (decisions/0051): something true of the value, such as "Shown",
+ * outside the <label> so it is not part of the name, and in the control's description. It
+ * floats to the row's end, on the label's last line where it fits and on a line of its own
+ * where it does not; it is not a Tab stop:
+ *
+ *   <div class="datum-field">
+ *     <div class="datum-field-label-row"><label class="datum-field-label" for="d-ja">Description<span
+ *         class="datum-field-language" aria-hidden="true">JA</span><span class="datum-visually-hidden">, Japanese</span></label><span
+ *         class="datum-field-label-status" id="d-ja-status"><span class="datum-status">Shown</span></span></div>
+ *     <textarea id="d-ja" class="datum-input" lang="ja" aria-describedby="d-ja-status"></textarea>
+ *   </div>
+ *
+ * A value shown and not edited, where a field would be: text, not a control, so not a Tab
+ * stop, in a group named by its label, with lang on the text:
+ *
+ *   <div class="datum-field" role="group" aria-labelledby="d-de-label">
+ *     <div class="datum-field-label-row"><span class="datum-field-label" id="d-de-label">Description<span
+ *         class="datum-field-language" aria-hidden="true">DE</span><span class="datum-visually-hidden">, German</span></span></div>
+ *     <p class="datum-field-value" lang="de">Hält innerhalb der angegebenen Strecke an.</p>
+ *   </div>
+ *
  *   <label class="datum-checkbox"><input type="checkbox" checked><span>Snap to grid</span></label>
  *
  * A checkbox that cannot be changed now, but will be, is unavailable rather than disabled
@@ -83,6 +118,47 @@
     white-space: normal;
     overflow-wrap: break-word;
     word-break: keep-all;
+  }
+
+  /* The language's code after the label's text, with a middle dot before it that is not read even
+     where the code is (decisions/0051). The code is a word of the label: it stays with the dot. */
+  .datum-field-language {
+    white-space: nowrap;
+  }
+
+  .datum-field-language::before {
+    content: "\00B7";
+    content: "\00B7" / "";
+    padding-inline: var(--datum-space-4);
+  }
+
+  /* A status at the label row's end (decisions/0051): on the label's last line where it fits, on a line
+     of its own where it does not, so it never moves the label or its mark, and never overflows. The row
+     holds it as a block formatting context. */
+  .datum-field-label-row:has(> .datum-field-label-status) {
+    display: flow-root;
+  }
+
+  .datum-field-label-status {
+    float: inline-end;
+    margin-inline-start: var(--datum-space-8);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    white-space: nowrap;
+  }
+
+  .datum-field-label-status > .datum-status {
+    vertical-align: top;
+  }
+
+  /* A value shown and not edited, as text (decisions/0051): prose that wraps between words, strictly in
+     Japanese, and keeps the person's line breaks. */
+  .datum-field-value {
+    margin: 0;
+    color: var(--datum-text-primary);
+    white-space: pre-line;
+    overflow-wrap: break-word;
+    line-break: strict;
   }
 
   /* Beside its field, in a product's own label | field grid: the label's line is centred on the
