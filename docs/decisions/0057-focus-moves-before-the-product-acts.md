@@ -20,19 +20,22 @@ guess which dialog was on top, in every kind of page.
 
 ## Decision
 
-1. **A click outside without a press does what a press does:** focus goes to what was clicked, or the nearest
+1. **Focus leaves the question before the product hears the answer**, whichever it is: the action, Cancel, Escape or a
+   press outside. It goes back to the control that asked. A product that moves focus in `onConfirm` or `onCancel` still
+   has the last word, and where the answer removes the control, `returnFocus` comes before the row that a list or
+   a table finds for itself.
+2. **A click outside without a press does what a press does:** focus goes to what was clicked, or the nearest
    thing around it that takes focus, and then the question is cancelled. Where nothing there takes focus, it goes
-   back to the control as before.
-2. **An answer gives focus back to the control before the product hears it.** A product that moves focus in
-   `onConfirm` still has the last word, and one that removes the control still has `returnFocus`.
-3. **No rule looks for a dialog.** Focus is where the person is before the product acts, so any dialog that opens
+   back to the control, as in 1.
+3. **What the product clicks or focuses while it answers is not someone leaving**, so it does not also cancel.
+4. **No rule looks for a dialog.** Focus is where the person is before the product acts, so any dialog that opens
    next, DATUM's or a product's own, a native one or one in a container of its own, finds it there and gives it back.
 
 ## Kept as it is
 
 - **Escape** closes an informing popover first, also under a dialog opened over it: the latest thing said is the
   first to go, and one more Escape closes the dialog (`decisions/0036`).
-- **A click without a press leaves an informing popover open** (D2): it takes no focus, so there is none to lose.
+- **A click without a press leaves an informing popover open** (D2): it takes no focus as it opens.
 - **A toggletip's link** already gives focus back to its mark before the page draws what the link opened.
 - **A popover mounted only while it is needed** is not supported: `open` is documented to switch one that stays mounted, since its
   message must have a region to arrive in.

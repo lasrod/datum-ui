@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Dialog, Menu, MenuItem, Notice, type ConsequenceAnchor } from '../../index';
+import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Dialog, Menu, MenuItem, Notice, Table, type ConsequenceAnchor } from '../../index';
 import { consequenceBounds, placeConsequence } from './ConsequencePopover';
 
 /** A view preference whose change does more than its label says, and a field after it. Plain demonstration copy. */
@@ -325,11 +325,75 @@ describe('ConsequencePopover, confirming', () => {
           <Button onClick={(event) => setAnchor(event.currentTarget)}>Ask</Button>
           <Button onClick={() => setDialog(true)}>Export</Button>
           <ConsequencePopover mode="confirm" open={anchor !== null} anchor={anchor} message="Turn off checks?"
-            confirmLabel="Turn off" onConfirm={() => { if (opens === 'answer') setDialog(true); }} onClose={() => setAnchor(null)} />
+            confirmLabel="Turn off" onConfirm={() => { if (opens === 'answer') setDialog(true); }}
+            onCancel={() => { if (opens === 'answer') setDialog(true); }} onClose={() => setAnchor(null)} />
           <Dialog title="Export settings" open={dialog} onOpenChange={setDialog} actions={(close) => <Button onClick={close}>Close</Button>} />
         </DatumRoot>
       );
     }
+    it('a click where nothing takes focus goes back to the control, and the dialog returns there', async () => {
+      const user = userEvent.setup();
+      render(<><Asking opens="answer" /><p>Elsewhere</p></>);
+      await user.click(screen.getByRole('button', { name: 'Ask' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Turn off' })).toHaveFocus());
+      await frames();
+      act(() => { screen.getByText('Elsewhere').click(); });
+      await frames();
+      expect(screen.getByRole('dialog', { name: 'Export settings' })).toHaveFocus();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Ask' })).toHaveFocus());
+    });
+
+    it('a script clicking the control that asks, again, asks again with the focus in the question', async () => {
+      const user = userEvent.setup();
+      render(<Asking opens="click" />);
+      await user.click(screen.getByRole('button', { name: 'Ask' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Turn off' })).toHaveFocus());
+      await frames();
+      act(() => { screen.getByRole('button', { name: 'Ask' }).click(); });
+      await frames();
+      expect(screen.getByRole('button', { name: 'Turn off' })).toHaveFocus();
+    });
+
+    it('what the answer clicks or focuses is the product\'s doing, not someone leaving', async () => {
+      const user = userEvent.setup();
+      const onCancel = vi.fn();
+      render(<Confirming onCancel={onCancel} onConfirm={() => screen.getByRole('textbox', { name: 'Name' }).click()} />);
+      await detach(user);
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Detach' })).toHaveFocus());
+      await frames();
+      await user.keyboard('{Enter}');
+      await frames();
+      expect(onCancel).not.toHaveBeenCalled();
+      expect(trigger()).toHaveFocus();
+    });
+
+    it('returnFocus has its say when the answer removes the control, also from a table that finds focus a new row', async () => {
+      const user = userEvent.setup();
+      function Rows() {
+        const [rows, setRows] = useState([{ id: 'a' }, { id: 'b' }]);
+        const [asked, setAsked] = useState<{ id: string; anchor: Element } | null>(null);
+        const add = useRef<HTMLButtonElement>(null);
+        return (
+          <DatumRoot>
+            <button type="button" ref={add}>Add</button>
+            <Table label="Rows" rows={rows} getRowId={(r) => r.id} selected="a" onSelect={() => {}} columns={[
+              { id: 'id', header: 'ID', cell: (r) => r.id },
+              { id: 'go', header: 'Delete', cell: (r) => <Button onClick={(event) => setAsked({ id: r.id, anchor: event.currentTarget })}>Delete {r.id}</Button> },
+            ]} />
+            <ConsequencePopover mode="confirm" open={asked !== null} anchor={asked?.anchor ?? null} message="Delete the row?" confirmLabel="Delete"
+              returnFocus={() => add.current} onConfirm={() => setRows(rows.filter((r) => r.id !== asked!.id))} onClose={() => setAsked(null)} />
+          </DatumRoot>
+        );
+      }
+      render(<Rows />);
+      await user.click(screen.getByRole('button', { name: 'Delete a' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus());
+      await user.keyboard('{Enter}');
+      await frames();
+      expect(screen.getByRole('button', { name: 'Add' })).toHaveFocus();
+    });
+
     const seenFrom = () => {
       const seen: string[] = [];
       const note = (event: FocusEvent) => { seen.push((event.target as Element).textContent!); };
@@ -354,12 +418,13 @@ describe('ConsequencePopover, confirming', () => {
       await waitFor(() => expect(screen.getByRole('button', { name: 'Export' })).toHaveFocus());
     });
 
-    it('an answer that opens a dialog gives focus back to the control that asked', async () => {
+    it.each(['Turn off', 'Cancel', 'Escape'])('%s, when it opens a dialog, gives focus back to the control that asked', async (answer) => {
       const user = userEvent.setup();
       render(<Asking opens="answer" />);
       await user.click(screen.getByRole('button', { name: 'Ask' }));
       await waitFor(() => expect(screen.getByRole('button', { name: 'Turn off' })).toHaveFocus());
-      await user.keyboard('{Enter}');
+      if (answer === 'Cancel') await user.tab({ shift: true });
+      await user.keyboard(answer === 'Escape' ? '{Escape}' : '{Enter}');
       await frames();
       expect(screen.getByRole('dialog', { name: 'Export settings' })).toHaveFocus();
       await user.keyboard('{Escape}');

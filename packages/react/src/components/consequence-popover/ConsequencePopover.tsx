@@ -231,11 +231,36 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   const latest = useRef({ props, anchor });
   latest.current = { props, anchor };
   const close = useCallback(() => latest.current.props.onClose(), []);
+
+  // Confirming: the control that had focus before the question, and the one it was given back to.
+  const from = useRef<HTMLElement | null>(null);
+  const given = useRef<HTMLElement | null>(null);
+  // While the question itself, or the product answering it, moves focus or clicks: that is not someone leaving.
+  const own = useRef(false);
+  const asker = useCallback(() => (from.current?.isConnected ? from.current : focusableIn(elementOf(latest.current.anchor))), []);
+  const adrift = useCallback(() => {
+    const active = document.activeElement;
+    return !active || active === document.body || !!ref.current?.contains(active);
+  }, []);
+  // Focus goes back before the product hears the answer, so a dialog it opens finds focus there, and gives it
+  // back there as it closes (#102, decisions/0057).
+  const answer = useCallback((say?: () => void) => {
+    const back = adrift() ? asker() : null;
+    own.current = true;
+    try {
+      if (back) focusBack(back);
+      say?.();
+      latest.current.props.onClose();
+    } finally {
+      own.current = false;
+    }
+    given.current = back && document.activeElement === back ? back : null;
+  }, [adrift, asker]);
   const cancel = useCallback(() => {
     const p = latest.current.props;
-    if (p.mode === 'confirm') p.onCancel?.();
-    p.onClose();
-  }, []);
+    if (p.mode === 'confirm') answer(p.onCancel);
+    else p.onClose();
+  }, [answer]);
 
   // A new consequence replaces the one before it.
   const me = useRef({ close });
@@ -350,15 +375,11 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   });
   // Confirming: a press outside is Cancel, and nothing else closes it.
   useNextInteraction(open && confirming, cancel, { inside, keys: false, wheel: false, scroll: false, blur: false });
-  // Focus moves on before what the product does next, so a dialog that opens then finds it there, and gives it
-  // back there as it closes (#102). Sent from here, it is not someone leaving the question.
-  const sending = useRef(false);
-  const send = (to: HTMLElement | null) => {
-    if (!to?.isConnected) return;
-    sending.current = true;
-    focusBack(to);
-    sending.current = false;
-  };
+  const enter = useCallback(() => {
+    from.current = workingFocus();
+    const p = latest.current.props;
+    ref.current?.querySelector<HTMLElement>(p.mode === 'confirm' && p.risky ? '[data-consequence="cancel"]' : '[data-consequence="confirm"]')?.focus();
+  }, []);
   // So are a click outside that came without a press, as from a script or an assistive technology, and
   // focus moving out. Both from the next task on: the click of the input that asked, and a menu handing
   // focus back to its trigger as it closes, are part of asking.
@@ -371,13 +392,18 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     const outside = (target: EventTarget | null) =>
       latest.current.props.open && target instanceof Element && !ref.current?.contains(target);
     const onClick = (event: MouseEvent) => {
-      if (!armed || !outside(event.target)) return;
-      // As a press would have done.
-      send(pressFocuses(event.target as Element));
+      if (own.current || !armed || !outside(event.target)) return;
+      // Focus goes where a press would have put it.
+      const to = pressFocuses(event.target as Element);
+      own.current = true;
+      if (to) focusBack(to);
+      own.current = false;
       cancel();
+      // A script's click on what asks, asks again before this has closed: the question is entered again.
+      requestAnimationFrame(() => { if (latest.current.props.open && ref.current && !ref.current.contains(document.activeElement)) enter(); });
     };
     const onFocusIn = (event: FocusEvent) => {
-      if (!sending.current && armed && outside(event.target) && !(event.target as Element).closest(F6_SURFACE)) cancel();
+      if (!own.current && armed && outside(event.target) && !(event.target as Element).closest(F6_SURFACE)) cancel();
     };
     document.addEventListener('click', onClick, true);
     document.addEventListener('focusin', onFocusIn, true);
@@ -387,37 +413,37 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('focusin', onFocusIn, true);
     };
-  }, [open, confirming, cancel]);
+  }, [open, confirming, cancel, enter]);
 
   // Informing: F6 to Undo and back.
   const undo = !confirming ? props.undo : undefined;
   const { back, focusProps } = useF6Route(open && !confirming && !!undo, ref, () => ref.current?.querySelector<HTMLElement>('.datum-button') ?? null);
 
   // Confirming: focus moves to the starting button, and back to the control when it closes.
-  const from = useRef<HTMLElement | null>(null);
-  const asker = () => (from.current?.isConnected ? from.current : focusableIn(elementOf(latest.current.anchor)));
   const wasConfirming = useRef(false);
   const risky = confirming && props.risky;
   useEffect(() => {
     if (!open || !confirming) return undefined;
-    from.current = workingFocus();
-    const start = () => ref.current?.querySelector<HTMLElement>(risky ? '[data-consequence="cancel"]' : '[data-consequence="confirm"]')?.focus();
-    start();
+    given.current = null;
+    enter();
     // A menu that ran the command may still be handing focus back to its trigger.
-    const frame = requestAnimationFrame(() => { if (!ref.current?.contains(document.activeElement)) start(); });
+    const frame = requestAnimationFrame(() => { if (!ref.current?.contains(document.activeElement)) enter(); });
     return () => cancelAnimationFrame(frame);
-  }, [open, confirming, risky]);
+  }, [open, confirming, risky, enter]);
   useLayoutEffect(() => {
     if (open && confirming) { wasConfirming.current = true; return; }
     if (!wasConfirming.current) return;
     wasConfirming.current = false;
-    const active = document.activeElement;
-    // Only when focus has nowhere else to be: an answer that moved focus on keeps it there.
-    if (active && active !== document.body && !ref.current?.contains(active)) return;
-    const back = asker() ?? focusableIn(latest.current.props.returnFocus?.() ?? null);
+    const { returnFocus } = latest.current.props;
+    // Only when focus has nowhere else to be: an answer that moved focus on keeps it there. Where the answer
+    // removed the control, a list may have found focus another row by now: the product's `returnFocus` goes first.
+    const removed = !!returnFocus && !!given.current && !given.current.isConnected;
+    given.current = null;
+    if (!adrift() && !removed) return;
+    const back = asker() ?? focusableIn(returnFocus?.() ?? null);
     from.current = null;
     if (back?.isConnected) focusBack(back);
-  }, [open, confirming]);
+  }, [open, confirming, adrift, asker]);
 
   // Confirming: Tab and Shift+Tab stay among its buttons. Informing: they go back where F6 came from,
   // as F6 does, and close it: it is a moment, not a place in the page's order.
@@ -485,7 +511,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
               <p className="datum-consequence-message" id={messageId}>{message}</p>
               <div className="datum-consequence-actions">
                 <Button data-consequence="cancel" onClick={cancel}>{p.cancelLabel ?? 'Cancel'}</Button>
-                <Button data-consequence="confirm" variant={p.risky ? undefined : 'primary'} onClick={() => { send(asker()); p.onConfirm(); p.onClose(); }}>{p.confirmLabel}</Button>
+                <Button data-consequence="confirm" variant={p.risky ? undefined : 'primary'} onClick={() => answer(p.onConfirm)}>{p.confirmLabel}</Button>
               </div>
             </>
           ) : undo ? (
