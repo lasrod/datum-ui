@@ -11,7 +11,7 @@ break the contract, and this file says how to migrate. See
 - `Dialog` and `Select` take a `toggletip`, after the last word of the title or the label and outside every name and
   description, as `Field` and `Section` do (#95, #96, `decisions/0056`). Plain HTML puts a dialog's title and its
   mark in a `.datum-dialog-title-row`. A product's stand-ins for these can go.
-- `StatusBarMessage` takes a `tone`, `warning` or `error`, for a refusal or a failure (#98, `decisions/0058`).
+- `StatusBarMessage` takes a `tone`: `error` for what was refused or failed, `warning` for what was done with a loss (#98, `decisions/0058`).
 
 ### Fixed
 
@@ -25,8 +25,8 @@ break the contract, and this file says how to migrate. See
 ### Documentation
 
 - News that arrives while an action still applies replaces the message, and the action's label names what it acts
-  on: "Undo statement change" (#139). A consequence is said in a popover or in the status bar, not both (#99,
-  `decisions/0058`).
+  on: "Undo statement change" (#139). A consequence is said once: in the popover where there is a control to point at,
+  otherwise in the status bar (#99, `decisions/0058`).
 - A list whose rows can each be asked about is a `Table` with a `Toggletip` on every row, not a `ListBox` (#97,
   `decisions/0056`). It needs no new props; give the table a `linksHint` that names the explanation. The Components page has
   an example.

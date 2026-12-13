@@ -273,8 +273,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   At rest it is 8px above the status bar, however many rows the bar wraps to: `StatusBar` gives its parent
   `--datum-statusbar-block-size`, and a page without React sets it there (#72). For the result of the person's
   own action, use the status bar, or a consequence popover when it is a side effect they can undo or should
-  confirm. One of the two, not both: each is announced, so the same sentence in both is heard twice (#99,
-  `decisions/0058`).
+  confirm: one of the two, not both, as that popover's rule says.
 - A toggletip (`Toggletip`) holds what someone asks to read: background on a setting, or a standing
   condition worth knowing before acting, that used to stand on the panel. A 16px mark after the label's last
   word, never inside a `<label>`, opens a short text below it on an overlay's surface, in the metadata type,
@@ -294,9 +293,10 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   3.3.2). In a menu, `MenuItem`'s `help` is a mark whose text is the item's description and a tooltip beside
   the menu, or under it where neither side has room; a menu with one keeps its column on every item
   (`decisions/0036-toggletip-and-consequence-popover.md`).
-- A consequence popover (`ConsequencePopover`) is one line at the moment of action, anchored to the control
-  just used: below it, start-aligned, 4px clear, above where it does not fit; after a menu command, at the
-  menu's trigger or the context menu's point. It stays inside its anchor's region, the nearest dock's
+- A consequence popover (`ConsequencePopover`) is one line at the moment of action. Say a consequence once: here
+  where there is a control to point at, otherwise in the status bar. Each is announced, so the same sentence in
+  both is heard twice (#99, `decisions/0058`). It is anchored to the control just used: below it,
+  start-aligned, 4px clear, above where it does not fit; after a menu command, at the menu's trigger or the context menu's point. It stays inside its anchor's region, the nearest dock's
   stacked view, dock, workspace centre, panel or element marked `data-datum-region`, 8px in (the window
   where there is none): where start-aligned would cross the region's end it moves back inside, and in a
   region narrower than itself it narrows to the region and wraps, the message and then the buttons, so it
@@ -842,11 +842,13 @@ in its flexible middle, what just happened (`decisions/0037-status-bar-button-in
   a `role="status"` text that is in the page from the start, empty, in `text.primary`, and at most one
   action, such as Undo, as a status-bar button outside the live region. The next message replaces the
   last, and nothing times out.
-- **A refusal or a failure** has a `tone`, `warning` or `error`: the status shape and colour, as on a `Status` beside it.
+- **What went wrong** has a `tone`, the status shape and colour, as on a `Status` beside it: `error` when it was refused or
+  failed, `warning` when it was done and something was lost or needs a look ("Moved G3: 2 links were dropped").
   They only repeat the words, which say what went wrong ("Layout failed: G4 links to itself"). News has none
   (`decisions/0058-a-messages-tone-and-one-place-to-say-it.md`).
 - **News while an action still applies.** The news replaces the message, the action stays, and its label names what it
-  acts on: "Agent filed a finding on G3", then "Undo statement change". Do not join the two messages (#139).
+  acts on: "Agent filed a finding on G3", then "Undo statement change". Do not join the two messages (#139). News with
+  something to do about it, such as a proposal to review, is a `Notice` instead.
 - **A message is never cut.** A message that does not fit beside the other items takes a row of its own,
   and wraps there if it is longer than the bar, with the usual rules for prose (`line-break: strict`, no
   break inside a Latin word unless it cannot fit). Its action stays whole, on the message's last line.

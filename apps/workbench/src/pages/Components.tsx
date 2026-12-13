@@ -1207,10 +1207,10 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <Example caption="action focused">
             <StatusBar><Status tone="success">Saved</Status><StatusBarMessage action={{ label: 'Undo', tabIndex: -1, ...{ 'data-force': 'focus' } }}>Moved G3 under S1</StatusBarMessage><span>SACM 2.3</span></StatusBar>
           </Example>
-          <Example caption="a refusal or a failure: the shape and the words take the status colour">
+          <Example caption="refused or failed: the shape and the words take the status colour">
             <StatusBar><Status tone="success">Saved</Status><StatusBarMessage tone="error">Layout failed: G4 links to itself</StatusBarMessage><span>SACM 2.3</span></StatusBar>
           </Example>
-          <Example caption="a warning that can be undone">
+          <Example caption="done, with a loss: a warning that can be undone">
             <StatusBar><Status tone="success">Saved</Status><StatusBarMessage tone="warning" action={{ label: 'Undo', tabIndex: -1 }}>Moved G3: 2 links were dropped</StatusBarMessage><span>SACM 2.3</span></StatusBar>
           </Example>
           <Example caption="news while an edit can still be undone: the action names the edit">
@@ -1235,7 +1235,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <p className="wb-matrix-head" lang="en" style={{ margin: 0, padding: 'var(--datum-space-8) var(--datum-space-12)' }}>320px wide, Japanese: a long failure wraps clear of its shape</p>
           <StatusBar>
             <Status tone="success">保存済み</Status>
-            <StatusBarMessage tone="error" action={{ label: '元に戻す', tabIndex: -1 }}>レイアウトに失敗しました：G4 が自分自身にリンクしているため、配置を決められません</StatusBarMessage>
+            <StatusBarMessage tone="error" action={{ label: '記述の変更を元に戻す', tabIndex: -1 }}>レイアウトに失敗しました：G4 が自分自身にリンクしているため、配置を決められません</StatusBarMessage>
           </StatusBar>
         </div>
       </Block>

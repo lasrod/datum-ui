@@ -460,8 +460,9 @@ type StatusBarMessageProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
    */
   messageKey?: string | number;
   /**
-   * A refusal or a failure: the status shape and colour, which only repeat what the words say ("Layout failed:
-   * G4 links to itself"), since neither is in the accessibility tree. Leave it out for news (decisions/0058).
+   * The status shape and colour: `error` when it was refused or failed, `warning` when it was done and something
+   * was lost or needs a look. They only repeat what the words say ("Layout failed: G4 links to itself"), since
+   * neither is in the accessibility tree. Leave it out for news (decisions/0058).
    */
   tone?: 'warning' | 'error';
   /**

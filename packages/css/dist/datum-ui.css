@@ -2486,8 +2486,8 @@
    *       <button type="button" class="datum-statusbar-button"><span class="datum-statusbar-button-label">Undo</span></button>
    *     </span>
    *
-   * A refusal or a failure has data-tone="warning" or "error" on its .datum-statusbar-message-text, which draws the
-   * status shape and colour. Set it with the text, and remove it with the next message. The words say what
+   * What was refused or failed has data-tone="error" on the .datum-statusbar-message-text, and what was done with
+   * a loss has "warning": the status shape and colour. Set it with the text, and remove it with the next message. The words say what
    * went wrong, as a button's do (decisions/0058).
    *
    * The next message replaces the last and nothing times out. A new element each time,
@@ -2671,9 +2671,9 @@
     line-break: strict;
   }
 
-  /* A refusal or a failure (data-tone): the status shape 4px before the words, in the first line's middle, and
+  /* A message with a tone (data-tone): the status shape 4px before the words, in the first line's middle, and
    * every line of a long one clear of it. Empty, it draws none. */
-  .datum-statusbar-message-text[data-tone]:not(:empty) {
+  .datum-statusbar-message-text[data-tone] {
     position: relative;
     padding-inline-start: calc(2 * var(--datum-space-4) + 8px);
   }
