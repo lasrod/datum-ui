@@ -4,7 +4,14 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.4.0-rc.10
+
+Since 0.4.0-rc.9 there are fields for text in a language: `ChoiceField`, `language` and `status` on a field,
+and `ReadOnlyField` (#163, #164, #165). Lists take Enter, Space and typed names (#129, #148), and a set of
+fixes covers dialogs, popovers, tooltips and statuses. **To migrate:** a `Dialog` with no `description` is no
+longer described by its body, so pass a message to be read as it opens as `description` (#159); and a product
+with plain letters as shortcuts inside a `ListBox` needs other keys there, since a letter now goes to an item
+(#129). Published from the tag `v0.4.0-rc.10` under the `next` dist-tag.
 
 ### Added
 
@@ -65,7 +72,7 @@ break the contract, and this file says how to migrate. See
 - `Status`: when its words wrap, the glyph is on the first line, not between the lines, and Japanese
   breaks between phrases, as in a dialog, and never before a small kana or a long-vowel mark (#155).
 - `Dialog`: Japanese in the title and the sentences breaks between phrases, not inside a word, in Chromium and
-  WebView2 (#126, #133).
+  WebView2 (#126, #133). In every language a long word in a sentence wraps inside the dialog.
 
 ### Tooling
 
