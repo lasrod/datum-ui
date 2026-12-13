@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { createRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { bindQuantityInput } from '@assurance-forge/datum-quantity';
 import { CommitBar, DatumRoot, Dialog, Field, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, SegmentedControl, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, nextIndex } from './index';
 
@@ -343,6 +343,214 @@ describe('Dialog', () => {
     expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  });
+
+  describe('where focus starts and returns (#125, #174)', () => {
+    const frames = () => act(() => new Promise<void>((done) => { setTimeout(done, 80); }));
+    const asking = (props: Partial<ComponentProps<typeof Dialog>> = {}) => (
+      <Dialog role="alertdialog" title="Delete Target 2?" open onOpenChange={() => {}}
+        actions={(close) => <><Button variant="danger" onClick={close}>Delete</Button><Button id="keep" onClick={close}>Cancel</Button><Button onClick={close}>Later</Button></>}
+        {...props}>{props.children ?? <p>Body</p>}</Dialog>
+    );
+
+    it('an alert dialog with a danger action starts on the first action that is not one', () => {
+      render(asking());
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    });
+
+    it('in a dialog inside another, starts on the safe action, or on `initialFocus`', async () => {
+      const inside = (props: Partial<ComponentProps<typeof Dialog>>) => (
+        <Dialog title="Scenes" open onOpenChange={() => {}} actions={() => <Button>Close</Button>}>
+          <button>First</button>
+          {asking(props)}
+        </Dialog>
+      );
+      const { rerender } = render(inside({ open: false }));
+      screen.getByRole('button', { name: 'First' }).focus();
+      rerender(inside({}));
+      await frames();
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+      rerender(inside({ open: false }));
+      await frames();
+      expect(screen.getByRole('button', { name: 'First' })).toHaveFocus();
+      rerender(inside({ role: 'dialog', initialFocus: 'keep' }));
+      await frames();
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    });
+
+    it('does not start on an unavailable action while another is safe', () => {
+      render(asking({ actions: () => <><Button unavailable reason="Nothing to go back to">Back</Button><Button>Cancel</Button><Button variant="danger">Delete</Button></> }));
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    });
+
+    it('skips a disabled action, and starts on the dialog itself when no action is safe', () => {
+      const { unmount } = render(asking({ actions: () => <><Button disabled>Cancel</Button><Button>Keep</Button><Button variant="danger">Delete</Button></> }));
+      expect(screen.getByRole('button', { name: 'Keep' })).toHaveFocus();
+      unmount();
+      render(asking({ actions: () => <Button variant="danger">Delete</Button> }));
+      expect(screen.getByRole('alertdialog')).toHaveFocus();
+    });
+
+    it('leaves a dialog, and an alert dialog with no danger action, to start on itself', () => {
+      const { unmount } = render(asking({ role: 'dialog' }));
+      expect(screen.getByRole('dialog')).toHaveFocus();
+      unmount();
+      render(asking({ actions: () => <Button>Close</Button> }));
+      expect(screen.getByRole('alertdialog')).toHaveFocus();
+    });
+
+    it('leaves focus where an `autoFocus` inside it put it', () => {
+      render(asking({ actions: () => <><Button>Cancel</Button><Button autoFocus>Later</Button><Button variant="danger">Delete</Button></> }));
+      expect(screen.getByRole('button', { name: 'Later' })).toHaveFocus();
+    });
+
+    it('starts on `initialFocus`, by id or by ref, or the first control inside it', () => {
+      const ref = createRef<HTMLDivElement>();
+      const { unmount } = render(asking({ role: 'dialog', initialFocus: 'keep' }));
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+      unmount();
+      render(asking({ initialFocus: ref, children: <div ref={ref}><input aria-label="Name" /></div> }));
+      expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+    });
+
+    it('starts as it would without one when `initialFocus` finds nothing in the dialog', () => {
+      render(<><button id="outside">Outside</button>{asking({ initialFocus: 'outside' })}</>);
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    });
+
+    it('does not take focus back when it renders again', async () => {
+      const { rerender } = render(asking());
+      screen.getByRole('button', { name: 'Later' }).focus();
+      rerender(asking({ title: 'Delete Target 3?' }));
+      expect(screen.getByRole('button', { name: 'Later' })).toHaveFocus();
+    });
+
+    function Page({ origin, dialog, where = true }: { origin: boolean; dialog: ReactNode; where?: boolean }) {
+      return <>{origin && <button>Origin</button>}{where && <div data-testid="where"><button>Region</button></div>}{dialog}</>;
+    }
+    const region = () => screen.queryByTestId('where');
+
+    it('returns focus to what opened it, not to `returnFocus`, while that is in the page', async () => {
+      const { rerender } = render(<Page origin dialog={asking({ open: false })} />);
+      screen.getByRole('button', { name: 'Origin' }).focus();
+      rerender(<Page origin dialog={asking({ returnFocus: region })} />);
+      rerender(<Page origin dialog={asking({ open: false, returnFocus: region })} />);
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Origin' })).toHaveFocus());
+    });
+
+    it('returns focus to `returnFocus` when what opened it has gone', async () => {
+      const { rerender } = render(<Page origin dialog={asking({ open: false })} />);
+      screen.getByRole('button', { name: 'Origin' }).focus();
+      rerender(<Page origin dialog={asking({ returnFocus: region })} />);
+      rerender(<Page origin={false} dialog={asking({ open: false, returnFocus: region })} />);
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Region' })).toHaveFocus());
+    });
+
+    it('returns focus to `returnFocus` when nothing had focus as it opened, and it is taken away whole', async () => {
+      const { rerender } = render(<Page origin dialog={asking({ returnFocus: region })} />);
+      rerender(<Page origin dialog={null} />);
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Region' })).toHaveFocus());
+    });
+
+    it('leaves focus alone when the product has moved it, or `returnFocus` gives nothing', async () => {
+      const { rerender } = render(<Page origin dialog={asking({ returnFocus: region })} />);
+      rerender(<Page origin dialog={asking({ open: false, returnFocus: region })} />);
+      screen.getByRole('button', { name: 'Origin' }).focus();
+      await frames();
+      expect(screen.getByRole('button', { name: 'Origin' })).toHaveFocus();
+      act(() => (document.activeElement as HTMLElement).blur());
+      rerender(<Page origin where={false} dialog={asking({ returnFocus: region })} />);
+      rerender(<Page origin where={false} dialog={asking({ open: false, returnFocus: region })} />);
+      await frames();
+      expect(document.body).toHaveFocus();
+    });
+
+    it('a dialog opened in another returns to its `returnFocus`, not the other dialog\'s first control, when its row has gone', async () => {
+      const list = (rows: string[], asked: boolean) => (
+        <Dialog title="Scenes" open onOpenChange={() => {}} actions={() => <Button>Close</Button>}>
+          <button>First</button>
+          {rows.map((row) => <button key={row} id={row}>{row}</button>)}
+          {asking({ open: asked, returnFocus: () => document.getElementById('B') })}
+        </Dialog>
+      );
+      const { rerender } = render(list(['A', 'B'], false));
+      screen.getByRole('button', { name: 'A' }).focus();
+      rerender(list(['A', 'B'], true));
+      await frames(); // the other dialog sees focus go into this one
+      rerender(list(['B'], false));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'B' })).toHaveFocus());
+    });
+
+    it('returns focus to `returnFocus` when what opened it is now disabled', async () => {
+      const page = (open: boolean, left: boolean) => (
+        <><button disabled={!left}>Delete selected</button><div data-testid="where"><button>Region</button></div>{asking({ open, returnFocus: region })}</>
+      );
+      const { rerender } = render(page(false, true));
+      screen.getByRole('button', { name: 'Delete selected' }).focus();
+      rerender(page(true, true));
+      rerender(page(false, false));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Region' })).toHaveFocus());
+    });
+
+    it('a dialog that takes another\'s place inside a third returns to its `returnFocus`, not behind the third', async () => {
+      const page = (outer: boolean, step: number) => (
+        <>
+          <button>Behind</button>
+          <Dialog title="Scenes" open={outer} onOpenChange={() => {}} actions={() => <Button>Close</Button>}>
+            <button>First</button><button id="opener">Opener</button>
+            {step > 0 && asking({ key: step, returnFocus: () => document.getElementById('opener') } as Partial<ComponentProps<typeof Dialog>>)}
+          </Dialog>
+        </>
+      );
+      const { rerender } = render(page(false, 0));
+      screen.getByRole('button', { name: 'Behind' }).focus();
+      rerender(page(true, 0));
+      await frames();
+      screen.getByRole('button', { name: 'Opener' }).focus();
+      for (const step of [1, 2, 0]) { rerender(page(true, step)); await frames(); }
+      expect(screen.getByRole('button', { name: 'Opener' })).toHaveFocus();
+    });
+
+    it('a dialog that a menu opened returns to the menu\'s trigger, not to `returnFocus`', async () => {
+      const user = userEvent.setup();
+      function Demo() {
+        const [open, setOpen] = useState(false);
+        return (
+          <Page origin={false} dialog={<>
+            <Menu label="Object" trigger={<Button>Object</Button>}><MenuItem id="delete" onAction={() => setOpen(true)}>Delete…</MenuItem></Menu>
+            {asking({ open, onOpenChange: setOpen, returnFocus: region })}
+          </>} />
+        );
+      }
+      render(<Demo />);
+      await user.click(screen.getByRole('button', { name: 'Object' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Delete…' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Object' })).toHaveFocus());
+    });
+
+    it('returns focus without a ring after a press, also when the product closes it or takes it away (#174)', async () => {
+      const user = userEvent.setup();
+      function Demo({ gone }: { gone: boolean }) {
+        const [open, setOpen] = useState(false);
+        return (
+          <>
+            <Button onClick={() => setOpen(true)}>Open</Button>
+            {(!gone || open) && asking({ open, actions: () => <Button onClick={() => setOpen(false)}>Done</Button> })}
+          </>
+        );
+      }
+      for (const gone of [false, true]) {
+        const { unmount } = render(<Demo gone={gone} />);
+        await user.click(screen.getByRole('button', { name: 'Open' }));
+        await user.click(screen.getByRole('button', { name: 'Done' }));
+        const open = screen.getByRole('button', { name: 'Open' });
+        await waitFor(() => expect(open).toHaveFocus());
+        await waitFor(() => expect(open).toHaveAttribute('data-quiet-focus'));
+        unmount();
+      }
+    });
   });
 
   it('has no description by default, so a form or a list is not read out as it opens (#159)', async () => {

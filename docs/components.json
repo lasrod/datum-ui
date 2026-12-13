@@ -497,9 +497,11 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-dialog" }
       ],
       "contract": ["Overlays"],
-      "decisions": ["0009", "0053"],
+      "decisions": ["0009", "0053", "0055"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: starts on the safe choice" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog focus: starts on the field it names" },
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog focus: when the control has gone, focus goes where the product says, with a ring after a key" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: Tab stays inside" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: Escape returns focus to the menu trigger" }
       ],
