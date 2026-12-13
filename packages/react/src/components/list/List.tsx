@@ -157,6 +157,8 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     const valueBefore = drawnValue.current;
     drawn.current = items;
     drawnValue.current = value;
+    // A value other than the one the name being typed chose, such as the product's own, ends that choice.
+    if (value !== valueBefore && value !== typed.current.chosen) typed.current.chosen = null;
     if (!was) return;
     const active = document.activeElement;
     if (active === was.element || (active && active !== document.body)) return;
@@ -234,10 +236,10 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       if (event.key === ' ') event.preventDefault();
       if (index === null) return;
       event.preventDefault();
-      // A longer name that still fits the item chosen says nothing new: the choice is said once, also when
-      // the product has not taken it yet.
+      // A longer name that still fits the item chosen says nothing new: the choice is said once. What this
+      // name chose last comes before `value`, which a product may set later.
       const found = items[index]!.value;
-      if (!action && (found === value || found === typed.current.chosen)) options()?.[index]?.focus();
+      if (!action && found === (typed.current.chosen ?? value)) options()?.[index]?.focus();
       else goTo(index);
       typed.current.chosen = found;
       return;
@@ -319,6 +321,8 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
         onMouseDown={action && item.disabled ? (event) => event.preventDefault() : undefined}
         onClick={(event) => {
           if (item.disabled) return;
+          // The next letter starts a new name.
+          typed.current.text = '';
           if (props.onAction) {
             // Once per press: the second click of a double click opens nothing more.
             if (event.detail <= 1) props.onAction(item.value);

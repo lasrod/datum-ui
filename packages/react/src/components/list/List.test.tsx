@@ -904,6 +904,36 @@ describe('ListBox type-ahead (#129)', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith('r');
   });
 
+  it('the last name typed is the one chosen, also back to the item still selected while the product is late', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    // The product has not applied any choice yet: `value` stays.
+    render(<ListBox label="Reviews" value="stale" onChange={onChange}
+      items={[{ value: 'stale', label: 'Stale' }, { value: 'steering', label: 'Steering' }]} />);
+    await user.tab();
+    await user.keyboard('sta');
+    expect(onChange.mock.calls).toEqual([['steering'], ['stale']]);
+    expect(option('Stale')).toHaveFocus();
+  });
+
+  it('a click, or a value the product sets, ends what a name typed had chosen', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const list = (value: string) => <ListBox label="Systems" value={value} onChange={onChange} items={ITEMS} />;
+    const { rerender } = render(list('br'));
+    await user.tab();
+    await user.keyboard('s');
+    rerender(list('st'));
+    rerender(list('bo'));
+    await user.keyboard('t');
+    expect(onChange.mock.calls).toEqual([['st'], ['st']]);
+    onChange.mockClear();
+    // After a click a letter starts a new name: "b", not "stb".
+    await user.click(option('Braking system'));
+    await user.keyboard('s');
+    expect(onChange.mock.calls).toEqual([['br'], ['st']]);
+  });
+
   it('matches the label as drawn, without its visually hidden text', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
