@@ -33,5 +33,6 @@ are forms or structured content and want no description. 4 have a sentence about
 
 - A `dialog` whose body is only a message, with no `description`, is no longer read as it opens: the message
   goes in `description`. The changelog says so.
-- A control inside one of an alert dialog's paragraphs is still read with it. A toggletip by the title, outside
+- A control inside one of an alert dialog's paragraphs was still read with it. Since #175 it is not: the
+  paragraphs' words without it are kept in a hidden element that describes the dialog. A toggletip by the title, outside
   the name and the description, is #95.

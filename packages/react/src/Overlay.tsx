@@ -1029,15 +1029,28 @@ function DialogActions({ initialFocus, alert, children }: { initialFocus: Dialog
   return <div ref={ref} className="datum-dialog-actions">{children}</div>;
 }
 
+/** A paragraph's words, without the controls in it, or the joiner a toggletip puts before its mark. A link's are words. */
+function wordsOf(paragraph: Element) {
+  const copy = paragraph.cloneNode(true) as Element;
+  copy.querySelectorAll('button, input, select, textarea, [aria-hidden="true"], [hidden]').forEach((element) => element.remove());
+  copy.querySelectorAll('br').forEach((element) => element.replaceWith(' '));
+  copy.querySelectorAll('img[alt]').forEach((element) => element.replaceWith(element.getAttribute('alt')!));
+  return copy.textContent!.replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
+}
+
 /**
  * A dialog's body. In an alert dialog with no `description`, its paragraphs describe the dialog: the
  * message is read as it opens, and a checkbox or a field under it is not (#159). Set on the elements,
  * since the paragraphs are the product's, and again whenever they change: at each render, and when a
  * component inside the body adds or removes one by itself. An element keeps the id it was given, and no id
  * is given twice, so a paragraph put before another does not take its place.
+ *
+ * Where a paragraph has a control in it, such as a toggletip's mark, the paragraphs' words without it are
+ * kept in a hidden element that describes the dialog instead (#175): an id takes all that is under it.
  */
 function DialogBody({ alert, children }: { alert: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLSpanElement>(null);
   const id = useId();
   const given = useRef(0);
   useLayoutEffect(() => {
@@ -1047,19 +1060,26 @@ function DialogBody({ alert, children }: { alert: boolean; children: ReactNode }
     let ids = '';
     const describe = () => {
       const paragraphs = [...body.querySelectorAll(':scope > p')];
-      const by = paragraphs.length > 0 ? paragraphs : [body];
+      const copy = paragraphs.some((paragraph) => paragraph.querySelector('button, input, select, textarea')) ? words.current : null;
+      if (copy) copy.textContent = paragraphs.map(wordsOf).join(' ');
+      const by = copy ? [copy] : paragraphs.length > 0 ? paragraphs : [body];
       for (const element of by) element.id ||= `${id}-${given.current++}`;
       ids = by.map((element) => element.id).join(' ');
       dialog.setAttribute('aria-describedby', ids);
     };
     describe();
     const observer = new MutationObserver(describe);
-    observer.observe(body, { childList: true });
+    observer.observe(body, { childList: true, subtree: true, characterData: true });
     return () => {
       observer.disconnect();
       // Nothing is left behind when it stops being an alert dialog, or is given a description.
       if (dialog.getAttribute('aria-describedby') === ids) dialog.removeAttribute('aria-describedby');
     };
   });
-  return <div ref={ref} className="datum-dialog-body">{children}</div>;
+  return (
+    <>
+      <div ref={ref} className="datum-dialog-body">{children}</div>
+      {alert ? <span ref={words} hidden /> : null}
+    </>
+  );
 }

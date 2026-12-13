@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type 
 import { FieldLabel } from '../../Field';
 import { cx, ids, useUnavailableWarning } from '../../internal';
 import { ReasonTip } from '../../Reason';
-import { SegmentedControl, type Option } from '../../Selection';
+import { OptionName, SegmentedControl, type Option } from '../../Selection';
 
 /** The value: a text and the option it carries, such as a name and its language. One value, committed whole. */
 export type ChoiceFieldValue<V extends string> = { text: string; choice: V };
@@ -16,7 +16,7 @@ type ChoiceFieldCommon<V extends string> = {
   /** The choice's group name, read and not seen: "Name language". */
   choiceLegend: ReactNode;
   /**
-   * The options, two to four, each a short code with its spoken name in `accessibleName` ("EN", "English").
+   * The options, two to four, each a short code with what it stands for in `accessibleName` ("EN", "English").
    * With fewer than two there is nothing to choose: no choice is drawn, and the text keeps the one
    * option's `lang`.
    */
@@ -278,12 +278,7 @@ export function ChoiceField<V extends string>({
 
   const choice = !offered ? null : readOnly ? (
     <span id={codeId} className="datum-choice-field-value">
-      {chosen?.accessibleName ? (
-        <>
-          <span aria-hidden="true">{chosen.label}</span>
-          <span className="datum-visually-hidden">{chosen.accessibleName}</span>
-        </>
-      ) : chosen?.label}
+      {chosen ? <OptionName option={chosen} /> : null}
     </span>
   ) : (
     <SegmentedControl

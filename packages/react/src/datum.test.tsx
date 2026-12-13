@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { bindQuantityInput } from '@assurance-forge/datum-quantity';
-import { CommitBar, DatumRoot, Dialog, Field, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, SegmentedControl, Tabs, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, nextIndex } from './index';
+import { CommitBar, DatumRoot, Dialog, Field, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, SegmentedControl, Tabs, Toggletip, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, nextIndex } from './index';
 
 describe('nextIndex', () => {
   it('wraps, skips disabled items and supports Home/End', () => {
@@ -570,6 +570,23 @@ describe('Dialog', () => {
     );
     expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('It is removed from the scene. You can undo this.');
     expect(screen.getByText('You can undo this.')).toHaveAttribute('id', 'own');
+  });
+
+  it('an alert dialog\'s description has its paragraphs\' words, not a control inside them (#175)', async () => {
+    const asking = (when: string) => (
+      <Dialog role="alertdialog" title="Restore this copy?" open onOpenChange={() => {}} actions={(close) => <Button onClick={close}>Cancel</Button>}>
+        <p>The file has changed {when}. <Toggletip label="About restoring over a changed file">The copy replaces it.</Toggletip></p>
+        <p>See<br /><a href="https://example.com/log">the log</a>.<span hidden> Draft.</span></p>
+      </Dialog>
+    );
+    const { rerender } = render(asking('since'));
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveAccessibleDescription('The file has changed since. See the log.');
+    rerender(asking('twice'));
+    expect(dialog).toHaveAccessibleDescription('The file has changed twice. See the log.');
+    // Also when a component inside the paragraph changes by itself.
+    dialog.querySelector('.datum-dialog-body > p')!.firstChild!.textContent = 'The file was deleted ';
+    await waitFor(() => expect(dialog).toHaveAccessibleDescription('The file was deleted twice. See the log.'));
   });
 
   it('an alert dialog\'s description follows its paragraphs as they change', () => {

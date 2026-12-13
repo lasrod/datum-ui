@@ -34,9 +34,9 @@ describe('ChoiceField', () => {
   it('names the choice by its legend and each option by its spoken name, before the text', () => {
     render(<Name />);
     const group = screen.getByRole('radiogroup', { name: 'Name language' });
-    const english = screen.getByRole('radio', { name: 'English' });
+    const english = screen.getByRole('radio', { name: 'EN English' });
     expect(english).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Japanese' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'JA Japanese' })).not.toBeChecked();
     // The code is seen and not read.
     expect(screen.getByText('EN')).toHaveAttribute('aria-hidden', 'true');
     const text = screen.getByRole('textbox', { name: 'Name' });
@@ -49,10 +49,10 @@ describe('ChoiceField', () => {
     const user = userEvent.setup();
     render(<Name />);
     await user.tab();
-    expect(screen.getByRole('radio', { name: 'English' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'EN English' })).toHaveFocus();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('radio', { name: 'Japanese' })).toHaveFocus();
-    expect(screen.getByRole('radio', { name: 'Japanese' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'JA Japanese' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'JA Japanese' })).toBeChecked();
     await user.tab();
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
   });
@@ -60,7 +60,7 @@ describe('ChoiceField', () => {
   it('changes no text when the choice changes, and the text takes the chosen lang', async () => {
     const user = userEvent.setup();
     render(<Name />);
-    await user.click(screen.getByRole('radio', { name: 'Japanese' }));
+    await user.click(screen.getByRole('radio', { name: 'JA Japanese' }));
     const text = screen.getByRole('textbox', { name: 'Name' });
     expect(text).toHaveValue('Braking is safe');
     expect(text).toHaveAttribute('lang', 'ja');
@@ -103,7 +103,7 @@ describe('ChoiceField', () => {
     const user = userEvent.setup();
     const commits: ChoiceFieldValue<Lang>[] = [];
     render(<Name onCommit={(next) => { commits.push(next); }} />);
-    await user.click(screen.getByRole('radio', { name: 'Japanese' }));
+    await user.click(screen.getByRole('radio', { name: 'JA Japanese' }));
     await user.keyboard('{Enter}');
     expect(commits).toEqual([{ text: 'Braking is safe', choice: 'ja' }]);
     // Leaving after that commits nothing more: there is no draft.
@@ -116,12 +116,12 @@ describe('ChoiceField', () => {
     const outer = vi.fn();
     render(<div onKeyDown={(event) => { if (event.key === 'Escape') outer(); }}><Name /></div>);
     const text = screen.getByRole('textbox', { name: 'Name' });
-    await user.click(screen.getByRole('radio', { name: 'Japanese' }));
+    await user.click(screen.getByRole('radio', { name: 'JA Japanese' }));
     await user.click(text);
     await user.type(text, ' now');
     await user.keyboard('{Escape}');
     expect(text).toHaveValue('Braking is safe');
-    expect(screen.getByRole('radio', { name: 'English' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'EN English' })).toBeChecked();
     expect(text).toHaveFocus();
     expect(outer).not.toHaveBeenCalled();
     await user.keyboard('{Escape}');
@@ -135,12 +135,12 @@ describe('ChoiceField', () => {
     render(<Name />);
     await user.click(screen.getByRole('textbox', { name: 'Name' }));
     await user.tab({ shift: true });
-    expect(screen.getByRole('radio', { name: 'English' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'EN English' })).toHaveFocus();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('radio', { name: 'Japanese' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'JA Japanese' })).toHaveFocus();
     await user.keyboard('{Escape}');
-    expect(screen.getByRole('radio', { name: 'English' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'English' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'EN English' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'EN English' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
     expect(stored()).toBe('en:Braking is safe');
@@ -210,7 +210,7 @@ describe('ChoiceField', () => {
     rerender(field({ text: '古い', choice: 'ja' }));
     expect(text).toHaveValue('古い');
     expect(text).not.toHaveAttribute('aria-invalid');
-    expect(screen.getByRole('radio', { name: 'Japanese' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'JA Japanese' })).toBeChecked();
   });
 
   it('keeps what is being typed when the stored value changes under focus, unless it is the same', async () => {
@@ -354,7 +354,7 @@ describe('ChoiceField', () => {
     expect(screen.queryByRole('radiogroup')).toBeNull();
     const text = screen.getByRole('textbox', { name: 'Name' });
     expect(text).toHaveAttribute('readonly');
-    expect(text).toHaveAccessibleDescription('English');
+    expect(text).toHaveAccessibleDescription('EN English');
     await user.click(text);
     await user.keyboard('x{Enter}');
     expect(text).toHaveValue('Braking is safe');
@@ -369,14 +369,14 @@ describe('ChoiceField', () => {
     const text = screen.getByRole('textbox', { name: 'Name' });
     expect(text).toHaveAttribute('aria-disabled', 'true');
     expect(text).toHaveAccessibleDescription('A review is running');
-    expect(screen.getByRole('radio', { name: 'Japanese' })).toHaveAccessibleDescription('A review is running');
+    expect(screen.getByRole('radio', { name: 'JA Japanese' })).toHaveAccessibleDescription('A review is running');
     await user.tab();
-    expect(screen.getByRole('radio', { name: 'English' })).toHaveFocus();
-    await user.click(screen.getByRole('radio', { name: 'Japanese' }));
+    expect(screen.getByRole('radio', { name: 'EN English' })).toHaveFocus();
+    await user.click(screen.getByRole('radio', { name: 'JA Japanese' }));
     await user.click(text);
     await user.keyboard('x{Enter}');
     expect(text).toHaveValue('Braking is safe');
-    expect(screen.getByRole('radio', { name: 'English' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'EN English' })).toBeChecked();
     expect(commit).not.toHaveBeenCalled();
   });
 

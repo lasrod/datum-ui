@@ -800,7 +800,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         <FieldLabelGrid />
       </Block>
 
-      <Block title="Field in a language" note="A value in a language (decisions/0051): the label shows the primary subtag in capitals after a middle dot, seen and not read, and its name says the language in the interface's language, from Intl.DisplayNames, read and not seen ('Description, English'; 「説明（英語）」). The control has lang. A full tag (en-GB) is in the description only. A value with no language says so and has lang=&quot;&quot;. A Status in the label row, outside the label, at the row's end, is the control's description ('Shown'), not part of its name and not a Tab stop; where the label leaves no room it takes a line of its own. Read-only is text in a group named by its label, not a Tab stop. Below, the label cell of a product's grid with both.">
+      <Block title="Field in a language" note="A value in a language (decisions/0051): the label shows the primary subtag in capitals after a middle dot, and its name has the code, then the language in the interface's language, from Intl.DisplayNames ('Description EN, English'; 「説明 EN（英語）」). The control has lang. A full tag (en-GB) is in the description only. A value with no language says so and has lang=&quot;&quot;. A Status in the label row, outside the label, at the row's end, is the control's description ('Shown'), not part of its name and not a Tab stop; where the label leaves no room it takes a line of its own. Read-only is text in a group named by its label, not a Tab stop. Below, the label cell of a product's grid with both.">
         <LanguageFieldMatrix />
         <LanguageLabelGrid />
       </Block>

@@ -213,7 +213,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A dialog's description is read as it opens, so it is a sentence or two, never a body of controls
   (`decisions/0053`, #37, #159). Give `Dialog` a `description`: what the dialog is for, or its whole message,
   drawn first in the body. A `dialog` without one has no description; an `alertdialog` without one is
-  described by its body's paragraphs, without the controls under them.
+  described by its body's paragraphs, without the controls in or under them.
 - Japanese in a dialog's title and sentences, and in a `Status`, breaks between phrases, not inside a word, where the browser can
   tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root.
 - An overlay hears Escape, and the press or key that closes it, from the moment it is drawn (#152).
@@ -345,7 +345,8 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A docked panel can be resized on its seam, closed from its own header, and reopened from a rail
   it leaves at the same edge. All three work without a pointer drag.
 - A closed panel leaves its name: a vertical rail turns its label, and a closed dock keeps a
-  button per view, so its counts stay visible and any view is one click away.
+  button per view, so its counts stay visible and any view is one click away. The button is named by the
+  label alone, as seen, and `aria-expanded` says that it is closed: no "Show" before it (#100).
 - Offer a route that needs no dragging (WCAG 2.5.7). The Splitter's keys do not count for a pointer
   user, and fixed presets are not equivalent to choosing a size: use steppers, as the Studio's
   Panel sizes dialog does. The same control is the equivalent for the 8px hit area at compact
@@ -926,8 +927,8 @@ object inside the product.
   so it lines up with property grids in the same panel, and a label column that grows for a word that will
   not fit. The row does not wrap at the mark; the label in it wraps between words.
 - A value in a language (`decisions/0051`): `language` on `Field` or `FieldLabel` shows the primary subtag in
-  capitals in the label ("Description · EN"), seen and not read, and says the language's name in the
-  interface's language in the name ("Description, English", 「説明（英語）」), from `Intl.DisplayNames`, with
+  capitals in the label ("Description · EN"), and the name has the code and then the language's name in the
+  interface's language ("Description EN, English", 「説明 EN（英語）」), from `Intl.DisplayNames`, with
   its words as copy. The control has `lang`; the full tag (en-GB) is in its description only. A value with no
   language is `null`: "no language", and `lang=""`, never a guess. A value shown and not edited is a
   `ReadOnlyField`: text in a group named by its label, not a Tab stop.
@@ -937,8 +938,8 @@ object inside the product.
 - A text whose value carries one of a few options, such as a name and its language, is a `ChoiceField`
   (`decisions/0051`): the choice, a segmented control at the field's height, before the text, wrapping above
   it below 8em of text; one draft for both, dashed on both boundaries while it differs, put back by Escape,
-  committed once by Enter or by focus leaving the whole field. Options show a code and are named by
-  `accessibleName`. A refusal marks both boundaries and stands under the field.
+  committed once by Enter or by focus leaving the whole field. Options show a code, and
+  `accessibleName` is read after it ("DE German"), or is the whole name where it starts with the code. A refusal marks both boundaries and stands under the field.
 - A field label's mark is hung from the line's top: its 24px hit area is the 4px above the line, the line,
   and the 4px gap, and ends on the control's top edge, so the control keeps every row of its pixels.
 

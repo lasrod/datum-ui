@@ -6,8 +6,10 @@ export type Option<V extends string> = {
   value: V;
   label: ReactNode;
   /**
-   * The name read for it, where the label is a code or an abbreviation: "English" for "EN". The label is
-   * then seen and not read, and this is read and not seen. Without it the label is the name.
+   * What a label that is a code or an abbreviation stands for: "English" for "EN". Read after the label and
+   * not seen, so the name is "EN English" and starts with what is seen, which is what a person says to a
+   * voice command (WCAG 2.5.3). Where it starts with the label itself ("JA（日本語）"), it is the whole name.
+   * It is the whole name of a label that is not text, too.
    */
   accessibleName?: string;
   icon?: ReactNode;
@@ -18,6 +20,19 @@ export type Option<V extends string> = {
    */
   unavailable?: string;
 };
+
+/** An option's label as seen, and its name as read: see `accessibleName`. */
+export function OptionName({ option: { label, accessibleName } }: { option: Pick<Option<string>, 'label' | 'accessibleName'> }) {
+  if (!accessibleName) return <>{label}</>;
+  return (
+    <>
+      <span aria-hidden="true">{label}</span>
+      <span className="datum-visually-hidden">
+        {typeof label === 'string' && !accessibleName.startsWith(label) ? `${label} ${accessibleName}` : accessibleName}
+      </span>
+    </>
+  );
+}
 
 type SegmentedProps<V extends string> = {
   /** Accessible group name, e.g. "Camera mode". Visually hidden unless showLegend. */
@@ -114,12 +129,7 @@ function Segment<V extends string>({ option, group, checked, onChange }: { optio
       />
       <span id={reason ? `${reasonId}-name` : undefined}>
         {option.icon}
-        {option.accessibleName ? (
-          <>
-            <span aria-hidden="true">{option.label}</span>
-            <span className="datum-visually-hidden">{option.accessibleName}</span>
-          </>
-        ) : option.label}
+        <OptionName option={option} />
       </span>
       {/* An unavailable segment says why as an unavailable button does (decisions/0038): the same tip,
           timing, Escape and polite region. Inside the label, since the input is named by the span
