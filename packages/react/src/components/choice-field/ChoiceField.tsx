@@ -219,6 +219,23 @@ export function ChoiceField<V extends string>({
     setRefused(null);
   };
 
+  // The text is put back as typing puts it, so that it is a step of the browser's own undo: Ctrl+Z after an
+  // Escape takes the Escape back. A value set by script is not in it, and an undo then mixes the two texts
+  // (#187). `execCommand` is the only way to type into a field, and works on the one that has the focus. Where
+  // there is none, the draft's going puts the text back by itself.
+  const retyping = useRef(false);
+  const retype = (text: string) => {
+    const field = input.current;
+    const had = document.activeElement;
+    if (!field || field.value === text || typeof document.execCommand !== 'function') return;
+    retyping.current = true;
+    field.focus();
+    field.select();
+    document.execCommand(text ? 'insertText' : 'delete', false, text);
+    if (had !== field && had instanceof HTMLElement) had.focus();
+    retyping.current = false;
+  };
+
   const radioOf = (choice: V) =>
     [...(group.current?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? [])].find((radio) => radio.value === choice);
 
@@ -229,6 +246,7 @@ export function ChoiceField<V extends string>({
       if (!pending && !refused) return;
       event.preventDefault();
       event.stopPropagation();
+      retype(value.text);
       setDraft(undefined);
       setRefused(null);
       // On the choice, the focus goes back with it: the radio chosen is the group's one Tab stop (#183).
@@ -325,7 +343,7 @@ export function ChoiceField<V extends string>({
             aria-disabled={unavailable || undefined}
             aria-invalid={problem ? true : undefined}
             aria-describedby={ids(row && status ? statusId : null, describedBy, readOnly && offered ? codeId : null, pending ? pendingId : null, why ? reasonId : null, message ? messageId : null)}
-            onChange={(event) => { if (editable) change({ text: event.target.value, choice: shown.choice }); }}
+            onChange={(event) => { if (editable && !retyping.current) change({ text: event.target.value, choice: shown.choice }); }}
           />
         </div>
         {why ? <ReasonTip id={reasonId} reason={why} control={input} hit={inputGroup} /> : null}

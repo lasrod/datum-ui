@@ -83,6 +83,34 @@ export default async function choiceFieldChecks({ hash, check, open }) {
     await page.context().close();
   }
 
+  // Escape is one step of the browser's own undo, as typing is: Ctrl+Z takes it back and mixes nothing (#187)
+  {
+    const page = await open(hash({ page: 'components' }));
+    const live = page.locator('[data-choice-demo="live"] > .datum-field').first();
+    const text = live.getByRole('textbox', { name: 'Name', exact: true });
+    const before = await text.inputValue();
+    for (const from of ['the text', 'the choice']) {
+      await text.focus();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type('Not kept');
+      if (from === 'the choice') await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Escape');
+      const reverted = await text.inputValue();
+      const at = await page.evaluate(() => document.activeElement?.getAttribute('type'));
+      if (from === 'the choice') await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await page.keyboard.type('x');
+      await page.keyboard.press('Control+z');
+      const one = await text.inputValue();
+      await page.keyboard.press('Control+z');
+      const two = await text.inputValue();
+      check(`choice field: Ctrl+Z after Escape on ${from} gives the text it put back, then the text typed`,
+        reverted === before && one === before && two === 'Not kept' && at === (from === 'the text' ? 'text' : 'radio'), JSON.stringify({ reverted, one, two, at }));
+      await page.keyboard.press('Escape');
+    }
+    await page.context().close();
+  }
+
   // Case languages: a changed language is one edit, said at the choice with Undo
   {
     const page = await open(hash({ page: 'screen-languages', view: 'specimen' }));

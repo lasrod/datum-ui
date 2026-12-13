@@ -30,7 +30,8 @@ English"; "DE German", not "German".
 - `ConsequencePopover` and `Notice`: an F6 pressed as soon as they are drawn reaches their action (#176). A
   product's workaround for this can go.
 - `ChoiceField`: Escape on the choice takes the focus back to the option it puts back, the group's one Tab stop
-  (#183).
+  (#183). An Escape that puts the text back is a step of the browser's own undo, as typing is, so Ctrl+Z takes it
+  back and does not mix the two texts (#187).
 
 ### Documentation
 
