@@ -497,7 +497,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-dialog" }
       ],
       "contract": ["Overlays"],
-      "decisions": ["0009"],
+      "decisions": ["0009", "0053"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: starts on the safe choice" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: Tab stays inside" },

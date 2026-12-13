@@ -309,7 +309,8 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   useLayoutEffect(() => { if (open) place(); });
 
   // Escape closes it, or cancels, wherever focus is, and goes no further: the first Escape is its own.
-  useEffect(() => {
+  // Heard from the moment it is drawn: an effect after the paint would miss a quick one (#152).
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;

@@ -345,11 +345,45 @@ describe('Dialog', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
   });
 
-  it('is described by its whole body by default', async () => {
+  it('has no description by default, so a form or a list is not read out as it opens (#159)', async () => {
     const user = userEvent.setup();
     render(<Demo />);
     await user.click(screen.getByRole('button', { name: 'Open' }));
-    expect(screen.getByRole('dialog')).toHaveAccessibleDescription('Body');
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('an alert dialog is described by its body\'s paragraphs, never its controls (#159)', () => {
+    render(
+      <Dialog role="alertdialog" title="Delete Target 2?" open onOpenChange={() => {}} actions={(close) => <Button onClick={close}>Cancel</Button>}>
+        <p>It is removed from the scene.</p>
+        <p id="own">You can undo this.</p>
+        <label><input type="checkbox" /> Do not ask again</label>
+      </Dialog>,
+    );
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('It is removed from the scene. You can undo this.');
+    expect(screen.getByText('You can undo this.')).toHaveAttribute('id', 'own');
+  });
+
+  it('an alert dialog\'s description follows its paragraphs as they change', () => {
+    const asking = (more: boolean) => (
+      <Dialog role="alertdialog" title="Delete Target 2?" open onOpenChange={() => {}} actions={(close) => <Button onClick={close}>Cancel</Button>}>
+        <p>It is removed from the scene.</p>
+        {more ? <p>Its route goes too.</p> : null}
+      </Dialog>
+    );
+    const { rerender } = render(asking(false));
+    rerender(asking(true));
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('It is removed from the scene. Its route goes too.');
+  });
+
+  it('an alert dialog whose body has no paragraph is described by its body', () => {
+    render(<Dialog role="alertdialog" title="Delete Target 2?" open onOpenChange={() => {}} actions={(close) => <Button onClick={close}>Cancel</Button>}>You can undo this.</Dialog>);
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('You can undo this.');
+  });
+
+  it('needs no children when its description is its whole message (#159)', () => {
+    render(<Dialog role="alertdialog" title="Not saved" description="The disk is full." open onOpenChange={() => {}} actions={(close) => <Button onClick={close}>Close</Button>} />);
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('The disk is full.');
   });
 
   it('is described by its description alone when it has one, drawn first in the body (#37)', async () => {

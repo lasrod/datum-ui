@@ -467,7 +467,8 @@ type StatusBarMessageProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
  * The status bar's flexible middle: a short message and at most one action (decisions/0037). Use it
  * in place of `StatusBarSpacer`, and keep it mounted: the message is a polite live region that must
  * be in the page before its text. The next message replaces the last and nothing times out. A long
- * message wraps, onto a row of its own; the action is outside the live region and is never cut.
+ * message wraps, onto a row of its own; the action is outside the live region and is never cut. A
+ * message that arrives while a `Dialog` is open is still announced.
  *
  * When the action goes while it has focus, focus moves to the message that replaced it. So replace
  * the message when you withdraw an action ("Undone"): with no message there is nothing to move
@@ -487,7 +488,9 @@ export function StatusBarMessage({ children, messageKey, action, className, ...r
   const { label, onFocus, onBlur, ...button } = action ?? { label: null };
   return (
     <span className={cx('datum-statusbar-message', className)} {...rest}>
-      <span ref={text} role="status" tabIndex={-1} className="datum-statusbar-message-text">
+      {/* Said also while a modal dialog is open (#131): React Aria hides the rest of the page from assistive
+          technology, but not what carries this. On the text alone, so the action stays behind the modal. */}
+      <span ref={text} role="status" data-live-announcer="" tabIndex={-1} className="datum-statusbar-message-text">
         {empty ? null : <span key={messageKey}>{children}</span>}
       </span>
       {action ? (

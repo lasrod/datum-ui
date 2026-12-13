@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -921,12 +922,13 @@ type DialogProps = {
   /** `alertdialog` for a consequence that needs a decision: it cannot be dismissed by clicking away. */
   role?: 'dialog' | 'alertdialog';
   /**
-   * A sentence or two that says what the dialog is for, drawn as the body's first paragraph. When given,
-   * it alone is the dialog's description; without it the whole body is. Give one when the body holds a
-   * list, a table or many fields, so a screen reader does not read all of it as the dialog opens.
+   * A sentence or two that says what the dialog is for, or its whole message, drawn as the body's first
+   * paragraph. It alone is the dialog's description, read as it opens. Without one a `dialog` has no
+   * description, since a form or a list read out whole is no help (decisions/0053); an `alertdialog` is
+   * described by the paragraphs (`<p>`) straight inside its body, or by the body when it has none.
    */
   description?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
 };
 
@@ -936,7 +938,6 @@ type DialogProps = {
  */
 export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', description, children, className }: DialogProps) {
   const root = useOverlayRoot();
-  const bodyId = useId();
   const descriptionId = useId();
   const described = description !== undefined && description !== null && description !== false;
   useInputTracking();
@@ -947,14 +948,14 @@ export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', de
   return (
     <ModalOverlay {...root} className="datum-dialog-scrim" isOpen={open} onOpenChange={change} isDismissable={role === 'dialog'}>
       <Modal className={cx('datum-dialog', className)}>
-        <AriaDialog role={role} aria-describedby={described ? descriptionId : bodyId} className="datum-dialog-content">
+        <AriaDialog role={role} aria-describedby={described ? descriptionId : undefined} className="datum-dialog-content">
           {({ close }) => (
             <>
               <Heading slot="title" className="datum-dialog-title">{title}</Heading>
-              <div id={bodyId} className="datum-dialog-body">
+              <DialogBody alert={role === 'alertdialog' && !described}>
                 {described && <p id={descriptionId}>{description}</p>}
                 {children}
-              </div>
+              </DialogBody>
               <div className="datum-dialog-actions">{actions(close)}</div>
             </>
           )}
@@ -962,4 +963,24 @@ export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', de
       </Modal>
     </ModalOverlay>
   );
+}
+
+/**
+ * A dialog's body. In an alert dialog with no `description`, its paragraphs describe the dialog: the
+ * message is read as it opens, and a checkbox or a field under it is not (#159). Set on the elements,
+ * since the paragraphs are the product's, and again at each render, as they may change.
+ */
+function DialogBody({ alert, children }: { alert: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useLayoutEffect(() => {
+    const body = ref.current;
+    const dialog = body?.closest('[role="alertdialog"]');
+    if (!alert || !body || !dialog) return;
+    const paragraphs = [...body.querySelectorAll(':scope > p')];
+    const by = paragraphs.length > 0 ? paragraphs : [body];
+    by.forEach((element, index) => { element.id ||= `${id}-${index}`; });
+    dialog.setAttribute('aria-describedby', by.map((element) => element.id).join(' '));
+  });
+  return <div ref={ref} className="datum-dialog-body">{children}</div>;
 }

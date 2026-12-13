@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useOverlayRoot } from './DatumRoot';
@@ -49,7 +49,8 @@ export function AnchoredTooltip({ text, open, anchorRect, onOpenChange, onHoverC
   change.current = onOpenChange;
 
   // Escape dismisses it wherever the focus is, and goes no further: the first Escape is the tooltip's.
-  useEffect(() => {
+  // Heard from the moment it is drawn (#152).
+  useLayoutEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;

@@ -27,8 +27,9 @@ const insideOf = (event: Event, inside: (target: Element) => boolean) =>
 /**
  * Calls `onInteraction` at the next thing the person does that is not on the overlay: a pointer press
  * outside it, a key, a wheel, a scroll, the window losing focus. Pointer movement is not an
- * interaction. Only input that starts while it is active counts: the listeners attach after the render
- * that made it active, a held key's repeats are ignored, and the release, `keyup` and `click` of the
+ * interaction. Only input that starts while it is active counts: the listeners attach as the render that
+ * made it active is drawn, not after the browser has painted it, which would lose an input that came
+ * between the two (#152); a held key's repeats are ignored, and the release, `keyup` and `click` of the
  * input that opened it are never listened for. A scroll is the page's answer to something, not always
  * the person's: one in the two frames after it became active, or after focus moved, is that input's
  * own, as when `focus()` scrolls the field into view, and does not count. In the capture phase, so a
@@ -40,7 +41,7 @@ const insideOf = (event: Event, inside: (target: Element) => boolean) =>
 export function useNextInteraction(active: boolean, onInteraction: (event: Event) => void, options: NextInteractionOptions) {
   const latest = useRef({ onInteraction, options });
   latest.current = { onInteraction, options };
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return undefined;
     const now = () => latest.current.options;
     const fire = (event: Event) => latest.current.onInteraction(event);

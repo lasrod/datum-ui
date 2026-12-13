@@ -679,10 +679,27 @@
 
   /* Status is never colour alone: a shape glyph plus text. Brand accent is never "healthy". */
   .datum-status {
-    display: inline-flex;
-    align-items: center;
+    /* One row, which stays centred where the status is made taller than it, as in a status bar; in the
+       row the glyph starts at the words' top, so it can sit on their first line. */
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-content: center;
+    align-items: start;
+    justify-content: start;
     gap: var(--datum-space-4);
     color: var(--datum-text-secondary);
+    line-break: strict;
+  }
+
+  /* Japanese breaks between phrases where the browser can tell them apart, as in a dialog (overlay.css). */
+  .datum-status:lang(ja) {
+    word-break: auto-phrase;
+    overflow-wrap: anywhere; /* A phrase longer than the room still wraps. */
+  }
+
+  /* On the first line when the words wrap, not between the lines (#155). */
+  .datum-status::before {
+    margin-block-start: calc((1lh - var(--_datum-status-glyph, 8px)) / 2);
   }
 
   .datum-status::before,
@@ -730,9 +747,10 @@
   }
 
   .datum-status[data-tone="info"]::before {
+    --_datum-status-glyph: 10px;
     border-radius: 1px;
     inline-size: 3px;
-    block-size: 10px;
+    block-size: var(--_datum-status-glyph);
   }
 
   @media (forced-colors: active) {

@@ -87,9 +87,9 @@
  *     </div>
  *   </dialog>
  *
- * Its description (aria-describedby) is the body. Where the body holds a table, a list or many fields,
- * point it instead at a first paragraph that says what the dialog is for, so the rest is not read out
- * as it opens.
+ * Its description (aria-describedby) is a sentence or two that says what it is for, or its message: a first
+ * paragraph of the body, never the whole body where that holds controls, a list or a table, which would all
+ * be read out as it opens. With no such sentence, leave the attribute out (decisions/0053).
  *
  * Menu and menu bar keyboard behaviour (arrows, typeahead, moving between menus) is
  * supplied by the React component or by the consumer. Native popover and <dialog> bring Escape and focus return.
@@ -369,6 +369,14 @@
   :where(.datum-dialog-body) > p {
     margin: 0;
     color: var(--datum-text-secondary);
+  }
+
+  /* Japanese breaks between phrases, not inside a word, where the browser can tell them apart (Chromium;
+     others break between any two characters, as before): #126, #133. The title and the sentences only, as
+     the property is inherited, and a field's text must wrap where the field does. */
+  .datum-dialog-title:lang(ja),
+  .datum-dialog-body > p:lang(ja) {
+    word-break: auto-phrase;
   }
 
   .datum-dialog-body > * + * {

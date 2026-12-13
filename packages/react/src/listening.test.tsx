@@ -1,0 +1,86 @@
+import { useState } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AnchoredTooltip, Button, ConsequencePopover, DatumRoot } from './index';
+
+/**
+ * An overlay closes on an Escape or a press from the moment it is drawn (#152). React runs passive effects
+ * some time after an update it was not waiting on is on screen, so these run without `act`, which would
+ * hide that time: the input comes as soon as the document changes.
+ */
+const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+let root: Root;
+let host: HTMLElement;
+let was: boolean | undefined;
+
+beforeEach(() => {
+  was = env.IS_REACT_ACT_ENVIRONMENT;
+  env.IS_REACT_ACT_ENVIRONMENT = false;
+  host = document.body.appendChild(document.createElement('div'));
+  root = createRoot(host);
+});
+afterEach(async () => {
+  root.unmount();
+  await new Promise((done) => setTimeout(done, 20));
+  host.remove();
+  env.IS_REACT_ACT_ENVIRONMENT = was;
+});
+
+/** Runs `input` in the microtask after `selector` first matches: before any later task, as passive effects are. */
+const asSoonAs = (selector: string, input: () => void) => new Promise<void>((done) => {
+  const observer = new MutationObserver(() => {
+    if (!document.querySelector(selector)) return;
+    observer.disconnect();
+    input();
+    done();
+  });
+  observer.observe(document, { subtree: true, childList: true, attributes: true });
+});
+const escape = () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); };
+const press = () => { document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true })); };
+
+let show: (open: boolean) => void;
+function Asking({ onClose, confirming }: { onClose: () => void; confirming: boolean }) {
+  const [open, setOpen] = useState(false);
+  show = setOpen;
+  const shared = { open, anchor: { x: 10, y: 10, width: 0, height: 0 }, message: 'Wall 3 is detached.', onClose };
+  return (
+    <DatumRoot>
+      {confirming
+        ? <ConsequencePopover {...shared} mode="confirm" confirmLabel="Detach" onConfirm={() => {}} />
+        : <ConsequencePopover {...shared} />}
+      <Button>Elsewhere</Button>
+    </DatumRoot>
+  );
+}
+
+describe('an overlay hears the input that comes right after it is drawn (#152)', () => {
+  it.each([
+    ['Escape', escape, false], ['a press elsewhere', press, false],
+    ['Escape', escape, true], ['a press elsewhere', press, true],
+  ] as const)('ConsequencePopover: %s (%#)', async (_, input, confirming) => {
+    const onClose = vi.fn();
+    root.render(<Asking onClose={onClose} confirming={confirming} />);
+    await vi.waitFor(() => expect(document.querySelector('.datum-consequence')).not.toBeNull());
+    await new Promise((done) => setTimeout(done, 20));
+    const sent = asSoonAs('.datum-consequence[data-open]', input);
+    show(true);
+    await sent;
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('AnchoredTooltip: Escape', async () => {
+    const onOpenChange = vi.fn();
+    function Tip() {
+      const [open, setOpen] = useState(false);
+      show = setOpen;
+      return <DatumRoot><AnchoredTooltip open={open} anchorRect={{ x: 10, y: 10, width: 10, height: 10 }} text="A potential source of harm." onOpenChange={onOpenChange} /></DatumRoot>;
+    }
+    root.render(<Tip />);
+    await new Promise((done) => setTimeout(done, 20));
+    const sent = asSoonAs('[role="tooltip"]', escape);
+    show(true);
+    await sent;
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});

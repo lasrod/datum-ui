@@ -2,7 +2,32 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DatumRoot, Popover, StatusBar, StatusBarButton, StatusBarMessage } from './index';
+import { Button, DatumRoot, Dialog, Popover, StatusBar, StatusBarButton, StatusBarMessage } from './index';
+
+describe('StatusBarMessage while a modal dialog is open (#131)', () => {
+  it('keeps its live region in the accessibility tree, and its action behind the modal', () => {
+    const page = (open: boolean, message: string) => (
+      <DatumRoot>
+        <StatusBar><StatusBarMessage action={{ label: 'Undo' }}>{message}</StatusBarMessage></StatusBar>
+        <Dialog title="Export" open={open} onOpenChange={() => {}} actions={(close) => <Button onClick={close}>Cancel</Button>}>Choose a format.</Dialog>
+      </DatumRoot>
+    );
+    const { rerender } = render(page(false, 'Statement changed.'));
+    rerender(page(true, 'Statement changed.'));
+    rerender(page(true, 'F-12 was filed.'));
+    // Found by role, so neither it nor anything round it is hidden from assistive technology.
+    const region = screen.getByRole('status');
+    expect(region).toHaveTextContent('F-12 was filed.');
+    const hidden = (el: Element) => !!el.closest('[inert], [aria-hidden="true"]') || [...parents(el)].some((e) => (e as HTMLElement).inert);
+    expect(hidden(region)).toBe(false);
+    expect(hidden(screen.getByText('Undo'))).toBe(true);
+  });
+});
+
+/** An element and everything it is in. */
+function* parents(el: Element | null) {
+  for (let at = el; at; at = at.parentElement) yield at;
+}
 
 describe('StatusBarButton', () => {
   it('is a native button named by its label, with the tone as an attribute and no glyph element', () => {

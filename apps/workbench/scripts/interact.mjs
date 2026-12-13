@@ -472,6 +472,9 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
   await page.getByRole('menuitem', { name: 'Delete…' }).click();
   await page.waitForTimeout(200);
   check('dialog: starts on the safe choice', (await active(page)) === 'Cancel', await active(page));
+  // Described by its message, so it is read as the dialog opens, and not by its buttons (#159).
+  const described = await page.getByRole('alertdialog').evaluate((el) => (el.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.tagName).join(' '));
+  check('dialog: an alert dialog is described by its paragraphs', described === 'P', described);
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   check('dialog: Tab stays inside', (await active(page)) === 'Cancel', await active(page));
@@ -1748,6 +1751,25 @@ for (const density of ['compact', 'touch']) {
   });
   check(`dialog body (${density}): 8px between paragraphs and before the checkbox`, spacing.gaps.length === 3 && spacing.gaps.every((g) => g === 8), JSON.stringify(spacing.gaps));
   check(`dialog body (${density}): a checkbox keeps its own width`, spacing.checkbox < spacing.body, `${spacing.checkbox} of ${spacing.body}`);
+  await page.context().close();
+}
+
+// --- A status that wraps keeps its glyph on its first line (#155); Japanese breaks between phrases (#126) ---
+for (const density of ['compact', 'touch']) {
+  const page = await open(hash({ page: 'components', density }));
+  const at = await page.evaluate(() => [...document.querySelectorAll('[data-status-wrapped] .datum-status')].map((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const lines = [...range.getClientRects()];
+    const glyph = getComputedStyle(el, '::before');
+    const middle = el.getBoundingClientRect().top + parseFloat(glyph.marginBlockStart) + parseFloat(glyph.blockSize) / 2;
+    const over = Math.max(...lines.map((line) => line.right)) - el.parentElement.getBoundingClientRect().right;
+    return { tone: el.dataset.tone ?? 'neutral', lines: lines.length, over: Math.round(over), off: middle - (lines[0].top + lines[0].height / 2) };
+  }));
+  check(`status (${density}): wrapped, its glyph is on its first line in every tone, and no line is wider than its room`, at.length === 10 && at.every((s) => s.lines >= 2 && Math.abs(s.off) <= 1 && s.over <= 0), JSON.stringify(at));
+  const breaks = await page.evaluate(() => ['.datum-dialog-title', '.datum-dialog-body > p'].map((s) => getComputedStyle(document.querySelector(`[data-testid="dialog-ja"] ${s}`)).wordBreak));
+  const latin = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="dialog-paragraphs"] p')).wordBreak);
+  check(`dialog (${density}): Japanese breaks between phrases, and other text as before`, breaks.every((b) => b === 'auto-phrase') && latin === 'normal', `${breaks.join(' ')} ${latin}`);
   await page.context().close();
 }
 
