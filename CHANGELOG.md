@@ -49,7 +49,8 @@ break the contract, and this file says how to migrate. See
   the first item of a list with nothing selected (#148). Both still bubble, for an action of the product's
   own. The first ArrowDown still selects that item, as `decisions/0049` has it.
 - `ListBox`: with every item unavailable the first one holds the Tab stop, in a selection list as in an
-  action list, so the list can still be reached and read (#129).
+  action list, so the list can still be reached and read (#129). When the items change under the focus and
+  none is available any more, the focus stays in the list, on its item if that is still there.
 - List: an item's icon and meta sit on its label's first line when the label has more than one, instead of
   between its lines (#134).
 - List and tree, forced colours: a selected row has a bar on its inline-start edge, not the outline that also

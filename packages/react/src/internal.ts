@@ -15,6 +15,13 @@ export function ids(...parts: Array<string | false | null | undefined>): string 
   return parts.filter(Boolean).join(' ') || undefined;
 }
 
+/** Text as it is seen: without visually hidden words, such as those a link adds to its name. */
+export function shownText(element: Element): string {
+  const copy = element.cloneNode(true) as Element;
+  copy.querySelectorAll('.datum-visually-hidden').forEach((hidden) => hidden.remove());
+  return copy.textContent ?? '';
+}
+
 export type Orientation = 'horizontal' | 'vertical';
 
 const NEXT: Record<Orientation, string> = { horizontal: 'ArrowRight', vertical: 'ArrowDown' };

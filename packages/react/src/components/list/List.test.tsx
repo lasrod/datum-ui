@@ -293,7 +293,8 @@ describe('ListBox with an action (#128)', () => {
     rerender(<Recent onAction={() => {}} items={FILES.filter((f) => f.value !== 'per')} />);
     expect(option('Braking system')).toHaveAttribute('tabindex', '0');
     rerender(<Recent onAction={() => {}} items={FILES.map((f) => ({ ...f, disabled: true }))} />);
-    expect(option('Braking system')).toHaveAttribute('tabindex', '0');
+    // The item last focused is back, and nothing is available: the place is kept (decisions/0052).
+    expect(option('Perception')).toHaveAttribute('tabindex', '0');
   });
 
   it('marks the list as an action list for the CSS, and a selection list not', () => {
@@ -706,6 +707,36 @@ describe('ListBox keeps the focus when its items change (#145)', () => {
     expect(option('No evidence')).not.toHaveFocus();
   });
 
+  it('goes to the option that holds the Tab stop when every option left is unavailable (decisions/0052)', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Select groups={START} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    const busy = START.map((group) => ({ ...group, id: `busy-${group.id}`, items: group.items.map((item) => ({ ...item, disabled: true })) }));
+    rerender(<Select groups={busy} />);
+    const was = option('Stale tree');
+    expect(was).toHaveFocus();
+    expect(was).toHaveAttribute('tabindex', '0');
+    // Its item gone as well: the first.
+    rerender(<Select groups={[{ id: 'other', heading: 'G3', items: [{ value: 'z', label: 'Other', disabled: true }] }]} />);
+    expect(option('Other')).toHaveFocus();
+  });
+
+  it('keeps the place in an action list whose options are all unavailable for a moment', async () => {
+    const user = userEvent.setup();
+    const list = (id: string, disabled: boolean) => (
+      <ListBox label="Findings" onAction={() => {}} groups={START.map((group) => ({ ...group, id: `${id}-${group.id}`, items: group.items.map((item) => ({ ...item, disabled })) }))} />
+    );
+    const { rerender } = render(list('one', false));
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    rerender(list('two', true));
+    expect(option('No evidence')).toHaveFocus();
+    rerender(list('three', false));
+    expect(option('No evidence')).toHaveFocus();
+    expect(option('No evidence')).toHaveAttribute('tabindex', '0');
+  });
+
   it('never takes the focus when it left the list for nothing, as a click on the page leaves it', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<Select groups={START} />);
@@ -849,6 +880,44 @@ describe('ListBox type-ahead (#129)', () => {
     fireEvent.keyDown(option('Braking system'), { key: 's', isComposing: true });
     expect(onChange).not.toHaveBeenCalled();
     expect(option('Braking system')).toHaveFocus();
+  });
+
+  it('says a choice once, however many letters of its name are typed', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Select onChange={onChange} />);
+    await user.tab();
+    await user.keyboard('steer');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('st');
+    expect(option('Steering assistance')).toHaveFocus();
+  });
+
+  it('says a choice once when the product has not taken it yet, and finds a label that is hidden text alone', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ListBox label="Colours" value={null} onChange={onChange} items={[
+      { value: 'g', label: 'Green' },
+      { value: 'r', label: <span className="datum-visually-hidden">Red</span> },
+    ]} />);
+    await user.tab();
+    await user.keyboard('red');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('r');
+  });
+
+  it('matches the label as drawn, without its visually hidden text', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ListBox label="Systems" value={null} onChange={onChange} items={[
+      { value: 'st', label: 'Steering assistance' },
+      { value: 'br', label: <><span className="datum-visually-hidden">Unread: </span>Braking system</> },
+    ]} />);
+    await user.tab();
+    await user.keyboard('u');
+    expect(onChange).not.toHaveBeenCalled();
+    await user.keyboard('{Shift}');
+    await new Promise((done) => setTimeout(done, 550));
+    await user.keyboard('bra');
+    expect(onChange).toHaveBeenLastCalledWith('br');
   });
 
   it('finds an option in another group', async () => {

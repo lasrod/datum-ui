@@ -1649,7 +1649,7 @@ await workspaceChecks({ hash, check, open });
   check('definitions: it does not follow the pointer along the term, and stays while the pointer crosses to it and rests on it (WCAG 1.4.13)',
     same && Math.abs(same.left - t.left) < 0.5 && kept?.text === t.text && Math.abs(kept.top - t.top) < 0.5, JSON.stringify({ same, kept }));
   const left = await timeAfterMove(page, '[role=tooltip]', false, t.right + 300, t.bottom + 200);
-  check('definitions: it closes 200 ms after the pointer leaves it', left !== null && left >= 190, `${left} ms`);
+  check('definitions: it closes 200 ms after the pointer leaves it', left !== null && left >= 190 && left < 2000, `${left} ms`);
 
   // Within 300 ms of one closing, the next opens at once.
   await page.mouse.move(unintended.left + 6, unintended.y);
@@ -2201,7 +2201,7 @@ const markGeometry = `(mark) => {
   const rb = await run.boundingBox();
   const opened = await timeAfterMove(page, '.datum-tooltip[data-reason]', true, rb.x + rb.width / 2, rb.y + rb.height / 2);
   const late = await tipOf();
-  check('reason: hover opens it after 300 ms, not before', opened !== null && opened >= 290 && late?.text === 'Connect a runtime first', `${opened} ms ${late?.text}`);
+  check('reason: hover opens it after 300 ms, not before', opened !== null && opened >= 290 && opened < 2000 && late?.text === 'Connect a runtime first', `${opened} ms ${late?.text}`);
   check('reason: centred under the button, 4px clear, hidden from assistive technology',
     late && Math.abs(late.top - (rb.y + rb.height) - 4) <= 0.5 && Math.abs((late.left + late.width / 2) - (rb.x + rb.width / 2)) <= 1 && late.hidden === 'true', JSON.stringify(late));
   check('reason: hover says nothing in the polite region', (await saidBy(run)) === '');
@@ -2209,7 +2209,7 @@ const markGeometry = `(mark) => {
   await page.waitForTimeout(500);
   check('reason: it stays while the pointer is on its text', (await tipOf()) !== null);
   const closed = await timeAfterMove(page, '.datum-tooltip[data-reason]', false, late.left + late.width / 2, late.top + 200);
-  check('reason: it closes 200 ms after the pointer leaves both', closed !== null && closed >= 190, `${closed} ms`);
+  check('reason: it closes 200 ms after the pointer leaves both', closed !== null && closed >= 190 && closed < 2000, `${closed} ms`);
 
   // Keyboard focus opens it; Enter pins it and says it; nothing else happens.
   const snap = demo.getByRole('checkbox', { name: 'Snap to grid' });

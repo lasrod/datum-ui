@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
-import { cx, nextIndex } from '../../internal';
+import { cx, nextIndex, shownText } from '../../internal';
 
 export type ListItem<V extends string> = {
   value: V;
@@ -64,7 +64,8 @@ const TYPEAHEAD_MS = 500;
  * whose value changed in the same change, the newly selected item if it is available; else the item with
  * the value that had the focus, if it is still there and available; else the selected item, in a selection
  * list; else the item now at the place it had, the last if the list is shorter, or the nearest available one
- * after it, then before it. -1 when no item is available.
+ * after it, then before it. When no item is available, the item that had the focus if it is still there,
+ * else the selected item, else the first (decisions/0052). -1 when the list is empty.
  */
 function refocusIndex<V extends string>(
   items: ReadonlyArray<ListItem<V>>, value: V, place: number, selectedIndex: number, selectionChanged: boolean,
@@ -77,7 +78,7 @@ function refocusIndex<V extends string>(
   const at = Math.min(Math.max(place, 0), items.length - 1);
   for (let i = at; i < items.length; i++) if (!items[i]?.disabled) return i;
   for (let i = at - 1; i >= 0; i--) if (!items[i]?.disabled) return i;
-  return -1;
+  return items.length > 0 ? Math.max(same >= 0 ? same : selectedIndex, 0) : -1;
 }
 
 /**
@@ -134,10 +135,13 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   const selectedIndex = items.findIndex((item) => item.value === value);
   // A new value ends the caret for good, so a value cleared again later starts from the first (decisions/0049).
   if (caret && caret.value !== value) setCaret(null);
-  const lastIndex = action ? items.findIndex((item) => item.value === last && !item.disabled) : -1;
+  // An unavailable item holds the Tab stop only when no item is available, so a list that is unavailable for
+  // a moment keeps the user's place.
+  const holds = (item: ListItem<V>) => !item.disabled || firstEnabled < 0;
+  const lastIndex = action ? items.findIndex((item) => item.value === last && holds(item)) : -1;
   const selectedAvailable = selectedIndex >= 0 && !items[selectedIndex]?.disabled;
   const caretIndex = !action && !selectedAvailable && caret && caret.value === value
-    ? items.findIndex((item) => item.value === caret.item && !item.disabled) : -1;
+    ? items.findIndex((item) => item.value === caret.item && holds(item)) : -1;
   // With no available item, the first: the list is still reached and read, and says it is unavailable (#129).
   const first = Math.max(firstEnabled, 0);
   const focusIndex = action
@@ -196,12 +200,13 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   const options = () => ref.current?.querySelectorAll<HTMLElement>('[role="option"]');
 
   // Typing a name (#129): the next available item whose label starts with it. The label is read from the
-  // page, since it may be any node; never the meta, the second line or a group's heading.
-  const typed = useRef({ text: '', at: 0 });
+  // page, since it may be any node, without its visually hidden text; never the meta, the second line or a group's heading.
+  const typed = useRef<{ text: string; at: number; chosen: V | null }>({ text: '', at: 0, chosen: null });
   const typing = () => typed.current.text !== '' && Date.now() - typed.current.at <= TYPEAHEAD_MS;
   const typeahead = (key: string, from: number): number | null => {
-    const text = (typing() ? typed.current.text : '') + key.toLocaleLowerCase();
-    typed.current = { text, at: Date.now() };
+    const more = typing();
+    const text = (more ? typed.current.text : '') + key.toLocaleLowerCase();
+    typed.current = { text, at: Date.now(), chosen: more ? typed.current.chosen : null };
     // A repeated letter goes through the items that start with it.
     const query = [...text].every((c) => c === text[0]) ? text[0]! : text;
     const start = query.length === 1 ? from + 1 : Math.max(from, 0);
@@ -209,8 +214,10 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     for (let i = 0; i < items.length; i++) {
       const index = (start + i) % items.length;
       if (items[index]?.disabled) continue;
-      const name = names?.[index]?.querySelector('.datum-list-item-label')?.textContent ?? '';
-      if (name.trim().toLocaleLowerCase().startsWith(query)) return index;
+      const label = names?.[index]?.querySelector('.datum-list-item-label');
+      // A label with nothing but hidden text, beside an icon, is found by that.
+      const name = label ? shownText(label).trim() || (label.textContent ?? '').trim() : '';
+      if (name.toLocaleLowerCase().startsWith(query)) return index;
     }
     return null;
   };
@@ -227,7 +234,12 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       if (event.key === ' ') event.preventDefault();
       if (index === null) return;
       event.preventDefault();
-      goTo(index);
+      // A longer name that still fits the item chosen says nothing new: the choice is said once, also when
+      // the product has not taken it yet.
+      const found = items[index]!.value;
+      if (!action && (found === value || found === typed.current.chosen)) options()?.[index]?.focus();
+      else goTo(index);
+      typed.current.chosen = found;
       return;
     }
     if (event.key !== 'Shift') typed.current.text = '';

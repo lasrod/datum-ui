@@ -3555,10 +3555,10 @@
  * surface of its own: it sits on the frame, above the regions, and its titles wrap rather
  * than scroll. One title has tabindex="0"; keep aria-expanded in step with its menu.
  *
- *   <dialog class="datum-dialog">
+ *   <dialog class="datum-dialog" aria-labelledby="t" aria-describedby="d1 d2">
  *     <div class="datum-dialog-content">
- *       <h2 class="datum-dialog-title">Delete Target 2?</h2>
- *       <div class="datum-dialog-body"><p>…</p><p>…</p></div>
+ *       <h2 class="datum-dialog-title" id="t">Delete Target 2?</h2>
+ *       <div class="datum-dialog-body"><p id="d1">…</p><p id="d2">…</p></div>
  *       <div class="datum-dialog-actions">…</div>
  *     </div>
  *   </dialog>
@@ -3845,10 +3845,11 @@
   :where(.datum-dialog-body) > p {
     margin: 0;
     color: var(--datum-text-secondary);
+    overflow-wrap: anywhere;
   }
 
   /* Japanese breaks between phrases, not inside a word, where the browser can tell them apart (Chromium;
-     others break between any two characters, as before): #126, #133. The title and the sentences only, as
+     others break between any two characters, as before): #126, #133. A phrase longer than the line still wraps. The title and the sentences only, as
      the property is inherited, and a field's text must wrap where the field does. */
   .datum-dialog-title:lang(ja),
   .datum-dialog-body > p:lang(ja) {

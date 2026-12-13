@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { bindQuantityInput } from '@assurance-forge/datum-quantity';
@@ -374,6 +374,50 @@ describe('Dialog', () => {
     const { rerender } = render(asking(false));
     rerender(asking(true));
     expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('It is removed from the scene. Its route goes too.');
+  });
+
+  it('an alert dialog\'s description keeps its order when a paragraph comes before another, or after none', () => {
+    const asking = (before: boolean, message: boolean) => (
+      <Dialog role="alertdialog" title="Delete Target 2?" open onOpenChange={() => {}} actions={(close) => <Button onClick={close}>Cancel</Button>}>
+        {before ? <p>It is in use.</p> : null}
+        {message ? <p>It is removed from the scene.</p> : null}
+        <label><input type="checkbox" /> Do not ask again</label>
+      </Dialog>
+    );
+    const { rerender } = render(asking(false, false));
+    rerender(asking(false, true));
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('It is removed from the scene.');
+    rerender(asking(true, true));
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('It is in use. It is removed from the scene.');
+  });
+
+  it('an alert dialog\'s description follows a paragraph that a component inside it draws later', async () => {
+    let loaded!: (value: boolean) => void;
+    function Consequences() {
+      const [done, setDone] = useState(false);
+      loaded = setDone;
+      return done ? <p key="done">3 routes go too.</p> : <p key="wait">Looking for routes…</p>;
+    }
+    render(
+      <Dialog role="alertdialog" title="Delete Target 2?" open onOpenChange={() => {}} actions={(close) => <Button onClick={close}>Cancel</Button>}>
+        <Consequences />
+      </Dialog>,
+    );
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Looking for routes…');
+    await act(async () => loaded(true));
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('3 routes go too.');
+  });
+
+  it('a dialog that stops being an alert dialog loses the description it had', () => {
+    const asking = (role: 'dialog' | 'alertdialog') => (
+      <Dialog role={role} title="Delete Target 2?" open onOpenChange={() => {}} actions={(close) => <Button onClick={close}>Cancel</Button>}>
+        <p>It is removed from the scene.</p>
+      </Dialog>
+    );
+    const { rerender } = render(asking('alertdialog'));
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('aria-describedby');
+    rerender(asking('dialog'));
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-describedby');
   });
 
   it('an alert dialog whose body has no paragraph is described by its body', () => {

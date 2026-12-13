@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
-import { cx, ids as describedBy, isRtl } from '../../internal';
+import { cx, ids as describedBy, isRtl, shownText } from '../../internal';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../Overlay';
 import { useRowWindow, WINDOW_FROM } from '../../windowing';
 
@@ -91,13 +91,6 @@ const defaultSorted = (header: string, direction: TableSortDirection) => `Sorted
  * a row, or Enter on a row with no action, moves to the row's first, and Escape returns to the row.
  */
 export const TABLE_CELL_WIDGETS = 'a[href], button';
-
-/** A cell's text as it is seen: without the visually hidden words a link adds to its name. */
-function shownText(element: Element): string {
-  const copy = element.cloneNode(true) as Element;
-  copy.querySelectorAll('.datum-visually-hidden').forEach((hidden) => hidden.remove());
-  return copy.textContent ?? '';
-}
 
 /** The grid's column tracks: a fixed width, or a share of the rest with a minimum. */
 export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, 'width' | 'share' | 'minWidth'>>): string {
@@ -441,8 +434,9 @@ export function Table<R, K extends string>({
       close();
     } else later(TOOLTIP_CLOSE_DELAY, close);
   };
-  // A tooltip the pointer opened is not the focus's: Escape closes it wherever the focus is.
-  useEffect(() => {
+  // A tooltip the pointer opened is not the focus's: Escape closes it wherever the focus is, and
+  // from the moment it is drawn (#152): a layout effect.
+  useLayoutEffect(() => {
     if (!tip) return;
     const onEscape = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) hide(true);

@@ -50,9 +50,10 @@ After the items change, if the focus was on an option and is now nowhere (on `<b
 5. **On a lost focus, not a removed element.** The list acts when the focus is nowhere after a change,
    whether its option was removed, drawn again or moved; when React has given the focus back to a moved
    option, there is nothing to do.
-6. **When no item is available** (the list is empty, or every item is unavailable), the focus stays on
-   `<body>`: there is no option to put it on, and the list itself is not focusable (see below). A product
-   that empties a list under the focus moves the focus itself, to the next thing in its task.
+6. **When the list is empty**, the focus stays on `<body>`: there is no option to put it on, and the list
+   itself is not focusable (see below). A product that empties a list under the focus moves the focus itself,
+   to the next thing in its task. With items but none available, it goes to the item that had it if that is still
+   there, else to the one that holds the Tab stop (amended by `decisions/0052`; before, it stayed on `<body>` there too).
 
 The rule is a pure function of the new items, the value that had the focus, its old place, the selected
 index and whether the value changed (`refocusIndex` in `List.tsx`). Nothing is announced: the focus lands on an option, which a screen

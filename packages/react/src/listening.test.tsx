@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AnchoredTooltip, Button, ConsequencePopover, DatumRoot } from './index';
+import { AnchoredTooltip, Button, ConsequencePopover, DatumRoot, Select, Table } from './index';
 
 /**
  * An overlay closes on an Escape or a press from the moment it is drawn (#152). React runs passive effects
@@ -82,5 +82,31 @@ describe('an overlay hears the input that comes right after it is drawn (#152)',
     show(true);
     await sent;
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it.each([
+    ['a Select\'s cut value', '.datum-select', <Select key="s" label="Runtime" value="a" onChange={() => {}} options={[{ value: 'a', label: 'A long runtime name' }]} />],
+    ['a Table\'s cut cell', '[data-truncate]', (
+      <Table<{ id: string; name: string }, string> key="t" label="Runs" selected={null} onSelect={() => {}} rows={[{ id: 'r1', name: 'A long run name' }]} getRowId={(row) => row.id}
+        columns={[{ id: 'name', header: 'Name', truncate: true, cell: (row) => row.name }]} />
+    )],
+  ])('the tooltip of %s, opened by hover: Escape', async (_, target, element) => {
+    // The text is cut: 400px of it in 100px.
+    const wide = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400);
+    const narrow = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    try {
+      root.render(<DatumRoot>{element}</DatumRoot>);
+      await vi.waitFor(() => expect(document.querySelector(target)).not.toBeNull());
+      await new Promise((done) => setTimeout(done, 20));
+      const sent = asSoonAs('[role="tooltip"]', escape);
+      // jsdom has no PointerEvent: React Aria listens to the mouse there, and the table to either.
+      for (const type of ['pointerover', 'mouseover']) document.querySelector(target)!.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+      await sent;
+      await new Promise((done) => setTimeout(done, 50));
+      expect(document.querySelector('[role="tooltip"]')).toBeNull();
+    } finally {
+      wide.mockRestore();
+      narrow.mockRestore();
+    }
   });
 });

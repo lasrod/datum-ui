@@ -968,19 +968,34 @@ export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', de
 /**
  * A dialog's body. In an alert dialog with no `description`, its paragraphs describe the dialog: the
  * message is read as it opens, and a checkbox or a field under it is not (#159). Set on the elements,
- * since the paragraphs are the product's, and again at each render, as they may change.
+ * since the paragraphs are the product's, and again whenever they change: at each render, and when a
+ * component inside the body adds or removes one by itself. An element keeps the id it was given, and no id
+ * is given twice, so a paragraph put before another does not take its place.
  */
 function DialogBody({ alert, children }: { alert: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const id = useId();
+  const given = useRef(0);
   useLayoutEffect(() => {
     const body = ref.current;
     const dialog = body?.closest('[role="alertdialog"]');
     if (!alert || !body || !dialog) return;
-    const paragraphs = [...body.querySelectorAll(':scope > p')];
-    const by = paragraphs.length > 0 ? paragraphs : [body];
-    by.forEach((element, index) => { element.id ||= `${id}-${index}`; });
-    dialog.setAttribute('aria-describedby', by.map((element) => element.id).join(' '));
+    let ids = '';
+    const describe = () => {
+      const paragraphs = [...body.querySelectorAll(':scope > p')];
+      const by = paragraphs.length > 0 ? paragraphs : [body];
+      for (const element of by) element.id ||= `${id}-${given.current++}`;
+      ids = by.map((element) => element.id).join(' ');
+      dialog.setAttribute('aria-describedby', ids);
+    };
+    describe();
+    const observer = new MutationObserver(describe);
+    observer.observe(body, { childList: true });
+    return () => {
+      observer.disconnect();
+      // Nothing is left behind when it stops being an alert dialog, or is given a description.
+      if (dialog.getAttribute('aria-describedby') === ids) dialog.removeAttribute('aria-describedby');
+    };
   });
   return <div ref={ref} className="datum-dialog-body">{children}</div>;
 }
