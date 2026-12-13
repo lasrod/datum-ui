@@ -4,7 +4,7 @@ import { FocusScope } from 'react-aria/FocusScope';
 import type { AnchorRect } from '../../AnchoredTooltip';
 import { Button } from '../../components/button/Button';
 import { useOverlayRoot } from '../../DatumRoot';
-import { focusBack, focusableIn, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from '../../interaction';
+import { focusBack, focusableIn, pressFocuses, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from '../../interaction';
 import { cx, isRtl } from '../../internal';
 
 /**
@@ -350,6 +350,15 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   });
   // Confirming: a press outside is Cancel, and nothing else closes it.
   useNextInteraction(open && confirming, cancel, { inside, keys: false, wheel: false, scroll: false, blur: false });
+  // Focus moves on before what the product does next, so a dialog that opens then finds it there, and gives it
+  // back there as it closes (#102). Sent from here, it is not someone leaving the question.
+  const sending = useRef(false);
+  const send = (to: HTMLElement | null) => {
+    if (!to?.isConnected) return;
+    sending.current = true;
+    focusBack(to);
+    sending.current = false;
+  };
   // So are a click outside that came without a press, as from a script or an assistive technology, and
   // focus moving out. Both from the next task on: the click of the input that asked, and a menu handing
   // focus back to its trigger as it closes, are part of asking.
@@ -361,9 +370,14 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     // Closing returns focus before this is removed: that is not someone leaving.
     const outside = (target: EventTarget | null) =>
       latest.current.props.open && target instanceof Element && !ref.current?.contains(target);
-    const onClick = (event: MouseEvent) => { if (armed && outside(event.target)) cancel(); };
+    const onClick = (event: MouseEvent) => {
+      if (!armed || !outside(event.target)) return;
+      // As a press would have done.
+      send(pressFocuses(event.target as Element));
+      cancel();
+    };
     const onFocusIn = (event: FocusEvent) => {
-      if (armed && outside(event.target) && !(event.target as Element).closest(F6_SURFACE)) cancel();
+      if (!sending.current && armed && outside(event.target) && !(event.target as Element).closest(F6_SURFACE)) cancel();
     };
     document.addEventListener('click', onClick, true);
     document.addEventListener('focusin', onFocusIn, true);
@@ -381,6 +395,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
 
   // Confirming: focus moves to the starting button, and back to the control when it closes.
   const from = useRef<HTMLElement | null>(null);
+  const asker = () => (from.current?.isConnected ? from.current : focusableIn(elementOf(latest.current.anchor)));
   const wasConfirming = useRef(false);
   const risky = confirming && props.risky;
   useEffect(() => {
@@ -399,8 +414,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     const active = document.activeElement;
     // Only when focus has nowhere else to be: an answer that moved focus on keeps it there.
     if (active && active !== document.body && !ref.current?.contains(active)) return;
-    const back = (from.current?.isConnected ? from.current : focusableIn(elementOf(latest.current.anchor)))
-      ?? focusableIn(latest.current.props.returnFocus?.() ?? null);
+    const back = asker() ?? focusableIn(latest.current.props.returnFocus?.() ?? null);
     from.current = null;
     if (back?.isConnected) focusBack(back);
   }, [open, confirming]);
@@ -471,7 +485,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
               <p className="datum-consequence-message" id={messageId}>{message}</p>
               <div className="datum-consequence-actions">
                 <Button data-consequence="cancel" onClick={cancel}>{p.cancelLabel ?? 'Cancel'}</Button>
-                <Button data-consequence="confirm" variant={p.risky ? undefined : 'primary'} onClick={() => { p.onConfirm(); p.onClose(); }}>{p.confirmLabel}</Button>
+                <Button data-consequence="confirm" variant={p.risky ? undefined : 'primary'} onClick={() => { send(asker()); p.onConfirm(); p.onClose(); }}>{p.confirmLabel}</Button>
               </div>
             </>
           ) : undo ? (

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Menu, MenuItem, Notice, type ConsequenceAnchor } from '../../index';
+import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Dialog, Menu, MenuItem, Notice, type ConsequenceAnchor } from '../../index';
 import { consequenceBounds, placeConsequence } from './ConsequencePopover';
 
 /** A view preference whose change does more than its label says, and a field after it. Plain demonstration copy. */
@@ -314,6 +314,57 @@ describe('ConsequencePopover, confirming', () => {
     expect(onCancel).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+  });
+
+  describe('a question, then a dialog (#102)', () => {
+    function Asking({ opens }: { opens: 'answer' | 'click' }) {
+      const [anchor, setAnchor] = useState<ConsequenceAnchor | null>(null);
+      const [dialog, setDialog] = useState(false);
+      return (
+        <DatumRoot>
+          <Button onClick={(event) => setAnchor(event.currentTarget)}>Ask</Button>
+          <Button onClick={() => setDialog(true)}>Export</Button>
+          <ConsequencePopover mode="confirm" open={anchor !== null} anchor={anchor} message="Turn off checks?"
+            confirmLabel="Turn off" onConfirm={() => { if (opens === 'answer') setDialog(true); }} onClose={() => setAnchor(null)} />
+          <Dialog title="Export settings" open={dialog} onOpenChange={setDialog} actions={(close) => <Button onClick={close}>Close</Button>} />
+        </DatumRoot>
+      );
+    }
+    const seenFrom = () => {
+      const seen: string[] = [];
+      const note = (event: FocusEvent) => { seen.push((event.target as Element).textContent!); };
+      document.addEventListener('focusin', note, true);
+      return { seen, stop: () => document.removeEventListener('focusin', note, true) };
+    };
+
+    it('a click without a press puts focus on what was clicked, and the dialog gives it back there', async () => {
+      const user = userEvent.setup();
+      render(<Asking opens="click" />);
+      await user.click(screen.getByRole('button', { name: 'Ask' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Turn off' })).toHaveFocus());
+      await frames();
+      const { seen, stop } = seenFrom();
+      act(() => { screen.getByRole('button', { name: 'Export' }).click(); });
+      await frames();
+      stop();
+      expect(screen.getByRole('dialog', { name: 'Export settings' })).toHaveFocus();
+      expect(seen[0]).toBe('Export');
+      expect(seen).not.toContain('Ask');
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Export' })).toHaveFocus());
+    });
+
+    it('an answer that opens a dialog gives focus back to the control that asked', async () => {
+      const user = userEvent.setup();
+      render(<Asking opens="answer" />);
+      await user.click(screen.getByRole('button', { name: 'Ask' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Turn off' })).toHaveFocus());
+      await user.keyboard('{Enter}');
+      await frames();
+      expect(screen.getByRole('dialog', { name: 'Export settings' })).toHaveFocus();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Ask' })).toHaveFocus());
+    });
   });
 
   it('is not cancelled by focus moving to another surface F6 reaches', async () => {
