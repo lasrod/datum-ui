@@ -291,8 +291,9 @@ timing, the pin, the Escape order and the one-open rule itself, as `vanilla.html
 
 Standing explanatory text, a hint under a field or a note beside a control, moves to one of two places
 (`decisions/0036-toggletip-and-consequence-popover.md`). What someone asks to read goes behind a
-`Toggletip` after the label: in a `PropertyRow`'s `label` node, in `Checkbox`'s and `Field`'s `toggletip`,
-or as a `MenuItem`'s `help`. An instruction needed to fill a field stays its `hint`. What an action also did
+`Toggletip` after the label: in a `PropertyRow`'s `label` node, in the `toggletip` of a `Checkbox`,
+`Field`, `Select`, `Section` or `Dialog`, in a column of a `Table` where each row has one (not in a `ListBox`, whose
+options hold no controls), or as a `MenuItem`'s `help`. An instruction needed to fill a field stays its `hint`. What an action also did
 is a `ConsequencePopover` beside the control, mounted with the view and switched by `open`: informing with
 `undo`, whose `onUndo` calls the product's own undo, or confirming with `mode="confirm"` before a command
 that is easy to reverse. After a menu command, anchor it to the second argument `onAction` now receives.

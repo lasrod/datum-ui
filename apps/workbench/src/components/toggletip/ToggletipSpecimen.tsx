@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Button, Checkbox, ConsequencePopover, ContextMenu, Dialog, Field, Menu, MenuItem, PropertyGrid, PropertyRow, Toggletip, useContextMenu, type ConsequenceAnchor } from '@assurance-forge/datum-react';
+import { Button, Checkbox, ConsequencePopover, ContextMenu, Dialog, Field, Menu, MenuItem, PropertyGrid, PropertyRow, Select, Toggletip, useContextMenu, type ConsequenceAnchor } from '@assurance-forge/datum-react';
 import { useCopy } from '../../lib/copy';
 import { Block } from '../../lib/specimen';
 
@@ -16,6 +16,8 @@ function StaticMark({ warning, open, force, name }: { warning?: boolean; open?: 
   );
 }
 
+const FORMATS = [{ value: 'gsn', label: 'GSN' }, { value: 'csv', label: 'CSV' }] as const;
+
 const MARK_STATES: Array<[string, { open?: boolean; force?: string }]> = [
   ['default', {}], ['hover', { force: 'hover' }], ['pressed', { force: 'hover active' }], ['focus', { force: 'focus' }],
   ['open', { open: true }], ['open, focus', { open: true, force: 'focus' }],
@@ -28,6 +30,8 @@ function ToggletipMatrix() {
     ['property label', (mark) => <PropertyGrid><PropertyRow label={<>{c.snap}{mark}</>} value="On" /></PropertyGrid>],
     ['checkbox', (mark) => <span className="datum-checkbox-group"><Checkbox label={c.showHidden} defaultChecked />{mark}</span>],
     ['field label', (mark) => <Field label={c.nodeName} defaultValue="G3" toggletip={mark} />],
+    ['select label', (mark) => <Select label={c.format} options={FORMATS} value="gsn" onChange={() => {}} toggletip={mark} />],
+    ['dialog title', (mark) => <div className="datum-dialog-title-row"><div className="datum-dialog-title">{c.exportTitle}</div>{mark}</div>],
   ];
   return (
     <div className="wb-surface wb-matrix wb-toggletip-states" style={{ ['--cols' as string]: MARK_STATES.length }} data-testid="toggletip-states">
@@ -70,7 +74,8 @@ function ToggletipTexts() {
 }
 
 /**
- * Live: a property panel, a checkbox and a field with toggletips, and one in a dialog. Unticking the
+ * Live: a property panel, a checkbox and a field with toggletips, and a dialog with one on its title, a field
+ * and a select. Unticking the
  * checkbox informs, with Undo; a menu command asks first; a context menu's command informs at its point.
  * Nothing is behind the actions: they change the line under the panel.
  */
@@ -81,6 +86,7 @@ function HelpDemo() {
   const [inform, setInform] = useState<{ message: string; anchor: ConsequenceAnchor | null; undo: () => void } | null>(null);
   const [ask, setAsk] = useState<ConsequenceAnchor | null>(null);
   const [dialog, setDialog] = useState(false);
+  const [format, setFormat] = useState<'gsn' | 'csv'>('gsn');
   const row = useRef<HTMLDivElement>(null);
   const menu = useContextMenu();
   return (
@@ -118,8 +124,9 @@ function HelpDemo() {
         undo={inform ? { label: c.undo, shortcut: c.undoKey, onUndo: inform.undo } : undefined} onClose={() => setInform(null)} />
       <ConsequencePopover mode="confirm" open={ask !== null} anchor={ask} message={<>{c.detachAsk} {c.detachHelp}</>}
         confirmLabel={c.detachVerb} cancelLabel={c.cancel} onConfirm={() => setLast(c.detached)} onCancel={() => setLast(c.cancelled)} onClose={() => setAsk(null)} />
-      <Dialog title={c.exportTitle} open={dialog} onOpenChange={setDialog} actions={(close) => <Button variant="primary" onClick={close}>{c.close}</Button>}>
+      <Dialog title={c.exportTitle} toggletip={<Toggletip label={c.moreAbout(c.exportTitle)}>{c.exportText}</Toggletip>} open={dialog} onOpenChange={setDialog} actions={(close) => <Button variant="primary" onClick={close}>{c.close}</Button>}>
         <Field label={c.fileName} defaultValue="case-g3.gsn" toggletip={<Toggletip label={c.moreAbout(c.fileName)}>{c.fileNameText}</Toggletip>} />
+        <Select label={c.format} options={FORMATS} value={format} onChange={setFormat} toggletip={<Toggletip label={c.moreAbout(c.format)}>{c.formatText}</Toggletip>} />
       </Dialog>
     </div>
   );

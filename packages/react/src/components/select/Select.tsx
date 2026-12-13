@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   Button as AriaButton,
   Header,
@@ -8,6 +8,7 @@ import {
   ListBoxSection,
   Popover as AriaPopover,
   Select as AriaSelect,
+  SelectStateContext,
   SelectValue,
   Text,
   Tooltip as AriaTooltip,
@@ -42,6 +43,11 @@ export type SelectProps<V extends string> = {
   label: ReactNode;
   /** Hide the label visually; it remains the accessible name. Use inside property grids. */
   hideLabel?: boolean;
+  /**
+   * A `Toggletip` after the label's last word, beside the label, never inside it, so it does not join the
+   * field's name. Not drawn with `hideLabel`: give a `FieldLabel` it in a grid's label cell instead.
+   */
+  toggletip?: ReactNode;
   options: ReadonlyArray<SelectItem<V>>;
   /** The chosen value, or `null` for none: the field then shows `placeholder`. */
   value: V | null;
@@ -66,6 +72,12 @@ export type SelectProps<V extends string> = {
 const isSection = <V extends string>(item: SelectItem<V>): item is SelectSection<V> => 'options' in item;
 const textOf = <V extends string>(option: SelectOption<V>) =>
   option.textValue ?? (typeof option.label === 'string' || typeof option.label === 'number' ? String(option.label) : '');
+
+/**
+ * React Aria renders a Select's children twice, once out of sight to read its options, and what a toggletip
+ * puts at the end of the page would then be there twice. Only the pass that is drawn has the Select's state.
+ */
+const Drawn = ({ children }: { children: ReactNode }) => (useContext(SelectStateContext) ? children : null);
 
 /** One option in the arrow-key order, and whether a key may land on it. */
 type Entry = { key: string; text: string; skip: boolean };
@@ -134,6 +146,7 @@ function makeDelegate(entries: Entry[], collator: Intl.Collator, opts: { mirror?
 export function Select<V extends string>({
   label,
   hideLabel,
+  toggletip,
   options,
   value,
   onChange,
@@ -249,7 +262,12 @@ export function Select<V extends string>({
         selectedKey={value} onSelectionChange={(key) => { if (key != null && !blocked.includes(key as V)) onChange(key as V); }}
         disabledKeys={blocked} isDisabled={disabled} isInvalid={!!error} isOpen={open} onOpenChange={change}
         {...selectBehaviour}>
-        <Label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'}>{label}</Label>
+        {toggletip && !hideLabel ? (
+          <div className="datum-field-label-row">
+            <Label className="datum-field-label">{label}</Label>
+            <Drawn>{toggletip}</Drawn>
+          </div>
+        ) : <Label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'}>{label}</Label>}
         <AriaButton ref={trigger} className="datum-select" data-invalid={error ? '' : undefined}
           onHoverStart={() => showTip(TOOLTIP_DELAY)} onHoverEnd={() => hideTip(TOOLTIP_CLOSE_DELAY)}
           onFocus={() => { if (trigger.current?.matches(':focus-visible')) showTip(0); }} onBlur={() => hideTip()}>

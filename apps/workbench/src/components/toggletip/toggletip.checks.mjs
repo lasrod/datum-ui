@@ -95,6 +95,54 @@ export default async function toggletipChecks({ hash, check, open, active, box, 
     check('toggletip: at touch density the hit areas are 48px, or up to the value in a property label, and the line does not grow',
       area.w === 32 && area.h === 48 && area.toValue >= 0 && area.checkbox.join() === '48,48' && area.labelLine < 48, JSON.stringify(area));
     await touch.context().close();
+  }
 
+  // On a dialog's title and a select's label (decisions/0056, #95, #96): outside the names, in the Tab order
+  // before what they are about, on the text's line, and with the title's last word where it wraps.
+  for (const [locale, density, width] of [['en', 'compact', 1280], ['ja', 'touch', 300]]) {
+    const at = `toggletip on a dialog (${locale}, ${density}, ${width}px)`;
+    const page = await open(hash({ page: 'components', locale, density }), { viewport: { width, height: 800 } });
+    await page.locator('[data-help-demo="live"] .wb-help-demo-row').last().locator('.datum-button').last().click();
+    const dialog = page.locator('.datum-dialog[data-rac]');
+    await dialog.waitFor();
+    await page.waitForFunction(() => document.querySelector('.datum-dialog[data-rac]').contains(document.activeElement));
+    check(`${at}: the focus does not start on the mark`, await page.evaluate(() => !document.activeElement.matches('.datum-toggletip')));
+    const names = await dialog.evaluate((el) => {
+      const inner = el.querySelector('[role="dialog"]');
+      const by = inner.getAttribute('aria-labelledby').split(' ').map((id) => document.getElementById(id));
+      const select = el.querySelector('.datum-select').getAttribute('aria-labelledby').split(' ').map((id) => document.getElementById(id));
+      return { title: by.map((n) => n.textContent).join(' '), described: inner.getAttribute('aria-describedby'), marks: [...by, ...select].some((n) => n.querySelector('.datum-toggletip')) };
+    });
+    check(`${at}: the mark is in no name and no description`, !names.marks && names.described === null && names.title === (locale === 'ja' ? 'エクスポート設定' : 'Export settings'), JSON.stringify(names));
+    if (width === 300) await dialog.locator('.datum-dialog-title').evaluate((el) => { el.textContent = '選択したケースのエクスポート設定を確認する'; });
+    const line = await dialog.evaluate((el) => {
+      const title = el.querySelector('.datum-dialog-title');
+      const row = el.querySelector('.datum-dialog-title-row');
+      const last = [...title.getClientRects()].at(-1);
+      const mark = row.querySelector('.datum-toggletip').getBoundingClientRect();
+      return { lines: title.getClientRects().length, off: mark.top + mark.height / 2 - (last.top + last.height / 2), after: mark.left + mark.width / 2 - 8 - last.right,
+        toBody: el.querySelector('.datum-dialog-body').getBoundingClientRect().top - mark.bottom,
+        row: row.getBoundingClientRect().height / parseFloat(getComputedStyle(row).lineHeight), over: el.scrollWidth - el.clientWidth };
+    });
+    check(`${at}: the mark is 8px after the title's last word, on its line, and the line does not grow`,
+      Math.abs(line.off) <= 2.5 && Math.abs(line.after - 8) <= 1 && Math.abs(line.row - line.lines) < 0.02 && line.over <= 0 && (width !== 300 || line.lines > 1), JSON.stringify(line));
+    check(`${at}: the mark's hit area ends above the body`, line.toBody >= 0, String(line.toBody));
+    const order = [];
+    await dialog.locator('.datum-dialog-title-row .datum-toggletip').focus();
+    for (let i = 0; i < 5; i++) {
+      order.push(await page.evaluate(() => (document.activeElement.matches('.datum-toggletip') ? 'mark' : document.activeElement.matches('.datum-select') ? 'select' : document.activeElement.tagName.toLowerCase())));
+      await page.keyboard.press('Tab');
+    }
+    check(`${at}: Tab goes from each mark to what it is about`, order.join() === 'mark,mark,input,mark,select', order.join());
+    const tip = dialog.locator('.datum-field:has(.datum-select) .datum-toggletip');
+    await tip.focus();
+    await page.keyboard.press('Enter');
+    const shown = await page.evaluate(() => [...document.querySelectorAll('.datum-toggletip-content[role="status"]')].filter((e) => e.textContent !== '').length);
+    check(`${at}: a select's toggletip is drawn once, and its list stays closed`, shown === 1 && await page.locator('[role="listbox"][data-rac]').count() === 0, String(shown));
+    await page.keyboard.press('Escape');
+    check(`${at}: Escape closes the toggletip and keeps the dialog`, await tip.getAttribute('aria-expanded') === 'false' && await dialog.isVisible());
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    await page.context().close();
   }
 }

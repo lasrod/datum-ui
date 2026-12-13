@@ -87,6 +87,16 @@
  *     </div>
  *   </dialog>
  *
+ * A toggletip's mark goes after the title, beside the heading, so it is in neither the dialog's name nor its
+ * description (decisions/0056). The line does not wrap and the title in it does, so the mark stays with the
+ * last word:
+ *
+ *       <div class="datum-dialog-title-row"><h2 class="datum-dialog-title" id="t">Add an away goal</h2>&#8288;<button
+ *         type="button" class="datum-toggletip" aria-label="More information: Add an away goal" …></button></div>
+ *
+ * showModal() puts the focus on the first control, which is then the mark: give autofocus to where it should
+ * start, such as the first field, or to the dialog itself. React does this.
+ *
  * Its description (aria-describedby) is a sentence or two that says what it is for, or its message: a first
  * paragraph of the body, never the whole body where that holds controls, a list or a table, which would all
  * be read out as it opens. With no such sentence, leave the attribute out (decisions/0053).
@@ -361,6 +371,18 @@
     overflow-wrap: anywhere;
     word-break: normal;
     line-break: strict;
+  }
+
+  /* The title and a toggletip's mark after its last word, on lines of the title's height. */
+  .datum-dialog-title-row {
+    font-size: var(--datum-type-prose-size);
+    line-height: var(--datum-type-prose-line-height);
+    white-space: nowrap;
+  }
+
+  .datum-dialog-title-row > .datum-dialog-title {
+    display: inline;
+    white-space: normal;
   }
 
   /* Paragraphs, and whatever follows them, such as a checkbox or a field, are 8px apart: less than

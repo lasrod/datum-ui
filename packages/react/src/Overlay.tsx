@@ -917,6 +917,12 @@ export function Popover({ label, trigger, placement = 'bottom start', children }
 
 type DialogProps = {
   title: ReactNode;
+  /**
+   * A `Toggletip` after the title's last word: what the dialog is for, read when someone asks. It is beside the
+   * heading, never inside it, so it joins neither the dialog's name nor its description, and Tab goes from
+   * it to the body.
+   */
+  toggletip?: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Buttons, in reading order, with the main action last. Receives `close`. */
@@ -980,7 +986,7 @@ function useReturnFocus(open: boolean, returnFocus: DialogProps['returnFocus']) 
  * Modal: focus is held inside, Escape closes it, and focus returns to what opened
  * it. Use it when work must stop for a decision; otherwise prefer a Popover.
  */
-export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', description, initialFocus, returnFocus, children, className }: DialogProps) {
+export function Dialog({ title, toggletip, open, onOpenChange, actions, role = 'dialog', description, initialFocus, returnFocus, children, className }: DialogProps) {
   const root = useOverlayRoot();
   const descriptionId = useId();
   const described = description !== undefined && description !== null && description !== false;
@@ -992,7 +998,12 @@ export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', de
         <AriaDialog role={role} aria-describedby={described ? descriptionId : undefined} className="datum-dialog-content">
           {({ close }) => (
             <>
-              <Heading slot="title" className="datum-dialog-title">{title}</Heading>
+              {toggletip ? (
+                <div className="datum-dialog-title-row">
+                  <Heading slot="title" className="datum-dialog-title">{title}</Heading>
+                  {toggletip}
+                </div>
+              ) : <Heading slot="title" className="datum-dialog-title">{title}</Heading>}
               <DialogBody alert={role === 'alertdialog' && !described}>
                 {described && <p id={descriptionId}>{description}</p>}
                 {children}

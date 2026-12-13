@@ -4,6 +4,25 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Added
+
+- `Dialog` and `Select` take a `toggletip`, after the last word of the title or the label and outside every name and
+  description, as `Field` and `Section` do (#95, #96, `decisions/0056`). Plain HTML puts a dialog's title and its
+  mark in a `.datum-dialog-title-row`. A product's stand-ins for these can go.
+
+### Fixed
+
+- `Table`: a click or a double click in what a control in a cell opened, such as a `Toggletip`'s text, no longer
+  selects the row or runs its action, and a mark's focus ring is whole in a compact row.
+
+### Documentation
+
+- A list whose rows can each be asked about is a `Table` with a `Toggletip` on every row, not a `ListBox` (#97,
+  `decisions/0056`). It needs no new props; give the table a `linksHint` that names the explanation. The Components page has
+  an example.
+
 ## 0.4.0-rc.12
 
 Since 0.4.0-rc.11 the names of fields in a language start with what is seen (#182), a change of `Workspace` tier

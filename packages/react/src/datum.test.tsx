@@ -345,6 +345,29 @@ describe('Dialog', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
   });
 
+  it('takes a toggletip after its title, outside its name and its description, before the body (#95)', async () => {
+    const user = userEvent.setup();
+    const dialog = (props: Partial<ComponentProps<typeof Dialog>>) => (
+      <Dialog title="Add an away goal" open onOpenChange={() => {}} actions={() => <Button>Cancel</Button>}
+        toggletip={<Toggletip label="More information: Add an away goal">A goal argued in another module.</Toggletip>} {...props}>
+        <p>Pick the goal.</p><Field label="Filter" />
+      </Dialog>
+    );
+    const { rerender } = render(dialog({ description: 'Cite a goal.' }));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Add an away goal');
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription('Cite a goal.');
+    expect(screen.getByRole('heading')).toHaveAccessibleName('Add an away goal');
+    const mark = screen.getByRole('button', { name: 'More information: Add an away goal' });
+    expect(mark).not.toHaveFocus();
+    await user.tab();
+    expect(mark).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('textbox', { name: 'Filter' })).toHaveFocus();
+    rerender(dialog({ role: 'alertdialog' }));
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleName('Add an away goal');
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Pick the goal.');
+  });
+
   describe('where focus starts and returns (#125, #174)', () => {
     const frames = () => act(() => new Promise<void>((done) => { setTimeout(done, 80); }));
     const asking = (props: Partial<ComponentProps<typeof Dialog>> = {}) => (

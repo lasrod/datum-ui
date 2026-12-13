@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { DatumRoot, Select, type SelectItem } from '../../index';
+import { DatumRoot, Select, Toggletip, type SelectItem } from '../../index';
 
 /**
  * Assurance Forge's away goal: a module to cite a goal from, with "All modules" set apart.
@@ -209,6 +209,37 @@ describe('Select', () => {
     expect(field()).toBeDisabled();
     await user.click(field());
     expect(list()).toBeNull();
+  });
+
+  it('takes a toggletip after its label, outside its name, and drawn once (#96)', async () => {
+    const user = userEvent.setup();
+    const changed = vi.fn();
+    const withTip = (hideLabel = false) => (
+      <DatumRoot theme="light" density="touch" lang="en">
+        <Select label="Module" options={MODULES} value="all" onChange={changed} hint="Every goal is listed." hideLabel={hideLabel}
+          toggletip={<Toggletip label="More information: Module">The module that holds the goal.</Toggletip>} />
+      </DatumRoot>
+    );
+    const { rerender } = render(withTip());
+    expect(trigger()).toHaveAccessibleName('All modules Module');
+    expect(trigger()).toHaveAccessibleDescription('Every goal is listed.');
+    const mark = screen.getByRole('button', { name: 'More information: Module' });
+    expect(mark.parentElement).toHaveClass('datum-field-label-row');
+    expect(document.querySelectorAll('.datum-toggletip-content')).toHaveLength(1);
+    await user.tab();
+    expect(focused()).toBe(mark);
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('status')).toHaveTextContent('The module that holds the goal.');
+    expect(list()).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(focused()).toBe(mark);
+    await user.tab();
+    expect(focused()).toBe(trigger());
+    expect(changed).not.toHaveBeenCalled();
+    // With the label out of sight there is nothing to stand beside, as on a Field.
+    rerender(withTip(true));
+    expect(screen.queryByRole('button', { name: 'More information: Module' })).toBeNull();
+    expect(trigger()).toHaveAccessibleName('All modules Module');
   });
 
   it('lists options with no groups as one list, with no group around them', async () => {
