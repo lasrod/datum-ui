@@ -4,11 +4,14 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.4.0-rc.12
 
-**To migrate:** the names of fields in a language and of options with an `accessibleName` now have the code that
-is seen, so a test or a script that finds them by name changes: "Description EN, English", not "Description,
-English"; "DE German", not "German".
+Since 0.4.0-rc.11 the names of fields in a language start with what is seen (#182), a change of `Workspace` tier
+keeps the focus where it was (#153), a control inside a list item keeps its own keys and clicks (#177), and a
+consequence popover does not cover the field the focus has moved to (#184). There are no new props. **To
+migrate:** a test or a script that finds a field in a language, or an option with an `accessibleName`, by its
+exact name changes: "Description EN, English", not "Description, English"; "DE German", not "German". Published
+from the tag `v0.4.0-rc.12` under the `next` dist-tag.
 
 ### Fixed
 
