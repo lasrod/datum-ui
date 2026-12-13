@@ -2821,7 +2821,7 @@ const markGeometry = `(mark) => {
 // --- Multi-line field (decisions/0042, #50) ------------------------------------------------
 // A text area grows a line at a time from 3 lines to 10, then scrolls; it has no resize grip; one line
 // of it is one control tall, its first line where an input's text sits. A field label's mark ends on the
-// control's top edge, a single-line field's or a text area's, so its top row of pixels is the field's
+// control's top edge, a single-line field's, a text area's or a select's, so its top row of pixels is the field's
 // (it overlapped by 0.91px, #50). Beside its field in a product's own grid, a label's line is on the
 // field's first line, and its mark's hit area stays in the label column.
 {
@@ -2866,7 +2866,7 @@ const markGeometry = `(mark) => {
       await mark.scrollIntoViewIfNeeded();
       results.push(await mark.evaluate((m) => {
         const row = m.parentElement;
-        const control = row.parentElement.querySelector(':scope > .datum-input-group, :scope > textarea').getBoundingClientRect();
+        const control = row.parentElement.querySelector(':scope > .datum-input-group, :scope > textarea, :scope > .datum-select').getBoundingClientRect();
         const b = m.getBoundingClientRect();
         const line = row.getBoundingClientRect();
         const glyph = b.top + parseFloat(getComputedStyle(m, '::after').top) + parseFloat(getComputedStyle(m, '::after').height) / 2;
