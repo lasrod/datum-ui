@@ -636,6 +636,54 @@ describe('SegmentedControl, unavailable option', () => {
   });
 });
 
+describe('QuantityField in a dialog, and a whole count (#171, #172)', () => {
+  const count = { unit: '', displayDecimals: 0, min: 1, max: 500, step: 1, integer: true, required: true };
+
+  it('keeps an Escape it used from the dialog, and lets the next one close it', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog title="Review settings" open onOpenChange={onOpenChange} actions={(close) => <Button onClick={close}>Close</Button>}>
+        <QuantityField label="Findings" def={count} value={20} onCommit={() => {}} />
+      </Dialog>,
+    );
+    const field = screen.getByRole('spinbutton', { name: 'Findings' });
+    await user.clear(field);
+    await user.type(field, '30{Escape}');
+    expect(field).toHaveValue('20');
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('refuses a fraction of a whole quantity as it is typed, in words for it', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<QuantityField label="Findings" def={count} value={20} onCommit={onCommit} />);
+    const field = screen.getByRole('spinbutton', { name: 'Findings' });
+    await user.clear(field);
+    await user.type(field, '12.5');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Enter a whole number, such as 12.');
+    await user.keyboard('{Enter}');
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('has no unit column, and no empty description, when there is no unit', () => {
+    const { container } = render(<QuantityField label="Findings" def={count} value={20} />);
+    expect(container.querySelector('.datum-quantity')).toHaveAttribute('data-unitless');
+    expect(container.querySelector('.datum-quantity-unit')).toBeNull();
+    expect(screen.getByRole('spinbutton', { name: 'Findings' })).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('says it is required only when the owner says so', () => {
+    const { rerender } = render(<QuantityField label="Findings" def={count} value={20} />);
+    expect(screen.getByRole('spinbutton', { name: 'Findings' })).toHaveAttribute('aria-required', 'true');
+    rerender(<QuantityField label="Findings" def={{ ...count, required: undefined }} value={20} />);
+    expect(screen.getByRole('spinbutton', { name: 'Findings' })).not.toHaveAttribute('aria-required');
+  });
+});
+
 describe('QuantityField governed by its owner', () => {
   const lane = { unit: 'm', displayDecimals: 2, min: 0, minExclusive: true, step: 0.5 };
 
@@ -660,6 +708,9 @@ describe('QuantityField governed by its owner', () => {
     await userEvent.type(field, '4{Enter}');
     expect(field).toHaveValue('4');
     expect(field).toHaveAttribute('aria-invalid', 'true');
+    // Refused, it is not the quantity's value (#172); the text still says what is there.
+    expect(field).not.toHaveAttribute('aria-valuenow');
+    expect(field).toHaveAttribute('aria-valuetext', '4');
     expect(screen.getByRole('status')).toHaveTextContent('Overlaps the next lane.');
     expect(describeProblem).not.toHaveBeenCalled();
   });

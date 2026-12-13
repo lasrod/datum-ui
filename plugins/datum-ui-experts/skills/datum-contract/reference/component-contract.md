@@ -517,8 +517,8 @@ the number; `Infinity` renders every row.
 ## Quantities
 
 A quantity is a value with a unit, in one definition (`QuantityDef`): unit, display decimals, bounds,
-wrap, step. The rules are in `@assurance-forge/datum-quantity`, so a screen holds no numerical rules of its own.
-Reasons are in `decisions/0011-quantities.md`.
+wrap, step, and whether it is whole (`integer`). The rules are in `@assurance-forge/datum-quantity`, so a screen
+holds no numerical rules of its own. Reasons are in `decisions/0011-quantities.md`.
 
 **The value.** The canonical value is a finite double in the unit the document stores. DATUM never
 converts. Display precision is fixed per measurement and is display only. A value is one of:
@@ -539,6 +539,8 @@ converts. Display precision is fixed per measurement and is display only. A valu
 - In a property group, labels share a start, values an end, and units a column sized for the group.
 - A state never moves a digit: focus is an outline, pending a border style, invalid a border colour.
 - Changing digits moves nothing else: tabular digits, and reserved width where values are live.
+- A quantity with no unit, such as a count, has no unit column (`data-unitless`), so its digits end at the
+  field's inner edge. In a property group it keeps the group's columns.
 - Never adjust a field's inset per component. If a value is off its column, the structure is wrong.
 - Do not put `container-type` on an element that must be a subgrid: containment disables it.
 
@@ -559,6 +561,7 @@ space groups in threes, and a trailing copy of the unit, so a read-only value ca
 | Refused: number | `1e3` `0x10` `Infinity` `NaN` `1.2.3` `--1` | Measurements, not expressions |
 | Refused: unit | `12 km` in a metres field | No silent conversion |
 | Refused: precision | more than 15 significant digits | A double would round it silently |
+| Refused: whole | `12.5` `1,204` `abc` where the quantity is `integer`; `12.0` is 12 | A count has no fraction, and more typing cannot make one whole, so it speaks at once |
 
 The owner can admit more with `acceptText`, which is asked only about text that is not already a
 value, so a parameter reference such as `$Top` is held verbatim. A stored value can be that text:
@@ -570,7 +573,8 @@ exact parsed value, so 5.000001 fails a limit of 5 although it would display as 
 drafts only: a stored value out of range shows as it is, and can only be a diagnostic. Stepping acts
 from a valid in-range value, in decimal arithmetic, keeps sub-display digits, stops at a linear
 bound, and wraps on a circle. Typing out of range is refused, never clamped or wrapped. With
-`minExclusive` the minimum itself is refused, and stepping does not act rather than land on it.
+`minExclusive` the minimum itself is refused, and stepping does not act rather than land on it. An
+`integer` quantity steps by whole numbers, never less than 1 (`decisions/0054-whole-quantities.md`).
 
 **Draft and commit.** Text is the person's until they leave: nothing rewrites it while it has focus.
 
@@ -580,7 +584,7 @@ bound, and wraps on a circle. Typing out of range is refused, never clamped or w
 | Blur | No commit. A valid draft takes the display form at its typed precision; an invalid one stays verbatim | Valid: commits. Invalid: stays, not committed |
 | Enter | Applies the object's drafts unless one is invalid. Focus stays; a problem here is revealed | Commits this field |
 | Arrow | Updates the draft | Commits each step, or holds them for Enter or blur with `commitSteps: false` |
-| Escape | Returns to the text at focus, or to the value of a commit made since then. A second press does nothing and bubbles | Same, but a field that opened on a refused entry goes on to the stored value first |
+| Escape | Returns to the text at focus, or to the value of a commit made since then, and goes no further, so a dialog stays open. A second press does nothing and bubbles | Same, but a field that opened on a refused entry goes on to the stored value first |
 
 A draft exists only if its value differs from the exact stored value. Focus, blur, Tab-through and
 step-and-back leave stored precision alone, and commit writes only pending fields, as the parsed
@@ -598,8 +602,8 @@ waits, and only for what more typing could fix: an incomplete or out-of-bounds e
 until blur or Enter. A refused entry speaks at once. Once shown, a message updates live and clears
 the moment the text is valid. A draft without focus always shows its problem.
 
-**Assistive technology.** `role="spinbutton"`, `aria-valuenow` when the text is a valid value,
-`aria-valuemin` and `aria-valuemax` unless it wraps, and the unit, "Not applied" and any problem in
+**Assistive technology.** `role="spinbutton"`, `aria-valuenow` when the text is a valid value the owner
+has not refused, `aria-required` when the definition says `required: true`, `aria-valuemin` and `aria-valuemax` unless it wraps, and the unit, "Not applied" and any problem in
 `aria-describedby`. A description changing on a focused field is not spoken, so a problem is also
 said in a `role="status"` region mounted from the start, and said again on another attempt. Only a
 whole, unsigned quantity asks for a numeric keypad: an iOS decimal keypad has no minus key, and in a

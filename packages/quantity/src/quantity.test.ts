@@ -13,6 +13,7 @@ import {
   type QuantityDef,
   type QuantityValue,
 } from './index';
+import { typedDigits } from './parse';
 
 const metres: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
 const open: QuantityDef = { unit: 'm', displayDecimals: 3, step: 1 };
@@ -675,5 +676,57 @@ describe('the controller, immediate mode', () => {
     controller.input('');
     controller.blur();
     expect(onCommit).toHaveBeenLastCalledWith(null, null);
+  });
+});
+
+describe('whole quantities (#172)', () => {
+  const count: QuantityDef = { unit: '', displayDecimals: 0, min: 1, max: 500, step: 1, integer: true };
+
+  it('refuses a fraction at once, and takes a whole value however it is written', () => {
+    expect(quantityProblem('12.5', count)).toEqual({ code: 'integer', quiet: false });
+    expect(quantityProblem('0.5', count)).toEqual({ code: 'integer', quiet: false });
+    for (const text of ['12', '12.', '12.0', '1２']) expect(quantityProblem(text, count)).toBeNull();
+    expect(quantityProblem('501', count)).toMatchObject({ code: 'max' });
+    // A decimal is refused only where it is asked for.
+    expect(quantityProblem('12.5', { ...count, integer: undefined })).toBeNull();
+  });
+
+  it('says whole number, not a decimal or a point, for anything that is not one', () => {
+    expect(quantityProblem('abc', count)).toEqual({ code: 'integer', quiet: false });
+    expect(quantityProblem('1,204', count)).toEqual({ code: 'integer', quiet: false });
+    expect(quantityProblem('-', count)).toEqual({ code: 'integer', quiet: true });
+    expect(describeQuantityProblem({ code: 'integer', quiet: false })).toBe('Enter a whole number, such as 12.');
+  });
+
+  it('steps by whole numbers, never less than one', () => {
+    expect(stepQuantity('12', 1, count, -1)).toBe('13');
+    expect(stepQuantity('12', -1, { ...count, step: 25 }, -1)).toBe('10');
+    expect(stepQuantity('12', 1, count, 1)).toBe('22');
+    expect(stepQuantity('12.0', 1, count)).toBe('13');
+    expect(stepQuantity('12.5', 1, count)).toBeNull();
+    // It stops on the last whole value inside a fractional bound.
+    expect(stepQuantity('2', -1, { ...count, min: 0.5, step: 5 })).toBe('1');
+    expect(stepQuantity('2', 1, { ...count, max: 3.5, step: 5 })).toBe('3');
+  });
+
+  it('commits whole digits', () => {
+    const onCommit = vi.fn();
+    const controller = createQuantityController({ read: () => ({ def: count, value: toQuantityValue(20) }), onCommit });
+    controller.focus();
+    controller.input('12.0');
+    controller.keyDown({ key: 'Enter' });
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(12, '12');
+    expect(typedDigits('.0', count)).toBe('0');
+    expect(typedDigits('100', count)).toBe('100');
+  });
+
+  it('asks for digits', () => {
+    expect(inputModeFor(count)).toBe('numeric');
+    expect(inputModeFor({ ...count, min: undefined })).toBe('text');
+  });
+
+  it('says a bound with no unit without a gap, and asks for no unit', () => {
+    expect(describeQuantityProblem(quantityProblem('501', count)!)).toBe('Enter 500 or less.');
+    expect(describeQuantityProblem(quantityProblem('12 km', { ...count, integer: undefined })!)).toBe('Enter a number without a unit.');
   });
 });

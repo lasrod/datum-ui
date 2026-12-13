@@ -133,6 +133,7 @@ const en = {
       case 'number': return 'Enter a number, such as 12.5.';
       case 'comma': return 'Use a point for decimals, not a comma.';
       case 'precision': return 'Enter at most 15 significant digits.';
+      case 'integer': return 'Enter a whole number, such as 12.';
       case 'unit': return `Enter this value in ${p.unit}.`;
       case 'min': return `Enter ${num(p.min, p.decimals)} ${p.unit} or more.`;
       case 'above': return `Enter more than ${num(p.min, p.decimals)} ${p.unit}.`;
@@ -487,6 +488,7 @@ const ja: Copy = {
       case 'number': return '12.5 のように数値を入力してください。';
       case 'comma': return '小数点には「.」を使ってください。コンマは使えません。';
       case 'precision': return '有効数字 15 桁以内で入力してください。';
+      case 'integer': return '12 のように整数を入力してください。';
       case 'unit': return `${p.unit} で入力してください。`;
       case 'min': return `${num(p.min, p.decimals)} ${p.unit} 以上を入力してください。`;
       case 'above': return `${num(p.min, p.decimals)} ${p.unit} より大きい値を入力してください。`;

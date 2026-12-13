@@ -137,7 +137,7 @@ export function QuantityField({
     return (
       <div className={cx('datum-quantity-cell', className)}>
         {hideLabel ? null : <span className="datum-field-label">{label}</span>}
-        <div className="datum-quantity" data-state="unavailable">
+        <div className="datum-quantity" data-state="unavailable" data-unitless={def.unit === '' ? '' : undefined}>
           <span className="datum-quantity-value">
             {hideLabel ? <span className="datum-visually-hidden">{label}: </span> : null}
             {unavailableLabel}
@@ -149,12 +149,13 @@ export function QuantityField({
   }
 
   const message = view.problem?.code === 'owner' ? view.problem.message : view.problem ? describeProblem(view.problem) : hint;
-  const describedBy = [unitId, view.pending ? pendingId : null, message ? messageId : null].filter(Boolean).join(' ');
+  const unitless = def.unit === '';
+  const describedBy = [unitless ? null : unitId, view.pending ? pendingId : null, message ? messageId : null].filter(Boolean).join(' ') || undefined;
   const spoken = view.problem ? <>{label}: {errorLabel}: {message}{view.attempts % 2 ? '\u00a0' : ''}</> : null;
   return (
     <div className={cx('datum-quantity-cell', className)}>
       <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>{label}</label>
-      <div className="datum-quantity" data-editable="" data-state={view.pending ? 'pending' : undefined} onMouseDown={focusFromBoundary}>
+      <div className="datum-quantity" data-editable="" data-unitless={unitless ? '' : undefined} data-state={view.pending ? 'pending' : undefined} onMouseDown={focusFromBoundary}>
         <input
           {...inputProps}
           ref={input}
@@ -170,6 +171,7 @@ export function QuantityField({
           disabled={disabled}
           aria-invalid={view.problem ? true : undefined}
           aria-describedby={describedBy}
+          aria-required={def.required === true || undefined}
           aria-valuenow={view.valueNow}
           aria-valuetext={view.mixed ? mixedLabel : view.text || missingLabel}
           aria-valuemin={def.wrap || def.minExclusive ? undefined : def.min}
@@ -181,10 +183,13 @@ export function QuantityField({
           onCompositionEnd={(event) => controller.compositionEnd(event.currentTarget.value)}
           onKeyDown={(event) => {
             const key = { key: event.key, shiftKey: event.shiftKey, altKey: event.altKey, isComposing: event.nativeEvent.isComposing, keyCode: event.keyCode };
-            if (controller.keyDown(key)) event.preventDefault();
+            if (!controller.keyDown(key)) return;
+            event.preventDefault();
+            // An Escape used here puts the text back; it must not also close the dialog the field is in (#171).
+            if (event.key === 'Escape') event.stopPropagation();
           }}
         />
-        <span id={unitId} className="datum-quantity-unit">{def.unit}</span>
+        {unitless ? null : <span id={unitId} className="datum-quantity-unit">{def.unit}</span>}
         {view.pending ? <span id={pendingId} className="datum-visually-hidden">{pendingLabel}</span> : null}
       </div>
       {/* A description changing on a focused field is not spoken, so the problem is said

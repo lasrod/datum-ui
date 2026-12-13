@@ -2,7 +2,7 @@
 // DOM. @assurance-forge/datum-react renders it; bindQuantityInput gives it to a plain <input>, so a
 // page with no build step gets the same rules rather than a second copy of them.
 import { editText, formatNumber, formatQuantity, hasHiddenPrecision } from './format';
-import { parseQuantity, type QuantityDef, type QuantityValue } from './parse';
+import { parseQuantity, typedDigits, type QuantityDef, type QuantityValue } from './parse';
 import { quantityProblem, type QuantityProblem } from './problem';
 import { stepQuantity } from './step';
 
@@ -189,7 +189,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
     if (!changed(text)) return;
     const parsed = parseQuantity(text, options.read().def);
     const reason = parsed.kind === 'value'
-      ? options.onCommit(parsed.value, parsed.text.replace(/\.$/, ''))
+      ? options.onCommit(parsed.value, typedDigits(parsed.text, options.read().def))
       : options.onCommit(null, text.trim() || null);
     if (reason) {
       refused = text;
@@ -306,7 +306,7 @@ export function createQuantityController(options: QuantityControllerOptions) {
           const { def } = options.read();
           const parsed = parseQuantity(text, def);
           // Normalised at its typed precision: 12.5 for １２．５. Invalid stays verbatim.
-          if (changed(text)) options.onDraft?.(parsed.kind === 'value' ? parsed.text.replace(/\.$/, '') : text);
+          if (changed(text)) options.onDraft?.(parsed.kind === 'value' ? typedDigits(parsed.text, def) : text);
         }
       }
       notify();
@@ -334,7 +334,8 @@ export function createQuantityController(options: QuantityControllerOptions) {
         text,
         pending: options.read().draft !== undefined,
         problem,
-        valueNow: parsed ? (parsed.kind === 'value' && !checked ? parsed.value : undefined) : number,
+        // An entry that is refused, by the rules or the owner, is not the quantity's value.
+        valueNow: parsed ? (parsed.kind === 'value' && !checked && !owner ? parsed.value : undefined) : number,
         mixed: value.state === 'mixed' && live === undefined,
         attempts,
         editable: value.state !== 'unavailable',

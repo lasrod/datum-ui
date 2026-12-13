@@ -2,7 +2,8 @@ import { exactText, formatNumber } from './format';
 import { parseQuantity, type QuantityDef } from './parse';
 
 export type QuantityProblem =
-  | { code: 'required' | 'number' | 'comma' | 'precision'; quiet: boolean }
+  /** `integer`: not a whole number, where one is asked for. */
+  | { code: 'required' | 'number' | 'comma' | 'precision' | 'integer'; quiet: boolean }
   | { code: 'unit'; unit: string; quiet: boolean }
   | { code: 'min' | 'above'; min: number; unit: string; decimals: number; quiet: boolean }
   | { code: 'max'; max: number; unit: string; decimals: number; quiet: boolean }
@@ -23,13 +24,18 @@ const boundDecimals = (def: QuantityDef, ...bounds: number[]) =>
 export function quantityProblem(text: string, def: QuantityDef): QuantityProblem | null {
   const parsed = parseQuantity(text, def);
   if (parsed.kind === 'rejected') {
-    return parsed.code === 'unit' ? { code: 'unit', unit: def.unit, quiet: false } : { code: parsed.code, quiet: false };
+    if (parsed.code === 'unit') return { code: 'unit', unit: def.unit, quiet: false };
+    // A whole number has no point to write instead of the comma, and no 12.5 to give as the example.
+    const whole = def.integer && parsed.code !== 'precision';
+    return { code: whole ? 'integer' : parsed.code, quiet: false };
   }
   if (parsed.kind === 'incomplete') {
     if (text.trim() === '' && def.required === false) return null;
-    return { code: text.trim() === '' ? 'required' : 'number', quiet: true };
+    return { code: text.trim() === '' ? 'required' : def.integer ? 'integer' : 'number', quiet: true };
   }
   const { value } = parsed;
+  // More typing cannot make a fraction whole, so it speaks now.
+  if (def.integer && !Number.isInteger(value)) return { code: 'integer', quiet: false };
   const detail = { unit: def.unit, quiet: true };
   if (def.wrap && def.min !== undefined && def.max !== undefined) {
     return value < def.min || value >= def.max ? { code: 'range', min: def.min, max: def.max, decimals: boundDecimals(def, def.min, def.max), ...detail } : null;
@@ -40,6 +46,10 @@ export function quantityProblem(text: string, def: QuantityDef): QuantityProblem
   return null;
 }
 
+/** A bound and its unit; a count has no unit. */
+const measured = (value: number, problem: { decimals: number; unit: string }) =>
+  `${formatNumber(value, problem.decimals)}${problem.unit ? ` ${problem.unit}` : ''}`;
+
 /** English words for a problem. A product passes its own translation. */
 export function describeQuantityProblem(problem: QuantityProblem): string {
   switch (problem.code) {
@@ -47,11 +57,12 @@ export function describeQuantityProblem(problem: QuantityProblem): string {
     case 'number': return 'Enter a number, such as 12.5.';
     case 'comma': return 'Use a point for decimals, not a comma.';
     case 'precision': return 'Enter at most 15 significant digits.';
-    case 'unit': return `Enter this value in ${problem.unit}.`;
-    case 'min': return `Enter ${formatNumber(problem.min, problem.decimals)} ${problem.unit} or more.`;
-    case 'above': return `Enter more than ${formatNumber(problem.min, problem.decimals)} ${problem.unit}.`;
-    case 'max': return `Enter ${formatNumber(problem.max, problem.decimals)} ${problem.unit} or less.`;
-    case 'range': return `Enter ${formatNumber(problem.min, problem.decimals)} ${problem.unit} or more, and below ${formatNumber(problem.max, problem.decimals)} ${problem.unit}.`;
+    case 'integer': return 'Enter a whole number, such as 12.';
+    case 'unit': return problem.unit ? `Enter this value in ${problem.unit}.` : 'Enter a number without a unit.';
+    case 'min': return `Enter ${measured(problem.min, problem)} or more.`;
+    case 'above': return `Enter more than ${measured(problem.min, problem)}.`;
+    case 'max': return `Enter ${measured(problem.max, problem)} or less.`;
+    case 'range': return `Enter ${measured(problem.min, problem)} or more, and below ${measured(problem.max, problem)}.`;
     case 'owner': return problem.message;
   }
 }

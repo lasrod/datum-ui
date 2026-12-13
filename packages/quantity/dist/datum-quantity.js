@@ -38,7 +38,13 @@ function parseQuantity(input, def) {
   return { kind: "rejected", code: "number" };
 }
 function inputModeFor(def) {
-  return def.displayDecimals === 0 && Number.isInteger(def.step) && (def.min ?? -1) >= 0 ? "numeric" : "text";
+  const whole = def.integer || def.displayDecimals === 0 && Number.isInteger(def.step);
+  return whole && (def.min ?? -1) >= 0 ? "numeric" : "text";
+}
+function typedDigits(text, def) {
+  if (!def.integer) return text.replace(/\.$/, "");
+  const whole = text.replace(/\.0*$/, "");
+  return /\d/.test(whole) ? whole : `${whole}0`;
 }
 
 // src/format.ts
@@ -100,16 +106,19 @@ function stepQuantity(text, direction, def, power = 0) {
   const parsed = parseQuantity(text, def);
   if (parsed.kind !== "value") return null;
   const { value } = parsed;
+  if (def.integer && !Number.isInteger(value)) return null;
   if (def.min !== void 0 && (def.minExclusive ? value <= def.min : value < def.min)) return null;
   if (def.max !== void 0 && (def.wrap ? value >= def.max : value > def.max)) return null;
   const stepText = exactText(def.step);
   const shift = Math.max(0, -power);
   const bounds = [def.min, def.max].flatMap((bound) => bound === void 0 ? [] : [decimalsOf(exactText(bound))]);
   const places = Math.max(decimalsOf(parsed.text), decimalsOf(stepText) + shift, ...bounds);
-  const by = scaled(stepText, places) * 10n ** BigInt(Math.max(0, power)) / 10n ** BigInt(shift);
+  let by = scaled(stepText, places) * 10n ** BigInt(Math.max(0, power)) / 10n ** BigInt(shift);
+  const one = 10n ** BigInt(places);
+  if (def.integer) by = by < one ? one : by - by % one;
   let next = scaled(parsed.text, places) + (direction === 1 ? by : -by);
-  const low = def.min === void 0 ? void 0 : scaled(exactText(def.min), places);
-  const high = def.max === void 0 ? void 0 : scaled(exactText(def.max), places);
+  const low = def.min === void 0 ? void 0 : scaled(exactText(def.integer && !def.minExclusive ? Math.ceil(def.min) : def.min), places);
+  const high = def.max === void 0 ? void 0 : scaled(exactText(def.integer ? Math.floor(def.max) : def.max), places);
   if (def.wrap && low !== void 0 && high !== void 0) {
     const span = high - low;
     next = ((next - low) % span + span) % span + low;
@@ -132,13 +141,16 @@ var boundDecimals = (def, ...bounds) => Math.max(def.displayDecimals, ...bounds.
 function quantityProblem(text, def) {
   const parsed = parseQuantity(text, def);
   if (parsed.kind === "rejected") {
-    return parsed.code === "unit" ? { code: "unit", unit: def.unit, quiet: false } : { code: parsed.code, quiet: false };
+    if (parsed.code === "unit") return { code: "unit", unit: def.unit, quiet: false };
+    const whole = def.integer && parsed.code !== "precision";
+    return { code: whole ? "integer" : parsed.code, quiet: false };
   }
   if (parsed.kind === "incomplete") {
     if (text.trim() === "" && def.required === false) return null;
-    return { code: text.trim() === "" ? "required" : "number", quiet: true };
+    return { code: text.trim() === "" ? "required" : def.integer ? "integer" : "number", quiet: true };
   }
   const { value } = parsed;
+  if (def.integer && !Number.isInteger(value)) return { code: "integer", quiet: false };
   const detail = { unit: def.unit, quiet: true };
   if (def.wrap && def.min !== void 0 && def.max !== void 0) {
     return value < def.min || value >= def.max ? { code: "range", min: def.min, max: def.max, decimals: boundDecimals(def, def.min, def.max), ...detail } : null;
@@ -148,6 +160,7 @@ function quantityProblem(text, def) {
   if (def.max !== void 0 && value > def.max) return { code: "max", max: def.max, decimals: boundDecimals(def, def.max), ...detail };
   return null;
 }
+var measured = (value, problem) => `${formatNumber(value, problem.decimals)}${problem.unit ? ` ${problem.unit}` : ""}`;
 function describeQuantityProblem(problem) {
   switch (problem.code) {
     case "required":
@@ -158,16 +171,18 @@ function describeQuantityProblem(problem) {
       return "Use a point for decimals, not a comma.";
     case "precision":
       return "Enter at most 15 significant digits.";
+    case "integer":
+      return "Enter a whole number, such as 12.";
     case "unit":
-      return `Enter this value in ${problem.unit}.`;
+      return problem.unit ? `Enter this value in ${problem.unit}.` : "Enter a number without a unit.";
     case "min":
-      return `Enter ${formatNumber(problem.min, problem.decimals)} ${problem.unit} or more.`;
+      return `Enter ${measured(problem.min, problem)} or more.`;
     case "above":
-      return `Enter more than ${formatNumber(problem.min, problem.decimals)} ${problem.unit}.`;
+      return `Enter more than ${measured(problem.min, problem)}.`;
     case "max":
-      return `Enter ${formatNumber(problem.max, problem.decimals)} ${problem.unit} or less.`;
+      return `Enter ${measured(problem.max, problem)} or less.`;
     case "range":
-      return `Enter ${formatNumber(problem.min, problem.decimals)} ${problem.unit} or more, and below ${formatNumber(problem.max, problem.decimals)} ${problem.unit}.`;
+      return `Enter ${measured(problem.min, problem)} or more, and below ${measured(problem.max, problem)}.`;
     case "owner":
       return problem.message;
   }
@@ -266,7 +281,7 @@ function createQuantityController(options) {
     refused = void 0;
     if (!changed(text)) return;
     const parsed = parseQuantity(text, options.read().def);
-    const reason = parsed.kind === "value" ? options.onCommit(parsed.value, parsed.text.replace(/\.$/, "")) : options.onCommit(null, text.trim() || null);
+    const reason = parsed.kind === "value" ? options.onCommit(parsed.value, typedDigits(parsed.text, options.read().def)) : options.onCommit(null, text.trim() || null);
     if (reason) {
       refused = text;
       refusal = reason;
@@ -374,7 +389,7 @@ function createQuantityController(options) {
         else if (options.read().draft !== void 0 || changed(text)) {
           const { def } = options.read();
           const parsed = parseQuantity(text, def);
-          if (changed(text)) options.onDraft?.(parsed.kind === "value" ? parsed.text.replace(/\.$/, "") : text);
+          if (changed(text)) options.onDraft?.(parsed.kind === "value" ? typedDigits(parsed.text, def) : text);
         }
       }
       notify();
@@ -400,7 +415,8 @@ function createQuantityController(options) {
         text,
         pending: options.read().draft !== void 0,
         problem,
-        valueNow: parsed ? parsed.kind === "value" && !checked ? parsed.value : void 0 : number,
+        // An entry that is refused, by the rules or the owner, is not the quantity's value.
+        valueNow: parsed ? parsed.kind === "value" && !checked && !owner ? parsed.value : void 0 : number,
         mixed: value.state === "mixed" && live === void 0,
         attempts,
         editable: value.state !== "unavailable"
@@ -446,6 +462,7 @@ function bindQuantityInput(input, options) {
   });
   input.setAttribute("role", "spinbutton");
   input.autocomplete = "off";
+  if (options.def.required === true) input.setAttribute("aria-required", "true");
   input.setAttribute("inputmode", options.acceptText ? "text" : inputModeFor(options.def));
   const listeners = [
     ["focus", () => {
@@ -457,7 +474,9 @@ function bindQuantityInput(input, options) {
     ["compositionstart", () => controller.compositionStart()],
     ["compositionend", () => controller.compositionEnd(input.value)],
     ["keydown", (event) => {
-      if (controller.keyDown(event)) event.preventDefault();
+      if (!controller.keyDown(event)) return;
+      event.preventDefault();
+      if (event.key === "Escape") event.stopPropagation();
     }]
   ];
   for (const [name, listener] of listeners) input.addEventListener(name, listener);
