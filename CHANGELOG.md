@@ -30,11 +30,25 @@ break the contract, and this file says how to migrate. See
 - Workbench: the **Case languages** screen, Assurance Forge's element properties for a case in two languages,
   with fixtures for English and Japanese (reference), English only (with either interface language) and a
   stress case (four values, one with no language, a German name, long Japanese, a 200px dock).
+- `ListBox`: typing a name goes to the next available item whose label starts with it, as in a `Tree`
+  (#129, `decisions/0052`). It selects the item in a selection list and only moves the focus in an action
+  list. A product that used a plain letter as a shortcut inside a list should know the list now takes it.
 
 ### Fixed
 
 - `Field`: an `aria-describedby` given to it adds to the description it builds (the hint or error, the unit)
   instead of replacing it, so a grid `FieldLabel`'s status can be named without losing the rest.
+- `ListBox`: Enter or Space selects the focused item when it is not selected yet, so Tab then Enter chooses
+  the first item of a list with nothing selected (#148). Both still bubble, for an action of the product's
+  own. The first ArrowDown still selects that item, as `decisions/0049` has it.
+- `ListBox`: with every item unavailable the first one holds the Tab stop, in a selection list as in an
+  action list, so the list can still be reached and read (#129).
+- List: an item's icon and meta sit on its label's first line when the label has more than one, instead of
+  between its lines (#134).
+- List and tree, forced colours: a selected row has a bar on its inline-start edge, not the outline that also
+  says where the focus is (#129).
+- List and tree: a row is the box that absolutely placed content in it stays in, so hidden text in a label
+  scrolls with its row (#151). A product that set `position: relative` for this can drop it.
 
 ### Tooling
 

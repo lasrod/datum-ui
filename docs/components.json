@@ -176,7 +176,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-list" }
       ],
       "contract": ["Long lists", "A list whose items open something", "A list item with a second line, and groups"],
-      "decisions": ["0047", "0048", "0049", "0050"],
+      "decisions": ["0047", "0048", "0049", "0050", "0052"],
       "keyboard": [
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects with arrow keys" },
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "opens the focused item with Enter or Space with no modifier, and with a click" },
@@ -186,7 +186,11 @@
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects the item that holds the Tab stop with the first ArrowDown, then moves on" },
         { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "grouped list with nothing selected: the first ArrowDown selects the first item, not the one after it" },
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "keeps the focus and the Tab stop on the focused option when it moves to another group, in a selection list" },
-        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "grouped list: the focused option moved to another group keeps the focus and the Tab stop" }
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "grouped list: the focused option moved to another group keeps the focus and the Tab stop" },
+        { "in": "packages/react/src/components/list/List.test.tsx", "label": "leaves Enter and Space with a modifier alone, and chooses nothing from an unavailable option" },
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list with nothing selected: Enter selects the focused option" },
+        { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects the option whose label starts with what is typed, and a repeated letter goes to the next" },
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list: typing a name moves the focus to the option it starts" }
       ],
       "screenReaders": []
     },

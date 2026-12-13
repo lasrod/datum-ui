@@ -306,7 +306,7 @@ describe('ListBox with an action (#128)', () => {
 });
 
 describe('ListBox selection (unchanged by #128)', () => {
-  it('selects on a click, and Enter and Space do nothing of their own', async () => {
+  it('selects on a click, and Enter and Space do nothing on the option already selected', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<ListBox label="Entities" value="a" onChange={onChange}
@@ -715,6 +715,154 @@ describe('ListBox keeps the focus when its items change (#145)', () => {
     expect(document.body).toHaveFocus();
     rerender(<Select groups={MOVED} />);
     expect(document.body).toHaveFocus();
+  });
+});
+
+describe('ListBox: Enter and Space choose the focused option (#148)', () => {
+  const ITEMS = [
+    { value: 'a', label: 'Ego' },
+    { value: 'b', label: 'Target' },
+    { value: 'c', label: 'Pedestrian', disabled: true },
+  ];
+  const option = (name: string) => screen.getByRole('option', { name });
+  function Demo({ onChange }: { onChange: (value: string) => void }) {
+    const [v, setV] = useState<string | null>(null);
+    return <ListBox label="Entities" value={v} onChange={(next) => { onChange(next); setV(next); }} items={ITEMS} />;
+  }
+
+  it.each([['Enter', '{Enter}'], ['Space', ' ']])('%s selects the option that holds the Tab stop when nothing is selected, once', async (_, key) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Demo onChange={onChange} />);
+    await user.tab();
+    await user.keyboard(key);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('a');
+    expect(option('Ego')).toHaveAttribute('aria-selected', 'true');
+    // Already chosen: nothing to say again.
+    await user.keyboard(key);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    await user.keyboard('{ArrowDown}');
+    expect(option('Target')).toHaveFocus();
+  });
+
+  it('leaves Enter and Space with a modifier alone, and chooses nothing from an unavailable option', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Demo onChange={onChange} />);
+    await user.tab();
+    await user.keyboard('{Control>}{Enter}{/Control}{Shift>} {/Shift}');
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(option('Pedestrian'), { key: 'Enter' });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('never scrolls the page with Space, and leaves an Enter it does not use to the product', async () => {
+    render(<ListBox label="Entities" value="a" onChange={() => {}} items={ITEMS} />);
+    // fireEvent returns false when the default was prevented.
+    expect(fireEvent.keyDown(option('Ego'), { key: ' ' })).toBe(false);
+    expect(fireEvent.keyDown(option('Ego'), { key: 'Enter' })).toBe(true);
+  });
+});
+
+describe('ListBox with no available option (#129)', () => {
+  const NONE = [{ value: 'a', label: 'Ego', disabled: true }, { value: 'b', label: 'Target', disabled: true }];
+
+  it('keeps its Tab stop on the first option, which the keys do not choose', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ListBox label="Entities" value={null} onChange={onChange} items={NONE} />);
+    await user.tab();
+    const first = screen.getByRole('option', { name: 'Ego' });
+    expect(first).toHaveFocus();
+    expect(first).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{ArrowDown}{End}{Enter} t');
+    expect(first).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('ListBox type-ahead (#129)', () => {
+  const ITEMS = [
+    { value: 'br', label: 'Braking system' },
+    { value: 'st', label: 'Steering assistance' },
+    { value: 'bo', label: <span>Body control</span>, meta: 'steel' },
+    { value: 'bx', label: 'Box (locked)', disabled: true },
+    { value: 'b2', label: 'Braking test' },
+  ];
+  const option = (name: string | RegExp) => screen.getByRole('option', { name });
+  function Select({ onChange }: { onChange?: (value: string) => void }) {
+    const [v, setV] = useState<string | null>(null);
+    return <ListBox label="Systems" value={v} onChange={(next) => { onChange?.(next); setV(next); }} items={ITEMS} />;
+  }
+
+  it('selects the option whose label starts with what is typed, and a repeated letter goes to the next', async () => {
+    const user = userEvent.setup();
+    render(<Select />);
+    await user.tab();
+    // Nothing is selected, so the first letter starts from the first option, as the arrows do (decisions/0049).
+    await user.keyboard('b');
+    expect(option('Braking system')).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('b');
+    expect(option(/Body control/)).toHaveFocus();
+    expect(option(/Body control/)).toHaveAttribute('aria-selected', 'true');
+    // Past the unavailable option, then round to the first again.
+    await user.keyboard('b');
+    expect(option('Braking test')).toHaveFocus();
+    await user.keyboard('b');
+    expect(option('Braking system')).toHaveFocus();
+  });
+
+  it('takes a space as part of a name being typed, not as a press', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<ListBox label="Systems" items={ITEMS} onAction={onAction} />);
+    await user.tab();
+    await user.keyboard('braking t');
+    expect(option('Braking test')).toHaveFocus();
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('only moves the focus in an action list, and Space opens again once the name is no longer being typed', () => {
+    vi.useFakeTimers();
+    try {
+      const onAction = vi.fn();
+      render(<ListBox label="Systems" items={ITEMS} onAction={onAction} />);
+      act(() => option('Braking system').focus());
+      fireEvent.keyDown(option('Braking system'), { key: 's' });
+      expect(option('Steering assistance')).toHaveFocus();
+      expect(onAction).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(600);
+      fireEvent.keyDown(option('Steering assistance'), { key: ' ' });
+      fireEvent.keyUp(option('Steering assistance'), { key: ' ' });
+      expect(onAction).toHaveBeenCalledExactlyOnceWith('st');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does nothing for a letter no option starts with, for a chord, or while an input method composes', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Select onChange={onChange} />);
+    await user.tab();
+    await user.keyboard('x{Control>}s{/Control}');
+    fireEvent.keyDown(option('Braking system'), { key: 's', isComposing: true });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(option('Braking system')).toHaveFocus();
+  });
+
+  it('finds an option in another group', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ListBox label="Systems" value="br" onChange={onChange}
+      groups={[{ id: 'one', heading: 'Safety', items: [ITEMS[0]!] }, { id: 'two', heading: 'Comfort', items: [ITEMS[1]!] }]} />);
+    await user.tab();
+    await user.keyboard('st');
+    expect(onChange).toHaveBeenLastCalledWith('st');
+    // The heading is not an option: its name is not found.
+    onChange.mockClear();
+    fireEvent.keyDown(option('Steering assistance'), { key: 'c' });
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 
