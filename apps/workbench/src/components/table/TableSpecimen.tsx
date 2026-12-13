@@ -194,7 +194,8 @@ export function TableHelpSpecimen() {
   return (
     <Block title="Table, a (?) on every row" note="A list whose rows can each be asked about is a Table, not a ListBox: an option cannot hold a button. The (?) has a column of its own and is not a Tab stop. F2 on the row goes to it, Enter or Space opens it, Escape closes it, and Escape again returns to the row. A click on one opens it and selects its row.">
       <div className="wb-surface" data-table-help="" style={{ inlineSize: '24rem', maxInlineSize: '100%', padding: 0, overflow: 'auto' }}>
-        <Table label={ja ? '問題' : 'Problems'} columns={columns} rows={ja ? PROBLEMS_JA : PROBLEMS} getRowId={(r) => r.id} selected={selected} onSelect={setSelected} />
+        <Table label={ja ? '問題' : 'Problems'} columns={columns} rows={ja ? PROBLEMS_JA : PROBLEMS} getRowId={(r) => r.id} selected={selected} onSelect={setSelected}
+          linksHint={ja ? 'F2で説明に移動、Escapeで行に戻る' : 'F2 moves to the explanation, Escape back'} />
       </div>
     </Block>
   );

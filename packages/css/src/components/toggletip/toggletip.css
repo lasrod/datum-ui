@@ -31,7 +31,8 @@
  * glyph 8px in. In a property label it is no wider than the glyph and the column gap either side, so
  * never on the value. Over a
  * control (a field's label line, a property label in a stacked row) it is 24px tall, the chip 2px round
- * the glyph and the focus ring on the chip's edge, so none of them touches the control. Elsewhere hover
+ * the glyph and the focus ring on the chip's edge, so none of them touches the control. In a table's cell
+ * the chip and ring are the same, so a compact row holds them whole. Elsewhere hover
  * and open show a chip 4px round the glyph, with the focus ring round the chip.
  *
  * Its live region must be in the accessibility tree before its text. A closed native popover is not
@@ -209,6 +210,18 @@
       --_datum-toggletip-lift: calc(var(--datum-space-4) - var(--_hit-block) / 2);
       --_datum-toggletip-glyph-dy: calc(var(--datum-type-control-line-height) / 2 + var(--datum-space-4) - var(--_hit-block) / 2);
     }
+  }
+
+  /* A table's cell: a compact row is as tall as the chip and paints nothing outside itself (table.css), so the
+     chip is 2px round the glyph, with the focus ring on its edge. */
+  .datum-table-cell {
+    --_datum-toggletip-chip-inset: 2px;
+    --_datum-toggletip-ring-inset: var(--datum-focus-width);
+  }
+
+  /* A dialog's title line has its body 12px under it: the hit area is 8px above and below the line at most. */
+  .datum-dialog-title-row {
+    --_datum-toggletip-hit-block: min(var(--datum-list-row-height), var(--datum-type-prose-line-height) + 2 * var(--datum-space-8));
   }
 
   /* A checkbox: after its label, which is a target of its own, so the hit area starts where the label

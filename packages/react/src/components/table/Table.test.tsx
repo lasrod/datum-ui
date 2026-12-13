@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useState } from 'react';
-import { Button, DatumRoot, Dialog, ExternalLink, Table, tableColumns, type TableColumn, type TableSort } from '../../index';
+import { Button, DatumRoot, Dialog, ExternalLink, Table, tableColumns, Toggletip, type TableColumn, type TableSort } from '../../index';
 
 type Row = { id: string; ident: string; name: string; size: number };
 const ROWS: Row[] = [
@@ -464,6 +464,21 @@ describe('Table', () => {
       // A double click elsewhere on the row is still its action.
       fireEvent.doubleClick(within(row(/Sn2/)).getByRole('rowheader'));
       expect(onAction).toHaveBeenCalledWith('b');
+    });
+
+    it('a double click on the text a toggletip in a cell opened is the text\'s, not the row\'s', async () => {
+      const user = userEvent.setup();
+      const onSelect = vi.fn();
+      const onAction = vi.fn();
+      render(
+        <Table label="Problems" rows={[{ id: 'p1' }]} getRowId={(r) => r.id} selected={null} onSelect={onSelect} onAction={onAction} actionHint="Enter shows it"
+          columns={[{ id: 'id', header: 'ID', cell: (r) => r.id }, { id: 'about', header: 'About', cell: () => <Toggletip label="About p1">Why it matters.</Toggletip> }]} />,
+      );
+      await user.click(screen.getByRole('button', { name: 'About p1' }));
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      await user.dblClick(screen.getByText('Why it matters.'));
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(onAction).not.toHaveBeenCalled();
     });
 
     it('the second click of a double click on a link that opens a tab itself is prevented, and the first is not', () => {

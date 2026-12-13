@@ -121,10 +121,12 @@ export default async function toggletipChecks({ hash, check, open, active, box, 
       const last = [...title.getClientRects()].at(-1);
       const mark = row.querySelector('.datum-toggletip').getBoundingClientRect();
       return { lines: title.getClientRects().length, off: mark.top + mark.height / 2 - (last.top + last.height / 2), after: mark.left + mark.width / 2 - 8 - last.right,
+        toBody: el.querySelector('.datum-dialog-body').getBoundingClientRect().top - mark.bottom,
         row: row.getBoundingClientRect().height / parseFloat(getComputedStyle(row).lineHeight), over: el.scrollWidth - el.clientWidth };
     });
     check(`${at}: the mark is 8px after the title's last word, on its line, and the line does not grow`,
       Math.abs(line.off) <= 2.5 && Math.abs(line.after - 8) <= 1 && Math.abs(line.row - line.lines) < 0.02 && line.over <= 0 && (width !== 300 || line.lines > 1), JSON.stringify(line));
+    check(`${at}: the mark's hit area ends above the body`, line.toBody >= 0, String(line.toBody));
     const order = [];
     await dialog.locator('.datum-dialog-title-row .datum-toggletip').focus();
     for (let i = 0; i < 5; i++) {

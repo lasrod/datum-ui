@@ -217,8 +217,19 @@ export default async function tableChecks({ open, hash, check, active, box, wind
     const help = asked.locator('[data-table-help]');
     const chosen = () => help.locator('tbody [aria-selected="true"]').evaluateAll((rows) => rows.map((r) => r.textContent.replace(/\u2060/g, '')).join('|'));
     const onMark = () => asked.evaluate(() => ({ on: document.activeElement.getAttribute('aria-label') ?? document.activeElement.getAttribute('role'), open: document.activeElement.getAttribute('aria-expanded') }));
+    // A compact row is 24px and paints nothing outside itself, so the mark's chip and its ring fit inside it.
+    const ringIn = await help.locator('tbody [role="row"] .datum-toggletip').first().evaluate((el) => {
+      el.focus();
+      const row = el.closest('[role="row"]').getBoundingClientRect();
+      const at = el.getBoundingClientRect();
+      const chip = getComputedStyle(el, '::before');
+      const out = Math.max(0, parseFloat(chip.outlineOffset) + parseFloat(chip.outlineWidth));
+      const top = at.top + parseFloat(chip.top) - out;
+      return { above: top - row.top, below: row.bottom - (top + parseFloat(chip.height) + 2 * out) };
+    });
+    check('table help: the chip and its focus ring are whole inside a compact row', ringIn.above >= 0 && ringIn.below >= 0, JSON.stringify(ringIn));
     check('table help: the marks are not Tab stops', await help.evaluate((el) => [...el.querySelectorAll('button, [tabindex]')].filter((n) => n.tabIndex === 0).length) === 1);
-    await help.locator('tbody [role="row"][tabindex="0"]').focus();
+    await help.locator('tbody [aria-selected="true"]').focus();
     await asked.keyboard.press('F2');
     await asked.keyboard.press('Enter');
     let mark = await onMark();

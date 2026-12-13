@@ -22,11 +22,13 @@ An explanation goes behind a (?), never as a sentence in the frame (`decisions/0
    draws none, as a `Field` does.
 2. **A dialog's title row does not wrap, and the title in it does**, so the mark stays with the last word
    (`decisions/0041`).
-3. **The mark is not where a dialog's focus starts.** That stays as `decisions/0055` has it.
+3. **The mark is not where a dialog's focus starts.** That stays as `decisions/0055` has it. A native `<dialog>` starts
+   on its first control, so plain HTML gives `autofocus` to what it should start on.
 4. **A list whose rows can each be asked about is a `Table`**, with the mark in a column of its own on every row.
    The table already takes a control in a cell out of the Tab order and reaches it with F2 (`decisions/0046`),
    and a click on the mark opens it and selects its row, as a click on a link does, so the selection and the text
-   are about the same row. Nothing is added to `ListBox` or `Toggletip`.
+   are about the same row. A press in the open text is the text's, not the row's. The product's `linksHint` says what
+   F2 goes to. Nothing is added to `ListBox` or `Toggletip`.
 
 ## Options for the rows
 

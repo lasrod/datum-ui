@@ -289,7 +289,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   end, and over a control it ends on the control's top edge, hung from the line's top (`decisions/0042`). Never inside a `<summary>` or a button: after a section's title
   it is beside the heading, which takes `Section`'s `toggletip` (`decisions/0041`), and after a dialog's title
   beside that heading, in `Dialog`'s `toggletip`, so in neither its name nor its description; it is not where the
-  dialog's focus starts (`decisions/0056`). A word joiner does not
+  dialog's focus starts, so a page without React puts `autofocus` on what is (`decisions/0056`). A word joiner does not
   keep it with a wrapping label's last word, since a browser may wrap before any inline-block; a host keeps
   it there by not wrapping its line and letting the label in it wrap, as a section's title line does. An instruction needed to fill a field is the field's hint, not a toggletip (WCAG
   3.3.2). In a menu, `MenuItem`'s `help` is a mark whose text is the item's description and a tooltip beside
@@ -469,7 +469,8 @@ A list of things to open, such as a welcome page's recent files, is a `ListBox` 
 - **Records with columns are a `Table`** with `onAction`; two or three actions are buttons. A list whose
   items hold buttons or links of their own is not a listbox (APG). Where each row can be asked about, it is a
   `Table` with a `Toggletip` on every row, in a column of its own: not a Tab stop, reached with F2, and a
-  click on it also selects its row, as on a link (`decisions/0056`).
+  click on it also selects its row, as on a link. Give the table a `linksHint` that names what
+  is there, such as "F2 moves to the explanation, Escape back" (`decisions/0056`).
 - **One command on each item of a plain list**, such as a candidate with "File as finding…", is a secondary
   button at the item's end, and its name starts with the words seen and says which item ("File as finding…: G2").
   Where the items can be chosen, the command is one button that acts on the chosen item instead (#151).

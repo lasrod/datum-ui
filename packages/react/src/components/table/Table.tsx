@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
+import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
 import { cx, ids as describedBy, isRtl, shownText } from '../../internal';
@@ -627,12 +627,15 @@ type TableRowProps<R, K extends string> = {
   onAction?: (id: K) => void;
 };
 
+/** Whether an event began in the row, not in what a control in it drew elsewhere in the page: React passes it on from there too. */
+const inRow = (event: MouseEvent<HTMLElement>) => event.currentTarget.contains(event.target as Node);
+
 const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns, selected, tabbable, rowIndex, onSelect, onAction }: TableRowProps<R, K>) {
   return (
     <tr className="datum-table-row" role="row" data-id={id} aria-rowindex={rowIndex} aria-selected={selected} tabIndex={tabbable ? 0 : -1}
       // A click on a link selects the row and opens the link; a double click on one is not the row's action.
-      onClick={() => onSelect(id)}
-      onDoubleClick={onAction ? (event) => { if (!(event.target as Element).closest?.(TABLE_CELL_WIDGETS)) onAction(id); } : undefined}>
+      onClick={(event) => { if (inRow(event)) onSelect(id); }}
+      onDoubleClick={onAction ? (event) => { if (inRow(event) && !(event.target as Element).closest?.(TABLE_CELL_WIDGETS)) onAction(id); } : undefined}>
       {columns.map((column) => {
         const Cell = column.rowHeader ? 'th' : 'td';
         return (
