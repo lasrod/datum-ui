@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocale } from 'react-aria-components';
 import { FocusScope } from 'react-aria/FocusScope';
@@ -114,8 +114,9 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
   // One open at a time, among toggletips and every other tip (decisions/0038).
   useOneOpenTip(open, close);
 
-  // Escape closes it wherever focus is, and goes no further: the first Escape is the toggletip's.
-  useEffect(() => {
+  // Escape closes it wherever focus is, and goes no further: the first Escape is the toggletip's. Heard
+  // from the moment it is drawn (#152).
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;

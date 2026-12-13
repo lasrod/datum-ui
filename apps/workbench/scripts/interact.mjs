@@ -472,6 +472,9 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
   await page.getByRole('menuitem', { name: 'Delete…' }).click();
   await page.waitForTimeout(200);
   check('dialog: starts on the safe choice', (await active(page)) === 'Cancel', await active(page));
+  // Described by its message, so it is read as the dialog opens, and not by its buttons (#159).
+  const described = await page.getByRole('alertdialog').evaluate((el) => (el.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.tagName).join(' '));
+  check('dialog: an alert dialog is described by its paragraphs', described === 'P', described);
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   check('dialog: Tab stays inside', (await active(page)) === 'Cancel', await active(page));
@@ -1646,7 +1649,7 @@ await workspaceChecks({ hash, check, open });
   check('definitions: it does not follow the pointer along the term, and stays while the pointer crosses to it and rests on it (WCAG 1.4.13)',
     same && Math.abs(same.left - t.left) < 0.5 && kept?.text === t.text && Math.abs(kept.top - t.top) < 0.5, JSON.stringify({ same, kept }));
   const left = await timeAfterMove(page, '[role=tooltip]', false, t.right + 300, t.bottom + 200);
-  check('definitions: it closes 200 ms after the pointer leaves it', left !== null && left >= 190, `${left} ms`);
+  check('definitions: it closes 200 ms after the pointer leaves it', left !== null && left >= 190 && left < 2000, `${left} ms`);
 
   // Within 300 ms of one closing, the next opens at once.
   await page.mouse.move(unintended.left + 6, unintended.y);
@@ -1748,6 +1751,25 @@ for (const density of ['compact', 'touch']) {
   });
   check(`dialog body (${density}): 8px between paragraphs and before the checkbox`, spacing.gaps.length === 3 && spacing.gaps.every((g) => g === 8), JSON.stringify(spacing.gaps));
   check(`dialog body (${density}): a checkbox keeps its own width`, spacing.checkbox < spacing.body, `${spacing.checkbox} of ${spacing.body}`);
+  await page.context().close();
+}
+
+// --- A status that wraps keeps its glyph on its first line (#155); Japanese breaks between phrases (#126) ---
+for (const density of ['compact', 'touch']) {
+  const page = await open(hash({ page: 'components', density }));
+  const at = await page.evaluate(() => [...document.querySelectorAll('[data-status-wrapped] .datum-status')].map((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const lines = [...range.getClientRects()];
+    const glyph = getComputedStyle(el, '::before');
+    const middle = el.getBoundingClientRect().top + parseFloat(glyph.marginBlockStart) + parseFloat(glyph.blockSize) / 2;
+    const over = Math.max(...lines.map((line) => line.right)) - el.parentElement.getBoundingClientRect().right;
+    return { tone: el.dataset.tone ?? 'neutral', lines: lines.length, over: Math.round(over), off: middle - (lines[0].top + lines[0].height / 2) };
+  }));
+  check(`status (${density}): wrapped, its glyph is on its first line in every tone, and no line is wider than its room`, at.length === 10 && at.every((s) => s.lines >= 2 && Math.abs(s.off) <= 1 && s.over <= 0), JSON.stringify(at));
+  const breaks = await page.evaluate(() => ['.datum-dialog-title', '.datum-dialog-body > p'].map((s) => getComputedStyle(document.querySelector(`[data-testid="dialog-ja"] ${s}`)).wordBreak));
+  const latin = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="dialog-paragraphs"] p')).wordBreak);
+  check(`dialog (${density}): Japanese breaks between phrases, and other text as before`, breaks.every((b) => b === 'auto-phrase') && latin === 'normal', `${breaks.join(' ')} ${latin}`);
   await page.context().close();
 }
 
@@ -2179,7 +2201,7 @@ const markGeometry = `(mark) => {
   const rb = await run.boundingBox();
   const opened = await timeAfterMove(page, '.datum-tooltip[data-reason]', true, rb.x + rb.width / 2, rb.y + rb.height / 2);
   const late = await tipOf();
-  check('reason: hover opens it after 300 ms, not before', opened !== null && opened >= 290 && late?.text === 'Connect a runtime first', `${opened} ms ${late?.text}`);
+  check('reason: hover opens it after 300 ms, not before', opened !== null && opened >= 290 && opened < 2000 && late?.text === 'Connect a runtime first', `${opened} ms ${late?.text}`);
   check('reason: centred under the button, 4px clear, hidden from assistive technology',
     late && Math.abs(late.top - (rb.y + rb.height) - 4) <= 0.5 && Math.abs((late.left + late.width / 2) - (rb.x + rb.width / 2)) <= 1 && late.hidden === 'true', JSON.stringify(late));
   check('reason: hover says nothing in the polite region', (await saidBy(run)) === '');
@@ -2187,7 +2209,7 @@ const markGeometry = `(mark) => {
   await page.waitForTimeout(500);
   check('reason: it stays while the pointer is on its text', (await tipOf()) !== null);
   const closed = await timeAfterMove(page, '.datum-tooltip[data-reason]', false, late.left + late.width / 2, late.top + 200);
-  check('reason: it closes 200 ms after the pointer leaves both', closed !== null && closed >= 190, `${closed} ms`);
+  check('reason: it closes 200 ms after the pointer leaves both', closed !== null && closed >= 190 && closed < 2000, `${closed} ms`);
 
   // Keyboard focus opens it; Enter pins it and says it; nothing else happens.
   const snap = demo.getByRole('checkbox', { name: 'Snap to grid' });

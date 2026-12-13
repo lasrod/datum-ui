@@ -2668,10 +2668,27 @@
 
   /* Status is never colour alone: a shape glyph plus text. Brand accent is never "healthy". */
   .datum-status {
-    display: inline-flex;
-    align-items: center;
+    /* One row, which stays centred where the status is made taller than it, as in a status bar; in the
+       row the glyph starts at the words' top, so it can sit on their first line. */
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-content: center;
+    align-items: start;
+    justify-content: start;
     gap: var(--datum-space-4);
     color: var(--datum-text-secondary);
+    line-break: strict;
+  }
+
+  /* Japanese breaks between phrases where the browser can tell them apart, as in a dialog (overlay.css). */
+  .datum-status:lang(ja) {
+    word-break: auto-phrase;
+    overflow-wrap: anywhere; /* A phrase longer than the room still wraps. */
+  }
+
+  /* On the first line when the words wrap, not between the lines (#155). */
+  .datum-status::before {
+    margin-block-start: calc((1lh - var(--_datum-status-glyph, 8px)) / 2);
   }
 
   .datum-status::before,
@@ -2719,9 +2736,10 @@
   }
 
   .datum-status[data-tone="info"]::before {
+    --_datum-status-glyph: 10px;
     border-radius: 1px;
     inline-size: 3px;
-    block-size: 10px;
+    block-size: var(--_datum-status-glyph);
   }
 
   @media (forced-colors: active) {
@@ -3537,17 +3555,17 @@
  * surface of its own: it sits on the frame, above the regions, and its titles wrap rather
  * than scroll. One title has tabindex="0"; keep aria-expanded in step with its menu.
  *
- *   <dialog class="datum-dialog">
+ *   <dialog class="datum-dialog" aria-labelledby="t" aria-describedby="d1 d2">
  *     <div class="datum-dialog-content">
- *       <h2 class="datum-dialog-title">Delete Target 2?</h2>
- *       <div class="datum-dialog-body"><p>…</p><p>…</p></div>
+ *       <h2 class="datum-dialog-title" id="t">Delete Target 2?</h2>
+ *       <div class="datum-dialog-body"><p id="d1">…</p><p id="d2">…</p></div>
  *       <div class="datum-dialog-actions">…</div>
  *     </div>
  *   </dialog>
  *
- * Its description (aria-describedby) is the body. Where the body holds a table, a list or many fields,
- * point it instead at a first paragraph that says what the dialog is for, so the rest is not read out
- * as it opens.
+ * Its description (aria-describedby) is a sentence or two that says what it is for, or its message: a first
+ * paragraph of the body, never the whole body where that holds controls, a list or a table, which would all
+ * be read out as it opens. With no such sentence, leave the attribute out (decisions/0053).
  *
  * Menu and menu bar keyboard behaviour (arrows, typeahead, moving between menus) is
  * supplied by the React component or by the consumer. Native popover and <dialog> bring Escape and focus return.
@@ -3827,6 +3845,15 @@
   :where(.datum-dialog-body) > p {
     margin: 0;
     color: var(--datum-text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  /* Japanese breaks between phrases, not inside a word, where the browser can tell them apart (Chromium;
+     others break between any two characters, as before): #126, #133. A phrase longer than the line still wraps. The title and the sentences only, as
+     the property is inherited, and a field's text must wrap where the field does. */
+  .datum-dialog-title:lang(ja),
+  .datum-dialog-body > p:lang(ja) {
+    word-break: auto-phrase;
   }
 
   .datum-dialog-body > * + * {

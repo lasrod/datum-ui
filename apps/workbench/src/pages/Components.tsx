@@ -903,6 +903,17 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <Status tone="error">Runtime disconnected</Status>
           <Status tone="info">Tiles loading</Status>
         </div>
+        <div className="wb-examples">
+          {([['en', ['Could not copy the setup for Claude Code.', 'The setup for Claude Code was copied.']], ['ja', ['Claude Code の設定をコピーできませんでした。', 'その他の MCP クライアントの設定をコピーしました。']]] as const).map(([lang, [bad, good]]) => (
+            <Example key={lang} caption={lang === 'en' ? 'wrapped: the glyph stays on the first line' : '日本語'}>
+              <div className="wb-surface wb-row" lang={lang} data-status-wrapped={lang}>
+                {(['neutral', 'success', 'warning', 'error', 'info'] as const).map((tone) => (
+                  <div key={tone} style={{ inlineSize: '10rem' }}><Status tone={tone}>{tone === 'error' ? bad : good}</Status></div>
+                ))}
+              </div>
+            </Example>
+          ))}
+        </div>
       </Block>
 
       <ProgressBarSpecimen />
@@ -1061,6 +1072,13 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
                 <Checkbox label="Ask again next time" defaultChecked />
               </div>
               <div className="datum-dialog-actions"><Button>Cancel</Button><Button variant="primary">Allow</Button></div>
+            </div>
+          </div>
+          <div className="datum-dialog wb-static-overlay" lang="ja" data-testid="dialog-ja">
+            <div className="datum-dialog-content">
+              <h3 className="datum-dialog-title">「ブレーキ制御ケース」への変更の保存を許可しますか？</h3>
+              <div className="datum-dialog-body"><p>保存していない変更は、このレビューを閉じると復元できません。内容を確認してから保存してください。</p></div>
+              <div className="datum-dialog-actions"><Button>キャンセル</Button><Button variant="primary">許可</Button></div>
             </div>
           </div>
         </div>

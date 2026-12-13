@@ -25,11 +25,15 @@ Assurance Forge's reviews of its welcome page and Review tab. Number 0051 is the
 3. **Typing a name** goes to the next available item whose label starts with it, as in `Tree`: keys within
    500 ms add up, a repeated letter goes through the items that start with it, and the search wraps. A
    selection list selects the item, since there the selection follows the focus; an action list only moves.
-   The text matched is the label's, as drawn, never the meta, the second line or a heading. A space inside a
+   A choice is said once, however many letters follow. The text matched is the label's, as drawn, so without
+   its visually hidden text, and never the meta, the second line or a heading. A space inside a
    name being typed is part of it, as in a native list box; on its own it is a press. Keys with Ctrl, Alt or
    the command key, and keys an input method is composing with, are left alone.
 4. **With no available item the first holds the Tab stop**, in both kinds of list. It is read as unavailable,
-   and no key chooses it.
+   and no key chooses it. If the items change under the focus and none is available any more, the item that
+   had the focus keeps it, and the Tab stop, so a list that is unavailable for a moment does not lose the
+   user's place; if that item is gone, the selected item gets both, else the first, and the old place
+   is not remembered. Not `<body>` (amends `decisions/0050`, point 6).
 5. **In forced colours the selection is a 4px bar on the inline-start edge**, where the edge otherwise is, in a
    list and a tree. The outline is the focus's alone; on a selected and focused row the ring goes round the bar.
 6. **An option's icon and meta sit on its label's first line**, however many lines the label has: the meta on

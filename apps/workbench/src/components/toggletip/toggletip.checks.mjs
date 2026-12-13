@@ -52,14 +52,14 @@ export default async function toggletipChecks({ hash, check, open, active, box, 
     const b = await snap.boundingBox();
     const shown = '.datum-toggletip-content[data-open][role="status"]';
     const opened = await timeAfterMove(page, shown, true, b.x + b.width / 2, b.y + b.height / 2);
-    check('toggletip: hover opens it after 300 ms, not before', opened !== null && opened >= 290 && (await tipOf(snap)).open, `${opened} ms`);
+    check('toggletip: hover opens it after 300 ms, not before', opened !== null && opened >= 290 && opened < 2000 && (await tipOf(snap)).open, `${opened} ms`);
     const text = await page.locator('.datum-toggletip-content[data-open][role="status"]').boundingBox();
     await page.mouse.move(b.x + b.width / 2, text.y + 2, { steps: 4 });
     await page.mouse.move(text.x + text.width / 2, text.y + text.height / 2, { steps: 4 });
     await page.waitForTimeout(500);
     check('toggletip: it stays while the pointer is on its text', (await tipOf(snap)).open);
     const closed = await timeAfterMove(page, shown, false, 5, 500);
-    check('toggletip: it closes 200 ms after the pointer leaves both', closed !== null && closed >= 190 && !(await tipOf(snap)).open, `${closed} ms`);
+    check('toggletip: it closes 200 ms after the pointer leaves both', closed !== null && closed >= 190 && closed < 2000 && !(await tipOf(snap)).open, `${closed} ms`);
 
     // The hit area reaches into the column gap, never onto the value.
     const hits = await live.evaluate((host) => [...host.querySelectorAll('.datum-property-row')].map((row) => {

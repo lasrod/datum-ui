@@ -191,9 +191,9 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
   // The click left the pointer on the mark: away first, so coming back is an enter.
   await page.mouse.move(10, 400);
   const opensAfter = await timeAfterMove(page, '#ground-help:popover-open', true, box.x + box.width / 2, box.y + box.height / 2);
-  check('hover opens it after 300 ms, not before', opensAfter !== null && opensAfter >= 290, `${opensAfter} ms`);
+  check('hover opens it after 300 ms, not before', opensAfter !== null && opensAfter >= 290 && opensAfter < 2000, `${opensAfter} ms`);
   const closesAfter = await timeAfterMove(page, '#ground-help:popover-open', false, 10, 400);
-  check('and it closes after the pointer leaves', closesAfter !== null && closesAfter >= 190, `${closesAfter} ms`);
+  check('and it closes after the pointer leaves', closesAfter !== null && closesAfter >= 190 && closesAfter < 2000, `${closesAfter} ms`);
   await page.locator('#alt').blur();
 }
 
@@ -479,14 +479,14 @@ check('the fonts load with no build step, including the semibold title', faces.i
   const button = await rect('#export');
   const opensAfter = await timeAfterMove(page, '#reason-tip:popover-open', true, button.x + button.width / 2, button.y + button.height / 2);
   const hovered = await tip();
-  check('resting the pointer on it opens its reason after 300 ms, not before', opensAfter !== null && opensAfter >= 290 && hovered?.text === 'Wait for the tiles to finish loading', JSON.stringify({ opensAfter, hovered }));
+  check('resting the pointer on it opens its reason after 300 ms, not before', opensAfter !== null && opensAfter >= 290 && opensAfter < 2000 && hovered?.text === 'Wait for the tiles to finish loading', JSON.stringify({ opensAfter, hovered }));
   check('the reason is centred under the button, 4px clear, and hidden from assistive technology',
     hovered && Math.abs(hovered.top - button.bottom - 4) <= 0.5 && Math.abs(hovered.left + hovered.width / 2 - (button.left + button.width / 2)) <= 1 && hovered.hidden === 'true' && (await said('export')) === '', JSON.stringify({ hovered, button }));
   await page.mouse.move(hovered.left + hovered.width / 2, hovered.top + hovered.height / 2, { steps: 4 });
   await page.waitForTimeout(350);
   const onText = await tip();
   const closesAfter = await timeAfterMove(page, '#reason-tip:popover-open', false, 640, 400);
-  check('it stays while the pointer is on its text, and closes after the pointer leaves both', onText !== null && closesAfter !== null, `${closesAfter} ms`);
+  check('it stays while the pointer is on its text, and closes after the pointer leaves both', onText !== null && closesAfter !== null && closesAfter >= 190 && closesAfter < 2000, `${closesAfter} ms`);
 
   // The keyboard: focus opens it, Enter pins it and says it, Escape closes it and goes no further.
   await page.locator('#export').focus();

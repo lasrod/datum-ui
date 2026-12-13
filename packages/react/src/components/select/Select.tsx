@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   Button as AriaButton,
   Header,
@@ -193,8 +193,9 @@ export function Select<V extends string>({
     else timer.current = setTimeout(() => setTip(false), delay);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
-  // Escape dismisses it wherever focus is: it may be open from hovering (WCAG 1.4.13).
-  useEffect(() => {
+  // Escape dismisses it wherever focus is: it may be open from hovering (WCAG 1.4.13). A layout
+  // effect, so it listens from the moment the tooltip is drawn (#152).
+  useLayoutEffect(() => {
     if (!tip) return;
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') hideTip(); };
     document.addEventListener('keydown', onKey, true);

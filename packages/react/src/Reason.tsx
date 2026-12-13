@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type RefObject } from 'react';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useAnchoredTooltip } from './AnchoredTooltip';
 import { useOverlayRoot } from './DatumRoot';
@@ -133,8 +133,9 @@ export function ReasonTip({ id, reason, control, hit = control, arrowsClick, cle
 
   // Escape closes it wherever focus is, and goes no further: the first Escape is the reason's, so a
   // dialog that holds the control stays open. Heard on the window, before any listener on the document:
-  // the hover timing closes on a key too, and React would take this listener away between the two.
-  useEffect(() => {
+  // the hover timing closes on a key too, and React would take this listener away between the two. From
+  // the moment it is drawn (#152).
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;

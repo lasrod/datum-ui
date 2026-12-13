@@ -34,6 +34,13 @@ break the contract, and this file says how to migrate. See
   (#129, `decisions/0052`). It selects the item in a selection list and only moves the focus in an action
   list. A product that used a plain letter as a shortcut inside a list should know the list now takes it.
 
+### Changed
+
+- `Dialog` without a `description` no longer has its whole body as its description, which read out every
+  control of a form as it opened (#159, `decisions/0053`). **To migrate:** where a `dialog`'s body is a
+  message to be read as it opens, pass it as `description`. An `alertdialog` needs nothing: it is described
+  by the paragraphs (`<p>`) of its body, without the controls under them. `children` is now optional.
+
 ### Fixed
 
 - `Field`: an `aria-describedby` given to it adds to the description it builds (the hint or error, the unit)
@@ -42,13 +49,23 @@ break the contract, and this file says how to migrate. See
   the first item of a list with nothing selected (#148). Both still bubble, for an action of the product's
   own. The first ArrowDown still selects that item, as `decisions/0049` has it.
 - `ListBox`: with every item unavailable the first one holds the Tab stop, in a selection list as in an
-  action list, so the list can still be reached and read (#129).
+  action list, so the list can still be reached and read (#129). When the items change under the focus and
+  none is available any more, the focus stays in the list, on its item if that is still there.
 - List: an item's icon and meta sit on its label's first line when the label has more than one, instead of
   between its lines (#134).
 - List and tree, forced colours: a selected row has a bar on its inline-start edge, not the outline that also
   says where the focus is (#129).
 - List and tree: a row is the box that absolutely placed content in it stays in, so hidden text in a label
   scrolls with its row (#151). A product that set `position: relative` for this can drop it.
+- `ConsequencePopover`, `Toggletip`, an unavailable control's reason and `AnchoredTooltip` hear an Escape or a
+  press elsewhere from the moment they are drawn. One that came within some milliseconds of opening was lost
+  (#152). A product's workaround for this can go.
+- `StatusBarMessage` is announced while a modal `Dialog` is open (#131). Its action stays behind the modal. In
+  plain HTML a native `<dialog>` opened with `showModal()` still silences the page behind it.
+- `Status`: when its words wrap, the glyph is on the first line, not between the lines, and Japanese
+  breaks between phrases, as in a dialog, and never before a small kana or a long-vowel mark (#155).
+- `Dialog`: Japanese in the title and the sentences breaks between phrases, not inside a word, in Chromium and
+  WebView2 (#126, #133).
 
 ### Tooling
 

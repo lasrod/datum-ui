@@ -108,10 +108,10 @@
         <span class="datum-visually-hidden" role="status" id="layers-menu-said"></span>
       </div>
       <!-- Native dialog: focus trapping, Escape and focus return come from the browser. -->
-      <dialog class="datum-dialog" id="clear-dialog" aria-labelledby="clear-title">
+      <dialog class="datum-dialog" id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-what clear-back">
         <form class="datum-dialog-content" method="dialog">
           <h2 class="datum-dialog-title" id="clear-title">Clear all layers?</h2>
-          <div class="datum-dialog-body"><p>This turns off every layer in this view.</p><p>Layers you turn on again come back with their last settings.</p></div>
+          <div class="datum-dialog-body"><p id="clear-what">This turns off every layer in this view.</p><p id="clear-back">Layers you turn on again come back with their last settings.</p></div>
           <div class="datum-dialog-actions">
             <button class="datum-button" autofocus>Cancel</button>
             <button class="datum-button" data-variant="danger">Clear</button>
