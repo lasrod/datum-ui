@@ -108,11 +108,12 @@ drafts with two commits.
 
 - **Added by #199.** A field can stop being editable with a draft and the focus in it, as when a panel goes
   read-only while the next object loads. The draft was then dropped without a word. Now what was typed or chosen
-  and not yet sent is sent as the focus leaves, as from an editable field, and at once where the change itself
-  takes the focus: a disabled field, or a choice that goes as the field becomes read-only. The owner still
-  decides, and can refuse it. A refused draft is not sent again, one the owner gave is not sent, and a draft
-  typed for one value is not sent from a read-only field whose value has since changed. No `waiting` state was
-  added: the rule needs none.
+  and not yet sent is sent as the field stops being editable: nothing more can be typed, and the field still shows
+  what it was typed for. The owner still decides, and can refuse it. A draft already refused is not sent then, nor
+  one the owner gave. A value that changes in a field that is not editable takes the draft, with focus or
+  without. So the owner makes the field read-only before it shows something else, not in the same render, when the
+  draft cannot be told from one for the new value and goes unsent. Waiting for the focus to leave was tried first:
+  the value could change before it did. No `waiting` state was added: the rule needs none.
 - **Changed by #182.** The name first had the language and not the code seen, so a voice command that says
   the code matched nothing (WCAG 2.5.3), and Chromium put a space before the comma ("Description , English").
   The name is now "Description EN, English", with the code and the language in one hidden piece, and an option
