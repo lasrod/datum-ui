@@ -666,7 +666,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-statusbar-message" }
       ],
       "contract": ["Status bar"],
-      "decisions": ["0037"],
+      "decisions": ["0037", "0058"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "status message: Undo is replaced by the next message, and focus moves to it" }
       ],

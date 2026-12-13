@@ -459,7 +459,15 @@ type StatusBarMessageProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
    * again. Without it, word a repeat differently ("Undone again").
    */
   messageKey?: string | number;
-  /** At most one thing to do about it, such as Undo: a status-bar button after the message. */
+  /**
+   * A refusal or a failure: the status shape and colour, which only repeat what the words say ("Layout failed:
+   * G4 links to itself"), since neither is in the accessibility tree. Leave it out for news (decisions/0058).
+   */
+  tone?: 'warning' | 'error';
+  /**
+   * At most one thing to do about it, such as Undo: a status-bar button after the message. While it still
+   * applies and the message is about something else, its label names what it acts on: "Undo statement change".
+   */
   action?: Omit<StatusBarButtonProps, 'children' | 'tone' | 'progress'> & { label: ReactNode };
 };
 
@@ -474,7 +482,7 @@ type StatusBarMessageProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
  * the message when you withdraw an action ("Undone"): with no message there is nothing to move
  * to, and focus is left to the product.
  */
-export function StatusBarMessage({ children, messageKey, action, className, ...rest }: StatusBarMessageProps) {
+export function StatusBarMessage({ children, messageKey, tone, action, className, ...rest }: StatusBarMessageProps) {
   const text = useRef<HTMLSpanElement>(null);
   const focused = useRef(false);
   const has = Boolean(action);
@@ -490,7 +498,7 @@ export function StatusBarMessage({ children, messageKey, action, className, ...r
     <span className={cx('datum-statusbar-message', className)} {...rest}>
       {/* Said also while a modal dialog is open (#131): React Aria hides the rest of the page from assistive
           technology, but not what carries this. On the text alone, so the action stays behind the modal. */}
-      <span ref={text} role="status" data-live-announcer="" tabIndex={-1} className="datum-statusbar-message-text">
+      <span ref={text} role="status" data-live-announcer="" tabIndex={-1} className="datum-statusbar-message-text" data-tone={empty ? undefined : tone}>
         {empty ? null : <span key={messageKey}>{children}</span>}
       </span>
       {action ? (

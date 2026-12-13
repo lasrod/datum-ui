@@ -1207,6 +1207,15 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <Example caption="action focused">
             <StatusBar><Status tone="success">Saved</Status><StatusBarMessage action={{ label: 'Undo', tabIndex: -1, ...{ 'data-force': 'focus' } }}>Moved G3 under S1</StatusBarMessage><span>SACM 2.3</span></StatusBar>
           </Example>
+          <Example caption="a refusal or a failure: the shape and the words take the status colour">
+            <StatusBar><Status tone="success">Saved</Status><StatusBarMessage tone="error">Layout failed: G4 links to itself</StatusBarMessage><span>SACM 2.3</span></StatusBar>
+          </Example>
+          <Example caption="a warning that can be undone">
+            <StatusBar><Status tone="success">Saved</Status><StatusBarMessage tone="warning" action={{ label: 'Undo', tabIndex: -1 }}>Moved G3: 2 links were dropped</StatusBarMessage><span>SACM 2.3</span></StatusBar>
+          </Example>
+          <Example caption="news while an edit can still be undone: the action names the edit">
+            <StatusBar><Status tone="success">Saved</Status><StatusBarMessage action={{ label: 'Undo statement change', tabIndex: -1 }}>Agent filed a finding on G3</StatusBarMessage><span>SACM 2.3</span></StatusBar>
+          </Example>
           <Example caption="a long message takes a row and wraps there; the action is whole">
             <StatusBar data-statusbar-long=""><Status tone="success">Saved</Status><StatusBarMessage action={{ label: 'Undo', tabIndex: -1 }}>Moved G3 “Hazard H2 is mitigated by the redundant brake circuit” under S1</StatusBarMessage><span>SACM 2.3</span></StatusBar>
           </Example>
@@ -1220,6 +1229,13 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
             <StatusBarMessage action={{ label: '元に戻す', tabIndex: -1 }}>G3「ハザード H2 は冗長ブレーキ回路で緩和される」を S1 の下に移動しました</StatusBarMessage>
             <span>ブレーキ制御ケース</span>
             <span>SACM 2.3</span>
+          </StatusBar>
+        </div>
+        <div className="wb-frame" lang="ja" data-statusbar-tone="" style={{ inlineSize: 'min(100%, 20rem)', marginBlockStart: 'var(--datum-space-16)' }}>
+          <p className="wb-matrix-head" lang="en" style={{ margin: 0, padding: 'var(--datum-space-8) var(--datum-space-12)' }}>320px wide, Japanese: a long failure wraps clear of its shape</p>
+          <StatusBar>
+            <Status tone="success">保存済み</Status>
+            <StatusBarMessage tone="error" action={{ label: '元に戻す', tabIndex: -1 }}>レイアウトに失敗しました：G4 が自分自身にリンクしているため、配置を決められません</StatusBarMessage>
           </StatusBar>
         </div>
       </Block>

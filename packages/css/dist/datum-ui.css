@@ -2486,6 +2486,10 @@
    *       <button type="button" class="datum-statusbar-button"><span class="datum-statusbar-button-label">Undo</span></button>
    *     </span>
    *
+   * A refusal or a failure has data-tone="warning" or "error" on its .datum-statusbar-message-text, which draws the
+   * status shape and colour. Set it with the text, and remove it with the next message. The words say what
+   * went wrong, as a button's do (decisions/0058).
+   *
    * The next message replaces the last and nothing times out. A new element each time,
    * not new text in the old one, so the same words said twice are announced twice. When
    * you remove the action while it has focus, first call .focus() on the message text
@@ -2667,6 +2671,23 @@
     line-break: strict;
   }
 
+  /* A refusal or a failure (data-tone): the status shape 4px before the words, in the first line's middle, and
+   * every line of a long one clear of it. Empty, it draws none. */
+  .datum-statusbar-message-text[data-tone]:not(:empty) {
+    position: relative;
+    padding-inline-start: calc(2 * var(--datum-space-4) + 8px);
+  }
+
+  .datum-statusbar-message-text[data-tone]::before {
+    position: absolute;
+    inset-inline-start: var(--datum-space-4);
+    inset-block-start: calc((1lh - 8px) / 2);
+  }
+
+  .datum-statusbar-message-text[data-tone]:empty::before {
+    display: none;
+  }
+
   /* Empty, it takes no room: the slot's start is the next item's gap. */
   .datum-statusbar-message-text:empty {
     padding-inline: 0;
@@ -2709,7 +2730,8 @@
   }
 
   .datum-status::before,
-  .datum-statusbar-button[data-tone]::before {
+  .datum-statusbar-button[data-tone]::before,
+  .datum-statusbar-message-text[data-tone]::before {
     content: "";
     flex: none;
     inline-size: 8px;
@@ -2728,22 +2750,26 @@
   }
 
   .datum-status[data-tone="warning"],
-  .datum-statusbar-button[data-tone="warning"]:not(:disabled, [aria-disabled="true"]) {
+  .datum-statusbar-button[data-tone="warning"]:not(:disabled, [aria-disabled="true"]),
+  .datum-statusbar-message-text[data-tone="warning"] {
     color: var(--datum-status-warning);
   }
 
   .datum-status[data-tone="warning"]::before,
-  .datum-statusbar-button[data-tone="warning"]::before {
+  .datum-statusbar-button[data-tone="warning"]::before,
+  .datum-statusbar-message-text[data-tone="warning"]::before {
     clip-path: polygon(50% 0, 100% 100%, 0 100%);
   }
 
   .datum-status[data-tone="error"],
-  .datum-statusbar-button[data-tone="error"]:not(:disabled, [aria-disabled="true"]) {
+  .datum-statusbar-button[data-tone="error"]:not(:disabled, [aria-disabled="true"]),
+  .datum-statusbar-message-text[data-tone="error"] {
     color: var(--datum-status-error);
   }
 
   .datum-status[data-tone="error"]::before,
-  .datum-statusbar-button[data-tone="error"]::before {
+  .datum-statusbar-button[data-tone="error"]::before,
+  .datum-statusbar-message-text[data-tone="error"]::before {
     rotate: 45deg;
     scale: 0.85;
   }
@@ -2760,7 +2786,8 @@
   }
 
   @media (forced-colors: active) {
-    .datum-status::before {
+    .datum-status::before,
+    .datum-statusbar-message-text[data-tone]::before {
       background: CanvasText;
     }
 

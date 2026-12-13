@@ -273,7 +273,8 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   At rest it is 8px above the status bar, however many rows the bar wraps to: `StatusBar` gives its parent
   `--datum-statusbar-block-size`, and a page without React sets it there (#72). For the result of the person's
   own action, use the status bar, or a consequence popover when it is a side effect they can undo or should
-  confirm.
+  confirm. One of the two, not both: each is announced, so the same sentence in both is heard twice (#99,
+  `decisions/0058`).
 - A toggletip (`Toggletip`) holds what someone asks to read: background on a setting, or a standing
   condition worth knowing before acting, that used to stand on the panel. A 16px mark after the label's last
   word, never inside a `<label>`, opens a short text below it on an overlay's surface, in the metadata type,
@@ -841,6 +842,11 @@ in its flexible middle, what just happened (`decisions/0037-status-bar-button-in
   a `role="status"` text that is in the page from the start, empty, in `text.primary`, and at most one
   action, such as Undo, as a status-bar button outside the live region. The next message replaces the
   last, and nothing times out.
+- **A refusal or a failure** has a `tone`, `warning` or `error`: the status shape and colour, as on a `Status` beside it.
+  They only repeat the words, which say what went wrong ("Layout failed: G4 links to itself"). News has none
+  (`decisions/0058-a-messages-tone-and-one-place-to-say-it.md`).
+- **News while an action still applies.** The news replaces the message, the action stays, and its label names what it
+  acts on: "Agent filed a finding on G3", then "Undo statement change". Do not join the two messages (#139).
 - **A message is never cut.** A message that does not fit beside the other items takes a row of its own,
   and wraps there if it is longer than the bar, with the usual rules for prose (`line-break: strict`, no
   break inside a Latin word unless it cannot fit). Its action stays whole, on the message's last line.

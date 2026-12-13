@@ -173,6 +173,27 @@ describe('StatusBarMessage', () => {
 });
 
 describe('StatusBarMessage, edge cases', () => {
+  it('has a tone with its message, none with news or when empty, and the words are all that is said (#98)', () => {
+    const { rerender } = render(<StatusBarMessage tone="error">Layout failed: G4 links to itself</StatusBarMessage>);
+    const region = screen.getByRole('status');
+    expect(region).toHaveAttribute('data-tone', 'error');
+    expect(region.textContent).toBe('Layout failed: G4 links to itself');
+    rerender(<StatusBarMessage tone="error" />);
+    expect(region).not.toHaveAttribute('data-tone');
+    rerender(<StatusBarMessage>Saved</StatusBarMessage>);
+    expect(region).not.toHaveAttribute('data-tone');
+  });
+
+  it('keeps the action and its focus when news arrives and it is relabelled (#139)', () => {
+    const { rerender } = render(<StatusBarMessage action={{ label: 'Undo' }}>Statement changed</StatusBarMessage>);
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    undo.focus();
+    rerender(<StatusBarMessage action={{ label: 'Undo statement change' }}>Agent filed a finding on G3</StatusBarMessage>);
+    expect(screen.getByRole('button', { name: 'Undo statement change' })).toBe(undo);
+    expect(undo).toHaveFocus();
+    expect(screen.getByRole('status').textContent).toBe('Agent filed a finding on G3');
+  });
+
   it('does not move focus to an empty message when the focused action goes', async () => {
     const { rerender } = render(<StatusBar><StatusBarMessage action={{ label: 'Undo', onClick: () => {} }}>Moved</StatusBarMessage></StatusBar>);
     await userEvent.tab();
