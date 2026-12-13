@@ -130,6 +130,22 @@ describe('ChoiceField', () => {
     expect(stored()).toBe('en:Braking is safe');
   });
 
+  it('takes the focus back to the choice Escape puts back, the group\'s one Tab stop (#183)', async () => {
+    const user = userEvent.setup();
+    render(<Name />);
+    await user.click(screen.getByRole('textbox', { name: 'Name' }));
+    await user.tab({ shift: true });
+    expect(screen.getByRole('radio', { name: 'English' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Japanese' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('radio', { name: 'English' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'English' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+    expect(stored()).toBe('en:Braking is safe');
+  });
+
   it('does not commit on the Enter that confirms an input method conversion', async () => {
     const commits: ChoiceFieldValue<Lang>[] = [];
     render(<Name onCommit={(next) => { commits.push(next); }} />);

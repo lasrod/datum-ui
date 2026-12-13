@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AnchoredTooltip, Button, ConsequencePopover, DatumRoot, Select, Table } from './index';
+import { AnchoredTooltip, Button, ConsequencePopover, DatumRoot, Notice, Select, Table } from './index';
 
 /**
  * An overlay closes on an Escape or a press from the moment it is drawn (#152). React runs passive effects
@@ -67,6 +67,31 @@ describe('an overlay hears the input that comes right after it is drawn (#152)',
     show(true);
     await sent;
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['ConsequencePopover\'s Undo', '.datum-consequence[data-open]', 'Undo', (open: boolean) => (
+      <ConsequencePopover open={open} anchor={{ x: 10, y: 10, width: 0, height: 0 }} message="Wall 3 is detached." onClose={() => {}} undo={{ onUndo: () => {} }} />
+    )],
+    ['Notice\'s action', '.datum-notice[data-open]', 'Reload', (open: boolean) => (
+      <Notice open={open} actions={[{ label: 'Reload', onClick: () => {} }]} onDismiss={() => {}}>The file has changed.</Notice>
+    )],
+  ] as const)('F6 to %s (#176)', async (_, selector, name, surface) => {
+    function Arriving() {
+      const [open, setOpen] = useState(false);
+      show = setOpen;
+      return <DatumRoot><Button>Elsewhere</Button>{surface(open)}</DatumRoot>;
+    }
+    root.render(<Arriving />);
+    await vi.waitFor(() => expect(document.querySelector('button')).not.toBeNull());
+    await new Promise((done) => setTimeout(done, 20));
+    document.querySelector<HTMLElement>('button')!.focus();
+    const sent = asSoonAs(selector, () => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'F6', bubbles: true, cancelable: true }));
+    });
+    show(true);
+    await sent;
+    expect(document.activeElement?.textContent).toContain(name);
   });
 
   it('AnchoredTooltip: Escape', async () => {

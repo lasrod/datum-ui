@@ -64,6 +64,25 @@ export default async function choiceFieldChecks({ hash, check, open }) {
     await page.context().close();
   }
 
+  // Escape on the choice: the focus goes back to the option put back, the group's one Tab stop (#183)
+  {
+    const page = await open(hash({ page: 'components' }));
+    const live = page.locator('[data-choice-demo="live"] > .datum-field').first();
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute('value') ?? document.activeElement?.tagName);
+    await live.getByRole('textbox', { name: 'Name', exact: true }).focus();
+    await page.keyboard.press('Shift+Tab');
+    const start = await focused();
+    await page.keyboard.press('ArrowRight');
+    const moved = await focused();
+    await page.keyboard.press('Escape');
+    const back = await focused();
+    const checked = await live.locator('input[type="radio"]:checked').getAttribute('value');
+    check('choice field: Escape on the choice takes the focus back with it', moved !== start && back === start && checked === start, `${start} ${moved} ${back} ${checked}`);
+    await page.keyboard.press('Shift+Tab');
+    check('choice field: then one Shift+Tab leaves the choice', !await live.evaluate((el) => el.contains(document.activeElement)));
+    await page.context().close();
+  }
+
   // Case languages: a changed language is one edit, said at the choice with Undo
   {
     const page = await open(hash({ page: 'screen-languages', view: 'specimen' }));

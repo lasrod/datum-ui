@@ -4,6 +4,18 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Fixed
+
+- `ListBox`: a key or a click on a control inside an item, such as a `Toggletip` in its `meta`, or in what it
+  opens, is the control's (#177). Before, Space never opened it, the arrows left it, and a click on it also chose
+  or opened its item. A product that stops those keys itself can stop doing so.
+- `ConsequencePopover` and `Notice`: an F6 pressed as soon as they are drawn reaches their action (#176). A
+  product's workaround for this can go.
+- `ChoiceField`: Escape on the choice takes the focus back to the option it puts back, the group's one Tab stop
+  (#183).
+
 ## 0.4.0-rc.11
 
 Since 0.4.0-rc.10 a dialog can say where focus starts and returns (#125, #174), a quantity can be a whole number

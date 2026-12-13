@@ -180,7 +180,8 @@ export function useF6Route(open: boolean, ref: RefObject<HTMLElement | null>, fi
     else if (ref.current?.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
   }, [ref]);
 
-  useEffect(() => {
+  // Heard from the moment it is drawn: an effect after the paint would miss a quick one (#176).
+  useLayoutEffect(() => {
     if (!open) return undefined;
     f6Order.push(ref);
     const onKey = (event: KeyboardEvent) => {
