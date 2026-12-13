@@ -16,9 +16,9 @@ export function ids(...parts: Array<string | false | null | undefined>): string 
 }
 
 /** Text as it is seen: without visually hidden words, such as those a link adds to its name. */
-export function shownText(element: Element): string {
+export function shownText(element: Element | DocumentFragment): string {
   if (!element.querySelector('.datum-visually-hidden')) return element.textContent ?? '';
-  const copy = element.cloneNode(true) as Element;
+  const copy = element.cloneNode(true) as typeof element;
   copy.querySelectorAll('.datum-visually-hidden').forEach((hidden) => hidden.remove());
   return copy.textContent ?? '';
 }

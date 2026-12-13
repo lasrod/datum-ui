@@ -28,6 +28,8 @@ break the contract, and this file says how to migrate. See
   `aria-required` (#172).
 - `Dialog`: focus returns without a ring after a press also when the product closes the dialog itself, or takes it
   away (#174).
+- `Table`: a focused link past the cut of a truncated cell is no longer painted blank in Chromium and WebKit. The
+  cell shows it from its start, and the tooltip underlines it where the cell holds several (#135).
 
 ## 0.4.0-rc.10
 

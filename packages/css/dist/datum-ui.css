@@ -3327,6 +3327,15 @@
   .datum-table-cell[data-truncate] > .datum-table-cell-text:has(:focus-visible) {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: calc(-1 * var(--datum-focus-width));
+    /* The box scrolls to a link past the cut, and Chromium and WebKit paint a scrolled box with an ellipsis
+     * blank from where the ellipsis stood (#135). */
+    text-overflow: clip;
+  }
+
+  /* The tooltip shows the cell's whole text: the link that has focus is the one underlined in it (#135). */
+  .datum-table-tooltip-current {
+    text-decoration: underline var(--datum-stroke-structural);
+    text-underline-offset: 2px;
   }
 
   .datum-table-cell[data-truncate] .datum-external-link:focus-visible {

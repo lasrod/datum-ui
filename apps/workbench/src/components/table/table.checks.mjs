@@ -185,6 +185,32 @@ export default async function tableChecks({ open, hash, check, active, box, wind
     await linked.keyboard.press('Enter');
     const said = await linked.locator('[data-table-said]').textContent();
     check('table: Enter on the link opens it, not the row\'s action', said.startsWith('Opened https://'), said);
+    // Several links in a cut cell (#135): each is read from its start, the cell is not painted blank where the
+    // ellipsis stood, and the tooltip underlines the one that has focus.
+    for (const dir of ['ltr', 'rtl']) {
+      const several = linked.locator('[data-table-linked]');
+      await several.evaluate((el, to) => { el.dir = to; }, dir);
+      await several.locator('tbody [role="row"]').first().focus();
+      await linked.keyboard.press('F2');
+      await linked.waitForFunction(() => document.querySelector('.datum-table-tooltip-current'), null, { timeout: 3000 }).catch(() => {});
+      const read = [];
+      for (let i = 0; i < 3; i++) {
+        read.push(await linked.evaluate(() => {
+          const link = document.activeElement;
+          const text = link.closest('.datum-table-cell-text');
+          const box = text.getBoundingClientRect();
+          const at = [...link.getClientRects()].reduce((a, b) => (b.width > a.width ? b : a));
+          const tip = document.querySelector('.datum-table-tooltip-current')?.textContent;
+          return { from: Math.round(at.left - box.left), room: Math.round(box.width), clip: getComputedStyle(text).textOverflow, marked: link.textContent.startsWith(tip ?? '?') };
+        }));
+        await linked.keyboard.press(dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
+      }
+      check(`table (${dir}): each link of a cut cell is read from its start, and the tooltip marks it`, read.every((r) => r.from >= 0 && r.from < r.room / 4 && r.clip === 'clip' && r.marked), JSON.stringify(read));
+      await linked.keyboard.press('Escape');
+      await linked.keyboard.press('Escape');
+      const rest = await several.locator('.datum-table-cell-text').nth(1).evaluate((el) => ({ scroll: el.scrollLeft, overflow: getComputedStyle(el).textOverflow }));
+      check(`table (${dir}): back on the row the cell is at its start with its ellipsis`, rest.scroll === 0 && rest.overflow === 'ellipsis', JSON.stringify(rest));
+    }
     await linked.context().close();
     // Right to left, the selected row's edge is on its inline start, the right.
     const rtl = await open(hash({ page: 'components' }));
