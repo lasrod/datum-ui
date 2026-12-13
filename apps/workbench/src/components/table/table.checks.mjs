@@ -124,7 +124,14 @@ export default async function tableChecks({ open, hash, check, active, box, wind
     await stress.waitForTimeout(1000);
     const tableTimes = {};
     tableTimes.key = await longestTask(stress, () => stress.keyboard.press('ArrowDown'));
-    tableTimes.end = await longestTask(stress, () => stress.keyboard.press('End'));
+    // End is the longest of them: the best of three is what it costs, and the others are what else the machine
+    // was doing (#106). One press alone measured 56 to 105 ms on CI for the same code.
+    const ends = [];
+    for (let i = 0; i < 3; i++) {
+      if (i > 0) await stress.keyboard.press('Control+Home');
+      ends.push(await longestTask(stress, () => stress.keyboard.press('End')));
+    }
+    tableTimes.end = Math.min(...ends);
     rowsNow = await windowState(body);
     const lastIndex = await stress.evaluate(() => document.activeElement.getAttribute('aria-rowindex'));
     check('long table: End reaches the last row: rendered, focused, row 3,001 of 3,001, in view below the heading row', lastIndex === '3001' && rowsNow.focusedIn && rowsNow.inView, `${lastIndex} ${JSON.stringify(rowsNow)}`);
