@@ -607,6 +607,41 @@
  *
  * Above its control, put the label row in a .datum-field, whatever the control is.
  *
+ * A value in a language (decisions/0051): the label shows the primary subtag in capitals,
+ * seen and not read, and says the language's name in the interface's language, read and not
+ * seen; the control has lang. The full tag (en-GB), where it says more, is in the control's
+ * description only. A value with no language says so, and has lang="" (unknown, not a guess):
+ *
+ *   <div class="datum-field">
+ *     <label class="datum-field-label" for="d-en">Description<span class="datum-field-language"
+ *         aria-hidden="true">EN</span><span class="datum-visually-hidden">, English</span></label>
+ *     <textarea id="d-en" class="datum-input" lang="en" rows="3"></textarea>
+ *   </div>
+ *
+ *   <label …>Description<span class="datum-field-language" data-none aria-hidden="true">no language</span><span
+ *       class="datum-visually-hidden">, no language</span></label>
+ *
+ * A status in the label row (decisions/0051): something true of the value, such as "Shown",
+ * outside the <label> so it is not part of the name, and in the control's description. It
+ * floats to the row's end, on the label's last line where it fits and on a line of its own
+ * where it does not; it is not a Tab stop:
+ *
+ *   <div class="datum-field">
+ *     <div class="datum-field-label-row"><label class="datum-field-label" for="d-ja">Description<span
+ *         class="datum-field-language" aria-hidden="true">JA</span><span class="datum-visually-hidden">, Japanese</span></label><span
+ *         class="datum-field-label-status" id="d-ja-status"><span class="datum-status">Shown</span></span></div>
+ *     <textarea id="d-ja" class="datum-input" lang="ja" aria-describedby="d-ja-status"></textarea>
+ *   </div>
+ *
+ * A value shown and not edited, where a field would be: text, not a control, so not a Tab
+ * stop, in a group named by its label, with lang on the text:
+ *
+ *   <div class="datum-field" role="group" aria-labelledby="d-de-label">
+ *     <div class="datum-field-label-row"><span class="datum-field-label" id="d-de-label">Description<span
+ *         class="datum-field-language" aria-hidden="true">DE</span><span class="datum-visually-hidden">, German</span></span></div>
+ *     <p class="datum-field-value" lang="de">Hält innerhalb der angegebenen Strecke an.</p>
+ *   </div>
+ *
  *   <label class="datum-checkbox"><input type="checkbox" checked><span>Snap to grid</span></label>
  *
  * A checkbox that cannot be changed now, but will be, is unavailable rather than disabled
@@ -649,6 +684,47 @@
     white-space: normal;
     overflow-wrap: break-word;
     word-break: keep-all;
+  }
+
+  /* The language's code after the label's text, with a middle dot before it that is not read even
+     where the code is (decisions/0051). The code is a word of the label: it stays with the dot. */
+  .datum-field-language {
+    white-space: nowrap;
+  }
+
+  .datum-field-language::before {
+    content: "\00B7";
+    content: "\00B7" / "";
+    padding-inline: var(--datum-space-4);
+  }
+
+  /* A status at the label row's end (decisions/0051): on the label's last line where it fits, on a line
+     of its own where it does not, so it never moves the label or its mark, and never overflows. The row
+     holds it as a block formatting context. */
+  .datum-field-label-row:has(> .datum-field-label-status) {
+    display: flow-root;
+  }
+
+  .datum-field-label-status {
+    float: inline-end;
+    margin-inline-start: var(--datum-space-8);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    white-space: nowrap;
+  }
+
+  .datum-field-label-status > .datum-status {
+    vertical-align: top;
+  }
+
+  /* A value shown and not edited, as text (decisions/0051): prose that wraps between words, strictly in
+     Japanese, and keeps the person's line breaks. */
+  .datum-field-value {
+    margin: 0;
+    color: var(--datum-text-primary);
+    white-space: pre-line;
+    overflow-wrap: break-word;
+    line-break: strict;
   }
 
   /* Beside its field, in a product's own label | field grid: the label's line is centred on the
@@ -1488,6 +1564,122 @@
 
     /* The box is forced to CanvasText, invalid included: the message's prefix says invalid. */
     .datum-segmented:not(:has(> label > input:enabled))::after {
+      border-color: GrayText;
+    }
+  }
+}
+/* Choice field: a single-line text whose value carries one of a few options, such as a name and its
+ * language (decisions/0051). The choice is a segmented control at the field's height, before the text;
+ * where the field is too narrow for both, it wraps above the text. Text and choice are one draft.
+ *
+ *   <div class="datum-field">
+ *     <label class="datum-field-label" for="name">Name</label>
+ *     <div class="datum-choice-field">
+ *       <fieldset class="datum-segmented-group" role="radiogroup">
+ *         <legend class="datum-visually-hidden">Name language</legend>
+ *         <div class="datum-segmented">
+ *           <label><input type="radio" name="name-lang" value="en" checked><span><span
+ *               aria-hidden="true">EN</span><span class="datum-visually-hidden">English</span></span></label>
+ *           <label><input type="radio" name="name-lang" value="ja"><span><span
+ *               aria-hidden="true">JA</span><span class="datum-visually-hidden">Japanese</span></span></label>
+ *         </div>
+ *       </fieldset>
+ *       <div class="datum-input-group"><input id="name" class="datum-input" lang="en" value="Braking is safe"></div>
+ *     </div>
+ *   </div>
+ *
+ * Each option shows a code and is named by the language's name, in the interface's language. The
+ * text's lang follows the chosen option. The choice comes first, so Tab reaches it (one stop, arrow
+ * keys) before the text.
+ *
+ * States, on .datum-choice-field and its parts:
+ *   data-state="pending"         a draft of text, choice or both: both boundaries dashed. Put the
+ *                                words ("Not applied") in the text's and the group's description.
+ *   aria-invalid="true" on the   the owner refused the draft: both boundaries in the error colour, a
+ *   input                        text-prefixed message under the field, in both descriptions.
+ *   readonly on the input        shown, not edited: in place of the group, the chosen code as text,
+ *                                .datum-choice-field-value, in the text's description.
+ *   aria-disabled="true" on the  unavailable: the text and every segment keep their Tab stops and say
+ *   input, data-unavailable on   why, as an unavailable segment does (decisions/0038).
+ *   each segment's label
+ *   disabled                     on the fieldset and the input.
+ *
+ * Behaviour is the page's: Escape anywhere in it puts back the stored text and choice; Enter, or
+ * focus leaving the whole .datum-choice-field, commits both as one value; nothing commits while an
+ * input method is composing.
+ */
+@layer datum.components {
+  /* The text takes what the choice leaves, down to a usable minimum (8em, in the text's own size, so
+     it follows a larger text size: about 15 Latin letters or 8 Japanese characters). Below that, the
+     choice wraps onto a line of its own above the text, start-aligned, 4px over it. */
+  .datum-choice-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--datum-space-4) var(--datum-space-8);
+    min-inline-size: 0;
+  }
+
+  .datum-choice-field > .datum-segmented-group,
+  .datum-choice-field > .datum-choice-field-value {
+    flex: none;
+    max-inline-size: 100%;
+  }
+
+  .datum-choice-field > .datum-input-group {
+    flex: 1 1 var(--datum-choice-field-text-min, 8em);
+  }
+
+  /* Read-only: the chosen code as text, on the text's line, in the colour read-only text takes. */
+  .datum-choice-field-value {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--datum-control-height);
+    color: var(--datum-text-secondary);
+    white-space: nowrap;
+  }
+
+  /* Pending: one draft, so both boundaries say "not applied yet", as a quantity's does. */
+  .datum-choice-field[data-state="pending"] > .datum-input-group {
+    border-style: dashed;
+    border-color: var(--datum-text-secondary);
+  }
+
+  .datum-choice-field[data-state="pending"] > .datum-segmented-group > .datum-segmented::after {
+    border-style: dashed;
+    border-color: var(--datum-text-secondary);
+  }
+
+  /* Its ring moves outside, so a focused draft keeps the boundary that says so. */
+  .datum-choice-field[data-state="pending"] > .datum-input-group:focus-within {
+    outline-offset: var(--datum-optical-offset-1);
+  }
+
+  /* Refused: the owner refused the pair, so both boundaries take the error colour. */
+  .datum-choice-field:has(.datum-input[aria-invalid="true"]) > .datum-input-group,
+  .datum-choice-field:has(.datum-input[aria-invalid="true"]) > .datum-segmented-group > .datum-segmented::after {
+    border-style: solid;
+    border-color: var(--datum-status-error);
+  }
+
+  /* Unavailable: as disabled, but the text's box can be seen, 3:1 or more on the panel, since it keeps
+     focus and says why, as an unavailable checkbox's box does (decisions/0038). */
+  .datum-choice-field > .datum-input-group:has(.datum-input[aria-disabled="true"]) {
+    border-color: var(--datum-text-disabled);
+    background: var(--datum-surface-panel);
+  }
+
+  .datum-choice-field .datum-input[aria-disabled="true"] {
+    color: var(--datum-text-disabled);
+    cursor: not-allowed;
+  }
+
+  @media (forced-colors: active) {
+    .datum-choice-field .datum-input[aria-disabled="true"] {
+      color: GrayText;
+    }
+
+    .datum-choice-field > .datum-input-group:has(.datum-input[aria-disabled="true"]) {
       border-color: GrayText;
     }
   }

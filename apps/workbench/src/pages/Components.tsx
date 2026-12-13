@@ -7,6 +7,7 @@ import {
   Dialog,
   Field,
   FieldLabel,
+  ReadOnlyField,
   ListBox,
   Menu,
   MenuBar,
@@ -46,6 +47,7 @@ import { Block, Example, Matrix } from '../lib/specimen';
 import { TableSpecimen, tableCell } from '../components/table/TableSpecimen';
 import { TreeSpecimen, treeCell } from '../components/tree/TreeSpecimen';
 import { SelectSpecimen } from '../components/select/SelectSpecimen';
+import { ChoiceFieldSpecimen } from '../components/choice-field/ChoiceFieldSpecimen';
 import { NoticeSpecimen } from '../components/notice/NoticeSpecimen';
 import { ConsequencePopoverSpecimen } from '../components/consequence-popover/ConsequencePopoverSpecimen';
 import { ToggletipSpecimen, StaticMark } from '../components/toggletip/ToggletipSpecimen';
@@ -604,6 +606,63 @@ function FieldLabelGrid() {
   );
 }
 
+/* --- A field in a language, and a status in its label row (decisions/0051) ------- */
+
+/** Texts in their languages: plain demonstration data. */
+const LANG_TEXT = {
+  en: 'The braking system stops the vehicle within the stated distance.',
+  ja: 'ブレーキシステムは、規定の距離以内で車両を停止させる。',
+  de: 'Die Bremsanlage hält das Fahrzeug innerhalb der angegebenen Strecke an.',
+  none: 'Stops within the stated distance.',
+};
+
+/** Each state forced on the control alone, so the status and mark beside its label keep their own. */
+function LanguageFieldMatrix() {
+  const c = useCopy();
+  const l = c.lang;
+  const tag = { languageLabel: l.spoken, noLanguageLabel: l.noLanguage };
+  const shown = <Status>{l.shown}</Status>;
+  const rows: Array<[string, (state: { force?: string; disabled?: boolean }) => ReactNode]> = [
+    ['English', ({ force, disabled }) => <Field multiline rows={2} label={l.description} language="en" {...tag} defaultValue={LANG_TEXT.en} disabled={disabled} data-force={force} />],
+    ['Japanese, shown', ({ force, disabled }) => <Field multiline rows={2} label={l.description} language="ja" {...tag} status={shown} defaultValue={LANG_TEXT.ja} disabled={disabled} data-force={force} />],
+    ['empty, shown, mark', ({ force, disabled }) => (
+      <Field multiline rows={2} label={l.description} language="ja" {...tag} status={shown} disabled={disabled} data-force={force}
+        toggletip={<Toggletip label={c.prose.more}>{c.prose.help}</Toggletip>} />
+    )],
+    ['full tag en-GB', ({ force, disabled }) => <Field label={l.description} language="en-GB" {...tag} defaultValue={LANG_TEXT.en} disabled={disabled} data-force={force} />],
+    ['no language', ({ force, disabled }) => <Field multiline rows={2} label={l.description} language={null} {...tag} defaultValue={LANG_TEXT.none} disabled={disabled} data-force={force} />],
+    ['read-only, shown', () => <ReadOnlyField label={l.description} language="de" {...tag} status={shown}>{LANG_TEXT.de}</ReadOnlyField>],
+  ];
+  return (
+    <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: PROSE_STATES.length }} data-testid="language-field-states">
+      <span />
+      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {rows.map(([name, render]) => (
+        <Fragment key={name}>
+          <span className="wb-matrix-head">{name}</span>
+          {PROSE_STATES.map(([state, s]) => <div key={state}>{render(s)}</div>)}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** The label cell of a product's own grid, with a language and a status, in a narrow column where the status drops. */
+function LanguageLabelGrid() {
+  const c = useCopy();
+  const l = c.lang;
+  const id = useId();
+  const tag = { languageLabel: l.spoken, noLanguageLabel: l.noLanguage };
+  return (
+    <div className="wb-surface wb-label-grid" data-testid="language-label-grid">
+      <FieldLabel htmlFor={`${id}-en`} language="en" {...tag}>{l.description}</FieldLabel>
+      <div className="datum-field"><textarea id={`${id}-en`} className="datum-input" lang="en" defaultValue={LANG_TEXT.en} /></div>
+      <FieldLabel htmlFor={`${id}-ja`} language="ja" {...tag} status={<Status>{l.shown}</Status>} statusId={`${id}-ja-status`}>{l.description}</FieldLabel>
+      <div className="datum-field"><textarea id={`${id}-ja`} className="datum-input" lang="ja" aria-describedby={`${id}-ja-status`} defaultValue={LANG_TEXT.ja} /></div>
+    </div>
+  );
+}
+
 /* --- Section with a help mark (decisions/0041) ---------------------------------- */
 
 /** The real `Section`, with one pseudo-state forced on its header button alone, so the mark beside it keeps its own. */
@@ -687,6 +746,11 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         <FieldLabelGrid />
       </Block>
 
+      <Block title="Field in a language" note="A value in a language (decisions/0051): the label shows the primary subtag in capitals after a middle dot, seen and not read, and its name says the language in the interface's language, from Intl.DisplayNames, read and not seen ('Description, English'; 「説明（英語）」). The control has lang. A full tag (en-GB) is in the description only. A value with no language says so and has lang=&quot;&quot;. A Status in the label row, outside the label, at the row's end, is the control's description ('Shown'), not part of its name and not a Tab stop; where the label leaves no room it takes a line of its own. Read-only is text in a group named by its label, not a Tab stop. Below, the label cell of a product's grid with both.">
+        <LanguageFieldMatrix />
+        <LanguageLabelGrid />
+      </Block>
+
       <Block title="Quantity" note="A value and its unit, read-only or editable, on one geometry: the value's end and the unit's start are the same in every state, and neither focus, pending nor invalid moves a digit. At rest a field's text reads exactly like a read-only value. Arrow keys step, Shift ten times, Alt a tenth; Escape returns to the text at focus. A draft has a dashed boundary until it is applied.">
         <Matrix
           cols={['default', 'hover', 'focus', 'disabled']}
@@ -767,6 +831,8 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
             options={[{ value: 'metric', label: 'Metric' }, { value: 'imperial', label: 'Imperial', disabled: true }]} />
         </div>
       </Block>
+
+      <ChoiceFieldSpecimen />
 
       <Block title="Tabs" note="Arrow keys move and select; one Tab stop. Selected tab shares the segmented control's block-end indicator edge.">
         <div className="wb-surface">

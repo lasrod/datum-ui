@@ -3,7 +3,9 @@
 
 export { DatumRoot, type Theme, type Density } from './DatumRoot';
 export { Button, type ButtonProps, type ButtonVariant } from './components/button/Button';
-export { Field, FieldLabel, Checkbox, type FieldProps, type FieldLabelProps } from './Field';
+export { Field, FieldLabel, ReadOnlyField, Checkbox, type FieldProps, type FieldLabelProps, type ReadOnlyFieldProps } from './Field';
+export { LanguageLabel, languageCode, languageName, type LanguageProps } from './language';
+export { ChoiceField, type ChoiceFieldOption, type ChoiceFieldProps, type ChoiceFieldValue } from './components/choice-field/ChoiceField';
 export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowProps } from './Quantity';
 export type { QuantityDef, QuantityProblem, QuantityValue } from '@assurance-forge/datum-quantity';
 export { SegmentedControl, Tabs, type Option } from './Selection';

@@ -11,7 +11,8 @@
     { "exports": ["treeRows"], "react": "packages/react/src/components/tree/Tree.tsx", "purpose": "Flattens a tree for a product that renders its own rows." },
     { "exports": ["tableColumns"], "react": "packages/react/src/components/table/Table.tsx", "purpose": "Column widths for a product that lays out its own table." },
     { "exports": ["WorkspaceSizes"], "react": "packages/react/src/components/workspace/Workspace.tsx", "purpose": "Saved dock sizes." },
-    { "exports": ["nextIndex"], "react": "packages/react/src/internal.ts", "purpose": "Roving index with wrap, skips and right-to-left; shared by the composites." }
+    { "exports": ["nextIndex"], "react": "packages/react/src/internal.ts", "purpose": "Roving index with wrap, skips and right-to-left; shared by the composites." },
+    { "exports": ["languageCode", "languageName"], "react": "packages/react/src/language.tsx", "purpose": "A language's code as a label shows it, and its name in the interface's language, for a product that labels a language itself (decisions/0051)." }
   ],
   "components": [
     {
@@ -31,19 +32,23 @@
     },
     {
       "name": "Field",
-      "exports": ["Field", "FieldLabel"],
-      "react": ["packages/react/src/Field.tsx"],
+      "exports": ["Field", "FieldLabel", "ReadOnlyField", "LanguageLabel"],
+      "react": ["packages/react/src/Field.tsx", "packages/react/src/language.tsx"],
       "css": ["packages/css/src/field.css"],
       "tests": ["packages/react/src/Field.test.tsx", "packages/react/src/datum.test.tsx"],
-      "matrix": ["Field", "Multi-line field"],
+      "matrix": ["Field", "Multi-line field", "Field in a language"],
       "html": [
-        { "in": "packages/css/examples/vanilla.html", "contains": "datum-field" }
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-field" },
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-field-language" },
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-field-label-status" }
       ],
       "contract": ["Fields", "Editing"],
-      "decisions": ["0015", "0016", "0042"],
+      "decisions": ["0015", "0016", "0042", "0051"],
       "keyboard": [
         { "in": "packages/react/src/Field.test.tsx", "label": "takes new lines from Enter" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "the field keeps focus after Enter" }
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "the field keeps focus after Enter" },
+        { "in": "packages/react/src/Field.test.tsx", "label": "is no Tab stop: Tab goes from the mark to the control" },
+        { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "language field: Tab passes over a read-only field, which is not a Tab stop" }
       ],
       "screenReaders": []
     },
@@ -99,6 +104,28 @@
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "segmented: Space on an unavailable segment says its reason" },
         { "in": "packages/react/src/datum.test.tsx", "label": "reaches a group with no value by Tab, and an arrow key chooses" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Choice field",
+      "exports": ["ChoiceField"],
+      "react": ["packages/react/src/components/choice-field/ChoiceField.tsx"],
+      "css": ["packages/css/src/components/choice-field/choice-field.css"],
+      "tests": ["packages/react/src/components/choice-field/ChoiceField.test.tsx"],
+      "matrix": ["Choice field"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-choice-field" }
+      ],
+      "contract": ["Fields", "Editing"],
+      "decisions": ["0051"],
+      "keyboard": [
+        { "in": "packages/react/src/components/choice-field/ChoiceField.test.tsx", "label": "is one Tab stop for the choice, with arrows, then the text" },
+        { "in": "packages/react/src/components/choice-field/ChoiceField.test.tsx", "label": "puts back text and choice with Escape, and lets a second Escape go on" },
+        { "in": "packages/react/src/components/choice-field/ChoiceField.test.tsx", "label": "does not commit on the Enter that confirms an input method conversion" },
+        { "in": "apps/workbench/src/components/choice-field/choice-field.checks.mjs", "label": "choice field: Tab goes from the choice to the text" },
+        { "in": "apps/workbench/src/components/choice-field/choice-field.checks.mjs", "label": "choice field: Escape puts back the text and the choice, and the text keeps the focus" },
+        { "in": "apps/workbench/src/components/choice-field/choice-field.checks.mjs", "label": "choice field: leaving it commits the text and the choice once, together" }
       ],
       "screenReaders": []
     },

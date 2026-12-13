@@ -335,6 +335,33 @@
       <div class="datum-toggletip-caret" aria-hidden="true"></div>
       <p class="datum-toggletip-text">What to remember about the selected place.</p>
     </template>
+    <!-- A choice field: a name and its language, one value (decisions/0051). The choice comes first, at
+         the field's height, and wraps above the text where the panel is narrow. Each option shows a code
+         and is named by the language. The script below keeps one draft for both: the text takes the
+         chosen lang, a draft dashes both boundaries, Escape puts both back, and Enter or leaving the
+         whole field applies both at once. -->
+    <div class="datum-field" style="padding: 0 12px 12px">
+      <label class="datum-field-label" for="place-name">Name</label>
+      <div class="datum-choice-field" id="place-name-field">
+        <fieldset class="datum-segmented-group" role="radiogroup" aria-describedby="place-name-pending">
+          <legend class="datum-visually-hidden">Name language</legend>
+          <div class="datum-segmented">
+            <label><input type="radio" name="place-name-lang" value="ja" checked><span><span aria-hidden="true">JA</span><span class="datum-visually-hidden">Japanese</span></span></label>
+            <label><input type="radio" name="place-name-lang" value="en"><span><span aria-hidden="true">EN</span><span class="datum-visually-hidden">English</span></span></label>
+          </div>
+        </fieldset>
+        <div class="datum-input-group"><input id="place-name" class="datum-input" lang="ja" value="渋谷駅" autocomplete="off" aria-describedby="place-name-pending"></div>
+      </div>
+      <span class="datum-visually-hidden" id="place-name-pending"></span>
+    </div>
+    <!-- Text in a language, shown and not edited, with a status in its label row, outside the label and
+         in the group's description (decisions/0051). The code is seen, the language's name is read. -->
+    <div class="datum-field" role="group" aria-labelledby="place-desc-label" aria-describedby="place-desc-status" style="padding: 0 12px 12px">
+      <div class="datum-field-label-row"><span class="datum-field-label" id="place-desc-label">Description<span
+          class="datum-field-language" aria-hidden="true">EN</span><span class="datum-visually-hidden">, English</span></span><span
+          class="datum-field-label-status" id="place-desc-status"><span class="datum-status">Shown</span></span></div>
+      <p class="datum-field-value" lang="en">The busiest crossing of the station area.</p>
+    </div>
   </section>
 
   <!-- A table: records under named columns, sorted by one, one row selected. Without script
@@ -1060,6 +1087,61 @@
       time.textContent = formatClock(past ? inspected.t : (now - start) / 1000, true);
       requestAnimationFrame(tick);
     });
+
+    // The choice field: one draft for the name and its language, applied together (decisions/0051).
+    {
+      const field = document.getElementById('place-name-field');
+      const input = document.getElementById('place-name');
+      const pending = document.getElementById('place-name-pending');
+      const radios = [...field.querySelectorAll('input[type="radio"]')];
+      let stored = { text: input.value, lang: radios.find((r) => r.checked).value };
+      const draft = () => ({ text: input.value, lang: radios.find((r) => r.checked).value });
+      const show = () => {
+        const d = draft();
+        const changed = d.text !== stored.text || d.lang !== stored.lang;
+        input.lang = d.lang;
+        if (changed) field.setAttribute('data-state', 'pending'); else field.removeAttribute('data-state');
+        pending.textContent = changed ? 'Not applied' : '';
+      };
+      const apply = () => { stored = draft(); show(); };
+      field.addEventListener('input', show);
+      field.addEventListener('change', (event) => {
+        show();
+        // A click on a radio gives it no focus in Safari: focus follows the choice into the field.
+        if (!field.contains(document.activeElement)) event.target.focus();
+      });
+      field.addEventListener('keydown', (event) => {
+        if (event.isComposing || event.keyCode === 229) return;
+        if (event.key === 'Escape' && field.hasAttribute('data-state')) {
+          event.preventDefault();
+          event.stopPropagation();
+          input.value = stored.text;
+          for (const r of radios) r.checked = r.value === stored.lang;
+          show();
+        } else if (event.key === 'Enter' && field.hasAttribute('data-state')) {
+          event.preventDefault();
+          apply();
+        }
+      });
+      // A press inside that leaves focus nowhere is not leaving yet: after the click, focus is in the
+      // field (a radio's change puts it there) or it has left.
+      let pressing = false;
+      field.addEventListener('pointerdown', () => {
+        pressing = true;
+        const release = () => {
+          pressing = false;
+          removeEventListener('pointerup', release, true);
+          removeEventListener('pointercancel', release, true);
+          setTimeout(() => { if (!field.contains(document.activeElement)) apply(); });
+        };
+        addEventListener('pointerup', release, true);
+        addEventListener('pointercancel', release, true);
+      });
+      field.addEventListener('focusout', (event) => {
+        if (field.contains(event.relatedTarget) || (!event.relatedTarget && pressing)) return;
+        apply();
+      });
+    }
   </script>
 </body>
 </html>

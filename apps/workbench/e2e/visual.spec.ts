@@ -58,6 +58,11 @@ const screens: View[] = [
   // The second product surface.
   { page: 'screen-geo' },
   { page: 'screen-geo', theme: 'light' },
+  // Assurance Forge's element properties for a case in two languages (decisions/0051): English and Japanese,
+  // English only with the Japanese interface (the Shown mark), and the stress case's 200px dock.
+  { page: 'screen-languages' },
+  { page: 'screen-languages', fixture: 'english', theme: 'light', locale: 'ja' },
+  { page: 'screen-languages', fixture: 'stress', density: 'touch', locale: 'ja' },
 ];
 
 for (const view of screens) {
@@ -78,6 +83,10 @@ const blocks: Array<View & { title: string }> = [
   // field grid (#50). Taller than 1000px at touch density.
   { page: 'components', title: 'Multi-line field', height: 1600 },
   { page: 'components', title: 'Multi-line field', theme: 'light', density: 'touch', locale: 'ja', height: 1600 },
+  { page: 'components', title: 'Choice field', height: 1200 },
+  { page: 'components', title: 'Choice field', theme: 'light', density: 'touch', locale: 'ja', height: 1600 },
+  { page: 'components', title: 'Field in a language', height: 1200 },
+  { page: 'components', title: 'Field in a language', theme: 'light', density: 'touch', locale: 'ja', height: 1600 },
   { page: 'components', title: 'Select' },
   { page: 'components', title: 'Select', theme: 'light', density: 'touch' },
   // Taller than 1000px since it shows the notice rising clear of keyboard focus (#54).
