@@ -18,7 +18,9 @@ export interface QuantityDef {
   wrap?: boolean;
   /** Arrow-key step. */
   step: number;
-  /** Whether the value may be cleared. Default true. */
+  /** A whole number, such as a count: a fraction is refused as it is typed, and no step makes one. */
+  integer?: boolean;
+  /** Whether a value must be there: false lets it be cleared. Default true. */
   required?: boolean;
 }
 
@@ -104,6 +106,14 @@ export function parseQuantity(input: string, def: Pick<QuantityDef, 'unit'>): Pa
  * grammar refuses, and an iOS decimal keypad has no minus key. So only a whole,
  * unsigned quantity asks for digits.
  */
-export function inputModeFor(def: Pick<QuantityDef, 'displayDecimals' | 'min' | 'step'>) {
-  return def.displayDecimals === 0 && Number.isInteger(def.step) && (def.min ?? -1) >= 0 ? 'numeric' : 'text';
+export function inputModeFor(def: Pick<QuantityDef, 'displayDecimals' | 'min' | 'step' | 'integer'>) {
+  const whole = def.integer || (def.displayDecimals === 0 && Number.isInteger(def.step));
+  return whole && (def.min ?? -1) >= 0 ? 'numeric' : 'text';
+}
+
+/** The digits of a value as they are handed on: no trailing point, and a whole quantity as a whole number. */
+export function typedDigits(text: string, def: Pick<QuantityDef, 'integer'>) {
+  if (!def.integer) return text.replace(/\.$/, '');
+  const whole = text.replace(/\.0*$/, '');
+  return /\d/.test(whole) ? whole : `${whole}0`; // .0 is a whole 0
 }

@@ -35,10 +35,13 @@
  *     </div>
  *   </dl>
  *
- * Outside a grid, .datum-quantity carries its own two columns.
+ * Outside a grid, .datum-quantity carries its own two columns. A quantity with no unit, such as a
+ * count, has data-unitless and no unit element: the value's end is then the inner end edge. In a
+ * grid it keeps the group's columns, so its digits still line up with the values above and below.
  *
  * States, as attributes on .datum-quantity:
  *   data-editable       has a control boundary
+ *   data-unitless       a quantity with no unit: no unit column outside a grid
  *   data-state=pending  a draft that has not been applied: dashed boundary
  *   data-state=mixed    a selection set disagrees; the text says so
  *   aria-invalid on the input: error boundary, with a text-prefixed message
@@ -57,6 +60,10 @@
     border: var(--datum-stroke-structural) solid transparent;
     border-radius: var(--datum-radius-control);
     font-variant-numeric: tabular-nums;
+  }
+
+  .datum-quantity[data-unitless] {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* One shape for the value in both forms, so their ends coincide. */

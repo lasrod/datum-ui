@@ -26,12 +26,14 @@ function unscaled(whole: bigint, places: number, minDecimals: number) {
  * cannot act: on text that is not a valid in-range value. Sub-display digits are kept,
  * not snapped to the step. Linear quantities stop at their bound; wrapping ones go round.
  *
- * `power` scales the step by a power of ten: 1 for Shift or Page keys, -1 for Alt.
+ * `power` scales the step by a power of ten: 1 for Shift or Page keys, -1 for Alt. A whole
+ * quantity steps by whole numbers, so a tenth of 1 is still 1.
  */
 export function stepQuantity(text: string, direction: 1 | -1, def: QuantityDef, power = 0): string | null {
   const parsed = parseQuantity(text, def);
   if (parsed.kind !== 'value') return null;
   const { value } = parsed;
+  if (def.integer && !Number.isInteger(value)) return null;
   if (def.min !== undefined && (def.minExclusive ? value <= def.min : value < def.min)) return null;
   if (def.max !== undefined && (def.wrap ? value >= def.max : value > def.max)) return null;
 
@@ -39,11 +41,14 @@ export function stepQuantity(text: string, direction: 1 | -1, def: QuantityDef, 
   const shift = Math.max(0, -power);
   const bounds = [def.min, def.max].flatMap((bound) => (bound === undefined ? [] : [decimalsOf(exactText(bound))]));
   const places = Math.max(decimalsOf(parsed.text), decimalsOf(stepText) + shift, ...bounds);
-  const by = scaled(stepText, places) * 10n ** BigInt(Math.max(0, power)) / 10n ** BigInt(shift);
+  let by = scaled(stepText, places) * 10n ** BigInt(Math.max(0, power)) / 10n ** BigInt(shift);
+  const one = 10n ** BigInt(places);
+  if (def.integer) by = by < one ? one : by - by % one;
   let next = scaled(parsed.text, places) + (direction === 1 ? by : -by);
 
-  const low = def.min === undefined ? undefined : scaled(exactText(def.min), places);
-  const high = def.max === undefined ? undefined : scaled(exactText(def.max), places);
+  // A whole quantity stops on the last whole number inside a fractional bound.
+  const low = def.min === undefined ? undefined : scaled(exactText(def.integer && !def.minExclusive ? Math.ceil(def.min) : def.min), places);
+  const high = def.max === undefined ? undefined : scaled(exactText(def.integer ? Math.floor(def.max) : def.max), places);
   if (def.wrap && low !== undefined && high !== undefined) {
     const span = high - low;
     next = ((next - low) % span + span) % span + low;

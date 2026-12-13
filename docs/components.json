@@ -76,12 +76,12 @@
       "react": ["packages/react/src/Quantity.tsx"],
       "css": ["packages/css/src/quantity.css"],
       "tests": ["packages/react/src/datum.test.tsx"],
-      "matrix": ["Quantity"],
+      "matrix": ["Quantity", "Quantity, a count"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-quantity" }
       ],
       "contract": ["Quantities", "Editing"],
-      "decisions": ["0011", "0017"],
+      "decisions": ["0011", "0017", "0054"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "an arrow key steps by the quantity" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "Escape returns to the text at focus" },

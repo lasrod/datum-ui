@@ -70,6 +70,7 @@ export function bindQuantityInput(input: HTMLInputElement, options: BindQuantity
 
   input.setAttribute('role', 'spinbutton');
   input.autocomplete = 'off';
+  if (options.def.required === true) input.setAttribute('aria-required', 'true');
   // Accepted text such as $Top needs keys a numeric keypad does not have.
   input.setAttribute('inputmode', options.acceptText ? 'text' : inputModeFor(options.def));
 
@@ -83,7 +84,10 @@ export function bindQuantityInput(input: HTMLInputElement, options: BindQuantity
     ['compositionstart', () => controller.compositionStart()],
     ['compositionend', () => controller.compositionEnd(input.value)],
     ['keydown', (event) => {
-      if (controller.keyDown(event as KeyboardEvent)) event.preventDefault();
+      if (!controller.keyDown(event as KeyboardEvent)) return;
+      event.preventDefault();
+      // An Escape used here puts the text back; it must not also close what the field is in (#171).
+      if ((event as KeyboardEvent).key === 'Escape') event.stopPropagation();
     }],
   ];
   for (const [name, listener] of listeners) input.addEventListener(name, listener);

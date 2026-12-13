@@ -4,6 +4,24 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Added
+
+- `integer` on a `QuantityDef`: a whole number, such as a count (#172, `decisions/0054`). A fraction is refused as
+  it is typed, and no arrow step makes one. **To migrate:** a product that puts every `QuantityProblem` code into
+  words adds `integer` ("Enter a whole number, such as 12.").
+
+### Fixed
+
+- `QuantityField` and `bindQuantityInput`: an Escape that puts the text back no longer also closes the dialog or
+  popover the field is in (#171). A product's workaround for this can go.
+- `QuantityField` with `unit: ''` has no empty unit column, so its digits end at the field's inner edge (#172).
+  In plain HTML, leave out the unit element and set `data-unitless` on `.datum-quantity`. In a property grid it
+  keeps the group's columns. Messages about its bounds have no gap where the unit would be.
+- `QuantityField`: an entry the owner refused no longer has `aria-valuenow`, and `required: true` gives
+  `aria-required` (#172).
+
 ## 0.4.0-rc.10
 
 Since 0.4.0-rc.9 there are fields for text in a language: `ChoiceField`, `language` and `status` on a field,
