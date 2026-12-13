@@ -2226,6 +2226,20 @@ const markGeometry = `(mark) => {
   check('status bar: wrapped, every item and the bar are multiples of 24px, with nothing outside it',
     cut.narrow.height > 24 && cut.narrow.height % 24 === 0 && cut.narrow.items.join() === '0' && cut.narrow.inside && !cut.narrow.cut && cut.narrow.whole
     && cut.long.height % 24 === 0 && cut.long.items.join() === '0', JSON.stringify(cut));
+  // A tone's shape is in the first line's middle, and every line of the words is clear of it (#98).
+  const toned = await touch.evaluate(() => {
+    const text = document.querySelector('[data-statusbar-tone] .datum-statusbar-message-text');
+    const shape = getComputedStyle(text, '::before');
+    const box = text.getBoundingClientRect();
+    const words = document.createRange();
+    words.selectNodeContents(text);
+    const lines = [...words.getClientRects()];
+    const end = box.left + parseFloat(shape.insetInlineStart) + parseFloat(shape.width);
+    return { lines: box.height / 24, clear: Math.min(...lines.map((l) => l.left)) - end, middle: parseFloat(shape.top) + parseFloat(shape.height) / 2,
+      same: shape.backgroundColor === getComputedStyle(text).color, cut: text.scrollWidth > text.clientWidth };
+  });
+  check('status message: a tone has its shape on the first line, and a long message wraps clear of it',
+    toned.lines > 1 && Math.abs(toned.clear - 4) <= 0.5 && toned.middle === 12 && toned.same && !toned.cut, JSON.stringify(toned));
   check('status-bar button: 24px at touch density too', cut.heights.length === 1 && cut.heights[0] === 24, JSON.stringify(cut.heights));
 
   // The reserved value: "9 of 12 checked" and "10 of 12 checked" end their tracks at the same place.
