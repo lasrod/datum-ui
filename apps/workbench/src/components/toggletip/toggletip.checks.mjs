@@ -1,6 +1,6 @@
 // The Toggletip's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function toggletipChecks({ hash, check, open, active, box }) {
+export default async function toggletipChecks({ hash, check, open, active, box, timeAfterMove }) {
   // Toggletip: keys, focus, what closes it, hover timing, its caret, the flip, its hit area
   {
     const page = await open(hash({ page: 'components' }));
@@ -50,22 +50,16 @@ export default async function toggletipChecks({ hash, check, open, active, box }
 
     // Hover: 300 ms to open, stays while the pointer is on its text, 200 ms after it leaves both.
     const b = await snap.boundingBox();
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-    await page.waitForTimeout(150);
-    const early = (await tipOf(snap)).open;
-    await page.waitForTimeout(250);
-    const late = (await tipOf(snap)).open;
-    check('toggletip: hover opens it after 300 ms, not before', !early && late, `${early} ${late}`);
+    const shown = '.datum-toggletip-content[data-open][role="status"]';
+    const opened = await timeAfterMove(page, shown, true, b.x + b.width / 2, b.y + b.height / 2);
+    check('toggletip: hover opens it after 300 ms, not before', opened !== null && opened >= 290 && (await tipOf(snap)).open, `${opened} ms`);
     const text = await page.locator('.datum-toggletip-content[data-open][role="status"]').boundingBox();
     await page.mouse.move(b.x + b.width / 2, text.y + 2, { steps: 4 });
     await page.mouse.move(text.x + text.width / 2, text.y + text.height / 2, { steps: 4 });
     await page.waitForTimeout(500);
     check('toggletip: it stays while the pointer is on its text', (await tipOf(snap)).open);
-    await page.mouse.move(5, 500);
-    await page.waitForTimeout(100);
-    const leaving = (await tipOf(snap)).open;
-    await page.waitForTimeout(250);
-    check('toggletip: it closes 200 ms after the pointer leaves both', leaving && !(await tipOf(snap)).open);
+    const closed = await timeAfterMove(page, shown, false, 5, 500);
+    check('toggletip: it closes 200 ms after the pointer leaves both', closed !== null && closed >= 190 && !(await tipOf(snap)).open, `${closed} ms`);
 
     // The hit area reaches into the column gap, never onto the value.
     const hits = await live.evaluate((host) => [...host.querySelectorAll('.datum-property-row')].map((row) => {

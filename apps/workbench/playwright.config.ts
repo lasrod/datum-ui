@@ -3,7 +3,10 @@
 // a reviewer decides that, and an updated baseline is not evidence of quality.
 import { defineConfig } from '@playwright/test';
 
-const port = 5180;
+// `pnpm accept` starts a server of its own and names it here. On its own, this uses the dev server.
+declare const process: { env: { DATUM_WORKBENCH_URL?: string } };
+const given = process.env.DATUM_WORKBENCH_URL;
+const url = given ?? 'http://localhost:5180';
 
 export default defineConfig({
   testDir: './e2e',
@@ -25,15 +28,15 @@ export default defineConfig({
     },
   },
   use: {
-    baseURL: `http://localhost:${port}`,
+    baseURL: url,
     browserName: 'chromium',
     colorScheme: 'dark',
     locale: 'en-GB',
     timezoneId: 'UTC',
   },
-  webServer: {
+  webServer: given ? undefined : {
     command: 'pnpm dev',
-    url: `http://localhost:${port}`,
+    url,
     reuseExistingServer: true,
     timeout: 60_000,
   },

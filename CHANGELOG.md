@@ -36,6 +36,14 @@ break the contract, and this file says how to migrate. See
 - `Field`: an `aria-describedby` given to it adds to the description it builds (the hint or error, the unit)
   instead of replacing it, so a grid `FieldLabel`'s status can be named without losing the rest.
 
+### Tooling
+
+- `pnpm accept` starts a dev server of its own on a free port, and never uses one already running, which may
+  serve another checkout or a path from before a file moved (#120). `playwright test` on its own still uses
+  the dev server on 5180.
+- Browser checks that waited a fixed time now wait for the state, or time the change in the page (#106).
+  The long tree's opening and the long table's End are measured three times, and the best is taken.
+
 ## 0.4.0-rc.9
 
 Since 0.4.0-rc.8 a short, narrow `Workspace` gives its centre surface the height a closed or short

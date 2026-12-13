@@ -6,6 +6,7 @@
 //
 // It serves packages/ itself, and exits 1 if any check fails.
 import { chromium } from 'playwright';
+import { timeAfterMove } from './timing.mjs';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, resolve } from 'node:path';
@@ -87,11 +88,11 @@ check('units share a start', spread(coordinates.map((c) => c.unit)) <= 0.5);
 const plot = page.getByRole('slider', { name: 'Frame time' });
 const box = await plot.boundingBox();
 await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2);
-await page.waitForTimeout(200);
-check('the chart says when a reading is inspected', (await page.locator('#frame-context').getAttribute('data-state')) === 'inspected');
+// Waits for the state, not for a time: how long it takes depends on how busy the machine is (#106).
+const contextIs = (state) => page.waitForFunction((s) => document.querySelector('#frame-context')?.dataset.state === s, state, { timeout: 2000 }).then(() => true, () => false);
+check('the chart says when a reading is inspected', await contextIs('inspected'));
 await page.mouse.move(10, 10);
-await page.waitForTimeout(200);
-check('and when it is the latest again', (await page.locator('#frame-context').getAttribute('data-state')) === 'latest');
+check('and when it is the latest again', await contextIs('latest'));
 
 const indents = await page.evaluate(() => [...document.querySelectorAll('[role="tree"] [role="treeitem"]')]
   .map((row) => [Number(row.getAttribute('aria-level')), row.querySelector('.datum-tree-toggle').getBoundingClientRect().x]));
@@ -189,15 +190,10 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
   const box = await mark.boundingBox();
   // The click left the pointer on the mark: away first, so coming back is an enter.
   await page.mouse.move(10, 400);
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.waitForTimeout(150);
-  const early = await tip.evaluate((el) => el.matches(':popover-open'));
-  await page.waitForTimeout(300);
-  const late = await tip.evaluate((el) => el.matches(':popover-open'));
-  check('hover opens it after 300 ms, not before', !early && late, `${early} ${late}`);
-  await page.mouse.move(10, 400);
-  await page.waitForTimeout(400);
-  check('and it closes after the pointer leaves', !(await tip.evaluate((el) => el.matches(':popover-open'))));
+  const opensAfter = await timeAfterMove(page, '#ground-help:popover-open', true, box.x + box.width / 2, box.y + box.height / 2);
+  check('hover opens it after 300 ms, not before', opensAfter !== null && opensAfter >= 290, `${opensAfter} ms`);
+  const closesAfter = await timeAfterMove(page, '#ground-help:popover-open', false, 10, 400);
+  check('and it closes after the pointer leaves', closesAfter !== null && closesAfter >= 190, `${closesAfter} ms`);
   await page.locator('#alt').blur();
 }
 
@@ -481,20 +477,16 @@ check('the fonts load with no build step, including the semibold title', faces.i
 
   // The pointer: 300 ms of rest opens it, it stays on its text, and it goes 200 ms after leaving both.
   const button = await rect('#export');
-  await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
-  await page.waitForTimeout(150);
-  const early = await tip();
-  await page.waitForTimeout(250);
+  const opensAfter = await timeAfterMove(page, '#reason-tip:popover-open', true, button.x + button.width / 2, button.y + button.height / 2);
   const hovered = await tip();
-  check('resting the pointer on it opens its reason after 300 ms, not before', early === null && hovered?.text === 'Wait for the tiles to finish loading', JSON.stringify({ early, hovered }));
+  check('resting the pointer on it opens its reason after 300 ms, not before', opensAfter !== null && opensAfter >= 290 && hovered?.text === 'Wait for the tiles to finish loading', JSON.stringify({ opensAfter, hovered }));
   check('the reason is centred under the button, 4px clear, and hidden from assistive technology',
     hovered && Math.abs(hovered.top - button.bottom - 4) <= 0.5 && Math.abs(hovered.left + hovered.width / 2 - (button.left + button.width / 2)) <= 1 && hovered.hidden === 'true' && (await said('export')) === '', JSON.stringify({ hovered, button }));
   await page.mouse.move(hovered.left + hovered.width / 2, hovered.top + hovered.height / 2, { steps: 4 });
   await page.waitForTimeout(350);
   const onText = await tip();
-  await page.mouse.move(640, 400);
-  await page.waitForTimeout(300);
-  check('it stays while the pointer is on its text, and closes after the pointer leaves both', onText !== null && (await tip()) === null);
+  const closesAfter = await timeAfterMove(page, '#reason-tip:popover-open', false, 640, 400);
+  check('it stays while the pointer is on its text, and closes after the pointer leaves both', onText !== null && closesAfter !== null, `${closesAfter} ms`);
 
   // The keyboard: focus opens it, Enter pins it and says it, Escape closes it and goes no further.
   await page.locator('#export').focus();

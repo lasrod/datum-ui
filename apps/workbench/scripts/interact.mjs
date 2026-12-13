@@ -7,6 +7,7 @@
 // Prints one line per check and exits 1 if any fail. It does not judge how anything
 // looks; read the screenshots from shoot.mjs for that.
 import { chromium } from 'playwright';
+import { timeAfterMove } from './timing.mjs';
 import tableChecks from '../src/components/table/table.checks.mjs';
 import treeChecks from '../src/components/tree/tree.checks.mjs';
 import selectChecks from '../src/components/select/select.checks.mjs';
@@ -1635,11 +1636,8 @@ await workspaceChecks({ hash, check, open });
   // The way down to it crosses the statement's next line, and a term there does not take over.
   check('definitions: it does not follow the pointer along the term, and stays while the pointer crosses to it and rests on it (WCAG 1.4.13)',
     same && Math.abs(same.left - t.left) < 0.5 && kept?.text === t.text && Math.abs(kept.top - t.top) < 0.5, JSON.stringify({ same, kept }));
-  await page.mouse.move(t.right + 300, t.bottom + 200);
-  await page.waitForTimeout(150);
-  const bridging = await tip();
-  await page.waitForTimeout(150);
-  check('definitions: it closes 200 ms after the pointer leaves it', bridging !== null && (await tip()) === null);
+  const left = await timeAfterMove(page, '[role=tooltip]', false, t.right + 300, t.bottom + 200);
+  check('definitions: it closes 200 ms after the pointer leaves it', left !== null && left >= 190, `${left} ms`);
 
   // Within 300 ms of one closing, the next opens at once.
   await page.mouse.move(unintended.left + 6, unintended.y);
@@ -1748,7 +1746,7 @@ for (const density of ['compact', 'touch']) {
 await noticeChecks({ hash, check, open, active });
 
 // --- Toggletip: keys, focus, what closes it, hover timing, its caret, the flip, its hit area ------
-await toggletipChecks({ hash, check, open, active, box });
+await toggletipChecks({ hash, check, open, active, box, timeAfterMove });
 await externalLinkChecks({ hash, check, open, active });
 await listChecks({ hash, check, open });
 await fieldChecks({ hash, check, open });
@@ -2170,23 +2168,17 @@ const markGeometry = `(mark) => {
 
   // Hover: after 300 ms, not before; it stays on the text, and closes 200 ms after the pointer leaves both.
   const rb = await run.boundingBox();
-  await page.mouse.move(rb.x + rb.width / 2, rb.y + rb.height / 2, { steps: 3 });
-  await page.waitForTimeout(180);
-  const early = await tipOf();
-  await page.waitForTimeout(250);
+  const opened = await timeAfterMove(page, '.datum-tooltip[data-reason]', true, rb.x + rb.width / 2, rb.y + rb.height / 2);
   const late = await tipOf();
-  check('reason: hover opens it after 300 ms, not before', early === null && late?.text === 'Connect a runtime first', `${JSON.stringify(early)} ${late?.text}`);
+  check('reason: hover opens it after 300 ms, not before', opened !== null && opened >= 290 && late?.text === 'Connect a runtime first', `${opened} ms ${late?.text}`);
   check('reason: centred under the button, 4px clear, hidden from assistive technology',
     late && Math.abs(late.top - (rb.y + rb.height) - 4) <= 0.5 && Math.abs((late.left + late.width / 2) - (rb.x + rb.width / 2)) <= 1 && late.hidden === 'true', JSON.stringify(late));
   check('reason: hover says nothing in the polite region', (await saidBy(run)) === '');
   await page.mouse.move(late.left + late.width / 2, late.top + late.height / 2, { steps: 4 });
   await page.waitForTimeout(500);
   check('reason: it stays while the pointer is on its text', (await tipOf()) !== null);
-  await page.mouse.move(late.left + late.width / 2, late.top + 200, { steps: 4 });
-  await page.waitForTimeout(120);
-  const leaving = (await tipOf()) !== null;
-  await page.waitForTimeout(250);
-  check('reason: it closes 200 ms after the pointer leaves both', leaving && (await tipOf()) === null);
+  const closed = await timeAfterMove(page, '.datum-tooltip[data-reason]', false, late.left + late.width / 2, late.top + 200);
+  check('reason: it closes 200 ms after the pointer leaves both', closed !== null && closed >= 190, `${closed} ms`);
 
   // Keyboard focus opens it; Enter pins it and says it; nothing else happens.
   const snap = demo.getByRole('checkbox', { name: 'Snap to grid' });
