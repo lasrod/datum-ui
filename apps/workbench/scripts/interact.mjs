@@ -1780,6 +1780,42 @@ for (const density of ['compact', 'touch']) {
   await page.context().close();
 }
 
+// --- Where a dialog's focus starts, and returns when what opened it has gone (#125, #174) --------
+{
+  const page = await open(hash({ page: 'components' }));
+  const settle = () => page.evaluate(() => new Promise((done) => { let n = 6; const next = () => (n-- ? requestAnimationFrame(next) : done()); next(); }));
+  const demo = page.locator('[data-views-demo]');
+  const ring = () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle !== 'none' && document.activeElement.matches(':focus-visible') && !('quietFocus' in document.activeElement.dataset));
+  await demo.getByRole('button', { name: 'Rename views…' }).click();
+  const rename = page.getByRole('dialog', { name: 'Rename Overview' });
+  await rename.waitFor();
+  await settle();
+  check('dialog focus: starts on the field it names', await rename.getByRole('textbox', { name: 'Name' }).evaluate((el) => el === document.activeElement), await active(page));
+  await rename.getByRole('button', { name: 'Next view' }).click();
+  const next = page.getByRole('dialog', { name: 'Rename Side' });
+  await next.waitFor();
+  await settle();
+  check('dialog focus: a dialog that takes another\'s place starts on its own field', await next.getByRole('textbox', { name: 'Name' }).evaluate((el) => el === document.activeElement), await active(page));
+  await page.keyboard.press('Escape');
+  await settle();
+  check('dialog focus: and returns to what opened the first', (await active(page)) === 'Rename views…', await active(page));
+
+  await demo.getByRole('button', { name: 'Remove Overview…' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('alertdialog', { name: 'Remove Overview?' }).waitFor();
+  await settle();
+  check('dialog focus: a destructive one starts on the safe choice by itself', (await active(page)) === 'Cancel', await active(page));
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await settle();
+  check('dialog focus: when the control has gone, focus goes where the product says, with a ring after a key', (await active(page)) === 'Remove Side…' && await ring(), await active(page));
+  await demo.getByRole('button', { name: 'Remove Side…' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+  await settle();
+  check('dialog focus: and without a ring after a press', (await active(page)) === 'Remove Cockpit…' && !(await ring()), await active(page));
+  await page.context().close();
+}
+
 // --- A status that wraps keeps its glyph on its first line (#155); Japanese breaks between phrases (#126) ---
 for (const density of ['compact', 'touch']) {
   const page = await open(hash({ page: 'components', density }));

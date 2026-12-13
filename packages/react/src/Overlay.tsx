@@ -43,7 +43,7 @@ import {
 import { leadSeparator } from './HelpLead';
 import { AnchoredTooltip, type AnchorRect } from './AnchoredTooltip';
 import { useOverlayRoot } from './DatumRoot';
-import { useNextInteraction, useOneOpenTip } from './interaction';
+import { focusableIn, useNextInteraction, useOneOpenTip } from './interaction';
 import { cx, isRtl, nextIndex } from './internal';
 import { Said, useSaid } from './Reason';
 
@@ -69,9 +69,11 @@ export function useInputTracking() {
   }, []);
 }
 
-export function quietFocusReturn(open: boolean) {
+/** `closed` is the overlay that closed, when it may turn out to be still there. */
+export function quietFocusReturn(open: boolean, closed?: Element | null) {
   if (open || lastInput !== 'pointer') return;
   requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (closed?.isConnected) return;
     const element = document.activeElement;
     if (!(element instanceof HTMLElement) || !element.matches('.datum-button, .datum-statusbar-button, .datum-menubar-item, .datum-select, .datum-toggletip')) return;
     element.dataset.quietFocus = '';
@@ -928,25 +930,64 @@ type DialogProps = {
    * described by the paragraphs (`<p>`) straight inside its body, or by the body when it has none.
    */
   description?: ReactNode;
+  /**
+   * What has focus as it opens: a ref, or the id of an element in the dialog. The element itself if it takes
+   * focus, else the first control inside it. Without it, an `alertdialog` with a `danger` action starts on
+   * the first action that is not one, and any other dialog on itself (decisions/0055).
+   */
+  initialFocus?: RefObject<HTMLElement | null> | string;
+  /**
+   * Where focus goes when it closes and what had focus before it has left the page or can no longer take it
+   * (disabled, hidden), or nothing had focus: the element itself if it takes focus, else the first control inside it. Give the region the person was
+   * working in, or what replaced the control; a dialog that takes another's place gives what opened the
+   * first. Read as it closes. Without it, focus is left on the page's body.
+   */
+  returnFocus?: () => HTMLElement | null;
   children?: ReactNode;
   className?: string;
 };
+
+/** Whether an element can take focus: it is in the page, and not disabled, hidden or behind a modal. */
+const takesFocus = (element: Element) =>
+  element.isConnected && !element.matches(':disabled') && !element.closest('[inert], [hidden], [aria-hidden="true"]') && (element.checkVisibility?.() ?? true);
+
+/** Overlays whose going hands their own opener on: a menu's command opens a dialog, and the menu closes. */
+const FOCUS_OVERLAY = '.datum-popover, .datum-dialog';
+
+/**
+ * React Aria's `restoreFocus` for `returnFocus`. It remembers what had focus as the dialog opened, as React
+ * Aria does, to know whether that has gone by itself: then `returnFocus` goes before React Aria's own choice,
+ * the first control of the dialog around this one. When it went with a menu or dialog it was in, React Aria
+ * knows what had opened that, and focus goes there.
+ */
+function useReturnFocus(open: boolean, returnFocus: DialogProps['returnFocus']) {
+  const from = useRef<{ open: boolean; element: Element | null; overlay: Element | null }>({ open: false, element: null, overlay: null });
+  if (!open) from.current.open = false; // what it remembers is read after this, as the dialog is taken away
+  else if (!from.current.open && typeof document !== 'undefined') {
+    const element = document.activeElement === document.body ? null : document.activeElement;
+    from.current = { open, element, overlay: element?.closest(FOCUS_OVERLAY) ?? null };
+  }
+  if (!returnFocus) return undefined;
+  return ({ defaultTarget }: { defaultTarget: (Element & HTMLOrSVGElement) | null }) => {
+    const { element, overlay } = from.current;
+    const handedOn = element?.isConnected || (overlay && !overlay.isConnected);
+    if (defaultTarget && handedOn && takesFocus(defaultTarget)) return defaultTarget;
+    return focusableIn(returnFocus()) ?? defaultTarget;
+  };
+}
 
 /**
  * Modal: focus is held inside, Escape closes it, and focus returns to what opened
  * it. Use it when work must stop for a decision; otherwise prefer a Popover.
  */
-export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', description, children, className }: DialogProps) {
+export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', description, initialFocus, returnFocus, children, className }: DialogProps) {
   const root = useOverlayRoot();
   const descriptionId = useId();
   const described = description !== undefined && description !== null && description !== false;
+  const restoreFocus = useReturnFocus(open, returnFocus);
   useInputTracking();
-  const change = (next: boolean) => {
-    quietFocusReturn(next);
-    onOpenChange(next);
-  };
   return (
-    <ModalOverlay {...root} className="datum-dialog-scrim" isOpen={open} onOpenChange={change} isDismissable={role === 'dialog'}>
+    <ModalOverlay {...root} className="datum-dialog-scrim" isOpen={open} onOpenChange={onOpenChange} isDismissable={role === 'dialog'} restoreFocus={restoreFocus}>
       <Modal className={cx('datum-dialog', className)}>
         <AriaDialog role={role} aria-describedby={described ? descriptionId : undefined} className="datum-dialog-content">
           {({ close }) => (
@@ -956,13 +997,36 @@ export function Dialog({ title, open, onOpenChange, actions, role = 'dialog', de
                 {described && <p id={descriptionId}>{description}</p>}
                 {children}
               </DialogBody>
-              <div className="datum-dialog-actions">{actions(close)}</div>
+              <DialogActions initialFocus={initialFocus} alert={role === 'alertdialog'}>{actions(close)}</DialogActions>
             </>
           )}
         </AriaDialog>
       </Modal>
     </ModalOverlay>
   );
+}
+
+/**
+ * A dialog's buttons, and where focus starts. That waits for an effect, when React Aria knows the dialog: a
+ * dialog around this one would take back a focus from before that. It is inside React Aria's dialog, so its
+ * effect comes before the one in which that takes focus itself, which it does only when none is inside.
+ * However the dialog goes, closed or taken away, focus returns without a ring after a press (#174).
+ */
+function DialogActions({ initialFocus, alert, children }: { initialFocus: DialogProps['initialFocus']; alert: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = ref.current;
+    const dialog = row?.closest('.datum-dialog-content');
+    if (!row || !dialog) return undefined;
+    const wanted = typeof initialFocus === 'string' ? document.getElementById(initialFocus) : initialFocus?.current ?? null;
+    let start = wanted && dialog.contains(wanted) ? focusableIn(wanted) : null;
+    if (!start && alert && !dialog.contains(document.activeElement) && row.querySelector('.datum-button[data-variant="danger"]')) {
+      start = row.querySelector<HTMLElement>('.datum-button:not([data-variant="danger"], :disabled, [aria-disabled="true"])');
+    }
+    start?.focus();
+    return () => quietFocusReturn(false, row);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, as it opens
+  return <div ref={ref} className="datum-dialog-actions">{children}</div>;
 }
 
 /**

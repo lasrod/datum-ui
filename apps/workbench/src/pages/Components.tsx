@@ -545,8 +545,47 @@ function DialogDemo() {
       </Dialog>
       <Button variant="danger" onClick={() => setAlert(true)}>Open alert dialog</Button>
       <Dialog role="alertdialog" title="Delete Target 2?" open={alert} onOpenChange={setAlert}
-        actions={(close) => <><Button autoFocus onClick={close}>Cancel</Button><Button variant="danger" onClick={close}>Delete</Button></>}>
+        actions={(close) => <><Button onClick={close}>Cancel</Button><Button variant="danger" onClick={close}>Delete</Button></>}>
         <p>It is removed from the scene and the viewport. You can undo this.</p>
+      </Dialog>
+    </div>
+  );
+}
+
+const VIEWS = ['Overview', 'Side', 'Cockpit'];
+
+/**
+ * Where a dialog's focus starts and returns (decisions/0055). Renaming starts on the field, and each view has
+ * a dialog of its own, so one opens as another goes, and names what opened the first. Removing takes away the
+ * button that opened it, and names the group it was in.
+ */
+function DialogFocusDemo() {
+  const [views, setViews] = useState(VIEWS);
+  const [renaming, setRenaming] = useState<number | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const rename = useRef<HTMLButtonElement>(null);
+  return (
+    <div ref={list} className="wb-surface wb-row" data-views-demo="">
+      {views.map((view) => <Button key={view} onClick={() => setRemoving(view)}>Remove {view}…</Button>)}
+      {views.length > 0
+        ? <Button ref={rename} onClick={() => setRenaming(0)}>Rename views…</Button>
+        : <Button onClick={() => setViews(VIEWS)}>Restore views</Button>}
+      {renaming !== null && (
+        <Dialog key={renaming} title={`Rename ${views[renaming]}`} open onOpenChange={() => setRenaming(null)} initialFocus="view-name" returnFocus={() => rename.current}
+          actions={(close) => <>
+            <Button onClick={close}>Close</Button>
+            {renaming < views.length - 1 && <Button variant="primary" onClick={() => setRenaming(renaming + 1)}>Next view</Button>}
+          </>}>
+          <Field id="view-name" label="Name" defaultValue={views[renaming]} />
+        </Dialog>
+      )}
+      <Dialog role="alertdialog" title={`Remove ${removing}?`} open={removing !== null} onOpenChange={() => setRemoving(null)} returnFocus={() => list.current}
+        actions={(close) => <>
+          <Button onClick={close}>Cancel</Button>
+          <Button variant="danger" onClick={() => { setViews(views.filter((view) => view !== removing)); setRemoving(null); }}>Remove</Button>
+        </>}>
+        <p>Its camera position goes. The scene stays as it is.</p>
       </Dialog>
     </div>
   );
@@ -1078,8 +1117,9 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Dialog" note="Modal: focus is held inside, and returns to what opened it. An alert dialog is for a consequence that needs a decision: it starts on the safe choice, and clicking away does not dismiss it. Prefer a popover, or undo, where work need not stop.">
+      <Block title="Dialog" note="Modal: focus is held inside, and returns to what opened it. An alert dialog is for a consequence that needs a decision: it starts on the safe choice, and clicking away does not dismiss it. A dialog can name what it starts on, and where focus goes when what opened it has gone. Prefer a popover, or undo, where work need not stop.">
         <div className="wb-surface"><DialogDemo /></div>
+        <DialogFocusDemo />
         <div className="wb-surface wb-row">
           <div className="datum-dialog wb-static-overlay">
             <div className="datum-dialog-content">

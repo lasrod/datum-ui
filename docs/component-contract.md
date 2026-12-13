@@ -164,7 +164,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓ and typeahead move; Enter chooses; Escape closes and returns focus. On an item with a submenu, → or Enter opens it on its first item, and ← or Escape returns to the item. Enter or Space on an `unavailable` item with a `reason` shows it beside the menu and keeps the menu open; resting on it 300 ms shows it too. The first Escape closes a reason or a `help` text that is showing, however it opened, and keeps the menu; the next closes the submenu or menu |
 | Context menu | none of its own: the element it belongs to keeps its stop | the context-menu key or Shift+F10 opens it at the point the product gives (the selected node), on its first item; a right click at the pointer, on the menu. Then a menu's keys; Escape returns focus to the element (`decisions/0028-context-menu.md`) |
 | Menu bar | one for its titles (`role="menubar"`); it returns to the last focused | ←/→ move between titles and wrap, Home/End, a letter moves to the next title that starts with it. Enter, Space or ↓ opens a menu on its first item, ↑ on its last. In an open menu ←/→ open the neighbouring menu, and Escape returns to the title (mirrored in RTL; `decisions/0025-menu-bar.md`) |
-| Popover, Dialog | focus moves in | Tab inside; Escape closes and returns focus. A dialog holds focus inside until it closes |
+| Popover, Dialog | focus moves in | Tab inside; Escape closes and returns focus to what had it before; when that has gone, a dialog's `returnFocus` names where it goes. A dialog holds focus inside until it closes |
 | Tooltip | none of its own | shows on focus and hover of its trigger; Escape dismisses |
 | Toggletip | one (the mark) | Enter, Space or a click opens and pins it, again closes; focus stays on the mark and alone does not open it. Tab from an open one reaches its link, Tab past the link goes on after the mark and closes it, Shift+Tab returns. Escape closes (`decisions/0036-toggletip-and-consequence-popover.md`) |
 | Consequence popover, informing | Undo, reached by F6 | takes no focus; F6 moves to Undo and back, before a notice; Tab or Shift+Tab from Undo also goes back, and closes it; the next key, press, wheel or scroll closes it, and Escape. Ctrl+Z is the application's own (`decisions/0036`) |
@@ -203,6 +203,11 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   reverse or to redo; a destructive confirmation stays an `alertdialog`.
 - A destructive confirmation is an `alertdialog`: its title says what happens, it starts on the
   safe choice, and clicking away does not dismiss it.
+- `Dialog` starts an `alertdialog` with a `danger` action on its first action that is not one, and any other
+  dialog on itself; `initialFocus` names another start, such as a form's first field. `returnFocus` names where
+  focus goes when what opened the dialog has gone or is now disabled or hidden, or nothing had focus: the region someone was working in, what
+  replaced the control, or, for a dialog that takes another's place, what opened the first
+  (`decisions/0055`, #125, #174).
 - A dialog's description is read as it opens, so it is a sentence or two, never a body of controls
   (`decisions/0053`, #37, #159). Give `Dialog` a `description`: what the dialog is for, or its whole message,
   drawn first in the body. A `dialog` without one has no description; an `alertdialog` without one is

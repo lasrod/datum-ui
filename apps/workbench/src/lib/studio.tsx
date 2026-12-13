@@ -109,18 +109,13 @@ function DeleteDialog({ id, onClose }: { id: ObjectId | null; onClose: () => voi
   const c = useCopy();
   const { state, dispatch, focusSubjectNext } = useStudio();
   const name = id ? objectName(c, state, id) : '';
-  const close = () => {
-    onClose();
-    // If a layout change replaced the trigger, there is nothing for focus to return to.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (document.activeElement === document.body) document.querySelector<HTMLElement>('[data-tier-focus]')?.focus();
-    }));
-  };
   return (
-    <Dialog role="alertdialog" title={c.deleteTitle(name)} open={id !== null} onOpenChange={(open) => { if (!open) close(); }}
-      actions={() => (
+    <Dialog role="alertdialog" title={c.deleteTitle(name)} open={id !== null} onOpenChange={(open) => { if (!open) onClose(); }}
+      // A layout change can replace the control that opened it.
+      returnFocus={() => document.querySelector<HTMLElement>('[data-tier-focus]')}
+      actions={(close) => (
         <>
-          <Button autoFocus onClick={close}>{c.cancel}</Button>
+          <Button onClick={close}>{c.cancel}</Button>
           <Button variant="danger" onClick={() => {
             focusSubjectNext();
             if (id) dispatch({ type: 'remove', id });

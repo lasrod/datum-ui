@@ -11,6 +11,11 @@ break the contract, and this file says how to migrate. See
 - `integer` on a `QuantityDef`: a whole number, such as a count (#172, `decisions/0054`). A fraction is refused as
   it is typed, and no arrow step makes one. **To migrate:** a product that puts every `QuantityProblem` code into
   words adds `integer` ("Enter a whole number, such as 12.").
+- `initialFocus` on `Dialog`: what has focus as it opens, by ref or id (#125, `decisions/0055`). Without it, an
+  `alertdialog` with a `danger` action now starts on its first action that is not one, so its safe button
+  no longer needs `autoFocus`. An `autoFocus` inside the dialog is still kept.
+- `returnFocus` on `Dialog`: where focus goes as it closes when what had focus before it has gone or is disabled,
+  or nothing had (#174, #125). A product's own code that moves focus off the page's body after a dialog can go.
 
 ### Fixed
 
@@ -21,6 +26,8 @@ break the contract, and this file says how to migrate. See
   keeps the group's columns. Messages about its bounds have no gap where the unit would be.
 - `QuantityField`: an entry the owner refused no longer has `aria-valuenow`, and `required: true` gives
   `aria-required` (#172).
+- `Dialog`: focus returns without a ring after a press also when the product closes the dialog itself, or takes it
+  away (#174).
 
 ## 0.4.0-rc.10
 
