@@ -21,9 +21,9 @@ guess which dialog was on top, in every kind of page.
 ## Decision
 
 1. **Focus leaves the question before the product hears the answer**, whichever it is: the action, Cancel, Escape or a
-   press outside. It goes back to the control that asked. A product that moves focus in `onConfirm` or `onCancel` still
-   has the last word, and where the answer removes the control, `returnFocus` comes before the row that a list or
-   a table finds for itself.
+   press outside. It goes back to the control that asked, or to `returnFocus` where that has gone. Whatever the
+   answer then gives focus to keeps it. Where the answer removes the control, a list or a table that has focus in
+   it finds it another row, and `returnFocus` is for when nothing has.
 2. **A click outside without a press does what a press does:** focus goes to what was clicked, or the nearest
    thing around it that takes focus, and then the question is cancelled. Where nothing there takes focus, it goes
    back to the control, as in 1.

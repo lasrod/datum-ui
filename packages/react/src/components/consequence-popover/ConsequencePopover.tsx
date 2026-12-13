@@ -232,9 +232,8 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   latest.current = { props, anchor };
   const close = useCallback(() => latest.current.props.onClose(), []);
 
-  // Confirming: the control that had focus before the question, and the one it was given back to.
+  // Confirming: the control that had focus before the question.
   const from = useRef<HTMLElement | null>(null);
-  const given = useRef<HTMLElement | null>(null);
   // While the question itself, or the product answering it, moves focus or clicks: that is not someone leaving.
   const own = useRef(false);
   const asker = useCallback(() => (from.current?.isConnected ? from.current : focusableIn(elementOf(latest.current.anchor))), []);
@@ -245,7 +244,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   // Focus goes back before the product hears the answer, so a dialog it opens finds focus there, and gives it
   // back there as it closes (#102, decisions/0057).
   const answer = useCallback((say?: () => void) => {
-    const back = adrift() ? asker() : null;
+    const back = adrift() ? asker() ?? focusableIn(latest.current.props.returnFocus?.() ?? null) : null;
     own.current = true;
     try {
       if (back) focusBack(back);
@@ -254,7 +253,6 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     } finally {
       own.current = false;
     }
-    given.current = back && document.activeElement === back ? back : null;
   }, [adrift, asker]);
   const cancel = useCallback(() => {
     const p = latest.current.props;
@@ -424,7 +422,6 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   const risky = confirming && props.risky;
   useEffect(() => {
     if (!open || !confirming) return undefined;
-    given.current = null;
     enter();
     // A menu that ran the command may still be handing focus back to its trigger.
     const frame = requestAnimationFrame(() => { if (!ref.current?.contains(document.activeElement)) enter(); });
@@ -434,13 +431,10 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     if (open && confirming) { wasConfirming.current = true; return; }
     if (!wasConfirming.current) return;
     wasConfirming.current = false;
-    const { returnFocus } = latest.current.props;
-    // Only when focus has nowhere else to be: an answer that moved focus on keeps it there. Where the answer
-    // removed the control, a list may have found focus another row by now: the product's `returnFocus` goes first.
-    const removed = !!returnFocus && !!given.current && !given.current.isConnected;
-    given.current = null;
-    if (!adrift() && !removed) return;
-    const back = asker() ?? focusableIn(returnFocus?.() ?? null);
+    // Only when focus has nowhere else to be, as when the answer removed the control: one that moved focus on,
+    // or a list that found it another row, keeps it there.
+    if (!adrift()) return;
+    const back = asker() ?? focusableIn(latest.current.props.returnFocus?.() ?? null);
     from.current = null;
     if (back?.isConnected) focusBack(back);
   }, [open, confirming, adrift, asker]);

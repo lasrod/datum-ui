@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Dialog, Menu, MenuItem, Notice, Table, type ConsequenceAnchor } from '../../index';
+import { Button, Checkbox, CONSEQUENCE_CLEAR_DELAY, ConsequencePopover, DatumRoot, Dialog, Menu, MenuItem, Notice, type ConsequenceAnchor } from '../../index';
 import { consequenceBounds, placeConsequence } from './ConsequencePopover';
 
 /** A view preference whose change does more than its label says, and a field after it. Plain demonstration copy. */
@@ -368,30 +368,49 @@ describe('ConsequencePopover, confirming', () => {
       expect(trigger()).toHaveFocus();
     });
 
-    it('returnFocus has its say when the answer removes the control, also from a table that finds focus a new row', async () => {
+    it('an answer that replaces the control with a field that takes focus keeps it there', async () => {
       const user = userEvent.setup();
-      function Rows() {
-        const [rows, setRows] = useState([{ id: 'a' }, { id: 'b' }]);
-        const [asked, setAsked] = useState<{ id: string; anchor: Element } | null>(null);
-        const add = useRef<HTMLButtonElement>(null);
+      function Renaming() {
+        const [anchor, setAnchor] = useState<ConsequenceAnchor | null>(null);
+        const [renaming, setRenaming] = useState(false);
+        const bar = useRef<HTMLButtonElement>(null);
         return (
           <DatumRoot>
-            <button type="button" ref={add}>Add</button>
-            <Table label="Rows" rows={rows} getRowId={(r) => r.id} selected="a" onSelect={() => {}} columns={[
-              { id: 'id', header: 'ID', cell: (r) => r.id },
-              { id: 'go', header: 'Delete', cell: (r) => <Button onClick={(event) => setAsked({ id: r.id, anchor: event.currentTarget })}>Delete {r.id}</Button> },
-            ]} />
-            <ConsequencePopover mode="confirm" open={asked !== null} anchor={asked?.anchor ?? null} message="Delete the row?" confirmLabel="Delete"
-              returnFocus={() => add.current} onConfirm={() => setRows(rows.filter((r) => r.id !== asked!.id))} onClose={() => setAsked(null)} />
+            <button type="button" ref={bar}>Bar</button>
+            {renaming ? <input aria-label="New name" autoFocus /> : <Button onClick={(event) => setAnchor(event.currentTarget)}>Rename</Button>}
+            <ConsequencePopover mode="confirm" open={anchor !== null} anchor={anchor} message="Rename everywhere?" confirmLabel="Rename it"
+              returnFocus={() => bar.current} onConfirm={() => setRenaming(true)} onClose={() => setAnchor(null)} />
           </DatumRoot>
         );
       }
-      render(<Rows />);
-      await user.click(screen.getByRole('button', { name: 'Delete a' }));
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus());
+      render(<Renaming />);
+      await user.click(screen.getByRole('button', { name: 'Rename' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Rename it' })).toHaveFocus());
       await user.keyboard('{Enter}');
       await frames();
-      expect(screen.getByRole('button', { name: 'Add' })).toHaveFocus();
+      expect(screen.getByRole('textbox', { name: 'New name' })).toHaveFocus();
+    });
+
+    it('when the control has gone before the answer, returnFocus has focus as the product hears it', async () => {
+      const user = userEvent.setup();
+      let heard: Element | null = null;
+      const bar = { current: null as HTMLButtonElement | null };
+      const asking = (row: boolean, open: boolean, anchor: Element | null) => (
+        <DatumRoot>
+          <button type="button" ref={bar}>Bar</button>
+          {row && <button type="button">Row</button>}
+          <ConsequencePopover mode="confirm" open={open} anchor={anchor} message="Delete?" confirmLabel="Delete"
+            returnFocus={() => bar.current} onConfirm={() => { heard = document.activeElement; }} onClose={() => {}} />
+        </DatumRoot>
+      );
+      const { rerender } = render(asking(true, false, null));
+      const row = screen.getByRole('button', { name: 'Row' });
+      act(() => row.focus());
+      rerender(asking(true, true, row));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus());
+      rerender(asking(false, true, row));
+      await user.keyboard('{Enter}');
+      expect(heard).toBe(bar.current);
     });
 
     const seenFrom = () => {
