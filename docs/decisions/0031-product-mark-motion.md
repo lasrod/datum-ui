@@ -38,6 +38,11 @@ A product may give its own mark motion, within these limits:
 7. **Accessible name.** A mark that is an image has the product's name as its accessible name; one beside
    the product's name in text is decorative (`aria-hidden`). Its state is never announced through its name.
 
+*Changed 13 December 2026 (#150): point 6 is for a mark that takes the accent. Assurance Forge's owner chose
+the product's blue shield in fixed brand colours, without motion, over the three plates this decision was
+written for, so a product may also keep fixed identity colours, recorded in its own brand notes and checked on
+both themes. "Never status" holds for both, and the motion rules hold for any mark that moves.*
+
 ## Not chosen
 
 - **No motion at all,** as §6 had it. A once-per-start intro under a second that blocks nothing, and a busy

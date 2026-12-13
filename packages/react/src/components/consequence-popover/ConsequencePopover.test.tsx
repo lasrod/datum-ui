@@ -486,6 +486,22 @@ describe('ConsequencePopover, inside its region (#53)', () => {
     expect(placeConsequence({ anchor: box(500, 300, 600, 332), bounds: strip, size: tall, viewportHeight: 900, rtl: false }).side).toBe('below');
   });
 
+  it('goes above its anchor where below would cover the control that has the focus, and above fits (#184)', () => {
+    const anchor = box(500, 300, 600, 332);
+    const next = box(500, 360, 800, 440);
+    const place = (avoid: ReturnType<typeof box> | null, over = {}) =>
+      placeConsequence({ anchor, bounds: centre, size, viewportHeight: 900, rtl: false, avoid, ...over });
+    expect(place(next)).toEqual({ left: 500, top: 300 - 4 - 80, side: 'above', step: 'region' });
+    // Also once it is open below, as the focus arrives.
+    expect(place(next, { kept: { side: 'below', step: 'region' } }).side).toBe('above');
+    // One beside it, or far below, is not covered.
+    expect(place(box(900, 360, 1200, 440)).side).toBe('below');
+    expect(place(box(500, 430, 800, 500)).side).toBe('below');
+    // With no room above, or both sides covered, it is below as before.
+    expect(place(box(500, 160, 800, 180), { anchor: box(500, 100, 600, 132) }).side).toBe('below');
+    expect(place(box(500, 200, 800, 440)).side).toBe('below');
+  });
+
   it('keeps the side it is on while that still fits, so a moving control does not flip it back and forth', () => {
     // Both sides fit: opening, it is below; already above, it stays above.
     const anchor = box(500, 300, 600, 332);

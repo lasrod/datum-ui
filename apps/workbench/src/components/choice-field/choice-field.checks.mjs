@@ -94,6 +94,12 @@ export default async function choiceFieldChecks({ hash, check, open }) {
     await popover.waitFor({ timeout: 2000 }).catch(() => {});
     const message = await popover.textContent().catch(() => null);
     check('case languages: a commit that changed the name\'s language says what it replaced, at the choice', !!message?.includes('The English name was replaced'), String(message));
+    const clear = await page.evaluate(async () => {
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const [a, b] = [document.querySelector('.datum-consequence'), document.activeElement].map((el) => el.getBoundingClientRect());
+      return { popover: [a.top, a.bottom], focused: [b.top, b.bottom], clear: a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right };
+    });
+    check('case languages: it does not cover the field the focus went to (#184)', clear.clear, JSON.stringify(clear));
     await page.keyboard.press('F6');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(100);

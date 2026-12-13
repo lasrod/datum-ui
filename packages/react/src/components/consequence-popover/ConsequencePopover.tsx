@@ -137,19 +137,24 @@ export type ConsequencePlace = { side: ConsequenceSide; step: 'region' | 'window
  * stays there, so a control moving across the point where both fit does not flip it back and forth. A
  * side the other step chose is not kept: each step starts below. Opening, it is below where that fits.
  *
+ * Below would sometimes cover the control that has the focus: `avoid`, where focus left the anchor and that
+ * is what committed (#184). The other side is then tried first, at each step, so it is taken where it fits
+ * and covers nothing.
+ *
  * An anchor held at the edge of a region it scrolled out of (D10) is a line on that edge, nearer to it
  * than the region's 8px: inside the region, it is held 8px in rather than 4px from the line, so that
  * the first two steps can still place it there. Only an anchor that near is held: one further out,
  * beyond the window's edge on a page that scrolls the document, is placed 4px from it, out of view
  * with it, as before.
  */
-export function placeConsequence({ anchor, bounds, size, viewportHeight, rtl, kept }: {
+export function placeConsequence({ anchor, bounds, size, viewportHeight, rtl, kept, avoid }: {
   anchor: Box;
   bounds: Box;
   size: { width: number; height: number };
   viewportHeight: number;
   rtl: boolean;
   kept?: ConsequencePlace | null;
+  avoid?: Box | null;
 }): { left: number; top: number } & ConsequencePlace {
   const start = rtl ? anchor.right - size.width : anchor.left;
   const left = size.width > bounds.right - bounds.left
@@ -162,9 +167,15 @@ export function placeConsequence({ anchor, bounds, size, viewportHeight, rtl, ke
     return (anchor.top <= to + REGION_INSET ? Math.min(anchor.top - OFFSET, to) : anchor.top - OFFSET) - size.height;
   };
   const fits = (s: ConsequenceSide, from: number, to: number) => topOf(s, from, to) >= from && topOf(s, from, to) + size.height <= to;
-  // Below first, unless it is above now and this step put it there.
-  const order = (step: ConsequencePlace['step']): [ConsequenceSide, ConsequenceSide] =>
-    kept?.step === step && kept.side === 'above' ? ['above', 'below'] : ['below', 'above'];
+  // With room for the focus ring.
+  const covers = (top: number) => !!avoid && top < avoid.bottom + OFFSET && top + size.height > avoid.top - OFFSET
+    && left < avoid.right + OFFSET && left + size.width > avoid.left - OFFSET;
+  // Below first, unless it is above now and this step put it there, or only above is clear of the focus.
+  const order = (step: ConsequencePlace['step']): [ConsequenceSide, ConsequenceSide] => {
+    const [below, above] = step === 'region' ? [topOf('below', bounds.top, bounds.bottom), topOf('above', bounds.top, bounds.bottom)] : [topOf('below'), topOf('above')];
+    if (covers(below) !== covers(above)) return covers(below) ? ['above', 'below'] : ['below', 'above'];
+    return kept?.step === step && kept.side === 'above' ? ['above', 'below'] : ['below', 'above'];
+  };
   const inRegion = order('region').find((s) => fits(s, bounds.top, bounds.bottom));
   if (inRegion) return { left, top: topOf(inRegion, bounds.top, bounds.bottom), side: inRegion, step: 'region' };
   // The window decides, as before D16: 4px from the anchor, never held.
@@ -263,6 +274,9 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   // the same anchor, which a threshold on distance could not tell from another reliably.
   const kept = useRef<ConsequencePlace | null>(null);
   const placedFor = useRef<unknown>(null);
+  // What has the focus outside the anchor, as when leaving a field committed it. Read as it is placed, since
+  // the focus may arrive a moment after it opens; F6 into the line does not change it.
+  const focused = useRef<Element | null>(null);
   const place = useCallback(() => {
     const el = ref.current;
     const at = target();
@@ -279,7 +293,11 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     const anchorKey = a && isRect(a) ? 'point' : a;
     if (anchorKey !== placedFor.current) kept.current = null;
     placedFor.current = anchorKey;
-    const placed = placeConsequence({ anchor: at.rect, bounds, size: { width, height }, viewportHeight: viewport.height, rtl, kept: kept.current });
+    const active = document.activeElement;
+    if (!confirming && active && active !== document.body && !el.contains(active)) focused.current = active;
+    const avoid = focused.current?.isConnected && !at.element?.contains(focused.current) && !focused.current.contains(at.element)
+      ? visible(focused.current) : null;
+    const placed = placeConsequence({ anchor: at.rect, bounds, size: { width, height }, viewportHeight: viewport.height, rtl, kept: kept.current, avoid });
     const { left, top } = placed;
     kept.current = { side: placed.side, step: placed.step };
     const style = `${left}px ${top}px`;
@@ -288,7 +306,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
       el.style.top = `${top}px`;
     }
     return style;
-  }, [target]);
+  }, [target, confirming]);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!open || !el) return undefined;
@@ -296,6 +314,7 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
     el.style.zIndex = '100000';
     kept.current = null;
     placedFor.current = null;
+    focused.current = null;
     place();
     let frame = 0;
     const follow = () => { place(); frame = requestAnimationFrame(follow); };

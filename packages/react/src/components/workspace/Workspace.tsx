@@ -13,6 +13,7 @@ import { Button } from '../button/Button';
 import { Panel, PropertyGrid, PropertyRow, ToolbarSpacer } from '../../Layout';
 import { Tooltip } from '../../Overlay';
 import { Tabs } from '../../Selection';
+import { tabbables } from '../../interaction';
 import { Rail, Splitter } from '../../components/splitter-and-rail/Splitter';
 import { cx } from '../../internal';
 
@@ -239,6 +240,21 @@ function arrange(tier: WorkspaceTier, docks: Pick<WorkspaceProps, 'start' | 'end
 
 /** Where focus goes when a tier change removes it, in order: the subject, then a view. */
 const RESCUE = ['[data-tier-focus]', '[role="tab"][aria-selected="true"]', '.datum-quantity-input', '.datum-input', '.datum-list-item[tabindex="0"]', '[data-workspace-show]', '.datum-button[tabindex="0"]'];
+/** What the workspace puts in a dock itself: the rest of a dock's Tab stops are its view's, the same at every tier. */
+const ITS_HIDE = '[data-workspace-hide], [data-workspace-hide-view]';
+const ITS_TAB = '.datum-workspace-tabs > .datum-tabs-bar [role="tab"]';
+const ITS_OWN = `${ITS_HIDE}, ${ITS_TAB}, .datum-workspace-tabs > .datum-tab-panel`;
+const controlsOf = (box: Element) => tabbables(box).filter((element) => !element.matches(ITS_OWN));
+/** What had the focus in a dock: a view's control, by its place among the view's Tab stops, the tab, or Hide. */
+interface Held { view: string; on: 'control' | 'tab' | 'hide'; index: number; element: Element }
+
+/** A text field drawn anew keeps its caret or selection, where it holds the same text. The old one still says where. */
+function sameCaret(from: Element, to: Element) {
+  const isText = (element: Element): element is HTMLInputElement | HTMLTextAreaElement => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
+  if (from === to || !isText(from) || !isText(to) || from.value !== to.value || from.selectionStart === null || to.selectionStart === null) return;
+  to.setSelectionRange(from.selectionStart, from.selectionEnd, from.selectionDirection ?? undefined);
+}
+
 /** Focus in an overlay counts as inside: an overlay is portalled out of the workspace. */
 const OVERLAYS = '.datum-popover, .datum-dialog-scrim';
 
@@ -308,8 +324,9 @@ export function Workspace({
   const [tier, setTier] = useState<WorkspaceTier>('wide');
   const [measured, setMeasured] = useState<Measured>(NOTHING);
   const [ownViews, setOwnViews] = useState<Partial<Record<WorkspaceDockId, string>>>({});
-  const [mergedView, setMergedView] = useState<string>();
+  const [mergedViews, setMergedViews] = useState<string[]>([]);
   const hadFocus = useRef(false);
+  const held = useRef<Held | null>(null);
   const arranged = arrange(tier, { start, end, bottom }, copy);
   const hosts = (['start', 'end', 'bottom'] as const).flatMap((position) => {
     const host = arranged[position];
@@ -332,8 +349,31 @@ export function Workspace({
   const axisOf = (position: Position) => (position === 'bottom' ? 'block' : 'inline');
 
   // The tier, from the width the workspace actually has: a comparison column is narrower
-  // than the window. Because a tier change remounts regions, note whether focus was inside.
+  // than the window. Because a tier change remounts regions, note whether focus was inside, and where.
   const { wide, medium } = tiers;
+  const leaving = useRef<(next: WorkspaceTier) => void>(() => {});
+  // The view that has the focus goes with it: it is the one chosen where it is next, if that is open (#153).
+  leaving.current = (next) => {
+    if (next === tier) return;
+    held.current = heldNow();
+    const view = held.current?.view;
+    const to = Object.values(arrange(next, { start, end, bottom }, copy)).find((host) => host?.views.some((other) => other.id === view));
+    if (view !== undefined && to && isOpen(to) && !isStacked(to) && activeOf(to) !== view) select(to, view);
+  };
+  function heldNow(): Held | null {
+    const active = document.activeElement;
+    const from = hosts.find(({ host }) => dockElement(host.id)?.contains(active))?.host;
+    if (!active || !from) return null;
+    const view = isStacked(from) ? active.closest<HTMLElement>('.datum-workspace-stack-view')?.dataset.view : activeOf(from);
+    const box = view === undefined ? undefined : boxOf(from, view);
+    if (view === undefined || !box) return null;
+    return {
+      view,
+      on: active.matches(ITS_HIDE) ? 'hide' : active.matches(ITS_TAB) ? 'tab' : 'control',
+      index: controlsOf(box).indexOf(active as HTMLElement),
+      element: active,
+    };
+  }
   useLayoutEffect(() => {
     const element = root.current;
     if (!element) return;
@@ -341,7 +381,10 @@ export function Workspace({
       const width = element.getBoundingClientRect().width / remOf();
       const active = document.activeElement;
       hadFocus.current = element.contains(active) || !!active?.closest(OVERLAYS);
-      if (width > 0) setTier(width >= wide ? 'wide' : width >= medium ? 'medium' : 'narrow');
+      if (width <= 0) return;
+      const next = width >= wide ? 'wide' : width >= medium ? 'medium' : 'narrow';
+      leaving.current(next);
+      setTier(next);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -349,9 +392,32 @@ export function Workspace({
     return () => observer.disconnect();
   }, [wide, medium]);
 
-  // A tier change that dropped focus on <body> hands it on, if it was inside at the time.
+  // A tier change that dropped focus on <body>, or left it on an element React now uses for another view,
+  // hands it on, if it was inside at the time: to the same control of the same view, else that view's
+  // subject or first control, else what stands for the view (its tab, Hide or rail button). Where no view
+  // had it, to the first of RESCUE.
   useEffect(() => {
-    if (!hadFocus.current || document.activeElement !== document.body) return;
+    const was = held.current;
+    held.current = null;
+    if (!hadFocus.current) return;
+    const found = was && holding(was.view);
+    const box = found && (isStacked(found.host) || activeOf(found.host) === was.view) ? boxOf(found.host, was.view) : undefined;
+    const strayed = !!found && document.activeElement === was.element && !box?.contains(was.element);
+    if (document.activeElement !== document.body && !strayed) return;
+    if (found) {
+      const controls = box && was.on === 'control' ? controlsOf(box) : [];
+      const same = controls[was.index];
+      const kept = same?.tagName === was.element.tagName ? same : undefined;
+      const target = kept
+        ?? (was.on === 'control' ? box?.querySelector<HTMLElement>('[data-tier-focus]') ?? controls[0] : undefined)
+        ?? (was.on === 'hide' ? box?.querySelector<HTMLElement>(ITS_HIDE) : undefined)
+        ?? standsFor(found.host.id, was.view);
+      if (target) {
+        target.focus();
+        if (kept) sameCaret(was.element, kept);
+        return;
+      }
+    }
     for (const selector of RESCUE) {
       const target = root.current?.querySelector<HTMLElement>(selector);
       if (target) {
@@ -359,7 +425,7 @@ export function Workspace({
         return;
       }
     }
-  }, [tier]);
+  }, [tier]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // What each region measures, read from the regions rather than from what was asked for:
   // the grid may have given a dock less. Every region is observed, not only the frame,
@@ -486,18 +552,29 @@ export function Workspace({
   // In a stacked dock the same holds for one view: its Hide, or the rail it left.
   const [focusTarget, setFocusTarget] = useState<{ dock: WorkspaceDockId; view?: string } | null>(null);
   useEffect(() => {
+    if (focusTarget) standsFor(focusTarget.dock, focusTarget.view)?.focus();
+  }, [focusTarget]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** The control that stands for a dock or a view in it: the view's Hide, the selected tab, the dock's Hide, or a rail button. */
+  function standsFor(dock: WorkspaceDockId, view?: string): HTMLElement | null | undefined {
     const element = root.current;
-    if (!focusTarget || !element) return;
-    const { dock, view } = focusTarget;
+    if (!element) return null;
     const ofView = view === undefined ? undefined
       : byAttribute(element, 'data-workspace-hide-view', view) ?? byAttribute(element, 'data-workspace-show-view', view);
-    const target = ofView
+    return ofView
       ?? element.querySelector<HTMLElement>(`:scope > .datum-workspace-dock[data-dock="${dock}"] [role="tab"][aria-selected="true"]`)
       ?? element.querySelector<HTMLElement>(`[data-workspace-hide="${dock}"]`)
       ?? (view === undefined ? undefined : byAttribute(element, 'data-workspace-rail-view', view))
       ?? element.querySelector<HTMLElement>(`[data-workspace-show="${dock}"]`);
-    target?.focus();
-  }, [focusTarget]);
+  }
+  function dockElement(dock: WorkspaceDockId) {
+    return root.current?.querySelector<HTMLElement>(`:scope > .datum-workspace-dock[data-dock="${dock}"]`);
+  }
+  /** Where a view is drawn: its block in a stacked dock, else its dock. */
+  function boxOf(host: Host, view: string) {
+    const dock = dockElement(host.id);
+    if (!dock || !isStacked(host)) return dock;
+    return [...dock.querySelectorAll<HTMLElement>(':scope > .datum-workspace-stack > .datum-workspace-stack-view')].find((block) => block.dataset.view === view);
+  }
 
   // The dock that shows a product dock's views at this tier.
   const hostOf = (dock: WorkspaceDockId) => (tier === 'narrow' ? arranged.bottom
@@ -577,13 +654,15 @@ export function Workspace({
   // A dock that holds several docks' views keeps its own selected tab, and tells the dock
   // the view belongs to: no one dock's `activeView` can name a view of another.
   const ownersOf = (id: string) => [start, end, bottom].find((dock) => dock?.views.some((view) => view.id === id));
+  // It is the last one chosen of those it holds: the medium tier's does not hold all the narrow tier's does.
   function activeOf(host: Host) {
-    const chosen = host.merged ? mergedView ?? host.activeView : host.activeView ?? ownViews[host.id];
-    return host.views.some((view) => view.id === chosen) ? chosen! : host.views[0]?.id ?? '';
+    const holds = (id: string | undefined) => host.views.some((view) => view.id === id);
+    const chosen = host.merged ? mergedViews.filter(holds).at(-1) ?? host.activeView : host.activeView ?? ownViews[host.id];
+    return holds(chosen) ? chosen! : host.views[0]?.id ?? '';
   }
   function select(host: Host, view: string) {
     if (host.merged) {
-      setMergedView(view);
+      setMergedViews((current) => [...current.filter((id) => id !== view), view]);
       ownersOf(view)?.onActiveViewChange?.(view);
     } else if (host.onActiveViewChange) host.onActiveViewChange(view);
     else setOwnViews((current) => ({ ...current, [host.id]: view }));
