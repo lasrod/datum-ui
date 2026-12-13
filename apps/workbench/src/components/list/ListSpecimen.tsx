@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { FileText } from 'lucide-react';
 import { Button, ListBox, type ListGroup } from '@assurance-forge/datum-react';
 import { Block, Example, Matrix, type State } from '../../lib/specimen';
 
@@ -115,6 +116,15 @@ const RECENT = [
   { value: 'old', label: 'Archived case (moved)', meta: 'ARC-1', disabled: true },
 ];
 
+/** The same files with their folder under the name, which wraps: a label of more than one line, with an icon. */
+const PLACES = [
+  { value: 'aeb', label: 'Braking system', where: 'D:/safety/projects/2026/vehicle-platform/braking', meta: 'AEB-2' },
+  { value: 'per', label: 'Perception', where: 'D:/safety', meta: 'PER-4' },
+].map(({ where, ...item }) => ({ ...item, icon: <FileText aria-hidden="true" />, label: <>{item.label}<br />{where}</> }));
+
+/** A list whose items are all unavailable for now, as while a product starts. */
+const STARTING = RECENT.map((item) => ({ ...item, disabled: true }));
+
 /** The List block on the Components page. */
 export function ListSpecimen() {
   const [entity, setEntity] = useState<string | null>('ego');
@@ -122,7 +132,7 @@ export function ListSpecimen() {
   const named = (value: string) => RECENT.find((r) => r.value === value)?.label
     ?? FINDINGS.flatMap((group) => group.items).find((item) => item.value === value)?.description ?? value;
   return (
-    <Block title="List" note="Selection marks the inline-start edge (the list family's edge), with the full selected surface: a list selection names the object being worked on. A list whose items open something has an action instead (decisions/0047): the arrows move the focus only, nothing is ever selected, and Enter, Space or a click opens the focused item. An item may have a second line, read as its description, not its name; and a list may stand in groups under headings, with one Tab stop and the arrows crossing the groups (decisions/0048). When the items change under the focus, it stays on its item, also in another group, or goes to the item now in its place (decisions/0050).">
+    <Block title="List" note="Selection marks the inline-start edge (the list family's edge), with the full selected surface: a list selection names the object being worked on. A list whose items open something has an action instead (decisions/0047): the arrows move the focus only, nothing is ever selected, and Enter, Space or a click opens the focused item. An item may have a second line, read as its description, not its name; and a list may stand in groups under headings, with one Tab stop and the arrows crossing the groups (decisions/0048). When the items change under the focus, it stays on its item, also in another group, or goes to the item now in its place (decisions/0050). Enter or Space chooses the focused item, and typing a name goes to it (decisions/0052).">
       <Matrix
         rows={[
           ['selection', (state: State) => <StaticOption action={false} selected={false} disabled={state === 'disabled'} />],
@@ -159,6 +169,18 @@ export function ListSpecimen() {
         <Example caption="Groups and a second line: action">
           <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '22rem' }} data-list-groups-action-demo="">
             <ListBox label="Findings to open" groups={FINDINGS} onAction={(value) => setOpened((before) => ({ value, count: (before?.count ?? 0) + 1 }))} />
+          </div>
+        </Example>
+      </div>
+      <div className="wb-examples">
+        <Example caption="A label of more than one line: the icon and the meta on its first">
+          <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '22rem' }} data-list-lines-demo="">
+            <ListBox label="Recent files and their folders" items={PLACES} onAction={(value) => setOpened((before) => ({ value, count: (before?.count ?? 0) + 1 }))} />
+          </div>
+        </Example>
+        <Example caption="Nothing available: still one Tab stop">
+          <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem' }} data-list-starting-demo="">
+            <ListBox label="Recent files, not ready" value={null} onChange={() => {}} items={STARTING} />
           </div>
         </Example>
       </div>

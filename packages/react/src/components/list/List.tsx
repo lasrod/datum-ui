@@ -56,6 +56,9 @@ type ListBoxAction<V extends string> = ListBoxCommon<V> & {
 
 type ListBoxProps<V extends string> = ListBoxSelect<V> | ListBoxAction<V>;
 
+/** How long after a key the next one still adds to the name being typed, as in a `Tree`. */
+const TYPEAHEAD_MS = 500;
+
 /**
  * Where the focus goes back to after the items change under it (#145, decisions/0050): in a selection list
  * whose value changed in the same change, the newly selected item if it is available; else the item with
@@ -80,7 +83,9 @@ function refocusIndex<V extends string>(
 /**
  * Single-selection list (WAI-ARIA listbox): one Tab stop, Up/Down/Home/End move
  * and select. Selection is marked on the inline-start edge. With nothing selected, Down selects
- * the first available item and Up the last, as a native list box does (decisions/0049).
+ * the first available item and Up the last, as a native list box does (decisions/0049), and Enter or
+ * Space the focused one (decisions/0052). Typing a name goes to the next item whose label starts with
+ * it. With no available item the first still holds the Tab stop, so the list can be read.
  *
  * With `onAction` instead of `value` and `onChange`, a list of things to open (decisions/0047):
  * Up/Down/Home/End move the focus only, every option is `aria-selected="false"`, and Enter or
@@ -133,9 +138,11 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   const selectedAvailable = selectedIndex >= 0 && !items[selectedIndex]?.disabled;
   const caretIndex = !action && !selectedAvailable && caret && caret.value === value
     ? items.findIndex((item) => item.value === caret.item && !item.disabled) : -1;
+  // With no available item, the first: the list is still reached and read, and says it is unavailable (#129).
+  const first = Math.max(firstEnabled, 0);
   const focusIndex = action
-    ? (lastIndex >= 0 ? lastIndex : firstEnabled >= 0 ? firstEnabled : 0)
-    : selectedAvailable ? selectedIndex : caretIndex >= 0 ? caretIndex : selectedIndex >= 0 ? selectedIndex : firstEnabled;
+    ? (lastIndex >= 0 ? lastIndex : first)
+    : selectedAvailable ? selectedIndex : caretIndex >= 0 ? caretIndex : selectedIndex >= 0 ? selectedIndex : first;
 
   // After the items change, give the focus back if the change lost it (#145, decisions/0050): its option
   // was mounted again under another group, removed, or moved and not given back. Only when the focus was in
@@ -158,7 +165,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     // selected item, or the item the focus is given to when that is another.
     if (action) setLast(item.value);
     else if (index !== selectedIndex) setCaret({ item: item.value, value });
-    ref.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
+    options()?.[index]?.focus();
   });
 
   // Over a lost window focus the list keeps hold of its option, which the focus comes back to. Anything the
@@ -186,7 +193,44 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   };
   const plain = (event: KeyboardEvent) => !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey);
 
+  const options = () => ref.current?.querySelectorAll<HTMLElement>('[role="option"]');
+
+  // Typing a name (#129): the next available item whose label starts with it. The label is read from the
+  // page, since it may be any node; never the meta, the second line or a group's heading.
+  const typed = useRef({ text: '', at: 0 });
+  const typing = () => typed.current.text !== '' && Date.now() - typed.current.at <= TYPEAHEAD_MS;
+  const typeahead = (key: string, from: number): number | null => {
+    const text = (typing() ? typed.current.text : '') + key.toLocaleLowerCase();
+    typed.current = { text, at: Date.now() };
+    // A repeated letter goes through the items that start with it.
+    const query = [...text].every((c) => c === text[0]) ? text[0]! : text;
+    const start = query.length === 1 ? from + 1 : Math.max(from, 0);
+    const names = options();
+    for (let i = 0; i < items.length; i++) {
+      const index = (start + i) % items.length;
+      if (items[index]?.disabled) continue;
+      const name = names?.[index]?.querySelector('.datum-list-item-label')?.textContent ?? '';
+      if (name.trim().toLocaleLowerCase().startsWith(query)) return index;
+    }
+    return null;
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    // With nothing selected, a selection list's keys start from before the first item, as a native list
+    // box's do (#140). Not when the focus was given back to an item after its own went (#145): the keys go
+    // on from there.
+    const unselected = !action && selectedIndex < 0 && caretIndex < 0;
+    // A space within a name being typed is part of it; on its own it is a press.
+    if (event.key.length === 1 && (event.key !== ' ' || typing())
+      && !(event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing)) {
+      const index = typeahead(event.key, unselected ? -1 : focusIndex);
+      if (event.key === ' ') event.preventDefault();
+      if (index === null) return;
+      event.preventDefault();
+      goTo(index);
+      return;
+    }
+    if (event.key !== 'Shift') typed.current.text = '';
     if (action && (event.key === 'Enter' || event.key === ' ')) {
       if (!plain(event)) return;
       // Space never scrolls the page. It opens when it comes up, as a button's does: opened on the way
@@ -199,19 +243,31 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       if (event.key === 'Enter') props.onAction(item.value);
       return;
     }
-    // With nothing selected, the arrows start from before the first item, as a native list box's do
-    // (#140): Down selects the first available item, the one holding the Tab stop, and Up the last.
-    // Not when the focus was given back to an item after its own went (#145): the arrows go on from there.
-    const unselected = !action && selectedIndex < 0 && caretIndex < 0;
+    if (!action && (event.key === 'Enter' || event.key === ' ')) {
+      // Chooses the focused item when it is not the one chosen already (#148): Tab, then Enter. The event
+      // still bubbles, for an action of the product's own; Space never scrolls the page.
+      if (!plain(event)) return;
+      const item = itemAt(event.target);
+      const chooses = item !== undefined && !item.disabled && item.value !== value;
+      if (event.key === ' ' || chooses) event.preventDefault();
+      if (chooses && !event.repeat) select(item.value);
+      return;
+    }
+    // Down selects the first available item, the one holding the Tab stop, and Up the last (#140).
     const key = unselected && event.key === 'ArrowDown' ? 'Home' : unselected && event.key === 'ArrowUp' ? 'End' : event.key;
     const index = nextIndex(key, focusIndex, items.length, 'vertical', (i) => !items[i]?.disabled);
     if (index === null) return;
     event.preventDefault();
+    goTo(index);
+  };
+
+  /** Moves the focus to an item, and in a selection list selects it. */
+  const goTo = (index: number) => {
     const item = items[index];
     if (!item) return;
     if (action) setLast(item.value);
     else select(item.value);
-    ref.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
+    options()?.[index]?.focus();
   };
 
   // A choice from the item the focus was given back to carries that Tab stop to the item chosen, in case
@@ -239,7 +295,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
         aria-labelledby={labelId ? [labelId, metaId].filter(Boolean).join(' ') : undefined}
         aria-describedby={descriptionId}
         data-level={item.level}
-        data-index={action ? index : undefined}
+        data-index={index}
         data-pressed={action && pressed === item.value ? '' : undefined}
         tabIndex={index === focusIndex ? 0 : -1}
         onFocus={(event) => {

@@ -294,7 +294,12 @@ for (const [name, viewport] of [['512 × 384', { width: 512, height: 384 }], ['3
     return `${style.outlineStyle} ${style.outlineWidth}`;
   });
   await page.locator('.scr-studio [role="treeitem"][aria-selected="true"]').first().focus();
-  check('forced colours: a focused selected row has its own form', (await ring()).startsWith('double'), await ring());
+  // A row's selection is a bar on its edge, kept inside the focus ring (decisions/0052).
+  const bar = await page.evaluate(() => {
+    const style = getComputedStyle(document.activeElement, '::before');
+    return { drawn: style.content !== 'none' && parseFloat(style.inlineSize) > 0, inset: parseFloat(style.insetInlineStart) };
+  });
+  check('forced colours: a focused selected row has its own form: its bar inside the ring', (await ring()).startsWith('solid') && bar.drawn && bar.inset > 2, `${await ring()} ${JSON.stringify(bar)}`);
   await page.keyboard.press('Tab');
   await page.locator('.scr-studio-project input:checked').first().focus();
   check('forced colours: a focused selected segment has its own form', (await ring()).startsWith('double'), await ring());
@@ -543,9 +548,13 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
 // --- Forced colours and reduced motion --------------------------------------------------------
 {
   const page = await open(studio, { forcedColors: 'active' });
-  const selected = await page.locator('.scr-studio [role="treeitem"][aria-selected="true"]').first().evaluate((el) => getComputedStyle(el).outlineStyle);
+  const selected = await page.locator('.scr-studio [role="treeitem"][aria-selected="true"]').first().evaluate((el) => {
+    const bar = getComputedStyle(el, '::before');
+    return { outline: getComputedStyle(el).outlineStyle, bar: bar.content !== 'none' && parseFloat(bar.inlineSize) > 0 };
+  });
   const segment = await page.locator('.scr-studio-project input:checked + span').first().evaluate((el) => getComputedStyle(el).outlineStyle);
-  check('forced colours: outliner and mode selections keep an outline', selected !== 'none' && segment !== 'none', `${selected}, ${segment}`);
+  check('forced colours: the outliner\'s selection keeps a bar, with no outline, which is focus, and a mode\'s an outline',
+    selected.bar && selected.outline === 'none' && segment !== 'none', `${JSON.stringify(selected)}, ${segment}`);
   await page.context().close();
 }
 

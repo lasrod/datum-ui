@@ -31,6 +31,9 @@
  *     </li>
  *   </ul>
  *
+ * The icon and the meta of an option sit on its label's first line, however many lines it has
+ * (decisions/0052, #134).
+ *
  * An item with a second line (decisions/0048, #136): the label and the line under it in
  * .datum-list-item-text. The option is named by its label (and meta) with aria-labelledby and
  * described by the second line with aria-describedby, so the arrows read the label first. The
@@ -71,6 +74,7 @@
   }
 
   .datum-list-item {
+    position: relative; /* What an item places absolutely, such as hidden text, stays in it and scrolls with it (#151). */
     display: flex;
     align-items: center;
     gap: var(--datum-space-8);
@@ -114,19 +118,36 @@
     font-size: var(--datum-type-metadata-size);
   }
 
-  /* A second line (decisions/0048): the label and its line stack, and the row's other parts sit on
-   * the label's first line. The label wraps to two lines at most; the second line is one, in the
+  /* An option's icon and meta sit on its label's first line, however many it has (#134): the eye reads
+   * across from a name to its meta. The label fills the row's minimum height and centres its lines in it,
+   * so a short one is still centred in a tall row. A tree's rows centre, with their toggle. */
+  .datum-list-item[role="option"] {
+    align-items: baseline;
+  }
+
+  .datum-list-item[role="option"] > .datum-list-item-label {
+    align-content: center;
+    min-block-size: calc(var(--datum-list-row-height) - 2 * 2px); /* Inside the optical padding. */
+  }
+
+  /* Its own line height, so its smaller text on the label's baseline does not make the row taller. */
+  .datum-list-item[role="option"] > .datum-list-item-meta {
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  /* An icon stands on the baseline: moved down so its middle is the middle of the label's capitals, and
+   * the room above it given back, so it does not make the row taller. */
+  .datum-list-item[role="option"] > svg {
+    --_drop: calc(var(--datum-icon-size-small) / 2 - 0.5cap);
+    margin-block-start: calc(-1 * var(--_drop));
+    translate: 0 var(--_drop);
+  }
+
+  /* A second line (decisions/0048): the label and its line stack. The label wraps to two lines at most; the second line is one, in the
    * metadata role. Both end in an ellipsis: unlike a one-line item, which names an object and never
    * truncates, a two-line item summarises something shown in full elsewhere. */
   .datum-list-item:has(> .datum-list-item-text) {
-    align-items: baseline;
     padding-block: var(--datum-space-4);
-  }
-
-  .datum-list-item:has(> .datum-list-item-text) > svg {
-    align-self: flex-start;
-    /* Centred on the label's first line, derived from its line height. */
-    margin-block-start: calc((var(--datum-type-control-line-height) - var(--datum-icon-size-small)) / 2);
   }
 
   /* The text fills the row's minimum height and centres in it, so a short item at touch density is
@@ -243,14 +264,20 @@
       outline-offset: calc(-1 * var(--datum-focus-width));
     }
 
-    .datum-list-item[aria-selected="true"] {
-      outline: var(--datum-focus-width) solid Highlight;
-      outline-offset: calc(-1 * var(--datum-focus-width));
+    /* Selected: a bar on the inline-start edge, as the edge is otherwise, and never an outline, which is
+     * the focus (#129). Focused too, the ring goes round it. */
+    .datum-list-item[aria-selected="true"]::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: calc(2 * var(--datum-focus-width));
+      background: Highlight;
     }
 
-    .datum-list-item[aria-selected="true"]:focus-visible {
-      outline: 4px double CanvasText;
-      outline-offset: -4px;
+    .datum-list-item[aria-selected="true"]:focus-visible::before {
+      inset-block: calc(2 * var(--datum-focus-width));
+      inset-inline-start: calc(2 * var(--datum-focus-width));
     }
   }
 }

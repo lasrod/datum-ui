@@ -220,4 +220,70 @@ export default async function listChecks({ open, hash, check }) {
       before === 0 && after.first && after.selected === 'true', JSON.stringify({ before, ...after }));
     await page.context().close();
   }
+  {
+    // Enter chooses the focused option (#148), and typing a name goes to it (#129, decisions/0052).
+    const page = await open(hash({ page: 'compositions' }), { viewport: { width: 1600, height: 1000 } });
+    const ws = page.locator('.wb-diagram-workspace');
+    await ws.scrollIntoViewIfNeeded();
+    await ws.getByRole('tab', { name: /^Review/ }).click();
+    const list = ws.getByRole('listbox', { name: 'Review' });
+    await list.locator('[role="option"][tabindex="0"]').focus();
+    await page.keyboard.press('Enter');
+    const chosen = await page.evaluate(() => ({ role: document.activeElement.getAttribute('role'), selected: document.activeElement.getAttribute('aria-selected') }));
+    check('list with nothing selected: Enter selects the focused option', chosen.role === 'option' && chosen.selected === 'true', JSON.stringify(chosen));
+    await page.context().close();
+  }
+  {
+    const page = await open(hash({ page: 'components' }));
+    const label = () => page.evaluate(() => document.activeElement?.querySelector('.datum-list-item-label')?.textContent ?? document.activeElement?.tagName);
+    const action = page.locator('[data-list-action-demo]').getByRole('listbox');
+    await action.getByRole('option', { name: /Braking system/ }).focus();
+    await page.keyboard.type('per');
+    check('list: typing a name moves the focus to the option it starts', (await label()) === 'Perception', await label());
+    check('list: typing a name opens nothing in an action list', (await page.locator('[data-list-opened]').getAttribute('data-list-opened')) === '0');
+    // With nothing available, one Tab stop, on the first option.
+    const starting = page.locator('[data-list-starting-demo]').getByRole('listbox');
+    const stops = await starting.evaluate((el) => [...el.querySelectorAll('[role="option"]')].map((o) => o.tabIndex));
+    check('list with no available option: one Tab stop, on the first', stops[0] === 0 && stops.slice(1).every((t) => t === -1), stops.join(' '));
+    await page.context().close();
+  }
+  for (const density of ['compact', 'comfortable', 'touch']) {
+    // The icon and the meta are on the label's first line, however many it has (#134), and a one-line row
+    // is no taller for it.
+    const page = await open(hash({ page: 'components', density }));
+    const at = await page.evaluate(() => {
+      const line = (el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const first = range.getClientRects()[0];
+        return first.top + first.height / 2;
+      };
+      const rows = [...document.querySelectorAll('[data-list-lines-demo] [role="option"]')].map((option) => {
+        const name = option.querySelector('.datum-list-item-label');
+        const icon = option.querySelector('svg').getBoundingClientRect();
+        return { lines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)),
+          icon: icon.top + icon.height / 2 - line(name), meta: line(option.querySelector('.datum-list-item-meta')) - line(name) };
+      });
+      const one = document.querySelector('[data-list-action-demo] [role="option"]');
+      return { rows, one: one.getBoundingClientRect().height, least: parseFloat(getComputedStyle(one).minBlockSize) };
+    });
+    check(`list: the icon and the meta are on the label's first line, of several, and a one-line row keeps its height (${density})`,
+      at.rows.every((r) => r.lines >= 2 && Math.abs(r.icon) <= 1 && Math.abs(r.meta) <= 1.5) && Math.abs(at.one - at.least) < 0.1, JSON.stringify(at));
+    await page.context().close();
+  }
+  {
+    // In forced colours a selected option and a focused one do not look alike (#129): the ring is the focus's.
+    const page = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+    const list = page.getByRole('listbox', { name: 'Entities' }).last();
+    const look = (option) => option.evaluate((el) => ({ outline: getComputedStyle(el).outlineStyle, bar: getComputedStyle(el, '::before').content !== 'none' }));
+    await list.getByRole('option', { name: /Target 1/ }).click();
+    await page.keyboard.press('ArrowUp');
+    const option = list.getByRole('option', { name: /Ego/ });
+    const both = await look(option);
+    await page.keyboard.press('Tab');
+    const selected = await look(option);
+    check('list: in forced colours the selection is a bar on the edge, and the ring is the focus\'s alone',
+      both.bar && both.outline === 'solid' && selected.bar && selected.outline === 'none', JSON.stringify({ both, selected }));
+    await page.context().close();
+  }
 }

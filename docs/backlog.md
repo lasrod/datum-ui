@@ -133,15 +133,17 @@ Known gaps, found while building v0.2. Highest value first.
   decimation for long windows; an event/marker lane on the time axis (scenario events,
   collisions); right-to-left time axis if a consumer needs it (`decisions/0006`).
 - ListBox second line and groups (`decisions/0048`): sticky headings in a long grouped list,
-  collapsing a group, windowing a long `ListBox`. An icon in a two-line item sits on the label's
-  first line at its unshifted place, so at touch density a one-line label's icon is 2px above the
-  centred text. To check: NVDA and VoiceOver on a group's name and an option's description,
+  collapsing a group, windowing a long `ListBox`. To check: NVDA and VoiceOver on a group's name and an option's description,
   Firefox and WebKit.
 - ListBox selection keys (#140, `decisions/0049`): a selection list moves and selects on an arrow, Home or
   End held with Shift, Ctrl, Alt or ⌘, and prevents the key's default, where an action list leaves those
   chords alone (`decisions/0047`); with nothing selected, Shift+Down now also acts as Home. With nothing
   selected, Down is mapped from `value`, so a product whose `onChange` stores the value late, or refuses
   it, sees each Down select the first item again.
+- List items (`decisions/0052`): a list whose items' metas differ in width gives each label a different
+  width, and a label that wraps squeezes its meta to its longest word; a shared or reserved meta column is
+  still to be designed (#134). A selected table row in forced colours still has an outline, as the focus
+  has; the list's bar may suit it.
 - ListBox focus when its items change (#145, `decisions/0050`): checked in Chromium (Playwright) and jsdom
   only; Firefox and WebKit unchecked, and no screen reader has read the option the focus is given back to.
   A focused item that becomes unavailable in place keeps the focus, but an action list's Tab stop and the
