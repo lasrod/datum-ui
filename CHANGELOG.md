@@ -4,7 +4,13 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.4.0-rc.11
+
+Since 0.4.0-rc.10 a dialog can say where focus starts and returns (#125, #174), a quantity can be a whole number
+with no unit (#172), an Escape that a quantity field uses no longer closes the dialog around it (#171), and a
+focused link in a cut table cell is seen (#135). **To migrate:** a product that puts every `QuantityProblem` code
+into words adds `integer`. An `alertdialog` with a `danger` action and no `autoFocus` now starts on its first
+action that is not one, not on itself. Published from the tag `v0.4.0-rc.11` under the `next` dist-tag.
 
 ### Added
 
@@ -28,8 +34,8 @@ break the contract, and this file says how to migrate. See
   `aria-required` (#172).
 - `Dialog`: focus returns without a ring after a press also when the product closes the dialog itself, or takes it
   away (#174).
-- `Table`: a focused link past the cut of a truncated cell is no longer painted blank in Chromium and WebKit. The
-  cell shows it from its start, and the tooltip underlines it where the cell holds several (#135).
+- `Table`: a focused link past the cut of a truncated cell is no longer painted blank (checked in
+  Chromium; WebKit, where #135 saw it too, is not checked yet). The cell shows it from its start, and the tooltip underlines it where the cell holds several (#135).
 
 ## 0.4.0-rc.10
 
