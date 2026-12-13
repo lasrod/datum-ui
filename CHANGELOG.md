@@ -6,8 +6,19 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+**To migrate:** the names of fields in a language and of options with an `accessibleName` now have the code that
+is seen, so a test or a script that finds them by name changes: "Description EN, English", not "Description,
+English"; "DE German", not "German".
+
 ### Fixed
 
+- A field in a language and an option of `ChoiceField` or `SegmentedControl` are named by what is seen, then by
+  what it stands for (#182, WCAG 2.5.3): "Description EN, English", 「説明 EN（英語）」, "DE German". Before, the
+  code was not in the name, and a voice command that says it found nothing. Chromium no longer puts a space before
+  the comma. An `accessibleName` that starts with the label is still the whole name. Plain HTML changes
+  its hidden words to match (`packages/css/src/field.css`).
+- An `alertdialog` described by its paragraphs no longer reads out a control inside one, such as a `Toggletip`'s
+  mark (#175, `decisions/0053`). A product's stand-in for this can go.
 - `ListBox`: a key or a click on a control inside an item, such as a `Toggletip` in its `meta`, or in what it
   opens, is the control's (#177). Before, Space never opened it, the arrows left it, and a click on it also chose
   or opened its item. A product that stops those keys itself can stop doing so.

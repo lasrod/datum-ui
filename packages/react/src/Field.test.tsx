@@ -94,14 +94,10 @@ describe('FieldLabel', () => {
   });
 });
 
-// jsdom's name computation puts a space between a label's text and the span that follows it; a browser
-// does not ("Description, English"). Compare without it.
-const named = (expected: string) => (name: string) => name.replace(/\s+(?=[,（])/g, '') === expected;
-
 describe('Field, in a language (decisions/0051)', () => {
-  it('shows the code, says the language in the interface’s language, and puts lang on the control', () => {
+  it('starts the name with what is seen, says the language in the interface’s language, and puts lang on the control', () => {
     render(<Field multiline label="Description" language="en" defaultValue="Stops within the stated distance." />);
-    const area = screen.getByRole('textbox', { name: named('Description, English') });
+    const area = screen.getByRole('textbox', { name: 'Description EN, English' });
     expect(area).toHaveAttribute('lang', 'en');
     expect(screen.getByText('EN')).toHaveAttribute('aria-hidden', 'true');
     // The primary subtag alone needs no description.
@@ -114,12 +110,12 @@ describe('Field, in a language (decisions/0051)', () => {
         <Field multiline label="説明" language="en" languageLabel={(name) => `（${name}）`} />
       </DatumRoot>,
     );
-    expect(screen.getByRole('textbox', { name: named('説明（英語）') })).toHaveAttribute('lang', 'en');
+    expect(screen.getByRole('textbox', { name: '説明 EN（英語）' })).toHaveAttribute('lang', 'en');
   });
 
   it('keeps the full tag for the description, and the code to its primary subtag', () => {
     render(<Field label="Description" language="en-GB" hint="Plain text." />);
-    const input = screen.getByRole('textbox', { name: named('Description, English') });
+    const input = screen.getByRole('textbox', { name: 'Description EN, English' });
     expect(input).toHaveAttribute('lang', 'en-GB');
     expect(input).toHaveAccessibleDescription('en-GB Plain text.');
     expect(screen.getByText('EN')).toBeInTheDocument();
@@ -127,27 +123,27 @@ describe('Field, in a language (decisions/0051)', () => {
 
   it('writes a tag given with an underscore as BCP 47 has it, on the control and in the description', () => {
     render(<Field label="Description" language="en_US" />);
-    const input = screen.getByRole('textbox', { name: named('Description, English') });
+    const input = screen.getByRole('textbox', { name: 'Description EN, English' });
     expect(input).toHaveAttribute('lang', 'en-US');
     expect(input).toHaveAccessibleDescription('en-US');
   });
 
   it('says a value has no language, and marks it unknown, not guessed', () => {
     render(<Field multiline label="Description" language={null} />);
-    const area = screen.getByRole('textbox', { name: named('Description, no language') });
+    const area = screen.getByRole('textbox', { name: 'Description no language' });
     expect(area).toHaveAttribute('lang', '');
   });
 
   it('gives a FieldLabel the same label, for a grid’s label cell', () => {
     render(<><FieldLabel htmlFor="d" language="ja" locale="en">Description</FieldLabel><textarea id="d" lang="ja" /></>);
-    expect(screen.getByRole('textbox', { name: named('Description, Japanese') })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Description JA, Japanese' })).toBeInTheDocument();
   });
 });
 
 describe('Field, with a status in the label row (decisions/0051)', () => {
   it('keeps the status out of the name and reads it as the description, first', () => {
     render(<Field multiline label="Description" language="en" hint="Plain text." status={<Status>Shown</Status>} />);
-    const area = screen.getByRole('textbox', { name: named('Description, English') });
+    const area = screen.getByRole('textbox', { name: 'Description EN, English' });
     expect(area).toHaveAccessibleDescription('Shown Plain text.');
     const status = screen.getByText('Shown');
     expect(status.closest('label')).toBeNull();
@@ -187,7 +183,7 @@ describe('ReadOnlyField (decisions/0051)', () => {
   it('is a group named by its label, its text in its language, and no Tab stop', async () => {
     const user = userEvent.setup();
     render(<ReadOnlyField label="Description" language="de" status={<Status>Shown</Status>}>Hält an.</ReadOnlyField>);
-    const group = screen.getByRole('group', { name: named('Description, German') });
+    const group = screen.getByRole('group', { name: 'Description DE, German' });
     expect(group).toHaveAccessibleDescription('Shown');
     expect(screen.getByText('Hält an.')).toHaveAttribute('lang', 'de');
     await user.tab();
@@ -196,6 +192,6 @@ describe('ReadOnlyField (decisions/0051)', () => {
 
   it('reads a description it is given with its own', () => {
     render(<><ReadOnlyField label="Description" language="en-GB" status={<Status>Shown</Status>} aria-describedby="r-note">Stops.</ReadOnlyField><span id="r-note">From the review</span></>);
-    expect(screen.getByRole('group', { name: named('Description, English') })).toHaveAccessibleDescription('Shown From the review en-GB');
+    expect(screen.getByRole('group', { name: 'Description EN, English' })).toHaveAccessibleDescription('Shown From the review en-GB');
   });
 });

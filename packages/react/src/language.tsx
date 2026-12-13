@@ -3,14 +3,14 @@ import { useRootLang } from './DatumRoot';
 
 /**
  * A field whose value is in a language (decisions/0051): the label shows the language's code, the name
- * says the language's name in the interface's language, and the control has `lang`. Shared by `Field`,
+ * has the code and the language's name in the interface's language, and the control has `lang`. Shared by `Field`,
  * `FieldLabel`, `ReadOnlyField` and `ChoiceField`.
  */
 export type LanguageProps = {
   /**
    * The language of the value, as a BCP 47 tag ("en", "ja", "en-GB"): the label shows its primary subtag
-   * in capitals ("Description · EN"), the name says the language ("Description, English"), and the control
-   * has `lang`. `null` for a value that has no language: the label says so (`noLanguageLabel`) and the
+   * in capitals ("Description · EN"), the name says the language too ("Description EN, English"), and the
+   * control has `lang`. `null` for a value that has no language: the label says so (`noLanguageLabel`) and the
    * control has `lang=""`, which is "unknown", not a guess. Omit for a field that is not in a language.
    */
   language?: string | null;
@@ -22,8 +22,8 @@ export type LanguageProps = {
    */
   locale?: string;
   /**
-   * The spoken name's words after the label: copy. `(name) => ", " + name` by default, so the name is
-   * "Description, English"; in Japanese give `(name) => `（${name}）`` for 「説明（英語）」.
+   * The spoken name's words after the label and its code: copy. `(name) => ", " + name` by default, so the
+   * name is "Description EN, English"; in Japanese give `(name) => `（${name}）`` for 「説明 EN（英語）」.
    */
   languageLabel?: (name: string) => string;
   /** What the label says for a value with no language: copy. "no language" by default. */
@@ -76,8 +76,10 @@ export function languageDetail(language: string | null | undefined): string | nu
 const SPOKEN = (name: string) => `, ${name}`;
 
 /**
- * A label's text and its language: the code is seen and not read, the language's name is read and not
- * seen. Put it inside the `<label>` (or the text that names the control), so it is part of the name.
+ * A label's text and its language: the code is seen, and the code and the language's name are read. The
+ * name so starts with what is seen, which is what a person says to a voice command (WCAG 2.5.3, #182). The
+ * code seen is hidden from the name and said again with the language's name in one hidden piece, since a
+ * browser may put a space round each piece ("Description EN , English"). Put it inside the `<label>` (or the text that names the control), so it is part of the name.
  * `Field`, `FieldLabel` and `ReadOnlyField` draw it from their `language` prop.
  */
 export function LanguageLabel({ children, language, languageName: given, locale, languageLabel = SPOKEN, noLanguageLabel = 'no language' }: LanguageProps & { children: ReactNode }) {
@@ -90,7 +92,7 @@ export function LanguageLabel({ children, language, languageName: given, locale,
     <>
       {children}
       <span className="datum-field-language" data-none={none ? '' : undefined} aria-hidden="true">{shown}</span>
-      <span className="datum-visually-hidden">{languageLabel(spoken)}</span>
+      <span className="datum-visually-hidden">{` ${shown}${none || spoken === shown ? '' : languageLabel(spoken)}`}</span>
     </>
   );
 }

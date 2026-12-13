@@ -7,11 +7,11 @@ export default async function choiceFieldChecks({ hash, check, open }) {
     const page = await open(hash({ page: 'components' }));
     const live = page.locator('[data-choice-demo="live"] > .datum-field').first();
     await live.scrollIntoViewIfNeeded();
-    const english = live.getByRole('radio', { name: 'English', exact: true });
-    const japanese = live.getByRole('radio', { name: 'Japanese', exact: true });
+    const english = live.getByRole('radio', { name: 'EN English', exact: true });
+    const japanese = live.getByRole('radio', { name: 'JA Japanese', exact: true });
     const text = live.getByRole('textbox', { name: 'Name', exact: true });
     const stored = page.getByTestId('choice-stored');
-    check('choice field: the choice is a group named by its legend, each option by its language', await live.getByRole('radiogroup', { name: 'Name language' }).count() === 1
+    check('choice field: the choice is a group named by its legend, each option by its code and its language', await live.getByRole('radiogroup', { name: 'Name language' }).count() === 1
       && await english.isChecked() && await japanese.count() === 1);
     check('choice field: the text takes the chosen option\'s lang', await text.getAttribute('lang') === 'en');
 
@@ -87,7 +87,7 @@ export default async function choiceFieldChecks({ hash, check, open }) {
   {
     const page = await open(hash({ page: 'screen-languages', view: 'specimen' }));
     const text = page.getByTestId('name');
-    await page.getByRole('radio', { name: 'Japanese', exact: true }).click();
+    await page.getByRole('radio', { name: 'JA Japanese', exact: true }).click();
     await text.fill('ブレーキは十分に安全である');
     await page.getByTestId('description-en').click();
     const popover = page.locator('.datum-consequence');
@@ -98,7 +98,7 @@ export default async function choiceFieldChecks({ hash, check, open }) {
     await page.keyboard.press('Enter');
     await page.waitForTimeout(100);
     check('case languages: Undo puts back the English name and its language', await text.inputValue() === 'Braking is acceptably safe'
-      && await page.getByRole('radio', { name: 'English', exact: true }).isChecked());
+      && await page.getByRole('radio', { name: 'EN English', exact: true }).isChecked());
     await page.context().close();
   }
 }

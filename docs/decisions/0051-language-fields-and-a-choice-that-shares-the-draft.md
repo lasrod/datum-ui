@@ -105,10 +105,11 @@ drafts with two commits.
 
 ## Consequences
 
-- Chromium, like jsdom, puts a space before the visually hidden words of a name, as it does round any
-  element that is not inline: "Description , English". Read aloud it is the same. The name starts with the visible
-  label's words; the code (EN) is not in it, so a voice command that says the code does not match (WCAG 2.5.3
-  holds for the label's start). Not checked with a screen reader yet (`backlog.md`).
+- **Changed by #182.** The name first had the language and not the code seen, so a voice command that says
+  the code matched nothing (WCAG 2.5.3), and Chromium put a space before the comma ("Description , English").
+  The name is now "Description EN, English", with the code and the language in one hidden piece, and an option
+  is "EN English": its `accessibleName` is read after its label. Not checked with a screen reader yet
+  (`backlog.md`).
 - Assurance Forge passes its interface language's words for `languageLabel`, `noLanguageLabel`,
   `pendingLabel`, `errorLabel` and the legend; DATUM keeps no translations.
 - Which languages a case offers, which value the diagram shows and when the choice shows at all stay the
