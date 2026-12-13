@@ -21,13 +21,16 @@ type ChoiceFieldCommon<V extends string> = {
    * option's `lang`.
    */
   options: ReadonlyArray<ChoiceFieldOption<V>>;
-  /** The stored value. When it changes while the field does not have focus, a draft goes. */
+  /** The stored value. When it changes while the field does not have focus, or cannot be edited, a draft goes. */
   value: ChoiceFieldValue<V>;
   /**
-   * Called once with the text and the choice together, on Enter or when focus leaves the whole field, if
-   * either differs from `value`. Return a reason to refuse it, at once or later: the draft stays, marked,
-   * with the reason under it, until it changes. A throw or a rejected promise applied nothing: the draft
-   * stays, not applied, and the next Enter or leaving sends it again.
+   * Called once with the text and the choice together, if either differs from `value`: on Enter, when focus
+   * leaves the whole field, or when the field stops being editable with a draft just typed in it. So make the
+   * field read-only first, with the `value` and the `onCommit` it had, and show something else in a later
+   * render. Return a reason to refuse it, at
+   * once or later: the draft stays, marked, with the reason under it, until it changes. A throw or a rejected
+   * promise applied nothing: the draft stays, not applied, and the next Enter, leaving an editable field, or
+   * its ceasing to be editable sends it again.
    */
   onCommit: (next: ChoiceFieldValue<V>) => string | void | Promise<string | void>;
   /**
@@ -146,8 +149,11 @@ export function ChoiceField<V extends string>({
   const [refused, setRefused] = useState<string | null>(null);
   const [said, setSaid] = useState<{ text: string; key: number } | null>(null);
 
-  const latest = useRef({ draft, value, controlled, onDraftChange, onCommit });
-  latest.current = { draft, value, controlled, onDraftChange, onCommit };
+  const editable = !readOnly && !disabled && !unavailable;
+  const latest = useRef({ draft, value, controlled, onDraftChange, onCommit, editable });
+  latest.current = { draft, value, controlled, onDraftChange, onCommit, editable };
+  // Something was typed or chosen here, and has not been sent: not a refused draft, nor one the owner gave.
+  const unsent = useRef(false);
 
   const setDraft = useCallback((next: ChoiceFieldValue<V> | undefined) => {
     const { value: stored, controlled: isControlled, onDraftChange: tell } = latest.current;
@@ -157,25 +163,27 @@ export function ChoiceField<V extends string>({
   }, []);
 
   // The stored value changed (a commit, an undo): the field follows it, unless that would lose what is
-  // being typed. A draft equal to the new value is gone either way.
+  // being typed, which nothing is in a field that cannot be edited. A draft equal to the new value is gone
+  // either way.
   const seen = useRef(value);
   useEffect(() => {
     if (same(seen.current, value)) return;
     seen.current = value;
-    const { draft: current } = latest.current;
+    const { draft: current, editable: typing } = latest.current;
     const focused = !!group.current?.contains(document.activeElement);
     if (!current) return;
-    if (!focused || same(current, value)) {
+    if (!typing || !focused || same(current, value)) {
+      unsent.current = false;
       setDraft(undefined);
       setRefused(null);
     }
   }, [value.text, value.choice, setDraft]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const editable = !readOnly && !disabled && !unavailable;
   const offered = options.length >= 2;
   const chosen = options.find((option) => option.value === shown.choice);
 
   const refuse = (text: string) => {
+    unsent.current = false;
     setRefused(text);
     setSaid((last) => ({ text, key: (last?.key ?? 0) + 1 }));
   };
@@ -186,7 +194,8 @@ export function ChoiceField<V extends string>({
   /** Sends the draft, if there is one to send; true when the field has a commit in hand. */
   const commit = () => {
     const { draft: current, value: stored, onCommit: send } = latest.current;
-    if (!editable || !current || same(current, stored)) return false;
+    unsent.current = false;
+    if (!current || same(current, stored)) return false;
     if (sent.current && same(sent.current, current)) return true;
     sent.current = current;
     const answer = (reply: string | void) => {
@@ -200,8 +209,12 @@ export function ChoiceField<V extends string>({
       }
     };
     // A commit that fails, by a throw or a rejected promise, applied nothing: the draft stays, not applied,
-    // to be sent again by the next Enter or leaving. The failure is the owner's to report.
-    const failed = () => { if (sent.current === current) sent.current = null; };
+    // to be sent again by the next Enter or leaving, or when the field stops being editable. The failure is the owner's to report.
+    const failed = () => {
+      if (sent.current !== current) return;
+      sent.current = null;
+      unsent.current = true;
+    };
     let reply: string | void | Promise<string | void>;
     try {
       reply = send(current);
@@ -214,7 +227,20 @@ export function ChoiceField<V extends string>({
     return true;
   };
 
+  // A field that stops being editable takes no more typing, and may lose the focus with no blur that React
+  // hears, so what was typed is sent now, before the owner can render another value (#199). Only a throw waits:
+  // out of the effect it is reported, and does not take the page down.
+  useEffect(() => {
+    if (editable || !unsent.current) return;
+    try {
+      commit();
+    } catch (thrown) {
+      queueMicrotask(() => { throw thrown; });
+    }
+  }, [editable]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const change = (next: ChoiceFieldValue<V>) => {
+    unsent.current = true;
     setDraft(next);
     setRefused(null);
   };
@@ -268,7 +294,7 @@ export function ChoiceField<V extends string>({
       removeEventListener('pointerup', release, true);
       removeEventListener('pointercancel', release, true);
       setTimeout(() => {
-        if (!group.current?.contains(document.activeElement)) commit();
+        if (latest.current.editable && !group.current?.contains(document.activeElement)) commit();
       });
     };
     addEventListener('pointerup', release, true);
@@ -282,6 +308,8 @@ export function ChoiceField<V extends string>({
   };
 
   const choose = (choice: V) => {
+    // Unavailable with no reason, the segments still take a click.
+    if (!editable) return;
     change({ text: shown.text, choice });
     // Focus follows the choice into the field, where a click on a radio does not give it.
     const radio = radioOf(choice);

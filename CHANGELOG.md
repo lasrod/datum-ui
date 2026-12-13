@@ -12,9 +12,14 @@ break the contract, and this file says how to migrate. See
   description, as `Field` and `Section` do (#95, #96, `decisions/0056`). Plain HTML puts a dialog's title and its
   mark in a `.datum-dialog-title-row`. A product's stand-ins for these can go.
 - `StatusBarMessage` takes a `tone`: `error` for what was refused or failed, `warning` for what was done with a loss (#98, `decisions/0058`).
+- `langOf` is exported: the `lang` for text in a language, as the fields set it, for a product that marks such text
+  itself (#196). A product's own copy can go.
 
 ### Fixed
 
+- `ChoiceField`: a draft is no longer lost when the field becomes read-only, unavailable or disabled (#199):
+  `onCommit` gets it once, then. An `onCommit` that cannot take it returns a reason, as before. An unavailable field
+  with no `reason` no longer takes a click on its choice.
 - `ConsequencePopover`, confirming: focus is no longer lost to the page when the question is followed by a dialog
   (#102, `decisions/0057`). A click without a press, as an assistive technology sends, puts focus on what was
   clicked, and any answer gives it back to the control that asked before `onConfirm` or `onCancel` runs. A click or

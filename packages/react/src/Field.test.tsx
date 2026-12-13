@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { DatumRoot, Field, FieldLabel, ReadOnlyField, Status, Toggletip } from './index';
+import { DatumRoot, Field, FieldLabel, ReadOnlyField, Status, Toggletip, langOf } from './index';
 
 describe('Field, multiline', () => {
   it('is a named text area with its hint as its description', () => {
@@ -194,4 +194,8 @@ describe('ReadOnlyField (decisions/0051)', () => {
     render(<><ReadOnlyField label="Description" language="en-GB" status={<Status>Shown</Status>} aria-describedby="r-note">Stops.</ReadOnlyField><span id="r-note">From the review</span></>);
     expect(screen.getByRole('group', { name: 'Description EN, English' })).toHaveAccessibleDescription('Shown From the review en-GB');
   });
+});
+
+it('gives a product the lang the fields set, for text in a language of its own (#196)', () => {
+  expect([langOf('en_US'), langOf('ja'), langOf(null), langOf(undefined)]).toEqual(['en-US', 'ja', '', undefined]);
 });
