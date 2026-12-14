@@ -723,9 +723,11 @@
   }
 
   /* A value shown and not edited, as text (decisions/0051): prose that wraps between words, strictly in
-     Japanese, and keeps the person's line breaks. */
+     Japanese, and keeps the person's line breaks. Its lines start and end where an editable field's do,
+     inside the border and the padding it does not have (decisions/0060). */
   .datum-field-value {
     margin: 0;
+    padding-inline: calc(var(--datum-stroke-structural) + var(--datum-space-8));
     color: var(--datum-text-primary);
     white-space: pre-line;
     overflow-wrap: break-word;
@@ -2814,6 +2816,38 @@
     background: currentColor;
   }
 
+  /* What a button did, beside it, where the status bar cannot be seen, as in a modal dialog
+   * (decisions/0060, #156). The live region is in the page from the start, empty, and takes what the row
+   * leaves, so a result of one line moves nothing as it comes or goes. The same result again is a new element in it.
+   *   <div class="datum-action-row"><button type="button" class="datum-button">Copy code</button><span
+   *     class="datum-action-result" role="status"><span class="datum-status" data-tone="success">Pairing code copied.</span></span></div>
+   * For a button in a dialog's actions, the region comes first in them and the buttons are in a row after it:
+   *   <div class="datum-dialog-actions"><span class="datum-action-result" role="status"></span><div
+   *     class="datum-action-row"><button …>Copy packet</button><button …>Close</button></div></div> */
+  .datum-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-4) var(--datum-space-8);
+  }
+
+  .datum-dialog-actions > .datum-action-row {
+    justify-content: flex-end;
+  }
+
+  /* 8em is the least a message is read in. With less beside the buttons it has a line of its own, kept while
+   * it is empty. */
+  .datum-action-result {
+    flex: 1 1 8em;
+    min-block-size: 1lh;
+    align-self: center; /* In a dialog's actions, whose items stretch. */
+    min-inline-size: 0;
+  }
+
+  .datum-action-result > .datum-status {
+    vertical-align: top;
+  }
+
   .datum-status[data-tone="success"],
   .datum-statusbar-button[data-tone="success"]:not(:disabled, [aria-disabled="true"]) {
     color: var(--datum-status-success);
@@ -3448,8 +3482,10 @@
     line-break: strict;
   }
 
-  /* As in a dialog's sentences (overlay.css): no break inside a word, in Chromium (#204). */
-  .datum-table-cell-text:lang(ja) {
+  /* As in a dialog's sentences (overlay.css): no break inside a word, in Chromium (#204). Text in the cell
+   * with a lang of its own, too (decisions/0060), but not in an address, which breaks anywhere. */
+  .datum-table-cell-text:lang(ja),
+  .datum-table-cell-text [lang]:lang(ja):not([data-break="anywhere"], [data-break="anywhere"] *) {
     word-break: auto-phrase;
   }
 
@@ -4118,6 +4154,11 @@
     .datum-dialog-scrim {
       forced-color-adjust: none;
       background: color-mix(in srgb, Canvas 72%, transparent);
+    }
+
+    /* The property is inherited, and the dialog in it takes the system's colours. */
+    .datum-dialog-scrim > * {
+      forced-color-adjust: auto;
     }
   }
 }

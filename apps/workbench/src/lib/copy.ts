@@ -346,6 +346,8 @@ const en = {
     identifier: 'Identifier',
     spoken: (name: string) => `, ${name}`,
     noLanguage: 'no language',
+    /** The choice's visible word for it: not a dash, which is no value. */
+    noneShort: 'None',
     shown: 'Shown',
     others: 'Kept as in the file. Languages other than English and the second language are shown here and not edited.',
     moreOthers: 'More information: other languages',
@@ -703,6 +705,7 @@ const ja: Copy = {
     identifier: '識別子',
     spoken: (name: string) => `（${name}）`,
     noLanguage: '言語なし',
+    noneShort: 'なし',
     shown: '表示中',
     others: 'ファイルのとおりに保持します。英語と第二言語以外の言語は、ここでは表示のみで編集しません。',
     moreOthers: '「その他の言語」の詳細',

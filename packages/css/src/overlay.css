@@ -483,5 +483,10 @@
       forced-color-adjust: none;
       background: color-mix(in srgb, Canvas 72%, transparent);
     }
+
+    /* The property is inherited, and the dialog in it takes the system's colours. */
+    .datum-dialog-scrim > * {
+      forced-color-adjust: auto;
+    }
   }
 }

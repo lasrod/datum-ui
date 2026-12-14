@@ -43,7 +43,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-field-label-status" }
       ],
       "contract": ["Fields", "Editing"],
-      "decisions": ["0015", "0016", "0042", "0051"],
+      "decisions": ["0015", "0016", "0042", "0051", "0060"],
       "keyboard": [
         { "in": "packages/react/src/Field.test.tsx", "label": "takes new lines from Enter" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "the field keeps focus after Enter" },
@@ -322,10 +322,11 @@
       "tests": [],
       "matrix": ["Status"],
       "html": [
-        { "in": "packages/css/examples/vanilla.html", "contains": "datum-status\"" }
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-status\"" },
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-action-result" }
       ],
-      "contract": ["States"],
-      "decisions": [],
+      "contract": ["States", "Overlays"],
+      "decisions": ["0060"],
       "keyboard": { "none": "A label with a state mark; it takes no focus." },
       "screenReaders": []
     },
@@ -500,7 +501,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-dialog" }
       ],
       "contract": ["Overlays"],
-      "decisions": ["0009", "0053", "0055", "0056"],
+      "decisions": ["0009", "0053", "0055", "0056", "0060"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: starts on the safe choice" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog focus: starts on the field it names" },

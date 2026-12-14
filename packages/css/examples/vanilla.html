@@ -298,6 +298,12 @@
         <li class="datum-list-item" role="option" aria-selected="false" tabindex="0"><span class="datum-list-item-label">Yoyogi Park</span><span class="datum-list-item-meta">park</span></li>
         <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1"><span class="datum-list-item-label">Harajuku station</span><span class="datum-list-item-meta">station</span></li>
       </ul>
+      <!-- What a button did, beside it, in a live region that is there from the start (decisions/0060). A new
+           element each time, so the same result twice is said twice. -->
+      <div class="datum-action-row">
+        <button type="button" class="datum-button" id="copy-position">Copy position</button>
+        <span class="datum-action-result" role="status" id="copy-position-result"></span>
+      </div>
     </div>
     <!-- A listbox in groups, each a role="group" named by its heading, and items with a second line,
          named by the label and described by the line (decisions/0048). One Tab stop; the arrow keys
@@ -488,6 +494,16 @@
   <script type="module">
     import { createTimeSeriesChart, formatClock, formatNumber } from '../../charts/dist/datum-charts.js';
     import { bindQuantityInput, describeQuantityProblem } from '../../quantity/dist/datum-quantity.js';
+
+    // What a button did, said beside it: a new element each time.
+    document.getElementById('copy-position').addEventListener('click', async () => {
+      const copied = await navigator.clipboard.writeText('35.658, 139.702').then(() => true, () => false);
+      const said = document.createElement('span');
+      said.className = 'datum-status';
+      said.dataset.tone = copied ? 'success' : 'error';
+      said.textContent = copied ? 'Position copied.' : 'Could not copy. Try again.';
+      document.getElementById('copy-position-result').replaceChildren(said);
+    });
 
     // A section in the button form: a click on its header turns aria-expanded and the body's hidden
     // over (Enter and Space click a button), and find in page opens a closed one before it shows a match.

@@ -16,6 +16,15 @@ export default async function fieldChecks({ hash, check, open }) {
     const readOnly = matrix.getByRole('group', { name: 'Description DE, German', exact: true }).first();
     check('language field: read-only is a group named by its label, its text in its language',
       await readOnly.count() === 1 && await readOnly.evaluate((el) => el.querySelector('.datum-field-value').lang === 'de'));
+    // Its lines start and end where the text of an editable field does (#185, decisions/0060).
+    const edges = await matrix.evaluate((el) => {
+      const text = el.querySelector('.datum-field-value');
+      const area = el.querySelector('textarea.datum-input');
+      const inner = (e) => { const s = getComputedStyle(e); return [parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft), parseFloat(s.borderRightWidth) + parseFloat(s.paddingRight)]; };
+      const from = (e) => { const r = e.getBoundingClientRect(); const f = e.closest('.datum-field').getBoundingClientRect(); return [r.left - f.left + inner(e)[0], f.right - r.right + inner(e)[1]]; };
+      return { text: from(text), area: from(area) };
+    });
+    check('language field: a read-only text starts and ends where an editable one does', edges.text[0] > 0 && edges.text.every((v, i) => Math.abs(v - edges.area[i]) < 0.1), JSON.stringify(edges));
     // Tab from the last stop before it goes to the first stop after it: nothing in it takes focus.
     const before = await readOnly.evaluate((el) => {
       const stops = [...document.querySelectorAll('input, textarea, select, button, a[href], [tabindex]')]

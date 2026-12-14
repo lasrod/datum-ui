@@ -8,11 +8,28 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `.datum-action-row` and `.datum-action-result`, for what a button did, said beside it in a modal dialog (#156,
+  `decisions/0060`).
+- Contract: Ctrl+Enter (Cmd+Enter) in a multi-line field confirms its dialog, never a destructive one (#161); an option
+  for no language shows "None" (#185); the space between stacked fields (#185); and where `lang` goes on text in a language
+  in a tree, a table, a list, a menu or a link (#196). All in `decisions/0060`.
 - `ListBox` takes `inset` (`data-inset` in plain HTML), for a list among the headings, text and fields of a padded
   page: its labels line up with them (#141, `decisions/0059`). A product's own rules for this can go.
 - `ReferenceLink` takes `inline` (`data-inline`), for a reference in a heading or a sentence (#147, `decisions/0059`).
 - `.datum-subheading`, a class for the headings between the parts of a page, a panel or a dialog that do not
   collapse (#162, `decisions/0059`).
+
+### Changed
+
+- A `ReadOnlyField`'s text starts and ends where an editable field's does, 9px in from its label (#185,
+  `decisions/0060`).
+
+### Fixed
+
+- An open `Dialog` takes the system's colours in forced colours (Windows contrast themes). It kept DATUM's own, inherited
+  from the scrim's `forced-color-adjust`.
+- Japanese text with its own `lang` in a table's cell breaks between phrases where the interface is in another language,
+  in Chromium (#196).
 
 ## 0.4.0-rc.13
 

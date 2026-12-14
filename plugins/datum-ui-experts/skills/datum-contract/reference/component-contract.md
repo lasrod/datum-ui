@@ -174,6 +174,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Notice | its actions, reached by F6 | takes no focus when it arrives; F6 moves to its first action and back to where focus was, Tab between actions, Escape dismisses and returns focus; it rises clear of keyboard focus on a control it covers at rest, re-measures at each focus move and key and stays put while the next such control is already 8px clear, never uses a lift that covers more of the control than resting does, never moves up for pointer focus nor for anything the pointer causes during a press (keyboard focus and keys still measure; a modifier alone does not), rests only when focus moves to something it does not cover at rest, and keeps its lift while focus is inside it (`decisions/0033-notice.md`) |
 | Diagram canvas | one (`role="tree"`, the active node by `aria-activedescendant`) | ↑/↓ the previous or next node in tree order, → the first child, ← the parent, Home/End, typing a name or identifier moves to it; selection follows. + and − zoom, Shift+1 fits all, Shift+2 fits the selection, Shift+0 is 100% (`decisions/0023-diagram-canvas.md`) |
 | Splitter | one per seam (`role="separator"`) | arrows resize, Shift for bigger steps, Home/End go to the limits, Enter closes the panel |
+| Field, `multiline` | one | Enter starts a new line. Ctrl+Enter (Cmd+Enter on a Mac) confirms its dialog, never a destructive one, or applies the field's own draft; the product hears it (`decisions/0060`) |
 | Choice field | the choice (one, native radios), then the text | arrows move the choice; Escape anywhere in it puts back the text and the choice and keeps the focus, and with nothing to put back goes on; Enter, in the text or on a radio, or focus leaving the whole field, commits both once; nothing commits during an input method's composition (`decisions/0051`) |
 | Quantity field | one per field (`role="spinbutton"`) | ↑/↓ step, Shift or PageUp/PageDown ×10, Alt ÷10, Enter commits or applies, Escape returns to the text at focus. Home/End stay text keys (`decisions/0011-quantities.md`) |
 
@@ -222,7 +223,23 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A dialog's body is no wider than the dialog. What is wider, such as a `Table`, goes in a scroller of its own in the
   body, so the title and the actions stay in view (#203).
 - Japanese in a dialog's title and sentences, a popover's sentences (the `<p>`s straight in it), a `Table`'s cells and a `Status`
-  breaks between phrases, not inside a word, where the browser can tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root.
+  breaks between phrases, not inside a word, where the browser can tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root, or in a cell on the text itself.
+- **What a button in a modal dialog did** ("Pairing code copied.", "Could not copy.") is said beside it, in the dialog
+  (`decisions/0060`, #156): the status bar is behind the scrim. The buttons and a `.datum-action-result` go in a
+  `.datum-action-row`. For a button in the dialog's actions, the result comes first in them and the buttons are in an
+  `.datum-action-row` after it.
+  - It is a live region (`role="status"`), in the page from the start and empty. The same result twice is a new
+    element in it (a new `key` on the `Status`), or nothing is said the second time.
+  - The result is a `Status`, `success` or `error`, whose words say it, and what to do when it failed.
+  - It stays until the next press, until what it is about changes, or until the dialog closes. Nothing times out.
+  - A result of one line moves nothing. With too little room beside the buttons it has a line of its own, kept while it is
+    empty. A longer result can move the buttons, most in a narrow dialog, so keep it short: what happened, and what to do.
+  - A modal is centred, so a line added to its body moves all above it by half the line. Anything else that comes in
+    answer to a press has its room kept from the start.
+- **Ctrl+Enter (Cmd+Enter on a Mac) in a multi-line field confirms its dialog** (`decisions/0060`, #161): it does what a
+  press of the confirming button does, so an unavailable one says why. Never an `alertdialog`, nor a dialog whose
+  confirming button is `danger`: there the key does nothing. Not with Shift or Alt, not while an input method
+  composes, and once while held. The button is always there too.
 - An overlay hears Escape, and the press or key that closes it, from the moment it is drawn (#152).
 - Menu items that hold options are `menuitemcheckbox` or `menuitemradio`, with a mark in a reserved
   column. A shortcut describes its item; it is not in its name.
@@ -282,7 +299,8 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   At rest it is 8px above the status bar, however many rows the bar wraps to: `StatusBar` gives its parent
   `--datum-statusbar-block-size`, and a page without React sets it there (#72). For the result of the person's
   own action, use the status bar, or a consequence popover when it is a side effect they can undo or should
-  confirm: one of the two, not both, as that popover's rule says.
+  confirm: one of the two, not both, as that popover's rule says. In a modal dialog it is beside the button
+  (`decisions/0060`).
 - A toggletip (`Toggletip`) holds what someone asks to read: background on a setting, or a standing
   condition worth knowing before acting, that used to stand on the panel. A 16px mark after the label's last
   word, never inside a `<label>`, opens a short text below it on an overlay's surface, in the metadata type,
@@ -982,7 +1000,10 @@ object inside the product.
   interface's language ("Description EN, English", 「説明 EN（英語）」), from `Intl.DisplayNames`, with
   its words as copy. The control has `lang`; the full tag (en-GB) is in its description only. A value with no
   language is `null`: "no language", and `lang=""`, never a guess. A value shown and not edited is a
-  `ReadOnlyField`: text in a group named by its label, not a Tab stop.
+  `ReadOnlyField`: text in a group named by its label, not a Tab stop. Its lines start and end where an editable
+  field's do (`decisions/0060`, #185).
+- Fields stacked in a panel are 16px apart, and one text's languages 8px, so it shows which belong together
+  (`decisions/0060`). A label is 4px over its control.
 - A status in the label row (`status`, `decisions/0051`) is a `Status` beside the `<label>`, never in it, at
   the row's end: on the label's last line where it fits, on its own line where it does not. It is the
   control's description, before the hint, and not a Tab stop.
@@ -992,7 +1013,9 @@ object inside the product.
   committed once by Enter or by focus leaving the whole field. What was typed and not sent is also sent when the
   field stops being editable: make it read-only first, with the value and the `onCommit` it had, and show
   something else in a later render (#199). Options show a code, and
-  `accessibleName` is read after it ("DE German"), or is the whole name where it starts with the code. A refusal marks both boundaries and stands under the field.
+  `accessibleName` is read after it ("DE German"), or is the whole name where it starts with the code. An option for no language shows
+  "None" and is read "None no language", with `lang=""`: a dash is no value, and there is one. (`languageCode` is empty for
+  it.) A refusal marks both boundaries and stands under the field.
 - A field label's mark is hung from the line's top: its 24px hit area is the 4px above the line, the line,
   and the 4px gap, and ends on the control's top edge, so the control keeps every row of its pixels.
 
@@ -1018,6 +1041,8 @@ object inside the product.
 - Commit actions are scoped to the visible subject. When the subject changes, they follow it.
 - Announce results that otherwise change silently, such as Saved, Undone, or a changed warning
   count, in one polite region mounted from the start.
+- A multi-line field that applies its own draft does so on Ctrl+Enter (Cmd+Enter on a Mac), with the focus kept,
+  and as focus leaves it; Escape puts back what was stored (`decisions/0060`).
 - A command that opens a dialog for more before it acts ends in an ellipsis: "Delete…", "File finding…", in a
   menu, a toolbar and a row alike. One that acts at once, or only shows something, has none (#151).
 - A name that includes a target must start with the visible text (WCAG 2.5.3):
@@ -1059,3 +1084,10 @@ Labels and object names may wrap. They never truncate silently, and words never 
 middle: in Japanese too, so property labels use `word-break: keep-all`. Technical identifiers
 (`road_0412`, `s`, `t`) stay as they are in every language. Test with the workbench's 日本語
 copy and at a narrow width (`--width 1024` in the screenshot script).
+
+**Text in a language of its own** (WCAG 3.1.2), such as a case's names in a tree, a list, a table, a menu or a link, has
+its `lang` on the text alone: `<span lang={langOf(language)}>`, given as the label, the cell or the link's children
+(`decisions/0060`, #196). Never on the row or round the component, whose other words are the interface's: a `meta`, an
+identifier, a status, a link's "(opens in a new tab)". A `TreeNode`, `MenuItem`, `Submenu` or `Select` option
+whose label is then not a string also takes `textValue`, the same text, or typing its name does not find it. A
+`ListBox` reads its own text.
