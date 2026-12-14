@@ -82,8 +82,8 @@ On 9 December 2026 (#58):
 - **The Scorecard is published,** with a badge in the README, and the shortfalls below accepted.
 - **Every CI job is a required check on master,** `workflows` and `sbom` included.
 
-Still open: npm's `latest` dist-tag points at 0.4.0-rc.2, so a plain install gives the older version. It is
-not a security question, and moves with the first final release, or by hand with `npm dist-tag`.
+npm's `latest` dist-tag, which a plain install takes, was 0.4.0-rc.2 until 0.4.0, the first release without a
+suffix. `next` stays at 0.4.0-rc.14, the last candidate: do not install from it.
 
 ## Scorecard shortfalls accepted
 

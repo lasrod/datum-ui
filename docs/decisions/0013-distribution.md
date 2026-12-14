@@ -29,7 +29,8 @@ installer and no build step.
 5. **Semantic versioning, on the contract.** Before 1.0 a minor version may break, and the changelog
    says how to migrate. Breaking means changed markup, class names, attributes, component props or
    token names that a consumer can see; a visual change that keeps the contract is a patch or minor.
-   `-rc.N` is a candidate for review.
+   `-rc.N` is a candidate for review. *Amended 14 December 2026: there are no more candidates after
+   0.4.0-rc.14. A fix or an addition is the next 0.4.x, and a major change is 0.5.0.*
 6. **A manifest ties a release together:** the commit, the tarballs' hashes, generated assets'
    hashes and a hash of the plugin contract. `release:pack` refuses a dirty tree, because a manifest
    that names a commit must describe that commit.

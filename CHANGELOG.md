@@ -6,6 +6,15 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+## 0.4.0
+
+The first release that is not a candidate, and so the one a plain install gives: 0.4.0-rc.14 with `CodeBlock`
+(#160), and Escape on a help text opened by hovering no longer closes the dialog around it (#222). From here versions are
+plain: a fix or an addition is 0.4.x, and a major change is 0.5.0 (`decisions/0013`). **To migrate** from 0.4.0-rc.14:
+nothing has to change, but look at a product's own `::before` and `::after` (#221, below). From an earlier candidate, read "To migrate" in
+each section from yours up to this one. Published from the tag `v0.4.0` under the `latest` dist-tag; `next` stays at
+0.4.0-rc.14.
+
 ### Added
 
 - `CodeBlock`, and `.datum-code-block` in plain HTML: a command or a configuration to read and copy, in mono, scrolled
