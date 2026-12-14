@@ -1859,9 +1859,20 @@ for (const density of ['compact', 'touch']) {
     return { tone: el.dataset.tone ?? 'neutral', lines: lines.length, over: Math.round(over), off: middle - (lines[0].top + lines[0].height / 2) };
   }));
   check(`status (${density}): wrapped, its glyph is on its first line in every tone, and no line is wider than its room`, at.length === 10 && at.every((s) => s.lines >= 2 && Math.abs(s.off) <= 1 && s.over <= 0), JSON.stringify(at));
-  const breaks = await page.evaluate(() => ['.datum-dialog-title', '.datum-dialog-body > p'].map((s) => getComputedStyle(document.querySelector(`[data-testid="dialog-ja"] ${s}`)).wordBreak));
-  const latin = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="dialog-paragraphs"] p')).wordBreak);
-  check(`dialog (${density}): Japanese breaks between phrases, and other text as before`, breaks.every((b) => b === 'auto-phrase') && latin === 'normal', `${breaks.join(' ')} ${latin}`);
+  const breaks = await page.evaluate(() => ['[data-testid="dialog-ja"] .datum-dialog-title', '[data-testid="dialog-ja"] .datum-dialog-body > p', '[data-testid="popover-ja"] p', '[lang="ja"] .datum-table-cell-text']
+    .map((s) => getComputedStyle(document.querySelector(s)).wordBreak));
+  await page.getByRole('button', { name: 'Read-only', exact: true }).first().click();
+  const latin = await page.evaluate(() => ['[data-testid="dialog-paragraphs"] p', '.datum-popover-content[role="dialog"] > p', '[data-table-demo="live"] .datum-table-cell-text']
+    .map((s) => getComputedStyle(document.querySelector(s)).wordBreak));
+  await page.keyboard.press('Escape');
+  check(`dialog, popover and table (${density}): Japanese breaks between phrases, and other text as before`, breaks.every((b) => b === 'auto-phrase') && latin.every((b) => b === 'normal'), `${breaks.join(' ')} ${latin.join(' ')}`);
+  // #203: a wide table in a narrow dialog scrolls by itself.
+  const wide = await page.evaluate(() => {
+    const dialog = document.querySelector('[data-testid="dialog-table"]');
+    const scroller = dialog.querySelector('.datum-table').parentElement;
+    return { dialog: dialog.scrollWidth - dialog.clientWidth, table: scroller.scrollWidth - scroller.clientWidth };
+  });
+  check(`dialog (${density}): a table wider than it scrolls in its own scroller, not the dialog`, wide.dialog === 0 && wide.table > 0, JSON.stringify(wide));
   await page.context().close();
 }
 

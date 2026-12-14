@@ -134,8 +134,8 @@
     font-weight: var(--datum-font-weight-regular);
   }
 
-  /* A cell holds a name, and wraps as a list row's name does: between words, and in Japanese
-   * between characters by the strict line-breaking rules. keep-all, the property label's rule,
+  /* A cell holds a name, and wraps as a list row's name does: between words, and in Japanese by the
+   * strict line-breaking rules, between phrases where the browser can tell them apart (below). keep-all, the property label's rule,
    * would leave a long Japanese name no break and cut it wherever the line ends. A word wider
    * than its column breaks rather than run into the next. */
   .datum-table-cell-text {
@@ -144,6 +144,11 @@
     overflow-wrap: anywhere;
     word-break: normal;
     line-break: strict;
+  }
+
+  /* As in a dialog's sentences (overlay.css): no break inside a word, in Chromium (#204). */
+  .datum-table-cell-text:lang(ja) {
+    word-break: auto-phrase;
   }
 
   /* A column of paths may truncate instead: the whole text stays in the row's name, and the

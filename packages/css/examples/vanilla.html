@@ -464,9 +464,9 @@
             popovertarget="offline-detail" style="anchor-name: --offline">
       <span class="datum-statusbar-button-label">1 source offline</span>
     </button>
-    <div class="datum-popover" popover id="offline-detail" role="dialog" aria-label="Sources offline"
-         style="position: fixed; inset: auto; position-anchor: --offline; position-area: block-start span-inline-end; margin: 0 0 4px; padding: 12px">
-      <p class="datum-meta" style="margin: 0">Night lights (VIIRS) did not answer. Demonstration: nothing is behind this.</p>
+    <div class="datum-popover" popover id="offline-detail" role="dialog" aria-label="Sources offline" aria-describedby="offline-why"
+         style="position: fixed; inset: auto; position-anchor: --offline; position-area: block-start span-inline-end; margin: 0 0 4px">
+      <div class="datum-popover-content"><p class="datum-meta" id="offline-why">Night lights (VIIRS) did not answer. Demonstration: nothing is behind this.</p></div>
     </div>
     <span class="datum-statusbar-message">
       <span class="datum-statusbar-message-text" role="status" tabindex="-1" id="status-message"></span>
