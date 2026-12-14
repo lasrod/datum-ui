@@ -246,6 +246,10 @@ export function MenuItem({ id, children, icon, shortcut, danger, disabled, unava
   // The description is read, not laid out: a plain space after a Latin lead, none after full-width punctuation.
   const helpText = about ? (lead ? `${lead}${leadSeparator(lead) === '\u00a0' ? ' ' : ''}${about}` : about) : undefined;
   const hidden = why ?? helpText;
+  // Not React Aria's description slot: it looks for that once, as the item is drawn, and an item can become
+  // unavailable while its menu is open (#215).
+  const textId = useId();
+  const describedBy = note || hidden ? textId : undefined;
   const run = () => {
     const anchor = menu.anchor();
     onAction?.(anchor);
@@ -258,6 +262,7 @@ export function MenuItem({ id, children, icon, shortcut, danger, disabled, unava
   } : undefined;
   return (
     <AriaMenuItem ref={item} id={id} className="datum-menu-item" data-tone={danger ? 'error' : undefined} isDisabled={disabled}
+      aria-describedby={describedBy}
       shouldCloseOnSelect={unavailable ? false : undefined}
       render={unavailable ? (props) => <div {...(props as ComponentProps<'div'>)} aria-disabled="true" /> : undefined}
       textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
@@ -269,10 +274,10 @@ export function MenuItem({ id, children, icon, shortcut, danger, disabled, unava
           <span className="datum-menu-item-label">
             <Text slot="label">{children}</Text>
             {note || hidden ? (
-              <Text slot="description" className={note ? cx('datum-menu-item-note', noteMono && 'datum-mono') : 'datum-visually-hidden'}
+              <span id={describedBy} className={note ? cx('datum-menu-item-note', noteMono && 'datum-mono') : 'datum-visually-hidden'}
                 data-break={note && noteMono ? 'anywhere' : undefined}>
                 {note}{note && hidden ? <span className="datum-visually-hidden"> {hidden}</span> : null}{note ? null : hidden}
-              </Text>
+              </span>
             ) : null}
           </span>
           {shortcut ? <Keyboard className="datum-menu-shortcut">{shortcut}</Keyboard> : null}
@@ -555,12 +560,18 @@ type MenuBarMenuProps = {
   label: string;
   /** Every item's id, and the title, to anchor a consequence of the command. */
   onAction?: MenuAction;
+  /**
+   * The menu has opened or closed, however that came about. Use it to ask what an item's availability needs
+   * only when someone opens the menu: the item is `unavailable` with its reason until the answer is in. From
+   * one menu to another, the one that closes says so first.
+   */
+  onOpenChange?: (open: boolean) => void;
   /** `MenuItem`, `MenuSection`, `MenuSeparator` and `Submenu`. */
   children: ReactNode;
 };
 
 /** One title in a `MenuBar`, and the menu it opens. */
-export function MenuBarMenu({ id, label, onAction, children }: MenuBarMenuProps) {
+export function MenuBarMenu({ id, label, onAction, onOpenChange, children }: MenuBarMenuProps) {
   const bar = useContext(MenuBarContext);
   if (!bar) throw new Error('MenuBarMenu must be inside a MenuBar.');
   const root = useOverlayRoot();
@@ -574,6 +585,15 @@ export function MenuBarMenu({ id, label, onAction, children }: MenuBarMenuProps)
     setOpen(next ? { id } : closed);
     quietFocusReturn(next);
   };
+  // From the state, not from the events, as the bar opens menus too. React runs every cleanup before the new
+  // effects, so the menu that closes says so before the next one opens, whichever is first in the bar.
+  const tell = useRef(onOpenChange);
+  tell.current = onOpenChange;
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    tell.current?.(true);
+    return () => tell.current?.(false);
+  }, [isOpen]);
   // A menu that leaves the bar while open does not leave the bar thinking one is open.
   useEffect(() => () => setOpen((current) => (current?.id === id ? null : current)), [id, setOpen]);
   return (

@@ -268,7 +268,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   and stands 4px clear of the bar's edges, so its hover and open surface is a mark inside the bar. An
   open title takes `surface.pressed` and no edge: it is not a selection. Closing a menu returns focus to
   its title only if a command has not put it somewhere else. With one menu open, pointing at another title
-  opens that one.
+  opens that one. An item whose availability takes work to know asks for it when its menu opens
+  (`MenuBarMenu`'s `onOpenChange`, #215), not after every edit: the menu opens at once, and the item is
+  `unavailable` with its reason until the answer is in, then changes in place.
 - A context menu (`ContextMenu`, `useContextMenu`) is a menu opened at a point: the pointer, or for
   the context-menu key and Shift+F10 the point the product gives, such as the selected node on a canvas.
   It works on any element, since the product says what is under the point. It opens below and after the
