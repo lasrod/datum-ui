@@ -14,8 +14,8 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
-- Escape on a `Toggletip` opened by hovering closes only its text. It closed the dialog around it too, and what was typed
-  there was lost (#222).
+- Escape on a `Toggletip` or an `AnchoredTooltip` opened by hovering closes only its text. It closed the dialog around it
+  too, and what was typed there was lost (#222).
 - A loading button's spinner is 16px, not 20px, so the button grows 4px less. `box-sizing: border-box` now reaches
   `::before` and `::after` inside a DATUM root, as it was meant to: look at a product's own there that have both a size
   and a border or padding (#221). DATUM's drawn arrows keep their size.

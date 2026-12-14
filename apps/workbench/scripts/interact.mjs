@@ -1698,9 +1698,11 @@ await workspaceChecks({ hash, check, open });
   // Escape dismisses it without moving focus, and the canvas keeps its own Escape for later.
   await canvas.focus();
   const before = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  await page.evaluate(() => document.addEventListener('keydown', () => { document.body.dataset.heard = 'yes'; }, { once: true }));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(50);
   const after = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  check('definitions: that Escape goes no further, so a dialog that held the term would stay', await page.evaluate(() => document.body.dataset.heard) === undefined);
   check('definitions: Escape dismisses it, and focus stays where it was', (await tip()) === null && before === after && after === 'Assurance diagram', `${before} → ${after}`);
   await page.mouse.move(hazard.left + 9, hazard.y);
   await page.waitForTimeout(500);

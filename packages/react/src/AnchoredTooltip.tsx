@@ -49,7 +49,8 @@ export function AnchoredTooltip({ text, open, anchorRect, onOpenChange, onHoverC
   change.current = onOpenChange;
 
   // Escape dismisses it wherever the focus is, and goes no further: the first Escape is the tooltip's.
-  // Heard from the moment it is drawn (#152).
+  // Heard on the window: `useAnchoredTooltip` closes on a key on the document, and React would take this
+  // listener away between the two (#222). From the moment it is drawn (#152).
   useLayoutEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -58,8 +59,8 @@ export function AnchoredTooltip({ text, open, anchorRect, onOpenChange, onHoverC
       event.stopPropagation();
       change.current?.(false);
     };
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [isOpen]);
 
   // The state a TooltipTrigger would give it. Hover is reported from the pointer events below, and
