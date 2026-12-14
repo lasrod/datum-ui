@@ -885,6 +885,14 @@ describe('the shared editing patterns', () => {
   });
 });
 
+it('keeps a segment\'s label of several nodes as one item beside its icon (#211)', () => {
+  render(<SegmentedControl legend="Split" value="at" onChange={() => {}} options={[
+    { value: 'at', icon: <svg />, label: <>Split at <span lang="en">“G3”</span> and below</> },
+  ]} />);
+  const row = screen.getByRole('radio', { name: 'Split at “G3” and below' }).nextElementSibling!;
+  expect([...row.childNodes].map((node) => node.textContent)).toEqual(['', 'Split at “G3” and below']);
+});
+
 describe('SegmentedControl, unavailable option', () => {
   it('stays in the group with its reason, and choosing it changes nothing', async () => {
     const user = userEvent.setup();

@@ -76,6 +76,14 @@
  *     <p class="datum-field-value" lang="de">Hält innerhalb der angegebenen Strecke an.</p>
  *   </div>
  *
+ * A value that is an identifier or a code is set in monospace with .datum-mono, on the control
+ * or on the .datum-field-value:
+ *
+ *   <div class="datum-field">
+ *     <label class="datum-field-label" for="tag">Language tag</label>
+ *     <div class="datum-input-group"><input id="tag" class="datum-input datum-mono" value="en-GB"></div>
+ *   </div>
+ *
  *   <label class="datum-checkbox"><input type="checkbox" checked><span>Snap to grid</span></label>
  *
  * A checkbox that cannot be changed now, but will be, is unavailable rather than disabled
@@ -249,6 +257,12 @@
     color: var(--datum-text-primary);
     font: inherit;
     outline: none;
+  }
+
+  /* An identifier or a code, in the control or in a .datum-field-value. Said again here: font: inherit, above,
+   * is in a later layer than .datum-mono. */
+  .datum-input.datum-mono {
+    font-family: var(--datum-font-family-mono);
   }
 
   /* A standalone input (no group) is open too. */

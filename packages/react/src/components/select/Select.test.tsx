@@ -91,8 +91,22 @@ describe('Select', () => {
     expect(groups[1]).toHaveAccessibleName('Modules');
     expect(within(groups[0]!).getByRole('option')).toHaveAccessibleName('All modules');
     expect(groups.every((group) => group.classList.contains('datum-select-section'))).toBe(true);
-    // The count is shown, at the row's end.
+    // The count is shown, at the row's end, and read after the name (#213).
     expect(option('All modules').querySelector('.datum-select-option-detail')).toHaveTextContent('37 goals');
+    expect(option('All modules')).toHaveAccessibleDescription('37 goals');
+    expect(option('Braking')).toHaveAccessibleDescription('4 goals');
+    expect(option('Braking')).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('reads an option\'s reason and its detail, and no description where it has neither (#213)', async () => {
+    const user = userEvent.setup();
+    render(<Select label="Language" value="en" onChange={() => {}} options={[
+      { value: 'en', label: 'English' },
+      { value: 'ja', label: '日本語', detail: 'JA', unavailable: 'Already in use' },
+    ]} />);
+    await user.click(screen.getByRole('button', { name: 'English Language' }));
+    expect(option('English')).not.toHaveAttribute('aria-describedby');
+    expect(option('日本語')).toHaveAccessibleDescription('Already in use JA');
   });
 
   it('keeps an unavailable option in the arrow-key order, with its reason as its description, and skips a disabled one', async () => {

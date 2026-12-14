@@ -1,4 +1,4 @@
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   Button as AriaButton,
   Header,
@@ -17,12 +17,15 @@ import {
   type Key,
 } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
-import { cx, isRtl } from '../../internal';
+import { cx, ids, isRtl } from '../../internal';
 import { OVERLAY_OFFSET, TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY, TOOLTIP_OFFSET, quietFocusReturn, useInputTracking } from '../../Overlay';
 import type { Option } from '../../Selection';
 
 export type SelectOption<V extends string> = Option<V> & {
-  /** Secondary text at the row's end, on one line, such as a count: "4 goals". Keep it short: the name wraps around it. */
+  /**
+   * Secondary text at the row's end, on one line, such as a count: "4 goals". Keep it short: the name wraps
+   * around it. It is read after the name, as the option's description, and is not shown in the closed field.
+   */
   detail?: ReactNode;
   /** The plain text of the label, for typeahead, when the label is not a string. */
   textValue?: string;
@@ -240,18 +243,22 @@ export function Select<V extends string>({
   const grouped = options.some(isSection);
 
   const message = error ?? hint;
+  const detailBase = useId();
   const row = (option: SelectOption<V>) => {
     const out = !!option.disabled || !!option.unavailable;
+    const detailId = option.detail != null ? `${detailBase}-${flat.indexOf(option)}` : undefined;
     return (
       <ListBoxItem key={option.value} id={option.value} textValue={textOf(option)} className="datum-select-option"
-        render={out ? (props) => <div {...(props as ComponentProps<'div'>)} aria-disabled="true" /> : undefined}>
+        render={out || detailId ? ({ 'aria-describedby': reasonId, ...props }) => (
+          <div {...(props as ComponentProps<'div'>)} aria-disabled={out || undefined} aria-describedby={ids(reasonId, detailId)} />
+        ) : undefined}>
         {option.icon}
-        {/* The name is the label alone; the reason describes it. */}
+        {/* The name is the label alone, as the closed field reads it; the reason and the detail describe it (#213). */}
         <span className="datum-select-option-label">
           <Text slot="label">{option.label}</Text>
           {option.unavailable ? <Text slot="description" className="datum-select-option-note">{option.unavailable}</Text> : null}
         </span>
-        {option.detail != null ? <span className="datum-select-option-detail">{option.detail}</span> : null}
+        {option.detail != null ? <span id={detailId} className="datum-select-option-detail">{option.detail}</span> : null}
       </ListBoxItem>
     );
   };

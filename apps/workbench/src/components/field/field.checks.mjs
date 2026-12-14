@@ -39,6 +39,10 @@ export default async function fieldChecks({ hash, check, open }) {
       return { inside: el.contains(now), after: !!(el.compareDocumentPosition(now) & Node.DOCUMENT_POSITION_FOLLOWING), tag: now?.tagName };
     });
     check('language field: Tab passes over a read-only field, which is not a Tab stop', before && !landed.inside && landed.after, JSON.stringify(landed));
+    // A code is in the monospace face, in the control and read-only; its label is not (#214).
+    const faces = await page.evaluate(() => [...document.querySelectorAll('.datum-field:has(.datum-mono)')].map((el) =>
+      ['.datum-mono', '.datum-field-label'].map((part) => getComputedStyle(el.querySelector(part)).fontFamily.includes('Mono'))));
+    check('field: a code is in mono, editable and read-only, and its label is not', faces.length > 1 && faces.every(([value, label]) => value && !label), JSON.stringify(faces));
     const grid = page.getByTestId('language-label-grid');
     const rows = await grid.evaluate((el) => [...el.querySelectorAll('.datum-field-label-row')].map((row) => {
       const label = row.querySelector('label').getBoundingClientRect();

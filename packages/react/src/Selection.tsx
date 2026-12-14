@@ -23,7 +23,8 @@ export type Option<V extends string> = {
 
 /** An option's label as seen, and its name as read: see `accessibleName`. */
 export function OptionName({ option: { label, accessibleName } }: { option: Pick<Option<string>, 'label' | 'accessibleName'> }) {
-  if (!accessibleName) return <>{label}</>;
+  // One element, so a label of several nodes is one item in its row: the row's gap is the icon's (#211).
+  if (!accessibleName) return <span>{label}</span>;
   return (
     <>
       <span aria-hidden="true">{label}</span>

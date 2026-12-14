@@ -278,7 +278,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   the root's theme. The field is an open field with a chevron, takes its container's width, and a value too
   long for it ends in an ellipsis and shows whole in a tooltip. The chosen option has a menu's check mark,
   not a list's edge: a value is a setting. Options wrap, and may have a `detail` at the end, such as a
-  count. A later group owns the rule between two. An option that cannot be chosen now is `unavailable`, with
+  count, which is the option's description (#213): what the closed field must say too goes in the label. A later group owns the rule between two. An option that cannot be chosen now is `unavailable`, with
   its reason on a line under its name that is its description, and stays in the arrow-key order
   (`decisions/0032-select.md`). The line is deliberate: a menu item's reason moved beside the menu, and a
   select's option kept its line (`decisions/0038-unavailable-controls-say-why.md`). For a few modes use a segmented control; for commands, a menu.
@@ -477,7 +477,7 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   opening it; the second click of a double click opens nothing more and is not the row's action, which a double
   click elsewhere on the row still is.
 - **A truncated cell** shows its text as seen, without a link's hidden words, in its tooltip on hover, on the
-  focused row, and while one of its links has keyboard focus, so an address is seen before Enter opens it. A
+  focused row, and while one of its links has keyboard focus, each part with the language it has in the table (#212), so an address is seen before Enter opens it. A
   focused link in a cut cell may run on past the ellipsis, so the ring is drawn round the cell's text and the
   link takes its 2px underline. The cell scrolls to show that link from its start, without the ellipsis until
   focus leaves the cell, and where the cell holds more than the link, the tooltip underlines it (#135).
@@ -987,6 +987,9 @@ object inside the product.
   inset is `(control height − 1lh) / 2 − stroke`, an optical value derived from tokens. Where the browser
   cannot size a field to its content it keeps `rows` lines and scrolls; there is no script fallback. A
   quantity is never multi-line: `unit` and `numeric` are a single line's (`decisions/0042-multiline-field.md`).
+- A value that is an identifier or a code, such as a language tag, is `mono` on `Field` and `ReadOnlyField`, as on
+  `PropertyRow` (`.datum-mono` in plain HTML, #214). Words are never in mono, nor is the label. A
+  placeholder takes the field's face, so make it an example of the value, and put words in the hint.
 - The label row is `FieldLabel` (`.datum-field-label-row`). Above its control it goes in a `.datum-field`.
   On its own it is the label cell of a product's own label | field grid: its line is centred on the field's
   first line, one line or many, and its mark's hit area stays in the label column, as a property label's

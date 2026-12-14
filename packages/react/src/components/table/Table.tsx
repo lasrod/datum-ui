@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffe
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
 import { focusRowInView } from '../../interaction';
-import { cx, ids as describedBy, isRtl, shownText } from '../../internal';
+import { cx, ids as describedBy, isRtl } from '../../internal';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../Overlay';
 import { useRowWindow, WINDOW_FROM } from '../../windowing';
 
@@ -397,7 +397,7 @@ export function Table<R, K extends string>({
   // on the row that has keyboard focus, one line per cut cell. It opens after the tooltip
   // delay, stays while the pointer is on it, and Escape closes it.
   const root = useOverlayRoot();
-  const [tip, setTip] = useState<{ anchor: HTMLElement; lines: TipLine[] } | null>(null);
+  const [tip, setTip] = useState<{ anchor: HTMLElement; lines: TipRun[][] } | null>(null);
   const anchor = useRef<HTMLElement | null>(null);
   const timer = useRef<number | undefined>(undefined);
   // The tooltip shown or waiting to show: its cell, and whether the pointer or the focus asked.
@@ -414,9 +414,9 @@ export function Table<R, K extends string>({
   const show = (at: HTMLElement, cells: HTMLElement[], labelled: boolean, source: 'hover' | 'focus', link: Element | null = null) => {
     const lines = cells.filter(cut).map((cell) => {
       const box = cell.querySelector('.datum-table-cell-text');
-      const line: TipLine = box ? lineAt(box, link) : { text: '' };
+      const line = box ? runsOf(box, link, root.lang) : [];
       const header = columns.find((column) => column.id === cell.dataset.column)?.header;
-      return labelled && header ? { ...line, text: `${header}: ${line.text}` } : line;
+      return labelled && header ? [{ text: `${header}: `, lang: langAt(cell.closest('table'), root.lang) }, ...line] : line;
     });
     if (lines.length === 0) return;
     pending.current = { anchor: at, source };
@@ -570,7 +570,11 @@ export function Table<R, K extends string>({
           onPointerEnter={() => window.clearTimeout(timer.current)}
           onPointerLeave={() => { if (pending.current?.source === 'hover') hide(); }}>
           {tip?.lines.map((line, index) => (
-            <div key={index}>{line.text}{line.current ? <span className="datum-table-tooltip-current">{line.current}</span> : null}{line.after}</div>
+            <div key={index}>
+              {line.map((run, at) => (run.current || run.lang !== undefined
+                ? <span key={at} lang={run.lang} className={run.current ? 'datum-table-tooltip-current' : undefined}>{run.text}</span>
+                : run.text))}
+            </div>
           ))}
         </AriaTooltip>
       </TooltipTriggerStateContext.Provider>
@@ -581,20 +585,33 @@ export function Table<R, K extends string>({
   );
 }
 
-/** A line of a cut cell's tooltip. `current` is the link that has focus, where the line holds more than it. */
-type TipLine = { text: string; current?: string; after?: string };
+/**
+ * A stretch of a cut cell's line in the tooltip. `lang` is its language where that is not the tooltip's own, so it
+ * is read in it there too (#212); `current` says it is in the link that has focus, where the line holds more than it.
+ */
+type TipRun = { text: string; lang?: string; current?: boolean };
 
-/** A cell's text as seen, split round the link in it that has focus, unless the link is all of it. */
-function lineAt(box: Element, link: Element | null): TipLine {
-  if (!link) return { text: shownText(box) };
-  const range = document.createRange();
-  range.selectNodeContents(box);
-  range.setEndBefore(link);
-  const before = shownText(range.cloneContents());
-  range.selectNodeContents(box);
-  range.setStartAfter(link);
-  const after = shownText(range.cloneContents());
-  return before.trim() || after.trim() ? { text: before, current: shownText(link), after } : { text: shownText(link) };
+/** The language an element is in, where it is not the one the tooltip has from the root. */
+function langAt(element: Element | null, own: string | undefined): string | undefined {
+  const lang = element?.closest('[lang]')?.getAttribute('lang') ?? undefined;
+  return lang === own ? undefined : lang;
+}
+
+/** A cell's text as seen, without a link's hidden words, in runs of one language and one side of the focused link. */
+function runsOf(box: Element, link: Element | null, own: string | undefined): TipRun[] {
+  const runs: TipRun[] = [];
+  const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const { parentElement, data } = texts.currentNode as Text;
+    if (parentElement?.closest('.datum-visually-hidden')) continue;
+    const lang = langAt(parentElement, own);
+    const current = !!link?.contains(parentElement);
+    const last = runs.at(-1);
+    if (last && last.lang === lang && last.current === current) last.text += data;
+    else runs.push({ text: data, lang, current });
+  }
+  // A link that is all of it is not marked.
+  return runs.some((run) => !run.current && run.text.trim()) ? runs : runs.map((run) => ({ ...run, current: false }));
 }
 
 const RTL_TEXT = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
