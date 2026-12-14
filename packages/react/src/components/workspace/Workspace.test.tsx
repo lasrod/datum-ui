@@ -629,6 +629,27 @@ describe('Workspace, focus across a tier change (#153)', () => {
     expect(focused()).toBe('Find in Outline');
   });
 
+  it('closes a stacked dock to the button of a view that showed, not of a hidden one', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<Case />);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Cases' }));
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize Explorer' }), { key: 'Enter' });
+    expect(screen.getByRole('button', { name: 'Outline' })).toHaveFocus();
+  });
+
+  it('never takes the focus into a workspace inside it', () => {
+    layoutOf({ root: 100 * 16 });
+    const dock = (name: string) => ({ name, min: 10, icons, views: [withFields(name, name)] });
+    render(
+      <Workspace centreLabel="Outer" layout={{ open: { start: false, end: false, bottom: false }, size: {} }} onLayoutChange={() => {}} bottom={dock('Log')}>
+        <Workspace centreLabel="Inner" layout={ALL_OPEN} onLayoutChange={() => {}} bottom={dock('Notes')}>x</Workspace>
+      </Workspace>,
+    );
+    act(() => screen.getByRole('button', { name: 'Log' }).focus());
+    widen(50);
+    expect(screen.getByRole('button', { name: 'Log' })).toHaveFocus();
+  });
+
   it('leaves the focus on a rail button that the next tier still has', () => {
     layoutOf({ root: 100 * 16 });
     render(<Case open={{ start: true, end: true, bottom: false }} />);

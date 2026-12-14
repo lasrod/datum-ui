@@ -569,9 +569,9 @@ export function Workspace({
       : byAttribute(element, 'data-workspace-hide-view', view) ?? byAttribute(element, 'data-workspace-show-view', view);
     return ofView
       ?? element.querySelector<HTMLElement>(`:scope > .datum-workspace-dock[data-dock="${dock}"] [role="tab"][aria-selected="true"]`)
-      ?? element.querySelector<HTMLElement>(`[data-workspace-hide="${dock}"]`)
+      ?? byAttribute(element, 'data-workspace-hide', dock)
       ?? (view === undefined ? undefined : byAttribute(element, 'data-workspace-rail-view', view))
-      ?? element.querySelector<HTMLElement>(`[data-workspace-show="${dock}"]`);
+      ?? byAttribute(element, 'data-workspace-show', dock);
   }
   function dockElement(dock: WorkspaceDockId) {
     return root.current?.querySelector<HTMLElement>(`:scope > .datum-workspace-dock[data-dock="${dock}"]`);
@@ -788,7 +788,8 @@ export function Workspace({
 
   // Focus that comes to a closed dock goes to the button of the view it was on, as it opens on that one.
   const railOf = (position: Position, host: Host) => {
-    const active = activeOf(host);
+    const shown = isStacked(host) ? shownOf(host) : host.views;
+    const active = (shown.find((view) => view.id === activeOf(host)) ?? shown[0])?.id;
     if (position !== 'bottom') {
       return (
         <Rail label={host.name} data-dock={host.id}>
