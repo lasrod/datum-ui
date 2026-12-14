@@ -362,6 +362,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   #162): a section heading's size and weight, and after the first a thin rule with space above it. Parts that
   a person may want to put away are a `Section`. It is a class on a real heading, whose level the page picks. The parts
   follow each other, or each is in a `<section>` of its own; in another wrapper a heading gets no rule.
+  In a dialog let them follow each other: a paragraph has the dialog's colour and spacing only straight in its body.
 - Offer a route that needs no dragging (WCAG 2.5.7). The Splitter's keys do not count for a pointer
   user, and fixed presets are not equivalent to choosing a size: use steppers, as the Studio's
   Panel sizes dialog does. The same control is the equivalent for the 8px hit area at compact
