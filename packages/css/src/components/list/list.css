@@ -59,6 +59,12 @@
  *       <li class="datum-list-item" role="option" aria-selected="true" tabindex="0">…</li>
  *     </ul>
  *   </div>
+ *
+ * A list among headings, text and fields of a padded page or panel (decisions/0059, #141):
+ * data-inset lines its labels up with them. The rows reach 8px past the text on each side, so
+ * what holds the list needs at least 8px of inline padding.
+ *
+ *   <ul class="datum-list" role="listbox" aria-label="Recent files" data-action data-inset>…</ul>
  */
 @property --datum-level {
   syntax: "<integer>";
@@ -202,6 +208,22 @@
     padding-block-start: 0;
   }
 
+  /* Inset (decisions/0059): the labels start and end with the text around the list, and a row's surface
+   * reaches 8px past them, as a control's does, with a control's corners. */
+  .datum-list[data-inset] {
+    margin-inline: calc(-1 * var(--datum-space-8));
+    padding-block: 0;
+  }
+
+  .datum-list[data-inset] .datum-list-item {
+    padding-inline: calc(var(--datum-space-8) + (var(--datum-level, 1) - 1) * var(--datum-space-16)) var(--datum-space-8);
+    border-radius: var(--datum-radius-control);
+  }
+
+  .datum-list[data-inset] .datum-list-heading {
+    padding-inline: var(--datum-space-8);
+  }
+
   .datum-list-item:hover {
     background: var(--datum-surface-hover);
   }
@@ -273,6 +295,11 @@
       inset-inline-start: 0;
       inline-size: calc(2 * var(--datum-focus-width));
       background: Highlight;
+    }
+
+    .datum-list[data-inset] .datum-list-item[aria-selected="true"]::before {
+      border-start-start-radius: inherit;
+      border-end-start-radius: inherit;
     }
 
     .datum-list-item[aria-selected="true"]:focus-visible::before {

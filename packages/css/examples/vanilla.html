@@ -288,6 +288,17 @@
       <summary class="datum-section-header">Recent places</summary>
       <div class="datum-section-body"><p class="datum-meta" style="margin: 0">Shibuya station area</p></div>
     </details>
+    <!-- Parts that do not collapse, in a padded box: a subheading each, a reference inside one, and a list
+         inset so its labels line up with them (decisions/0059). -->
+    <div style="padding: var(--datum-space-12)">
+      <h3 class="datum-subheading">In view: <button type="button" class="datum-button datum-reference" data-variant="ghost" data-inline>Shibuya station area</button></h3>
+      <p class="datum-meta" style="margin: 0">Opens the area's own page in a product; here nothing is behind it.</p>
+      <h3 class="datum-subheading">Nearby</h3>
+      <ul class="datum-list" role="listbox" aria-label="Nearby" data-action data-inset>
+        <li class="datum-list-item" role="option" aria-selected="false" tabindex="0"><span class="datum-list-item-label">Yoyogi Park</span><span class="datum-list-item-meta">park</span></li>
+        <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1"><span class="datum-list-item-label">Harajuku station</span><span class="datum-list-item-meta">station</span></li>
+      </ul>
+    </div>
     <!-- A listbox in groups, each a role="group" named by its heading, and items with a second line,
          named by the label and described by the line (decisions/0048). One Tab stop; the arrow keys
          are the page's and cross the groups, never stopping on a heading. -->

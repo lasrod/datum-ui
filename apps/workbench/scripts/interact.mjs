@@ -1784,6 +1784,39 @@ for (const density of ['compact', 'touch']) {
   await page.context().close();
 }
 
+// --- A reference in running text, and subheadings (#147, #162, decisions/0059) -------------------
+for (const density of ['compact', 'touch']) {
+  const page = await open(hash({ page: 'components', density }));
+  const inline = await page.locator('[data-testid="reference-inline"]').evaluate((el) => {
+    // The same words with no reference in them: the text must not be taller or sit differently.
+    const heights = (box) => [...box.children].map((child) => child.getBoundingClientRect().height);
+    const plain = el.cloneNode(true);
+    el.after(plain);
+    const heading = plain.querySelector('h4');
+    heading.textContent = heading.textContent;
+    const said = heights(plain)[0];
+    plain.remove();
+    const [h4, p] = el.children;
+    const lines = p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight);
+    const of = (button) => { const s = getComputedStyle(button); return { size: s.fontSize, weight: s.fontWeight, color: s.color }; };
+    const own = (box) => { const s = getComputedStyle(box); return { size: s.fontSize, weight: s.fontWeight, color: s.color }; };
+    return { grown: heights(el)[0] - said, lines, same: JSON.stringify(of(h4.querySelector('button'))) === JSON.stringify(own(h4)) };
+  });
+  check(`inline reference (${density}): the text's size, weight and colour, and no line taller for it`,
+    Math.abs(inline.grown) < 0.1 && Math.abs(inline.lines - Math.round(inline.lines)) < 0.02 && inline.same, JSON.stringify(inline));
+  const parts = await page.evaluate(() => ['subheadings', 'dialog-subheadings'].map((id) => {
+    const heads = [...document.querySelectorAll(`[data-testid="${id}"] .datum-subheading`)];
+    return heads.map((h) => {
+      const r = h.getBoundingClientRect();
+      const before = h.previousElementSibling;
+      return { rule: getComputedStyle(h).borderBlockStartWidth, above: before ? Math.round(r.top - before.getBoundingClientRect().bottom) : 0, below: Math.round(h.nextElementSibling.getBoundingClientRect().top - r.bottom) };
+    });
+  }));
+  check(`subheadings (${density}): a rule 16px under the part before, none above the first, and 4px to the text, in a dialog too`,
+    parts.every((heads) => heads.length === 2 && heads.every((h, i) => h.below === 4 && h.rule === (i ? '1px' : '0px') && h.above === (i ? 16 : 0))), JSON.stringify(parts));
+  await page.context().close();
+}
+
 // --- A count: whole, with no unit column, and its Escape in a dialog (#171, #172) ---------------
 {
   const page = await open(hash({ page: 'components' }));

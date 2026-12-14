@@ -191,6 +191,75 @@
     font-family: var(--datum-font-family-mono);
   }
 
+  /* Inside a heading or a sentence (decisions/0059, #147): the text's own size, weight, colour and line
+   * height, so the line is no taller than without it. A long one wraps, as one block. It is the text's
+   * height at every density (WCAG 2.5.8 lets a target in a sentence be), so give a reference on a
+   * row of its own the other form.
+   *   <h3>Details of <button type="button" class="datum-button datum-reference" data-variant="ghost" data-inline>G7</button></h3> */
+  .datum-reference[data-inline] {
+    display: inline-block;
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: none;
+    font-weight: inherit;
+    text-align: start;
+    text-decoration-thickness: var(--datum-stroke-structural);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* The monospace face has one weight, and another would be drawn as a synthetic bold. */
+  .datum-reference.datum-mono[data-inline] {
+    font-weight: var(--datum-font-weight-regular);
+  }
+
+  .datum-reference[data-inline]:not(:disabled, [aria-disabled="true"]) {
+    color: inherit;
+  }
+
+  .datum-reference[data-inline]:not(:disabled, [aria-disabled="true"]):is(:hover, :active) {
+    text-decoration-thickness: calc(2 * var(--datum-stroke-structural));
+  }
+
+  .datum-reference[data-inline]:not(:disabled, [aria-disabled="true"]):active {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-reference[data-inline]:focus-visible {
+    outline-offset: var(--datum-optical-offset-1);
+  }
+
+  /* --- Subheading ------------------------------------------------------------
+   * A heading between the parts of a page, a panel or a dialog that do not collapse (decisions/0059, #162).
+   * It looks as a section's does, one step below the title. After the first, a rule and space above it say
+   * where a part starts. The page picks the level:
+   *   <h3 class="datum-subheading">Connection</h3>
+   * Its margins are for what follows in normal flow; a grid's or a flex column's gap adds to them. */
+  .datum-subheading {
+    margin: 0 0 var(--datum-space-4);
+    color: var(--datum-text-primary);
+    font-size: var(--datum-type-control-size);
+    line-height: var(--datum-type-control-line-height);
+    font-weight: var(--datum-font-weight-semibold);
+    overflow-wrap: anywhere;
+    line-break: strict;
+  }
+
+  .datum-subheading:lang(ja) {
+    word-break: auto-phrase;
+  }
+
+  .datum-subheading:not(:first-child) {
+    margin-block-start: var(--datum-space-16);
+    padding-block-start: var(--datum-space-12);
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
   /* --- Section (collapsible group inside a panel) ---------------------------
    * Two forms, which look the same in every state.
    *

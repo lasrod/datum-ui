@@ -173,10 +173,11 @@
       "tests": ["packages/react/src/components/list/List.test.tsx"],
       "matrix": ["List"],
       "html": [
-        { "in": "packages/css/examples/vanilla.html", "contains": "datum-list" }
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-list" },
+        { "in": "packages/css/examples/vanilla.html", "contains": "data-inset" }
       ],
-      "contract": ["Long lists", "A list whose items open something", "A list item with a second line, and groups"],
-      "decisions": ["0047", "0048", "0049", "0050", "0052"],
+      "contract": ["Long lists", "A list whose items open something", "A list among other content", "A list item with a second line, and groups"],
+      "decisions": ["0047", "0048", "0049", "0050", "0052", "0059"],
       "keyboard": [
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects with arrow keys" },
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "opens the focused item with Enter or Space with no modifier, and with a click" },
@@ -261,10 +262,11 @@
       "tests": ["packages/react/src/datum.test.tsx"],
       "matrix": ["Subject, commit and reference"],
       "html": [
-        { "in": "packages/css/examples/vanilla.html", "contains": "datum-panel-subject" }
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-panel-subject" },
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-reference" }
       ],
       "contract": ["Selection and subject", "Pending changes"],
-      "decisions": [],
+      "decisions": ["0059"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "reference: focus moves to the new subject" }
       ],
@@ -680,10 +682,11 @@
       "tests": ["packages/react/src/Section.test.tsx"],
       "matrix": ["Panel and section"],
       "html": [
-        { "in": "packages/css/examples/vanilla.html", "contains": "datum-section" }
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-section" },
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-subheading" }
       ],
       "contract": ["Panels"],
-      "decisions": ["0041"],
+      "decisions": ["0041", "0059"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "section: Tab goes header, mark, body" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "section: Enter on the mark opens its text" },

@@ -29,6 +29,12 @@ export type ListGroup<V extends string> = {
 type ListBoxCommon<V extends string> = {
   label: string;
   className?: string;
+  /**
+   * For a list among the headings, text and fields of a padded page or panel: its labels line up with
+   * them, and its rows reach 8px past them (decisions/0059). What holds it needs at least 8px of inline
+   * padding. Without it the rows go from edge to edge of what holds the list.
+   */
+  inset?: boolean;
 } & (
   | { items: ReadonlyArray<ListItem<V>>; groups?: never }
   /**
@@ -107,7 +113,7 @@ function refocusIndex<V extends string>(
  * indents a flat list.
  */
 export function ListBox<V extends string>(props: ListBoxProps<V>) {
-  const { label, className } = props;
+  const { label, className, inset } = props;
   const groups = props.groups?.filter((group) => group.items.length > 0);
   // Every item in order, across the groups: the keys and the Tab stop work on this.
   const items: ReadonlyArray<ListItem<V>> = groups ? groups.flatMap((group) => group.items) : props.items ?? [];
@@ -377,6 +383,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       });
     },
     'data-action': action ? '' : undefined,
+    'data-inset': inset ? '' : undefined,
   };
 
   if (groups) {

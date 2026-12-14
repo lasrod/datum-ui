@@ -848,7 +848,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         <CountInDialog />
       </Block>
 
-      <Block title="Subject, commit and reference" note="What a panel is about: one active subject, or a selection set named as such. Commit actions say what is pending and stay focusable when unavailable. A reference opens the object that owns the data, in text colour, with an underline, because the accent means selected here.">
+      <Block title="Subject, commit and reference" note="What a panel is about: one active subject, or a selection set named as such. Commit actions say what is pending and stay focusable when unavailable. A reference opens the object that owns the data, in text colour, with an underline, because the accent means selected here. In a heading or a sentence it is inline: the text's own size, weight and line (decisions/0059).">
         <div className="wb-surface wb-examples">
           <Example caption="one object">
             <Panel title={<Subject name="Ego vehicle" kind="Vehicle" />} level={3} footer={<CommitBar note="1 change to apply" applyLabel="Apply" revertLabel="Revert" canApply canRevert onApply={() => {}} onRevert={() => {}} />}>
@@ -874,7 +874,20 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
             <TimeContext state="latest" label="Simulation time" time="00:32.40" />
             <TimeContext state="inspected" label="Inspecting" time="00:24.40" />
           </Example>
+          <Example caption="a reference in a heading and in running text">
+            <div data-testid="reference-inline">
+              <h4 className="datum-subheading">Details of <ReferenceLink inline onClick={() => {}}>Ego vehicle</ReferenceLink></h4>
+              <p style={{ margin: 0 }}>Follows <ReferenceLink inline onClick={() => {}}>Target 2</ReferenceLink> on <ReferenceLink inline mono onClick={() => {}}>road_0412</ReferenceLink>, and
+                gives way at <ReferenceLink inline onClick={() => {}}>the crossing in front of the station&apos;s north entrance</ReferenceLink>.</p>
+            </div>
+          </Example>
         </div>
+        <Matrix
+          rows={[
+            ['reference', (s) => <ReferenceLink disabled={s === 'disabled'}>Target 2</ReferenceLink>],
+            ['inline', (s) => <span>Follows <ReferenceLink inline disabled={s === 'disabled'}>Target 2</ReferenceLink></span>],
+          ]}
+        />
       </Block>
 
       <ExternalLinkSpecimen />
@@ -1166,6 +1179,19 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
               <div className="datum-dialog-actions"><Button>Cancel</Button><Button variant="primary">Allow</Button></div>
             </div>
           </div>
+          <div className="datum-dialog wb-static-overlay" data-testid="dialog-subheadings">
+            <div className="datum-dialog-content">
+              <h3 className="datum-dialog-title">About this scenario</h3>
+              <div className="datum-dialog-body">
+                <h4 className="datum-subheading">Contents</h4>
+                <p>Three vehicles and one pedestrian.</p>
+                <h4 className="datum-subheading">Map</h4>
+                <p>Shibuya station area.</p>
+                <p>The scenario keeps its own copy.</p>
+              </div>
+              <div className="datum-dialog-actions"><Button variant="primary">Close</Button></div>
+            </div>
+          </div>
           <div className="datum-dialog wb-static-overlay" lang="ja" data-testid="dialog-ja">
             <div className="datum-dialog-content">
               <h3 className="datum-dialog-title">「ブレーキ制御ケース」への変更の保存を許可しますか？</h3>
@@ -1277,7 +1303,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Panel and section" note="The title names the region, or the object it shows, as a subject with its kind: one semibold anchor per region, the subject at heading size and a region's name at prose size. The body scrolls; the footer stays. No rule under the header: the title and spacing separate it. Section headings sit between the title and the labels, a size and a weight above the labels they head, and a later section owns the rule between two. A section is a heading holding a disclosure button; a toggletip after its title is beside the heading, never toggles it, and stays after the last word when the title wraps (decisions/0041).">
+      <Block title="Panel and section" note="The title names the region, or the object it shows, as a subject with its kind: one semibold anchor per region, the subject at heading size and a region's name at prose size. The body scrolls; the footer stays. No rule under the header: the title and spacing separate it. Section headings sit between the title and the labels, a size and a weight above the labels they head, and a later section owns the rule between two. A section is a heading holding a disclosure button; a toggletip after its title is beside the heading, never toggles it, and stays after the last word when the title wraps (decisions/0041). Parts that do not collapse have a subheading: the same size and weight, with a rule above each one after the first (decisions/0059).">
         <Matrix
           cols={['default', 'hover', 'focus']}
           rows={[['section', () => <Section title="Position" defaultOpen={false}><p>Section body</p></Section>]]}
@@ -1298,6 +1324,12 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
               footer={<><span className="datum-meta" style={{ flex: 1 }}>Status</span><Button unavailable reason="No changes">Revert</Button><Button variant="primary" unavailable reason="No changes">Apply</Button></>}>
               <Section title="Section"><PropertyGrid><PropertyRow label="Label" value="1.50" unit="m" /></PropertyGrid></Section>
             </Panel>
+          </div>
+          <div className="wb-surface" style={{ padding: 'var(--datum-space-16)' }} data-testid="subheadings">
+            <h3 className="datum-subheading">First subheading</h3>
+            <p style={{ margin: 0 }}>What the first part says.</p>
+            <h3 className="datum-subheading">Second subheading: a long one wraps, and the rule above it stays whole</h3>
+            <p style={{ margin: 0 }}>What the second part says.</p>
           </div>
         </div>
       </Block>

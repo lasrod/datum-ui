@@ -873,6 +873,12 @@ describe('the shared editing patterns', () => {
     expect(screen.getByRole('button', { name: 'road_0412' })).toHaveClass('datum-reference', 'datum-mono');
   });
 
+  it('ReferenceLink in a heading is part of its text and its name', () => {
+    render(<h2>Details of <ReferenceLink inline onClick={() => {}}>G7</ReferenceLink></h2>);
+    expect(screen.getByRole('heading', { name: 'Details of G7' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'G7' })).toHaveAttribute('data-inline');
+  });
+
   it('TimeContext says its state', () => {
     const { container } = render(<TimeContext state="inspected" label="Inspecting" time="00:24.40" />);
     expect(container.firstChild).toHaveAttribute('data-state', 'inspected');

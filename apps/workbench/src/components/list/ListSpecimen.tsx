@@ -128,6 +128,7 @@ const STARTING = RECENT.map((item) => ({ ...item, disabled: true }));
 /** The List block on the Components page. */
 export function ListSpecimen() {
   const [entity, setEntity] = useState<string | null>('ego');
+  const [kept, setKept] = useState<string | null>('aeb');
   const [opened, setOpened] = useState<{ value: string; count: number } | null>(null);
   const named = (value: string) => RECENT.find((r) => r.value === value)?.label
     ?? FINDINGS.flatMap((group) => group.items).find((item) => item.value === value)?.description ?? value;
@@ -176,6 +177,14 @@ export function ListSpecimen() {
         <Example caption="A label of more than one line: the icon and the meta on its first">
           <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '22rem' }} data-list-lines-demo="">
             <ListBox label="Recent files and their folders" items={PLACES} onAction={(value) => setOpened((before) => ({ value, count: (before?.count ?? 0) + 1 }))} />
+          </div>
+        </Example>
+        <Example caption="Inset: the labels line up with the heading and the text">
+          <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem', padding: 'var(--datum-space-16)' }} data-list-inset-demo="">
+            <h4 className="datum-subheading">Recent files</h4>
+            <ListBox label="Recent files, in a page" items={RECENT} inset onAction={(value) => setOpened((before) => ({ value, count: (before?.count ?? 0) + 1 }))} />
+            <h4 className="datum-subheading">Open in this window</h4>
+            <ListBox label="Open in this window" items={RECENT.slice(0, 2)} inset value={kept} onChange={setKept} />
           </div>
         </Example>
         <Example caption="Nothing available: still one Tab stop">
