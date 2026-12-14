@@ -293,8 +293,13 @@ describe('MenuBar', () => {
     await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Undo' })).toHaveFocus());
     await user.keyboard('{Enter}');
     expect(since()).toEqual(['edit closed']);
-    await user.click(title('View'));
-    expect(since()).toEqual(['view open']);
+    // Pointing at another title while a menu is open.
+    await user.click(title('Edit'));
+    const box = { x: 100, y: 0, left: 100, top: 0, right: 150, bottom: 30, width: 50, height: 30, toJSON() {} } as DOMRect;
+    const spy = vi.spyOn(title('View'), 'getBoundingClientRect').mockReturnValue(box);
+    act(() => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: 120, clientY: 10, bubbles: true })); });
+    expect(since()).toEqual(['edit open', 'edit closed', 'view open']);
+    spy.mockRestore();
     rerender(<Two view={false} />);
     expect(since()).toEqual(['view closed']);
   });
@@ -304,7 +309,8 @@ describe('MenuBar', () => {
     const onAction = vi.fn();
     let answer = () => {};
     const Asking = () => {
-      const [ready, setReady] = useState(false);
+      // Known from before: what makes it wait is the menu opening.
+      const [ready, setReady] = useState(true);
       answer = () => setReady(true);
       return (
         <MenuBar label="Application">

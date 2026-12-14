@@ -38,6 +38,8 @@ break the contract, and this file says how to migrate. See
 - A segment whose label is several nodes, such as a sentence with a name in a `<span lang>`, keeps them together: only the
   icon is set apart by the gap (#211). A product's own `<span>` round such a label can go. An icon goes in
   `icon`, not in the label, where it no longer takes the icon's size.
+- A menu item that becomes `unavailable` while its menu is open has its `reason` as its description (#215). It was drawn,
+  and a screen reader was not told.
 - The tooltip of a cut table cell keeps the `lang` of each part of the cell's text (#212).
 
 ## 0.4.0-rc.13
