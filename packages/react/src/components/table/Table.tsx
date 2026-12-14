@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
+import { focusRowInView } from '../../interaction';
 import { cx, ids as describedBy, isRtl, shownText } from '../../internal';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../Overlay';
 import { useRowWindow, WINDOW_FROM } from '../../windowing';
@@ -161,7 +162,7 @@ export function Table<R, K extends string>({
   const reach = (id: K, focus: boolean) => {
     const element = rowElement(id);
     if (!element) return false;
-    if (focus) element.focus();
+    if (focus) focusRowInView(element);
     else element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     view.update();
     return true;
@@ -332,7 +333,7 @@ export function Table<R, K extends string>({
     const key = rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : event.key;
     const current = indexOf.get(row.dataset.id as K);
     let handled = true;
-    if (key === 'Escape' || key === 'F2') row.focus();
+    if (key === 'Escape' || key === 'F2') focusRowInView(row);
     else if (key === 'ArrowRight') widgets[Math.min(widgets.length - 1, at + 1)]?.focus();
     else if (key === 'ArrowLeft') widgets[Math.max(0, at - 1)]?.focus();
     else if (key === 'Home') widgets[0]?.focus();

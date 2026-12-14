@@ -152,6 +152,15 @@ export function focusBack(element: HTMLElement) {
   if (area < (box.width * box.height) / 2) element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 }
 
+/**
+ * Focus moving to a row by the keyboard: the whole row is scrolled into view, the least distance. Left to
+ * the browser, Firefox does not scroll a row that shows about a line of itself, and leaves the rest cut off (#202).
+ */
+export function focusRowInView(element: HTMLElement | undefined) {
+  element?.focus({ preventScroll: true });
+  element?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+}
+
 /* --- F6 ---------------------------------------------------------------------- */
 
 /** The surfaces F6 reaches now, the latest opened last: only that one answers. */

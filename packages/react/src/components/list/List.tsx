@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { focusRowInView } from '../../interaction';
 import { CONTROLS, cx, nextIndex, shownText } from '../../internal';
 
 export type ListItem<V extends string> = {
@@ -171,7 +172,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     // selected item, or the item the focus is given to when that is another.
     if (action) setLast(item.value);
     else if (index !== selectedIndex) setCaret({ item: item.value, value });
-    options()?.[index]?.focus();
+    focusRowInView(options()?.[index]);
   });
 
   // Over a lost window focus the list keeps hold of its option, which the focus comes back to. Anything the
@@ -242,7 +243,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       // A longer name that still fits the item chosen says nothing new: the choice is said once. What this
       // name chose last comes before `value`, which a product may set later.
       const found = items[index]!.value;
-      if (!action && found === (typed.current.chosen ?? value)) options()?.[index]?.focus();
+      if (!action && found === (typed.current.chosen ?? value)) focusRowInView(options()?.[index]);
       else goTo(index);
       typed.current.chosen = found;
       return;
@@ -284,7 +285,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     if (!item) return;
     if (action) setLast(item.value);
     else select(item.value);
-    options()?.[index]?.focus();
+    focusRowInView(options()?.[index]);
   };
 
   // A choice from the item the focus was given back to carries that Tab stop to the item chosen, in case

@@ -182,6 +182,9 @@ so a narrow dock's tabs fit on one row; a longer one still wraps (`decisions/003
 #51). A toolbar's Tab stop starts on its first available
 button.
 
+A row that a key moves to, in a list, a tree or a table, is scrolled wholly into view. `focus()` alone leaves part
+of it cut off in Firefox, so plain HTML also calls `scrollIntoView({ block: 'nearest', inline: 'nearest' })` (#202).
+
 If an action removes the focused control, move focus to what replaced it: the new subject, the
 view it opened, or the next field in the same item. Focus never falls to `<body>`, including
 when a layout tier change remounts a region. A tier change restores focus only if focus was
@@ -408,9 +411,10 @@ Docks at the start, end and bottom of a centre surface, for any product that has
   which the product hosts in its own dialog or menu.
 - **Tiers.** Wide, both side docks; medium, one side dock of tabs at the end; narrow, every view in
   one dock below. Nothing is removed. Thresholds and minimums are props and custom properties in rem.
-- **Focus.** Closing moves to the rail button; opening to the selected tab, or Hide for one view; a tier
+- **Focus.** Closing moves to the rail button of the view that was on; opening to the selected tab, or Hide for one view; a tier
   change keeps it in its view (#153): that view is the one chosen where it is drawn next, with the focus on
-  the same control, or on its rail button where that dock is closed. `ref.focus(dock)` moves into a dock the application opened.
+  the same control, or on its rail button where that dock is closed. That button holds the focus for its view,
+  so the next tier change that shows the view puts it back on the control, or on the view's first one (#200). `ref.focus(dock)` moves into a dock the application opened.
   In a stacked dock, hiding a view moves to the rail button it left, and showing it to its Hide.
 - **Without React**, the arrangement is `.datum-workspace` with `data-tier`, `data-bottom-span`,
   `data-start`, `data-end` and `data-bottom` (`open` or `closed`), and sizes as custom properties

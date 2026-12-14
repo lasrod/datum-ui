@@ -510,7 +510,9 @@ describe('Workspace, focus across a tier change (#153)', () => {
       <Workspace centreLabel="Diagram" layout={layout} onLayoutChange={setLayout}
         start={{ name: 'Explorer', arrangement: 'stacked', min: 14, icons, views: [withFields('cases', 'Cases'), withFields('outline', 'Outline')] }}
         end={{ name: 'Review', min: 17, icons, views: [{ ...withFields('review', 'Review'), title: 'G2', actions: <button type="button">Refresh</button> }] }}
-        bottom={{ name: 'Bottom dock', min: 10, icons, activeView: view, onActiveViewChange: setView, views: [withFields('log', 'Log'), withFields('problems', 'Problems')] }}>x</Workspace>
+        bottom={{ name: 'Bottom dock', min: 10, icons, activeView: view, onActiveViewChange: setView, views: [withFields('log', 'Log'), withFields('problems', 'Problems')] }}>
+        <input className="datum-input" aria-label="Zoom" />
+      </Workspace>
     );
   }
   const focused = () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent;
@@ -588,6 +590,95 @@ describe('Workspace, focus across a tier change (#153)', () => {
     widen(50);
     expect(screen.queryByRole('tab', { name: 'Outline' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Outline' })).toHaveFocus();
+  });
+
+  it('gives the focus back to the control it left on its way through a closed dock (#200)', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<Case open={{ start: true, end: false, bottom: false }} />);
+    act(() => screen.getByRole('button', { name: 'Open in Outline' }).focus());
+    for (const closed of [30, 50, 30]) {
+      widen(closed);
+      expect(screen.getByRole('button', { name: 'Outline' })).toHaveFocus();
+    }
+    widen(100);
+    expect(focused()).toBe('Open in Outline');
+    act(() => screen.getByRole('button', { name: 'Hide Outline' }).focus());
+    widen(30);
+    expect(screen.getByRole('button', { name: 'Outline' })).toHaveFocus();
+    widen(100);
+    expect(focused()).toBe('Hide Outline');
+  });
+
+  it('takes the focus on a rail button to its view when the next tier shows it', () => {
+    layoutOf({ root: 30 * 16 });
+    render(<Case open={{ start: true, end: true, bottom: false }} />);
+    act(() => screen.getByRole('button', { name: 'Outline' }).focus());
+    widen(50);
+    expect(screen.getByRole('tab', { name: 'Outline' })).toHaveAttribute('aria-selected', 'true');
+    expect(focused()).toBe('Find in Outline');
+  });
+
+  it('keeps the view that was on when its dock is hidden before the change', () => {
+    layoutOf({ root: 30 * 16 });
+    render(<Case />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Outline' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Bottom dock' }));
+    expect(screen.getByRole('button', { name: 'Outline' })).toHaveFocus();
+    widen(50);
+    expect(screen.getByRole('tab', { name: 'Outline' })).toHaveAttribute('aria-selected', 'true');
+    expect(focused()).toBe('Find in Outline');
+  });
+
+  it('closes a stacked dock to the button of a view that showed, not of a hidden one', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<Case />);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Cases' }));
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize Explorer' }), { key: 'Enter' });
+    expect(screen.getByRole('button', { name: 'Outline' })).toHaveFocus();
+  });
+
+  it('never takes the focus into a workspace inside it', () => {
+    layoutOf({ root: 100 * 16 });
+    const dock = (name: string) => ({ name, min: 10, icons, views: [withFields(name, name)] });
+    render(
+      <Workspace centreLabel="Outer" layout={{ open: { start: false, end: false, bottom: false }, size: {} }} onLayoutChange={() => {}} bottom={dock('Log')}>
+        <Workspace centreLabel="Inner" layout={ALL_OPEN} onLayoutChange={() => {}} bottom={dock('Notes')}>x</Workspace>
+      </Workspace>,
+    );
+    act(() => screen.getByRole('button', { name: 'Log' }).focus());
+    widen(50);
+    expect(screen.getByRole('button', { name: 'Log' })).toHaveFocus();
+  });
+
+  it('leaves the focus on a rail button that the next tier still has', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<Case open={{ start: true, end: true, bottom: false }} />);
+    act(() => screen.getByRole('button', { name: 'Problems' }).focus());
+    widen(30);
+    expect(screen.getByRole('button', { name: 'Problems' })).toHaveFocus();
+    widen(100);
+    expect(screen.getByRole('button', { name: 'Problems' })).toHaveFocus();
+    widen(30);
+    act(() => screen.getByRole('button', { name: 'Show Bottom dock' }).focus());
+    widen(100);
+    expect(screen.getByRole('button', { name: 'Show Bottom dock' })).toHaveFocus();
+    // It stands for the dock, so no other dock's view changes.
+    widen(50);
+    expect(screen.getByRole('tab', { name: 'Review' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps the focus on the button of a view hidden in its stacked dock, and takes it back to the view', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<Case />);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Outline' }));
+    expect(screen.getByRole('button', { name: 'Outline' })).toHaveFocus();
+    widen(50);
+    expect(focused()).toBe('Find in Outline');
+    act(() => screen.getByRole('button', { name: 'Open in Outline' }).focus());
+    widen(100);
+    expect(screen.getByRole('button', { name: 'Outline' })).toHaveFocus();
+    widen(50);
+    expect(focused()).toBe('Open in Outline');
   });
 
   it('chooses nothing when the focus was elsewhere', () => {

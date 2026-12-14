@@ -327,6 +327,8 @@ export function Workspace({
   const [mergedViews, setMergedViews] = useState<string[]>([]);
   const hadFocus = useRef(false);
   const held = useRef<Held | null>(null);
+  // What a tier change put on the button that stands for a view, for the next change to give back (#200).
+  const standIn = useRef<{ element: Element; was: Held } | null>(null);
   const arranged = arrange(tier, { start, end, bottom }, copy);
   const hosts = (['start', 'end', 'bottom'] as const).flatMap((position) => {
     const host = arranged[position];
@@ -362,15 +364,19 @@ export function Workspace({
   };
   function heldNow(): Held | null {
     const active = document.activeElement;
-    const from = hosts.find(({ host }) => dockElement(host.id)?.contains(active))?.host;
+    const from = hosts.find(({ host }) => (dockElement(host.id) ?? railElement(host.id))?.contains(active))?.host;
     if (!active || !from) return null;
-    const view = isStacked(from) ? active.closest<HTMLElement>('.datum-workspace-stack-view')?.dataset.view : activeOf(from);
-    const box = view === undefined ? undefined : boxOf(from, view);
-    if (view === undefined || !box) return null;
+    // A rail button holds the focus for its view.
+    const view = !isOpen(from) ? (active as HTMLElement).dataset.workspaceRailView
+      : isStacked(from) ? active.closest<HTMLElement>('.datum-workspace-stack-view, .datum-workspace-stack > .datum-rail')?.dataset.view
+        : activeOf(from);
+    if (view === undefined) return null;
+    if (standIn.current?.element === active && standIn.current.was.view === view) return standIn.current.was;
+    const box = boxOf(from, view);
     return {
       view,
       on: active.matches(ITS_HIDE) ? 'hide' : active.matches(ITS_TAB) ? 'tab' : 'control',
-      index: controlsOf(box).indexOf(active as HTMLElement),
+      index: box ? controlsOf(box).indexOf(active as HTMLElement) : -1,
       element: active,
     };
   }
@@ -408,11 +414,12 @@ export function Workspace({
       const controls = box && was.on === 'control' ? controlsOf(box) : [];
       const same = controls[was.index];
       const kept = same?.tagName === was.element.tagName ? same : undefined;
-      const target = kept
+      const inside = kept
         ?? (was.on === 'control' ? box?.querySelector<HTMLElement>('[data-tier-focus]') ?? controls[0] : undefined)
-        ?? (was.on === 'hide' ? box?.querySelector<HTMLElement>(ITS_HIDE) : undefined)
-        ?? standsFor(found.host.id, was.view);
+        ?? (was.on === 'hide' ? box?.querySelector<HTMLElement>(ITS_HIDE) : undefined);
+      const target = inside ?? standsFor(found.host.id, was.view);
       if (target) {
+        standIn.current = inside ? null : { element: target, was };
         target.focus();
         if (kept) sameCaret(was.element, kept);
         return;
@@ -562,12 +569,16 @@ export function Workspace({
       : byAttribute(element, 'data-workspace-hide-view', view) ?? byAttribute(element, 'data-workspace-show-view', view);
     return ofView
       ?? element.querySelector<HTMLElement>(`:scope > .datum-workspace-dock[data-dock="${dock}"] [role="tab"][aria-selected="true"]`)
-      ?? element.querySelector<HTMLElement>(`[data-workspace-hide="${dock}"]`)
+      ?? byAttribute(element, 'data-workspace-hide', dock)
       ?? (view === undefined ? undefined : byAttribute(element, 'data-workspace-rail-view', view))
-      ?? element.querySelector<HTMLElement>(`[data-workspace-show="${dock}"]`);
+      ?? byAttribute(element, 'data-workspace-show', dock);
   }
   function dockElement(dock: WorkspaceDockId) {
     return root.current?.querySelector<HTMLElement>(`:scope > .datum-workspace-dock[data-dock="${dock}"]`);
+  }
+  /** The rail a closed dock leaves. */
+  function railElement(dock: WorkspaceDockId) {
+    return root.current?.querySelector<HTMLElement>(`:scope > .datum-rail[data-dock="${dock}"]`);
   }
   /** Where a view is drawn: its block in a stacked dock, else its dock. */
   function boxOf(host: Host, view: string) {
@@ -775,13 +786,16 @@ export function Workspace({
     );
   }
 
+  // Focus that comes to a closed dock goes to the button of the view it was on, as it opens on that one.
   const railOf = (position: Position, host: Host) => {
+    const shown = isStacked(host) ? shownOf(host) : host.views;
+    const active = (shown.find((view) => view.id === activeOf(host)) ?? shown[0])?.id;
     if (position !== 'bottom') {
       return (
         <Rail label={host.name} data-dock={host.id}>
           {host.views.map((view, i) => (
             <Button key={view.id} variant="ghost" icon={i === 0 ? host.icons.show : undefined} aria-expanded={false}
-              data-workspace-show={i === 0 ? host.id : undefined} data-workspace-rail-view={view.id} onClick={() => open(host, view.id)}>{view.label}</Button>
+              data-workspace-show={view.id === active ? host.id : undefined} data-workspace-rail-view={view.id} onClick={() => open(host, view.id)}>{view.label}</Button>
           ))}
         </Rail>
       );
@@ -789,8 +803,8 @@ export function Workspace({
     const text = copy.show(host.nameInText);
     return (
       <Rail label={host.name} orientation="horizontal" data-dock={host.id}>
-        {host.views.map((view, i) => (
-          <Button key={view.id} variant="ghost" aria-expanded={false} data-workspace-show={i === 0 ? host.id : undefined}
+        {host.views.map((view) => (
+          <Button key={view.id} variant="ghost" aria-expanded={false} data-workspace-show={view.id === active ? host.id : undefined}
             data-workspace-rail-view={view.id} onClick={() => open(host, view.id)}>{view.label}</Button>
         ))}
         <ToolbarSpacer />
