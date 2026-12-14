@@ -31,6 +31,6 @@ under its own licence; DATUM's built files do not contain them.
 | Package | Licence | Use |
 | --- | --- | --- |
 | `lucide-react` | ISC | Icons in the workbench specimens (`docs/decisions/0004-icons.md`) |
-| Vite, Vitest, Playwright, axe-core, esbuild, TypeScript, jsdom and their dependencies | Each its own; see `pnpm licenses list` | Development, tests and builds. Not shipped. |
+| Vite, Vitest, Playwright, axe-core, esbuild, Stylelint, TypeScript, jsdom and their dependencies | Each its own; see `pnpm licenses list` | Development, tests and builds. Not shipped. |
 
 `pnpm licenses list --prod` gives the current list for any package.

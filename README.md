@@ -44,7 +44,7 @@ Requires Node 22+, pnpm 10 and Python 3.9+.
 ```sh
 pnpm install
 pnpm dev            # workbench at http://localhost:5180
-pnpm check          # tokens, CSS bundle, plugin copies, typecheck, tests
+pnpm check          # tokens, CSS bundle and lint, plugin copies, typecheck, tests
 pnpm accept         # interaction, vanilla consumer, axe and visual comparison in a real browser
 pnpm release:pack   # versioned tarballs and a manifest, in release/<version>/
 pnpm release:verify # install them outside the repository: Vite, Next.js, no build step

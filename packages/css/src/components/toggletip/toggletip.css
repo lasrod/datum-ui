@@ -308,7 +308,7 @@
   }
 
   .datum-toggletip-link:focus-visible {
-    border-radius: 2px;
+    border-radius: var(--datum-optical-offset-2);
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: 1px;
   }

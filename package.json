@@ -23,9 +23,10 @@
     "registry:check": "node scripts/component-registry.mjs --check",
     "dev": "pnpm --filter @assurance-forge/datum-workbench dev",
     "build": "pnpm --filter @assurance-forge/datum-workbench build",
+    "css:lint": "stylelint \"packages/css/src/**/*.css\"",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "check": "pnpm tokens:check && pnpm fonts:check && pnpm css:check && pnpm registry:check && pnpm plugin:check && pnpm typecheck && pnpm test",
+    "check": "pnpm tokens:check && pnpm fonts:check && pnpm css:check && pnpm css:lint && pnpm registry:check && pnpm plugin:check && pnpm typecheck && pnpm test",
     "quantity:bundle": "pnpm --filter @assurance-forge/datum-quantity build",
     "packages:build": "node scripts/build-packages.mjs",
     "release:pack": "node scripts/release-pack.mjs",
@@ -45,6 +46,7 @@
   },
   "version": "0.4.0",
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "stylelint": "^18.2.0"
   }
 }
