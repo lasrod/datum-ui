@@ -45,7 +45,8 @@ Each interactive component documents, styles and shows in the workbench:
 - where applicable:
   - **selected** (selection family, below)
   - **invalid** (`aria-invalid`, `status.error` boundary, a text-prefixed message)
-  - **loading** (`aria-busy`, a spinner, clicks ignored)
+  - **loading** (`aria-busy` and clicks ignored at once; after 300 ms a spinner in the label's place, in the same
+    width, so nothing beside it moves and a quick answer shows none; the label stays the name, `decisions/0062`; as the trigger of a menu or a popover it opens nothing)
 
 Selected, focused, hovered and disabled must look different from each other.
 
@@ -212,7 +213,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   dialog on itself; `initialFocus` names another start, such as a form's first field. `returnFocus` names where
   focus goes when what opened the dialog has gone or is now disabled or hidden, or nothing had focus: the region someone was working in, what
   replaced the control, or, for a dialog that takes another's place, what opened the first
-  (`decisions/0055`, #125, #174).
+  (`decisions/0055`, #125, #174). Focus returns also when the product closes the dialog after awaited work (#226).
 - A dialog's description is read as it opens, so it is a sentence or two, never a body of controls
   (`decisions/0053`, #37, #159). Give `Dialog` a `description`: what the dialog is for, or its whole message,
   drawn first in the body. A `dialog` without one has no description; an `alertdialog` without one is
@@ -221,7 +222,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   popover without one has none. Plain HTML points its `aria-describedby` at that paragraph.
 - A dialog's body is no wider than the dialog. What is wider, such as a `Table`, goes in a scroller of its own in the
   body, so the title and the actions stay in view (#203).
-- Japanese in a dialog's title and sentences, a popover's sentences (the `<p>`s straight in it), a `Table`'s cells and a `Status`
+- Japanese in a dialog's title and sentences, a popover's sentences (the `<p>`s straight in it), a field's hint or error, a `Table`'s cells and a `Status`
   breaks between phrases, not inside a word, where the browser can tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root, or in a cell on the text itself.
 - **What a button in a modal dialog did** ("Pairing code copied.", "Could not copy.") is said beside it, in the dialog
   (`decisions/0060`, #156): the status bar is behind the scrim. The buttons and a `.datum-action-result` go in a
@@ -400,7 +401,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   an unavailable checkbox looks as a disabled one, keeps its Tab stop, its focus ring and its
   mark, and a click or Space leaves it as it was, mixed included. Its whole row is the target, and the
   reason shows under the row.
-- A menu of only disabled items leaves focus nowhere. Make the trigger unavailable, and say why.
+- A menu of only disabled items leaves focus nowhere. Make the trigger unavailable, and say why. An unavailable
+  trigger of a `Menu` or a `Popover` opens nothing, by pointer, touch or key: a press says the reason, and the focus
+  stays on it (#225).
 - Panels ask for a size; the grid decides. The main surface keeps its minimum whatever was asked
   for, so a smaller window takes the room back from the panels, and gives it back when it grows.
 - Opening or closing a panel moves focus to the control that replaced the one pressed.
@@ -1035,6 +1038,10 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
   `accessibleName` is read after it ("DE German"), or is the whole name where it starts with the code. An option for no language shows
   "None" and is read "None no language", with `lang=""`: a dash is no value, and there is one. (`languageCode` is empty for
   it.) A refusal marks both boundaries and stands under the field.
+  - **Not in a dialog whose button commits** (#228). There the button is the one commit, so two controls are still one
+    draft: a `SegmentedControl` for the choice above a `Field` for the text, with the chosen option's `lang` on the
+    `Field`. Enter confirms the dialog, Escape closes it, and leaving the field does nothing. A refusal is the
+    `Field`'s `error`, or the segmented control's where the choice is what is refused.
 - A field label's mark is hung from the line's top: its 24px hit area is the 4px above the line, the line,
   and the 4px gap, and ends on the control's top edge, so the control keeps every row of its pixels.
 

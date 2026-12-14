@@ -26,7 +26,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-button" }
       ],
       "contract": ["Emphasis", "States"],
-      "decisions": ["0007"],
+      "decisions": ["0007", "0062"],
       "keyboard": { "native": "<button>" },
       "screenReaders": []
     },

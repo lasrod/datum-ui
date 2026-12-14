@@ -6,7 +6,10 @@ export type ButtonVariant = 'secondary' | 'primary' | 'ghost' | 'danger';
 
 type CommonProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
   variant?: ButtonVariant;
-  /** Shows a progress indicator, sets aria-busy and ignores clicks while it runs. */
+  /**
+   * Sets aria-busy and ignores clicks at once. After 300 ms a spinner takes the label's place, in the same
+   * width (decisions/0062); the label is still the button's name.
+   */
   loading?: boolean;
   /** Toggle button state. Leave undefined for an ordinary action. */
   pressed?: boolean;

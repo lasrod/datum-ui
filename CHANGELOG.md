@@ -6,6 +6,23 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Fixed
+
+- An unavailable or loading trigger of a `Menu` or a `Popover` opens nothing, by pointer, touch or key. A press on an
+  unavailable one says its reason, and the focus stays on it (#225). A product that also made such a menu's items
+  unavailable can stop.
+- The focus returns when a `Dialog` is taken away after awaited work. It could be left on the page's body, most in
+  Firefox and WebKit, with `returnFocus` or without (#226). A product's `flushSync` round the closing can go.
+- A field's hint or error in Japanese breaks between phrases, not inside a word, as a dialog's sentences do (#227).
+
+### Changed
+
+- A loading `Button` keeps its width, so what stands beside it no longer moves. After 300 ms the spinner takes the
+  label's place; a quicker answer shows none. `aria-busy` and the ignored clicks come at once, and the label is still the
+  name (#220, `decisions/0062`). In plain HTML too. A product's own wait before `loading` can go.
+- The contract says what a name and its language are in a dialog whose button commits: a `SegmentedControl` above a
+  `Field`, not a `ChoiceField` (#228, `decisions/0051`).
+
 ## 0.4.0
 
 The first release that is not a candidate, and so the one a plain install gives: 0.4.0-rc.14 with `CodeBlock`

@@ -189,6 +189,12 @@
     line-height: var(--datum-type-metadata-line-height);
   }
 
+  /* Japanese breaks between phrases where the browser can tell them apart, as in a dialog (overlay.css, #227). */
+  .datum-field-message:lang(ja) {
+    word-break: auto-phrase;
+    overflow-wrap: anywhere; /* A phrase longer than the room still wraps. */
+  }
+
   /* The "Error:" prefix. A browser's own bold is 700, a weight DATUM has no face for, so
    * it would be drawn as a synthetic bold that differs by platform. */
   .datum-field-message :is(strong, b) {

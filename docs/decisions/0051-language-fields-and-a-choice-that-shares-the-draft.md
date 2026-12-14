@@ -106,6 +106,10 @@ drafts with two commits.
 
 ## Consequences
 
+- **Added by #228.** `ChoiceField` is for a field that commits by itself. In a dialog whose button commits, such as
+  Assurance Forge's Rename Case…, the reason for it does not hold: the button is the one commit, whatever the number
+  of controls. The contract now has a `SegmentedControl` above a `Field` there. A form mode of `ChoiceField` was not
+  added: without its draft, its Enter, its Escape and its commit on leaving, only the layout would be left of it.
 - **Added by #199.** A field can stop being editable with a draft and the focus in it, as when a panel goes
   read-only while the next object loads. The draft was then dropped without a word. Now what was typed or chosen
   and not yet sent is sent as the field stops being editable: nothing more can be typed, and the field still shows

@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { StrictMode, createRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { bindQuantityInput } from '@assurance-forge/datum-quantity';
 import { CommitBar, DatumRoot, Dialog, Field, QuantityField, QuantityRow, ReferenceLink, Subject, TimeContext, Menu, MenuItem, MenuSection, Popover, SegmentedControl, Tabs, Toggletip, Toolbar, Tooltip, Button, PropertyGrid, PropertyRow, nextIndex } from './index';
 
@@ -293,6 +293,66 @@ describe('Menu', () => {
   });
 });
 
+describe('A trigger that is unavailable or loading (#225)', () => {
+  const overlays = {
+    menu: (trigger: ComponentProps<typeof Menu>['trigger']) => <Menu label="Repairs" trigger={trigger}><MenuItem id="one">One</MenuItem></Menu>,
+    'menu with a tooltip': (trigger: ComponentProps<typeof Menu>['trigger']) => <Menu label="Repairs" tooltip="Repairs" trigger={trigger}><MenuItem id="one">One</MenuItem></Menu>,
+    popover: (trigger: ComponentProps<typeof Popover>['trigger']) => <Popover label="Repairs" trigger={trigger}><Button>Inside</Button></Popover>,
+  };
+  const opened = () => document.querySelector('.datum-popover');
+
+  it.each(Object.keys(overlays) as Array<keyof typeof overlays>)('opens no %s by pointer or key, keeps the focus, and opens it once it can', async (kind) => {
+    const user = userEvent.setup();
+    const heard: string[] = [];
+    const still = { unavailable: { unavailable: true, reason: 'Checking the case' }, loading: { loading: true }, ready: {} };
+    const page = (state: keyof typeof still) => overlays[kind](<Button {...still[state]} onKeyDown={(event) => heard.push(event.key)}>Repair</Button>);
+    const { rerender } = render(page('unavailable'));
+    const trigger = screen.getByRole('button', { name: 'Repair' });
+    for (const state of ['unavailable', 'loading'] as const) {
+      rerender(page(state));
+      await user.click(trigger);
+      expect(opened()).toBeNull();
+      await user.keyboard('{Enter}{ }{ArrowDown}');
+      expect(opened()).toBeNull();
+      fireEvent.click(trigger); // a screen reader's press: a click and nothing before it
+      expect(opened()).toBeNull();
+      expect(trigger).toHaveFocus();
+    }
+    expect(heard).toEqual(['Enter', ' ', 'ArrowDown', 'Enter', ' ', 'ArrowDown']);
+    rerender(page('ready'));
+    await user.keyboard('{Enter}');
+    expect(opened()).not.toBeNull();
+  });
+
+  it('says the reason on Enter and on a click', async () => {
+    const user = userEvent.setup();
+    render(overlays.menu(<Button unavailable reason="Checking the case">Repair</Button>));
+    const said = () => [...document.querySelectorAll('[role="status"]')].map((region) => region.textContent).join('');
+    await user.tab();
+    expect(said()).toBe('');
+    await user.keyboard('{Enter}');
+    expect(said()).toBe('Checking the case');
+    await user.keyboard('{Escape}');
+    expect(said()).toBe('');
+    await user.click(screen.getByRole('button', { name: 'Repair' }));
+    expect(said()).toBe('Checking the case');
+  });
+
+  it('gives the trigger its own ref and id, and an open menu closes when its trigger starts loading', async () => {
+    const user = userEvent.setup();
+    const ref = createRef<HTMLButtonElement>();
+    const { rerender } = render(overlays.menu(<Button ref={ref} id="repair">Repair</Button>));
+    expect(ref.current).toBe(screen.getByRole('button', { name: 'Repair' }));
+    expect(ref.current).toHaveAttribute('id', 'repair');
+    await user.click(ref.current!);
+    expect(opened()).not.toBeNull();
+    rerender(overlays.menu(<Button ref={ref} id="repair" loading>Repair</Button>));
+    await user.keyboard('{Escape}');
+    expect(opened()).toBeNull();
+    await waitFor(() => expect(ref.current).toHaveFocus());
+  });
+});
+
 describe('Tooltip', () => {
   it('appears on keyboard focus, describes the control, and Escape dismisses it', async () => {
     const user = userEvent.setup();
@@ -562,6 +622,60 @@ describe('Dialog', () => {
       await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
       await user.keyboard('{Escape}');
       await waitFor(() => expect(screen.getByRole('button', { name: 'Object' })).toHaveFocus());
+    });
+
+    describe('when the page is still inert in the frame after it closes, as after awaited work (#226)', () => {
+      // The frame comes before React's passive effects here, so before React Aria frees the page: Firefox and WebKit do so about half of the time.
+      const close = async (change: () => void) => {
+        const acting = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+        const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((run) => { queueMicrotask(() => run(0)); return 0; });
+        acting.IS_REACT_ACT_ENVIRONMENT = false;
+        try {
+          change();
+          await new Promise((done) => { setTimeout(done, 60); });
+        } finally {
+          acting.IS_REACT_ACT_ENVIRONMENT = true;
+          frame.mockRestore();
+        }
+      };
+      /** A dialog beside `children`, taken away whole from outside React's events. With `open` false React Aria frees the page first. */
+      let set: (open: boolean) => void = () => {};
+      function Awaited({ children, ...props }: Partial<ComponentProps<typeof Dialog>>) {
+        const [open, setOpen] = useState(false);
+        set = setOpen;
+        return <>{children}{open && asking(props)}</>;
+      }
+      it.each([['with', region], ['without', undefined]] as const)('returns focus to what opened it, %s `returnFocus`', async (_, returnFocus) => {
+        render(<StrictMode><Awaited returnFocus={returnFocus}><button>Origin</button><div data-testid="where"><button>Region</button></div></Awaited></StrictMode>);
+        const origin = screen.getByRole('button', { name: 'Origin' });
+        await userEvent.setup().tab(); // by a key: React Aria waits longer after a focus that nobody's key or press gave
+        expect(origin).toHaveFocus();
+        act(() => set(true));
+        await frames();
+        expect(origin).not.toHaveFocus();
+        const focused: string[] = [];
+        const note = (event: FocusEvent) => focused.push((event.target as HTMLElement).textContent!);
+        // jsdom gives focus to an inert element, and a browser does not.
+        const focus = HTMLElement.prototype.focus;
+        const given = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function give(this: HTMLElement) {
+          if (!this.closest('[inert], [aria-hidden="true"]')) focus.call(this);
+        });
+        document.addEventListener('focusin', note);
+        await close(() => set(false));
+        document.removeEventListener('focusin', note);
+        given.mockRestore();
+        expect(origin).toHaveFocus();
+        expect(focused).toEqual(['Origin']);
+      });
+
+      it('leaves focus alone when something else has taken it', async () => {
+        render(<Awaited returnFocus={region}><button>Origin</button><div data-testid="where"><button>Region</button></div><button>Next</button></Awaited>);
+        screen.getByRole('button', { name: 'Origin' }).focus();
+        act(() => set(true));
+        await frames();
+        await close(() => { set(false); setTimeout(() => screen.getByRole('button', { name: 'Next' }).focus(), 30); });
+        expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+      });
     });
 
     it('returns focus without a ring after a press, also when the product closes it or takes it away (#174)', async () => {

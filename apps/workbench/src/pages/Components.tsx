@@ -543,6 +543,9 @@ function MenuDemo() {
           <MenuItem id="wide">Largest viewport</MenuItem>
         </MenuSection>
       </Menu>
+      {/* A trigger that cannot act now opens nothing, and says why or that it is busy (#225). */}
+      <Menu label="Repairs" trigger={<Button unavailable reason="The case is still being checked">Repair</Button>}><MenuItem id="goal">Add a goal</MenuItem></Menu>
+      <Menu label="Exports" trigger={<Button loading>Export</Button>}><MenuItem id="csv">As CSV</MenuItem></Menu>
       <span className="datum-meta">Last action: {last}</span>
     </div>
   );
@@ -1251,7 +1254,8 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <div className="datum-dialog wb-static-overlay" lang="ja" data-testid="dialog-ja">
             <div className="datum-dialog-content">
               <h3 className="datum-dialog-title">「ブレーキ制御ケース」への変更の保存を許可しますか？</h3>
-              <div className="datum-dialog-body"><p>保存していない変更は、このレビューを閉じると復元できません。内容を確認してから保存してください。</p></div>
+              <div className="datum-dialog-body"><p>保存していない変更は、このレビューを閉じると復元できません。内容を確認してから保存してください。</p>
+                <Field label="名前" defaultValue="ブレーキ制御/前輪" errorLabel="エラー" error="この名前には、ファイル名に使用できない文字が含まれています。別の文字に置き換えてください。" /></div>
               <div className="datum-dialog-actions"><Button>キャンセル</Button><Button variant="primary">許可</Button></div>
             </div>
           </div>

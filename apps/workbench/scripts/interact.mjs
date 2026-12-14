@@ -101,6 +101,32 @@ const windowState = (list) => list.evaluate((el) => {
   await page.context().close();
 }
 
+// --- A menu's trigger that cannot act now (#225) ----------------------------------
+{
+  const page = await open(hash({ page: 'components' }), { hasTouch: true });
+  const opened = [];
+  const menus = page.locator('.datum-popover[data-kind="menu"]');
+  const drawn = await menus.count(); // the page's own pictures of open menus
+  for (const name of ['Repair', 'Export']) {
+    const trigger = page.getByRole('button', { name, exact: true }).and(page.locator('[aria-disabled="true"], [aria-busy="true"]')).first();
+    await trigger.scrollIntoViewIfNeeded();
+    for (const how of ['click', 'tap', 'Enter', 'Space', 'ArrowDown']) {
+      if (how === 'click' || how === 'tap') await trigger[how]({ force: true });
+      else { await trigger.focus(); await page.keyboard.press(how); }
+      await page.waitForTimeout(80);
+      if (await menus.count() > drawn) { opened.push(`${name} ${how}`); await page.keyboard.press('Escape'); }
+      if (!await trigger.evaluate((el) => el === document.activeElement)) opened.push(`${name} ${how}: focus lost`);
+    }
+    if (name === 'Repair') {
+      await page.keyboard.press('Enter');
+      const said = await page.locator('.datum-tooltip[data-reason]').textContent();
+      check('menu: an unavailable trigger says why', said === 'The case is still being checked', said);
+    }
+  }
+  check('menu: an unavailable or loading trigger opens nothing, by pointer, touch or key, and keeps the focus', opened.length === 0, opened.join(', '));
+  await page.context().close();
+}
+
 // --- Selection and focus together --------------------------------------------------
 {
   const page = await open(studio);
@@ -1909,6 +1935,28 @@ for (const density of ['compact', 'touch']) {
     return { boxSizing, width, height };
   });
   check('loading button: its spinner is 16px with its ring', spinner.boxSizing === 'border-box' && spinner.width === '16px' && spinner.height === '16px', JSON.stringify(spinner));
+  // #220: the same width, nothing to see for 300 ms, then the spinner in the label's place, which is still the name.
+  const demo = page.locator('[data-loading-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  const widths = () => demo.evaluate((el) => [...el.querySelectorAll('button')].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.width]; }).flat().join(' '));
+  const drawn = (button) => button.evaluate((el) => {
+    const ring = el.getBoundingClientRect();
+    const after = getComputedStyle(el, '::after');
+    return { label: getComputedStyle(el).color, spinner: after.content === 'none' ? null : after.opacity, middle: ring.width / 2 - (parseFloat(after.left) + parseFloat(after.marginLeft) + 8 + 1) };
+  });
+  const before = await widths();
+  const slow = demo.getByRole('button', { name: 'Create in 2 s', exact: true });
+  // Both read in the page as the press is answered, so a slow machine cannot read them late.
+  const early = await slow.evaluate((el) => new Promise((done) => {
+    new MutationObserver((_, o) => { o.disconnect(); done({ label: getComputedStyle(el).color, spinner: getComputedStyle(el, '::after').opacity }); }).observe(el, { attributes: true, attributeFilter: ['data-loading'] });
+    el.click();
+  }));
+  check('loading button: nothing is drawn at first', early.spinner === '0' && early.label !== 'rgba(0, 0, 0, 0)', JSON.stringify(early));
+  await page.waitForTimeout(500);
+  const late = await drawn(slow);
+  check('loading button: then the spinner is in the middle, in place of the label', late.spinner === '1' && late.label === 'rgba(0, 0, 0, 0)' && Math.abs(late.middle) < 1, JSON.stringify(late));
+  check('loading button: no button changes width or place', await widths() === before);
+  check('loading button: its label is still its name', await slow.getAttribute('aria-busy') === 'true' && await slow.count() === 1);
   await page.context().close();
 }
 
@@ -1987,7 +2035,7 @@ for (const density of ['compact', 'touch']) {
     return { tone: el.dataset.tone ?? 'neutral', lines: lines.length, over: Math.round(over), off: middle - (lines[0].top + lines[0].height / 2) };
   }));
   check(`status (${density}): wrapped, its glyph is on its first line in every tone, and no line is wider than its room`, at.length === 10 && at.every((s) => s.lines >= 2 && Math.abs(s.off) <= 1 && s.over <= 0), JSON.stringify(at));
-  const breaks = await page.evaluate(() => ['[data-testid="dialog-ja"] .datum-dialog-title', '[data-testid="dialog-ja"] .datum-dialog-body > p', '[data-testid="popover-ja"] p', '[lang="ja"] .datum-table-cell-text']
+  const breaks = await page.evaluate(() => ['[data-testid="dialog-ja"] .datum-dialog-title', '[data-testid="dialog-ja"] .datum-dialog-body > p', '[data-testid="dialog-ja"] .datum-field-message', '[data-testid="popover-ja"] p', '[lang="ja"] .datum-table-cell-text']
     .map((s) => getComputedStyle(document.querySelector(s)).wordBreak));
   // Japanese with its own lang in a cell of an interface in English (#196).
   breaks.push(await page.evaluate(() => {
@@ -1998,10 +2046,10 @@ for (const density of ['compact', 'touch']) {
     return breaking;
   }));
   await page.getByRole('button', { name: 'Read-only', exact: true }).first().click();
-  const latin = await page.evaluate(() => ['[data-testid="dialog-paragraphs"] p', '.datum-popover-content[role="dialog"] > p', '[data-table-demo="live"] .datum-table-cell-text']
+  const latin = await page.evaluate(() => ['[data-testid="dialog-paragraphs"] p', '.datum-field-message:not(:lang(ja))', '.datum-popover-content[role="dialog"] > p', '[data-table-demo="live"] .datum-table-cell-text']
     .map((s) => getComputedStyle(document.querySelector(s)).wordBreak));
   await page.keyboard.press('Escape');
-  check(`dialog, popover and table (${density}): Japanese breaks between phrases, and other text as before`, breaks.every((b) => b === 'auto-phrase') && latin.every((b) => b === 'normal'), `${breaks.join(' ')} ${latin.join(' ')}`);
+  check(`dialog, field message, popover and table (${density}): Japanese breaks between phrases, and other text as before`, breaks.every((b) => b === 'auto-phrase') && latin.every((b) => b === 'normal'), `${breaks.join(' ')} ${latin.join(' ')}`);
   // #203: a wide table in a narrow dialog scrolls by itself.
   const wide = await page.evaluate(() => {
     const dialog = document.querySelector('[data-testid="dialog-table"]');

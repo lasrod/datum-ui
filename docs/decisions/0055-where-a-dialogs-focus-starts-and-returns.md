@@ -34,4 +34,9 @@ another's place: the second records a button in the first.
 ## Consequences
 
 - An `alertdialog` with a `danger` action and no `autoFocus` starts on its safe action, not on itself.
+- **Added by #226.** Focus returned in the frame after the dialog went, and a dialog taken away whole after awaited work
+  could still have the page behind it inert then: focus was lost, always in Firefox and WebKit and most of the time in
+  Chromium where it was measured. Where focus goes is now settled once React Aria has freed the page, and not before,
+  as what opened the dialog looks unable to take focus until then. A `Popover` closed by the product after awaited work
+  has the same risk and no such care (`backlog.md`).
 - Without `returnFocus`, focus can still be left on the body when the origin has gone.
