@@ -24,6 +24,8 @@ type FieldCommon = LanguageProps & {
   error?: ReactNode;
   /** Text prefix that marks the message as an error without relying on colour. Localise it. */
   errorLabel?: ReactNode;
+  /** Monospace, for a value that is an identifier or a code rather than words, such as "en-GB". */
+  mono?: boolean;
 };
 
 type SingleLineFieldProps = FieldCommon & Omit<ComponentPropsWithRef<'input'>, 'size'> & {
@@ -58,7 +60,7 @@ const MAX_ROWS = 10;
  * boundary so the value/unit pair reads as one quantity and units line up down a panel.
  */
 export function Field({
-  label, hideLabel, hint, error, errorLabel = 'Error', toggletip, status, id, className,
+  label, hideLabel, hint, error, errorLabel = 'Error', mono, toggletip, status, id, className,
   language, languageName, locale, languageLabel, noLanguageLabel, 'aria-describedby': describedBy, ...props
 }: FieldProps) {
   const autoId = useId();
@@ -87,7 +89,7 @@ export function Field({
     control = (
       <textarea
         id={inputId}
-        className="datum-input"
+        className={cx('datum-input', mono && 'datum-mono')}
         rows={rows}
         lang={langOf(language)}
         data-max-rows={unbounded ? 'none' : undefined}
@@ -103,7 +105,7 @@ export function Field({
       <div className="datum-input-group">
         <input
           id={inputId}
-          className="datum-input"
+          className={cx('datum-input', mono && 'datum-mono')}
           lang={langOf(language)}
           data-numeric={numeric ? '' : undefined}
           inputMode={numeric ? 'decimal' : undefined}
@@ -190,6 +192,8 @@ export type ReadOnlyFieldProps = Omit<ComponentPropsWithRef<'div'>, 'children'> 
   toggletip?: ReactNode;
   /** A `Status` at the label row's end, the group's description, as on `FieldLabel`. */
   status?: ReactNode;
+  /** Monospace, for an identifier or a code, as on `Field`. */
+  mono?: boolean;
 };
 
 /**
@@ -198,7 +202,7 @@ export type ReadOnlyFieldProps = Omit<ComponentPropsWithRef<'div'>, 'children'> 
  * in its language. Not a Tab stop: a value that can be changed elsewhere is not a control here.
  */
 export function ReadOnlyField({
-  label, children, toggletip, status, id, className,
+  label, children, toggletip, status, mono, id, className,
   language, languageName, locale, languageLabel, noLanguageLabel, 'aria-describedby': describedBy, ...rest
 }: ReadOnlyFieldProps) {
   const autoId = useId();
@@ -214,7 +218,7 @@ export function ReadOnlyField({
         {toggletip}
         {status ? <span id={`${base}-status`} className="datum-field-label-status">{status}</span> : null}
       </div>
-      <p className="datum-field-value" lang={langOf(language)}>{children}</p>
+      <p className={cx('datum-field-value', mono && 'datum-mono')} lang={langOf(language)}>{children}</p>
       {detail ? <span id={`${base}-language`} className="datum-visually-hidden">{detail}</span> : null}
     </div>
   );

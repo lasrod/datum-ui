@@ -387,6 +387,40 @@ describe('Table', () => {
       }
     });
 
+    it('keeps the language of each part of a cut cell in its tooltip (#212)', () => {
+      vi.useFakeTimers();
+      const wide = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400);
+      const narrow = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+      try {
+        const columns: TableColumn<Evidence>[] = [
+          { id: 'ident', header: 'ID', cell: (r) => r.ident, rowHeader: true },
+          {
+            id: 'name', header: 'Name', truncate: true, links: true,
+            cell: () => <>Cites <span lang="ja">制動<b>試験</b></span><span className="datum-visually-hidden"> hidden</span> and <a href="#r" lang="de">Bericht <i>4</i></a></>,
+          },
+        ];
+        render(
+          <DatumRoot theme="light" density="compact" lang="en">
+            <Table label="Evidence" columns={columns} rows={EVIDENCE} getRowId={(r) => r.id} selected={EVIDENCE[0]!.id} onSelect={() => {}} />
+          </DatumRoot>,
+        );
+        const runs = () => [...screen.getByRole('tooltip').querySelectorAll('span')].map((el) => [el.textContent, el.getAttribute('lang'), el.className]);
+        const first = screen.getAllByRole('row')[1]!;
+        act(() => first.focus());
+        act(() => { vi.advanceTimersByTime(1000); });
+        // The rest is in the page's language, which is the tooltip's: no lang of its own.
+        expect(screen.getByRole('tooltip')).toHaveTextContent('Cites 制動試験 and Bericht 4');
+        expect(runs()).toEqual([['制動試験', 'ja', ''], ['Bericht 4', 'de', '']]);
+        fireEvent.keyDown(first, { key: 'F2' });
+        act(() => { vi.advanceTimersByTime(1000); });
+        expect(runs()).toEqual([['制動試験', 'ja', ''], ['Bericht 4', 'de', 'datum-table-tooltip-current']]);
+      } finally {
+        wide.mockRestore();
+        narrow.mockRestore();
+        vi.useRealTimers();
+      }
+    });
+
     it('a cut cell goes back to its start as focus goes to a link in another cell of the row (#135)', () => {
       const columns: TableColumn<Evidence>[] = [
         { id: 'ident', header: 'ID', cell: (r) => r.ident, rowHeader: true },

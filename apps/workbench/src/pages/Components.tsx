@@ -839,6 +839,8 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
             ['text', (s) => <Field label="Name" defaultValue="Ego" disabled={s === 'disabled'} />],
             ['invalid', (s) => <Field label="Name" defaultValue="" error="Enter a name." disabled={s === 'disabled'} />],
             ['hint', (s) => <Field label="Name" defaultValue="Ego" hint="Shown in the outliner" disabled={s === 'disabled'} />],
+            ['code (mono)', (s) => <Field mono label="Language tag" defaultValue="zh-Hant-TW" disabled={s === 'disabled'} />],
+            ['code, read-only', () => <ReadOnlyField mono label="Language tag">zh-Hant-TW</ReadOnlyField>],
           ]}
         />
       </Block>

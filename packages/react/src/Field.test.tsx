@@ -196,6 +196,12 @@ describe('ReadOnlyField (decisions/0051)', () => {
   });
 });
 
+it('sets an identifier or a code in mono, and not its label (#214)', () => {
+  render(<><Field mono label="Tag" defaultValue="en-GB" /><Field mono multiline label="Tags" /><ReadOnlyField mono label="Path">a/b</ReadOnlyField></>);
+  for (const el of [...screen.getAllByRole('textbox'), screen.getByText('a/b')]) expect(el).toHaveClass('datum-mono');
+  expect(document.querySelectorAll('.datum-mono')).toHaveLength(3);
+});
+
 it('gives a product the lang the fields set, for text in a language of its own (#196)', () => {
   expect([langOf('en_US'), langOf('ja'), langOf(null), langOf(undefined)]).toEqual(['en-US', 'ja', '', undefined]);
 });

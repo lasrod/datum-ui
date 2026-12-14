@@ -36,7 +36,8 @@
  * The trigger is a field: a raised fill with a bottom line, whose full box returns on hover,
  * while open, invalid and disabled (decisions/0015), and a chevron at its end. It takes the
  * width of its container, and a long value ends in an ellipsis on one line; give its full text
- * in a tooltip, as the React wrapper does. data-invalid on the trigger draws the error boundary.
+ * in a tooltip, as the React wrapper does. An option's detail is read with it: here in its name,
+ * since an option is named by its content. data-invalid on the trigger draws the error boundary.
  *
  * The list is a menu's surface, rows and keys. The chosen option has a mark in a reserved
  * column, as a menu's checked item does: a value is a setting, so it takes no list edge. An
