@@ -890,23 +890,38 @@ type PopoverProps = {
   /** The button that opens it. */
   trigger: PressableElement;
   placement?: Placement;
-  /** The content, or a function that receives `close`. */
-  children: ReactNode | ((close: () => void) => ReactNode);
+  /**
+   * A sentence or two that says what it is about, or its whole message, drawn as its first paragraph. It is the
+   * popover's description, read as focus moves in. Without one it has none, as a `Dialog` (decisions/0053).
+   */
+  description?: ReactNode;
+  /** The content, or a function that receives `close`. Optional where the `description` is all of it. */
+  children?: ReactNode | ((close: () => void) => ReactNode);
 };
+
+/** Whether a description was given: `cond && text` gives none when `cond` is false. */
+const isGiven = (description: ReactNode) => description !== undefined && description !== null && description !== false;
 
 /**
  * Anchored, non-modal content that can hold controls. Focus moves in and returns
  * to the trigger; Escape or a click outside closes it.
  */
-export function Popover({ label, trigger, placement = 'bottom start', children }: PopoverProps) {
+export function Popover({ label, trigger, placement = 'bottom start', description, children }: PopoverProps) {
   const root = useOverlayRoot();
+  const descriptionId = useId();
+  const described = isGiven(description);
   useInputTracking();
   return (
     <DialogTrigger onOpenChange={quietFocusReturn}>
       <Pressable>{trigger}</Pressable>
       <AriaPopover {...root} className="datum-popover" placement={placement} offset={OVERLAY_OFFSET}>
-        <AriaDialog aria-label={label} className="datum-popover-content">
-          {({ close }) => (typeof children === 'function' ? children(close) : children)}
+        <AriaDialog aria-label={label} aria-describedby={described ? descriptionId : undefined} className="datum-popover-content">
+          {({ close }) => (
+            <>
+              {described && <p id={descriptionId}>{description}</p>}
+              {typeof children === 'function' ? children(close) : children}
+            </>
+          )}
         </AriaDialog>
       </AriaPopover>
     </DialogTrigger>
@@ -989,7 +1004,7 @@ function useReturnFocus(open: boolean, returnFocus: DialogProps['returnFocus']) 
 export function Dialog({ title, toggletip, open, onOpenChange, actions, role = 'dialog', description, initialFocus, returnFocus, children, className }: DialogProps) {
   const root = useOverlayRoot();
   const descriptionId = useId();
-  const described = description !== undefined && description !== null && description !== false;
+  const described = isGiven(description);
   const restoreFocus = useReturnFocus(open, returnFocus);
   useInputTracking();
   return (

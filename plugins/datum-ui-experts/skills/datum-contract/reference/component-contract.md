@@ -217,8 +217,12 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   (`decisions/0053`, #37, #159). Give `Dialog` a `description`: what the dialog is for, or its whole message,
   drawn first in the body. A `dialog` without one has no description; an `alertdialog` without one is
   described by its body's paragraphs, without the controls in or under them.
-- Japanese in a dialog's title and sentences, and in a `Status`, breaks between phrases, not inside a word, where the browser can
-  tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root.
+- A `Popover` takes a `description` on the same terms (#205): its first paragraph, read as focus moves in. A
+  popover without one has none. Plain HTML points its `aria-describedby` at that paragraph.
+- A dialog's content is as wide as the dialog. What is wider, such as a `Table`, goes in a scroller of its own in the
+  body, so the title and the actions stay in view (#203).
+- Japanese in a dialog's title and sentences, a popover's sentences (the `<p>`s straight in it), a `Table`'s cells and a `Status`
+  breaks between phrases, not inside a word, where the browser can tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root.
 - An overlay hears Escape, and the press or key that closes it, from the moment it is drawn (#152).
 - Menu items that hold options are `menuitemcheckbox` or `menuitemradio`, with a mark in a reserved
   column. A shortcut describes its item; it is not in its name.

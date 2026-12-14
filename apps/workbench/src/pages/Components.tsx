@@ -39,6 +39,8 @@ import {
   ToolbarSpacer,
   Tooltip,
   type QuantityDef,
+  Table,
+  type TableColumn,
 } from '@assurance-forge/datum-react';
 
 import { DiagramLive, DiagramMatrix, DiagramZooms } from '../lib/diagramDemo';
@@ -59,6 +61,18 @@ import { TimeSeriesChartSpecimen } from '../components/time-series-chart/TimeSer
 import { WorkspaceSpecimen } from '../components/workspace/WorkspaceSpecimen';
 import { ButtonSpecimen } from '../components/button/ButtonSpecimen';
 import { ExternalLinkSpecimen } from '../components/external-link/ExternalLinkSpecimen';
+
+// The lines of a file a product could not import, for a table in a dialog.
+type RefusedLine = { id: string; line: string; element: string; reason: string };
+const REFUSED: RefusedLine[] = [
+  { id: 'r1', line: '12', element: 'ControlGoal', reason: 'It has no supertype' },
+  { id: 'r2', line: '48', element: 'ReviewNote', reason: 'The name is used twice' },
+];
+const REFUSED_COLUMNS: TableColumn<RefusedLine>[] = [
+  { id: 'line', header: 'Line', cell: (r) => r.line, width: '3rem', align: 'end' },
+  { id: 'element', header: 'Element', cell: (r) => r.element, minWidth: '9rem', rowHeader: true },
+  { id: 'reason', header: 'Reason', cell: (r) => r.reason, minWidth: '12rem' },
+];
 
 const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2, max: 5, step: 0.1 };
 const OFFSET: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
@@ -1105,7 +1119,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Popover" note="Anchored and non-modal, and it can hold controls. Focus moves in and returns to the trigger; Escape or a click outside closes it.">
+      <Block title="Popover" note="Anchored and non-modal, and it can hold controls. Focus moves in and returns to the trigger; Escape or a click outside closes it. Its description, a sentence or two drawn first, is read as focus moves in.">
         <div className="wb-surface wb-row">
           <Popover label="Example" trigger={<Button>Open popover</Button>}>
             {(close) => (
@@ -1116,6 +1130,16 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
               </>
             )}
           </Popover>
+          <Popover label="Read-only" trigger={<Button>Read-only</Button>}
+            description="Another window has this case open, so changes here are not kept. Close it there to edit here.">
+            {(close) => <div><Button onClick={close}>Close</Button></div>}
+          </Popover>
+          <div className="datum-popover wb-static-overlay" lang="ja" data-testid="popover-ja" style={{ inlineSize: '14rem' }}>
+            <div className="datum-popover-content">
+              <p>このケースは別のウィンドウで開いているため、ここでの変更は保存されません。</p>
+              <div><Button>閉じる</Button></div>
+            </div>
+          </div>
         </div>
       </Block>
 
@@ -1147,6 +1171,19 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
               <h3 className="datum-dialog-title">「ブレーキ制御ケース」への変更の保存を許可しますか？</h3>
               <div className="datum-dialog-body"><p>保存していない変更は、このレビューを閉じると復元できません。内容を確認してから保存してください。</p></div>
               <div className="datum-dialog-actions"><Button>キャンセル</Button><Button variant="primary">許可</Button></div>
+            </div>
+          </div>
+          {/* A 320px window's dialog: the table scrolls in its own scroller, and the title and the actions keep the dialog's width. */}
+          <div className="datum-dialog wb-static-overlay" data-testid="dialog-table" style={{ inlineSize: '17rem' }}>
+            <div className="datum-dialog-content">
+              <h3 className="datum-dialog-title">The file was not imported</h3>
+              <div className="datum-dialog-body">
+                <p>Nothing in the case has changed. Correct the lines below and import the file again.</p>
+                <div style={{ overflow: 'auto' }}>
+                  <Table label="Refused lines" columns={REFUSED_COLUMNS} rows={REFUSED} getRowId={(r) => r.id} selected={null} onSelect={() => {}} />
+                </div>
+              </div>
+              <div className="datum-dialog-actions"><Button>Choose another file</Button><Button variant="primary">Close</Button></div>
             </div>
           </div>
         </div>

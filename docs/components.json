@@ -481,7 +481,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-popover" }
       ],
       "contract": ["Overlays"],
-      "decisions": ["0009"],
+      "decisions": ["0009", "0053"],
       "keyboard": [
         { "in": "packages/react/src/datum.test.tsx", "label": "moves focus in, and Escape returns it to the trigger" }
       ],

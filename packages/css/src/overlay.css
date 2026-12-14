@@ -130,6 +130,11 @@
     outline: none;
   }
 
+  :where(.datum-popover-content) > p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
   /* --- Menu ----------------------------------------------------------------- */
   .datum-menu {
     min-inline-size: 11rem;
@@ -358,6 +363,9 @@
 
   .datum-dialog-content {
     display: grid;
+    /* As wide as the dialog, whatever is in it: a table scrolls in its own scroller, and the title and the
+     * actions stay in view (#203). */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--datum-space-12);
     padding: var(--datum-space-16);
     outline: none;
@@ -396,7 +404,8 @@
 
   /* Japanese breaks between phrases, not inside a word, where the browser can tell them apart (Chromium;
      others break between any two characters, as before): #126, #133. A phrase longer than the line still wraps. The title and the sentences only, as
-     the property is inherited, and a field's text must wrap where the field does. */
+     the property is inherited, and a field's text must wrap where the field does. A popover's sentences too (#205). */
+  .datum-popover-content > p:lang(ja),
   .datum-dialog-title:lang(ja),
   .datum-dialog-body > p:lang(ja) {
     word-break: auto-phrase;

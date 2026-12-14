@@ -36,3 +36,5 @@ are forms or structured content and want no description. 4 have a sentence about
 - A control inside one of an alert dialog's paragraphs was still read with it. Since #175 it is not: the
   paragraphs' words without it are kept in a hidden element that describes the dialog. A toggletip by the title, outside
   the name and the description, is #95.
+- A `Popover` takes a `description` on the same terms since #205: read as focus moves in, and none without it. It had
+  no way to say the sentence it opens for.

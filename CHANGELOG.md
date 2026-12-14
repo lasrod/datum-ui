@@ -12,6 +12,8 @@ break the contract, and this file says how to migrate. See
   description, as `Field` and `Section` do (#95, #96, `decisions/0056`). Plain HTML puts a dialog's title and its
   mark in a `.datum-dialog-title-row`. A product's stand-ins for these can go.
 - `StatusBarMessage` takes a `tone`: `error` for what was refused or failed, `warning` for what was done with a loss (#98, `decisions/0058`).
+- `Popover` takes a `description`, as `Dialog` does: a sentence or two drawn first and read as focus moves in (#205,
+  `decisions/0053`). A `<p>` straight in a popover no longer has the browser's margins.
 - `langOf` is exported: the `lang` for text in a language, as the fields set it, for a product that marks such text
   itself (#196). A product's own copy can go.
 
@@ -26,6 +28,10 @@ break the contract, and this file says how to migrate. See
   a focus that `onConfirm` makes itself no longer calls `onCancel` too.
 - `ListBox`, `Tree` and `Table`: in Firefox a row that a key moves to is scrolled wholly into view, as it already was
   in Chromium and WebKit (#202). Before, part of it could stay cut off by its scroller.
+- `Dialog`: a wide `Table` in its body no longer widens the title, the actions and the body past a narrow dialog (#203).
+  Put the table in a scroller of its own, which now scrolls by itself.
+- Japanese in a `Table`'s cells and in a popover's sentences breaks between phrases, not inside a word, in Chromium
+  (#204, #205).
 - `Workspace`: a tier change that leaves the focus on a closed dock's view button no longer loses it at the next one
   (#200). The focus goes back to the control it was on, or to the view's first control when it was on the button
   already. Hiding a dock moves the focus to the button of the view that was on, not the first view's. Before, it could go to a field in the centre, such as a canvas's zoom.
