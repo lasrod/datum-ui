@@ -1,4 +1,5 @@
 import {
+  cloneElement,
   createContext,
   isValidElement,
   useCallback,
@@ -14,8 +15,11 @@ import {
   type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
+  type Ref,
   type RefObject,
+  type SyntheticEvent,
 } from 'react';
+import { mergeProps } from 'react-aria/mergeProps';
 import {
   Dialog as AriaDialog,
   DialogTrigger,
@@ -44,7 +48,7 @@ import { leadSeparator } from './HelpLead';
 import { AnchoredTooltip, type AnchorRect } from './AnchoredTooltip';
 import { useOverlayRoot } from './DatumRoot';
 import { focusableIn, useNextInteraction, useOneOpenTip } from './interaction';
-import { cx, isRtl, nextIndex } from './internal';
+import { assignRef, cx, isRtl, nextIndex } from './internal';
 import { Said, useSaid } from './Reason';
 
 /** One element that accepts a ref and its press or focus props, usually a DATUM Button. */
@@ -97,6 +101,32 @@ const saysWhy = (child: unknown) => {
   return !!props.unavailable && !!props.reason;
 };
 
+/** What a press starts with, which is where React Aria opens an overlay: before the click, which is all a button ignores. */
+const PRESS_STARTS = ['onPointerDown', 'onMouseDown', 'onTouchStart', 'onKeyDown', 'onClick'] as const;
+
+/**
+ * A trigger that is unavailable or loading opens nothing, by pointer or key (#225): a press says its reason,
+ * or does nothing while it loads. Read from the element as the press comes, so a product's own component that
+ * ends in a DATUM button counts too. It is `Pressable`'s child: what React Aria gives it goes on to the trigger,
+ * and the trigger's own handlers are called either way.
+ */
+function Opener({ trigger, ref, ...given }: { trigger: PressableElement; ref?: Ref<HTMLElement> }) {
+  const guarded: Record<string, unknown> = { ...given };
+  for (const name of PRESS_STARTS) {
+    const open = guarded[name];
+    if (typeof open !== 'function') continue;
+    guarded[name] = (event: SyntheticEvent) => {
+      if (!event.currentTarget.matches('[aria-disabled="true"], [aria-busy="true"]')) open(event);
+    };
+  }
+  const own = (trigger.props as { ref?: Ref<HTMLElement> }).ref;
+  const setRef = useCallback((node: HTMLElement | null) => {
+    assignRef(own, node);
+    assignRef(ref, node);
+  }, [own, ref]);
+  return cloneElement(trigger, { ...mergeProps(guarded, trigger.props as object), ref: setRef } as object);
+}
+
 type Placement = 'top' | 'bottom' | 'start' | 'end' | 'top start' | 'top end' | 'bottom start' | 'bottom end';
 
 /* --- Menu ------------------------------------------------------------------- */
@@ -141,10 +171,10 @@ export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAc
       <MenuTrigger onOpenChange={quietFocusReturn}>
         {tooltip ? (
           <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={saysWhy(trigger)}>
-            <Pressable ref={triggerRef}>{trigger}</Pressable>
+            <Pressable ref={triggerRef}><Opener trigger={trigger} /></Pressable>
             <AriaTooltip {...root} className="datum-tooltip" data-react-aria-top-layer="" offset={TOOLTIP_OFFSET}>{tooltip}</AriaTooltip>
           </TooltipTrigger>
-        ) : <Pressable ref={triggerRef}>{trigger}</Pressable>}
+        ) : <Pressable ref={triggerRef}><Opener trigger={trigger} /></Pressable>}
         <AriaPopover {...root} className="datum-popover" data-kind="menu" placement={placement} offset={OVERLAY_OFFSET}>
           <MenuList label={label}>{children}</MenuList>
         </AriaPopover>
@@ -933,7 +963,7 @@ export function Popover({ label, trigger, placement = 'bottom start', descriptio
   useInputTracking();
   return (
     <DialogTrigger onOpenChange={quietFocusReturn}>
-      <Pressable>{trigger}</Pressable>
+      <Pressable><Opener trigger={trigger} /></Pressable>
       <AriaPopover {...root} className="datum-popover" placement={placement} offset={OVERLAY_OFFSET}>
         <AriaDialog aria-label={label} aria-describedby={described ? descriptionId : undefined} className="datum-popover-content">
           {({ close }) => (
@@ -996,25 +1026,44 @@ const takesFocus = (element: Element) =>
 const FOCUS_OVERLAY = '.datum-popover, .datum-dialog';
 
 /**
- * React Aria's `restoreFocus` for `returnFocus`. It remembers what had focus as the dialog opened, as React
+ * When the page behind a dialog can take focus again. React Aria makes it inert while the dialog is open, and
+ * frees it in an effect's cleanup. After a press that comes before the frame in which focus returns; after
+ * awaited work it can come later, and focus given to an inert element goes nowhere (#226).
+ */
+type PageFree = { free: boolean; then: (() => void) | null };
+
+/**
+ * React Aria's `restoreFocus`. With `returnFocus`, it remembers what had focus as the dialog opened, as React
  * Aria does, to know whether that has gone by itself: then `returnFocus` goes before React Aria's own choice,
  * the first control of the dialog around this one. When it went with a menu or dialog it was in, React Aria
- * knows what had opened that, and focus goes there.
+ * knows what had opened that, and focus goes there. Where focus goes is settled once the page is free.
  */
 function useReturnFocus(open: boolean, returnFocus: DialogProps['returnFocus']) {
   const from = useRef<{ open: boolean; element: Element | null; overlay: Element | null }>({ open: false, element: null, overlay: null });
+  const page = useRef<PageFree>({ free: true, then: null });
   if (!open) from.current.open = false; // what it remembers is read after this, as the dialog is taken away
   else if (!from.current.open && typeof document !== 'undefined') {
     const element = document.activeElement === document.body ? null : document.activeElement;
     from.current = { open, element, overlay: element?.closest(FOCUS_OVERLAY) ?? null };
   }
-  if (!returnFocus) return undefined;
-  return ({ defaultTarget }: { defaultTarget: (Element & HTMLOrSVGElement) | null }) => {
+  type Target = (Element & HTMLOrSVGElement) | null;
+  const choose = (defaultTarget: Target): Target => {
+    if (!returnFocus) return defaultTarget;
     const { element, overlay } = from.current;
     const handedOn = element?.isConnected || (overlay && !overlay.isConnected);
     if (defaultTarget && handedOn && takesFocus(defaultTarget)) return defaultTarget;
     return focusableIn(returnFocus()) ?? defaultTarget;
   };
+  const restoreFocus = ({ defaultTarget }: { defaultTarget: Target }) => {
+    if (page.current.free) return choose(defaultTarget);
+    page.current.then = () => {
+      // Something else has taken focus since: the product, or the dialog that came next.
+      if (document.activeElement === document.body) choose(defaultTarget)?.focus({ preventScroll: true });
+    };
+    // React Aria then does nothing. Its type leaves `false` out; taken as `null`, it would try what cannot take focus yet.
+    return false as unknown as null;
+  };
+  return { restoreFocus, page };
 }
 
 /**
@@ -1025,7 +1074,7 @@ export function Dialog({ title, toggletip, open, onOpenChange, actions, role = '
   const root = useOverlayRoot();
   const descriptionId = useId();
   const described = isGiven(description);
-  const restoreFocus = useReturnFocus(open, returnFocus);
+  const { restoreFocus, page } = useReturnFocus(open, returnFocus);
   useInputTracking();
   return (
     <ModalOverlay {...root} className="datum-dialog-scrim" isOpen={open} onOpenChange={onOpenChange} isDismissable={role === 'dialog'} restoreFocus={restoreFocus}>
@@ -1043,7 +1092,7 @@ export function Dialog({ title, toggletip, open, onOpenChange, actions, role = '
                 {described && <p id={descriptionId}>{description}</p>}
                 {children}
               </DialogBody>
-              <DialogActions initialFocus={initialFocus} alert={role === 'alertdialog'}>{actions(close)}</DialogActions>
+              <DialogActions initialFocus={initialFocus} page={page} alert={role === 'alertdialog'}>{actions(close)}</DialogActions>
             </>
           )}
         </AriaDialog>
@@ -1056,10 +1105,20 @@ export function Dialog({ title, toggletip, open, onOpenChange, actions, role = '
  * A dialog's buttons, and where focus starts. That waits for an effect, when React Aria knows the dialog: a
  * dialog around this one would take back a focus from before that. It is inside React Aria's dialog, so its
  * effect comes before the one in which that takes focus itself, which it does only when none is inside.
- * However the dialog goes, closed or taken away, focus returns without a ring after a press (#174).
+ * However the dialog goes, closed or taken away, focus returns without a ring after a press (#174), and the
+ * page is free once the cleanups of which this is one have run (#226).
  */
-function DialogActions({ initialFocus, alert, children }: { initialFocus: DialogProps['initialFocus']; alert: boolean; children: ReactNode }) {
+function DialogActions({ initialFocus, page, alert, children }: { initialFocus: DialogProps['initialFocus']; page: RefObject<PageFree>; alert: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // One for each time it mounts: StrictMode mounts twice, and the first going frees nothing.
+    const mine: PageFree = { free: false, then: null };
+    page.current = mine;
+    return () => queueMicrotask(() => {
+      mine.free = true;
+      mine.then?.();
+    });
+  }, [page]);
   useEffect(() => {
     const row = ref.current;
     const dialog = row?.closest('.datum-dialog-content');

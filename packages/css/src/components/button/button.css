@@ -10,6 +10,10 @@
  * most one, and none where no action leads), ghost (toolbars, dense rows), danger (destructive: outlined error text; the status
  * colours are not validated as fills — VALIDATION.md).
  *
+ * Loading: the spinner takes the label's place after 300 ms, in the same width, so nothing beside the button
+ * moves and a quick answer shows no spinner (decisions/0062). The label is transparent, not removed: it is
+ * still the button's name. The page ignores clicks while it runs.
+ *
  * Disabled: prefer aria-disabled="true" over [disabled] when the control must
  * stay focusable to explain why it is unavailable. It then says why (decisions/0038):
  *
@@ -170,28 +174,56 @@
   }
 
   .datum-button[data-loading] {
+    position: relative;
     cursor: progress;
+    animation: datum-loading-label 1ms linear 300ms forwards;
+  }
+
+  /* An icon, or words in an element of their own colour. Opacity keeps them in the name, as visibility would not. */
+  .datum-button[data-loading] > * {
+    animation: datum-loading-hide 1ms linear 300ms forwards;
   }
 
   .datum-button[data-loading]::after {
     content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
     inline-size: var(--datum-icon-size-small);
     block-size: var(--datum-icon-size-small);
-    border: var(--datum-stroke-focus) solid currentColor;
+    border: var(--datum-stroke-focus) solid var(--_fg); /* currentColor has gone with the label. */
     border-inline-end-color: transparent;
     border-radius: 50%;
-    animation: datum-spin 800ms linear infinite;
+    animation: datum-spin 800ms linear infinite, datum-loading-show 1ms linear 300ms backwards;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .datum-button[data-loading]::after {
-      animation-duration: 2400ms;
+      animation-duration: 2400ms, 1ms;
     }
   }
 
   @keyframes datum-spin {
     to {
       rotate: 1turn;
+    }
+  }
+
+  @keyframes datum-loading-label {
+    to {
+      color: transparent;
+    }
+  }
+
+  @keyframes datum-loading-hide {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes datum-loading-show {
+    from {
+      opacity: 0;
     }
   }
 
@@ -204,6 +236,19 @@
     .datum-button[aria-pressed="true"]:focus-visible {
       outline: 4px double CanvasText;
       outline-offset: 0;
+    }
+
+    /* Forced, the label could not be transparent: the button takes the system's colours itself. */
+    .datum-button[data-loading] {
+      --_bg: ButtonFace;
+      --_fg: ButtonText;
+      --_border: ButtonText;
+
+      forced-color-adjust: none;
+    }
+
+    .datum-button[data-loading]:focus-visible {
+      outline-color: Highlight;
     }
 
     /* Surfaces are gone, so an unavailable button says so with the system colour. */

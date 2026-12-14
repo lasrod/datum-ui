@@ -13,6 +13,8 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
+- A `Popover`, `Menu` or `Select` that the product closes after awaited work may lose the focus as a `Dialog` did
+  (#226): React Aria's popover makes the page inert too, and takes no `restoreFocus`. Not measured and not reported.
 - External link, menu note and links in Table cells (`decisions/0045`, `0046`; #121 to #124): only Chromium
   was measured, and only its accessibility tree read; no real screen reader (NVDA, JAWS, VoiceOver) has read
   the link's "(opens …)" words, the grid's links hint or F2 into a cell. Firefox and WebKit unchecked,
