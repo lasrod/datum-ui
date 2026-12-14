@@ -1,4 +1,5 @@
 import { memo, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { focusRowInView } from '../../interaction';
 import { cx, isRtl } from '../../internal';
 import { useRowWindow, WINDOW_FROM } from '../../windowing';
 
@@ -134,7 +135,7 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
   const reach = (value: V, focus: boolean) => {
     const element = rowElement(value);
     if (!element) return false;
-    if (focus) element.focus();
+    if (focus) focusRowInView(element);
     else element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     view.update();
     return true;

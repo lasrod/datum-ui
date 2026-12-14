@@ -327,6 +327,8 @@ export function Workspace({
   const [mergedViews, setMergedViews] = useState<string[]>([]);
   const hadFocus = useRef(false);
   const held = useRef<Held | null>(null);
+  // What a tier change put on the button that stands for a view, for the next change to give back (#200).
+  const standIn = useRef<{ element: Element; was: Held } | null>(null);
   const arranged = arrange(tier, { start, end, bottom }, copy);
   const hosts = (['start', 'end', 'bottom'] as const).flatMap((position) => {
     const host = arranged[position];
@@ -362,15 +364,19 @@ export function Workspace({
   };
   function heldNow(): Held | null {
     const active = document.activeElement;
-    const from = hosts.find(({ host }) => dockElement(host.id)?.contains(active))?.host;
+    const from = hosts.find(({ host }) => (dockElement(host.id) ?? railElement(host.id))?.contains(active))?.host;
     if (!active || !from) return null;
-    const view = isStacked(from) ? active.closest<HTMLElement>('.datum-workspace-stack-view')?.dataset.view : activeOf(from);
-    const box = view === undefined ? undefined : boxOf(from, view);
-    if (view === undefined || !box) return null;
+    // A rail button holds the focus for its view; the button that shows a closed dock, for the view it opens on.
+    const view = !isOpen(from) ? (active as HTMLElement).dataset.workspaceRailView ?? activeOf(from)
+      : isStacked(from) ? active.closest<HTMLElement>('.datum-workspace-stack-view, .datum-workspace-stack > .datum-rail')?.dataset.view
+        : activeOf(from);
+    if (view === undefined) return null;
+    if (standIn.current?.element === active && standIn.current.was.view === view) return standIn.current.was;
+    const box = boxOf(from, view);
     return {
       view,
       on: active.matches(ITS_HIDE) ? 'hide' : active.matches(ITS_TAB) ? 'tab' : 'control',
-      index: controlsOf(box).indexOf(active as HTMLElement),
+      index: box ? controlsOf(box).indexOf(active as HTMLElement) : -1,
       element: active,
     };
   }
@@ -402,17 +408,20 @@ export function Workspace({
     if (!hadFocus.current) return;
     const found = was && holding(was.view);
     const box = found && (isStacked(found.host) || activeOf(found.host) === was.view) ? boxOf(found.host, was.view) : undefined;
-    const strayed = !!found && document.activeElement === was.element && !box?.contains(was.element);
+    // A rail button that is still drawn keeps the focus: it is the same button.
+    const strayed = !!found && document.activeElement === was.element && !box?.contains(was.element)
+      && !hosts.some(({ host }) => railElement(host.id)?.contains(was.element));
     if (document.activeElement !== document.body && !strayed) return;
     if (found) {
       const controls = box && was.on === 'control' ? controlsOf(box) : [];
       const same = controls[was.index];
       const kept = same?.tagName === was.element.tagName ? same : undefined;
-      const target = kept
+      const inside = kept
         ?? (was.on === 'control' ? box?.querySelector<HTMLElement>('[data-tier-focus]') ?? controls[0] : undefined)
-        ?? (was.on === 'hide' ? box?.querySelector<HTMLElement>(ITS_HIDE) : undefined)
-        ?? standsFor(found.host.id, was.view);
+        ?? (was.on === 'hide' ? box?.querySelector<HTMLElement>(ITS_HIDE) : undefined);
+      const target = inside ?? standsFor(found.host.id, was.view);
       if (target) {
+        standIn.current = inside ? null : { element: target, was };
         target.focus();
         if (kept) sameCaret(was.element, kept);
         return;
@@ -568,6 +577,10 @@ export function Workspace({
   }
   function dockElement(dock: WorkspaceDockId) {
     return root.current?.querySelector<HTMLElement>(`:scope > .datum-workspace-dock[data-dock="${dock}"]`);
+  }
+  /** The rail a closed dock leaves. */
+  function railElement(dock: WorkspaceDockId) {
+    return root.current?.querySelector<HTMLElement>(`:scope > .datum-rail[data-dock="${dock}"]`);
   }
   /** Where a view is drawn: its block in a stacked dock, else its dock. */
   function boxOf(host: Host, view: string) {

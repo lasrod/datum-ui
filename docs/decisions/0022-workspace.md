@@ -69,7 +69,7 @@ own copy, its dock layout, has drifted already (below).
 8. **Focus.** Closing moves focus to the rail button that replaced Hide; opening moves it to the selected
    tab, or to Hide when the dock has one view; a tier change that drops focus on `<body>` hands it to
    the subject, a tab, a field or a rail, if focus was inside at that moment (since #153, first to the same
-   control of the view that had it, which is then the view chosen in its new dock). `ref.focus(dock)` moves focus
+   control of the view that had it, which is then the view chosen in its new dock; since #200 a view's rail button counts as that view). `ref.focus(dock)` moves focus
    into a dock after the application opens it, as Show diagnostics does. The medium side dock now opens
    on its selected tab, as the bottom dock always did; it opened on Hide before.
 9. **Rails keep the dock's name** as their group name, a button per view with the view's label (so a

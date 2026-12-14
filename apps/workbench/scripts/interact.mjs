@@ -437,6 +437,17 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
   }
   check('tier change: the focus stays on the same tree item, at every tier and back (#153)', new Set(seen.map((s) => s.tier)).size === 3
     && seen.every((s) => s.item === 'Target 2' && s.tree === 'Outliner'), JSON.stringify(seen));
+  // #200: through a tier whose dock is closed, as at 200% zoom, the view's button holds the focus for it.
+  await page.getByRole('button', { name: 'Hide bottom dock' }).click();
+  await page.getByRole('treeitem', { name: /^Target 2/ }).click();
+  await page.setViewportSize({ width: 640, height: 900 });
+  await page.waitForTimeout(350);
+  const onButton = await page.evaluate(() => document.activeElement?.dataset.workspaceRailView ?? null);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.waitForTimeout(350);
+  const back = await at();
+  check('tier change: through a closed dock and back, the focus is on the same tree item (#200)', onButton !== null
+    && back.item === 'Target 2' && back.tree === 'Outliner', JSON.stringify({ onButton, back }));
   await page.context().close();
 }
 

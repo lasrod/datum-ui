@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
+import { focusRowInView } from '../../interaction';
 import { cx, ids as describedBy, isRtl, shownText } from '../../internal';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../Overlay';
 import { useRowWindow, WINDOW_FROM } from '../../windowing';
@@ -161,7 +162,7 @@ export function Table<R, K extends string>({
   const reach = (id: K, focus: boolean) => {
     const element = rowElement(id);
     if (!element) return false;
-    if (focus) element.focus();
+    if (focus) focusRowInView(element);
     else element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     view.update();
     return true;
