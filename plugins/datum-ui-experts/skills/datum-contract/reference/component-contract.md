@@ -233,7 +233,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   - The result is a `Status`, `success` or `error`, whose words say it, and what to do when it failed.
   - It stays until the next press, until what it is about changes, or until the dialog closes. Nothing times out.
   - A result of one line moves nothing. With too little room beside the buttons it has a line of its own, kept while it is
-    empty. A longer result can move the buttons by a few pixels, so keep it short: what happened, and what to do.
+    empty. A longer result can move the buttons, most in a narrow dialog, so keep it short: what happened, and what to do.
   - A modal is centred, so a line added to its body moves all above it by half the line. Anything else that comes in
     answer to a press has its room kept from the start.
 - **Ctrl+Enter (Cmd+Enter on a Mac) in a multi-line field confirms its dialog** (`decisions/0060`, #161): it does what a

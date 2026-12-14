@@ -1861,7 +1861,7 @@ for (const [density, width] of [['compact', 1280], ['touch', 1280], ['touch', 32
 }
 
 for (const density of ['compact', 'touch']) {
-  // In a dialog's actions: the buttons stay together at the end, and a result of one line adds no height, wide or narrow.
+  // In a dialog's actions: the buttons stay together at the end, and a result of one line adds no height, on its own line above them.
   const page = await open(hash({ page: 'components', density }));
   const at = await page.getByTestId('dialog-results').evaluate((dialog) => {
     const region = dialog.querySelector('.datum-dialog-actions > .datum-action-result');

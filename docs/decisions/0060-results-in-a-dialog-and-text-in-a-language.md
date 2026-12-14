@@ -36,7 +36,7 @@ Four questions from Assurance Forge on which each product, or each dialog, had i
 
 - **The result under the button, added when it comes:** the button moves as it is pressed.
 - **The result under the button, on a line kept for it** at every width: a gap before anything has happened, and a message
-  of two lines moves the button by 10px. Beside it, that message moves it by under 2px in a dialog of the usual width.
+  of two lines moves the button by about 9px. Beside it, that message moves it by under 2px in a dialog of the usual width.
 - **A modal that keeps its top edge** while its content changes (#156): it would no longer be centred, and what is under
   the new line would still move.
 - **A read-only text under its label:** the same text in two languages starts at two places.
