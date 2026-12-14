@@ -141,7 +141,15 @@ export default async function toggletipChecks({ hash, check, open, active, box, 
     check(`${at}: a select's toggletip is drawn once, and its list stays closed`, shown === 1 && await page.locator('[role="listbox"][data-rac]').count() === 0, String(shown));
     await page.keyboard.press('Escape');
     check(`${at}: Escape closes the toggletip and keeps the dialog`, await tip.getAttribute('aria-expanded') === 'false' && await dialog.isVisible());
+    // Opened by the pointer alone, with the focus elsewhere in the dialog: the first Escape is still the text's (#222).
+    await dialog.locator('input').first().focus();
+    await tip.hover();
+    await page.waitForFunction((el) => el.getAttribute('aria-expanded') === 'true', await tip.elementHandle());
     await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    const kept = await dialog.count() === 1 && await dialog.isVisible();
+    check(`${at}: Escape closes a toggletip opened by hovering and keeps the dialog`, kept && await tip.getAttribute('aria-expanded') === 'false');
+    if (kept) await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached' });
     await page.context().close();
   }

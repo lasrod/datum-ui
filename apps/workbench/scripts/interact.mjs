@@ -1698,9 +1698,11 @@ await workspaceChecks({ hash, check, open });
   // Escape dismisses it without moving focus, and the canvas keeps its own Escape for later.
   await canvas.focus();
   const before = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  await page.evaluate(() => document.addEventListener('keydown', () => { document.body.dataset.heard = 'yes'; }, { once: true }));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(50);
   const after = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  check('definitions: that Escape goes no further, so a dialog that held the term would stay', await page.evaluate(() => document.body.dataset.heard) === undefined);
   check('definitions: Escape dismisses it, and focus stays where it was', (await tip()) === null && before === after && after === 'Assurance diagram', `${before} → ${after}`);
   await page.mouse.move(hazard.left + 9, hazard.y);
   await page.waitForTimeout(500);
@@ -1896,6 +1898,17 @@ for (const density of ['compact', 'touch']) {
     return { want, got: [title.color, box.backgroundColor] };
   });
   check('dialog: in forced colours an open one takes the system\'s colours', colours.got.every((c, i) => c === colours.want[i]), JSON.stringify(colours));
+  await page.context().close();
+}
+
+{
+  // The base rule reaches pseudo-elements (#221): the spinner's 2px ring is inside its 16px.
+  const page = await open(hash({ page: 'components' }));
+  const spinner = await page.locator('.datum-button[data-loading]').first().evaluate((el) => {
+    const { boxSizing, width, height } = getComputedStyle(el, '::after');
+    return { boxSizing, width, height };
+  });
+  check('loading button: its spinner is 16px with its ring', spinner.boxSizing === 'border-box' && spinner.width === '16px' && spinner.height === '16px', JSON.stringify(spinner));
   await page.context().close();
 }
 

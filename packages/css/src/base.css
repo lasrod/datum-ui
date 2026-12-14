@@ -44,7 +44,10 @@
     --datum-splitter-hit: var(--datum-space-24);
   }
 
-  :where([data-datum]) :where(*, *::before, *::after) {
+  /* Apart: a pseudo-element inside :where() is dropped without a word (#221). */
+  :where([data-datum] *),
+  :where([data-datum] *)::before,
+  :where([data-datum] *)::after {
     box-sizing: border-box;
   }
 

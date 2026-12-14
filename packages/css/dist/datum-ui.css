@@ -289,7 +289,10 @@
     --datum-splitter-hit: var(--datum-space-24);
   }
 
-  :where([data-datum]) :where(*, *::before, *::after) {
+  /* Apart: a pseudo-element inside :where() is dropped without a word (#221). */
+  :where([data-datum] *),
+  :where([data-datum] *)::before,
+  :where([data-datum] *)::after {
     box-sizing: border-box;
   }
 
@@ -1789,8 +1792,8 @@
   .datum-select::after {
     content: "";
     flex: none;
-    inline-size: 6px;
-    block-size: 6px;
+    inline-size: 7px;
+    block-size: 7px;
     margin-inline: var(--datum-space-4);
     border-inline-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
     border-block-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
@@ -2419,8 +2422,8 @@
   .datum-section-header-row::before {
     content: "";
     flex: none;
-    inline-size: 6px;
-    block-size: 6px;
+    inline-size: 7px;
+    block-size: 7px;
     margin-inline: 3px;
     border-inline-end: var(--datum-stroke-active) solid currentColor;
     border-block-end: var(--datum-stroke-active) solid currentColor;
@@ -3361,8 +3364,8 @@
   .datum-list-item[aria-expanded] > .datum-tree-toggle::before {
     --_nudge: -2px;
     content: "";
-    inline-size: 6px;
-    block-size: 6px;
+    inline-size: 7px;
+    block-size: 7px;
     border-inline-end: var(--datum-stroke-active) solid currentColor;
     border-block-end: var(--datum-stroke-active) solid currentColor;
     rotate: -45deg;
@@ -3955,8 +3958,8 @@
   .datum-menu-item[aria-haspopup]::after {
     content: "";
     flex: none;
-    inline-size: 6px;
-    block-size: 6px;
+    inline-size: 7px;
+    block-size: 7px;
     margin-inline: var(--datum-space-4);
     border-inline-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
     border-block-end: var(--datum-stroke-active) solid var(--datum-text-secondary);

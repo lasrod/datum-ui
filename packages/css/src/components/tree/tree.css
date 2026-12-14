@@ -60,8 +60,8 @@
   .datum-list-item[aria-expanded] > .datum-tree-toggle::before {
     --_nudge: -2px;
     content: "";
-    inline-size: 6px;
-    block-size: 6px;
+    inline-size: 7px;
+    block-size: 7px;
     border-inline-end: var(--datum-stroke-active) solid currentColor;
     border-block-end: var(--datum-stroke-active) solid currentColor;
     rotate: -45deg;
