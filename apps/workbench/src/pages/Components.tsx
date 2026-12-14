@@ -1330,6 +1330,10 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
             <p style={{ margin: 0 }}>What the first part says.</p>
             <h3 className="datum-subheading">Second subheading: a long one wraps, and the rule above it stays whole</h3>
             <p style={{ margin: 0 }}>What the second part says.</p>
+            <section>
+              <h3 className="datum-subheading">Third, in a section element of its own</h3>
+              <p style={{ margin: 0 }}>What the third part says.</p>
+            </section>
           </div>
         </div>
       </Block>

@@ -362,7 +362,8 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   label alone, as seen, and `aria-expanded` says that it is closed: no "Show" before it (#100).
 - Parts that do not collapse, in a page, a panel or a dialog, have a `.datum-subheading` each (`decisions/0059`,
   #162): a section heading's size and weight, and after the first a thin rule with space above it. Parts that
-  a person may want to put away are a `Section`. It is a class on a real heading, whose level the page picks.
+  a person may want to put away are a `Section`. It is a class on a real heading, whose level the page picks. The parts
+  follow each other, or each is in a `<section>` of its own; in another wrapper a heading gets no rule.
 - Offer a route that needs no dragging (WCAG 2.5.7). The Splitter's keys do not count for a pointer
   user, and fixed presets are not equivalent to choosing a size: use steppers, as the Studio's
   Panel sizes dialog does. The same control is the equivalent for the 8px hit area at compact
@@ -925,7 +926,9 @@ visible text. Derive references rather than hard-coding them: a lane label comes
 
 In a heading or a sentence the reference is `inline` (`data-inline`, `decisions/0059`, #147): the size,
 weight, colour and line height of the text around it, with the underline. It is then no larger to touch than
-the text, which WCAG 2.5.8 allows in a sentence only: a reference alone in a row keeps the row's height.
+the text, which WCAG 2.5.8 allows in a sentence only: a reference alone in a row keeps the row's height. A
+browser lays a button out as one box, so punctuation after it can start a line: keep a short reference and its
+punctuation together in a `white-space: nowrap` span.
 
 ## External link
 

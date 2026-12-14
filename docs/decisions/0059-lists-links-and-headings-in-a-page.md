@@ -23,7 +23,8 @@ Assurance Forge has pages and dialogs of headings, text, fields and lists, where
    high as without it. Hovering thickens the underline. An identifier in the monospace face stays regular in a
    semibold heading: that face has one weight, and another would be a synthetic bold.
 3. **`.datum-subheading`:** a section heading's size and weight (control size, semibold). Each one after the first
-   has a thin rule, with 16px above the rule and 12px under it. It is a class and no component: it
+   has a thin rule, with 16px above the rule and 12px under it, whether the parts follow each other or each is in a
+   `<section>` of its own. It is a class and no component: it
    has no behaviour, and the page picks the heading level.
 
 ## Rejected
@@ -38,5 +39,7 @@ Assurance Forge has pages and dialogs of headings, text, fields and lists, where
 ## Consequences
 
 - The space round a subheading is made for normal flow. In a grid or a flex column the gap adds to it.
-- A long inline reference wraps as one block, not as the words around it do.
+- A browser lays a button out as one box. A long inline reference wraps in that box, not as the words around it do,
+  and punctuation after it can start a line, in Japanese after a short one too. A `white-space: nowrap` span round a
+  short reference and its punctuation keeps them together.
 - A toggletip beside a subheading is not covered.

@@ -1800,20 +1800,30 @@ for (const density of ['compact', 'touch']) {
     const lines = p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight);
     const of = (button) => { const s = getComputedStyle(button); return { size: s.fontSize, weight: s.fontWeight, color: s.color }; };
     const own = (box) => { const s = getComputedStyle(box); return { size: s.fontSize, weight: s.fontWeight, color: s.color }; };
-    return { grown: heights(el)[0] - said, lines, same: JSON.stringify(of(h4.querySelector('button'))) === JSON.stringify(own(h4)) };
+    // No gap of the button's own: its box is its text's, and the words around it are a space away.
+    const button = h4.querySelector('button');
+    const text = document.createRange();
+    text.selectNodeContents(button);
+    const style = getComputedStyle(button);
+    const spare = button.getBoundingClientRect().width - text.getBoundingClientRect().width + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
+    const chosen = getSelection();
+    chosen.selectAllChildren(h4);
+    const copied = chosen.toString();
+    chosen.removeAllRanges();
+    return { spare, line: style.textDecorationLine, copied, grown: heights(el)[0] - said, lines, same: JSON.stringify(of(h4.querySelector('button'))) === JSON.stringify(own(h4)) };
   });
-  check(`inline reference (${density}): the text's size, weight and colour, and no line taller for it`,
-    Math.abs(inline.grown) < 0.1 && Math.abs(inline.lines - Math.round(inline.lines)) < 0.02 && inline.same, JSON.stringify(inline));
+  check(`inline reference (${density}): underlined, the text's size, weight and colour, no line taller, no gap round it, and copied with its sentence`,
+    Math.abs(inline.spare) < 0.1 && inline.line === 'underline' && inline.copied === 'Details of Ego vehicle' && Math.abs(inline.grown) < 0.1 && Math.abs(inline.lines - Math.round(inline.lines)) < 0.02 && inline.same, JSON.stringify(inline));
   const parts = await page.evaluate(() => ['subheadings', 'dialog-subheadings'].map((id) => {
     const heads = [...document.querySelectorAll(`[data-testid="${id}"] .datum-subheading`)];
     return heads.map((h) => {
       const r = h.getBoundingClientRect();
-      const before = h.previousElementSibling;
+      const before = h.previousElementSibling ?? (h.parentElement.matches('section') ? h.parentElement.previousElementSibling : null);
       return { rule: getComputedStyle(h).borderBlockStartWidth, above: before ? Math.round(r.top - before.getBoundingClientRect().bottom) : 0, below: Math.round(h.nextElementSibling.getBoundingClientRect().top - r.bottom) };
     });
   }));
-  check(`subheadings (${density}): a rule 16px under the part before, none above the first, and 4px to the text, in a dialog too`,
-    parts.every((heads) => heads.length === 2 && heads.every((h, i) => h.below === 4 && h.rule === (i ? '1px' : '0px') && h.above === (i ? 16 : 0))), JSON.stringify(parts));
+  check(`subheadings (${density}): a rule 16px under the part before, none above the first, and 4px to the text, in a dialog and in a section element too`,
+    parts[0].length === 3 && parts[1].length === 2 && parts.every((heads) => heads.every((h, i) => h.below === 4 && h.rule === (i ? '1px' : '0px') && h.above === (i ? 16 : 0))), JSON.stringify(parts));
   await page.context().close();
 }
 

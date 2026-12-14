@@ -419,7 +419,7 @@
   }
 
   /* What follows a subheading (layout.css) has the 4px under it, and no more. */
-  .datum-dialog-body > .datum-subheading + * {
+  .datum-dialog-body > .datum-subheading + :not(.datum-subheading) {
     margin-block-start: 0;
   }
 
