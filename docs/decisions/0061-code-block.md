@@ -12,7 +12,8 @@ browser's scrollbar took a third of a one-line box.
 ## Decision
 
 1. **`CodeBlock`, and `.datum-code-block` on a `<pre>`:** a 1px `line.divider` box on `surface.canvas`, in mono, its label
-   above it as a field's is. One line is one control tall.
+   above it as a field's is. One line is one control tall, plus its scrollbar where the
+   system gives one room.
 2. **Its lines never wrap, and it scrolls sideways.** A line break in a command or a path would change what is read, and
    indentation is meaning in a configuration, which is why WCAG 1.4.10 excepts such content. It takes the width it is
    given and never gives it one.

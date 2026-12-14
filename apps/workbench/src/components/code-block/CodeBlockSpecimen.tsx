@@ -22,7 +22,7 @@ const ROWS: Array<[string, string, string]> = [
 /** The Code block's place on the Components page. */
 export function CodeBlockSpecimen() {
   return (
-    <Block title="Code block" note="A command or a configuration to read and copy, not to edit (decisions/0061). Its lines never wrap: the box scrolls sideways, and a thin scrollbar under the text says that it goes on. It takes the width it is given and never widens what holds it. One line is one control tall. It is always one Tab stop, so the arrow keys can scroll it, and it is named by its label. Copy is an ordinary button under it, with its result beside it.">
+    <Block title="Code block" note="A command or a configuration to read and copy, not to edit (decisions/0061). Its lines never wrap: the box scrolls sideways, and a thin scrollbar under the text says that it goes on. It takes the width it is given and never widens what holds it. One line is one control tall, plus its scrollbar where that takes room. It is always one Tab stop, so the arrow keys can scroll it, and it is named by its label. Copy is an ordinary button under it, with its result beside it.">
       <div className="wb-surface wb-matrix wb-code-states" data-testid="code-block-states">
         <span /><span className="wb-matrix-head">default</span><span className="wb-matrix-head">focus</span>
         {ROWS.map(([name, label, text]) => (

@@ -2032,7 +2032,8 @@
  *
  * Its lines never wrap, and it scrolls sideways. It takes its container's width and never gives it one, so a
  * long line does not widen a dialog. It is always one Tab stop, with a name, so the arrow keys can scroll it.
- * Copy is a button of the page's own, 8px under it, and copies the page's text, not what is read back from here.
+ * Copy is a button of the page's own, which the page puts 8px under it. What it copies is the page's own string, or
+ * this text read once as the page was written, never what is shown when Copy is pressed.
  */
 @layer datum.components {
   .datum-code-block {
@@ -2041,7 +2042,7 @@
     min-inline-size: 0;
     contain: inline-size;
     margin: 0;
-    /* One line is one control tall, as a text area's is (field.css). */
+    /* One line is one control tall, as a text area's is (field.css), and its scrollbar, where it takes room, is added. */
     padding-block: max(0px, (var(--datum-control-height) - 1lh) / 2 - var(--datum-stroke-structural));
     padding-inline: var(--datum-space-8);
     overflow-x: auto;

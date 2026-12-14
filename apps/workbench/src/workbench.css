@@ -1414,8 +1414,6 @@
     inset: 0;
   }
 
-  /* Add an away goal: the module and the filter side by side, and below them the goals in a
-     scroller of their own, where the table's heading row sticks. */
   /* A code block and its Copy, 8px under it (decisions/0061); two of them are 16px apart, as fields are. */
   .wb-copy-code {
     display: grid;
@@ -1437,6 +1435,8 @@
     padding: var(--datum-space-16);
   }
 
+  /* Add an away goal: the module and the filter side by side, and below them the goals in a
+     scroller of their own, where the table's heading row sticks. */
   .wb-away-goal {
     display: grid;
     gap: var(--datum-space-12);

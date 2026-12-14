@@ -12,16 +12,27 @@ export default async function codeBlockChecks({ hash, check, open }) {
         // Without the scrollbar, which a headless browser hides and others do not.
         height: pre.clientHeight + 2,
         overflows: pre.scrollWidth > pre.clientWidth, mono: style.fontFamily.includes('Mono') && getComputedStyle(code).fontFamily === style.fontFamily,
-        size: [style.fontSize, getComputedStyle(code).fontSize], inCell: pre.getBoundingClientRect().width <= pre.parentElement.getBoundingClientRect().width + 0.1,
+        size: [style.fontSize, getComputedStyle(code).fontSize],
       };
     }));
     const [fits, long] = boxes;
     const oneControl = { compact: 32, touch: 48 }[density];
     check(`code block: one line is one control tall (${density})`, Math.abs(fits.height - oneControl) < 0.6, JSON.stringify(fits));
-    check(`code block: a short text does not scroll, a long line does, and neither widens the column (${density})`,
-      !fits.overflows && long.overflows && boxes.every((box) => box.inCell), JSON.stringify(boxes));
+    check(`code block: a short text does not scroll, and a long line does (${density})`,
+      !fits.overflows && long.overflows, JSON.stringify(boxes));
     check(`code block: block and code are in the one mono face and size, in Japanese too (${density})`,
       boxes.every((box) => box.mono && box.size[0] === '14px' && box.size[1] === '14px'), JSON.stringify(boxes.map((box) => box.size)));
+
+    // In a holder as wide as its content, the long line asks for no width: the holder is its label's width.
+    const held = await states.evaluate((el) => {
+      const holder = el.appendChild(document.createElement('div'));
+      holder.style.inlineSize = 'max-content';
+      holder.append(el.querySelectorAll('.datum-code-block:not([data-force])')[1].parentElement.cloneNode(true));
+      const widths = { holder: holder.offsetWidth, label: holder.querySelector('.datum-field-label').offsetWidth, line: holder.querySelector('code').offsetWidth };
+      holder.remove();
+      return widths;
+    });
+    check(`code block: a long line does not widen what holds it (${density})`, Math.abs(held.holder - held.label) <= 1 && held.line > 2 * held.holder, JSON.stringify(held));
 
     // Keyboard: Tab reaches it, with the ring; the arrow keys scroll it; Tab goes on to Copy.
     const block = page.getByTestId('code-block-copy').getByRole('group', { name: 'Command for Claude Code', exact: true });
