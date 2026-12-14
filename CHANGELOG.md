@@ -6,6 +6,15 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+## 0.4.0-rc.14
+
+Since 0.4.0-rc.13 the result of a button in a dialog has a place beside it (`.datum-action-row`, #156), `ListBox` takes
+`inset`, `ReferenceLink` `inline`, `Field` and `ReadOnlyField` `mono` and `MenuBarMenu` `onOpenChange` (#141, #147, #214,
+#215), and text keeps its language in a table's tooltip (#212). **To migrate:** nothing has to change, but look at three
+things. A `ReadOnlyField`'s text is 9px in from its label. `.datum-mono` on a `.datum-input` now sets it in monospace; it
+had no effect before. A segment's label is one item, so an icon goes in `icon`, not in the label. Published from the
+tag `v0.4.0-rc.14` under the `next` dist-tag.
+
 ### Added
 
 - `.datum-action-row` and `.datum-action-result`, for what a button did, said beside it in a modal dialog (#156,
