@@ -1,4 +1,4 @@
-// Prepare a release candidate: versioned tarballs and a manifest that ties them to one
+// Prepare a release: versioned tarballs and a manifest that ties them to one
 // commit, the generated assets and the plugin contract. Nothing is published.
 //
 //   pnpm release:pack [--allow-dirty]

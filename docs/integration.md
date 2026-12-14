@@ -59,14 +59,14 @@ These steps apply to any web product.
    { "dependencies": { "@assurance-forge/datum-react": "0.4.0", "@assurance-forge/datum-css": "0.4.0" } }
    ```
 
-   A build not yet published, such as a release candidate tried before its tag, is a release folder
+   A build not yet published, such as one tried before its tag, is a release folder
    from `pnpm release:pack`. Copy it into the product, for example `vendor/datum-ui/`, with its
    `manifest.json`, and depend on the six tarballs with `file:` specs:
 
    ```json
    {
-     "dependencies": { "@assurance-forge/datum-react": "file:vendor/datum-ui/assurance-forge-datum-react-0.4.0-rc.14.tgz" },
-     "pnpm": { "overrides": { "@assurance-forge/datum-tokens": "file:vendor/datum-ui/assurance-forge-datum-tokens-0.4.0-rc.14.tgz" } }
+     "dependencies": { "@assurance-forge/datum-react": "file:vendor/datum-ui/assurance-forge-datum-react-0.4.0.tgz" },
+     "pnpm": { "overrides": { "@assurance-forge/datum-tokens": "file:vendor/datum-ui/assurance-forge-datum-tokens-0.4.0.tgz" } }
    }
    ```
 
