@@ -78,7 +78,7 @@ const SOURCE = `import { useState } from 'react';
 import { Button, ChartGroup, CommitBar, DatumRoot, Panel, PropertyGrid, PropertyRow, QuantityField, QuantityRow, ReferenceLink, Subject, TimeSeriesChart, type QuantityDef } from '@assurance-forge/datum-react';
 import { formatQuantity, parseQuantity, stepQuantity } from '@assurance-forge/datum-quantity';
 import { createTimeSeriesChart, type ReferenceKind } from '@assurance-forge/datum-charts';
-import { cssVar, themes, type SemanticToken } from '@assurance-forge/datum-tokens';
+import { cssVar, palettes, themes, type SemanticToken } from '@assurance-forge/datum-tokens';
 
 const def: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
 const kind: ReferenceKind = 'limit';
@@ -88,7 +88,7 @@ export function Inspector() {
   const [draft, setDraft] = useState<string | undefined>();
   const parsed = parseQuantity('-1.250', def);
   return (
-    <DatumRoot theme="dark" density="compact">
+    <DatumRoot theme="dark" palette="blue" density="compact">
       <Panel title={<Subject name="Ego vehicle" kind="Vehicle" />} footer={<CommitBar note="No changes" applyLabel="Apply" revertLabel="Revert" canApply={false} canRevert={false} onApply={() => {}} onRevert={() => {}} />}>
         <PropertyGrid>
           <PropertyRow label="Road" value={<ReferenceLink onClick={() => {}}>road_0412</ReferenceLink>} />
@@ -98,7 +98,7 @@ export function Inspector() {
         <ChartGroup>
           <TimeSeriesChart title="Speed" unit="km/h" series={[{ label: 'Ego' }]} references={[{ value: 60, label: 'Limit', kind }]} />
         </ChartGroup>
-        <Button>{formatQuantity(1204.375, def)} {stepQuantity('1', 1, def)} {themes.dark[token]} {cssVar(token)} {typeof createTimeSeriesChart}</Button>
+        <Button>{formatQuantity(1204.375, def)} {stepQuantity('1', 1, def)} {themes.dark[token]} {palettes.blue.dark[token]} {cssVar(token)} {typeof createTimeSeriesChart}</Button>
       </Panel>
     </DatumRoot>
   );

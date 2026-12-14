@@ -200,7 +200,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - One surface: `surface.panel`, a `line.control` boundary, the overlay radius, no shadow. The
   boundary separates it, and panel keeps item hover visible in both themes. A notice, which arrives on
   its own over the work, is the one overlay with a shadow, from `shadow.floating` (`decisions/0033-notice.md`).
-- Overlays in a portal carry the root's theme, density and language with them
+- Overlays in a portal carry the root's theme, palette, density and language with them
   (`useOverlayRoot`); otherwise one opened from the light half of a comparison is dark.
 - Choose by what the user must do. A **tooltip** names or explains, in plain text, and holds
   nothing interactive; it must be hoverable and is never the only route to essential
@@ -729,10 +729,10 @@ field that accepts text asks for a text keyboard. A pending editor builds on `cr
 ## Canvas surfaces
 
 - A canvas reads DATUM from the custom properties on its own element, never from a copy of the
-  palette, so it follows the theme, density and forced colours of the region it sits in. Use
+  palette, so it follows the theme, palette, density and forced colours of the region it sits in. Use
   `watchCanvasStyle(element, onChange)` from `@assurance-forge/datum-charts`: it resolves colour and length tokens
   (`style.color('surface.canvas')`, `style.px('type.control.size')`) and calls back when the canvas must
-  be drawn again: a theme or density change on an enclosing DATUM root, the colour scheme, forced
+  be drawn again: a theme, palette or density change on an enclosing DATUM root, the colour scheme, forced
   colours, a face finishing loading, and a change of device pixel ratio, which a ResizeObserver
   does not report. Size the backing store by `style.dpr`.
 - In forced colours a canvas draws system colours (`Canvas`, `CanvasText`, `Highlight`, `GrayText`),

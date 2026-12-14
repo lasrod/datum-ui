@@ -71,6 +71,7 @@ export const foundations = {
   "type.reading.size": "1.75rem"
 } as const;
 
+/** Each role in the default palette, moss. */
 export const themes = {
   "light": {
     "action.primary": "#435B16",
@@ -136,6 +137,76 @@ export const themes = {
   }
 } as const;
 
+/** Each role in every palette (docs/decisions/0063): `palettes.blue.dark['action.primary']`. */
+export const palettes = {
+  moss: themes,
+  blue: {
+  "light": {
+    "action.primary": "#1F4FC4",
+    "action.primary-text": "#F9FAFC",
+    "brand.mark": "#1F4FC4",
+    "data.series-1": "#2A78D6",
+    "data.series-2": "#C4511F",
+    "data.series-3": "#14875E",
+    "focus.ring": "#1F4FC4",
+    "line.control": "#77818F",
+    "line.divider": "#CBD3DE",
+    "progress.fill": "#1F4FC4",
+    "progress.track": "#DFE3E9",
+    "selection.indicator": "#1F4FC4",
+    "selection.surface": "#DAE5FB",
+    "selection.text": "#1F4FC4",
+    "shadow.floating": "#000000",
+    "status.error": "#AD3328",
+    "status.info": "#565E69",
+    "status.success": "#25633D",
+    "status.warning": "#79500A",
+    "surface.canvas": "#F0F3F6",
+    "surface.frame": "#E2E5E9",
+    "surface.hover": "#ECEFF3",
+    "surface.panel": "#F9FAFC",
+    "surface.pressed": "#DFE3E9",
+    "surface.raised": "#E7EAEE",
+    "text.disabled": "#7A828E",
+    "text.link": "#1F4FC4",
+    "text.primary": "#22262A",
+    "text.secondary": "#565E69"
+  },
+  "dark": {
+    "action.primary": "#9CC2FF",
+    "action.primary-text": "#14181D",
+    "brand.mark": "#9CC2FF",
+    "data.series-1": "#3987E5",
+    "data.series-2": "#D95926",
+    "data.series-3": "#199E70",
+    "focus.ring": "#9CC2FF",
+    "line.control": "#7C838B",
+    "line.divider": "#3E4248",
+    "progress.fill": "#9CC2FF",
+    "progress.track": "#33373D",
+    "selection.indicator": "#9CC2FF",
+    "selection.surface": "#20304C",
+    "selection.text": "#9CC2FF",
+    "shadow.floating": "#000000",
+    "status.error": "#FFA394",
+    "status.info": "#B8BDC5",
+    "status.success": "#A7D7B5",
+    "status.warning": "#F4C56D",
+    "surface.canvas": "#14181D",
+    "surface.frame": "#0D1116",
+    "surface.hover": "#2B2F35",
+    "surface.panel": "#1C2025",
+    "surface.pressed": "#33373D",
+    "surface.raised": "#25292F",
+    "text.disabled": "#747980",
+    "text.link": "#9CC2FF",
+    "text.primary": "#EDF1F6",
+    "text.secondary": "#B8BDC5"
+  }
+},
+} as const;
+
+export type PaletteName = keyof typeof palettes;
 export type ThemeName = keyof typeof themes;
 export type SemanticToken = keyof typeof themes.light;
 

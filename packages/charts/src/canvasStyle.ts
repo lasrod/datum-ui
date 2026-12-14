@@ -96,7 +96,7 @@ export function readCanvasStyle(el: Element): CanvasStyle {
 
 /**
  * Read an element's DATUM style, and call `onChange` with a fresh reading whenever it must be
- * drawn again: a theme or density change on any enclosing DATUM root, the colour scheme or forced
+ * drawn again: a theme, palette or density change on any enclosing DATUM root, the colour scheme or forced
  * colours, a font finishing loading (canvas text does not follow it as DOM text does), or the
  * device pixel ratio, which a ResizeObserver does not report. Changes in one task arrive once.
  */
@@ -120,7 +120,7 @@ export function watchCanvasStyle(el: Element, onChange: (style: CanvasStyle, cau
   const theme = new MutationObserver(() => notify('theme'));
   for (let node: Element | null = el; node; node = node.parentElement) {
     if (node.hasAttribute('data-datum')) {
-      theme.observe(node, { attributes: true, attributeFilter: ['data-datum-theme', 'data-datum-density'] });
+      theme.observe(node, { attributes: true, attributeFilter: ['data-datum-theme', 'data-datum-palette', 'data-datum-density'] });
     }
   }
   const media = ['(prefers-color-scheme: dark)', '(forced-colors: active)', '(prefers-contrast: more)'].map((q) => matchMedia(q));
