@@ -421,6 +421,34 @@ describe('Table', () => {
       }
     });
 
+    it('a cut cell\'s tooltip has the language the table is in, its headings too, where that is not the root\'s (#212)', () => {
+      vi.useFakeTimers();
+      const wide = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400);
+      const narrow = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+      try {
+        const columns: TableColumn<Evidence>[] = [
+          { id: 'ident', header: '番号', cell: () => '証拠1', rowHeader: true, truncate: true },
+          { id: 'name', header: '名称', cell: () => <span lang="en">Brake test</span>, truncate: true },
+        ];
+        render(
+          <DatumRoot theme="light" density="compact" lang="en">
+            <div lang="ja"><Table label="証拠" columns={columns} rows={EVIDENCE} getRowId={(r) => r.id} selected={EVIDENCE[0]!.id} onSelect={() => {}} /></div>
+          </DatumRoot>,
+        );
+        act(() => screen.getAllByRole('row')[1]!.focus());
+        act(() => { vi.advanceTimersByTime(1000); });
+        const tip = screen.getByRole('tooltip');
+        expect(tip.closest('[lang]')).toHaveAttribute('lang', 'en');
+        expect([...tip.querySelectorAll('[lang]')].map((el) => [el.textContent, el.getAttribute('lang')]))
+          .toEqual([['番号: ', 'ja'], ['証拠1', 'ja'], ['名称: ', 'ja']]);
+        expect(tip).toHaveTextContent('名称: Brake test');
+      } finally {
+        wide.mockRestore();
+        narrow.mockRestore();
+        vi.useRealTimers();
+      }
+    });
+
     it('a cut cell goes back to its start as focus goes to a link in another cell of the row (#135)', () => {
       const columns: TableColumn<Evidence>[] = [
         { id: 'ident', header: 'ID', cell: (r) => r.ident, rowHeader: true },

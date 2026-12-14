@@ -414,9 +414,9 @@ export function Table<R, K extends string>({
   const show = (at: HTMLElement, cells: HTMLElement[], labelled: boolean, source: 'hover' | 'focus', link: Element | null = null) => {
     const lines = cells.filter(cut).map((cell) => {
       const box = cell.querySelector('.datum-table-cell-text');
-      const line = box ? runsOf(box, link) : [];
+      const line = box ? runsOf(box, link, root.lang) : [];
       const header = columns.find((column) => column.id === cell.dataset.column)?.header;
-      return labelled && header ? [{ text: `${header}: ` }, ...line] : line;
+      return labelled && header ? [{ text: `${header}: `, lang: langAt(cell.closest('table'), root.lang) }, ...line] : line;
     });
     if (lines.length === 0) return;
     pending.current = { anchor: at, source };
@@ -586,22 +586,25 @@ export function Table<R, K extends string>({
 }
 
 /**
- * A stretch of a cut cell's line in the tooltip. `lang` is what the table marks it with, so it is read in its
- * language there too (#212); `current` says it is in the link that has focus, where the line holds more than it.
+ * A stretch of a cut cell's line in the tooltip. `lang` is its language where that is not the tooltip's own, so it
+ * is read in it there too (#212); `current` says it is in the link that has focus, where the line holds more than it.
  */
 type TipRun = { text: string; lang?: string; current?: boolean };
 
+/** The language an element is in, where it is not the one the tooltip has from the root. */
+function langAt(element: Element | null, own: string | undefined): string | undefined {
+  const lang = element?.closest('[lang]')?.getAttribute('lang') ?? undefined;
+  return lang === own ? undefined : lang;
+}
+
 /** A cell's text as seen, without a link's hidden words, in runs of one language and one side of the focused link. */
-function runsOf(box: Element, link: Element | null): TipRun[] {
-  const table = box.closest('table');
+function runsOf(box: Element, link: Element | null, own: string | undefined): TipRun[] {
   const runs: TipRun[] = [];
   const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
     const { parentElement, data } = texts.currentNode as Text;
     if (parentElement?.closest('.datum-visually-hidden')) continue;
-    // Outside the table, the language is the page's, which is the tooltip's own.
-    const marked = parentElement?.closest('[lang]');
-    const lang = marked && table?.contains(marked) ? marked.getAttribute('lang') ?? undefined : undefined;
+    const lang = langAt(parentElement, own);
     const current = !!link?.contains(parentElement);
     const last = runs.at(-1);
     if (last && last.lang === lang && last.current === current) last.text += data;

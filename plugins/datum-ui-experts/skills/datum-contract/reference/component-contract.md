@@ -479,7 +479,7 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   opening it; the second click of a double click opens nothing more and is not the row's action, which a double
   click elsewhere on the row still is.
 - **A truncated cell** shows its text as seen, without a link's hidden words, in its tooltip on hover, on the
-  focused row, and while one of its links has keyboard focus, each part with the `lang` it has in the cell (#212), so an address is seen before Enter opens it. A
+  focused row, and while one of its links has keyboard focus, each part with the language it has in the table (#212), so an address is seen before Enter opens it. A
   focused link in a cut cell may run on past the ellipsis, so the ring is drawn round the cell's text and the
   link takes its 2px underline. The cell scrolls to show that link from its start, without the ellipsis until
   focus leaves the cell, and where the cell holds more than the link, the tooltip underlines it (#135).
@@ -990,7 +990,8 @@ object inside the product.
   cannot size a field to its content it keeps `rows` lines and scrolls; there is no script fallback. A
   quantity is never multi-line: `unit` and `numeric` are a single line's (`decisions/0042-multiline-field.md`).
 - A value that is an identifier or a code, such as a language tag, is `mono` on `Field` and `ReadOnlyField`, as on
-  `PropertyRow` (`.datum-mono` in plain HTML, #214). Words are never in mono, nor is the label.
+  `PropertyRow` (`.datum-mono` in plain HTML, #214). Words are never in mono, nor is the label. A
+  placeholder takes the field's face, so make it an example of the value, and put words in the hint.
 - The label row is `FieldLabel` (`.datum-field-label-row`). Above its control it goes in a `.datum-field`.
   On its own it is the label cell of a product's own label | field grid: its line is centred on the field's
   first line, one line or many, and its mark's hit area stays in the label column, as a property label's

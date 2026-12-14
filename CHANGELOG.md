@@ -34,7 +34,8 @@ break the contract, and this file says how to migrate. See
 - Japanese text with its own `lang` in a table's cell breaks between phrases where the interface is in another language,
   in Chromium (#196).
 - A segment whose label is several nodes, such as a sentence with a name in a `<span lang>`, keeps them together: only the
-  icon is set apart by the gap (#211). A product's own `<span>` round such a label can go.
+  icon is set apart by the gap (#211). A product's own `<span>` round such a label can go. An icon goes in
+  `icon`, not in the label, where it no longer takes the icon's size.
 - The tooltip of a cut table cell keeps the `lang` of each part of the cell's text (#212).
 
 ## 0.4.0-rc.13
