@@ -114,8 +114,9 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
   // One open at a time, among toggletips and every other tip (decisions/0038).
   useOneOpenTip(open, close);
 
-  // Escape closes it wherever focus is, and goes no further: the first Escape is the toggletip's. Heard
-  // from the moment it is drawn (#152).
+  // Escape closes it wherever focus is, and goes no further: the first Escape is the toggletip's. Heard on the
+  // window, as a reason's is: the hover timing closes on a key on the document, and React would take this
+  // listener away between the two (#222). From the moment it is drawn (#152).
   useLayoutEffect(() => {
     if (!open) return undefined;
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -124,8 +125,8 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
       event.stopPropagation();
       close();
     };
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [open, close]);
 
   // Pinned, it stays until a press outside, a wheel, or a scroll of what holds it. Keys do not close

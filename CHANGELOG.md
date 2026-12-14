@@ -12,6 +12,14 @@ break the contract, and this file says how to migrate. See
   sideways in its box and reachable from the keyboard (#160, `decisions/0061`). Its Copy is the product's own button. A
   product's own `<pre>`, with its Tab stop and ring, can go.
 
+### Fixed
+
+- Escape on a `Toggletip` opened by hovering closes only its text. It closed the dialog around it too, and what was typed
+  there was lost (#222).
+- A loading button's spinner is 16px, not 20px, so the button grows 4px less. `box-sizing: border-box` now reaches
+  `::before` and `::after` inside a DATUM root, as it was meant to: look at a product's own there that have both a size
+  and a border or padding (#221). DATUM's drawn arrows keep their size.
+
 ## 0.4.0-rc.14
 
 Since 0.4.0-rc.13 the result of a button in a dialog has a place beside it (`.datum-action-row`, #156), `ListBox` takes

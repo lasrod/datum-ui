@@ -1899,6 +1899,17 @@ for (const density of ['compact', 'touch']) {
   await page.context().close();
 }
 
+{
+  // The base rule reaches pseudo-elements (#221): the spinner's 2px ring is inside its 16px.
+  const page = await open(hash({ page: 'components' }));
+  const spinner = await page.locator('.datum-button[data-loading]').first().evaluate((el) => {
+    const { boxSizing, width, height } = getComputedStyle(el, '::after');
+    return { boxSizing, width, height };
+  });
+  check('loading button: its spinner is 16px with its ring', spinner.boxSizing === 'border-box' && spinner.width === '16px' && spinner.height === '16px', JSON.stringify(spinner));
+  await page.context().close();
+}
+
 // --- A count: whole, with no unit column, and its Escape in a dialog (#171, #172) ---------------
 {
   const page = await open(hash({ page: 'components' }));

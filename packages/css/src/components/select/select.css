@@ -75,8 +75,8 @@
   .datum-select::after {
     content: "";
     flex: none;
-    inline-size: 6px;
-    block-size: 6px;
+    inline-size: 7px;
+    block-size: 7px;
     margin-inline: var(--datum-space-4);
     border-inline-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
     border-block-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
