@@ -555,12 +555,18 @@ type MenuBarMenuProps = {
   label: string;
   /** Every item's id, and the title, to anchor a consequence of the command. */
   onAction?: MenuAction;
+  /**
+   * The menu has opened or closed, however that came about. Use it to ask what an item's availability needs
+   * only when it is about to be seen: the item is `unavailable` with its reason until the answer is in. From
+   * one menu to another, the one that closes says so first.
+   */
+  onOpenChange?: (open: boolean) => void;
   /** `MenuItem`, `MenuSection`, `MenuSeparator` and `Submenu`. */
   children: ReactNode;
 };
 
 /** One title in a `MenuBar`, and the menu it opens. */
-export function MenuBarMenu({ id, label, onAction, children }: MenuBarMenuProps) {
+export function MenuBarMenu({ id, label, onAction, onOpenChange, children }: MenuBarMenuProps) {
   const bar = useContext(MenuBarContext);
   if (!bar) throw new Error('MenuBarMenu must be inside a MenuBar.');
   const root = useOverlayRoot();
@@ -574,6 +580,15 @@ export function MenuBarMenu({ id, label, onAction, children }: MenuBarMenuProps)
     setOpen(next ? { id } : closed);
     quietFocusReturn(next);
   };
+  // From the state, not from the events, as the bar opens menus too. React runs every cleanup before the new
+  // effects, so the menu that closes says so before the next one opens, whichever is first in the bar.
+  const tell = useRef(onOpenChange);
+  tell.current = onOpenChange;
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    tell.current?.(true);
+    return () => tell.current?.(false);
+  }, [isOpen]);
   // A menu that leaves the bar while open does not leave the bar thinking one is open.
   useEffect(() => () => setOpen((current) => (current?.id === id ? null : current)), [id, setOpen]);
   return (

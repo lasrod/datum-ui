@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Button, DatumRoot, Dialog, Menu, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Submenu } from './index';
@@ -258,6 +258,73 @@ describe('MenuBar', () => {
     await new Promise((done) => setTimeout(done, 50));
     expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
     spy.mockRestore();
+  });
+
+  it('says when a menu opens and closes, however it does, the closing one first (#215)', async () => {
+    const user = userEvent.setup();
+    const said: string[] = [];
+    const tell = (id: string) => (open: boolean) => said.push(`${id} ${open ? 'open' : 'closed'}`);
+    const since = () => said.splice(0);
+    const Two = ({ view = true }: { view?: boolean }) => (
+      <MenuBar label="Application">
+        <MenuBarMenu id="edit" label="Edit" onOpenChange={tell('edit')}><MenuItem id="undo">Undo</MenuItem></MenuBarMenu>
+        {view ? <MenuBarMenu id="view" label="View" onOpenChange={tell('view')}><MenuItem id="zoom">Zoom in</MenuItem></MenuBarMenu> : null}
+      </MenuBar>
+    );
+    const { rerender } = render(<Two />);
+    await user.tab();
+    await user.keyboard('{ArrowRight}{ArrowLeft}');
+    expect(since()).toEqual([]);
+    for (const key of ['{Enter}', ' ', '{ArrowDown}', '{ArrowUp}']) {
+      await user.keyboard(key);
+      await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Undo' })).toHaveFocus());
+      expect(since()).toEqual(['edit open']);
+      await user.keyboard('{Escape}');
+      expect(since()).toEqual(['edit closed']);
+      await waitFor(() => expect(title('Edit')).toHaveFocus());
+    }
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Undo' })).toHaveFocus());
+    await user.keyboard('{ArrowRight}');
+    expect(since()).toEqual(['edit open', 'edit closed', 'view open']);
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Zoom in' })).toHaveFocus());
+    await user.keyboard('{ArrowLeft}');
+    expect(since()).toEqual(['view closed', 'edit open']);
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Undo' })).toHaveFocus());
+    await user.keyboard('{Enter}');
+    expect(since()).toEqual(['edit closed']);
+    await user.click(title('View'));
+    expect(since()).toEqual(['view open']);
+    rerender(<Two view={false} />);
+    expect(since()).toEqual(['view closed']);
+  });
+
+  it('lets an item wait for an answer asked as the menu opens, and change in place (#215)', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    let answer = () => {};
+    const Asking = () => {
+      const [ready, setReady] = useState(false);
+      answer = () => setReady(true);
+      return (
+        <MenuBar label="Application">
+          <MenuBarMenu id="edit" label="Edit" onAction={onAction} onOpenChange={(open) => { if (open) setReady(false); }}>
+            <MenuItem id="tag" unavailable={!ready} reason={ready ? undefined : 'Checking the texts'}>Set language…</MenuItem>
+          </MenuBarMenu>
+        </MenuBar>
+      );
+    };
+    render(<Asking />);
+    await user.tab();
+    await user.keyboard('{Enter}');
+    const item = () => screen.getByRole('menuitem', { name: 'Set language…' });
+    await waitFor(() => expect(item()).toHaveFocus());
+    expect(item()).toHaveAccessibleDescription('Checking the texts');
+    act(() => answer());
+    expect(item()).toHaveFocus();
+    expect(item()).not.toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{Enter}');
+    expect(onAction.mock.calls.map(([id]) => id)).toEqual(['tag']);
   });
 
   it('forgets an open menu that leaves the bar', async () => {

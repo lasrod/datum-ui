@@ -16,6 +16,8 @@ break the contract, and this file says how to migrate. See
 - `ListBox` takes `inset` (`data-inset` in plain HTML), for a list among the headings, text and fields of a padded
   page: its labels line up with them (#141, `decisions/0059`). A product's own rules for this can go.
 - `ReferenceLink` takes `inline` (`data-inline`), for a reference in a heading or a sentence (#147, `decisions/0059`).
+- `MenuBarMenu` takes `onOpenChange`, called however its menu opens or closes (#215). Use it to ask what an item's
+  availability needs only when the menu opens.
 - `Field` and `ReadOnlyField` take `mono` (`.datum-mono` on `.datum-input` or `.datum-field-value`), for an identifier or a
   code (#214). A product's own rule for this can go.
 - `.datum-subheading`, a class for the headings between the parts of a page, a panel or a dialog that do not
