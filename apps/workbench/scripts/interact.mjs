@@ -1861,8 +1861,11 @@ for (const density of ['compact', 'touch']) {
   check(`status (${density}): wrapped, its glyph is on its first line in every tone, and no line is wider than its room`, at.length === 10 && at.every((s) => s.lines >= 2 && Math.abs(s.off) <= 1 && s.over <= 0), JSON.stringify(at));
   const breaks = await page.evaluate(() => ['[data-testid="dialog-ja"] .datum-dialog-title', '[data-testid="dialog-ja"] .datum-dialog-body > p', '[data-testid="popover-ja"] p', '[lang="ja"] .datum-table-cell-text']
     .map((s) => getComputedStyle(document.querySelector(s)).wordBreak));
-  const latin = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="dialog-paragraphs"] p')).wordBreak);
-  check(`dialog, popover and table (${density}): Japanese breaks between phrases, and other text as before`, breaks.every((b) => b === 'auto-phrase') && latin === 'normal', `${breaks.join(' ')} ${latin}`);
+  await page.getByRole('button', { name: 'Read-only', exact: true }).first().click();
+  const latin = await page.evaluate(() => ['[data-testid="dialog-paragraphs"] p', '.datum-popover-content[role="dialog"] > p', '[data-table-demo="live"] .datum-table-cell-text']
+    .map((s) => getComputedStyle(document.querySelector(s)).wordBreak));
+  await page.keyboard.press('Escape');
+  check(`dialog, popover and table (${density}): Japanese breaks between phrases, and other text as before`, breaks.every((b) => b === 'auto-phrase') && latin.every((b) => b === 'normal'), `${breaks.join(' ')} ${latin.join(' ')}`);
   // #203: a wide table in a narrow dialog scrolls by itself.
   const wide = await page.evaluate(() => {
     const dialog = document.querySelector('[data-testid="dialog-table"]');

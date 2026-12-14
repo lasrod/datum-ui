@@ -3897,9 +3897,6 @@
 
   .datum-dialog-content {
     display: grid;
-    /* As wide as the dialog, whatever is in it: a table scrolls in its own scroller, and the title and the
-     * actions stay in view (#203). */
-    grid-template-columns: minmax(0, 1fr);
     gap: var(--datum-space-12);
     padding: var(--datum-space-16);
     outline: none;
@@ -3925,6 +3922,12 @@
   .datum-dialog-title-row > .datum-dialog-title {
     display: inline;
     white-space: normal;
+  }
+
+  .datum-dialog-body {
+    /* No wider than the dialog, whatever is in it: a table scrolls in its own scroller, and the title and the
+     * actions stay in view (#203). */
+    min-inline-size: 0;
   }
 
   /* Paragraphs, and whatever follows them, such as a checkbox or a field, are 8px apart: less than

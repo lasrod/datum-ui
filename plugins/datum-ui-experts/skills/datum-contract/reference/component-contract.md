@@ -219,7 +219,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   described by its body's paragraphs, without the controls in or under them.
 - A `Popover` takes a `description` on the same terms (#205): its first paragraph, read as focus moves in. A
   popover without one has none. Plain HTML points its `aria-describedby` at that paragraph.
-- A dialog's content is as wide as the dialog. What is wider, such as a `Table`, goes in a scroller of its own in the
+- A dialog's body is no wider than the dialog. What is wider, such as a `Table`, goes in a scroller of its own in the
   body, so the title and the actions stay in view (#203).
 - Japanese in a dialog's title and sentences, a popover's sentences (the `<p>`s straight in it), a `Table`'s cells and a `Status`
   breaks between phrases, not inside a word, where the browser can tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root.
