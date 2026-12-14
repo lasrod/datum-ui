@@ -40,9 +40,9 @@ Use IBM Plex Sans for language and Plex Mono selectively for identifiers, code, 
 | Role | Default size / line height |
 | --- | --- |
 | Metadata | 12 / 16px |
-| Controls and compact labels | 14 / 20px |
+| Controls, compact labels and section headings | 14 / 20px |
 | Prose | 16 / 24px |
-| Section heading | 20 / 28px |
+| A region's subject | 20 / 28px |
 | Main reading | 28 / 32px or 36 / 40px |
 
 Use a small weight vocabulary: regular and medium, and semibold for the one type anchor per region. Each has a face in `@assurance-forge/datum-fonts`; a weight without one is drawn as a synthetic bold. Keep units in stable columns or baseline-aligned positions; right-align comparable numbers. In a group, labels share a start, values an end and units a column, whether a value is read-only or editable: the two are one quantity on one geometry, and no state moves a digit. Precision follows the measurement, not decoration, and display rounding never reaches a stored value. Reserve space for changing values so telemetry does not jump. Test minus signs, decimal separators, long identifiers, Japanese labels, fallback fonts, and missing values. Load appropriate Japanese glyph coverage where needed.

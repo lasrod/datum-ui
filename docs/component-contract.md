@@ -86,8 +86,8 @@ shows several focused rows at once, which cannot happen and hides the real state
   the primary action. Selection never uses weight: it would move neighbouring labels.
 - **Hierarchy inside a panel:** title, then section heading, then label and value. A title
   that names an object uses `.datum-panel-subject` with the kind in `.datum-panel-meta`.
-  Section headings are metadata size, medium weight, `text.primary`: smaller than a label,
-  but ranked above it by weight and colour.
+  Section headings are control size, semibold, `text.primary`: the labels' size, ranked above
+  them by weight and colour (`decisions/0018`).
 - **Accent has one job per region.** In a property panel the accent means selected, so a link
   there keeps the text colour and is carried by its underline. An action never relies on hover
   to be seen: an action that matters keeps its boundary, and a cell link keeps its underline.
@@ -358,6 +358,11 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A closed panel leaves its name: a vertical rail turns its label, and a closed dock keeps a
   button per view, so its counts stay visible and any view is one click away. The button is named by the
   label alone, as seen, and `aria-expanded` says that it is closed: no "Show" before it (#100).
+- Parts that do not collapse, in a page, a panel or a dialog, have a `.datum-subheading` each (`decisions/0059`,
+  #162): a section heading's size and weight, and after the first a thin rule with space above it. Parts that
+  a person may want to put away are a `Section`. It is a class on a real heading, whose level the page picks. The parts
+  follow each other, or each is in a `<section>` of its own; in another wrapper a heading gets no rule.
+  In a dialog let them follow each other: a paragraph has the dialog's colour and spacing only straight in its body.
 - Offer a route that needs no dragging (WCAG 2.5.7). The Splitter's keys do not count for a pointer
   user, and fixed presets are not equivalent to choosing a size: use steppers, as the Studio's
   Panel sizes dialog does. The same control is the equivalent for the 8px hit area at compact
@@ -483,6 +488,13 @@ A list of things to open, such as a welcome page's recent files, is a `ListBox` 
 - **One command on each item of a plain list**, such as a candidate with "File as finding…", is a secondary
   button at the item's end, and its name starts with the words seen and says which item ("File as finding…: G2").
   Where the items can be chosen, the command is one button that acts on the chosen item instead (#151).
+
+## A list among other content
+
+`inset` on a `ListBox` (`data-inset`) is for a list in a padded page or panel, between headings, text and
+fields (`decisions/0059`, #141). Its labels start and end with them, and its rows reach 8px past, with a
+control's corners. What holds it needs at least 8px of inline padding. A list that fills its panel goes from
+edge to edge and is not inset.
 
 ## A list item with a second line, and groups
 
@@ -910,6 +922,12 @@ Selected, focused, hovered and status stay four separate things on every surface
 A linked reference (`ReferenceLink`) opens the object that owns data. It keeps the text colour with an
 underline, because the accent means selected in a property panel, and its name starts with the
 visible text. Derive references rather than hard-coding them: a lane label comes from the position.
+
+In a heading or a sentence the reference is `inline` (`data-inline`, `decisions/0059`, #147): the size,
+weight, colour and line height of the text around it, with the underline. It is then no larger to touch than
+the text, which WCAG 2.5.8 allows in a sentence only: a reference alone in a row keeps the row's height. A
+browser lays a button out as one box, so punctuation after it can start a line: keep a short reference and its
+punctuation together in a `white-space: nowrap` span.
 
 ## External link
 

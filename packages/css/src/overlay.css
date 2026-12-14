@@ -418,6 +418,11 @@
     margin-block-start: var(--datum-space-8);
   }
 
+  /* What follows a subheading (layout.css) has the 4px under it, and no more. */
+  .datum-dialog-body > .datum-subheading + :not(.datum-subheading) {
+    margin-block-start: 0;
+  }
+
   .datum-dialog-actions {
     display: flex;
     flex-wrap: wrap;

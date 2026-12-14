@@ -271,6 +271,25 @@ export default async function listChecks({ open, hash, check }) {
       at.rows.every((r) => r.lines >= 2 && Math.abs(r.icon) <= 1 && Math.abs(r.meta) <= 1.5) && Math.abs(at.one - at.least) < 0.1, JSON.stringify(at));
     await page.context().close();
   }
+  for (const locale of ['en', 'ja']) {
+    // Inset (#141, decisions/0059): a label starts where the heading's text does and a meta ends where the
+    // text's box does, the rows reach 8px past both, and nothing scrolls sideways.
+    const page = await open(hash({ page: 'components', locale }), { viewport: { width: 360, height: 800 } });
+    const at = await page.locator('[data-list-inset-demo]').evaluate((box) => {
+      const head = box.querySelector('.datum-subheading').getBoundingClientRect();
+      return [...box.querySelectorAll('.datum-list-item')].map((row) => {
+        const text = document.createRange();
+        text.selectNodeContents(row.querySelector('.datum-list-item-label'));
+        const r = row.getBoundingClientRect();
+        const meta = row.querySelector('.datum-list-item-meta').getBoundingClientRect();
+        return { start: text.getBoundingClientRect().left - head.left, end: meta.right - head.right, row: [r.left - head.left, r.right - head.right], spills: box.scrollWidth > box.clientWidth };
+      });
+    });
+    const near = (a, b) => Math.abs(a - b) <= 0.5;
+    check(`inset list: labels start with the heading, metas end with it, and rows reach 8px past both (${locale})`,
+      at.length > 2 && at.every((r) => near(r.start, 0) && near(r.end, 0) && near(r.row[0], -8) && near(r.row[1], 8) && !r.spills), JSON.stringify(at));
+    await page.context().close();
+  }
   {
     // In forced colours a selected option and a focused one do not look alike (#129): the ring is the focus's.
     const page = await open(hash({ page: 'components' }), { forcedColors: 'active' });

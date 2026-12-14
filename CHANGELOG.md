@@ -6,6 +6,14 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Added
+
+- `ListBox` takes `inset` (`data-inset` in plain HTML), for a list among the headings, text and fields of a padded
+  page: its labels line up with them (#141, `decisions/0059`). A product's own rules for this can go.
+- `ReferenceLink` takes `inline` (`data-inline`), for a reference in a heading or a sentence (#147, `decisions/0059`).
+- `.datum-subheading`, a class for the headings between the parts of a page, a panel or a dialog that do not
+  collapse (#162, `decisions/0059`).
+
 ## 0.4.0-rc.13
 
 Since 0.4.0-rc.12 `Dialog` and `Select` take a `toggletip`, `Popover` a `description` and `StatusBarMessage` a `tone`

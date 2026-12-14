@@ -19,6 +19,18 @@ describe('ListBox', () => {
   });
 });
 
+describe('ListBox inset (#141)', () => {
+  it('marks the list, with items and with groups, and only when asked', () => {
+    const items = [{ value: 'a', label: 'Ego' }];
+    const { rerender } = render(<ListBox label="Files" onAction={() => {}} items={items} inset />);
+    expect(screen.getByRole('listbox')).toHaveAttribute('data-inset');
+    rerender(<ListBox label="Files" onAction={() => {}} groups={[{ id: 'g', heading: 'Today', items }]} inset />);
+    expect(screen.getByRole('listbox')).toHaveAttribute('data-inset');
+    rerender(<ListBox label="Files" onAction={() => {}} items={items} />);
+    expect(screen.getByRole('listbox')).not.toHaveAttribute('data-inset');
+  });
+});
+
 describe('ListBox with nothing selected (#140)', () => {
   const FLAT = [
     { value: 'a', label: 'Ego' },

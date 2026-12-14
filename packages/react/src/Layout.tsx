@@ -266,14 +266,22 @@ type ReferenceLinkProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
   children: ReactNode;
   /** Monospace, for an identifier. */
   mono?: boolean;
+  /**
+   * In a heading or a sentence: the size, weight, colour and height of the text around it (decisions/0059).
+   * Without it the reference is a row's value, as high as the row.
+   */
+  inline?: boolean;
 };
 
 /**
  * Opens the object that owns this data. In a property panel the accent means
  * selected, so a reference keeps the text colour and is carried by its underline.
  */
-export function ReferenceLink({ mono, className, children, ...rest }: ReferenceLinkProps) {
-  return <Button variant="ghost" className={cx('datum-reference', mono && 'datum-mono', className)} {...rest}>{children}</Button>;
+export function ReferenceLink({ mono, inline, className, children, ...rest }: ReferenceLinkProps) {
+  return (
+    <Button variant="ghost" className={cx('datum-reference', mono && 'datum-mono', className)}
+      data-inline={inline || undefined} {...rest}>{children}</Button>
+  );
 }
 
 /* --- Property grid ---------------------------------------------------------- */
