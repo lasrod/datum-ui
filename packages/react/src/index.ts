@@ -93,6 +93,7 @@ export {
   type WorkspaceView,
   type WorkspaceViewMeasure,
 } from './components/workspace/Workspace';
+export { CodeBlock, type CodeBlockProps } from './components/code-block/CodeBlock';
 export { ProgressBar, type ProgressBarProps } from './components/progress-bar/Progress';
 export { Steps, type StepsProps, type StepState } from './components/steps/Steps';
 export { ChartGroup, TimeContext, TimeSeriesChart, type ChartGroupProps, type TimeContextProps, type TimeSeriesChartProps } from './components/time-series-chart/Chart';

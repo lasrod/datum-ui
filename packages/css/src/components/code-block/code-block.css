@@ -1,0 +1,50 @@
+/* Code block: a command or a configuration to read and copy, not to edit (decisions/0061).
+ *
+ *   <div class="datum-field">
+ *     <span class="datum-field-label" id="c-label">Command for Claude Code</span>
+ *     <pre class="datum-code-block" role="group" tabindex="0" aria-labelledby="c-label" dir="ltr" translate="no"><code>claude mcp add …</code></pre>
+ *   </div>
+ *   <div class="datum-action-row"><button type="button" class="datum-button" aria-label="Copy command for Claude Code">Copy</button><span
+ *     class="datum-action-result" role="status"></span></div>
+ *
+ * Its lines never wrap, and it scrolls sideways. It takes its container's width and never gives it one, so a
+ * long line does not widen a dialog. It is always one Tab stop, with a name, so the arrow keys can scroll it.
+ * Copy is a button of the page's own, 8px under it, and copies the page's text, not what is read back from here.
+ */
+@layer datum.components {
+  .datum-code-block {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    contain: inline-size;
+    margin: 0;
+    /* One line is one control tall, as a text area's is (field.css). */
+    padding-block: max(0px, (var(--datum-control-height) - 1lh) / 2 - var(--datum-stroke-structural));
+    padding-inline: var(--datum-space-8);
+    overflow-x: auto;
+    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    border-radius: var(--datum-radius-control);
+    background: var(--datum-surface-canvas);
+    color: var(--datum-text-primary);
+    font: inherit;
+    font-family: var(--datum-font-family-mono);
+    white-space: pre;
+    /* What says that a line goes on: thin, under the text, its thumb at 3:1. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--datum-line-control) transparent;
+  }
+
+  /* A browser gives <code> a face and a size of its own, smaller in Japanese. As wide as its longest line, so
+   * the padding after that line is scrolled to as well. */
+  .datum-code-block > code {
+    display: block;
+    inline-size: max-content;
+    min-inline-size: 100%;
+    font: inherit;
+  }
+
+  .datum-code-block:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-stroke-structural));
+  }
+}

@@ -1416,6 +1416,27 @@
 
   /* Add an away goal: the module and the filter side by side, and below them the goals in a
      scroller of their own, where the table's heading row sticks. */
+  /* A code block and its Copy, 8px under it (decisions/0061); two of them are 16px apart, as fields are. */
+  .wb-copy-code {
+    display: grid;
+    gap: var(--datum-space-8);
+  }
+
+  .wb-agent-setup {
+    display: grid;
+    gap: var(--datum-space-16);
+  }
+
+  .wb-code-states {
+    grid-template-columns: 6rem repeat(2, minmax(11rem, 26rem));
+    align-items: start;
+  }
+
+  .wb-code-copy {
+    max-inline-size: 30rem;
+    padding: var(--datum-space-16);
+  }
+
   .wb-away-goal {
     display: grid;
     gap: var(--datum-space-12);

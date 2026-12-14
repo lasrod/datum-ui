@@ -17,6 +17,7 @@ import toggletipChecks from '../src/components/toggletip/toggletip.checks.mjs';
 import externalLinkChecks from '../src/components/external-link/external-link.checks.mjs';
 import listChecks from '../src/components/list/list.checks.mjs';
 import choiceFieldChecks from '../src/components/choice-field/choice-field.checks.mjs';
+import codeBlockChecks from '../src/components/code-block/code-block.checks.mjs';
 import fieldChecks from '../src/components/field/field.checks.mjs';
 import workspaceChecks from '../src/components/workspace/workspace.checks.mjs';
 
@@ -2006,6 +2007,7 @@ await toggletipChecks({ hash, check, open, active, box, timeAfterMove });
 await externalLinkChecks({ hash, check, open, active });
 await listChecks({ hash, check, open });
 await fieldChecks({ hash, check, open });
+await codeBlockChecks({ hash, check, open });
 await choiceFieldChecks({ hash, check, open });
 
 // --- Consequence popover: informing with Undo, confirming after a menu command, and the menu's help ---

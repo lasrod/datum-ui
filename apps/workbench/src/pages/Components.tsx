@@ -60,6 +60,7 @@ import { ProgressBarSpecimen } from '../components/progress-bar/ProgressBarSpeci
 import { TimeSeriesChartSpecimen } from '../components/time-series-chart/TimeSeriesChartSpecimen';
 import { WorkspaceSpecimen } from '../components/workspace/WorkspaceSpecimen';
 import { ButtonSpecimen } from '../components/button/ButtonSpecimen';
+import { CodeBlockSpecimen } from '../components/code-block/CodeBlockSpecimen';
 import { ExternalLinkSpecimen } from '../components/external-link/ExternalLinkSpecimen';
 
 // The lines of a file a product could not import, for a table in a dialog.
@@ -927,6 +928,8 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
       </Block>
 
       <ExternalLinkSpecimen />
+
+      <CodeBlockSpecimen />
 
       <Block title="Checkbox">
         <Matrix
