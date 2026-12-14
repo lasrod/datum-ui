@@ -161,6 +161,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
 | External link | one each (native `<a href>`) | Enter opens it, in a new tab or through the product's `onOpen`; a tooltip with the address shows on keyboard focus where the text is not the address or is cut, and Escape dismisses it |
+| Code block | one each, whether or not it scrolls (`role="group"`) | ←/→ scroll it, as the browser does; Tab goes on, to its Copy (`decisions/0061`) |
 | Status-bar button | one each (native `<button>`) | Enter or Space opens its panel or popover; `aria-expanded` says which. Escape in a popover returns focus to it (`decisions/0037`) |
 | Status-bar message | its action, if it has one | Tab reaches the action after the message; when the action goes while focused, focus moves to the message that replaced it, and nowhere if there is none |
 | Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓ and typeahead move; Enter chooses; Escape closes and returns focus. On an item with a submenu, → or Enter opens it on its first item, and ← or Escape returns to the item. Enter or Space on an `unavailable` item with a `reason` shows it beside the menu and keeps the menu open; resting on it 300 ms shows it too. The first Escape closes a reason or a `help` text that is showing, however it opened, and keeps the menu; the next closes the submenu or menu |
@@ -978,6 +979,21 @@ object inside the product.
   opening after an `await` is blocked as a popup in WebKit.
 - **An address breaks anywhere** (`data-break="anywhere"`, on by default when the text is the address), so a
   300-character address fills its lines and never widens what holds it; `.datum-mono` sets it in mono.
+
+## Code block
+
+A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum-code-block`,
+`decisions/0061-code-block.md`). For one value among others, use a `ReadOnlyField` with `mono`.
+
+- **Its lines never wrap.** It scrolls sideways inside its box, with a thin scrollbar whose thumb says at 3:1 that a line
+  goes on. It takes the width it is given and never widens what holds it. Its height is its text's.
+- **It has a label,** above it as a field's is, which is its name. `hideLabel` where the words above already say it.
+- **Always one Tab stop,** so a key can scroll it in every browser, and a resize never takes the focus away.
+- **Text only, as it is given:** no prompt sign and no line numbers, since what is read is what is copied. It is read from
+  the left in a right-to-left interface too, and is not translated.
+- **Copy is the product's button,** in a `.datum-action-row` 8px under it, with the result beside it (Overlays,
+  `decisions/0060`). It copies the product's own string, with no line break added at the end, which would run a
+  command as it is pasted. With several blocks each Copy's name says which, and starts with what is seen.
 
 ## Fields
 

@@ -11,7 +11,7 @@ plain-HTML example, axe on the Components page and keyboard evidence; **candidat
 
 **Browsers:** Chromium only: axe and the interaction checks run in Playwright's Chromium, and its accessibility tree is the only one checked. No Firefox or WebKit run yet.
 
-36 components: 0 stable, 32 candidate, 4 draft, 0 deprecated. Supporting exports, not components: `DatumRoot`, `safeHref`, `TOGGLETIP_DELAY`, `externalHref`, `EXTERNAL_SCHEMES`, `CONSEQUENCE_CLEAR_DELAY`, `TOOLTIP_WARM`, `useAnchoredTooltip`, `useContextMenu`, `treeRows`, `tableColumns`, `WorkspaceSizes`, `nextIndex`, `langOf`, `languageCode`, `languageName`.
+37 components: 0 stable, 33 candidate, 4 draft, 0 deprecated. Supporting exports, not components: `DatumRoot`, `safeHref`, `TOGGLETIP_DELAY`, `externalHref`, `EXTERNAL_SCHEMES`, `CONSEQUENCE_CLEAR_DELAY`, `TOOLTIP_WARM`, `useAnchoredTooltip`, `useContextMenu`, `treeRows`, `tableColumns`, `WorkspaceSizes`, `nextIndex`, `langOf`, `languageCode`, `languageName`.
 
 | Component | Status | What is missing | Exports | Matrix | Plain HTML | Keyboard | Screen readers | Contract | Decisions |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -31,6 +31,7 @@ plain-HTML example, axe on the Components page and keyboard evidence; **candidat
 | External link | candidate | needs a screen-reader record | `ExternalLink` | External link | vanilla.html | 2 checks | none yet | [External link](component-contract.md#external-link) | [0045](decisions/0045-external-link.md) |
 | Unavailable, with a reason | candidate | needs a screen-reader record | none of its own | Unavailable, with a reason | vanilla.html | 8 checks | none yet | [States](component-contract.md#states) | [0038](decisions/0038-unavailable-controls-say-why.md) |
 | Status | candidate | needs a screen-reader record | `Status` | Status | vanilla.html, vanilla.html | no focus of its own | none yet | [States](component-contract.md#states), [Overlays](component-contract.md#overlays) | [0060](decisions/0060-results-in-a-dialog-and-text-in-a-language.md) |
+| Code block | candidate | needs a screen-reader record | `CodeBlock` | Code block | vanilla.html | 2 checks | none yet | [Code block](component-contract.md#code-block) | [0061](decisions/0061-code-block.md) |
 | Progress bar | candidate | needs a screen-reader record | `ProgressBar` | Progress bar; Inline progress on the frame | vanilla.html | no focus of its own | none yet | [Progress](component-contract.md#progress) | [0037](decisions/0037-status-bar-button-inline-progress-and-message.md) |
 | Steps | draft | needs plain-HTML example | `Steps` | Steps | none | no focus of its own | none yet | [Progress](component-contract.md#progress) | none |
 | Time-series chart | candidate | needs a screen-reader record | `TimeSeriesChart`, `ChartGroup`, `TimeContext` | Time-series chart | vanilla.html | 2 checks | none yet | [Charts](component-contract.md#charts), [Data inspection and time context](component-contract.md#data-inspection-and-time-context) | [0006](decisions/0006-time-series-charts.md), [0012](decisions/0012-telemetry-composition.md) |

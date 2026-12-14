@@ -6,6 +6,7 @@ import {
   StatusBar, StatusBarButton, StatusBarMessage, Submenu, Table, Toggletip, Tooltip, Tree, useAnchoredTooltip, useContextMenu, Workspace,
   type QuantityDef, type TableColumn, type TableSort, type TreeNode, type WorkspaceHandle, type WorkspaceLayout, type WorkspaceMeasure,
 } from '@assurance-forge/datum-react';
+import { agentSetupWords, AgentSetupDialog } from './agentSetup';
 import { awayGoalWords, AwayGoalDialog } from './awayGoal';
 import { COPY, useCopy } from './copy';
 import { DIAGRAM, GLOSSARY, stressDiagram, termUses, type DiagramFixture, type DiagramLang, type DiagramNode } from './diagramModel';
@@ -392,6 +393,7 @@ export function DiagramWorkspace() {
   const [saidKey, setSaidKey] = useState(0);
   const setSaid = (next: typeof said) => { setSaidState(next); setSaidKey((n) => n + 1); };
   const [away, setAway] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   // Cancel review, at the end of the diagram's bar, asks first: its question stays inside the diagram's
   // region rather than crossing into Details (decisions/0036, D15). Nothing is behind the answer.
   const cancelReview = useRef<HTMLButtonElement>(null);
@@ -507,6 +509,8 @@ export function DiagramWorkspace() {
             <MenuItem id="svg" onAction={() => say(`${w.exportAs}: ${w.svg}`)}>{w.svg}</MenuItem>
             <MenuItem id="gsn" onAction={() => say(`${w.exportAs}: ${w.gsn}`)}>{w.gsn}</MenuItem>
           </Submenu>
+          <MenuSeparator />
+          <MenuItem id="agent" onAction={() => setConnecting(true)}>{agentSetupWords[lang].open}</MenuItem>
         </MenuBarMenu>
         <MenuBarMenu id="edit" label={w.edit}>
           <MenuItem id="undo" shortcut="Ctrl+Z" unavailable reason={w.undoNote}>{w.undo}</MenuItem>
@@ -586,6 +590,7 @@ export function DiagramWorkspace() {
       ]}>{w.filed}</Notice>
       <ConsequencePopover mode="confirm" open={asking} anchor={cancelReview} message={w.cancelReviewAsk}
         confirmLabel={w.cancelReview} cancelLabel={w.keepReviewing} onConfirm={() => say(w.cancelReview)} onClose={() => setAsking(false)} />
+      <AgentSetupDialog open={connecting} onOpenChange={setConnecting} />
       <AwayGoalDialog open={away} onOpenChange={setAway} onAdd={(ident) => say(`${awayGoalWords[lang].title}: ${ident}`)} />
       <StatusBar>
         <StatusBarButton tone={problems.length ? 'warning' : undefined} aria-expanded={showing.includes('problems')} onClick={() => togglePanel('problems')}>

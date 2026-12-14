@@ -331,6 +331,24 @@
       "screenReaders": []
     },
     {
+      "name": "Code block",
+      "exports": ["CodeBlock"],
+      "react": ["packages/react/src/components/code-block/CodeBlock.tsx"],
+      "css": ["packages/css/src/components/code-block/code-block.css"],
+      "tests": ["packages/react/src/components/code-block/CodeBlock.test.tsx"],
+      "matrix": ["Code block"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-code-block" }
+      ],
+      "contract": ["Code block"],
+      "decisions": ["0061"],
+      "keyboard": [
+        { "in": "packages/react/src/components/code-block/CodeBlock.test.tsx", "label": "is one Tab stop, however short its text" },
+        { "in": "apps/workbench/src/components/code-block/code-block.checks.mjs", "label": "code block: the arrow keys scroll it" }
+      ],
+      "screenReaders": []
+    },
+    {
       "name": "Progress bar",
       "exports": ["ProgressBar"],
       "react": ["packages/react/src/components/progress-bar/Progress.tsx"],

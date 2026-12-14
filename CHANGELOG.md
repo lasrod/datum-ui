@@ -6,6 +6,12 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Added
+
+- `CodeBlock`, and `.datum-code-block` in plain HTML: a command or a configuration to read and copy, in mono, scrolled
+  sideways in its box and reachable from the keyboard (#160, `decisions/0061`). Its Copy is the product's own button. A
+  product's own `<pre>`, with its Tab stop and ring, can go.
+
 ## 0.4.0-rc.14
 
 Since 0.4.0-rc.13 the result of a button in a dialog has a place beside it (`.datum-action-row`, #156), `ListBox` takes

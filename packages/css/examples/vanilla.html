@@ -298,6 +298,11 @@
         <li class="datum-list-item" role="option" aria-selected="false" tabindex="0"><span class="datum-list-item-label">Yoyogi Park</span><span class="datum-list-item-meta">park</span></li>
         <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1"><span class="datum-list-item-label">Harajuku station</span><span class="datum-list-item-meta">station</span></li>
       </ul>
+      <!-- A text to copy: one Tab stop with a name, its line never wrapped (decisions/0061). Copy is under it. -->
+      <div class="datum-field" style="margin-block: var(--datum-space-8)">
+        <span class="datum-field-label" id="position-label">Position</span>
+        <pre class="datum-code-block" role="group" tabindex="0" aria-labelledby="position-label" dir="ltr" translate="no"><code id="position">{ "latitude": 35.658, "longitude": 139.702, "height": 1200, "heading": 214, "pitch": -32 }</code></pre>
+      </div>
       <!-- What a button did, beside it, in a live region that is there from the start (decisions/0060). A new
            element each time, so the same result twice is said twice. -->
       <div class="datum-action-row">
@@ -495,9 +500,11 @@
     import { createTimeSeriesChart, formatClock, formatNumber } from '../../charts/dist/datum-charts.js';
     import { bindQuantityInput, describeQuantityProblem } from '../../quantity/dist/datum-quantity.js';
 
+    // What Copy copies: the block's text as the page was written, read once.
+    const POSITION = document.getElementById('position').textContent;
     // What a button did, said beside it: a new element each time.
     document.getElementById('copy-position').addEventListener('click', async () => {
-      const copied = await navigator.clipboard.writeText('35.658, 139.702').then(() => true, () => false);
+      const copied = await navigator.clipboard.writeText(POSITION).then(() => true, () => false);
       const said = document.createElement('span');
       said.className = 'datum-status';
       said.dataset.tone = copied ? 'success' : 'error';
