@@ -27,8 +27,8 @@ break the contract, and this file says how to migrate. See
 - `ListBox`, `Tree` and `Table`: in Firefox a row that a key moves to is scrolled wholly into view, as it already was
   in Chromium and WebKit (#202). Before, part of it could stay cut off by its scroller.
 - `Workspace`: a tier change that leaves the focus on a closed dock's view button no longer loses it at the next one
-  (#200). The focus goes back to the control it was on, or to the view's first control when a person put it on the
-  button. Before, it could go to a field in the centre, such as a canvas's zoom.
+  (#200). The focus goes back to the control it was on, or to the view's first control when it was on the button
+  already. Hiding a dock moves the focus to the button of the view that was on, not the first view's. Before, it could go to a field in the centre, such as a canvas's zoom.
 - `Table`: a click or a double click in what a control in a cell opened, such as a `Toggletip`'s text, no longer
   selects the row or runs its action, and a mark's focus ring is whole in a compact row.
 

@@ -411,7 +411,7 @@ Docks at the start, end and bottom of a centre surface, for any product that has
   which the product hosts in its own dialog or menu.
 - **Tiers.** Wide, both side docks; medium, one side dock of tabs at the end; narrow, every view in
   one dock below. Nothing is removed. Thresholds and minimums are props and custom properties in rem.
-- **Focus.** Closing moves to the rail button; opening to the selected tab, or Hide for one view; a tier
+- **Focus.** Closing moves to the rail button of the view that was on; opening to the selected tab, or Hide for one view; a tier
   change keeps it in its view (#153): that view is the one chosen where it is drawn next, with the focus on
   the same control, or on its rail button where that dock is closed. That button holds the focus for its view,
   so the next tier change that shows the view puts it back on the control, or on the view's first one (#200). `ref.focus(dock)` moves into a dock the application opened.

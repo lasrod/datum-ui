@@ -333,7 +333,7 @@ export function Table<R, K extends string>({
     const key = rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : event.key;
     const current = indexOf.get(row.dataset.id as K);
     let handled = true;
-    if (key === 'Escape' || key === 'F2') row.focus();
+    if (key === 'Escape' || key === 'F2') focusRowInView(row);
     else if (key === 'ArrowRight') widgets[Math.min(widgets.length - 1, at + 1)]?.focus();
     else if (key === 'ArrowLeft') widgets[Math.max(0, at - 1)]?.focus();
     else if (key === 'Home') widgets[0]?.focus();

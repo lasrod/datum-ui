@@ -366,8 +366,8 @@ export function Workspace({
     const active = document.activeElement;
     const from = hosts.find(({ host }) => (dockElement(host.id) ?? railElement(host.id))?.contains(active))?.host;
     if (!active || !from) return null;
-    // A rail button holds the focus for its view; the button that shows a closed dock, for the view it opens on.
-    const view = !isOpen(from) ? (active as HTMLElement).dataset.workspaceRailView ?? activeOf(from)
+    // A rail button holds the focus for its view.
+    const view = !isOpen(from) ? (active as HTMLElement).dataset.workspaceRailView
       : isStacked(from) ? active.closest<HTMLElement>('.datum-workspace-stack-view, .datum-workspace-stack > .datum-rail')?.dataset.view
         : activeOf(from);
     if (view === undefined) return null;
@@ -408,9 +408,7 @@ export function Workspace({
     if (!hadFocus.current) return;
     const found = was && holding(was.view);
     const box = found && (isStacked(found.host) || activeOf(found.host) === was.view) ? boxOf(found.host, was.view) : undefined;
-    // A rail button that is still drawn keeps the focus: it is the same button.
-    const strayed = !!found && document.activeElement === was.element && !box?.contains(was.element)
-      && !hosts.some(({ host }) => railElement(host.id)?.contains(was.element));
+    const strayed = !!found && document.activeElement === was.element && !box?.contains(was.element);
     if (document.activeElement !== document.body && !strayed) return;
     if (found) {
       const controls = box && was.on === 'control' ? controlsOf(box) : [];
@@ -788,13 +786,15 @@ export function Workspace({
     );
   }
 
+  // Focus that comes to a closed dock goes to the button of the view it was on, as it opens on that one.
   const railOf = (position: Position, host: Host) => {
+    const active = activeOf(host);
     if (position !== 'bottom') {
       return (
         <Rail label={host.name} data-dock={host.id}>
           {host.views.map((view, i) => (
             <Button key={view.id} variant="ghost" icon={i === 0 ? host.icons.show : undefined} aria-expanded={false}
-              data-workspace-show={i === 0 ? host.id : undefined} data-workspace-rail-view={view.id} onClick={() => open(host, view.id)}>{view.label}</Button>
+              data-workspace-show={view.id === active ? host.id : undefined} data-workspace-rail-view={view.id} onClick={() => open(host, view.id)}>{view.label}</Button>
           ))}
         </Rail>
       );
@@ -802,8 +802,8 @@ export function Workspace({
     const text = copy.show(host.nameInText);
     return (
       <Rail label={host.name} orientation="horizontal" data-dock={host.id}>
-        {host.views.map((view, i) => (
-          <Button key={view.id} variant="ghost" aria-expanded={false} data-workspace-show={i === 0 ? host.id : undefined}
+        {host.views.map((view) => (
+          <Button key={view.id} variant="ghost" aria-expanded={false} data-workspace-show={view.id === active ? host.id : undefined}
             data-workspace-rail-view={view.id} onClick={() => open(host, view.id)}>{view.label}</Button>
         ))}
         <ToolbarSpacer />
