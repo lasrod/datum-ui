@@ -111,7 +111,8 @@ export function editDescription(values: LangText[], tag: string, text: string): 
 const NO_TAG = 'none';
 
 /**
- * One description field: its own draft, applied when focus leaves it; Escape puts back the stored text.
+ * One description field: its own draft, applied by Ctrl+Enter (Cmd+Enter on a Mac), with the focus kept, or
+ * when focus leaves it; Escape puts back the stored text.
  * `lang` is the stored value's own tag (en-GB stays en-GB); `testId` names it by its primary subtag.
  */
 function DescriptionField({ lang, testId, stored, status, onCommit }: { lang: string; testId: string; stored: string; status: boolean; onCommit: (text: string) => void }) {
@@ -119,12 +120,16 @@ function DescriptionField({ lang, testId, stored, status, onCommit }: { lang: st
   const l = c.lang;
   const [draft, setDraft] = useState<string | null>(null);
   const text = draft ?? stored;
+  const commit = () => { if (draft !== null) { onCommit(draft); setDraft(null); } };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (event.key === 'Escape' && draft !== null) {
       event.preventDefault();
       event.stopPropagation();
       setDraft(null);
+    } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      commit();
     }
   };
   return (
@@ -132,7 +137,7 @@ function DescriptionField({ lang, testId, stored, status, onCommit }: { lang: st
       status={status ? <Status>{l.shown}</Status> : undefined}
       value={text} onChange={(event) => setDraft(event.target.value === stored ? null : event.target.value)}
       onKeyDown={onKeyDown}
-      onBlur={() => { if (draft !== null) { onCommit(draft); setDraft(null); } }}
+      onBlur={commit}
       data-testid={`description-${testId}`} />
   );
 }
@@ -158,7 +163,7 @@ function CaseLanguagesFrame({ fixture, start }: { fixture: LanguagesFixture; sta
   if (!langs.includes(nameLang)) langs.push(nameLang);
   const options: ChoiceFieldOption<string>[] = langs.map((lang) => ({
     value: lang,
-    label: lang === NO_TAG ? '—' : lang.toUpperCase(),
+    label: lang === NO_TAG ? l.noneShort : lang.toUpperCase(),
     accessibleName: name(lang),
     lang: lang === NO_TAG ? '' : lang,
   }));

@@ -1827,6 +1827,56 @@ for (const density of ['compact', 'touch']) {
   await page.context().close();
 }
 
+// --- What a button in a dialog did, beside it (#156, decisions/0060) -----------------------------
+for (const [density, width] of [['compact', 1280], ['touch', 1280], ['touch', 320]]) {
+  const page = await open(hash({ page: 'components', density }), { viewport: { width, height: 800 } });
+  await page.getByRole('button', { name: 'Open dialog with a code' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Connect an agent' });
+  const button = dialog.getByRole('button', { name: 'Copy code' });
+  const region = dialog.getByRole('status');
+  const there = await region.count() === 1 && (await region.textContent()) === '';
+  const where = () => dialog.evaluate((el) => [el, ...el.querySelectorAll('button')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top]; }));
+  const answer = (fine) => page.evaluate((ok) => { navigator.clipboard.writeText = () => ok ? Promise.resolve() : Promise.reject(new Error('no')); }, fine);
+  const before = await where();
+  await answer(true);
+  await button.click();
+  await region.getByText('Code copied.').waitFor({ timeout: 2000 });
+  const after = await where();
+  const moved = Math.max(...after.flatMap(([x, y], i) => [Math.abs(x - before[i][0]), Math.abs(y - before[i][1])]));
+  if (width > 320) check(`dialog result (${density}): the region is there from the start, and a result in it moves nothing`, there && moved < 0.1, JSON.stringify({ there, moved }));
+  await region.locator('.datum-status').evaluate((el) => { el.dataset.seen = ''; });
+  await button.click();
+  await region.locator('.datum-status:not([data-seen])').waitFor({ timeout: 2000 }).catch(() => {});
+  check(`dialog result (${density}, ${width}px): the same result twice is a new element`, await region.locator('.datum-status:not([data-seen])').count() === 1);
+  await answer(false);
+  await button.click();
+  await region.getByText(/Could not copy/).waitFor({ timeout: 2000 });
+  const failed = await dialog.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const text = el.querySelector('.datum-action-result').getBoundingClientRect();
+    return { wide: el.scrollWidth - el.clientWidth, inside: text.left >= box.left && text.right <= box.right, width: text.width, em: parseFloat(getComputedStyle(el).fontSize) };
+  });
+  check(`dialog result (${density}, ${width}px): a long one wraps inside the dialog, at least 8em wide`, failed.wide === 0 && failed.inside && failed.width >= 8 * failed.em - 0.1, JSON.stringify(failed));
+  await page.context().close();
+}
+
+{
+  // An open dialog takes the system's colours in forced colours, whatever its scrim does.
+  const page = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+  await page.getByRole('button', { name: 'Open dialog with a code' }).click();
+  const colours = await page.getByRole('dialog', { name: 'Connect an agent' }).evaluate((el) => {
+    const probe = el.appendChild(Object.assign(document.createElement('span'), { style: 'color: CanvasText; background: Canvas' }));
+    const system = getComputedStyle(probe);
+    const want = [system.color, system.backgroundColor];
+    probe.remove();
+    const title = getComputedStyle(el.querySelector('.datum-dialog-title'));
+    const box = getComputedStyle(el.closest('.datum-dialog'));
+    return { want, got: [title.color, box.backgroundColor] };
+  });
+  check('dialog: in forced colours an open one takes the system\'s colours', colours.got.every((c, i) => c === colours.want[i]), JSON.stringify(colours));
+  await page.context().close();
+}
+
 // --- A count: whole, with no unit column, and its Escape in a dialog (#171, #172) ---------------
 {
   const page = await open(hash({ page: 'components' }));
@@ -1904,6 +1954,14 @@ for (const density of ['compact', 'touch']) {
   check(`status (${density}): wrapped, its glyph is on its first line in every tone, and no line is wider than its room`, at.length === 10 && at.every((s) => s.lines >= 2 && Math.abs(s.off) <= 1 && s.over <= 0), JSON.stringify(at));
   const breaks = await page.evaluate(() => ['[data-testid="dialog-ja"] .datum-dialog-title', '[data-testid="dialog-ja"] .datum-dialog-body > p', '[data-testid="popover-ja"] p', '[lang="ja"] .datum-table-cell-text']
     .map((s) => getComputedStyle(document.querySelector(s)).wordBreak));
+  // Japanese with its own lang in a cell of an interface in English (#196).
+  breaks.push(await page.evaluate(() => {
+    const cell = document.querySelector('[data-table-demo="live"] .datum-table-cell-text');
+    const text = cell.appendChild(Object.assign(document.createElement('span'), { lang: 'ja' }));
+    const breaking = getComputedStyle(text).wordBreak;
+    text.remove();
+    return breaking;
+  }));
   await page.getByRole('button', { name: 'Read-only', exact: true }).first().click();
   const latin = await page.evaluate(() => ['[data-testid="dialog-paragraphs"] p', '.datum-popover-content[role="dialog"] > p', '[data-table-demo="live"] .datum-table-cell-text']
     .map((s) => getComputedStyle(document.querySelector(s)).wordBreak));

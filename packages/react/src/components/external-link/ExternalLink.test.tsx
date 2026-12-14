@@ -70,6 +70,12 @@ describe('externalHref', () => {
 describe('ExternalLink', () => {
   afterEach(() => vi.useRealTimers());
 
+  it('keeps the interface\'s language for where it opens, round a text with its own lang (decisions/0060)', () => {
+    render(<ExternalLink href={WIKI}><span lang="de">Prüfbericht</span></ExternalLink>);
+    expect(screen.getByRole('link', { name: 'Prüfbericht (opens in a new tab)' })).toBeInTheDocument();
+    expect(screen.getByText('(opens in a new tab)').closest('[lang="de"]')).toBeNull();
+  });
+
   it('is a link named by its address and where it opens, to a new tab without an opener or referrer', () => {
     render(<ExternalLink href={WIKI} />);
     const link = screen.getByRole('link', { name: `${WIKI} (opens in a new tab)` });

@@ -1542,9 +1542,10 @@
   }
 
   /* Prose stacked, full width, one field per language, under the grid. */
+  /* One text in its languages: 8px between them, and 16px to another text (decisions/0060). */
   .scr-lg-texts {
     display: grid;
-    gap: var(--datum-space-16);
+    gap: var(--datum-space-8);
     margin-block-start: var(--datum-space-16);
   }
 

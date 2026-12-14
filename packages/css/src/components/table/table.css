@@ -146,8 +146,10 @@
     line-break: strict;
   }
 
-  /* As in a dialog's sentences (overlay.css): no break inside a word, in Chromium (#204). */
-  .datum-table-cell-text:lang(ja) {
+  /* As in a dialog's sentences (overlay.css): no break inside a word, in Chromium (#204). Text in the cell
+   * with a lang of its own, too (decisions/0060). */
+  .datum-table-cell-text:lang(ja),
+  .datum-table-cell-text :lang(ja) {
     word-break: auto-phrase;
   }
 

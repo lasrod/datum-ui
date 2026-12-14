@@ -547,6 +547,39 @@ function MenuDemo() {
   );
 }
 
+/**
+ * What a button did, beside it in a dialog (decisions/0060): the code is really copied, and the result says
+ * whether it was. A new key each time, so the same result twice is said twice.
+ */
+function CopyDemo() {
+  const [open, setOpen] = useState(false);
+  const [result, setResult] = useState<{ copied: boolean; key: number } | null>(null);
+  const copy = async () => {
+    const copied = await navigator.clipboard.writeText('482 915').then(() => true, () => false);
+    setResult((last) => ({ copied, key: (last?.key ?? 0) + 1 }));
+  };
+  return (
+    <>
+      <Button onClick={() => { setResult(null); setOpen(true); }}>Open dialog with a code</Button>
+      <Dialog title="Connect an agent" open={open} onOpenChange={setOpen} actions={(close) => <Button onClick={close}>Close</Button>}>
+        <p>Give this code to the agent when it asks for one.</p>
+        <div className="datum-mono" style={{ fontSize: 'var(--datum-type-heading-size)', lineHeight: 'var(--datum-type-heading-line-height)' }}>482 915</div>
+        <div className="datum-action-row">
+          <Button onClick={() => void copy()}>Copy code</Button>
+          <span className="datum-action-result" role="status">
+            {result ? (
+              <Status key={result.key} tone={result.copied ? 'success' : 'error'}>
+                {result.copied ? 'Code copied.' : 'Could not copy. Select the code and copy it yourself.'}
+              </Status>
+            ) : null}
+          </span>
+        </div>
+        <p>Demonstration: no agent is behind it.</p>
+      </Dialog>
+    </>
+  );
+}
+
 function DialogDemo() {
   const [plain, setPlain] = useState(false);
   const [alert, setAlert] = useState(false);
@@ -562,6 +595,7 @@ function DialogDemo() {
         actions={(close) => <><Button onClick={close}>Cancel</Button><Button variant="danger" onClick={close}>Delete</Button></>}>
         <p>It is removed from the scene and the viewport. You can undo this.</p>
       </Dialog>
+      <CopyDemo />
     </div>
   );
 }
@@ -1156,7 +1190,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Dialog" note="Modal: focus is held inside, and returns to what opened it. An alert dialog is for a consequence that needs a decision: it starts on the safe choice, and clicking away does not dismiss it. A dialog can name what it starts on, and where focus goes when what opened it has gone. Prefer a popover, or undo, where work need not stop.">
+      <Block title="Dialog" note="Modal: focus is held inside, and returns to what opened it. An alert dialog is for a consequence that needs a decision: it starts on the safe choice, and clicking away does not dismiss it. A dialog can name what it starts on, and where focus goes when what opened it has gone. What a button in it did is said beside the button, and moves nothing (decisions/0060). Prefer a popover, or undo, where work need not stop.">
         <div className="wb-surface"><DialogDemo /></div>
         <DialogFocusDemo />
         <div className="wb-surface wb-row">
@@ -1177,6 +1211,23 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
                 <Checkbox label="Ask again next time" defaultChecked />
               </div>
               <div className="datum-dialog-actions"><Button>Cancel</Button><Button variant="primary">Allow</Button></div>
+            </div>
+          </div>
+          <div className="datum-dialog wb-static-overlay" data-testid="dialog-results">
+            <div className="datum-dialog-content">
+              <h3 className="datum-dialog-title">Review packet for G3</h3>
+              <div className="datum-dialog-body">
+                <p>In the body, beside the button; a long one wraps there.</p>
+                <div className="datum-action-row">
+                  <Button>Copy address</Button>
+                  <span className="datum-action-result"><Status tone="error">Could not copy. Select the address and copy it yourself.</Status></span>
+                </div>
+                <p>In the actions, before the buttons.</p>
+              </div>
+              <div className="datum-dialog-actions">
+                <span className="datum-action-result"><Status tone="success">Packet copied.</Status></span>
+                <Button>Copy packet</Button><Button variant="primary">Close</Button>
+              </div>
             </div>
           </div>
           <div className="datum-dialog wb-static-overlay" data-testid="dialog-subheadings">

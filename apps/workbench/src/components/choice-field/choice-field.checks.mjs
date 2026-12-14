@@ -133,6 +133,16 @@ export default async function choiceFieldChecks({ hash, check, open }) {
     await page.waitForTimeout(100);
     check('case languages: Undo puts back the English name and its language', await text.inputValue() === 'Braking is acceptably safe'
       && await page.getByRole('radio', { name: 'EN English', exact: true }).isChecked());
+    // Ctrl+Enter applies a multi-line field's draft and keeps the focus; Enter is a new line (#161, decisions/0060).
+    const english = page.getByTestId('description-en');
+    await english.fill('Stops in time.');
+    await page.keyboard.press('Enter');
+    const line = await english.inputValue();
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Control+Enter');
+    const applied = await page.getByTestId('diagram-node').textContent();
+    const held = await english.evaluate((el) => el === document.activeElement);
+    check('case languages: Ctrl+Enter applies a description with the focus kept, and Enter is a new line', line === 'Stops in time.\n' && applied.includes('Stops in time.') && held, JSON.stringify({ line, applied, held }));
     await page.context().close();
   }
 }

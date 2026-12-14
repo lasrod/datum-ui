@@ -157,9 +157,11 @@
   }
 
   /* A value shown and not edited, as text (decisions/0051): prose that wraps between words, strictly in
-     Japanese, and keeps the person's line breaks. */
+     Japanese, and keeps the person's line breaks. Its lines start and end where an editable field's do,
+     inside the border and the padding it does not have (decisions/0060). */
   .datum-field-value {
     margin: 0;
+    padding-inline: calc(var(--datum-stroke-structural) + var(--datum-space-8));
     color: var(--datum-text-primary);
     white-space: pre-line;
     overflow-wrap: break-word;
