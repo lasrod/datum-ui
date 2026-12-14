@@ -6,6 +6,15 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+## 0.4.0-rc.13
+
+Since 0.4.0-rc.12 `Dialog` and `Select` take a `toggletip`, `Popover` a `description` and `StatusBarMessage` a `tone`
+(#95, #96, #205, #98), a draft in a `ChoiceField` is not lost when the field becomes read-only (#199), and the focus is
+kept through a closed dock and before a dialog that follows a question (#200, #102). **To migrate:** nothing has to
+change, but look at three things. A `<p>` straight in a `Popover` has no margin of the browser's. Hiding a `Workspace`
+dock moves the focus to the button of the view that was on, so a test that expects the first view's changes. Content
+wider than a `Dialog` goes in a scroller of its own. Published from the tag `v0.4.0-rc.13` under the `next` dist-tag.
+
 ### Added
 
 - `Dialog` and `Select` take a `toggletip`, after the last word of the title or the label and outside every name and
@@ -34,7 +43,8 @@ break the contract, and this file says how to migrate. See
   (#204, #205).
 - `Workspace`: a tier change that leaves the focus on a closed dock's view button no longer loses it at the next one
   (#200). The focus goes back to the control it was on, or to the view's first control when it was on the button
-  already. Hiding a dock moves the focus to the button of the view that was on, not the first view's. Before, it could go to a field in the centre, such as a canvas's zoom.
+  already. Before, it could go to a field in the centre, such as a canvas's zoom. Hiding a dock moves the focus to
+  the button of the view that was on, not the first view's.
 - `Table`: a click or a double click in what a control in a cell opened, such as a `Toggletip`'s text, no longer
   selects the row or runs its action, and a mark's focus ring is whole in a compact row.
 
