@@ -223,16 +223,19 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A dialog's body is no wider than the dialog. What is wider, such as a `Table`, goes in a scroller of its own in the
   body, so the title and the actions stay in view (#203).
 - Japanese in a dialog's title and sentences, a popover's sentences (the `<p>`s straight in it), a `Table`'s cells and a `Status`
-  breaks between phrases, not inside a word, where the browser can tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root.
+  breaks between phrases, not inside a word, where the browser can tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root, or in a cell on the text itself.
 - **What a button in a modal dialog did** ("Pairing code copied.", "Could not copy.") is said beside it, in the dialog
   (`decisions/0060`, #156): the status bar is behind the scrim. The buttons and a `.datum-action-result` go in a
-  `.datum-action-row`; for a button in the dialog's actions, the result is the first thing in them.
+  `.datum-action-row`. For a button in the dialog's actions, the result comes first in them and the buttons are in an
+  `.datum-action-row` after it.
   - It is a live region (`role="status"`), in the page from the start and empty. The same result twice is a new
     element in it (a new `key` on the `Status`), or nothing is said the second time.
   - The result is a `Status`, `success` or `error`, whose words say it, and what to do when it failed.
   - It stays until the next press, until what it is about changes, or until the dialog closes. Nothing times out.
-  - It moves no control: a modal is centred, so a line added to its body moves all above it by half the line. Anything
-    else that comes in answer to a press has its room kept from the start.
+  - A result of one line moves nothing. With too little room beside the buttons it has a line of its own, kept while it is
+    empty. A longer result can move the buttons by a few pixels, so keep it short: what happened, and what to do.
+  - A modal is centred, so a line added to its body moves all above it by half the line. Anything else that comes in
+    answer to a press has its room kept from the start.
 - **Ctrl+Enter (Cmd+Enter on a Mac) in a multi-line field confirms its dialog** (`decisions/0060`, #161): it does what a
   press of the confirming button does, so an unavailable one says why. Never an `alertdialog`, nor a dialog whose
   confirming button is `danger`: there the key does nothing. Not with Shift or Alt, not while an input method
@@ -296,7 +299,8 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   At rest it is 8px above the status bar, however many rows the bar wraps to: `StatusBar` gives its parent
   `--datum-statusbar-block-size`, and a page without React sets it there (#72). For the result of the person's
   own action, use the status bar, or a consequence popover when it is a side effect they can undo or should
-  confirm: one of the two, not both, as that popover's rule says.
+  confirm: one of the two, not both, as that popover's rule says. In a modal dialog it is beside the button
+  (`decisions/0060`).
 - A toggletip (`Toggletip`) holds what someone asks to read: background on a setting, or a standing
   condition worth knowing before acting, that used to stand on the panel. A 16px mark after the label's last
   word, never inside a `<label>`, opens a short text below it on an overlay's surface, in the metadata type,
@@ -1010,7 +1014,8 @@ object inside the product.
   field stops being editable: make it read-only first, with the value and the `onCommit` it had, and show
   something else in a later render (#199). Options show a code, and
   `accessibleName` is read after it ("DE German"), or is the whole name where it starts with the code. An option for no language shows
-  "None" and is read "None no language", with `lang=""`: a dash is no value, and there is one. A refusal marks both boundaries and stands under the field.
+  "None" and is read "None no language", with `lang=""`: a dash is no value, and there is one. (`languageCode` is empty for
+  it.) A refusal marks both boundaries and stands under the field.
 - A field label's mark is hung from the line's top: its 24px hit area is the 4px above the line, the line,
   and the 4px gap, and ends on the control's top edge, so the control keeps every row of its pixels.
 

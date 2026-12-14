@@ -46,7 +46,8 @@ function namesIn(locale: string): Intl.DisplayNames | null {
   return NAMES.get(locale) ?? null;
 }
 
-/** The primary subtag of a BCP 47 tag, in capitals, as the label shows it: "en-GB" is "EN". Empty for none. */
+/** The primary subtag of a BCP 47 tag, in capitals, as the label shows it: "en-GB" is "EN". Empty for
+ * none: show words instead, "None" in a choice and "no language" in a label (decisions/0060). */
 export function languageCode(tag: string): string {
   return (tag.split(/[-_]/)[0] ?? '').toUpperCase();
 }

@@ -1226,7 +1226,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
               </div>
               <div className="datum-dialog-actions">
                 <span className="datum-action-result"><Status tone="success">Packet copied.</Status></span>
-                <Button>Copy packet</Button><Button variant="primary">Close</Button>
+                <div className="datum-action-row"><Button>Save packet…</Button><Button>Copy packet</Button><Button variant="primary">Close</Button></div>
               </div>
             </div>
           </div>

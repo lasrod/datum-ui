@@ -1843,7 +1843,7 @@ for (const [density, width] of [['compact', 1280], ['touch', 1280], ['touch', 32
   await region.getByText('Code copied.').waitFor({ timeout: 2000 });
   const after = await where();
   const moved = Math.max(...after.flatMap(([x, y], i) => [Math.abs(x - before[i][0]), Math.abs(y - before[i][1])]));
-  if (width > 320) check(`dialog result (${density}): the region is there from the start, and a result in it moves nothing`, there && moved < 0.1, JSON.stringify({ there, moved }));
+  check(`dialog result (${density}, ${width}px): the region is there from the start, and a result of one line moves nothing`, there && moved < 0.1, JSON.stringify({ there, moved }));
   await region.locator('.datum-status').evaluate((el) => { el.dataset.seen = ''; });
   await button.click();
   await region.locator('.datum-status:not([data-seen])').waitFor({ timeout: 2000 }).catch(() => {});
@@ -1860,6 +1860,27 @@ for (const [density, width] of [['compact', 1280], ['touch', 1280], ['touch', 32
   await page.context().close();
 }
 
+for (const density of ['compact', 'touch']) {
+  // In a dialog's actions: the buttons stay together at the end, and a result of one line adds no height, wide or narrow.
+  const page = await open(hash({ page: 'components', density }));
+  const at = await page.getByTestId('dialog-results').evaluate((dialog) => {
+    const region = dialog.querySelector('.datum-dialog-actions > .datum-action-result');
+    const result = region.firstElementChild;
+    const buttons = [...dialog.querySelectorAll('.datum-dialog-actions .datum-button')];
+    const look = () => ({ height: dialog.getBoundingClientRect().height, tops: buttons.map((b) => Math.round(b.getBoundingClientRect().top - dialog.getBoundingClientRect().top)) });
+    return ['28rem', '24rem'].map((size) => {
+      dialog.style.inlineSize = size;
+      const filled = look();
+      result.remove();
+      const empty = look();
+      region.append(result);
+      return { size, filled, empty };
+    });
+  });
+  check(`dialog result in the actions (${density}): the buttons are on one line, with and without a result, and the dialog keeps its height`,
+    at.every(({ filled, empty }) => new Set(empty.tops).size === 1 && Math.abs(filled.height - empty.height) < 0.1 && JSON.stringify(filled.tops) === JSON.stringify(empty.tops)), JSON.stringify(at));
+  await page.context().close();
+}
 {
   // An open dialog takes the system's colours in forced colours, whatever its scrim does.
   const page = await open(hash({ page: 'components' }), { forcedColors: 'active' });

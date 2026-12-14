@@ -2818,10 +2818,12 @@
 
   /* What a button did, beside it, where the status bar cannot be seen, as in a modal dialog
    * (decisions/0060, #156). The live region is in the page from the start, empty, and takes what the row
-   * leaves, so a result that comes or goes moves nothing. The same result again is a new element in it.
+   * leaves, so a result of one line moves nothing as it comes or goes. The same result again is a new element in it.
    *   <div class="datum-action-row"><button type="button" class="datum-button">Copy code</button><span
    *     class="datum-action-result" role="status"><span class="datum-status" data-tone="success">Pairing code copied.</span></span></div>
-   * For a button in a dialog's actions, the region is the first thing in .datum-dialog-actions, with no row. */
+   * For a button in a dialog's actions, the region comes first in them and the buttons are in a row after it:
+   *   <div class="datum-dialog-actions"><span class="datum-action-result" role="status"></span><div
+   *     class="datum-action-row"><button …>Copy packet</button><button …>Close</button></div></div> */
   .datum-action-row {
     display: flex;
     flex-wrap: wrap;
@@ -2829,9 +2831,15 @@
     gap: var(--datum-space-4) var(--datum-space-8);
   }
 
-  /* 8em is the least a message is read in. With less beside the buttons it has a line of its own. */
+  .datum-dialog-actions > .datum-action-row {
+    justify-content: flex-end;
+  }
+
+  /* 8em is the least a message is read in. With less beside the buttons it has a line of its own, kept while
+   * it is empty. */
   .datum-action-result {
     flex: 1 1 8em;
+    min-block-size: 1lh;
     align-self: center; /* In a dialog's actions, whose items stretch. */
     min-inline-size: 0;
   }
@@ -3475,9 +3483,9 @@
   }
 
   /* As in a dialog's sentences (overlay.css): no break inside a word, in Chromium (#204). Text in the cell
-   * with a lang of its own, too (decisions/0060). */
+   * with a lang of its own, too (decisions/0060), but not in an address, which breaks anywhere. */
   .datum-table-cell-text:lang(ja),
-  .datum-table-cell-text :lang(ja) {
+  .datum-table-cell-text [lang]:lang(ja):not([data-break="anywhere"] *) {
     word-break: auto-phrase;
   }
 

@@ -147,9 +147,9 @@
   }
 
   /* As in a dialog's sentences (overlay.css): no break inside a word, in Chromium (#204). Text in the cell
-   * with a lang of its own, too (decisions/0060). */
+   * with a lang of its own, too (decisions/0060), but not in an address, which breaks anywhere. */
   .datum-table-cell-text:lang(ja),
-  .datum-table-cell-text :lang(ja) {
+  .datum-table-cell-text [lang]:lang(ja):not([data-break="anywhere"] *) {
     word-break: auto-phrase;
   }
 

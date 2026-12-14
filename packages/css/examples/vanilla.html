@@ -501,7 +501,7 @@
       const said = document.createElement('span');
       said.className = 'datum-status';
       said.dataset.tone = copied ? 'success' : 'error';
-      said.textContent = copied ? 'Position copied.' : 'Could not copy.';
+      said.textContent = copied ? 'Position copied.' : 'Could not copy. Try again.';
       document.getElementById('copy-position-result').replaceChildren(said);
     });
 
