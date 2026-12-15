@@ -44,7 +44,7 @@
     position: relative;
     /* The glyph's room, on the last line only: an inline box's end padding is on its last fragment. */
     padding-inline-end: 1em;
-    border-radius: 2px;
+    border-radius: var(--datum-optical-offset-2);
     color: inherit;
     text-decoration-line: underline;
     text-decoration-thickness: var(--datum-stroke-structural);

@@ -85,7 +85,7 @@
     align-items: center;
     gap: var(--datum-space-8);
     min-block-size: var(--datum-list-row-height);
-    padding-block: 2px; /* Optical: keeps wrapped names off the row edge. */
+    padding-block: var(--datum-optical-offset-2); /* Optical: keeps wrapped names off the row edge. */
     padding-inline: calc(var(--datum-space-12) + (var(--datum-level, 1) - 1) * var(--datum-space-16)) var(--datum-space-12);
     color: var(--datum-text-primary);
     cursor: default;

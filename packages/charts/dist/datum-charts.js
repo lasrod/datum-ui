@@ -172,7 +172,7 @@ function watchCanvasStyle(el, onChange) {
   const theme = new MutationObserver(() => notify("theme"));
   for (let node = el; node; node = node.parentElement) {
     if (node.hasAttribute("data-datum")) {
-      theme.observe(node, { attributes: true, attributeFilter: ["data-datum-theme", "data-datum-density"] });
+      theme.observe(node, { attributes: true, attributeFilter: ["data-datum-theme", "data-datum-palette", "data-datum-density"] });
     }
   }
   const media = ["(prefers-color-scheme: dark)", "(forced-colors: active)", "(prefers-contrast: more)"].map((q) => matchMedia(q));

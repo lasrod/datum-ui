@@ -44,13 +44,13 @@ Requires Node 22+, pnpm 10 and Python 3.9+.
 ```sh
 pnpm install
 pnpm dev            # workbench at http://localhost:5180
-pnpm check          # tokens, CSS bundle, plugin copies, typecheck, tests
+pnpm check          # tokens, CSS bundle and lint, plugin copies, typecheck, tests
 pnpm accept         # interaction, vanilla consumer, axe and visual comparison in a real browser
 pnpm release:pack   # versioned tarballs and a manifest, in release/<version>/
 pnpm release:verify # install them outside the repository: Vite, Next.js, no build step
 ```
 
-The workbench's top bar switches between dark, light and both themes side by side; 32, 40
+The workbench's top bar switches between dark, light and both themes side by side; the moss and blue palettes; 32, 40
 and 48px densities; and English or Japanese copy. These settings live in the URL, so a view
 can be shared. Both themes sit side by side while two useful previews fit, and stack when
 they do not. On a product screen, **Fixture** picks its state, and **Specimen only** removes
@@ -120,7 +120,7 @@ The skill `datum-ui-experts:datum-contract` carries the design rules the agents 
 
 ## Status
 
-Version 0.4.0, built on the DATUM v0.1.0 starter. Components so far include
+Version 0.4.1, built on the DATUM v0.1.0 starter. Components so far include
 quantities, the progress bar, steps, live time-series charts, overlays, a menu bar, a context menu, a select, a multi-line field, a table, a code block, a toggletip, a consequence popover, status-bar buttons and messages, resizable panels,
 a workspace of docks and a tree, and the fonts ship as their own package. Behaviour for complex widgets comes from React Aria
 Components, except quantities, which are framework-free (`docs/decisions/0011-quantities.md`);

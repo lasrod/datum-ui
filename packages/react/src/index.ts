@@ -1,7 +1,7 @@
 // Styles are not imported here: import "@assurance-forge/datum-css" once at the app root,
 // after any legacy layer declaration, so the consumer controls cascade order.
 
-export { DatumRoot, type Theme, type Density } from './DatumRoot';
+export { DatumRoot, type Theme, type Palette, type Density } from './DatumRoot';
 export { Button, type ButtonProps, type ButtonVariant } from './components/button/Button';
 export { Field, FieldLabel, ReadOnlyField, Checkbox, type FieldProps, type FieldLabelProps, type ReadOnlyFieldProps } from './Field';
 export { LanguageLabel, langOf, languageCode, languageName, type LanguageProps } from './language';

@@ -17,6 +17,19 @@ Surveyed 30 October 2026 from each product's source.
 | **Structured Translation Lab** | Next.js 15, React 19, a single `globals.css` | tokens, `@assurance-forge/datum-css`, `@assurance-forge/datum-quantity`, `@assurance-forge/datum-charts`, `@assurance-forge/datum-react` | — |
 | **Assurance Forge, desktop** ([lasrod/assurance-forge](https://github.com/lasrod/assurance-forge)) | Since 15 November 2026: a React interface in a Tauri window (a system WebView). Before that, C++ with Dear ImGui | tokens, `@assurance-forge/datum-css`, `@assurance-forge/datum-react`; `Tree` for its argument navigation | — |
 
+## Which palette
+
+Set once, on the product's outermost root: `<DatumRoot app palette="blue">`, or `data-datum-palette="blue"` in HTML
+(`decisions/0063`). Not a preference, and not mixed in one product.
+
+| Product | Palette |
+| --- | --- |
+| Simulation Studio, the geodata viewer, the Structured Translation Lab | `moss`, the default: set nothing |
+| Assurance Forge | `blue` |
+
+In plain HTML each `data-datum` root takes the attribute, as it does the theme. With `DatumRoot`, roots inside and overlays take
+it from the outermost. A surface that reads `tokens.ts` takes `palettes.blue` where it took `themes`.
+
 ## What this means for DATUM — the limitations we accept
 
 1. **The CSS is the product; React is a convenience.** Every component has to work as plain
@@ -32,7 +45,7 @@ Surveyed 30 October 2026 from each product's source.
 4. **Canvas and WebGL surfaces** with an element in the page (the Babylon viewport, map
    renderers, Assurance Forge's diagram) read resolved values from the custom properties on that
    element, with `watchCanvasStyle` from `@assurance-forge/datum-charts`, which also says when to draw again.
-   That way they follow the region's theme, density and forced colours as the HTML around them
+   That way they follow the region's theme, palette, density and forced colours as the HTML around them
    does. `@assurance-forge/datum-tokens` values are for surfaces with no element: ImGui, a worker, a file export.
 5. **ImGui gets a style, not components.** `datum_imgui.h` maps semantic roles onto
    `ImGuiStyle`. ImGui has no focus-visible/hover distinction, per-control radius, logical
@@ -58,7 +71,7 @@ These steps apply to any web product.
    `decisions/0035-npm-scope.md`). Depend on the exact version, so the lockfile pins every package:
 
    ```json
-   { "dependencies": { "@assurance-forge/datum-react": "0.4.0", "@assurance-forge/datum-css": "0.4.0" } }
+   { "dependencies": { "@assurance-forge/datum-react": "0.4.1", "@assurance-forge/datum-css": "0.4.1" } }
    ```
 
    A build not yet published, such as one tried before its tag, is a release folder
@@ -67,8 +80,8 @@ These steps apply to any web product.
 
    ```json
    {
-     "dependencies": { "@assurance-forge/datum-react": "file:vendor/datum-ui/assurance-forge-datum-react-0.4.0.tgz" },
-     "pnpm": { "overrides": { "@assurance-forge/datum-tokens": "file:vendor/datum-ui/assurance-forge-datum-tokens-0.4.0.tgz" } }
+     "dependencies": { "@assurance-forge/datum-react": "file:vendor/datum-ui/assurance-forge-datum-react-0.4.1.tgz" },
+     "pnpm": { "overrides": { "@assurance-forge/datum-tokens": "file:vendor/datum-ui/assurance-forge-datum-tokens-0.4.1.tgz" } }
    }
    ```
 
@@ -107,7 +120,7 @@ These steps apply to any web product.
    `<link rel="stylesheet" href="…/fonts/dist/datum-fonts.css">` without a bundler. Remove any
    `@fontsource` imports the product had (see **Fonts** below).
 3. **Enable one region.** Put `data-datum` (or `<DatumRoot>`) on the region being migrated,
-   with `data-datum-theme` and `data-datum-density`. Nothing outside it changes.
+   with `data-datum-theme`, `data-datum-density` and the product's `data-datum-palette`. Nothing outside it changes.
 4. **Alias legacy variables.** Inside the region, point the product's old variables at DATUM
    roles in one block (`--panel: var(--datum-surface-panel)` and so on). The application's own
    background is `--datum-surface-frame`; panels are blocks on it, 8px apart. Untouched feature

@@ -2,6 +2,7 @@
 // Best-effort mapping of DATUM semantic roles onto Dear ImGui (written against 1.92).
 // ImGui has no hover-only/focus-visible distinction, per-control radius, or
 // logical-property layout, so this is an approximation: review it in the app.
+// The moss palette only.
 #pragma once
 #include "imgui.h"
 

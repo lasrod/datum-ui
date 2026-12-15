@@ -20,6 +20,11 @@
 > vision deficiency and normal vision, every pair) was checked with the dataviz palette
 > validator, not by this build.
 
+> **Palettes (14 Dec 2026).** Added the `blue` palette (`docs/decisions/0063-palettes.md`). The report runs in full for
+> each palette: 92 pairs in each theme, **368 in all, all passing**. The blue's tightest pair is `line.control` on
+> `surface.pressed` in the light theme, at 3.06:1 against 3:1, as moss's is. A palette that gives a status or a chart colour, or leaves out
+> one it must give, fails the build.
+
 This starter contains token sources, generated CSS custom properties, and a
 small deterministic Python generator. It is not a complete component library.
 The checks below establish only their stated scope.

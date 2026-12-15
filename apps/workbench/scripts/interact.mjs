@@ -101,6 +101,67 @@ const windowState = (list) => list.evaluate((el) => {
   await page.context().close();
 }
 
+// --- A product's palette (#82, decisions/0063) -------------------------------------
+{
+  const BLUE = { light: 'rgb(31, 79, 196)', dark: 'rgb(156, 194, 255)' };
+  const MOSS = { light: 'rgb(67, 91, 22)', dark: 'rgb(208, 232, 138)' };
+  /** What a role is on an element, as the browser computes it. */
+  const role = (locator, name) => locator.evaluate((el, property) => {
+    const probe = el.appendChild(Object.assign(document.createElement('i'), { style: `color: var(${property})` }));
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  }, `--datum-${name}`);
+  for (const theme of ['light', 'dark']) {
+    const page = await open(hash({ page: 'components', theme, palette: 'blue' }));
+    const stage = page.locator('.wb-stage');
+    const got = [await role(stage, 'action-primary'), await role(stage, 'focus-ring'), await role(stage, 'selection-text')];
+    check(`palette (${theme}): blue is the accent of every role that has it`, got.every((c) => c === BLUE[theme]), got.join(' '));
+    check(`palette (${theme}): information is neutral`, await role(stage, 'status-info') === await role(stage, 'text-secondary'));
+    await page.getByRole('button', { name: 'Open dialog', exact: true }).click();
+    const portal = await role(page.getByRole('dialog', { name: 'Export scenario' }), 'action-primary');
+    check(`palette (${theme}): a dialog, in a portal, has it too`, portal === BLUE[theme], portal);
+    await page.context().close();
+    const plain = await open(hash({ page: 'components', theme }));
+    const moss = await role(plain.locator('.wb-stage'), 'action-primary');
+    check(`palette (${theme}): without one it is moss`, moss === MOSS[theme], moss);
+    await plain.context().close();
+  }
+  // Plain HTML with no theme follows the system, in either palette; a root inside another can have its own.
+  for (const colorScheme of ['light', 'dark']) {
+    const page = await open(hash({ page: 'components' }), { colorScheme });
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend',
+      '<div data-datum data-datum-palette="blue" id="plain-blue"><div data-datum data-datum-palette="moss" id="plain-moss"></div></div>'));
+    const got = [await role(page.locator('#plain-blue'), 'text-link'), await role(page.locator('#plain-moss'), 'text-link')];
+    check(`palette: plain HTML with no theme follows a ${colorScheme} system, and roots nest`, got[0] === BLUE[colorScheme] && got[1] === MOSS[colorScheme], got.join(' '));
+    await page.context().close();
+  }
+  // A canvas is drawn again when the palette changes, and forced colours take no palette.
+  {
+    const page = await open(hash({ page: 'compositions' }));
+    const canvas = page.locator('.datum-workspace canvas').first();
+    await canvas.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    const before = await canvas.evaluate((el) => el.toDataURL());
+    await page.getByRole('radio', { name: 'Blue', exact: true }).check({ force: true });
+    await page.waitForTimeout(300);
+    const after = await canvas.evaluate((el) => el.toDataURL());
+    await page.getByRole('radio', { name: 'Moss', exact: true }).check({ force: true });
+    await page.waitForTimeout(300);
+    check('palette: a canvas is drawn again when it changes, and back', before !== after && await canvas.evaluate((el) => el.toDataURL()) === before);
+    await page.context().close();
+    const forced = [];
+    for (const palette of ['moss', 'blue']) {
+      const shown = await open(hash({ page: 'components', palette }), { forcedColors: 'active' });
+      const block = shown.locator('.wb-block').filter({ has: shown.getByRole('heading', { name: 'Selection and focus', exact: true }) }).first();
+      await block.scrollIntoViewIfNeeded();
+      forced.push((await block.locator('.wb-surface').first().screenshot({ animations: 'disabled' })).toString('base64'));
+      await shown.context().close();
+    }
+    check('palette: forced colours are the same in both', forced[0] === forced[1]);
+  }
+}
+
 // --- A menu's trigger that cannot act now (#225) ----------------------------------
 {
   const page = await open(hash({ page: 'components' }), { hasTouch: true });

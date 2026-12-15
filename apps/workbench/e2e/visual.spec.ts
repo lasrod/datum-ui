@@ -10,6 +10,8 @@ interface View {
   height?: number;
   fixture?: string;
   theme?: 'dark' | 'light';
+  /** Moss unless given (decisions/0063). */
+  palette?: 'blue';
   density?: 'compact' | 'comfortable' | 'touch';
   locale?: 'en' | 'ja';
   scale?: number;
@@ -17,13 +19,13 @@ interface View {
   text?: number;
 }
 
-const nameOf = ({ page, width = 1600, height = 1000, fixture = 'reference', theme = 'dark', density = 'compact', locale = 'en', scale = 1, text }: View, state?: string) =>
-  `${page}/${width}x${height}/${fixture}${state ? `-${state}` : ''}/${theme}-${density}-${locale}-${scale}x${text ? `-text${text}` : ''}.png`.split('/');
+const nameOf = ({ page, width = 1600, height = 1000, fixture = 'reference', theme = 'dark', palette, density = 'compact', locale = 'en', scale = 1, text }: View, state?: string) =>
+  `${page}/${width}x${height}/${fixture}${state ? `-${state}` : ''}/${palette ? `${palette}-` : ''}${theme}-${density}-${locale}-${scale}x${text ? `-text${text}` : ''}.png`.split('/');
 
 async function open(page: Page, view: View) {
-  const { page: id, width = 1600, height = 1000, fixture, theme = 'dark', density = 'compact', locale = 'en', text } = view;
+  const { page: id, width = 1600, height = 1000, fixture, theme = 'dark', palette, density = 'compact', locale = 'en', text } = view;
   await page.setViewportSize({ width, height });
-  const params = new URLSearchParams({ page: id, theme, density, locale, ...(fixture ? { fixture } : {}) });
+  const params = new URLSearchParams({ page: id, theme, density, locale, ...(fixture ? { fixture } : {}), ...(palette ? { palette } : {}) });
   await page.goto(`/#${params}`);
   await page.waitForLoadState('networkidle');
   if (text) await page.addStyleTag({ content: `html { font-size: ${text}%; }` });
@@ -111,6 +113,11 @@ const blocks: Array<View & { title: string }> = [
   { page: 'compositions', title: 'Telemetry at dock sizes' },
   { page: 'compositions', title: 'Telemetry at dock sizes', theme: 'light', density: 'touch' },
   { page: 'compositions', title: 'Choosing from a long list', locale: 'ja' },
+  // The blue palette (decisions/0063), where most of its colours meet: a selection, a canvas, tabs, a leading action.
+  { page: 'compositions', title: 'Diagram workspace', palette: 'blue' },
+  { page: 'compositions', title: 'Diagram workspace', palette: 'blue', theme: 'light' },
+  { page: 'components', title: 'Selection and focus', palette: 'blue' },
+  { page: 'components', title: 'Selection and focus', palette: 'blue', theme: 'light' },
 ];
 
 for (const view of blocks) {

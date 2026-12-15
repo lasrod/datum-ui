@@ -51,6 +51,8 @@ Use a small weight vocabulary: regular and medium, and semibold for the one type
 
 The light theme uses warm chalk surfaces and moss emphasis; the dark theme uses graphite surfaces and a muted lime accent. The token files are the source of truth. Typical anchors are dark canvas `#151819`, dark text `#F0F1EB`, dark accent `#D0E88A`; light canvas `#F3F3EC`, light text `#202725`, and light accent `#435B16`.
 
+A product has a palette (`decisions/0063`). `moss`, described above, is the default; `blue` has a blue accent on greys of the same lightness, tinted towards it. A palette's greys belong with its accent, so the two change together. Type, geometry, the state language and the meaning of status colours are the same in every palette, and neither accent ever means "information".
+
 Components consume semantic roles: frame, canvas, panel, raised surface, primary/secondary text, subtle rule, control boundary, selected surface, selected content, focus, and action. The frame is the floor the regions sit on; selected content is the accent at rest (`decisions/0018`). Primitive palette values feed these roles; components should not choose arbitrary palette values directly.
 
 An accent identifies interactive emphasis. Selection uses a stable marker plus shape/fill/text treatment; a main action may use a filled treatment. Warning, error, and success retain separate meanings. Brand accent never silently becomes “healthy.” Selected, focused, hovered, and disabled are distinct states.

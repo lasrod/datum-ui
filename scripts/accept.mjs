@@ -72,6 +72,8 @@ const AXE = [
   ['--pages', 'screen-studio', '--themes', 'light', '--width', '640', '--height', '800'],
   ['--pages', 'screen-studio', '--themes', 'dark', '--query', 'fixture=validation'],
   ['--pages', 'screen-studio', '--themes', 'dark', '--query', 'fixture=stress'],
+  // The blue palette (decisions/0063): every contrast axe measures, in both themes.
+  ['--pages', 'components,compositions,foundations,screen-languages', '--themes', 'dark,light', '--query', 'palette=blue'],
 ];
 AXE.forEach((args, i) => step(`Screens and axe ${i + 1} of ${AXE.length}`, 'node', ['apps/workbench/scripts/shoot.mjs', '--url', url, '--out', `apps/workbench/screenshots/accept-${i}`, ...args]));
 step('Visual comparison', 'pnpm', ['exec', 'playwright', 'test', ...(update ? ['--update-snapshots'] : [])], workbench);

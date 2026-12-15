@@ -1,8 +1,8 @@
 import { useContext } from 'react';
-import { foundations, themes, type SemanticToken, type ThemeName } from '@assurance-forge/datum-tokens';
+import { foundations, palettes, type SemanticToken, type ThemeName } from '@assurance-forge/datum-tokens';
 import report from '@assurance-forge/datum-tokens/contrast-report.json';
 import { Status } from '@assurance-forge/datum-react';
-import { ThemeContext } from '../lib/theme';
+import { PaletteContext, ThemeContext } from '../lib/theme';
 
 const ROLE_NOTES: Partial<Record<SemanticToken, string>> = {
   'line.divider': 'Decorative grouping only — never the sole boundary of a control.',
@@ -26,8 +26,9 @@ type ReportRecord = {
 
 export function FoundationsPage() {
   const theme = useContext(ThemeContext) as ThemeName;
-  const roles = themes[theme];
-  const records = (report.themes as Record<ThemeName, ReportRecord[]>)[theme];
+  const palette = useContext(PaletteContext);
+  const roles = palettes[palette][theme];
+  const records = ((palette === 'moss' ? report.themes : report.palettes[palette]) as Record<ThemeName, ReportRecord[]>)[theme];
   const lowest = [...records].sort((a, b) => a.measured_ratio / a.required_ratio - b.measured_ratio / b.required_ratio).slice(0, 10);
   const spaces = Object.entries(foundations).filter(([k]) => k.startsWith('space.') && k !== 'space.0')
     .sort(([, a], [, b]) => parseFloat(a as string) - parseFloat(b as string));
@@ -35,7 +36,7 @@ export function FoundationsPage() {
   return (
     <div className="wb-page">
       <header>
-        <h1 className="datum-heading">Foundations — {theme}</h1>
+        <h1 className="datum-heading">Foundations — {palette === 'moss' ? theme : `${palette}, ${theme}`}</h1>
         <p>
           Components consume semantic roles, never palette values. Values below are read from the generated
           token module, the same one WebGL viewports use.
