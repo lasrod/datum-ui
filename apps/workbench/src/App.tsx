@@ -9,10 +9,11 @@ import {
   ToolbarGroup,
   ToolbarSpacer,
   type Density,
+  type Palette,
   type Theme,
 } from '@assurance-forge/datum-react';
 import { COPY, CopyContext, type Locale } from './lib/copy';
-import { ThemeContext } from './lib/theme';
+import { PaletteContext, ThemeContext } from './lib/theme';
 import { FoundationsPage } from './pages/Foundations';
 import { ComponentsPage } from './pages/Components';
 import { CompositionsPage } from './pages/Compositions';
@@ -119,6 +120,7 @@ const withoutView = () => {
 export function App() {
   const [page, setPage] = useHashState<PageId>('page', 'components', PAGES.map((p) => p.value));
   const [theme, setTheme] = useHashState<ThemeMode>('theme', 'dark', ['dark', 'light', 'both']);
+  const [palette, setPalette] = useHashState<Palette>('palette', 'moss', ['moss', 'blue']);
   const [density, setDensity] = useHashState<Density>('density', 'compact', ['compact', 'comfortable', 'touch']);
   const [locale, setLocale] = useHashState<Locale>('locale', 'en', ['en', 'ja']);
   const [view, setView] = useHashState<View>('view', 'workbench', ['workbench', 'specimen']);
@@ -139,7 +141,7 @@ export function App() {
   const navLabel = navOpen ? 'Hide page list' : 'Show page list';
 
   return (
-    <DatumRoot app theme={theme === 'light' ? 'light' : 'dark'} density="compact" className="wb" data-view={specimenView ? 'specimen' : undefined} data-nav={navOpen ? '' : undefined}>
+    <DatumRoot app theme={theme === 'light' ? 'light' : 'dark'} palette={palette} density="compact" className="wb" data-view={specimenView ? 'specimen' : undefined} data-nav={navOpen ? '' : undefined}>
       {specimenView ? (
         <header className="wb-strip">
           <span>Specimen: {current.label}</span>
@@ -170,6 +172,11 @@ export function App() {
                 options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'both', label: 'Both' }]} />
             </ToolbarGroup>
             <ToolbarGroup>
+              <span className="datum-toolbar-label wb-hint" aria-hidden="true">Palette</span>
+              <SegmentedControl legend="Palette" value={palette} onChange={setPalette}
+                options={[{ value: 'moss', label: 'Moss' }, { value: 'blue', label: 'Blue' }]} />
+            </ToolbarGroup>
+            <ToolbarGroup>
               <span className="datum-toolbar-label" aria-hidden="true">Density</span>
               <SegmentedControl legend="Density" value={density} onChange={setDensity}
                 options={[{ value: 'compact', label: '32' }, { value: 'comfortable', label: '40' }, { value: 'touch', label: '48' }]} />
@@ -196,6 +203,7 @@ export function App() {
       )}
       <main className="wb-main" data-specimen={current.specimen ? '' : undefined}>
         {current.specimen ? <h1 className="datum-visually-hidden">{current.label}</h1> : null}
+        <PaletteContext.Provider value={palette}>
         <CopyContext.Provider value={COPY[locale]}>
           <div className="wb-compare" data-count={themes.length}>
             {themes.map((t) => (
@@ -207,6 +215,7 @@ export function App() {
             ))}
           </div>
         </CopyContext.Provider>
+        </PaletteContext.Provider>
       </main>
     </DatumRoot>
   );

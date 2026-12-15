@@ -6,6 +6,12 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Added
+
+- Palettes, so each product has its own colours (#82, `decisions/0063`). `palette="blue"` on the outermost `DatumRoot`, or
+  `data-datum-palette="blue"` in HTML, gives a blue accent on greys that belong with it, in both themes. Without one nothing
+  changes: the default is `moss`. `tokens.ts` has `palettes`, with every role in each.
+
 ### Fixed
 
 - An unavailable or loading trigger of a `Menu` or a `Popover` opens nothing, by pointer, touch or key. A press on an

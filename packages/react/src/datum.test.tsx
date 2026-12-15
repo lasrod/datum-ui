@@ -293,6 +293,23 @@ describe('Menu', () => {
   });
 });
 
+describe('A product\'s palette (#82)', () => {
+  it('is on the root, on the roots inside it, and on an overlay in a portal; without one there is none', async () => {
+    const user = userEvent.setup();
+    const menu = <Menu label="View" trigger={<Button>View</Button>}><MenuItem id="one">One</MenuItem></Menu>;
+    const { rerender } = render(<DatumRoot palette="blue" data-testid="outer"><DatumRoot theme="light" data-testid="inner">{menu}</DatumRoot></DatumRoot>);
+    expect(screen.getByTestId('outer')).toHaveAttribute('data-datum-palette', 'blue');
+    expect(screen.getByTestId('inner')).toHaveAttribute('data-datum-palette', 'blue');
+    await user.click(screen.getByRole('button', { name: 'View' }));
+    expect(screen.getByRole('menu').closest('.datum-popover')).toHaveAttribute('data-datum-palette', 'blue');
+    await user.keyboard('{Escape}');
+    rerender(<DatumRoot palette="blue" data-testid="outer"><DatumRoot palette="moss" data-testid="inner">{menu}</DatumRoot></DatumRoot>);
+    expect(screen.getByTestId('inner')).toHaveAttribute('data-datum-palette', 'moss');
+    rerender(<DatumRoot data-testid="outer">{null}</DatumRoot>);
+    expect(screen.getByTestId('outer')).not.toHaveAttribute('data-datum-palette');
+  });
+});
+
 describe('A trigger that is unavailable or loading (#225)', () => {
   const overlays = {
     menu: (trigger: ComponentProps<typeof Menu>['trigger']) => <Menu label="Repairs" trigger={trigger}><MenuItem id="one">One</MenuItem></Menu>,

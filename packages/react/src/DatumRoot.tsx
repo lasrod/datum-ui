@@ -1,29 +1,37 @@
 import { createContext, useContext, useMemo, type ComponentPropsWithRef, type ElementType } from 'react';
+import type { PaletteName } from '@assurance-forge/datum-tokens';
 import { cx } from './internal';
 
 export type Theme = 'light' | 'dark';
+/** The product's colours (decisions/0063): `moss`, the default, or `blue`. */
+export type Palette = PaletteName;
 export type Density = 'compact' | 'comfortable' | 'touch';
 
 type DatumRootProps<T extends ElementType> = {
   as?: T;
   /** Omit to follow prefers-color-scheme. */
   theme?: Theme;
+  /**
+   * The product's colours, the same for everyone who uses it: set it once, on the product's outermost root
+   * (decisions/0063). Roots inside take it. Without it, `moss`.
+   */
+  palette?: Palette;
   density?: Density;
   /** Render as the full application frame (canvas background, no page scroll). */
   app?: boolean;
 } & Omit<ComponentPropsWithRef<T>, 'as'>;
 
-type RootSettings = { theme?: Theme; density?: Density; lang?: string; dir?: string };
+type RootSettings = { theme?: Theme; palette?: Palette; density?: Density; lang?: string; dir?: string };
 
 const RootContext = createContext<RootSettings>({});
 
 /**
  * The attributes an overlay needs. Overlays render in a portal, outside the root
- * that would otherwise give them their theme, density and language.
+ * that would otherwise give them their theme, palette, density and language.
  */
 export function useOverlayRoot() {
-  const { theme, density, lang, dir } = useContext(RootContext);
-  return { 'data-datum': '', 'data-datum-theme': theme, 'data-datum-density': density, lang, dir };
+  const { theme, palette, density, lang, dir } = useContext(RootContext);
+  return { 'data-datum': '', 'data-datum-theme': theme, 'data-datum-palette': palette, 'data-datum-density': density, lang, dir };
 }
 
 /**
@@ -42,6 +50,7 @@ export function useRootLang(): string | undefined {
 export function DatumRoot<T extends ElementType = 'div'>({
   as,
   theme,
+  palette,
   density,
   app,
   className,
@@ -51,14 +60,15 @@ export function DatumRoot<T extends ElementType = 'div'>({
   const { lang, dir } = rest as { lang?: string; dir?: string };
   const parent = useContext(RootContext);
   const settings = useMemo(
-    () => ({ theme: theme ?? parent.theme, density: density ?? parent.density, lang: lang ?? parent.lang, dir: dir ?? parent.dir }),
-    [theme, density, lang, dir, parent],
+    () => ({ theme: theme ?? parent.theme, palette: palette ?? parent.palette, density: density ?? parent.density, lang: lang ?? parent.lang, dir: dir ?? parent.dir }),
+    [theme, palette, density, lang, dir, parent],
   );
   return (
     <RootContext.Provider value={settings}>
       <Component
         data-datum=""
         data-datum-theme={theme}
+        data-datum-palette={settings.palette}
         data-datum-density={density}
         className={cx(app && 'datum-app', className)}
         {...rest}

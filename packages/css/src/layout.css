@@ -205,7 +205,7 @@
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 2px;
+    border-radius: var(--datum-optical-offset-2);
     background: none;
     font-weight: inherit;
     text-align: start;
@@ -347,6 +347,7 @@
     flex: none;
     inline-size: 7px;
     block-size: 7px;
+    /* stylelint-disable-next-line declaration-property-value-disallowed-list -- centres the 7px chevron in its 13px. */
     margin-inline: 3px;
     border-inline-end: var(--datum-stroke-active) solid currentColor;
     border-block-end: var(--datum-stroke-active) solid currentColor;
@@ -744,7 +745,7 @@
    * every line of a long one clear of it. Empty, it draws none. */
   .datum-statusbar-message-text[data-tone] {
     position: relative;
-    padding-inline-start: calc(2 * var(--datum-space-4) + 8px);
+    padding-inline-start: calc(2 * var(--datum-space-4) + var(--datum-space-8));
   }
 
   .datum-statusbar-message-text[data-tone]::before {
@@ -795,6 +796,7 @@
 
   /* On the first line when the words wrap, not between the lines (#155). */
   .datum-status::before {
+    /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the 8px is the glyph's size, not a gap. */
     margin-block-start: calc((1lh - var(--_datum-status-glyph, 8px)) / 2);
   }
 
@@ -881,7 +883,7 @@
 
   .datum-status[data-tone="info"]::before {
     --_datum-status-glyph: 10px;
-    border-radius: 1px;
+    border-radius: var(--datum-optical-offset-1);
     inline-size: 3px;
     block-size: var(--_datum-status-glyph);
   }
