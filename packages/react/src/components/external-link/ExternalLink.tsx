@@ -79,6 +79,17 @@ export type ExternalLinkProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'child
   breakAnywhere?: boolean;
 };
 
+/** The text without its last character, and that character (a grapheme, so an emoji or a kana with its mark stays whole). */
+function lastCharacter(text: string): [string, string] {
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    const all = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)];
+    const last = all.at(-1);
+    return last ? [text.slice(0, last.index), last.segment] : ['', ''];
+  }
+  const all = Array.from(text);
+  return [all.slice(0, -1).join(''), all.at(-1) ?? ''];
+}
+
 /**
  * A way out of the product to an address (#121): a real `<a href>`, with the address as its text by
  * default, an arrow after it, and where it opens in its name. It keeps the text's colour and an
@@ -157,6 +168,11 @@ export function ExternalLink({
   }
 
   const differs = children !== undefined && children !== href;
+  // The arrow goes with the last character, in a piece that never wraps, so no engine draws it alone or over the
+  // text (#238). `display: inline` said in the element too: a test's DOM without the styles takes an element of
+  // no known display for a block, and would put a space in the link's name.
+  const text = children ?? href;
+  const [head, end] = typeof text === 'string' && text ? lastCharacter(text) : ['', ''];
   const gap = /^[\x00-\x7f]/.test(opensLabel) ? ' ' : '';
   return (
     <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={inCell || (!differs && !cut)}>
@@ -168,6 +184,7 @@ export function ExternalLink({
           rel="noopener noreferrer"
           className={cx('datum-external-link', mono && 'datum-mono', className)}
           data-break={anywhere ? 'anywhere' : undefined}
+          data-end={end ? '' : undefined}
           onClick={(event) => {
             onClick?.(event);
             if (event.defaultPrevented || !onOpen) return;
@@ -182,7 +199,7 @@ export function ExternalLink({
           }}
           {...rest}
         >
-          {children ?? href}
+          {end ? <>{head}<span className="datum-external-link-end" style={{ display: 'inline' }}>{end}</span></> : text}
           <span className="datum-visually-hidden">{gap}{opensLabel}</span>
         </a>
       </Focusable>

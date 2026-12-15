@@ -65,6 +65,20 @@ Windows protocol handler handed to the system is how a document could run someth
 
 ## Consequences
 
+- **Changed by #238.** The arrow was drawn out of the flow, in the link's end padding. Where an address that breaks anywhere
+  ended at a line's end, Chromium and WebKit wrapped the padding alone, so the arrow stood on a line of its own, and Firefox
+  wrapped the last character but drew the arrow where the line had ended, over the text. The arrow is now in the flow,
+  after the last character, in a piece that never wraps: `ExternalLink` does it for a text that is a string, and plain HTML
+  puts the last character in a `.datum-external-link-end` and `data-end` on the link. Narrowed a pixel at a time from
+  the address's width to 120px, it is right in Chromium, Firefox and WebKit. Other children, and markup without the
+  piece, keep the end padding.
+  - **CSS alone was tried first:** the arrow in the flow, joined to the text by a word joiner. Chromium and Firefox keep
+    the two together; WebKit breaks beside the joiner under `word-break: break-all`, as beside any other joining
+    character tried, and draws bars over and under an arrow masked on an inline box.
+  - **The piece says `display: inline` in its own `style` too.** A test's DOM without DATUM's styles, such as jsdom,
+    reports no display for it, and the accessible-name code that testing libraries use then puts a space before the last
+    character, so a product's test that finds the link by its name would fail.
+
 - Assurance Forge can show a Solution's location as a link in Element Properties and in the evidence
   register, and route opening through its desktop shell, with one rule for what may open.
 - `safeHref` stays the Toggletip's filter; its scope is a guideline link written by the product, not text

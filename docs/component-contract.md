@@ -971,8 +971,9 @@ object inside the product.
 - **Where it goes is seen before the click:** the address is its text by default; where the text is not that
   address, or is cut, a tooltip shows it on hover and keyboard focus, in mono. In a truncating table cell the
   table's own tooltip shows the cell's text instead.
-- **The arrow** (Lucide's arrow-up-right) is drawn by the CSS in the link's end padding, on its last line,
-  so it never wraps alone and is not underlined; it is not read. Where the link opens is visually hidden
+- **The arrow** (Lucide's arrow-up-right) is drawn by the CSS after the last character, in a piece that never
+  wraps, so it never stands alone or covers the text, and is not underlined; it is not read (#238). Plain HTML puts
+  the last character in a `.datum-external-link-end`, with `data-end` on the link. Where the link opens is visually hidden
   text in its name, in the product's words ("(opens in a new tab)", "(opens in your browser)").
 - **Opening is inside the click.** Without `onOpen`, the browser's own default opens a new tab with
   `rel="noopener noreferrer"`. With it, the default is prevented and the product opens the address itself,
@@ -1009,7 +1010,8 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
   cannot size a field to its content it keeps `rows` lines and scrolls; there is no script fallback. A
   quantity is never multi-line: `unit` and `numeric` are a single line's (`decisions/0042-multiline-field.md`).
 - A value that is an identifier or a code, such as a language tag, is `mono` on `Field` and `ReadOnlyField`, as on
-  `PropertyRow` (`.datum-mono` in plain HTML, #214). Words are never in mono, nor is the label. A
+  `PropertyRow` (`.datum-mono` in plain HTML, #214). Words are never in mono, nor is the label. A read-only value in mono
+  breaks between any two characters, as an address does, and fills its lines (#239). A
   placeholder takes the field's face, so make it an example of the value, and put words in the hint.
 - The label row is `FieldLabel` (`.datum-field-label-row`). Above its control it goes in a `.datum-field`.
   On its own it is the label cell of a product's own label | field grid: its line is centred on the field's

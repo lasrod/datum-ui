@@ -6,6 +6,13 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Fixed
+
+- An `ExternalLink`'s arrow no longer stands alone on a line, or covers the last character, where an address ends at a
+  line's end (#238). In plain HTML put the last character in a `.datum-external-link-end`, with `data-end` on the link
+  (`external-link.css`); without it the arrow is drawn as before.
+- A `ReadOnlyField` in `mono` breaks between any two characters, as an address does, so a path fills its lines (#239).
+
 ## 0.4.1
 
 Since 0.4.0: palettes, so each product has its own colours (#82); a loading `Button` that keeps its width (#220); a

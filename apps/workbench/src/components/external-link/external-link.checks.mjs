@@ -1,27 +1,53 @@
 // The External link's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
+/**
+ * Narrows a box round one link a pixel at a time, and says at which widths the arrow is not straight after the
+ * last character, on its line, clear of the text (#238). Runs in the page.
+ */
+export const ARROW_SWEEP = (link) => {
+  const box = Object.assign(document.createElement('div'), { style: 'inline-size: 400px' });
+  link.parentElement.insertBefore(box, link);
+  box.append(link);
+  // The last character: in the piece where there is one (#238), else at the end of the text.
+  const text = link.querySelector('.datum-external-link-end')?.firstChild ?? link.firstChild;
+  const range = document.createRange();
+  range.setStart(text, text.length - 1);
+  range.setEnd(text, text.length);
+  const em = parseFloat(getComputedStyle(link).fontSize);
+  const wrong = [];
+  for (let width = Math.ceil(link.getBoundingClientRect().width) + 20; width >= 120; width -= 1) {
+    box.style.inlineSize = `${width}px`;
+    const char = range.getBoundingClientRect();
+    const line = [...link.getClientRects()].at(-1);
+    // The link's last fragment ends 1em after the last character, on its line, inside the box.
+    const ok = Math.abs(line.top - char.top) < 2 && Math.abs(line.right - char.right - em) < 1 && line.right <= box.getBoundingClientRect().right + 0.5;
+    if (!ok) wrong.push(width);
+  }
+  box.replaceWith(link);
+  return wrong;
+};
+
 export default async function externalLinkChecks({ hash, check, open, active }) {
   // External link: its name, the arrow's room on the last line, the tooltip, keys, and opening
   for (const density of ['compact', 'touch']) {
     const page = await open(hash({ page: 'components', density }));
     const demo = page.locator('[data-external-link-demo]');
     await demo.scrollIntoViewIfNeeded();
-    // The arrow is drawn in the link's end padding: the padding is on the last line box only, 1em wide,
-    // and the last character ends where the padding starts, so the arrow cannot wrap alone.
+    // The arrow is in the piece with the last character (#238): on the last line, 1em past the character.
     const lines = await demo.locator('a.datum-external-link').first().evaluate((link) => {
       const rects = [...link.getClientRects()];
-      const text = link.firstChild;
+      const text = link.querySelector('.datum-external-link-end').firstChild;
       const range = document.createRange();
       range.setStart(text, text.length - 1);
       range.setEnd(text, text.length);
       const last = range.getBoundingClientRect();
       const em = parseFloat(getComputedStyle(link).fontSize);
       const end = rects[rects.length - 1];
-      const after = getComputedStyle(link, '::after');
-      return { lines: rects.length, gap: end.right - last.right, em, sameLine: Math.abs(end.top - last.top) <= 2, position: after.position, decoration: after.textDecorationLine };
+      const after = getComputedStyle(link.querySelector('.datum-external-link-end'), '::after');
+      return { lines: rects.length, gap: end.right - last.right, em, sameLine: Math.abs(end.top - last.top) <= 2, display: after.display, own: getComputedStyle(link, '::after').content };
     });
     check(`external link at ${density}: a long address wraps, and the arrow's 1em is on its last line, after its last character`,
-      lines.lines > 2 && Math.abs(lines.gap - lines.em) <= 1 && lines.sameLine && lines.position === 'absolute', JSON.stringify(lines));
+      lines.lines > 2 && Math.abs(lines.gap - lines.em) <= 1 && lines.sameLine && lines.display === 'inline-block' && lines.own === 'none', JSON.stringify(lines));
     const width = await demo.locator('a.datum-external-link').first().evaluate((link) => link.closest('.wb-surface').scrollWidth <= link.closest('.wb-surface').clientWidth);
     check(`external link at ${density}: a 150-character address never widens its box`, width);
     await page.context().close();
@@ -58,6 +84,20 @@ export default async function externalLinkChecks({ hash, check, open, active }) 
     const link = [...document.querySelectorAll('[data-external-link-demo] a.datum-external-link')].find((a) => a.href.includes('xn--'));
     return link.textContent;
   });
+  // #238: at every width, the arrow is straight after the last character, on its line.
+  const sweep = await page.evaluate(`(${ARROW_SWEEP.toString()})(document.querySelector('[data-external-link-demo] a.datum-external-link.datum-mono'))`);
+  check('external link: narrowed a pixel at a time, the arrow never stands alone or covers the text (#238)', sweep.length === 0, sweep.slice(0, 8).join(' '));
+  // #239: a monospace read-only value breaks as an address does.
+  const breaks = await page.evaluate(() => {
+    const value = Object.assign(document.createElement('p'), { className: 'datum-field-value datum-mono', textContent: 'berichte/bremsen-nass.pdf' });
+    const prose = Object.assign(document.createElement('p'), { className: 'datum-field-value', textContent: 'Plain words' });
+    document.querySelector('[data-external-link-demo]').append(value, prose);
+    const got = [getComputedStyle(value).wordBreak, getComputedStyle(prose).wordBreak];
+    value.remove();
+    prose.remove();
+    return got;
+  });
+  check('read-only field: a monospace value breaks between any two characters, and prose as before (#239)', breaks[0] === 'break-all' && breaks[1] === 'normal', breaks.join(' '));
   check('external link: its text is its address, then the hidden words for where it opens', name === 'https://xn--pple-43d.example/login (opens in the note below)', name);
   await page.context().close();
 }

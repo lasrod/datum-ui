@@ -824,6 +824,13 @@
     line-break: strict;
   }
 
+  /* An identifier, a path or an address has no words: it breaks between any two characters and fills its
+     lines, as an external link's address does (#239). */
+  .datum-field-value.datum-mono {
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+
   /* Beside its field, in a product's own label | field grid: the label's line is centred on the
      field's first line, which is centred in a control's height, one line or many (decisions/0042). */
   .datum-field-label-row:not(.datum-field > *) {
@@ -4333,8 +4340,23 @@
  * at the screen and which a desktop shell has none of.
  *
  * The glyph after the text (an arrow up and away, Lucide's arrow-up-right) is drawn here: leave it
- * out of the markup. It sits in the link's end padding, on the link's last line, so it never wraps
- * alone and is not underlined. It is not read: the visually hidden text says where the link opens,
+ * out of the markup. Put the text's last character in a .datum-external-link-end, with data-end on the
+ * link: the arrow is drawn in that piece, after the character, and the piece never wraps, so the arrow
+ * never stands alone and never covers the text, at any width, in any engine (#238). It is not
+ * underlined. React's ExternalLink does it for a text that is a string.
+ *
+ *   <a class="datum-external-link datum-mono" data-break="anywhere" data-end href="https://example.org/safety/plan" …
+ *      >https://example.org/safety/pla<span class="datum-external-link-end" style="display: inline">n</span><span
+ *      class="datum-visually-hidden"> (opens in a new tab)</span></a>
+ *
+ * Without the piece the arrow is drawn in the link's end padding, as before 0.4.2: right for most
+ * texts, but where an address that breaks anywhere ends at a line's end, Chromium and WebKit can put it
+ * on a line alone and Firefox can draw it over the last character.
+ *
+ * The style attribute only says what the class does, for a test's DOM without these styles, whose name
+ * would otherwise have a space before the last character.
+ *
+ * The arrow is not read: the visually hidden text says where the link opens,
  * in the product's words, after a space ("(opens in a new tab)", "(opens in your browser)",
  * "（新しいタブで開きます）" with no space before full-width punctuation).
  *
@@ -4362,8 +4384,16 @@
 
   .datum-external-link {
     position: relative;
-    /* The glyph's room, on the last line only: an inline box's end padding is on its last fragment. */
+    /* Without the piece: the glyph's room, on the last line only (an inline box's end padding is on its last fragment). */
     padding-inline-end: 1em;
+  }
+
+  .datum-external-link[data-end] {
+    position: static;
+    padding-inline-end: 0;
+  }
+
+  .datum-external-link {
     border-radius: var(--datum-optical-offset-2);
     color: inherit;
     text-decoration-line: underline;
@@ -4387,23 +4417,43 @@
     outline-offset: var(--datum-optical-offset-1);
   }
 
-  /* Out of the flow, at its static position: straight after the last character, on the last line, in
-   * the room the end padding keeps. Absolutely positioned boxes take no text decoration. One line box
-   * high, so the arrow is centred on the line in any type size. The arrow is Lucide's arrow-up-right,
-   * under the ISC licence quoted in toggletip.css. */
-  .datum-external-link::after {
-    content: "";
-    position: absolute;
+  /* Without the piece: out of the flow, at its static position, straight after the last character in the room
+   * the end padding keeps. With it (#238): in the piece, which never wraps, a box of its own one line high, with
+   * no text to underline. The arrow is Lucide's arrow-up-right, under the ISC licence quoted in toggletip.css. */
+  .datum-external-link-end {
+    white-space: nowrap;
+  }
+
+  .datum-external-link::after,
+  .datum-external-link-end::after {
+    content: "" / "";
     inline-size: 1em;
     block-size: 1lh;
     background: currentColor;
     mask: var(--_datum-external-arrow) center / 1em no-repeat;
-    --_datum-external-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E");
     pointer-events: none;
   }
 
+  .datum-external-link::after {
+    position: absolute;
+  }
+
+  .datum-external-link[data-end]::after {
+    content: none;
+  }
+
+  .datum-external-link-end::after {
+    display: inline-block;
+    vertical-align: top;
+  }
+
+  .datum-external-link {
+    --_datum-external-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E");
+  }
+
   /* Right to left, away is up and to the left. */
-  .datum-external-link:dir(rtl)::after {
+  .datum-external-link:dir(rtl)::after,
+  .datum-external-link:dir(rtl) .datum-external-link-end::after {
     scale: -1 1;
   }
 
@@ -4429,7 +4479,8 @@
     }
 
     /* The arrow is a background: forced colours would take it away. */
-    .datum-external-link::after {
+    .datum-external-link::after,
+    .datum-external-link-end::after {
       forced-color-adjust: none;
       background: LinkText;
     }
