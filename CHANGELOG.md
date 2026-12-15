@@ -6,6 +6,13 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+## 0.4.2
+
+Since 0.4.1: an external link's arrow that stays with its last character (#238), and a monospace read-only value that
+breaks as an address (#239). The fonts come from fontsource 5.3.1 and 5.3.2: Plex Mono's Latin files change, and it gains
+a symbols subset; no screen in the workbench changes. **To migrate:** nothing has to change in React. Plain HTML that
+draws an external link can add the piece below. Published from the tag `v0.4.2` under the `latest` dist-tag.
+
 ### Fixed
 
 - An `ExternalLink`'s arrow no longer stands alone on a line, or covers the last character, where an address ends at a
