@@ -5,6 +5,23 @@ import { DatumRoot, ExternalLink, externalHref } from '../../index';
 
 const WIKI = 'https://wiki.example.org/display/SAF/HIL-run-0412';
 
+describe('ExternalLink, its arrow with the last character (#238)', () => {
+  it('puts the last character in a piece of its own, and the name has no space in it', () => {
+    render(<ExternalLink href="https://example.org/safety/plan" mono />);
+    const link = screen.getByRole('link', { name: 'https://example.org/safety/plan (opens in a new tab)' });
+    expect(link).toHaveAttribute('data-end');
+    expect(link.querySelector('.datum-external-link-end')).toHaveTextContent(/^n$/);
+  });
+
+  it('keeps a character of more than one code point whole, and leaves other children as they are', () => {
+    const { rerender } = render(<ExternalLink href="https://example.org/">Flag 🇯🇵</ExternalLink>);
+    expect(screen.getByRole('link').querySelector('.datum-external-link-end')!.textContent).toBe('🇯🇵');
+    expect(screen.getByRole('link', { name: 'Flag 🇯🇵 (opens in a new tab)' })).toBeInTheDocument();
+    rerender(<ExternalLink href="https://example.org/"><b>Bold</b></ExternalLink>);
+    expect(screen.getByRole('link')).not.toHaveAttribute('data-end');
+  });
+});
+
 describe('externalHref', () => {
   it('opens http and https addresses, as the parser writes them', () => {
     expect(externalHref(WIKI)).toBe(WIKI);

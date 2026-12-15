@@ -176,6 +176,13 @@
     line-break: strict;
   }
 
+  /* An identifier, a path or an address has no words: it breaks between any two characters and fills its
+     lines, as an external link's address does (#239). */
+  .datum-field-value.datum-mono {
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+
   /* Beside its field, in a product's own label | field grid: the label's line is centred on the
      field's first line, which is centred in a control's height, one line or many (decisions/0042). */
   .datum-field-label-row:not(.datum-field > *) {
