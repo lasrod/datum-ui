@@ -6,6 +6,15 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+## 0.4.1
+
+Since 0.4.0: palettes, so each product has its own colours (#82); a loading `Button` that keeps its width (#220); a
+`Menu` or `Popover` whose trigger cannot act opens nothing (#225); the focus kept when a `Dialog` closes after awaited
+work (#226); and Japanese field messages that break between phrases (#227). **To migrate:** nothing has to change. A
+product in `blue` sets `palette="blue"` on its outermost `DatumRoot`. Look at a loading button that a product had widened
+or delayed itself, and at a product's own workarounds for #225 and #226, which can go. Published from the tag `v0.4.1`
+under the `latest` dist-tag.
+
 ### Added
 
 - Palettes, so each product has its own colours (#82, `decisions/0063`). `palette="blue"` on the outermost `DatumRoot`, or
