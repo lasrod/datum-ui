@@ -405,7 +405,11 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   reason shows under the row.
 - A menu of only disabled items leaves focus nowhere. Make the trigger unavailable, and say why. An unavailable
   trigger of a `Menu` or a `Popover` opens nothing, by pointer, touch or key: a press says the reason, and the focus
-  stays on it (#225).
+  stays on it (#225). A `Menu` open when its trigger becomes unavailable or loading closes, and the focus goes back
+  to the trigger: its commands were offered for a state that has gone (#245). A `Popover` stays, since it may hold
+  work in progress. A trigger does not start loading because its menu opened: items that wait for an answer are
+  unavailable, with their reason, until it is in. A trigger that can change is `unavailable`, not `disabled`, which
+  could not take the focus back.
 - Panels ask for a size; the grid decides. The main surface keeps its minimum whatever was asked
   for, so a smaller window takes the room back from the panels, and gives it back when it grows.
 - Opening or closing a panel moves focus to the control that replaced the one pressed.

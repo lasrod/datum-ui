@@ -8,6 +8,9 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
+- A `Menu` that is open when its trigger becomes unavailable or loading closes, and the focus goes back to the trigger
+  (#245). Since 0.4.1 such a trigger opened nothing, but a menu already open kept its items available. A product that
+  kept its items' state for this can stop.
 - A `MenuItem`'s `shortcut` is its `aria-keyshortcuts`, in ARIA form ("Ctrl+Z" is "Control+Z"; a new `keyshortcuts`
   prop gives it where the text is localised), and axe no longer reports `label-content-name-mismatch` on the item: the
   shortcut is drawn from `data-keys`, and the same text, visually hidden, describes the item (#241). Plain HTML can
