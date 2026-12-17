@@ -4032,8 +4032,12 @@
   }
 
   /* Once any item in the menu has an icon, every label leaves its room, so labels share one start, as
-     they do beside the check column (#248, decisions/0064). A menu with no icon keeps none. */
-  .datum-menu:has(.datum-menu-item > svg) .datum-menu-item:not(:has(> svg)) > .datum-menu-item-label {
+     they do beside the check column (#248, decisions/0064). A menu with no icon keeps none. Only the menu's
+     own items, in it or in a section of it: a submenu nested in its parent's DOM decides for itself. */
+  .datum-menu:has(> .datum-menu-item > svg, > .datum-menu-section > .datum-menu-item > svg)
+    > .datum-menu-item:not(:has(> svg)) > .datum-menu-item-label,
+  .datum-menu:has(> .datum-menu-item > svg, > .datum-menu-section > .datum-menu-item > svg)
+    > .datum-menu-section > .datum-menu-item:not(:has(> svg)) > .datum-menu-item-label {
     margin-inline-start: calc(var(--datum-icon-size-small) + var(--datum-space-8));
   }
 
@@ -4049,7 +4053,10 @@
     visibility: hidden;
   }
 
-  .datum-menu:has([role="menuitemcheckbox"], [role="menuitemradio"]) .datum-menu-item::before {
+  .datum-menu:has(> :is([role="menuitemcheckbox"], [role="menuitemradio"]), > .datum-menu-section > :is([role="menuitemcheckbox"], [role="menuitemradio"]))
+    > .datum-menu-item::before,
+  .datum-menu:has(> :is([role="menuitemcheckbox"], [role="menuitemradio"]), > .datum-menu-section > :is([role="menuitemcheckbox"], [role="menuitemradio"]))
+    > .datum-menu-section > .datum-menu-item::before {
     display: block;
   }
 
