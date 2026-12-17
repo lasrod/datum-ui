@@ -657,7 +657,7 @@
  *     <p class="datum-field-message">Between 2.50 and 5.00 m</p>
  *   </div>
  *
- * Invalid: aria-invalid="true" on the input, plus a message with data-tone="error"
+ * Invalid: aria-invalid="true" on the input, in a group or standalone, plus a message with data-tone="error"
  * referenced by aria-describedby. The message carries a text prefix so the state
  * never depends on colour alone.
  *
@@ -968,11 +968,14 @@
     border-color: var(--datum-text-secondary);
   }
 
-  textarea.datum-input[aria-invalid="true"] {
+  /* Invalid, outside a group: a standalone input, as a text area, takes the error boundary (#254). Said with
+   * its element, so it outranks the standalone input's hover; disabled still wins, as on a group. */
+  :is(input, textarea).datum-input:not(.datum-input-group > *, :disabled)[aria-invalid="true"] {
     border-color: var(--datum-status-error);
   }
 
-  textarea.datum-input:disabled {
+  /* Disabled, outside a group: the boundary and fill a group's take, for an input as for a text area (#254). */
+  :is(input, textarea).datum-input:not(.datum-input-group > *):disabled {
     border-color: var(--datum-line-divider);
     background: var(--datum-surface-panel);
   }
@@ -982,8 +985,8 @@
     outline-offset: calc(-1 * var(--datum-stroke-structural));
   }
 
-  /* The ring moves outside, so a focused invalid text area keeps its error boundary, as a field does. */
-  textarea.datum-input[aria-invalid="true"]:focus-visible {
+  /* The ring moves outside, so a focused invalid input or text area keeps its error boundary, as a group does. */
+  .datum-input:not(.datum-input-group > *)[aria-invalid="true"]:focus-visible {
     outline-offset: var(--datum-optical-offset-1);
   }
 
@@ -1120,7 +1123,7 @@
     }
 
     .datum-input-group:has(.datum-input:disabled),
-    textarea.datum-input:disabled {
+    .datum-input:not(.datum-input-group > *):disabled {
       border-color: GrayText;
     }
   }

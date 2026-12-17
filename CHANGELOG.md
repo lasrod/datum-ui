@@ -10,6 +10,9 @@ break the contract, and this file says how to migrate. See
 
 - `ChoiceField` no longer sends a refused draft again when the field is left, or on Enter, until the draft changes,
   so its refusal is said once (#255).
+- A single-line `input.datum-input` with no `.datum-input-group` takes the error boundary when `aria-invalid="true"`,
+  and its focus ring moves outside it; disabled, it takes the divider boundary on the panel fill, as a group and a text
+  area do (#254).
 
 ## 0.4.2
 

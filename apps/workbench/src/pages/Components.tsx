@@ -680,6 +680,22 @@ function MultilineMatrix() {
  * A product's own label | field grid, with `FieldLabel` as the label cell: each label's line on its
  * field's first line, the mark's hit area in the label column. The grid is the product's layout CSS.
  */
+/**
+ * A single-line input with no input group, as plain HTML may draw one: refused, it takes the error boundary and
+ * its ring moves outside, as a group's does (#254).
+ */
+function StandaloneInput({ error, disabled }: { error?: string; disabled?: boolean }) {
+  const id = useId();
+  return (
+    <div className="datum-field">
+      <label className="datum-field-label" htmlFor={id}>Name</label>
+      <input id={id} className="datum-input" defaultValue={error ? '' : 'Ego'} disabled={disabled}
+        aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-message` : undefined} />
+      {error ? <p id={`${id}-message`} className="datum-field-message" data-tone="error"><strong>Error: </strong>{error}</p> : null}
+    </div>
+  );
+}
+
 function FieldLabelGrid() {
   const p = useCopy().prose;
   const id = useId();
@@ -836,7 +852,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
 
       <ButtonSpecimen />
 
-      <Block title="Field" note="Text entry. Errors carry a text prefix, never colour alone. A value with a unit is a quantity, below.">
+      <Block title="Field" note="Text entry. Errors carry a text prefix, never colour alone. A value with a unit is a quantity, below. The last two rows are plain HTML: an input with no input group has the same boundary, error colour and ring.">
         <Matrix
           cols={['default', 'hover', 'focus', 'disabled']}
           rows={[
@@ -845,6 +861,8 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
             ['hint', (s) => <Field label="Name" defaultValue="Ego" hint="Shown in the outliner" disabled={s === 'disabled'} />],
             ['code (mono)', (s) => <Field mono label="Language tag" defaultValue="zh-Hant-TW" disabled={s === 'disabled'} />],
             ['code, read-only', () => <ReadOnlyField mono label="Language tag">zh-Hant-TW</ReadOnlyField>],
+            ['plain input, no group', (s) => <StandaloneInput disabled={s === 'disabled'} />],
+            ['plain input, invalid', (s) => <StandaloneInput error="Enter a name." disabled={s === 'disabled'} />],
           ]}
         />
       </Block>
