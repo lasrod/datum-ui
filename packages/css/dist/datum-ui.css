@@ -1123,7 +1123,7 @@
     }
 
     .datum-input-group:has(.datum-input:disabled),
-    .datum-input:not(.datum-input-group > *):disabled {
+    :is(input, textarea).datum-input:not(.datum-input-group > *):disabled {
       border-color: GrayText;
     }
   }
