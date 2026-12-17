@@ -277,6 +277,7 @@ const WORDS = {
     exportAs: 'Export', pdf: 'PDF…', svg: 'SVG…', gsn: 'GSN exchange file…', undo: 'Undo', undoNote: 'Nothing to undo', redo: 'Redo', redoNote: 'Nothing to redo',
     selectAll: 'Select all', panels: 'Panels', appearance: 'Appearance', theme: 'Theme', dark: 'Dark', light: 'Light', language: 'Language',
     idle: 'Demonstration: commands are named here and do nothing more.', chose: (command: string) => `Demonstration: ${command} has nothing behind it here.`,
+    hideLike: 'Hide problems like this', actionsFor: (name: string) => `Actions for ${name}`,
     problemCount: (n: number) => (n === 1 ? '1 problem' : `${n} problems`), located: (n: number, total: number) => `${n} of ${total} located`,
     showed: (name: string) => `Showed ${name}`, hid: (name: string) => `Hid ${name}`, undone: 'Undone',
     lang: 'en' as DiagramLang, add: 'Add', fitAll: 'Fit all', terms: 'Terms',
@@ -300,6 +301,7 @@ const WORDS = {
     exportAs: 'エクスポート', pdf: 'PDF…', svg: 'SVG…', gsn: 'GSN交換ファイル…', undo: '元に戻す', undoNote: '元に戻す操作はありません', redo: 'やり直す', redoNote: 'やり直す操作はありません',
     selectAll: 'すべて選択', panels: 'パネル', appearance: '外観', theme: 'テーマ', dark: 'ダーク', light: 'ライト', language: '言語',
     idle: 'デモ：コマンドはここに表示されるだけで、何も実行しません。', chose: (command: string) => `デモ：「${command}」はここでは何も実行しません。`,
+    hideLike: '同種の問題を隠す', actionsFor: (name: string) => `${name}の操作`,
     problemCount: (n: number) => `問題 ${n} 件`, located: (n: number, total: number) => `${total} 件中 ${n} 件の場所を登録済み`,
     showed: (name: string) => `「${name}」を表示しました`, hid: (name: string) => `「${name}」を非表示にしました`, undone: '元に戻しました',
     lang: 'ja' as DiagramLang, add: '追加', fitAll: '全体を表示', terms: '用語',
@@ -567,7 +569,11 @@ export function DiagramWorkspace() {
           views: [{ id: 'problems', label: `${w.problems} (${problems.length})`, content: (
             <ListBox label={w.problems} value={problems.some((p) => p.id === selection.active) ? selection.active : null}
               onChange={(id) => { if (id) select(id); }}
-              items={problems.map((p) => ({ value: p.id, label: `${p.ident}: ${p.status![lang]}`, meta: p.kind[lang] }))} />
+              items={problems.map((p) => ({ value: p.id, label: `${p.ident}: ${p.status![lang]}`, meta: p.kind[lang] }))}
+              // A menu on a problem (decisions/0067): on the selected one, and on the one under a mouse, which it
+              // opens without selecting it. Nothing is behind the command here.
+              rowAction={{ actionLabel: w.actionsFor, onAction: () => say(w.chose(w.hideLike)),
+                children: () => <MenuItem id="hide">{w.hideLike}</MenuItem> }} />
           ) }, { id: 'review', label: `${w.review} (${FINDINGS.length})`, content: (
             <ListBox label={w.review} groups={findingGroups}
               value={finding}

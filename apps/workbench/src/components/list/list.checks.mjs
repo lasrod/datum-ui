@@ -1,3 +1,4 @@
+import { AxeBuilder } from '@axe-core/playwright';
 // The List's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
 // List with an action (#128, decisions/0047): the arrows move only, Enter, Space or a click opens, a held
@@ -398,6 +399,101 @@ export default async function listChecks({ open, hash, check }) {
     check('list: in forced colours the context menu\'s row is a 1px CanvasText outline, in an action list too, and a selected one keeps only its bar',
       live.style === 'solid' && live.width === '1px' && live.text && !live.bar && action.width === '1px' && action.style === 'solid'
       && selected.bar && selected.style === 'none', JSON.stringify({ live, action, selected }));
+    await page.context().close();
+  }
+  // A row action (#253, decisions/0067): a "⋯" the list owns, after it, on the selected row.
+  const rowAction = (page) => {
+    const demo = page.locator('[data-list-row-action-demo]');
+    return { demo, list: demo.getByRole('listbox', { name: 'Problems' }), action: demo.locator('.datum-list-row-action:not([data-hover])') };
+  };
+  // Where the button stands against its row, and its hit area against the list row height.
+  const placement = (page) => page.locator('[data-list-row-action-demo]').evaluate((box) => {
+    const button = box.querySelector('.datum-list-row-action:not([data-hover])');
+    const row = box.querySelector('[role="option"][aria-selected="true"]');
+    const b = button.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    return {
+      hidden: button.hidden, width: b.width, height: b.height,
+      rowHeight: parseFloat(getComputedStyle(row).minBlockSize),
+      offset: Math.round(((b.top + b.height / 2) - (r.top + r.height / 2)) * 100) / 100,
+      endGap: Math.round((r.right - b.right) * 100) / 100,
+    };
+  });
+  for (const [density, size] of [['compact', 24], ['comfortable', 32], ['touch', 48]]) {
+    const page = await open(hash({ page: 'components', density }));
+    const at = await placement(page);
+    check(`list row action, ${density}: its hit area is a list row square (${size}px), centred on the selected row, 4px in from its end`,
+      at.width === size && at.height === size && at.rowHeight === size && Math.abs(at.offset) <= 0.5 && at.endGap === 4 && !at.hidden, JSON.stringify(at));
+    await page.context().close();
+  }
+  {
+    const page = await open(hash({ page: 'components' }));
+    const { demo, list, action } = rowAction(page);
+    // Every row keeps the action's room: a label's lines do not change as the action moves.
+    const lines = () => list.evaluate((el) => [...el.querySelectorAll('.datum-list-item-label')].map((label) => label.getBoundingClientRect().height).join(' '));
+    const before = await lines();
+
+    // The list scrolls in its own box: G7, the fourth row, stays in view as it scrolls 30px, and Sn1 leaves it.
+    await list.getByRole('option', { name: /G7/ }).click();
+    await page.mouse.move(0, 0);
+    const start = await placement(page);
+    await list.evaluate((el) => { el.scrollTop = 30; });
+    await page.waitForTimeout(50);
+    const scrolled = await placement(page);
+    check('list row action: it follows the selected row when the list scrolls', Math.abs(scrolled.offset) <= 0.5 && !scrolled.hidden && !start.hidden, JSON.stringify({ start, scrolled }));
+    await list.evaluate((el) => { el.scrollTop = 0; });
+    await list.getByRole('option', { name: /Sn1/ }).click();
+    await page.mouse.move(0, 0);
+    await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await page.waitForTimeout(50);
+    check('list row action: it is hidden while the selected row is scrolled out of the list', await action.evaluate((el) => el.hidden));
+    await list.evaluate((el) => { el.scrollTop = 0; });
+    await page.waitForTimeout(50);
+
+    await list.getByRole('option', { name: /Sn1/ }).focus();
+    await page.keyboard.press('Tab');
+    const named = await page.evaluate(() => ({ name: document.activeElement?.getAttribute('aria-label'), action: document.activeElement?.classList.contains('datum-list-row-action') }));
+    check('list row action: Tab goes from the list to the selected row\'s action, named for the row', named.action && named.name === 'Actions for Sn1: Evidence is stale', JSON.stringify(named));
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Tab');
+    const moved = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+    const placed = await placement(page);
+    check('list row action: it moves with the selection, and its name with it', moved === 'Actions for S2: No context for the strategy' && Math.abs(placed.offset) <= 0.5, `${moved} ${JSON.stringify(placed)}`);
+    check('list row action: no label reflows as it moves', (await lines()) === before, `${before} / ${await lines()}`);
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('menu', { name: 'Actions for S2: No context for the strategy' });
+    await menu.waitFor();
+    const marked = await list.getByRole('option', { name: /S2/ }).evaluate((el) => el.hasAttribute('data-context-target'));
+    check('list row action: Enter opens the row\'s menu, named for it, focus on its first item, and the row is marked',
+      marked && (await page.evaluate(() => document.activeElement?.getAttribute('role'))) === 'menuitem');
+    await page.keyboard.press('Escape');
+    check('list row action: Escape returns the focus to it', (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Actions for S2: No context for the strategy');
+
+    // A mouse on another row: its own action, not a Tab stop, which opens that row's menu without selecting it.
+    const g3 = list.getByRole('option', { name: /G3/ });
+    await g3.hover();
+    const pointer = demo.locator('.datum-list-row-action[data-hover]');
+    const pointerAt = await pointer.evaluate((el) => ({ name: el.getAttribute('aria-label'), tabindex: el.getAttribute('tabindex') }));
+    check('list row action: with a mouse, the row under it has an action of its own, named for it, not a Tab stop',
+      pointerAt.name === 'Actions for G3: No evidence linked' && pointerAt.tabindex === '-1', JSON.stringify(pointerAt));
+    await pointer.hover();
+    const keepsHover = await g3.evaluate((el) => el.hasAttribute('data-hover') && getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)');
+    check('list row action: the row keeps its hover surface while the pointer is on its action', keepsHover);
+    await pointer.click();
+    await page.getByRole('menu', { name: 'Actions for G3: No evidence linked' }).waitFor();
+    const opened = await g3.evaluate((el) => ({ selected: el.getAttribute('aria-selected'), target: el.hasAttribute('data-context-target') }));
+    check('list row action: the pointer\'s action opens its row\'s menu without selecting the row, and marks the row', opened.selected === 'false' && opened.target, JSON.stringify(opened));
+    await page.getByRole('menuitem', { name: 'Hide problems like this' }).click();
+    await page.waitForTimeout(100);
+    const said = await page.locator('[data-list-row-action-said]').textContent();
+    const after = await g3.evaluate((el) => ({ selected: el.getAttribute('aria-selected'), target: el.hasAttribute('data-context-target') }));
+    check('list row action: its command acts on that row, which is still not selected and no longer marked',
+      said.includes('G3: No evidence linked') && after.selected === 'false' && !after.target, `${said} ${JSON.stringify(after)}`);
+
+    const axe = await new AxeBuilder({ page }).include('[data-list-row-action-demo]').include('[data-testid="list-row-action-states"]').analyze();
+    check('list row action: axe finds nothing in the list, its actions and the matrix, nested-interactive included',
+      axe.violations.length === 0, axe.violations.map((v) => `${v.id}: ${v.nodes.length}`).join(', '));
     await page.context().close();
   }
 }
