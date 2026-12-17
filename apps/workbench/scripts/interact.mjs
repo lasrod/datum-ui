@@ -2799,6 +2799,19 @@ const markGeometry = `(mark) => {
   await page.waitForTimeout(100);
   check('menu help: the first Escape closes its tooltip and keeps the menu, and the next closes the menu', helpShown && helpGone && (await openMenus.count()) === 0, `${helpShown} ${helpGone}`);
 
+  // A menu open when its trigger starts loading closes, and the focus goes back to the trigger (#245). The
+  // attribute is set on the element, as a product's own trigger would set it.
+  await actions.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  const openBefore = await openMenus.count();
+  await actions.evaluate((el) => el.setAttribute('aria-busy', 'true'));
+  await page.waitForTimeout(200);
+  const onBusy = { before: openBefore, after: await openMenus.count(), focus: await actions.evaluate((el) => el === document.activeElement) };
+  await actions.evaluate((el) => el.removeAttribute('aria-busy'));
+  check('menu: an open menu closes when its trigger starts loading, and the focus goes back to the trigger (#245)',
+    onBusy.before === 1 && onBusy.after === 0 && onBusy.focus, JSON.stringify(onBusy));
+
   // A menu-bar menu: the reason is 4px clear of it too.
   const fileBar = page.locator('.wb-menubar-demo');
   await fileBar.evaluate((el) => el.scrollIntoView({ block: 'start' }));

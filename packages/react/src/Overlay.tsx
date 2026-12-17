@@ -166,9 +166,36 @@ export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAc
   const triggerRef = useRef<HTMLElement>(null);
   useInputTracking();
   const action = useMemo(() => ({ onAction, anchor: () => triggerRef.current }), [onAction]);
+  const [open, setOpen] = useState(false);
+  const change = (next: boolean) => {
+    setOpen(next);
+    quietFocusReturn(next);
+  };
+  // A trigger that becomes unavailable or loading while its menu is open closes it, and the focus goes back to
+  // it, where its reason is read: its commands were offered for a state that has gone (#245). Read from the
+  // element, as `Opener` reads it, so a product's own trigger counts too. Only a change after the menu opened
+  // counts. A trigger does not start loading because its menu opened: items that wait for an answer are
+  // unavailable, with their reason, until it is in. Not native `disabled`, which cannot take the focus back: a
+  // trigger that can change is unavailable, not disabled.
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    if (!open || !trigger) return undefined;
+    const blocked = () => trigger.matches('[aria-disabled="true"], [aria-busy="true"]');
+    let was = blocked();
+    const watch = new MutationObserver(() => {
+      const now = blocked();
+      if (now && !was) {
+        setOpen(false);
+        quietFocusReturn(false);
+      }
+      was = now;
+    });
+    watch.observe(trigger, { attributes: true, attributeFilter: ['aria-disabled', 'aria-busy'] });
+    return () => watch.disconnect();
+  }, [open]);
   return (
     <MenuActionContext.Provider value={action}>
-      <MenuTrigger onOpenChange={quietFocusReturn}>
+      <MenuTrigger isOpen={open} onOpenChange={change}>
         {tooltip ? (
           <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={saysWhy(trigger)}>
             <Pressable ref={triggerRef}><Opener trigger={trigger} /></Pressable>

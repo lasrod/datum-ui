@@ -355,7 +355,7 @@ describe('A trigger that is unavailable or loading (#225)', () => {
     expect(said()).toBe('Checking the case');
   });
 
-  it('gives the trigger its own ref and id, and an open menu closes when its trigger starts loading', async () => {
+  it('gives the trigger its own ref and id, and an open menu closes by itself when its trigger starts loading (#245)', async () => {
     const user = userEvent.setup();
     const ref = createRef<HTMLButtonElement>();
     const { rerender } = render(overlays.menu(<Button ref={ref} id="repair">Repair</Button>));
@@ -364,9 +364,30 @@ describe('A trigger that is unavailable or loading (#225)', () => {
     await user.click(ref.current!);
     expect(opened()).not.toBeNull();
     rerender(overlays.menu(<Button ref={ref} id="repair" loading>Repair</Button>));
-    await user.keyboard('{Escape}');
-    expect(opened()).toBeNull();
+    await waitFor(() => expect(opened()).toBeNull());
     await waitFor(() => expect(ref.current).toHaveFocus());
+  });
+
+  it('closes an open menu when its trigger becomes unavailable, its own or a product\'s, and keeps it closed (#245)', async () => {
+    const user = userEvent.setup();
+    const page = (unavailable: boolean) => overlays.menu(<Button unavailable={unavailable} reason="Checking the case">Repair</Button>);
+    const { rerender } = render(page(false));
+    const trigger = screen.getByRole('button', { name: 'Repair' });
+    await user.keyboard('{Tab}{Enter}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'One' })).toHaveFocus());
+    rerender(page(true));
+    await waitFor(() => expect(opened()).toBeNull());
+    await waitFor(() => expect(trigger).toHaveFocus());
+    // A product's own trigger that sets the attribute itself, with no re-render of the menu.
+    rerender(page(false));
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(opened()).not.toBeNull());
+    act(() => trigger.setAttribute('aria-busy', 'true'));
+    await waitFor(() => expect(opened()).toBeNull());
+    // Ready again, it opens as before.
+    act(() => trigger.removeAttribute('aria-busy'));
+    await user.click(trigger);
+    expect(opened()).not.toBeNull();
   });
 });
 
