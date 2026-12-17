@@ -11,8 +11,8 @@ break the contract, and this file says how to migrate. See
 - A `MenuItem`'s `shortcut` is its `aria-keyshortcuts`, in ARIA form ("Ctrl+Z" is "Control+Z"; a new `keyshortcuts`
   prop gives it where the text is localised), and axe no longer reports `label-content-name-mismatch` on the item: the
   shortcut is drawn from `data-keys`, and the same text, visually hidden, describes the item (#241). Plain HTML can
-  move a shortcut's text into the `<kbd>`'s `data-keys` and a hidden description (`overlay.css`); the old markup still
-  draws.
+  move a shortcut's text into the `<kbd>`'s `data-keys` and a hidden description, and name the item by its label with
+  `aria-labelledby` (`overlay.css`); the old markup still draws.
 - `ChoiceField` no longer sends a refused draft again when the field is left, or on Enter, until the draft changes,
   so its refusal is said once (#255).
 - A single-line `input.datum-input` with no `.datum-input-group` takes the error boundary when `aria-invalid="true"`,
