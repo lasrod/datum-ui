@@ -6,6 +6,11 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Fixed
+
+- `ChoiceField` no longer sends a refused draft again when the field is left, or on Enter, until the draft changes,
+  so its refusal is said once (#255).
+
 ## 0.4.2
 
 Since 0.4.1: an external link's arrow that stays with its last character (#238), and a monospace read-only value that

@@ -179,6 +179,70 @@ describe('ChoiceField', () => {
     expect(text).not.toHaveAttribute('aria-invalid');
   });
 
+  it('does not send a refused draft again, nor say its refusal again, until it changes (#255)', async () => {
+    const user = userEvent.setup();
+    const submit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const commit = vi.fn((next: ChoiceFieldValue<Lang>) => (next.text.endsWith('!') ? 'No exclamations.' : undefined));
+    render(<form onSubmit={submit}><Name onCommit={commit} /></form>);
+    const text = screen.getByRole('textbox', { name: 'Name' });
+    await user.click(text);
+    await user.type(text, '!{Enter}');
+    expect(commit).toHaveBeenCalledTimes(1);
+    const region = screen.getByRole('status');
+    const said = region.firstElementChild;
+    expect(region).toHaveTextContent('Error: No exclamations.');
+    // Enter again on the same draft: nothing sent, nothing said again, and the form is not submitted.
+    await user.keyboard('{Enter}');
+    // Leaving the field: the same.
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(submit).not.toHaveBeenCalled();
+    expect(region.firstElementChild).toBe(said);
+    expect(text).toHaveAttribute('aria-invalid', 'true');
+    expect(text).toHaveValue('Braking is safe!');
+    // Changed, even back to the same words, it is a new draft and is sent.
+    await user.click(text);
+    await user.type(text, '{Backspace}!{Enter}');
+    expect(commit).toHaveBeenCalledTimes(2);
+    expect(region.firstElementChild).not.toBe(said);
+    await user.type(text, '{Backspace}.{Enter}');
+    expect(commit).toHaveBeenCalledTimes(3);
+    expect(stored()).toBe('en:Braking is safe.');
+    expect(text).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('does not send a draft refused later, from a promise, again on leaving the field (#255)', async () => {
+    const user = userEvent.setup();
+    let answer: (reason: string) => void = () => {};
+    const commit = vi.fn(() => new Promise<string>((resolve) => { answer = resolve; }));
+    render(<Name onCommit={commit} />);
+    const text = screen.getByRole('textbox', { name: 'Name' });
+    await user.click(text);
+    await user.type(text, '!{Enter}');
+    await act(async () => { answer('A name is already G1’s.'); });
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(text).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('sends a refused draft again when the stored value changes under it, a new question (#255)', async () => {
+    const user = userEvent.setup();
+    const commit = vi.fn<(next: ChoiceFieldValue<Lang>) => string | void>(() => 'A name is already G1’s.');
+    const field = (value: ChoiceFieldValue<Lang>) => (
+      <ChoiceField<Lang> label="Name" choiceLegend="Name language" options={OPTIONS} value={value} onCommit={commit} />
+    );
+    const { rerender } = render(field({ text: 'Old', choice: 'en' }));
+    const text = screen.getByRole('textbox', { name: 'Name' });
+    await user.click(text);
+    await user.type(text, '!{Enter}{Enter}');
+    expect(commit).toHaveBeenCalledTimes(1);
+    // G1 is renamed while the focus is here: the draft stays, and Enter asks again.
+    rerender(field({ text: 'Older', choice: 'en' }));
+    expect(text).toHaveValue('Old!');
+    await user.keyboard('{Enter}');
+    expect(commit).toHaveBeenCalledTimes(2);
+  });
+
   it('takes a refusal that arrives later, from a promise', async () => {
     const user = userEvent.setup();
     let answer: (reason: string) => void = () => {};
