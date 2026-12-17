@@ -177,7 +177,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "data-inset" }
       ],
       "contract": ["Long lists", "A list whose items open something", "A list among other content", "A list item with a second line, and groups"],
-      "decisions": ["0047", "0048", "0049", "0050", "0052", "0059"],
+      "decisions": ["0047", "0048", "0049", "0050", "0052", "0059", "0065"],
       "keyboard": [
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects with arrow keys" },
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "opens the focused item with Enter or Space with no modifier, and with a click" },
@@ -191,7 +191,9 @@
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "leaves Enter and Space with a modifier alone, and chooses nothing from an unavailable option" },
         { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list with nothing selected: Enter selects the focused option" },
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects the option whose label starts with what is typed, and a repeated letter goes to the next" },
-        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list: typing a name moves the focus to the option it starts" }
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list: typing a name moves the focus to the option it starts" },
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list: Shift+F10 marks the focused row, which is not selected" },
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list: on a marked row with the focus, the 2px focus ring wins" }
       ],
       "screenReaders": []
     },
@@ -206,13 +208,14 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-tree" }
       ],
       "contract": ["Long lists"],
-      "decisions": ["0019", "0043"],
+      "decisions": ["0019", "0043", "0065"],
       "keyboard": [
         { "in": "apps/workbench/src/components/tree/tree.checks.mjs", "label": "tree: closing over the focused row moves focus to the branch" },
         { "in": "apps/workbench/src/components/tree/tree.checks.mjs", "label": "long tree: End reaches the last row" },
         { "in": "apps/workbench/src/components/tree/tree.checks.mjs", "label": "long tree: Home returns to the first row" },
         { "in": "apps/workbench/src/components/tree/tree.checks.mjs", "label": "long tree: an arrow key then continues from the focused row" },
-        { "in": "packages/react/src/components/tree/Tree.test.tsx", "label": "moves with the APG keys, and selection follows" }
+        { "in": "packages/react/src/components/tree/Tree.test.tsx", "label": "moves with the APG keys, and selection follows" },
+        { "in": "apps/workbench/src/components/tree/tree.checks.mjs", "label": "tree: Shift+F10 marks the focused row" }
       ],
       "screenReaders": []
     },
@@ -446,13 +449,14 @@
       "matrix": ["Context menu"],
       "html": [],
       "contract": ["Overlays"],
-      "decisions": ["0028"],
+      "decisions": ["0028", "0065"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "context menu: ↓ reaches the first item" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "context menu: Shift+F10 opens it" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "context menu: Enter chooses" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "context menu: the context-menu key opens it too" },
-        { "in": "packages/react/src/ContextMenu.test.tsx", "label": "moves with the arrow keys and typeahead" }
+        { "in": "packages/react/src/ContextMenu.test.tsx", "label": "moves with the arrow keys and typeahead" },
+        { "in": "packages/react/src/ContextMenu.test.tsx", "label": "marks the focused row for Shift+F10 and the context-menu key, a tree item as well as an option" }
       ],
       "screenReaders": []
     },

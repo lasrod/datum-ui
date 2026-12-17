@@ -112,3 +112,12 @@ menu when the item is chosen or rested on, with the menu kept open. `note` stays
 a `disabled` item and where the words should stand. "The reason only in a tooltip" was not chosen
 here because a disabled item takes no hover and a tooltip was the only route; a reason is now the
 item's description as well, is said on a press, and opens from the keyboard.
+
+## Changed after 0.4.3: the row it is open for is marked (#252)
+
+Opened on a list or tree row that was not selected, the menu showed nothing on the row, so "this" in its commands had
+no visible subject. `useContextMenu` now sets `data-context-target` on the row it was opened for while the menu is open:
+the option or tree item under the pointer, or for Shift+F10 and the Menu key the one with the focus or the active
+descendant. It removes it when the menu closes, opens on another row, or the hook's component goes. Where there is no
+such row, as on a canvas, nothing is set, and `openAt` sets nothing. list.css draws the mark
+([0065](0065-the-row-a-context-menu-is-for.md)).

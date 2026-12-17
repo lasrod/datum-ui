@@ -6,6 +6,16 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Added
+
+- **The row a context menu is open for is marked** (#252, decisions/0065). On a list's or a tree's row that is not
+  selected, a 1px outline in `line.control` inside the row shows which row the menu's commands act on, while the menu
+  is open; a selected row looks as it did, and the focus ring wins. In forced colours it is 1px `CanvasText`.
+  `useContextMenu` sets `data-context-target` on the row under the pointer, or the focused row for Shift+F10 and the
+  Menu key, and removes it when the menu closes. **To migrate:** nothing in React where the trigger props hold a
+  `ListBox` or a `Tree`; name the menu after its row, and its destructive items too. Without React, set and remove
+  `data-context-target` on the row as the menu opens and closes.
+
 ### Changed
 
 - **A selected diagram node is marked by a double outline, not by colour alone** (#256, decisions/0023). Its

@@ -58,3 +58,9 @@ Assurance Forge's reviews of its welcome page and Review tab. Number 0051 is the
 - Assurance Forge can drop its own Enter in the Review tab and `.af-review [data-row-key]`'s position.
 - Still to design: a shared column for the metas of a list (#134), and #151's rules for one command per item
   and for an ellipsis on a command that opens a dialog.
+
+## Changed after 0.4.3: the row a context menu is open for, in forced colours (#252)
+
+Point 5 gave the outline to the focus alone and the selection a 4px bar. The row a context menu is open for, when it is
+not selected, now has a 1px `CanvasText` outline: thinner than the 2px `Highlight` ring, which still wins on a focused
+row, and unlike the bar. A selected target keeps only its bar ([0065](0065-the-row-a-context-menu-is-for.md)).
