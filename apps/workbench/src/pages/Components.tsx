@@ -702,6 +702,17 @@ function StandaloneInput({ error, disabled }: { error?: string; disabled?: boole
   );
 }
 
+/** A field the product checks as it is typed, as a language tag is: a space is refused at once. */
+function TypedCheckField() {
+  const [tag, setTag] = useState('en');
+  return (
+    <div data-testid="typed-check-field">
+      <Field mono label="Language tag" value={tag} onChange={(event) => setTag(event.target.value)}
+        error={tag.includes(' ') ? 'A tag has no spaces, such as en-GB.' : undefined} errorLabel="Error" />
+    </div>
+  );
+}
+
 function FieldLabelGrid() {
   const p = useCopy().prose;
   const id = useId();
@@ -871,6 +882,9 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
             ['plain input, invalid', (s) => <StandaloneInput error="Enter a name." disabled={s === 'disabled'} />],
           ]}
         />
+        <Example caption="checked as it is typed: an error that comes while the field has focus is said once (#251)">
+          <TypedCheckField />
+        </Example>
       </Block>
 
       <Block title="Multi-line field" note="Prose: Field with multiline. It keeps its box, and grows with its text from 3 lines to 10, then scrolls inside the box, so a long text never pushes the hint and the next field out of reach. No resize grip: a box widened by hand would leave its dock. Its first line sits where a single-line field's text sits, so one line is one control tall. Where the browser cannot size a field to its content it keeps 3 lines and scrolls. Below it, FieldLabel as the label cell of a product's own label | field grid: each label's line is on its field's first line, and the mark's hit area stays in the label column.">

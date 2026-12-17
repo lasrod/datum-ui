@@ -3134,6 +3134,33 @@ const markGeometry = `(mark) => {
   await ja.context().close();
 }
 
+// --- A field's error that comes while it has focus is said (#251) --------------------------
+// A description that changes under focus is not read, so the error is said once in the field's polite
+// region; typing on with the same error says nothing more, and leaving the error empties the region.
+{
+  const page = await open(hash({ page: 'components' }));
+  const field = page.getByTestId('typed-check-field').getByRole('textbox', { name: 'Language tag' });
+  const region = page.getByTestId('typed-check-field').locator('[role="status"]');
+  await field.scrollIntoViewIfNeeded();
+  await field.click();
+  await page.keyboard.press('End');
+  await region.evaluate((el) => {
+    window.__fieldSaid = 0;
+    new MutationObserver((records) => { window.__fieldSaid += records.reduce((n, r) => n + r.addedNodes.length, 0); })
+      .observe(el, { childList: true });
+  });
+  await page.keyboard.type(' GB');
+  const typed = { said: await page.evaluate(() => window.__fieldSaid), text: await region.textContent(), invalid: await field.getAttribute('aria-invalid') };
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  const cleared = { text: await region.textContent(), invalid: await field.getAttribute('aria-invalid') };
+  check('field: an error that comes while it has focus is said once, and goes with it (#251)',
+    typed.said === 1 && typed.text === 'Error: A tag has no spaces, such as en-GB.' && typed.invalid === 'true' && cleared.text === '' && cleared.invalid === null,
+    JSON.stringify({ typed, cleared }));
+  await page.context().close();
+}
+
 // --- A standalone input, refused (#254) -----------------------------------------------------
 // A single-line input with no input group takes the error boundary when refused, and its focus ring moves
 // outside it, as a group's and a text area's do.

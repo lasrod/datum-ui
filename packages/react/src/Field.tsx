@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
 import { assignRef, cx, ids, useUnavailableWarning } from './internal';
 import { LanguageLabel, langOf, languageDetail, type LanguageProps } from './language';
 import { ReasonTip } from './Reason';
@@ -20,7 +20,10 @@ type FieldCommon = LanguageProps & {
    * Not drawn with `hideLabel`: give a `FieldLabel` its `status` in a grid's label cell instead.
    */
   status?: ReactNode;
-  /** Error text. Sets aria-invalid and replaces the hint. */
+  /**
+   * Error text. Sets aria-invalid and replaces the hint. An error that appears, or changes, while the field has
+   * focus is also said once in a polite region, since a description that changes under focus is not read (#251).
+   */
   error?: ReactNode;
   /** Text prefix that marks the message as an error without relying on colour. Localise it. */
   errorLabel?: ReactNode;
@@ -70,6 +73,7 @@ export function Field({
   const statusId = `${inputId}-status`;
   const detailId = `${inputId}-language`;
   const message = error ?? hint;
+  const said = useSaidError(error, inputId, messageId);
   const languageProps = { language, languageName, locale, languageLabel, noLanguageLabel };
   const row = (toggletip || status) && !hideLabel;
   const detail = languageDetail(language);
@@ -133,6 +137,10 @@ export function Field({
       )}
       {control}
       {detail ? <span id={detailId} className="datum-visually-hidden">{detail}</span> : null}
+      {/* A description changing on a focused field is not spoken, so an error that comes while it has focus is
+          said here, in a region in the page from the start; each is a new element, so the same words are said
+          again for a new error (#251). */}
+      <span role="status" className="datum-visually-hidden">{said ? <span key={said.key}>{errorLabel}: {said.text}</span> : null}</span>
       {message ? (
         <p id={messageId} className="datum-field-message" data-tone={error ? 'error' : undefined}>
           {error ? <strong>{errorLabel}: </strong> : null}
@@ -141,6 +149,26 @@ export function Field({
       ) : null}
     </div>
   );
+}
+
+/**
+ * The error to say, when one appears or changes while the field's control has focus: the WCAG 4.1.3 status
+ * message of a field checked as it is typed. Compared by its text, so an error given as new elements each render
+ * is not said again; one that comes while the focus is elsewhere is read as the description when it arrives.
+ */
+function useSaidError(error: ReactNode, controlId: string, messageId: string) {
+  const [said, setSaid] = useState<{ text: string; key: number } | null>(null);
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    const message = error ? document.getElementById(messageId) : null;
+    // The message's own words, after its prefix.
+    const text = message ? (message.textContent ?? '').slice(message.querySelector('strong')?.textContent?.length ?? 0).trim() : null;
+    if (text === last.current) return;
+    last.current = text;
+    if (!text) setSaid(null);
+    else if (document.activeElement?.id === controlId) setSaid((before) => ({ text, key: (before?.key ?? 0) + 1 }));
+  });
+  return said;
 }
 
 export type FieldLabelProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & LanguageProps & {
