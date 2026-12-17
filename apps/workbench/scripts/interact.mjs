@@ -3109,6 +3109,34 @@ const markGeometry = `(mark) => {
   await ja.context().close();
 }
 
+// --- A standalone input, refused (#254) -----------------------------------------------------
+// A single-line input with no input group takes the error boundary when refused, and its focus ring moves
+// outside it, as a group's and a text area's do.
+{
+  const page = await open(hash({ page: 'components' }));
+  const input = page.locator('input.datum-input[aria-invalid="true"]:not(.datum-input-group > *):not(:disabled)').first();
+  await input.scrollIntoViewIfNeeded();
+  const read = () => input.evaluate((el) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--datum-status-error)';
+    el.parentElement.append(probe);
+    const error = getComputedStyle(probe).color;
+    probe.remove();
+    const cs = getComputedStyle(el);
+    return { error, sides: [cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor], offset: parseFloat(cs.outlineOffset), outline: cs.outlineStyle };
+  });
+  const rest = await read();
+  await input.hover();
+  const hovered = await read();
+  await input.focus();
+  const focused = await read();
+  check('standalone input: refused, all four sides take the error colour, hovered too (#254)',
+    [...rest.sides, ...hovered.sides].every((c) => c === rest.error), JSON.stringify({ rest, hovered }));
+  check('standalone input: refused and focused, the ring is outside the error boundary (#254)',
+    focused.outline === 'solid' && focused.offset > 0 && focused.sides.every((c) => c === rest.error), JSON.stringify(focused));
+  await page.context().close();
+}
+
 // --- Multi-line field (decisions/0042, #50) ------------------------------------------------
 // A text area grows a line at a time from 3 lines to 10, then scrolls; it has no resize grip; one line
 // of it is one control tall, its first line where an input's text sits. A field label's mark ends on the
