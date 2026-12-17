@@ -188,7 +188,8 @@ export function Tree<V extends string>({ label, nodes, selected, selectedPart = 
   // A row to focus or bring into view that is not rendered yet: it is rendered, then reached.
   const [target, setTarget] = useState<{ value: V; focus: boolean } | null>(null);
   const keys = useMemo(() => rows.map((row) => row.node.value), [rows]);
-  const keep = [tabStop, target?.value].flatMap((value) => (value != null && indexOf.has(value) ? [indexOf.get(value)!] : []));
+  // The active part stays rendered too: its menu, opened by key, gives the focus back to it.
+  const keep = [tabStop, target?.value, partOf].flatMap((value) => (value != null && indexOf.has(value) ? [indexOf.get(value)!] : []));
   const ancestors = useCallback((index: number) => {
     const chain: number[] = [];
     for (let parent = rows[index]?.parent ?? null; parent !== null; parent = rows[indexOf.get(parent)!]?.parent ?? null) chain.push(indexOf.get(parent)!);
@@ -350,6 +351,9 @@ export function Tree<V extends string>({ label, nodes, selected, selectedPart = 
         if (!item) return;
         focused.current = item.dataset.value as V;
         setWithin(focused.current);
+        // Focus on another row, however it came (Tab, Shift+Tab, a script), makes the part its row again for good,
+        // so it does not stand in its row's place the next time the focus leaves the tree.
+        if (partOf !== null && focused.current !== partOf) setPartOf(null);
       }}
       onBlur={(event) => {
         if (event.relatedTarget && !ref.current?.contains(event.relatedTarget as Node)) {

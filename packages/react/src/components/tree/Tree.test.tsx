@@ -333,6 +333,24 @@ describe('Tree: a row\'s part (decisions/0068)', () => {
     await waitFor(() => expect(item(/^Supported by line, S1 to G2/)).toHaveFocus());
   });
 
+  it('makes the part its row again for good once the focus has been on another row', async () => {
+    render(
+      <>
+        <Tree label="Argument" nodes={NODES} selected="g3" expanded={new Set(['g1', 's1'])} onExpandedChange={() => {}} onSelect={() => {}} />
+        <button type="button">After</button>
+      </>,
+    );
+    const user = userEvent.setup();
+    act(() => item(/^G2/).focus());
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    expect(item(/^Supported by line, S1 to G2/)).toHaveFocus();
+    act(() => item(/^G3/).focus());
+    expect(item(/^G2/)).not.toHaveAttribute('data-part');
+    act(() => screen.getByRole('button', { name: 'After' }).focus());
+    expect(item(/^G2/)).not.toHaveAttribute('data-part');
+    expect(screen.queryByRole('treeitem', { name: /^Supported by line, S1 to G2/ })).toBeNull();
+  });
+
   it('selects the part with Space or Enter when it is not selected', async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
