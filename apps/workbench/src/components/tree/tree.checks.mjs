@@ -95,4 +95,58 @@ export default async function treeChecks({ open, hash, studio, check, active, bo
       Object.values(times).every((t) => t < 50), `${summary} ms`);
     await page.context().close();
   }
+
+  // The row a context menu is open for (#252, decisions/0065): marked from the pointer and the key, unmarked
+  // when the menu closes, a 1px outline when it is not selected, and 1px CanvasText in forced colours.
+  for (const forcedColors of ['none', 'active']) {
+    const page = await open(hash({ page: 'components' }), { forcedColors });
+    const demo = page.locator('[data-tree-menu-demo]');
+    const look = (row) => row.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const probe = document.createElement('span');
+      el.append(probe);
+      probe.style.color = 'var(--datum-line-control)';
+      const line = getComputedStyle(probe).color;
+      probe.style.color = 'CanvasText';
+      const text = getComputedStyle(probe).color;
+      probe.remove();
+      return { marked: el.hasAttribute('data-context-target'), style: style.outlineStyle, width: style.outlineWidth,
+        line: style.outlineColor === line, text: style.outlineColor === text, edge: style.boxShadow };
+    });
+    const init = demo.getByRole('treeitem', { name: /^Init/ });
+    const selected = demo.getByRole('treeitem', { selected: true });
+    const menu = page.locator('.datum-popover:not(.wb-static-overlay) [role="menu"]');
+    const marked = () => page.evaluate(() => document.querySelectorAll('[data-context-target]:not(.wb-matrix *)').length);
+    const colour = forcedColors === 'active' ? 'text' : 'line';
+    const name = forcedColors === 'active' ? 'in forced colours, ' : '';
+
+    await init.click({ button: 'right' });
+    await menu.waitFor();
+    const right = await look(init);
+    check(`tree: ${name}a right click marks its row with a 1px outline${forcedColors === 'active' ? ' in CanvasText' : ' in the control line'}`,
+      right.marked && right.style === 'solid' && right.width === '1px' && right[colour] && (await init.getAttribute('aria-selected')) === 'false', JSON.stringify(right));
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'detached' });
+    // Escape gives the focus back to the row, so the ring may show: only the 1px outline must go.
+    const after = await look(init);
+    check(`tree: ${name}Escape closes the menu and the mark goes with it`, (await marked()) === 0 && !after.marked && after.width !== '1px', JSON.stringify(after));
+    if (forcedColors === 'none') {
+      await init.focus();
+      await page.keyboard.press('Shift+F10');
+      await menu.waitFor();
+      const keyed = await look(init);
+      check('tree: Shift+F10 marks the focused row', keyed.marked && keyed.style === 'solid' && keyed.width === '1px' && (await marked()) === 1, JSON.stringify(keyed));
+      await page.keyboard.press('Escape');
+      await menu.waitFor({ state: 'detached' });
+      check('tree: back from the menu, the row has the ring and no mark', (await marked()) === 0 && (await look(init)).width === '2px', JSON.stringify(await look(init)));
+    }
+    const chosen = selected.first();
+    await chosen.click({ button: 'right' });
+    await menu.waitFor();
+    const same = await look(chosen);
+    check(`tree: ${name}a selected row the menu is open for has no outline of its own`, same.marked && same.style === 'none', JSON.stringify(same));
+    await page.keyboard.press('Escape');
+    await page.context().close();
+  }
 }
+

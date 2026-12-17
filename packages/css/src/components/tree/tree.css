@@ -1,7 +1,8 @@
 /* Tree (outliner with expand and collapse).
  *
  * A tree is a vertical collection: its rows are list rows (list.css), with the same
- * selection edge, focus ring, hover and indentation. This file adds the disclosure mark
+ * selection edge, focus ring, hover, indentation and mark for the row a context menu is open
+ * for (data-context-target, decisions/0065). This file adds the disclosure mark
  * and the long-tree rendering hint.
  *
  * Rows are siblings in one list, in visible order, each with aria-level, aria-setsize and

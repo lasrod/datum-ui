@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  ContextMenu, DatumRoot, MenuItem, MenuSection, MenuSeparator, Submenu, useContextMenu,
-  type ContextMenuPosition, type ContextMenuRequest,
+  ContextMenu, DatumRoot, ListBox, MenuItem, MenuSection, MenuSeparator, Submenu, Tree, useContextMenu,
+  type ContextMenuPosition, type ContextMenuRequest, type TreeNode,
 } from './index';
 
 const LEAF = 'A Solution is a leaf: nothing goes under it.';
@@ -351,5 +352,132 @@ describe('ContextMenu', () => {
     const plain = screen.getByRole('menuitem', { name: 'Add Context' }).querySelector('.datum-menu-item-note')!;
     expect(plain).not.toHaveClass('datum-mono');
     expect(plain).not.toHaveAttribute('data-break');
+  });
+});
+
+/**
+ * A list and a tree whose rows have a context menu, as a product wraps them: the trigger props on what
+ * holds the list. Plain demonstration rows; the menu's command does nothing.
+ */
+function Rows() {
+  const [entity, setEntity] = useState<string | null>('ego');
+  const [step, setStep] = useState<string | null>('init');
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(['story']));
+  const menu = useContextMenu();
+  const nodes: TreeNode<string>[] = [
+    { value: 'init', label: 'Init' },
+    { value: 'story', label: 'Cut-in', children: [{ value: 'change', label: 'Change lane' }] },
+  ];
+  return (
+    <>
+      <div {...menu.triggerProps}>
+        <h3>Entities</h3>
+        <ListBox label="Entities" value={entity} onChange={setEntity} items={[
+          { value: 'ego', label: 'Ego' },
+          { value: 'ped', label: 'Pedestrian 3' },
+          { value: 't1', label: 'Target 1' },
+        ]} />
+        <Tree label="Storyboard" nodes={nodes} selected={step} onSelect={setStep} expanded={expanded} onExpandedChange={setExpanded} />
+      </div>
+      <ContextMenu label="Row" {...menu.menuProps}><MenuItem id="delete">Delete</MenuItem></ContextMenu>
+    </>
+  );
+}
+
+const marked = () => Array.from(document.querySelectorAll('[data-context-target]'));
+
+describe('useContextMenu marks the row it is open for (#252)', () => {
+  it('marks the row under the pointer, not the selected one, and unmarks it when the menu closes', async () => {
+    const user = userEvent.setup();
+    render(<Rows />);
+    const pedestrian = screen.getByRole('option', { name: 'Pedestrian 3' });
+    fireEvent.contextMenu(pedestrian.firstElementChild!, { clientX: 40, clientY: 60 });
+    await waitFor(() => expect(screen.getByRole('menu', { name: 'Row' })).toHaveFocus());
+    expect(marked()).toEqual([pedestrian]);
+    expect(pedestrian).toHaveAttribute('aria-selected', 'false');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(marked()).toEqual([]);
+  });
+
+  it('moves the mark to the row a new right click lands on', async () => {
+    render(<Rows />);
+    // An open menu hides the rest of the page from assistive technology: find the rows first.
+    const target = screen.getByRole('option', { name: 'Target 1' });
+    fireEvent.contextMenu(screen.getByRole('option', { name: 'Pedestrian 3' }), { clientX: 40, clientY: 60 });
+    fireEvent.contextMenu(target, { clientX: 40, clientY: 90 });
+    await waitFor(() => expect(marked()).toEqual([target]));
+  });
+
+  it('marks the focused row for Shift+F10 and the context-menu key, a tree item as well as an option', async () => {
+    const user = userEvent.setup();
+    render(<Rows />);
+    const target = screen.getByRole('option', { name: 'Target 1' });
+    target.focus();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus());
+    expect(marked()).toEqual([target]);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(target).toHaveFocus());
+    expect(marked()).toEqual([]);
+
+    const change = screen.getByRole('treeitem', { name: 'Change lane' });
+    change.focus();
+    await user.keyboard('{ContextMenu}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus());
+    expect(marked()).toEqual([change]);
+    // A choice closes it, and the mark goes with it.
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(marked()).toEqual([]));
+  });
+
+  it('marks the selected row too, which then looks as it did, and the key marks the active descendant', async () => {
+    const user = userEvent.setup();
+    function Outline() {
+      const menu = useContextMenu();
+      return (
+        <>
+          <div role="tree" aria-label="Outline" tabIndex={0} aria-activedescendant="row-2" {...menu.triggerProps}>
+            <div role="treeitem" id="row-1" aria-selected="false">G1</div>
+            <div role="treeitem" id="row-2" aria-selected="true">G2</div>
+          </div>
+          <ContextMenu label="G2" {...menu.menuProps}><MenuItem id="goal">Add Goal</MenuItem></ContextMenu>
+        </>
+      );
+    }
+    render(<Outline />);
+    screen.getByRole('tree').focus();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Add Goal' })).toHaveFocus());
+    expect(marked()).toEqual([document.getElementById('row-2')]);
+    // A right click on the tree's own space, outside its rows, marks none, whatever its active descendant.
+    // A fresh render, so no key just before makes the event read as the keyboard's.
+    cleanup();
+    render(<Outline />);
+    fireEvent.contextMenu(screen.getByRole('tree'), { clientX: 40, clientY: 90 });
+    expect(screen.getByRole('menuitem', { name: 'Add Goal' })).toBeInTheDocument();
+    expect(marked()).toEqual([]);
+  });
+
+  it('unmarks the row when the component that has the menu goes', () => {
+    const { unmount } = render(<Rows />);
+    const pedestrian = screen.getByRole('option', { name: 'Pedestrian 3' });
+    fireEvent.contextMenu(pedestrian, { clientX: 40, clientY: 60 });
+    expect(pedestrian).toHaveAttribute('data-context-target');
+    unmount();
+    expect(pedestrian).not.toHaveAttribute('data-context-target');
+  });
+
+  it('marks nothing where there is no row: outside the rows, on a canvas, or opened at a point', async () => {
+    const { unmount } = render(<Rows />);
+    fireEvent.contextMenu(screen.getByRole('heading', { name: 'Entities' }), { clientX: 40, clientY: 20 });
+    expect(screen.getByRole('menu', { name: 'Row' })).toBeInTheDocument();
+    expect(marked()).toEqual([]);
+    unmount();
+
+    render(<Diagram />);
+    fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 60 });
+    expect(menu()).toBeInTheDocument();
+    expect(marked()).toEqual([]);
   });
 });

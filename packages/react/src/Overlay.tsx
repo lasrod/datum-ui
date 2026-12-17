@@ -863,12 +863,31 @@ const isMenuKey = (event: KeyboardEvent) =>
 /** How long after the menu key a `contextmenu` event still belongs to it. */
 const KEY_TO_EVENT_MS = 1000;
 
-/** Below the start of what has focus in the element, kept within the element's box. */
-function belowFocus(element: HTMLElement): ContextMenuPosition {
+/** What has focus in the element: its active descendant, else its focused child, else itself. */
+function focusIn(element: HTMLElement): Element {
   const descendant = element.getAttribute('aria-activedescendant');
   const active = document.activeElement;
-  const focus = (descendant && document.getElementById(descendant))
+  return (descendant && document.getElementById(descendant))
     || (active instanceof Element && active !== element && element.contains(active) ? active : element);
+}
+
+/** The rows a context menu can be about: a list's options and a tree's items. */
+const CONTEXT_ROW = '[role="option"], [role="treeitem"]';
+
+/**
+ * The row a menu is opened for, inside the element (#252): the one under the pointer, or the one with the
+ * focus or that is the active descendant. None on a canvas, or anywhere outside a row.
+ */
+function contextRow(element: HTMLElement, from: Element): Element | null {
+  // The keyboard's `from` is already the active descendant (focusIn); a pointer's is what it is on, so a
+  // right click on a list's empty space marks no row, whatever the active descendant (found in review).
+  const row = from.closest(CONTEXT_ROW);
+  return row && element.contains(row) ? row : null;
+}
+
+/** Below the start of what has focus in the element, kept within the element's box. */
+function belowFocus(element: HTMLElement): ContextMenuPosition {
+  const focus = focusIn(element);
   const box = focus.getBoundingClientRect();
   const bounds = element.getBoundingClientRect();
   return {
@@ -883,9 +902,14 @@ function belowFocus(element: HTMLElement): ContextMenuPosition {
  * at the pointer, and the context-menu key or Shift+F10 at `keyboardPosition`. It works on any
  * element, a canvas included, since the product decides what is under the point in `onOpen`.
  * Before opening, it focuses the element if it takes focus, so Escape returns there.
+ *
+ * While it is open, the list option or tree item it was opened for has `data-context-target` (#252,
+ * decisions/0065): the row under the pointer, or for the key the row with the focus or the active
+ * descendant. list.css outlines it when it is not the selected row. Nothing is marked where there is no
+ * such row, as on a canvas, nor by `openAt`.
  */
 export function useContextMenu(options: UseContextMenuOptions = {}): ContextMenuTrigger {
-  const [state, setState] = useState<{ position: ContextMenuPosition; openedBy: ContextMenuSource; anchor: Element | null } | null>(null);
+  const [state, setState] = useState<{ position: ContextMenuPosition; openedBy: ContextMenuSource; anchor: Element | null; row: Element | null } | null>(null);
   const latest = useRef(options);
   latest.current = options;
   const isOpen = useRef(false);
@@ -895,11 +919,22 @@ export function useContextMenu(options: UseContextMenuOptions = {}): ContextMenu
   const request = useCallback((element: HTMLElement, target: EventTarget, position: ContextMenuPosition | null, source: ContextMenuSource) => {
     if (!position) return false;
     const on = target instanceof Element ? target : element;
+    // Before anything moves the focus: from the key, the row is the one that has it.
+    const row = contextRow(element, source === 'keyboard' ? focusIn(element) : on);
     if (latest.current.onOpen?.({ ...position, source, element, target: on }) === false) return false;
     if (element.tabIndex >= 0 && !element.contains(document.activeElement)) element.focus({ preventScroll: true });
-    setState({ position, openedBy: source, anchor: on });
+    setState({ position, openedBy: source, anchor: on, row });
     return true;
   }, []);
+
+  // The row it is open for is marked while it is open, and no longer once it closes, opens on another
+  // row, or the hook's component goes. Before paint, so no frame shows the menu without its row.
+  const row = state?.row ?? null;
+  useLayoutEffect(() => {
+    if (!row) return;
+    row.setAttribute('data-context-target', '');
+    return () => row.removeAttribute('data-context-target');
+  }, [row]);
   const keyboardAt = (element: HTMLElement) => (latest.current.keyboardPosition ?? belowFocus)(element);
 
   const triggerProps = useMemo<ContextMenuTrigger['triggerProps']>(() => ({
@@ -923,7 +958,7 @@ export function useContextMenu(options: UseContextMenuOptions = {}): ContextMenu
   }), [request]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const close = useCallback(() => setState(null), []);
-  const openAt = useCallback((position: ContextMenuPosition, source: ContextMenuSource = 'pointer', anchor: Element | null = null) => setState({ position, openedBy: source, anchor }), []);
+  const openAt = useCallback((position: ContextMenuPosition, source: ContextMenuSource = 'pointer', anchor: Element | null = null) => setState({ position, openedBy: source, anchor, row: null }), []);
   return {
     triggerProps,
     menuProps: {

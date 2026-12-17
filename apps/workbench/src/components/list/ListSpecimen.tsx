@@ -2,12 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FileText } from 'lucide-react';
 import { Button, ListBox, type ListGroup } from '@assurance-forge/datum-react';
 import { Block, Example, Matrix, type State } from '../../lib/specimen';
+import { useRowMenu } from '../../lib/rowMenu';
 
-/** One option of a list in one state, as plain markup: the CSS contract, forced per cell. */
-function StaticOption({ action, selected, disabled }: { action: boolean; selected: boolean; disabled: boolean }): ReactNode {
+/**
+ * One option of a list in one state, as plain markup: the CSS contract, forced per cell. `target` marks it as the row
+ * a context menu is open for (decisions/0065).
+ */
+function StaticOption({ action, selected, disabled, target = false }: { action: boolean; selected: boolean; disabled: boolean; target?: boolean }): ReactNode {
   return (
     <ul className="datum-list" role="listbox" aria-label={action ? 'Recent files' : 'Entities'} data-action={action ? '' : undefined}>
-      <li className="datum-list-item" role="option" aria-selected={selected} aria-disabled={disabled || undefined} tabIndex={-1}>
+      <li className="datum-list-item" role="option" aria-selected={selected} aria-disabled={disabled || undefined} tabIndex={-1}
+        data-context-target={target ? '' : undefined}>
         <span className="datum-list-item-label">{action ? 'Braking system' : 'Target 1'}</span>
         <span className="datum-list-item-meta">{action ? 'AEB-2' : 'vehicle'}</span>
       </li>
@@ -130,23 +135,27 @@ export function ListSpecimen() {
   const [entity, setEntity] = useState<string | null>('ego');
   const [kept, setKept] = useState<string | null>('aeb');
   const [opened, setOpened] = useState<{ value: string; count: number } | null>(null);
+  const rows = useRowMenu();
   const named = (value: string) => RECENT.find((r) => r.value === value)?.label
     ?? FINDINGS.flatMap((group) => group.items).find((item) => item.value === value)?.description ?? value;
   return (
-    <Block title="List" note="Selection marks the inline-start edge (the list family's edge), with the full selected surface: a list selection names the object being worked on. A list whose items open something has an action instead (decisions/0047): the arrows move the focus only, nothing is ever selected, and Enter, Space or a click opens the focused item. An item may have a second line, read as its description, not its name; and a list may stand in groups under headings, with one Tab stop and the arrows crossing the groups (decisions/0048). When the items change under the focus, it stays on its item, also in another group, or goes to the item now in its place (decisions/0050). Enter or Space chooses the focused item, and typing a name goes to it (decisions/0052).">
+    <Block title="List" note="Selection marks the inline-start edge (the list family's edge), with the full selected surface: a list selection names the object being worked on. A list whose items open something has an action instead (decisions/0047): the arrows move the focus only, nothing is ever selected, and Enter, Space or a click opens the focused item. An item may have a second line, read as its description, not its name; and a list may stand in groups under headings, with one Tab stop and the arrows crossing the groups (decisions/0048). When the items change under the focus, it stays on its item, also in another group, or goes to the item now in its place (decisions/0050). Enter or Space chooses the focused item, and typing a name goes to it (decisions/0052). The row a context menu is open for, when it is not the selected one, has a 1px outline in the control line while the menu is open (decisions/0065).">
       <Matrix
         rows={[
           ['selection', (state: State) => <StaticOption action={false} selected={false} disabled={state === 'disabled'} />],
           ['selected', (state: State) => <StaticOption action={false} selected disabled={state === 'disabled'} />],
           ['action', (state: State) => <StaticOption action selected={false} disabled={state === 'disabled'} />],
+          ['context target', (state: State) => <StaticOption action={false} selected={false} disabled={state === 'disabled'} target />],
+          ['context target, selected', (state: State) => <StaticOption action={false} selected disabled={state === 'disabled'} target />],
+          ['context target, action', (state: State) => <StaticOption action selected={false} disabled={state === 'disabled'} target />],
           ['second line', (state: State) => <StaticTwoLine id={`two-${state}`} action={false} selected={false} disabled={state === 'disabled'} />],
           ['second line, selected', (state: State) => <StaticTwoLine id={`two-sel-${state}`} action={false} selected disabled={state === 'disabled'} />],
           ['second line, action', (state: State) => <StaticTwoLine id={`two-act-${state}`} action selected={false} disabled={state === 'disabled'} />],
         ]}
       />
       <div className="wb-examples">
-        <Example caption="Selection: the arrows choose">
-          <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem' }}>
+        <Example caption="Selection: the arrows choose; a row's context menu marks it">
+          <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem' }} data-list-menu-demo="" {...rows.triggerProps}>
             <ListBox label="Entities" value={entity} onChange={setEntity}
               items={[
                 { value: 'ego', label: 'Ego', meta: 'vehicle' },
@@ -156,6 +165,8 @@ export function ListSpecimen() {
                 { value: 'locked', label: 'Signal group (locked)', meta: 'signal', disabled: true },
               ]} />
           </div>
+          {rows.menu}
+          {rows.note}
         </Example>
         <Example caption="Action: Enter, Space or a click opens">
           <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem' }} data-list-action-demo="">

@@ -49,6 +49,9 @@ Each interactive component documents, styles and shows in the workbench:
   - **invalid** (`aria-invalid`, `status.error` boundary, a text-prefixed message)
   - **loading** (`aria-busy` and clicks ignored at once; after 300 ms a spinner in the label's place, in the same
     width, so nothing beside it moves and a quick answer shows none; the label stays the name, `decisions/0062`; as the trigger of a menu or a popover it opens nothing)
+  - **context target** (`data-context-target`, a list's or a tree's row): the row a context menu is open for, while
+    it is open. A 1px `line.control` outline inside the row when it is not selected; a selected row looks as it did,
+    and the focus ring wins (`decisions/0065`)
 
 Selected, focused, hovered and disabled must look different from each other.
 
@@ -283,6 +286,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   and a window blur close it, and a scroll of what holds the element it was opened on: another
   container's scroll does not, nor one the opening caused, such as a row scrolled into view (#48). Items a node cannot take are `unavailable` with a `reason`,
   so a keyboard user meets it (`decisions/0028-context-menu.md`, `decisions/0038-unavailable-controls-say-why.md`).
+  Opened on a list's or a tree's row, the hook marks that row with `data-context-target` while the menu is open: the
+  row under the pointer, or the focused one for the key (#252, `decisions/0065`). The mark is visual only, so name the
+  menu after its row, and its destructive items too: **Delete Pedestrian 3**.
 - A select (`Select`) picks one value from a longer list: a field that opens a listbox in a popover, in
   the root's theme. The field is an open field with a chevron, takes its container's width, and a value too
   long for it ends in an ellipsis and shows whole in a tooltip. The chosen option has a menu's check mark,
@@ -542,8 +548,8 @@ A `ListBox` item may have a second line, and a list may stand in groups under he
   second line names an object and is never cut.
 - **An item's icon and meta sit on its label's first line**, also when the label wraps or has lines of its
   own, so the eye reads across from a name to its meta (`decisions/0052`, #134). A tree's rows centre them.
-- **In forced colours a selected row has a bar on its inline-start edge**, in a list and a tree, and an
-  outline is the focus alone.
+- **In forced colours a selected row has a bar on its inline-start edge**, in a list and a tree, and a 2px
+  outline is the focus alone. The row a context menu is open for has a 1px `CanvasText` outline (`decisions/0065`).
 - **Groups are one list.** `groups` in place of `items`: each group a `role="group"` named by its heading,
   in the section-label role. One Tab stop; Up, Down, Home and End go through every group's items in order,
   past the headings, which are never focused, selected or opened. A group with no items is left out.
