@@ -1,3 +1,5 @@
+import { AxeBuilder } from '@axe-core/playwright';
+
 // The Tree's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
 export default async function treeChecks({ open, hash, studio, check, active, box, windowState, longestTask }) {
@@ -93,6 +95,107 @@ export default async function treeChecks({ open, hash, studio, check, active, bo
     // production build 9 to 18 ms (decisions/0043), so 50 ms leaves more than twice the margin.
     check('long tree: no task over 50 ms, even in the development build: open, a key, End, typing, a branch of 490 rows, an edit',
       Object.values(times).every((t) => t < 50), `${summary} ms`);
+    await page.context().close();
+  }
+
+  // A row's part, the line into it (#257, decisions/0068): the keyboard route, the elbow's geometry and the ring's
+  // box, measured in the rendered page, at compact and touch, and in forced colours.
+  for (const [density, forcedColors] of [['compact', 'none'], ['touch', 'none'], ['compact', 'active']]) {
+    const page = await open(hash({ page: 'components', density }), { forcedColors });
+    const demo = page.locator('[data-tree-line-demo]');
+    const named = (name) => demo.getByRole('treeitem', { name });
+    const g3 = named(/^Unintended braking is mitigated/);
+    const s1 = named(/^Argue over each identified hazard/);
+    const tag = `${density}${forcedColors === 'active' ? ', forced colours' : ''}`;
+    // Where the elbow and the ring are drawn, against the row, its toggle and the parent's toggle.
+    const measure = (row, parent) => row.evaluate((el, parentValue) => {
+      const r = el.getBoundingClientRect();
+      const toggle = el.querySelector('.datum-tree-toggle').getBoundingClientRect();
+      const parentToggle = el.parentElement.querySelector(`[data-value="${parentValue}"] .datum-tree-toggle`).getBoundingClientRect();
+      const part = el.querySelector('.datum-tree-part');
+      const box = part.getBoundingClientRect();
+      const elbow = getComputedStyle(part, '::before');
+      const ring = getComputedStyle(part, '::after');
+      const left = box.left + parseFloat(elbow.left);
+      return {
+        rowTop: r.top, rowHeight: r.height, rowMid: r.top + r.height / 2, toggleStart: toggle.left, parentToggleStart: parentToggle.left,
+        box: { left: box.left, top: box.top, width: box.width, height: box.height },
+        elbow: { shown: elbow.display !== 'none', left, top: box.top + parseFloat(elbow.top), right: left + parseFloat(elbow.width),
+          bottom: box.top + parseFloat(elbow.top) + parseFloat(elbow.height), vertical: parseFloat(elbow.borderLeftWidth), horizontal: parseFloat(elbow.borderBottomWidth),
+          colour: elbow.borderLeftColor },
+        ring: { content: ring.content, style: ring.outlineStyle, width: parseFloat(ring.outlineWidth), offset: parseFloat(ring.outlineOffset), colour: ring.outlineColor },
+        rowOutline: getComputedStyle(el).outlineStyle, background: getComputedStyle(el).backgroundColor,
+      };
+    }, parent);
+    // Resolved inside the tree, where the theme's tokens are.
+    const colour = (value) => demo.evaluate((d, v) => { const p = document.createElement('span'); p.style.color = v; d.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }, value);
+
+    await g3.focus();
+    await page.keyboard.press('Alt+ArrowUp');
+    const part = named('Supported by line, Strategy S1 to Goal G3');
+    const focusedPart = await part.evaluate((el) => el === document.activeElement && el.getAttribute('aria-selected') === 'true' && el.dataset.part === 'active'
+      && el.getAttribute('aria-level') === '3' && el.getAttribute('aria-posinset') === '2' && el.getAttribute('aria-setsize') === '2');
+    const leaf = await measure(part, 's1');
+    if (density === 'compact' && forcedColors === 'none') {
+      check('tree part: Alt+↑ moves from a row to its line, focused and selected, at the row\'s level and position, named by the product', focusedPart);
+    }
+    const stroke = forcedColors === 'active' ? 2 : 1;
+    const ringColour = await colour(forcedColors === 'active' ? 'CanvasText' : 'var(--datum-focus-ring)');
+    check(`tree part (${tag}): the ring is 32px wide, the indent step and the mark column, and the row tall`,
+      Math.abs(leaf.box.width - 32) < 0.5 && Math.abs(leaf.box.height - leaf.rowHeight) < 0.5 && Math.abs(leaf.box.top - leaf.rowTop) < 0.5
+      && Math.abs(leaf.box.left - leaf.parentToggleStart) < 0.5 && Math.abs(leaf.box.left + 16 - leaf.toggleStart) < 0.5
+      && leaf.ring.style === 'solid' && leaf.ring.width === 2 && leaf.ring.offset === -2 && leaf.ring.colour === ringColour && leaf.rowOutline === 'none', JSON.stringify(leaf));
+    check(`tree part (${tag}): a leaf's elbow runs from the row's top under the parent's mark to the row's middle and 12px into its own column, ${stroke}px`,
+      leaf.elbow.shown && Math.abs(leaf.elbow.top - leaf.rowTop) < 0.5 && Math.abs(leaf.elbow.left - (leaf.parentToggleStart + 7)) < 0.5
+      && Math.abs(leaf.elbow.bottom - (leaf.rowMid + 0.5)) < 0.6 && Math.abs(leaf.elbow.right - (leaf.toggleStart + 12)) < 0.5
+      && leaf.elbow.vertical === stroke && leaf.elbow.horizontal === stroke
+      && leaf.elbow.colour === await colour(forcedColors === 'active' ? 'Highlight' : 'var(--datum-selection-indicator)'), JSON.stringify(leaf));
+    check(`tree part (${tag}): the elbow is inside the ring, 3px or more clear of its inner edge at the side and the bottom`,
+      leaf.elbow.left - (leaf.box.left + 2) >= 3 && (leaf.box.top + leaf.box.height - 2) - leaf.elbow.bottom >= 3, JSON.stringify(leaf));
+
+    if (density === 'compact' && forcedColors === 'none') {
+      await page.keyboard.press('Tab');
+      const away = await measure(part, 's1');
+      check('tree part: with the focus elsewhere the selected line keeps its elbow, without the ring', away.elbow.shown && away.ring.content === 'none', JSON.stringify(away));
+      await page.keyboard.press('Shift+Tab');
+      check('tree part: Shift+Tab returns to the line, the tree\'s Tab stop', await part.evaluate((el) => el === document.activeElement));
+      await page.keyboard.press('Shift+F10');
+      const menu = page.locator('.datum-popover:not(.wb-static-overlay) [role="menu"]');
+      await menu.waitFor();
+      const label = await menu.getAttribute('aria-label');
+      check('tree part: Shift+F10 opens the line\'s menu, named for the line', label === 'Supported by line, Strategy S1 to Goal G3', label);
+      await page.keyboard.press('Escape');
+      await menu.waitFor({ state: 'detached' });
+      await page.keyboard.press('Delete');
+      const said = await demo.locator('xpath=following-sibling::p[@data-row-menu-said]').first().textContent();
+      check('tree part: Delete on the line names the line', said.startsWith('Delete Supported by line, Strategy S1 to Goal G3'), said);
+      // One finding is expected, and only on the line: label-content-name-mismatch (WCAG 2.5.3), because the line
+      // stands in its row's place and the row's words are inside it, while its name is the product's. The line has no
+      // words of its own and no pointer route; decisions/0068 records why, and that speech input is not checked.
+      const axe = await new AxeBuilder({ page }).include('[data-tree-line-demo]').analyze();
+      const other = axe.violations.filter((v) => !(v.id === 'label-content-name-mismatch' && v.nodes.length === 1 && v.nodes[0].html.includes('data-part="active"')));
+      check('tree part: axe finds nothing in the tree with its line focused, but the line\'s name not holding its row\'s words (decisions/0068)',
+        other.length === 0, axe.violations.map((v) => `${v.id}: ${v.nodes.length}`).join(', '));
+      await page.keyboard.press('Alt+ArrowDown');
+      check('tree part: Alt+↓ returns to the row, selected and focused, the line no longer drawn',
+        await g3.evaluate((el) => el === document.activeElement && el.getAttribute('aria-selected') === 'true' && !el.dataset.part));
+      // ↓ from a line counts rows: from the line into G2, the next row is Sn1, under G2.
+      await named(/^Loss of braking is mitigated/).focus();
+      await page.keyboard.press('Alt+ArrowUp');
+      await page.keyboard.press('ArrowDown');
+      check('tree part: ↓ from a line moves to the row after its row, as from the row',
+        await named(/^Fault tree FTA-12/).evaluate((el) => el === document.activeElement && el.getAttribute('aria-selected') === 'true'));
+      await page.keyboard.press('Home');
+      await page.keyboard.press('Alt+ArrowUp');
+      check('tree part: a root has no line, and Alt+↑ there does nothing',
+        await demo.getByRole('treeitem', { name: /^Braking is acceptably safe/ }).evaluate((el) => el === document.activeElement) && (await demo.locator('[data-part]').count()) === 0);
+    }
+    // A branch: the elbow stops 2px short of the chevron, 2px into the row's own column.
+    await s1.focus();
+    await page.keyboard.press('Alt+ArrowUp');
+    const branch = await measure(named('Supported by line, Goal G1 to Strategy S1'), 'g1');
+    check(`tree part (${tag}): a branch's elbow stops 2px into its own column, short of its chevron`,
+      branch.elbow.shown && Math.abs(branch.elbow.right - (branch.toggleStart + 2)) < 0.5 && Math.abs(branch.box.width - 32) < 0.5, JSON.stringify(branch));
     await page.context().close();
   }
 

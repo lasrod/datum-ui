@@ -3,6 +3,13 @@
  * The chrome is a frame around a specimen, so it stays quieter than one: its
  * selections use a neutral indicator, which leaves the accent to the product. */
 @layer workbench {
+  /* A matrix cell's rows above the one in its state (the Tree's line, decisions/0068) are context: the cell's
+     forced hover and focus are not theirs. */
+  .wb-matrix [data-wb-context].datum-list-item {
+    background: none;
+    outline: none;
+  }
+
   html,
   body,
   #root {
