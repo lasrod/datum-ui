@@ -79,7 +79,7 @@ export function quietFocusReturn(open: boolean, closed?: Element | null) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (closed?.isConnected) return;
     const element = document.activeElement;
-    if (!(element instanceof HTMLElement) || !element.matches('.datum-button, .datum-statusbar-button, .datum-menubar-item, .datum-select, .datum-toggletip')) return;
+    if (!(element instanceof HTMLElement) || !element.matches('.datum-button, .datum-statusbar-button, .datum-menubar-item, .datum-select, .datum-toggletip, .datum-field-label-action')) return;
     element.dataset.quietFocus = '';
     const clear = () => {
       delete element.dataset.quietFocus;
@@ -138,7 +138,7 @@ type Placement = 'top' | 'bottom' | 'start' | 'end' | 'top start' | 'top end' | 
  */
 export type MenuAnchor = Element | AnchorRect;
 
-type MenuAction = (id: string, anchor: MenuAnchor | null) => void;
+export type MenuAction = (id: string, anchor: MenuAnchor | null) => void;
 
 type MenuProps = {
   /** Accessible name of the menu. */

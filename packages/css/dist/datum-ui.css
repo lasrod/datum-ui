@@ -717,6 +717,29 @@
  *     <textarea id="d-ja" class="datum-input" lang="ja" aria-describedby="d-ja-status"></textarea>
  *   </div>
  *
+ * An action on the field, at the label row's end (decisions/0066): an icon-only menu trigger,
+ * the row's last child, so the order seen is the order Tab takes: the label, its mark, the status,
+ * then the action, then the control. It is drawn as the mark is over a control: quiet at rest, its
+ * 24px hit area ending on the control's top edge, a chip 2px round the glyph and the focus ring on
+ * the chip's edge. The row keeps room for it at its end on every line, so a status floats to just
+ * before it. Name it for the field, as its label is read, and give its menu the same name; the
+ * page opens the menu below it with the menu's end on the trigger's end, above where it does not
+ * fit, and sets aria-expanded:
+ *
+ *   <div class="datum-field">
+ *     <div class="datum-field-label-row"><label class="datum-field-label" id="d-en-label" for="d-en">Description<span
+ *         class="datum-field-language" aria-hidden="true">EN</span><span class="datum-visually-hidden"> EN, English</span></label><button
+ *         type="button" class="datum-field-label-action" aria-haspopup="menu" aria-expanded="false"
+ *         aria-label="Actions for Description EN, English"></button></div>
+ *     <textarea id="d-en" class="datum-input" lang="en"></textarea>
+ *     <button type="button" class="datum-field-action" aria-describedby="d-en-label">Add a language…</button>
+ *   </div>
+ *
+ * The last line above is a text action under the field (decisions/0066): a command about the
+ * field that opens something, as a <button>, its first letter on the field's edge, in the link
+ * colour, underlined on hover, with its focus ring 1px round the words. Its hit area is a list row
+ * tall (24/32/48px), and its layout box is too, so it reaches nothing.
+ *
  * A value shown and not edited, where a field would be: text, not a control, so not a Tab
  * stop, in a group named by its label, with lang on the text:
  *
@@ -812,6 +835,135 @@
 
   .datum-field-label-status > .datum-status {
     vertical-align: top;
+  }
+
+  /* An action at the label row's end (decisions/0066). Placed, not floated, so a status floated to the row's end
+     stays before it in every language and DOM order is the order seen; the row keeps its hit area's width and
+     the 4px before it at its end, on every line, so the label wraps before it and the status ends there. */
+  .datum-field-label-row:has(> .datum-field-label-action) {
+    position: relative;
+    display: flow-root;
+    padding-inline-end: calc(var(--datum-icon-size-small) + 3 * var(--datum-space-4));
+  }
+
+  /* The glyph is Lucide's ellipsis, at stroke 1.5, under the ISC licence quoted in toggletip.css. Drawn as the
+     toggletip's mark is over a control, from the same properties (toggletip.css): a hit area 24px square at the
+     row's end, ending on the control's top edge, 4px under the line, with the glyph centred on the line it is
+     on (1lh, so it holds on a product's tighter label line, #247), and a chip 2px round the glyph. */
+  .datum-field-label-action {
+    --_datum-glyph-more: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Ccircle cx='19' cy='12' r='1'/%3E%3Ccircle cx='5' cy='12' r='1'/%3E%3C/svg%3E");
+    --_hit: var(--_datum-toggletip-hit-block, calc(var(--datum-icon-size-small) + 2 * var(--datum-space-4)));
+    --_glyph: var(--datum-icon-size-small);
+    --_chip: calc(var(--_glyph) + 2 * var(--_datum-toggletip-chip-inset, 2px));
+
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: calc(-1 * var(--datum-space-4));
+    isolation: isolate;
+    inline-size: var(--_hit);
+    block-size: var(--_hit);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--datum-text-secondary);
+    font: inherit;
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .datum-field-label-action::before,
+  .datum-field-label-action::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: calc(50% - var(--_size) / 2);
+    inset-block-end: calc(var(--datum-space-4) + 0.5lh - var(--_size) / 2);
+    inline-size: var(--_size);
+    block-size: var(--_size);
+  }
+
+  .datum-field-label-action::before {
+    --_size: var(--_chip);
+    z-index: -1;
+    border-radius: var(--datum-radius-control);
+    transition: background-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-field-label-action::after {
+    --_size: var(--_glyph);
+    background: currentColor;
+    mask: var(--_datum-glyph-more) center / contain no-repeat;
+  }
+
+  /* Quiet at rest, as the mark beside the label is; the text's own colour under the pointer, with focus and open. */
+  .datum-field-label-action:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    color: var(--datum-text-primary);
+  }
+
+  .datum-field-label-action:hover::before {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-field-label-action:active::before,
+  .datum-field-label-action[aria-expanded="true"]::before {
+    background: var(--datum-surface-pressed);
+  }
+
+  /* On the chip's edge, inside it, so it never reaches the control. */
+  .datum-field-label-action:focus-visible::before {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--_datum-toggletip-ring-inset, var(--datum-focus-width)));
+  }
+
+  .datum-field-label-action[data-quiet-focus]:focus-visible:not(:hover, [aria-expanded="true"]) {
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-field-label-action[data-quiet-focus]:focus-visible::before {
+    outline: none;
+  }
+
+  /* A text action under the field (decisions/0066). Its box is the words, so the focus ring is 1px round them; its
+     hit area and the room it takes reach a list row tall, half above and half below the words. */
+  .datum-field-action {
+    --_reach: max(0px, (var(--datum-list-row-height) - 1lh) / 2);
+    position: relative;
+    justify-self: start;
+    margin: var(--_reach) 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--datum-optical-offset-2);
+    background: none;
+    color: var(--datum-text-link);
+    font: inherit;
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    text-align: start;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .datum-field-action::before {
+    content: "";
+    position: absolute;
+    inset-block: calc(-1 * var(--_reach));
+    inset-inline: 0;
+  }
+
+  .datum-field-action:hover {
+    text-decoration: underline;
+  }
+
+  .datum-field-action:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: 1px;
+  }
+
+  .datum-field-action:lang(ja) {
+    word-break: auto-phrase;
   }
 
   /* A value shown and not edited, as text (decisions/0051): prose that wraps between words, strictly in
@@ -1125,6 +1277,34 @@
 
     .datum-checkbox > input:is(:disabled, [aria-disabled="true"])::before {
       background: GrayText;
+    }
+
+    /* The glyph is a mask over its colour: kept in the system's text colour. A chip's fill would be Canvas, rubbing
+       out the control's top edge under it, so open keeps a boundary instead, as the toggletip's mark does. */
+    .datum-field-label-action {
+      color: ButtonText;
+    }
+
+    .datum-field-label-action::after {
+      forced-color-adjust: none;
+      background: ButtonText;
+    }
+
+    .datum-field-label-action:is(:hover, :active, [aria-expanded="true"])::before {
+      background: none;
+    }
+
+    .datum-field-label-action[aria-expanded="true"]::before {
+      outline: var(--datum-stroke-structural) solid ButtonText;
+      outline-offset: calc(-1 * var(--datum-stroke-structural));
+    }
+
+    .datum-field-label-action:focus-visible::before {
+      outline: var(--datum-focus-width) solid Highlight;
+    }
+
+    .datum-field-action {
+      color: ButtonText;
     }
 
     .datum-input-group:has(.datum-input:disabled),

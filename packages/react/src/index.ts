@@ -3,7 +3,19 @@
 
 export { DatumRoot, type Theme, type Palette, type Density } from './DatumRoot';
 export { Button, type ButtonProps, type ButtonVariant } from './components/button/Button';
-export { Field, FieldLabel, ReadOnlyField, Checkbox, type FieldProps, type FieldLabelProps, type ReadOnlyFieldProps } from './Field';
+export {
+  Field,
+  FieldAction,
+  FieldLabel,
+  FieldMenu,
+  ReadOnlyField,
+  Checkbox,
+  type FieldActionProps,
+  type FieldLabelProps,
+  type FieldMenuProps,
+  type FieldProps,
+  type ReadOnlyFieldProps,
+} from './Field';
 export { LanguageLabel, langOf, languageCode, languageName, type LanguageProps } from './language';
 export { ChoiceField, type ChoiceFieldOption, type ChoiceFieldPart, type ChoiceFieldProps, type ChoiceFieldRefusal, type ChoiceFieldValue } from './components/choice-field/ChoiceField';
 export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowProps } from './Quantity';
@@ -61,6 +73,7 @@ export {
   type ContextMenuRequest,
   type ContextMenuSource,
   type ContextMenuTrigger,
+  type MenuAction,
   type MenuAnchor,
   type UseContextMenuOptions,
 } from './Overlay';

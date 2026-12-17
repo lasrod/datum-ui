@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useId, useRef, useState, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
+import { createContext, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
 import { assignRef, cx, ids, useUnavailableWarning } from './internal';
-import { LanguageLabel, langOf, languageDetail, type LanguageProps } from './language';
+import { useRootLang } from './DatumRoot';
+import { LanguageLabel, langOf, languageDetail, spokenLanguage, type LanguageProps } from './language';
+import { Menu, type MenuAction } from './Overlay';
 import { ReasonTip } from './Reason';
 
 type FieldCommon = LanguageProps & {
@@ -20,6 +22,17 @@ type FieldCommon = LanguageProps & {
    * Not drawn with `hideLabel`: give a `FieldLabel` its `status` in a grid's label cell instead.
    */
   status?: ReactNode;
+  /**
+   * A `FieldMenu` at the label row's end, after the toggletip and the status: commands on this field, from an
+   * icon-only trigger named for it ("Actions for Description EN, English", decisions/0066). A Tab stop between
+   * the mark and the control. Not drawn with `hideLabel`: give a grid's `FieldLabel` its `action` instead.
+   */
+  action?: ReactNode;
+  /**
+   * Under the field, after its message: a `FieldAction`, a quiet text button for a command about the field
+   * that opens something, such as "Add a language…". It is described by the field's label (decisions/0066).
+   */
+  after?: ReactNode;
   /**
    * Error text. Sets aria-invalid and replaces the hint. An error that appears, or changes, while the field has
    * focus is also said once in a polite region, since a description that changes under focus is not read (#251).
@@ -63,7 +76,7 @@ const MAX_ROWS = 10;
  * boundary so the value/unit pair reads as one quantity and units line up down a panel.
  */
 export function Field({
-  label, hideLabel, hint, error, errorLabel = 'Error', mono, toggletip, status, id, className,
+  label, hideLabel, hint, error, errorLabel = 'Error', mono, toggletip, status, action, after, id, className,
   language, languageName, locale, languageLabel, noLanguageLabel, 'aria-describedby': describedBy, ...props
 }: FieldProps) {
   const autoId = useId();
@@ -72,10 +85,11 @@ export function Field({
   const unitId = `${inputId}-unit`;
   const statusId = `${inputId}-status`;
   const detailId = `${inputId}-language`;
+  const labelId = `${inputId}-label`;
   const message = error ?? hint;
   const [said, unsay] = useSaidError(error, inputId, messageId);
   const languageProps = { language, languageName, locale, languageLabel, noLanguageLabel };
-  const row = (toggletip || status) && !hideLabel;
+  const row = (toggletip || status || action) && !hideLabel;
   const detail = languageDetail(language);
   // Status first: "Description, English", then "Shown" (this field's, or a grid label's given in
   // aria-describedby), then the full tag, the unit and the message. A given description adds to these.
@@ -129,9 +143,10 @@ export function Field({
   return (
     <div className={cx('datum-field', className)} onBlur={said ? unsay : undefined}>
       {row ? (
-        <FieldLabel htmlFor={inputId} toggletip={toggletip} status={status} statusId={statusId} {...languageProps}>{label}</FieldLabel>
+        <FieldLabel htmlFor={inputId} labelId={labelId} toggletip={toggletip} status={status} statusId={statusId} action={action}
+          {...languageProps}>{label}</FieldLabel>
       ) : (
-        <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>
+        <label id={labelId} className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>
           <LanguageLabel {...languageProps}>{label}</LanguageLabel>
         </label>
       )}
@@ -147,6 +162,7 @@ export function Field({
           {message}
         </p>
       ) : null}
+      {after ? <FieldContext.Provider value={labelId}>{after}</FieldContext.Provider> : null}
     </div>
   );
 }
@@ -195,6 +211,11 @@ export type FieldLabelProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & L
   statusId?: string;
   /** An id for the `<label>` itself, for a control named by `aria-labelledby`. */
   labelId?: string;
+  /**
+   * A `FieldMenu` at the row's end, after the toggletip and the status, so the order seen is the order Tab
+   * takes: the mark, the action, then the control (decisions/0066).
+   */
+  action?: ReactNode;
 };
 
 /**
@@ -205,18 +226,91 @@ export type FieldLabelProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & L
  * shows the language's code and its name says the language (decisions/0051); give the control `lang`.
  */
 export function FieldLabel({
-  htmlFor, children, toggletip, status, statusId, labelId, className,
+  htmlFor, children, toggletip, status, statusId, labelId, action, className,
   language, languageName, locale, languageLabel, noLanguageLabel, ...row
 }: FieldLabelProps) {
+  const languageProps = { language, languageName, locale, languageLabel, noLanguageLabel };
+  const name = useSpokenLabel(children, languageProps);
   return (
     <div className={cx('datum-field-label-row', className)} {...row}>
       <label id={labelId} className="datum-field-label" htmlFor={htmlFor}>
-        <LanguageLabel {...{ language, languageName, locale, languageLabel, noLanguageLabel }}>{children}</LanguageLabel>
+        <LanguageLabel {...languageProps}>{children}</LanguageLabel>
       </label>
       {toggletip}
       {status ? <span id={statusId} className="datum-field-label-status">{status}</span> : null}
+      {action ? <FieldLabelContext.Provider value={name}>{action}</FieldLabelContext.Provider> : null}
     </div>
   );
+}
+
+/** The label's words as text, for a name made from them: the strings in it, through its elements. */
+function textOf(node: ReactNode): string {
+  if (node === null || node === undefined || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (isValidElement(node)) return textOf((node.props as { children?: ReactNode }).children);
+  return '';
+}
+
+/** The label's name as it is read, the language included: "Description EN, English", 「説明 EN（英語）」. */
+function useSpokenLabel(label: ReactNode, language: LanguageProps): string {
+  const root = useRootLang();
+  return `${textOf(label).trim()}${spokenLanguage(language, root)?.spoken ?? ''}`;
+}
+
+/** The spoken name of the label row a `FieldMenu` is in. */
+const FieldLabelContext = createContext<string | null>(null);
+/** The id of the label of the field a `FieldAction` is under. */
+const FieldContext = createContext<string | null>(null);
+
+const ACTION_LABEL = (name: string) => `Actions for ${name}`;
+
+export type FieldMenuProps = {
+  /** `MenuItem`, `MenuSection`, `MenuSeparator` and `Submenu`: the field's own commands first, then, under a
+   * separator, a section headed for the whole text where there are commands on it (decisions/0066). */
+  children: ReactNode;
+  /** Every item's id, and the trigger, to anchor a consequence of the command, as on `Menu`. */
+  onAction?: MenuAction;
+  /**
+   * The words round the field's name, for the trigger's and the menu's name: copy. `(name) => "Actions for " + name`
+   * by default, "Actions for Description EN, English"; in Japanese give `(name) => `${name}の操作``.
+   */
+  actionLabel?: (name: string) => string;
+  /**
+   * The whole name, in place of the one made from the label: where the label is not text, or where the
+   * commands act on more than the field ("Actions for Description 2, all its languages").
+   */
+  label?: string;
+};
+
+/**
+ * A menu of commands on one field, from an icon-only trigger at its label row's end: give it to `action` on
+ * `Field`, `FieldLabel`, `ReadOnlyField` or `ChoiceField`. The trigger is drawn as the toggletip's mark is over a
+ * control, quiet at rest, and is named, as the menu is, from the field's label; its name shows as a tooltip.
+ * The menu opens below with its end on the trigger's end, and above where it does not fit (decisions/0066).
+ */
+export function FieldMenu({ children, onAction, actionLabel = ACTION_LABEL, label }: FieldMenuProps) {
+  const field = useContext(FieldLabelContext);
+  const name = label ?? actionLabel(field ?? '');
+  return (
+    <Menu label={name} tooltip={name} placement="bottom end" onAction={onAction}
+      trigger={<button type="button" className="datum-field-label-action" aria-label={name} />}>
+      {children}
+    </Menu>
+  );
+}
+
+export type FieldActionProps = ComponentPropsWithRef<'button'>;
+
+/**
+ * A quiet text button under a field, for a command about it that opens something, such as "Add a language…":
+ * metadata size, the link colour, its first letter on the field's edge. A `<button>`, since it does something
+ * here rather than go somewhere. Under a `Field` or `ReadOnlyField` (their `after`) it is described by the
+ * field's label; elsewhere give it `aria-describedby` (decisions/0066).
+ */
+export function FieldAction({ className, type = 'button', 'aria-describedby': describedBy, ...button }: FieldActionProps) {
+  const labelId = useContext(FieldContext);
+  return <button type={type} className={cx('datum-field-action', className)} aria-describedby={ids(describedBy, labelId)} {...button} />;
 }
 
 export type ReadOnlyFieldProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & LanguageProps & {
@@ -227,6 +321,10 @@ export type ReadOnlyFieldProps = Omit<ComponentPropsWithRef<'div'>, 'children'> 
   toggletip?: ReactNode;
   /** A `Status` at the label row's end, the group's description, as on `FieldLabel`. */
   status?: ReactNode;
+  /** A `FieldMenu` at the label row's end, after the status, as on `FieldLabel`. */
+  action?: ReactNode;
+  /** Under the value: a `FieldAction`, described by the label, as on `Field`. */
+  after?: ReactNode;
   /** Monospace, for an identifier or a code, as on `Field`. */
   mono?: boolean;
 };
@@ -237,24 +335,28 @@ export type ReadOnlyFieldProps = Omit<ComponentPropsWithRef<'div'>, 'children'> 
  * in its language. Not a Tab stop: a value that can be changed elsewhere is not a control here.
  */
 export function ReadOnlyField({
-  label, children, toggletip, status, mono, id, className,
+  label, children, toggletip, status, action, after, mono, id, className,
   language, languageName, locale, languageLabel, noLanguageLabel, 'aria-describedby': describedBy, ...rest
 }: ReadOnlyFieldProps) {
   const autoId = useId();
   const base = id ?? autoId;
   const detail = languageDetail(language);
+  const languageProps = { language, languageName, locale, languageLabel, noLanguageLabel };
+  const name = useSpokenLabel(label, languageProps);
   return (
     <div role="group" id={id} className={cx('datum-field', className)} aria-labelledby={`${base}-label`}
       aria-describedby={ids(status ? `${base}-status` : null, describedBy, detail ? `${base}-language` : null)} {...rest}>
       <div className="datum-field-label-row">
         <span id={`${base}-label`} className="datum-field-label">
-          <LanguageLabel {...{ language, languageName, locale, languageLabel, noLanguageLabel }}>{label}</LanguageLabel>
+          <LanguageLabel {...languageProps}>{label}</LanguageLabel>
         </span>
         {toggletip}
         {status ? <span id={`${base}-status`} className="datum-field-label-status">{status}</span> : null}
+        {action ? <FieldLabelContext.Provider value={name}>{action}</FieldLabelContext.Provider> : null}
       </div>
       <p className={cx('datum-field-value', mono && 'datum-mono')} lang={langOf(language)}>{children}</p>
       {detail ? <span id={`${base}-language`} className="datum-visually-hidden">{detail}</span> : null}
+      {after ? <FieldContext.Provider value={`${base}-label`}>{after}</FieldContext.Provider> : null}
     </div>
   );
 }

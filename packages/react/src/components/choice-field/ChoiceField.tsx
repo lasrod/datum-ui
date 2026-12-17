@@ -81,6 +81,8 @@ type ChoiceFieldCommon<V extends string> = {
    * or without a label: a grid's `FieldLabel` takes it, and its `statusId` comes here in `aria-describedby`.
    */
   status?: ReactNode;
+  /** A `FieldMenu` at the label row's end, after the status, as on `Field`. Not drawn without the label row. */
+  action?: ReactNode;
   /**
    * More of the text's description, by id: the status of a `FieldLabel` that names it from a grid's label
    * cell (its `statusId`), which the field cannot see.
@@ -144,6 +146,7 @@ export function ChoiceField<V extends string>({
   reason,
   toggletip,
   status,
+  action,
   'aria-describedby': describedBy,
   choiceRef,
   inputProps,
@@ -358,7 +361,7 @@ export function ChoiceField<V extends string>({
   const choiceDrawn = offered && !readOnly;
   const textInvalid = !!part && (part !== 'choice' || !choiceDrawn);
   const choiceInvalid = !!part && part !== 'text' && choiceDrawn;
-  const row = !!(toggletip || status) && !hideLabel && label !== undefined;
+  const row = !!(toggletip || status || action) && !hideLabel && label !== undefined;
 
   const choice = !offered ? null : readOnly ? (
     <span id={codeId} className="datum-choice-field-value">
@@ -380,7 +383,7 @@ export function ChoiceField<V extends string>({
   return (
     <div className={cx('datum-field', className)}>
       {label === undefined ? null : row ? (
-        <FieldLabel htmlFor={inputId} toggletip={toggletip} status={status} statusId={statusId}>{label}</FieldLabel>
+        <FieldLabel htmlFor={inputId} toggletip={toggletip} status={status} statusId={statusId} action={action}>{label}</FieldLabel>
       ) : (
         <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>
           {label}

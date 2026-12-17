@@ -83,19 +83,33 @@ const SPOKEN = (name: string) => `, ${name}`;
  * browser may put a space round each piece ("Description EN , English"). Put it inside the `<label>` (or the text that names the control), so it is part of the name.
  * `Field`, `FieldLabel` and `ReadOnlyField` draw it from their `language` prop.
  */
-export function LanguageLabel({ children, language, languageName: given, locale, languageLabel = SPOKEN, noLanguageLabel = 'no language' }: LanguageProps & { children: ReactNode }) {
+export function LanguageLabel({ children, ...props }: LanguageProps & { children: ReactNode }) {
   const root = useRootLang();
-  if (language === undefined) return <>{children}</>;
-  const none = language === null || languageCode(language) === '';
-  const shown = none ? noLanguageLabel : languageCode(language);
-  const spoken = none ? noLanguageLabel : given || languageName(language, locale || root || 'en');
+  const said = spokenLanguage(props, root);
+  if (!said) return <>{children}</>;
   return (
     <>
       {children}
-      <span className="datum-field-language" data-none={none ? '' : undefined} aria-hidden="true">{shown}</span>
-      <span className="datum-visually-hidden">{` ${shown}${none || spoken === shown ? '' : languageLabel(spoken)}`}</span>
+      <span className="datum-field-language" data-none={said.none ? '' : undefined} aria-hidden="true">{said.shown}</span>
+      <span className="datum-visually-hidden">{said.spoken}</span>
     </>
   );
+}
+
+/**
+ * What `LanguageLabel` shows and reads after the label's text: the code seen, and the hidden piece read, which
+ * starts with a space (" EN, English"). Null for a label that is not in a language. `root` is the nearest
+ * `DatumRoot`'s `lang`.
+ */
+export function spokenLanguage(
+  { language, languageName: given, locale, languageLabel = SPOKEN, noLanguageLabel = 'no language' }: LanguageProps,
+  root?: string,
+): { shown: string; spoken: string; none: boolean } | null {
+  if (language === undefined) return null;
+  const none = language === null || languageCode(language) === '';
+  const shown = none ? noLanguageLabel : languageCode(language);
+  const name = none ? noLanguageLabel : given || languageName(language, locale || root || 'en');
+  return { shown, none, spoken: ` ${shown}${none || name === shown ? '' : languageLabel(name)}` };
 }
 
 /**
