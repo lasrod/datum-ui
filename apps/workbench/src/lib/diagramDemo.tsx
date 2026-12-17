@@ -291,6 +291,8 @@ const WORDS = {
     description: 'Description', descriptionAbout: 'More information: Description', descriptionTip: 'What the statement leaves out: context, assumptions, where it came from.',
     descriptionHint: 'Plain text. Nothing reads it in this demonstration.',
     opens: '(opens in a new tab)', openEvidence: 'Open evidence', onlyWeb: 'Only an http or https address opens.',
+    line: (from: string, to: string, context: boolean) => `${context ? 'In context of' : 'Supported by'} line, ${from} to ${to}`,
+    lineTitle: 'Line', lineNote: 'Alt+↓ returns to the node. The diagram here does not draw a selected line.',
   },
   ja: {
     evidence: 'エビデンス', evidenceName: '名前', supports: '支える対象', location: '場所', evidenceNone: 'エビデンスはまだありません', evidenceHint: 'Enter でエビデンスを表示', linksHint: 'F2 で行のリンクへ移動、Esc で戻る', showEvidence: (ident: string) => `${ident}を表示`,
@@ -315,6 +317,8 @@ const WORDS = {
     description: '説明', descriptionAbout: '「説明」の詳細', descriptionTip: '記述に書かれていないこと：背景、前提、出典。',
     descriptionHint: 'プレーンテキスト。このデモでは何にも使われません。',
     opens: '（新しいタブで開きます）', openEvidence: 'エビデンスを開く', onlyWeb: 'http または https のアドレスだけが開きます。',
+    line: (from: string, to: string, context: boolean) => `${context ? 'コンテキストの線' : '支持の線'}、${from} から ${to}`,
+    lineTitle: '線', lineNote: 'Alt+↓ でノードに戻ります。このデモのダイアグラムは選択された線を描きません。',
   },
 };
 
@@ -412,11 +416,22 @@ export function DiagramWorkspace() {
   const sized = size.width > 0;
   useEffect(() => { if (sized) setFit((n) => n + 1); }, [sized]);
 
-  const toTree = (id: string): TreeNode<string> => {
+  // Each row below the root carries the line that places it under its parent (decisions/0068), named as the
+  // product names a connector: Alt+↑ in the outline selects it.
+  const lineName = (parent: DiagramNode, n: DiagramNode) =>
+    w.line(`${parent.kind[lang]} ${parent.ident}`, `${n.kind[lang]} ${n.ident}`, ['Context', 'Assumption', 'Justification'].includes(n.kind.en));
+  const toTree = (id: string, parent?: DiagramNode): TreeNode<string> => {
     const n = byId.get(id)!;
-    return { value: n.id, label: n.text[lang], textValue: n.text[lang], meta: n.ident, children: n.children?.map(toTree) };
+    return { value: n.id, label: n.text[lang], textValue: n.text[lang], meta: n.ident, children: n.children?.map((child) => toTree(child, n)),
+      part: parent ? { label: lineName(parent, n) } : undefined };
   };
-  const tree = fixture.roots.map(toTree);
+  const parentNode = (id: string) => fixture.nodes.find((n) => n.children?.includes(id));
+  // The selected line, the line into the active node, or none. Only the outline's Alt+↑ selects a line; every other
+  // way of choosing (the canvas, its menu, the lists, the notice) chooses nodes, so it lets the line go, even when it
+  // chooses the same node again.
+  const [lineOf, setLineOf] = useState<string | null>(null);
+  const chooseNodes = useCallback((next: DiagramSelection) => { setSelection(next); setLineOf(null); }, []);
+  const tree = fixture.roots.map((id) => toTree(id));
   const active = selection.active ? byId.get(selection.active) : undefined;
   const problems = fixture.nodes.filter((n) => n.status);
   // The evidence register: each Solution, what it supports and where it is kept. Sorted here, as a
@@ -435,9 +450,15 @@ export function DiagramWorkspace() {
     const sign = evidenceSort.direction === 'ascending' ? 1 : -1;
     return rows.sort((a, b) => sign * evidenceCollator.compare(a[key], b[key]));
   }, [fixture, lang, evidenceSort]);
-  const select = (id: string) => setSelection({ ids: [id], active: id });
+  const select = (id: string) => chooseNodes({ ids: [id], active: id });
   // The statement is prose, so it is a paragraph that wraps, not a property value.
-  const details = (n: DiagramNode | undefined) => n ? (
+  const lineParent = active && lineOf === active.id ? parentNode(active.id) : undefined;
+  const details = (n: DiagramNode | undefined) => n && lineParent ? (
+    <Section title={w.lineTitle}>
+      <p className="wb-diagram-statement">{lineName(lineParent, n)}</p>
+      <p className="datum-meta">{w.lineNote}</p>
+    </Section>
+  ) : n ? (
     <Section title={w.node}>
       <p className="wb-diagram-statement">{n.text[lang]}</p>
       <PropertyGrid>
@@ -495,7 +516,7 @@ export function DiagramWorkspace() {
   } : undefined;
   const located = evidence.filter((row) => row.path).length;
   const canvas = useRef<DiagramCanvasHandle>(null);
-  const menu = useDiagramMenu({ lang, fixture, canvas, selection, setSelection, onFit: () => setFit((n) => n + 1), say });
+  const menu = useDiagramMenu({ lang, fixture, canvas, selection, setSelection: chooseNodes, onFit: () => setFit((n) => n + 1), say });
   const definitions = useDefinitions(lang);
 
   return (
@@ -560,7 +581,8 @@ export function DiagramWorkspace() {
                 items={CASES.map((item) => ({ value: item.value, label: item.label[lang], meta: item.meta }))} />
             ) },
             { id: 'outline', label: w.outline, nameInText: w.outlineInText, content: (
-              <Tree label={w.outline} nodes={tree} selected={selection.active} onSelect={select} expanded={expanded} onExpandedChange={setExpanded} />
+              <Tree label={w.outline} nodes={tree} selected={selection.active} selectedPart={lineOf !== null && lineOf === selection.active}
+                onSelect={(id, part) => { select(id); setLineOf(part ? id : null); }} expanded={expanded} onExpandedChange={setExpanded} />
             ) },
           ] }}
         end={{ name: w.details, min: 14, icons: { hide: <PanelRightClose />, show: <PanelRightOpen /> },
@@ -585,7 +607,7 @@ export function DiagramWorkspace() {
               onAction={(id) => say(w.showEvidence(byId.get(id)?.ident ?? id))} actionHint={w.evidenceHint} linksHint={w.linksHint} />
           ) }] }}
       >
-        <DiagramCanvas label={w.name} fixture={fixture} lang={lang} selection={selection} onSelectionChange={setSelection}
+        <DiagramCanvas label={w.name} fixture={fixture} lang={lang} selection={selection} onSelectionChange={chooseNodes}
           handle={canvas} contextMenu={menu.trigger} onTermHover={definitions.onTermHover} view={view} onViewChange={setView} onSize={onSize} fitAll={fit} className="wb-diagram-fill" />
       </Workspace>
       {menu.element}

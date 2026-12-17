@@ -13,7 +13,31 @@ export type TreeNode<V extends string> = {
   meta?: ReactNode;
   /** A node with children is a branch; with none, or an empty array, a leaf. */
   children?: ReadonlyArray<TreeNode<V>>;
+  /**
+   * The one part of the row that can be selected on its own, such as the line that places it under its
+   * parent in the diagram the tree outlines (decisions/0068). Alt+↑ reaches it from the row and Alt+↓
+   * returns. A root's part is ignored: a root has no parent to be placed under.
+   */
+  part?: TreePart;
 };
+
+/** A row's selectable part: its accessible name, the product's words ("Supported by line, Goal G1 to Strategy S1"). */
+export type TreePart = { label: string };
+
+/** What a key or a menu acts on: a row, or its part. */
+export type TreeTarget<V extends string> = { value: V; part: boolean };
+
+/**
+ * The row, or its part, that an element in a tree stands for: for a product's Delete key, from the key's
+ * target, and for its context menu, from `useContextMenu`'s `onOpen` request (`target` and `source`). A pointer
+ * is always on the row: the part is reached by keys only, so `source: 'pointer'` never gives the part.
+ */
+export function treeTarget<V extends string>(element: EventTarget | null, source?: 'pointer' | 'keyboard'): TreeTarget<V> | null {
+  const item = element instanceof Element ? element.closest<HTMLElement>('[role="treeitem"]') : null;
+  const value = item?.dataset.value;
+  if (!item || value === undefined) return null;
+  return { value: value as V, part: source !== 'pointer' && item.dataset.part === 'active' };
+}
 
 /** One visible row, in the order it is drawn. */
 export type TreeRow<V extends string> = {
@@ -48,7 +72,13 @@ type TreeProps<V extends string> = {
   nodes: ReadonlyArray<TreeNode<V>>;
   /** The selected node. Selection is the application's, so it survives a rebuild. */
   selected: V | null;
-  onSelect: (value: V) => void;
+  /**
+   * The selected node's part is selected, not its row (decisions/0068). Set it to select a part from a
+   * product's command, such as "Select Line": with the focus on that row, the focus moves to the part.
+   */
+  selectedPart?: boolean;
+  /** A key or a click selects a row (`part` false) or a row's part (`part` true). */
+  onSelect: (value: V, part: boolean) => void;
   /** Open branches. Also the application's. */
   expanded: ReadonlySet<V>;
   onExpandedChange: (expanded: Set<V>) => void;
@@ -85,10 +115,16 @@ const TYPEAHEAD_MS = 500;
  * only those in view, their ancestors, and spacers for the rest; the focused row and the Tab
  * stop are always rendered, and every key works on the rows that are not (decisions/0043).
  * Find in page and a screen reader's browse mode then reach only the rendered rows; its focus
- * mode, in the tree, reaches every row. Keep `nodes` stable
+ * mode, in the tree, reaches every row.
+ *
+ * A row below the roots can carry one `part`, such as the line into it (decisions/0068). Alt+↑ moves from the
+ * row to its part and selects it, Alt+↓ back to the row. The part takes the row's place, at its level and
+ * position, named by `part.label`; the other keys act from it as from its row. `selectedPart` and `onSelect`'s
+ * second argument say which is selected; `treeTarget` says which a Delete key or a context menu is for.
+ * Keep `nodes` stable
  * between renders: rows that did not change then do not render again.
  */
-export function Tree<V extends string>({ label, nodes, selected, onSelect, expanded, onExpandedChange, className, windowFrom = WINDOW_FROM, ref: handle }: TreeProps<V>) {
+export function Tree<V extends string>({ label, nodes, selected, selectedPart = false, onSelect, expanded, onExpandedChange, className, windowFrom = WINDOW_FROM, ref: handle }: TreeProps<V>) {
   const ref = useRef<HTMLUListElement>(null);
   const rows = useMemo(() => treeRows(nodes, expanded), [nodes, expanded]);
   const indexOf = useMemo(() => new Map(rows.map((row, index) => [row.node.value, index])), [rows]);
@@ -117,15 +153,43 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
   const [within, setWithin] = useState<V | null>(null);
   const tabStop = (within !== null && indexOf.has(within) ? within : null) ?? shown(selected) ?? rows[0]?.node.value ?? null;
 
+  // The row whose part stands in its place (decisions/0068): set by Alt+↑, and by a selection of a part from
+  // outside, so a product's "Select Line" moves the focus there; let go by Alt+↓, a move, a click, or a
+  // selection of a row.
+  const [partOf, setPartOf] = useState<V | null>(selectedPart ? selected : null);
+  const selection = selected === null ? null : `${selectedPart ? 'p' : 'r'}${selected}`;
+  const [seen, setSeen] = useState(selection);
+  if (seen !== selection) {
+    setSeen(selection);
+    setPartOf(selectedPart ? selected : null);
+  }
+  const hasPart = (row: TreeRow<V> | undefined) => !!row?.node.part && row.parent !== null;
+
   const latest = useRef({ expanded, onExpandedChange, onSelect });
   latest.current = { expanded, onExpandedChange, onSelect };
+
+  // A row and its part are two elements in one place, so a screen reader announces the one that takes the
+  // focus. When the focused one goes for the other, the focus follows it, never to <body>.
+  // A ref is also let go while its element stays (React's development checks do that), so only an element that
+  // has left the page counts.
+  const lost = useRef<{ value: V; element: Element } | null>(null);
+  const onLost = useCallback((value: V, element: Element) => { lost.current = { value, element }; }, []);
+  useLayoutEffect(() => {
+    const was = lost.current;
+    if (was === null) return;
+    lost.current = null;
+    const active = document.activeElement;
+    if (was.element.isConnected || (active && active !== document.body)) return;
+    rowElement(was.value)?.focus({ preventScroll: true });
+  });
 
   const rowElement = (value: V) => ref.current?.querySelector<HTMLElement>(`[role="treeitem"][data-value="${CSS.escape(value)}"]`);
 
   // A row to focus or bring into view that is not rendered yet: it is rendered, then reached.
   const [target, setTarget] = useState<{ value: V; focus: boolean } | null>(null);
   const keys = useMemo(() => rows.map((row) => row.node.value), [rows]);
-  const keep = [tabStop, target?.value].flatMap((value) => (value != null && indexOf.has(value) ? [indexOf.get(value)!] : []));
+  // The active part stays rendered too: its menu, opened by key, gives the focus back to it.
+  const keep = [tabStop, target?.value, partOf].flatMap((value) => (value != null && indexOf.has(value) ? [indexOf.get(value)!] : []));
   const ancestors = useCallback((index: number) => {
     const chain: number[] = [];
     for (let parent = rows[index]?.parent ?? null; parent !== null; parent = rows[indexOf.get(parent)!]?.parent ?? null) chain.push(indexOf.get(parent)!);
@@ -196,12 +260,16 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
   }, []);
 
   const toggle = useCallback((value: V) => setOpen(value, !latest.current.expanded.has(value)), [setOpen]);
-  const select = useCallback((value: V) => latest.current.onSelect(value), []);
+  const select = useCallback((value: V) => {
+    setPartOf(null);
+    latest.current.onSelect(value, false);
+  }, []);
 
   const moveTo = (index: number) => {
     const row = rows[index];
     if (!row) return;
-    onSelect(row.node.value);
+    setPartOf(null);
+    onSelect(row.node.value, false);
     focused.current = row.node.value;
     focusRow(row.node.value);
   };
@@ -224,11 +292,28 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const item = (event.target as HTMLElement).closest<HTMLElement>('[role="treeitem"]');
     const current = item ? indexOf.get(item.dataset.value as V) : undefined;
     if (current === undefined) return;
     const row = rows[current]!;
+    const onPart = item!.dataset.part === 'active';
+    // Alt+↑ from a row to its part, Alt+↓ back (decisions/0068). A root, or a row with no part, ignores it.
+    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      const value = row.node.value;
+      if (event.key === 'ArrowUp' && !onPart && hasPart(row)) {
+        setPartOf(value);
+        focused.current = value;
+        onSelect(value, true);
+        event.preventDefault();
+      } else if (event.key === 'ArrowDown' && onPart) {
+        setPartOf(null);
+        focused.current = value;
+        onSelect(value, false);
+        event.preventDefault();
+      }
+      return;
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const rtl = isRtl(ref.current);
     const key = rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : event.key;
     let handled = true;
@@ -248,7 +333,8 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
       rows.filter((r) => r.parent === row.parent && r.branch).forEach((r) => next.add(r.node.value));
       if (next.size !== expanded.size) onExpandedChange(next);
     } else if (event.key === ' ' || event.key === 'Enter') {
-      if (!event.repeat && row.node.value !== selected) onSelect(row.node.value);
+      const chosen = row.node.value === selected && (onPart ? selectedPart : !selectedPart);
+      if (!event.repeat && !chosen) onSelect(row.node.value, onPart);
       handled = event.key === ' ';
     } else if (event.key.length === 1) {
       const index = typeahead(event.key, current);
@@ -265,6 +351,9 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
         if (!item) return;
         focused.current = item.dataset.value as V;
         setWithin(focused.current);
+        // Focus on another row, however it came (Tab, Shift+Tab, a script), makes the part its row again for good,
+        // so it does not stand in its row's place the next time the focus leaves the tree.
+        if (partOf !== null && focused.current !== partOf) setPartOf(null);
       }}
       onBlur={(event) => {
         if (event.relatedTarget && !ref.current?.contains(event.relatedTarget as Node)) {
@@ -276,31 +365,57 @@ export function Tree<V extends string>({ label, nodes, selected, onSelect, expan
       {(view.slices ?? [{ kind: 'rows', start: 0, end: rows.length }]).flatMap((slice) => slice.kind === 'gap'
         ? [<li key={`s${slice.start}`} className="datum-list-spacer" aria-hidden="true"
           style={{ '--datum-list-spacer-size': `${view.span(slice.start, slice.end)}px` } as CSSProperties} />]
-        : rows.slice(slice.start, slice.end).map((row) => (
-          <TreeItem key={`r${row.node.value}`} row={row} selected={row.node.value === selected}
-            tabbable={row.node.value === tabStop} onSelect={select} onToggle={toggle} />
-        )))}
+        : rows.slice(slice.start, slice.end).map((row) => {
+          const value = row.node.value;
+          const part = hasPart(row);
+          const partSelected = part && selectedPart && value === selected;
+          // The part stands in its row's place while it is the active part and the focus is on it, or has left the
+          // tree, Tab stop or not: focus that leaves for a menu opened on it (in a portal, outside the tree) must find
+          // it there when it comes back. Focus on another row makes it the row again.
+          const active = part && partOf === value && (within === null || within === value);
+          // The part is a new element in the row's place, so the focus moving to it is announced.
+          return (
+            <TreeItem key={`${active ? 'p' : 'r'}${value}`} row={row} part={active ? 'active' : partSelected ? 'selected' : undefined}
+              hasPart={part} selected={active ? partSelected : value === selected && !partSelected}
+              tabbable={value === tabStop} onSelect={select} onToggle={toggle} onLost={onLost} />
+          );
+        }))}
     </ul>
   );
 }
 
 type TreeItemProps<V extends string> = {
   row: TreeRow<V>;
+  /** The element stands for the row's part (`active`), or for the row while its part is selected. */
+  part: 'active' | 'selected' | undefined;
+  /** The row can carry a part: its toggle holds the part's drawing. */
+  hasPart: boolean;
   selected: boolean;
   tabbable: boolean;
   onSelect: (value: V) => void;
   onToggle: (value: V) => void;
+  /** Called as the element goes while it has the focus, so the focus can follow to what replaces it. */
+  onLost: (value: V, element: Element) => void;
 };
 
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
-const TreeItem = memo(function TreeItem<V extends string>({ row, selected, tabbable, onSelect, onToggle }: TreeItemProps<V>) {
+const TreeItem = memo(function TreeItem<V extends string>({ row, part, hasPart, selected, tabbable, onSelect, onToggle, onLost }: TreeItemProps<V>) {
   const { node, level, branch, open, posInSet, setSize } = row;
+  const value = node.value;
+  // A ref's cleanup runs while the element is still in the page, so it can tell whether it had the focus.
+  const watch = useCallback((element: HTMLLIElement | null) => () => {
+    if (element && element === document.activeElement) onLost(value, element);
+  }, [onLost, value]);
+  const active = part === 'active';
   return (
     <li
+      ref={watch}
       role="treeitem"
       className="datum-list-item"
-      data-value={node.value}
+      data-value={value}
+      data-part={part}
+      aria-label={active ? node.part!.label : undefined}
       aria-level={level}
       aria-setsize={setSize}
       aria-posinset={posInSet}
@@ -314,7 +429,9 @@ const TreeItem = memo(function TreeItem<V extends string>({ row, selected, tabba
       <span className="datum-tree-toggle" aria-hidden="true"
         onMouseDown={branch ? keepFocus : undefined}
         onClick={branch ? (event) => { event.stopPropagation(); onToggle(node.value); } : undefined}
-        onDoubleClick={branch ? (event) => event.stopPropagation() : undefined} />
+        onDoubleClick={branch ? (event) => event.stopPropagation() : undefined}>
+        {hasPart ? <span className="datum-tree-part" /> : null}
+      </span>
       {node.icon}
       <span className="datum-list-item-label">{node.label}</span>
       {node.meta ? <span className="datum-list-item-meta">{node.meta}</span> : null}
@@ -322,6 +439,7 @@ const TreeItem = memo(function TreeItem<V extends string>({ row, selected, tabba
   );
 }, (a, b) =>
   a.selected === b.selected && a.tabbable === b.tabbable && a.onSelect === b.onSelect && a.onToggle === b.onToggle &&
+  a.part === b.part && a.hasPart === b.hasPart && a.onLost === b.onLost &&
   a.row.node === b.row.node && a.row.level === b.row.level && a.row.open === b.row.open && a.row.branch === b.row.branch &&
   a.row.posInSet === b.row.posInSet && a.row.setSize === b.row.setSize,
 ) as <V extends string>(props: TreeItemProps<V>) => ReactNode;

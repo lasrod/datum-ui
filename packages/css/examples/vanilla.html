@@ -269,7 +269,10 @@
   </section>
 
   <!-- A tree: list rows with aria-level, a toggle per row (a mark on a branch, space on a
-       leaf), and --datum-level inline beyond level 4. Expanding and arrow keys are the page's. -->
+       leaf), and --datum-level inline beyond level 4. Expanding and arrow keys are the page's.
+       A row's part (decisions/0068, tree.css): the last row's part is selected, not the row, so
+       the row is aria-selected="false" with data-part="selected", and the part's elbow is drawn
+       in its indent by the .datum-tree-part in its toggle. Alt+↑ and Alt+↓ are the page's too. -->
   <section class="overlay start datum-panel" data-datum data-datum-theme="dark" data-datum-density="compact" aria-labelledby="places-title">
     <header class="datum-panel-header"><h2 id="places-title" class="datum-panel-title">Places</h2></header>
     <ul class="datum-list datum-tree" role="tree" aria-labelledby="places-title">
@@ -281,8 +284,8 @@
         <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Tokyo</span><span class="datum-list-item-meta">prefecture</span></li>
       <li class="datum-list-item" role="treeitem" aria-level="4" aria-setsize="2" aria-posinset="1" aria-expanded="true" aria-selected="false" tabindex="-1">
         <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Shibuya</span><span class="datum-list-item-meta">ward</span></li>
-      <li class="datum-list-item" role="treeitem" aria-level="5" style="--datum-level: 5" aria-setsize="1" aria-posinset="1" aria-selected="true" tabindex="0">
-        <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Shibuya station area</span><span class="datum-list-item-meta">area</span></li>
+      <li class="datum-list-item" role="treeitem" aria-level="5" style="--datum-level: 5" aria-setsize="1" aria-posinset="1" aria-selected="false" tabindex="0" data-part="selected">
+        <span class="datum-tree-toggle" aria-hidden="true"><span class="datum-tree-part"></span></span><span class="datum-list-item-label">Shibuya station area</span><span class="datum-list-item-meta">area</span></li>
       <li class="datum-list-item" role="treeitem" aria-level="4" aria-setsize="2" aria-posinset="2" aria-selected="false" tabindex="-1">
         <span class="datum-tree-toggle" aria-hidden="true"></span><span class="datum-list-item-label">Shinjuku</span><span class="datum-list-item-meta">ward</span></li>
       <li class="datum-list-item" role="treeitem" aria-level="2" aria-setsize="2" aria-posinset="2" aria-expanded="false" aria-selected="false" tabindex="-1">

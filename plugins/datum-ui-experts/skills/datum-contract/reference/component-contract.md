@@ -159,7 +159,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Unavailable button or checkbox with a `reason` | its own: it stays in the Tab order | focus shows the reason under it; Enter or Space on a button, Space on a checkbox (Enter does nothing on a native checkbox), a click or a tap pins it, says it, and does nothing else (a checkbox keeps its state). The first Escape closes the reason and goes no further, in a dialog too; Tab moves on and closes it (`decisions/0038-unavailable-controls-say-why.md`) |
 | ListBox | one, on the first item when none is available | ↑/↓ move and select, Home/End; with nothing selected, ↓ selects the first available item and ↑ the last, as a native list box does (`decisions/0049`), and Enter or Space the focused one. Typing a name goes to the next available item whose label starts with it, and selects it in a selection list (`decisions/0052`). A key or a click on a control inside an item is the control's. With `onAction` (a list whose items open something): ↑/↓, Home/End move only and nothing is selected; Enter, or Space on its release, with no modifier, or a click, opens the focused item, once while held and once for a double click; the Tab stop is the item last focused (`decisions/0047`). With `groups`, one Tab stop and the keys cross the groups, past their headings (`decisions/0048`). When the items change under the focus, it stays on its item, also in another group, or goes to the item at its place (`decisions/0050`) |
 | Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
-| Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`) |
+| Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`). Alt+↑ moves from a row to its part, such as the line into it, and selects it; Alt+↓ back to the row. The part takes the row's place at its level and position, named by the product, and the other keys act from it as from its row; a root, or a row with no part, ignores Alt+↑ (`decisions/0068`) |
 | Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action. ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`). F2, or Enter on a row with no action, moves into the row's links; ←/→, Home/End along them; Escape or F2 back to the row (`decisions/0046`) |
 | Section | one per header, then its toggletip's mark | Enter/Space toggle: a native `<details>`, or a heading holding a `<button aria-expanded>` (the APG accordion), which `Section` always renders. A mark after the title is beside the heading, never in it or the button: it never toggles, and Tab goes header, mark, body. Closed, the body is `hidden="until-found"`, so find in page opens it (`decisions/0041`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
@@ -177,7 +177,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Consequence popover, informing | Undo, reached by F6 | takes no focus; F6 moves to Undo and back, before a notice; Tab or Shift+Tab from Undo also goes back, and closes it; the next key, press, wheel or scroll closes it, and Escape. Ctrl+Z is the application's own (`decisions/0036`) |
 | Consequence popover, confirming | its two buttons | focus moves to the action, or to Cancel when it is risky; Tab stays between the two; Escape, a press or a click outside, and focus moving out (except to a notice) are Cancel; focus returns to the control or the menu's trigger (`decisions/0036`) |
 | Notice | its actions, reached by F6 | takes no focus when it arrives; F6 moves to its first action and back to where focus was, Tab between actions, Escape dismisses and returns focus; it rises clear of keyboard focus on a control it covers at rest, re-measures at each focus move and key and stays put while the next such control is already 8px clear, never uses a lift that covers more of the control than resting does, never moves up for pointer focus nor for anything the pointer causes during a press (keyboard focus and keys still measure; a modifier alone does not), rests only when focus moves to something it does not cover at rest, and keeps its lift while focus is inside it (`decisions/0033-notice.md`) |
-| Diagram canvas | one (`role="tree"`, the active node by `aria-activedescendant`) | ↑/↓ the previous or next node in tree order, → the first child, ← the parent, Home/End, typing a name or identifier moves to it; selection follows. + and − zoom, Shift+1 fits all, Shift+2 fits the selection, Shift+0 is 100% (`decisions/0023-diagram-canvas.md`) |
+| Diagram canvas | one (`role="tree"`, the active node by `aria-activedescendant`) | ↑/↓ the previous or next node in tree order, → the first child, ← the parent, Home/End, typing a name or identifier moves to it; selection follows. Alt+↑ moves from a node to the connector that leads to it, Alt+↓ back, as a `Tree`'s part (`decisions/0068`). + and − zoom, Shift+1 fits all, Shift+2 fits the selection, Shift+0 is 100% (`decisions/0023-diagram-canvas.md`) |
 | Splitter | one per seam (`role="separator"`) | arrows resize, Shift for bigger steps, Home/End go to the limits, Enter closes the panel |
 | Field, `multiline` | one | Enter starts a new line. Ctrl+Enter (Cmd+Enter on a Mac) confirms its dialog, never a destructive one, or applies the field's own draft; the product hears it (`decisions/0060`) |
 | Choice field | the choice (one, native radios), then the text | arrows move the choice; Escape anywhere in it puts back the text and the choice and keeps the focus, and with nothing to put back goes on; Enter, in the text or on a radio, or focus leaving the whole field, commits both once; nothing commits during an input method's composition (`decisions/0051`) |
@@ -793,8 +793,16 @@ the rules it draws to.
   `line.divider` cannot carry them. Hover `surface.hover`, never the only cue. Selected: the list's
   object treatment, `selection.surface` and an outline in `selection.indicator`, with the text kept in
   `text.primary`. Every member of a set looks selected; `active` drives focus and the details.
-- **Keyboard focus** is a `stroke.focus` ring of `focus.ring` 3px outside the shape, following it. On a
-  selected node the selection stays inside, so a focused selection still reads as selected.
+- **Keyboard focus** is a `stroke.focus` ring of `focus.ring` 3px outside the outermost mark the product draws round
+  the node (its outline, or a dashed or dotted mark outside it), following the shape. On a selected node the selection
+  stays inside, so a focused selection still reads as selected. The ring is drawn beneath the connectors, so an
+  arrowhead that reaches the focused node stays whole. In forced colours it is `CanvasText`, not the selection's
+  `Highlight`.
+- **A connector's focus** is a 2px `focus.ring` band 3px clear of each side of the connector along its whole route,
+  drawn beneath the diagram, so nodes, other connectors and labels stay on top, its ends hidden under the nodes it
+  joins; `CanvasText` in forced colours (`decisions/0068`).
+- **The canvas's own ring.** With an item active, the item's ring (a node's or a connector's) replaces the container's
+  ring at the canvas's edge; with nothing active, the container's ring stays.
 - **Status** is a status glyph and words on the node, and in its accessible name. Never a recoloured
   outline, and the accent never means healthy.
 - **Text with a definition,** such as a term of the case's glossary, has a quiet line under it: 1px on
@@ -850,7 +858,11 @@ the rules it draws to.
   zoom, Shift+1 fits.
 - **Accessibility.** The canvas is one Tab stop, `role="tree"`, named. Each node has an item in the
   page, `role="treeitem"` with its level and position, placed over the node and drawing nothing, so a
-  screen reader announces the active one through `aria-activedescendant` and a magnifier follows it.
+  screen reader announces the active one through `aria-activedescendant` and a magnifier follows it. A connector is
+  reached as a part of the node it leads to, by Alt+↑ and back by Alt+↓: while it is active its item replaces the
+  node's, at the same level and position, named by the product ("Supported by line, Goal G1 to Strategy S1"), and it
+  answers Delete, Shift+F10 and the context-menu key as a selected connector does. That is the one exception to one
+  item per node (`decisions/0068`).
   Its name starts with the visible text, then the kind and identifier, then any status: "Hazard H2 is
   mitigated, Goal G3. No evidence linked". Keys are the Tree's; selection follows focus; the view pans
   to keep the active node in sight. Single-character keys work only while the canvas has focus (WCAG

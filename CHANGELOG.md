@@ -8,6 +8,21 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- **A tree row's part, such as the line into it** (#257, decisions/0068). `TreeNode.part = { label }` gives a row below
+  the roots one selectable part, here the line that places it under its parent in the diagram the tree outlines. Alt+↑
+  moves from the row to its part and selects it, Alt+↓ back; the part takes the row's place at its level and position,
+  named by `part.label`, and ↑/↓/←/→/Home/End act from it as from its row. `selectedPart` says the part is selected, not
+  the row (then the row is not `aria-selected`), and `onSelect` takes a second argument, `part`. `treeTarget(target,
+  source)` tells a Delete handler or a context menu's `onOpen` whether the line or the row is meant. The look is a 1px
+  `selection.indicator` elbow in the row's indent, and focused a 2px ring round the indent step and the mark column; in
+  forced colours a 2px `Highlight` elbow and a `CanvasText` ring. Plain HTML: a `.datum-tree-part` in the row's toggle,
+  and `data-part="selected"` or `"active"` on the row (tree.css). The contract's Diagram canvas section and Keyboard
+  table now give a connector its keyboard route (Alt+↑ from the node it leads to), its ring (a 2px band 3px clear along
+  its route, beneath the diagram) and say where a node's ring goes; decision 0023 is amended. **To migrate:** nothing
+  for a tree without parts; an `onSelect` that takes one argument still works. To offer lines, give each row below the
+  root a `part`, keep `selectedPart` with the selection, read `onSelect`'s second argument, and use `treeTarget` in the
+  Delete and context-menu handlers. Without React, swap the row's element for one with `data-part="active"`, the part's
+  `aria-label` and its selection, and focus it.
 - **A row action on a list** (#253, decisions/0067). `rowAction` on a selection `ListBox` gives the selected row a
   menu of commands from a quiet "⋯" at its end, drawn as the field's action (0066): a button the list owns, after the
   list in the Tab order, outside every option, named for its row ("Actions for Sn1: Evidence is stale"; the words are

@@ -24,6 +24,32 @@
  *
  * A branch has aria-expanded; a leaf has none, and its toggle is only space. Keyboard and
  * expansion are the consumer's without React (WAI-ARIA APG tree pattern).
+ *
+ * A row's part (decisions/0068, #257): one thing a row below the roots can carry besides
+ * itself, such as the line that places it under its parent in the diagram the tree outlines.
+ * It is drawn in the row's own indent, so nothing is measured and it works in a long tree:
+ * a .datum-tree-part inside the row's toggle, and data-part on the row.
+ *
+ *   data-part="selected"  the row stands for itself and its part is selected: the elbow.
+ *                          The row is aria-selected="false".
+ *   data-part="active"    the row's element stands for its part, in the row's place (same
+ *                          aria-level, aria-posinset, aria-setsize): aria-label is the part's
+ *                          name, aria-selected the part's selection (the elbow when "true"),
+ *                          the row's aria-expanded kept (← and → act on the row's branch from
+ *                          the part), and :focus-visible draws the part's ring.
+ *
+ *     <li class="datum-list-item" role="treeitem" aria-level="3" aria-setsize="2" aria-posinset="2"
+ *         aria-selected="true" tabindex="0" data-part="active"
+ *         aria-label="Supported by line, Strategy S1 to Goal G3">
+ *       <span class="datum-tree-toggle" aria-hidden="true"><span class="datum-tree-part"></span></span>
+ *       <span class="datum-list-item-label">G3 Hazard H2 is controlled</span>
+ *     </li>
+ *
+ * Without React the page moves between the two: Alt+↑ on a row with a part, Alt+↓ back. It
+ * puts a copy of the row with the part's attributes in the row's place and focuses the copy
+ * (a new element is announced; a renamed one may not be), and Alt+↓ does the reverse. The
+ * other keys act from the part as from its row. A pointer never reaches the part: a click
+ * on the row selects the row.
  */
 @layer datum.components {
   /* Skips layout and paint of rows out of view; a remembered size keeps the scrollbar
@@ -98,5 +124,106 @@
 
   .datum-list-item[aria-expanded] > .datum-tree-toggle {
     cursor: pointer;
+  }
+
+  /* A row's part (decisions/0068): the parent's mark column, one indent step back, and the
+   * row's own, the row's height (the toggle stands in its optical block padding). Inside the
+   * row's padding, so the row's paint containment never clips it. */
+  .datum-tree-part {
+    display: none;
+    position: absolute;
+    inset-block: calc(-1 * var(--datum-optical-offset-2));
+    inset-inline-start: calc(-1 * var(--datum-space-16));
+    inline-size: calc(2 * var(--datum-space-16));
+    pointer-events: none;
+  }
+
+  .datum-list-item[data-part] > .datum-tree-toggle > .datum-tree-part {
+    display: block;
+  }
+
+  /* The elbow: the line into the row, 1px selection.indicator, from the row's top under the
+   * parent's mark down to the row's middle and across to the row's mark. It stops 2px short
+   * of a branch's chevron, and runs 12px into a leaf's empty column. No surface: the row's
+   * text stays text.primary, and the line is what is selected. */
+  .datum-tree-part::before {
+    --_start: calc(var(--datum-space-8) - var(--datum-stroke-active)); /* Under the parent's chevron. */
+    --_end: calc(var(--datum-space-16) + var(--datum-space-12));
+    content: "";
+    position: absolute;
+    display: none;
+    box-sizing: border-box;
+    inset-block-start: 0;
+    inset-inline-start: var(--_start);
+    block-size: calc(50% + var(--datum-stroke-active) / 2);
+    inline-size: calc(var(--_end) - var(--_start));
+    border-inline-start: var(--datum-stroke-active) solid var(--datum-selection-indicator);
+    border-block-end: var(--datum-stroke-active) solid var(--datum-selection-indicator);
+  }
+
+  .datum-list-item[aria-expanded] > .datum-tree-toggle > .datum-tree-part::before {
+    --_end: calc(var(--datum-space-16) + var(--datum-optical-offset-2));
+  }
+
+  .datum-list-item:is([data-part="selected"], [data-part="active"][aria-selected="true"]) > .datum-tree-toggle > .datum-tree-part::before {
+    display: block;
+  }
+
+  /* The row's element standing for its part is never drawn as the selected row, and its ring
+   * is the part's: 2px focus.ring round the indent step and the mark column, the row tall,
+   * the elbow inside it and its vertical entering through the ring's top edge. */
+  .datum-tree > .datum-list-item[data-part="active"] {
+    background: none;
+    color: var(--datum-text-primary);
+    box-shadow: none;
+    outline: none;
+  }
+
+  .datum-tree > .datum-list-item[data-part="active"]:hover {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-list-item[data-part="active"]:focus-visible > .datum-tree-toggle > .datum-tree-part::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  /* A context menu open for a part that is not selected (decisions/0065): its box takes the
+   * 1px control line, not the row. */
+  .datum-list-item[data-part="active"][data-context-target]:not([aria-selected="true"]) > .datum-tree-toggle > .datum-tree-part::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    outline: var(--datum-stroke-structural) solid var(--datum-line-control);
+    outline-offset: calc(-1 * var(--datum-stroke-structural));
+  }
+
+  @media (forced-colors: active) {
+    /* The elbow 2px Highlight, as a selection is; the ring CanvasText, as a focused selection's
+     * is, so the two differ. The row's own selection bar is not drawn for its part. */
+    .datum-tree-part {
+      forced-color-adjust: none;
+    }
+
+    .datum-tree-part::before {
+      border-inline-start-width: calc(2 * var(--datum-stroke-active));
+      border-block-end-width: calc(2 * var(--datum-stroke-active));
+      border-color: Highlight;
+    }
+
+    .datum-tree > .datum-list-item[data-part="active"]::before {
+      content: none;
+    }
+
+    .datum-list-item[data-part="active"]:focus-visible > .datum-tree-toggle > .datum-tree-part::after {
+      outline-color: CanvasText;
+    }
+
+    .datum-list-item[data-part="active"][data-context-target]:not([aria-selected="true"]) > .datum-tree-toggle > .datum-tree-part::after {
+      outline-color: CanvasText;
+    }
   }
 }

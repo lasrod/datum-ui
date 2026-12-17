@@ -52,7 +52,47 @@ const openBranches = (nodes: ReadonlyArray<TreeNode<string>>) => new Set(nodes.f
 
 function TreeDemo({ long }: { long: boolean }) {
   if (long) return <LongTreeDemo />;
-  return <ShortTreeDemo />;
+  return <><ShortTreeDemo /><LineTreeDemo /></>;
+}
+
+// An argument the tree outlines, each row below the root with the line that places it under its parent: plain
+// demonstration data. The names are the product's words.
+const line = (from: string, to: string, kind = 'Supported by') => ({ label: `${kind} line, ${from} to ${to}` });
+const ARGUMENT: TreeNode<string>[] = [
+  { value: 'g1', label: 'Braking is acceptably safe', meta: 'G1', children: [
+    { value: 'c1', label: 'Urban roads below 60 km/h', meta: 'C1', part: line('Goal G1', 'Context C1', 'In context of') },
+    { value: 's1', label: 'Argue over each identified hazard', meta: 'S1', part: line('Goal G1', 'Strategy S1'), children: [
+      { value: 'g2', label: 'Loss of braking is mitigated', meta: 'G2', part: line('Strategy S1', 'Goal G2'), children: [
+        { value: 'sn1', label: 'Fault tree FTA-12', meta: 'Sn1', part: line('Goal G2', 'Solution Sn1') },
+      ] },
+      { value: 'g3', label: 'Unintended braking is mitigated', meta: 'G3', part: line('Strategy S1', 'Goal G3') },
+    ] },
+  ] },
+];
+
+/**
+ * A tree that outlines a diagram (decisions/0068): Alt+↑ from a row to the line into it, Alt+↓ back. Its context
+ * menu and Delete name the line when it has the focus, and Select Line selects it as a product's command would.
+ */
+function LineTreeDemo() {
+  const [selected, setSelected] = useState<{ value: string | null; part: boolean }>({ value: 'g3', part: false });
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(['g1', 's1', 'g2']));
+  const rows = useRowMenu();
+  const root = selected.value === 'g1';
+  return (
+    <>
+      <div className="wb-surface" style={{ maxInlineSize: '24rem' }} data-tree-line-demo="" {...rows.triggerProps}>
+        <Tree label="Argument" nodes={ARGUMENT} selected={selected.value} selectedPart={selected.part}
+          onSelect={(value, part) => setSelected({ value, part })} expanded={expanded} onExpandedChange={setExpanded} />
+      </div>
+      <div className="wb-row">
+        <Button onClick={() => setSelected((s) => ({ ...s, part: true }))} unavailable={selected.value === null || root || selected.part}
+          reason={root ? 'The root has no line into it' : selected.part ? 'The line is selected' : 'Select a row first'}>Select Line</Button>
+      </div>
+      {rows.menu}
+      {rows.note}
+    </>
+  );
 }
 
 function ShortTreeDemo() {
@@ -80,6 +120,32 @@ function StaticRow({ selected, target }: { selected: boolean; target: boolean })
         <span className="datum-list-item-label">road_0412</span>
         <span className="datum-list-item-meta">Road</span>
       </li>
+    </ul>
+  );
+}
+
+/**
+ * A row's part, the line into it (decisions/0068), as plain markup: the rows from the root down to the one that
+ * carries the part, at level 2 or 3, a leaf or a branch. `part` is the row's data-part. A picture of the look: the
+ * line's name (aria-label) is left out, as it would be read in place of the row's words; the demo below has it.
+ */
+function StaticLine({ level, branch, part, selected }: { level: 2 | 3; branch: boolean; part?: 'active' | 'selected'; selected: boolean }) {
+  const chain = [['G1', 'Braking is acceptably safe'], ['S1', 'Argue over each hazard'], ['G3', 'Unintended braking is mitigated']].slice(0, level);
+  return (
+    <ul className="datum-list datum-tree" role="tree" aria-label="Argument">
+      {chain.map(([ident, text], i) => {
+        const last = i === level - 1;
+        const open = !last || !branch ? undefined : 'false';
+        return (
+          <li key={ident} className="datum-list-item" role="treeitem" aria-level={i + 1} aria-setsize={1} aria-posinset={1}
+            aria-expanded={last ? open : 'true'} aria-selected={last && selected} tabIndex={-1}
+            data-part={last ? part : undefined} data-wb-context={last ? undefined : ''}>
+            <span className="datum-tree-toggle" aria-hidden="true">{last ? <span className="datum-tree-part" /> : null}</span>
+            <span className="datum-list-item-label">{text}</span>
+            <span className="datum-list-item-meta">{ident}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -136,13 +202,25 @@ export function TreeSpecimen({ fixture }: { fixture: string }) {
   return (
     <Block title="Tree" note={fixture === 'stress'
       ? 'Stress: 5,010 rows, every act and maneuver open, and the edits a product makes. Only the rows in view, 10 more at each end and the focused row are in the page; spacers stand for the rest, so the scrollbar is the whole list’s (decisions/0043).'
-      : 'An outliner: the same rows, edge and indent as a list, with a mark for each branch and aligned space for a leaf. Indentation has no depth limit. ↑/↓ move and select, → opens or goes to the first child, ← closes or goes to the parent, Home/End, * opens the siblings, and typing a name moves to it. The mark toggles without selecting. The row a context menu is open for, when it is not the selected one, has a 1px outline in the control line while the menu is open (decisions/0065).'}>
+      : 'An outliner: the same rows, edge and indent as a list, with a mark for each branch and aligned space for a leaf. Indentation has no depth limit. ↑/↓ move and select, → opens or goes to the first child, ← closes or goes to the parent, Home/End, * opens the siblings, and typing a name moves to it. The mark toggles without selecting. The row a context menu is open for, when it is not the selected one, has a 1px outline in the control line while the menu is open (decisions/0065). A row below the roots can carry one part, here the line into it: Alt+↑ moves to it and selects it, in the row’s place, Alt+↓ back; a 1px elbow shows it selected, and its ring is the indent step and the mark column (decisions/0068).'}>
       {fixture === 'stress' ? null : (
         <Matrix cols={TREE_STATES} rows={[
           ['row', () => <StaticRow selected={false} target={false} />],
           ['selected', () => <StaticRow selected target={false} />],
           ['context target', () => <StaticRow selected={false} target />],
           ['context target, selected', () => <StaticRow selected target />],
+        ]} />
+      )}
+      {fixture === 'stress' ? null : (
+        // A row's part, the line into it (decisions/0068): selected with the focus elsewhere, standing in the row's
+        // place (its ring in the focus column), and the row back after Alt+↓, at levels 2 and 3, leaf and branch.
+        <Matrix cols={TREE_STATES} rows={[
+          ['row selected, level 3 leaf', () => <StaticLine level={3} branch={false} selected />],
+          ['line selected, level 3 leaf', () => <StaticLine level={3} branch={false} part="selected" selected={false} />],
+          ['line, level 3 leaf', () => <StaticLine level={3} branch={false} part="active" selected />],
+          ['line selected, level 2 branch', () => <StaticLine level={2} branch part="selected" selected={false} />],
+          ['line, level 2 branch', () => <StaticLine level={2} branch part="active" selected />],
+          ['row after Alt+↓, level 2 branch', () => <StaticLine level={2} branch selected />],
         ]} />
       )}
       <TreeDemo key={fixture} long={fixture === 'stress'} />

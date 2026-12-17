@@ -134,6 +134,16 @@ check('the chart says when a reading is inspected', await contextIs('inspected')
 await page.mouse.move(10, 10);
 check('and when it is the latest again', await contextIs('latest'));
 
+// A row's part (decisions/0068): drawn from plain markup, in the row's indent, from the parent's mark column.
+const part = await page.evaluate(() => {
+  const row = document.querySelector('[role="tree"] [data-part="selected"]');
+  const box = row.querySelector('.datum-tree-part').getBoundingClientRect();
+  const toggle = row.querySelector('.datum-tree-toggle').getBoundingClientRect();
+  const r = row.getBoundingClientRect();
+  return { width: box.width, height: box.height, rowHeight: r.height, start: toggle.x - box.x, elbow: getComputedStyle(row.querySelector('.datum-tree-part'), '::before').display };
+});
+check('a tree row\'s selected part draws its elbow in the row\'s indent, one step back and the row tall',
+  part.elbow === 'block' && part.width === 32 && part.start === 16 && Math.abs(part.height - part.rowHeight) < 0.5, JSON.stringify(part));
 const indents = await page.evaluate(() => [...document.querySelectorAll('[role="tree"] [role="treeitem"]')]
   .map((row) => [Number(row.getAttribute('aria-level')), row.querySelector('.datum-tree-toggle').getBoundingClientRect().x]));
 const step = (level) => indents.find(([l]) => l === level)[1] - indents.find(([l]) => l === level - 1)[1];
