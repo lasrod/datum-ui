@@ -44,7 +44,7 @@
       "@ibm/telemetry-js"
     ]
   },
-  "version": "0.4.3",
+  "version": "0.4.4",
   "devDependencies": {
     "esbuild": "^0.28.2",
     "stylelint": "^18.2.0"
