@@ -318,7 +318,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   `status.warning` and starts with a lead the product writes whole ("Warning:", "注意："), kept on a line
   with the first word. Its hit area is a list row, outside the layout, and never reaches a neighbour's: in a
   property label it stops at the column gap, after a `<label>` or a section's title it starts at the text's
-  end, and over a control it ends on the control's top edge, hung from the line's top (`decisions/0042`). Never inside a `<summary>` or a button: after a section's title
+  end, and over a control it ends on the control's top edge, hung from the line the label is on (`decisions/0042`, #247). Never inside a `<summary>` or a button: after a section's title
   it is beside the heading, which takes `Section`'s `toggletip` (`decisions/0041`), and after a dialog's title
   beside that heading, in `Dialog`'s `toggletip`, so in neither its name nor its description; it is not where the
   dialog's focus starts, so a page without React puts `autofocus` on what is (`decisions/0056`). A word joiner does not
@@ -614,6 +614,9 @@ converts. Display precision is fixed per measurement and is display only. A valu
   field's inner edge. In a property group it keeps the group's columns.
 - Never adjust a field's inset per component. If a value is off its column, the structure is wrong.
 - Do not put `container-type` on an element that must be a subgrid: containment disables it.
+- A mark after a quantity's label is `toggletip` on `QuantityField` and `QuantityRow`, as on `Field` (#242). The
+  field's is in a label row beside its one `<label>`, so its name is the label's text and no second label is
+  needed; a row's is in its label cell, after the last word.
 
 **Presentation.** Display uses U+2212 for minus and thin-space digit groups, and never shows −0.000.
 Wrapping quantities wrap their display rounding: 359.96 at one decimal is 0.0. A field's text at
@@ -1055,8 +1058,14 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
     draft: a `SegmentedControl` for the choice above a `Field` for the text, with the chosen option's `lang` on the
     `Field`. Enter confirms the dialog, Escape closes it, and leaving the field does nothing. A refusal is the
     `Field`'s `error`, or the segmented control's where the choice is what is refused.
-- A field label's mark is hung from the line's top: its 24px hit area is the 4px above the line, the line,
-  and the 4px gap, and ends on the control's top edge, so the control keeps every row of its pixels.
+- A field label's mark is hung from the line it is on: its 24px hit area ends on the control's top edge, under
+  the line and the 4px gap, so the control keeps every row of its pixels, and its glyph is centred on the line.
+  Both come from the line the label is actually on (`1lh`), not from the metadata token, so they hold where a
+  product's label line is tighter: on an 11px font's 14px line the area starts 6px above the line (#247).
+- A segmented control with a shown legend takes `toggletip` after it, hung over the choice as a field label's
+  is (#247). The legend is the label row, and the group is named by the legend's text (`aria-labelledby`), since
+  a legend names its group with everything in it, a mark's name too. In the first legend the mark stays usable
+  when the group is disabled.
 
 ## Pending changes
 

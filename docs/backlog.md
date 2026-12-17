@@ -75,6 +75,10 @@ Known gaps, found while building v0.2. Highest value first.
   its own to do the same. Section (`decisions/0041`): Assurance Forge's Pattern Properties is not in the
   workbench, so its Parameters section is not shown with a mark here; Firefox and Safari, a real screen
   reader, and the browser's own find in page opening a closed section are not checked.
+- A mark over a control (#242, #247): the hang comes from `1lh`, measured only in Chromium; Firefox (120+) and
+  Safari (16.4+) have the unit but were not measured. A segmented control's group named by `aria-labelledby` on
+  its legend's text was read in Chromium's accessibility tree only, by no real screen reader, nor how browse mode
+  reads the legend with a mark in it. `QuantityField` takes no `status` as `Field` does; none was asked for.
 - A toggletip mark is `position: relative` with `isolation: isolate` (its chip and glyph are absolute
   pseudo-elements), so Chromium overlap-tests it against composited canvases and squashes it, with
   positioned content after it, into a layer whose text loses LCD (subpixel) antialiasing. Seen in the 2x
