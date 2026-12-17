@@ -28,7 +28,8 @@ type ChoiceFieldCommon<V extends string> = {
    * leaves the whole field, or when the field stops being editable with a draft just typed in it. So make the
    * field read-only first, with the `value` and the `onCommit` it had, and show something else in a later
    * render. Return a reason to refuse it, at
-   * once or later: the draft stays, marked, with the reason under it, until it changes. A throw or a rejected
+   * once or later: the draft stays, marked, with the reason under it, until it changes, and is not sent again
+   * until then: Enter again, or leaving the field, is no new decision. A throw or a rejected
    * promise applied nothing: the draft stays, not applied, and the next Enter, leaving an editable field, or
    * its ceasing to be editable sends it again.
    */
@@ -147,6 +148,13 @@ export function ChoiceField<V extends string>({
   const shown = draft ?? value;
   const pending = !!draft && !same(draft, value);
   const [refused, setRefused] = useState<string | null>(null);
+  // The draft the owner refused, while its refusal is shown: leaving the field or pressing Enter again on it is
+  // no new decision, so it is not sent, nor its refusal said, again (#255).
+  const refusedDraft = useRef<ChoiceFieldValue<V> | null>(null);
+  const clearRefusal = () => {
+    refusedDraft.current = null;
+    setRefused(null);
+  };
   const [said, setSaid] = useState<{ text: string; key: number } | null>(null);
 
   const editable = !readOnly && !disabled && !unavailable;
@@ -175,15 +183,16 @@ export function ChoiceField<V extends string>({
     if (!typing || !focused || same(current, value)) {
       unsent.current = false;
       setDraft(undefined);
-      setRefused(null);
+      clearRefusal();
     }
   }, [value.text, value.choice, setDraft]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const offered = options.length >= 2;
   const chosen = options.find((option) => option.value === shown.choice);
 
-  const refuse = (text: string) => {
+  const refuse = (text: string, draft: ChoiceFieldValue<V>) => {
     unsent.current = false;
+    refusedDraft.current = draft;
     setRefused(text);
     setSaid((last) => ({ text, key: (last?.key ?? 0) + 1 }));
   };
@@ -191,20 +200,21 @@ export function ChoiceField<V extends string>({
   // The value sent and not yet answered: Enter and then leaving the field send it once.
   const sent = useRef<ChoiceFieldValue<V> | null>(null);
 
-  /** Sends the draft, if there is one to send; true when the field has a commit in hand. */
+  /** Sends the draft, if there is one to send; true when the field has a commit in hand, or a refused draft. */
   const commit = () => {
     const { draft: current, value: stored, onCommit: send } = latest.current;
     unsent.current = false;
     if (!current || same(current, stored)) return false;
     if (sent.current && same(sent.current, current)) return true;
+    if (refusedDraft.current && same(refusedDraft.current, current)) return true;
     sent.current = current;
     const answer = (reply: string | void) => {
       if (sent.current === current) sent.current = null;
       // An answer to an entry since changed says nothing about the entry there now.
       if (!latest.current.draft || !same(latest.current.draft, current)) return;
-      if (typeof reply === 'string' && reply) refuse(reply);
+      if (typeof reply === 'string' && reply) refuse(reply, current);
       else {
-        setRefused(null);
+        clearRefusal();
         setDraft(undefined);
       }
     };
@@ -242,7 +252,7 @@ export function ChoiceField<V extends string>({
   const change = (next: ChoiceFieldValue<V>) => {
     unsent.current = true;
     setDraft(next);
-    setRefused(null);
+    clearRefusal();
   };
 
   // The text is put back as typing puts it, so that it is a step of the browser's own undo: Ctrl+Z after an
@@ -274,7 +284,7 @@ export function ChoiceField<V extends string>({
       event.stopPropagation();
       retype(value.text);
       setDraft(undefined);
-      setRefused(null);
+      clearRefusal();
       // On the choice, the focus goes back with it: the radio chosen is the group's one Tab stop (#183).
       if ((event.target as HTMLElement).matches('input[type="radio"]')) radioOf(value.choice)?.focus();
     } else if (event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) {

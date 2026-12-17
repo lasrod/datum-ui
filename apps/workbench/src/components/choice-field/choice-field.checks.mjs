@@ -61,6 +61,22 @@ export default async function choiceFieldChecks({ hash, check, open }) {
     await page.keyboard.press('Tab');
     const after = await stored.textContent();
     check('choice field: leaving it commits the text and the choice once, together', after === 'JA: Braking is acceptably safe, as tested · 1', String(after));
+
+    // A refused draft is sent and said once: Enter again, or leaving the field, is no new decision (#255).
+    await text.focus();
+    await text.fill('');
+    await live.locator('[role="status"]').evaluate((el) => {
+      window.__choiceSaid = 0;
+      new MutationObserver((records) => { window.__choiceSaid += records.reduce((n, r) => n + r.addedNodes.length, 0); })
+        .observe(el, { childList: true });
+    });
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    const refusal = { said: await page.evaluate(() => window.__choiceSaid), invalid: await text.getAttribute('aria-invalid'),
+      left: !await live.evaluate((el) => el.contains(document.activeElement)), stored: await stored.textContent() };
+    check('choice field: a refused draft is said once, though Enter is pressed again and the field is left (#255)',
+      refusal.said === 1 && refusal.invalid === 'true' && refusal.left && refusal.stored === after, JSON.stringify(refusal));
     await page.context().close();
   }
 
