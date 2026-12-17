@@ -53,7 +53,7 @@ export {
   type Tone,
 } from './Layout';
 export { ListBox, type ListGroup, type ListItem, type ListRowAction } from './components/list/List';
-export { Tree, treeRows, type TreeHandle, type TreeNode, type TreeRow } from './components/tree/Tree';
+export { Tree, treeRows, treeTarget, type TreeHandle, type TreeNode, type TreePart, type TreeRow, type TreeTarget } from './components/tree/Tree';
 export { Table, tableColumns, type TableColumn, type TableHandle, type TableSort, type TableSortDirection } from './components/table/Table';
 export {
   ContextMenu,

@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
-import { Tree, treeRows, type TreeNode } from '../../index';
+import { StrictMode, useState } from 'react';
+import { Tree, treeRows, treeTarget, type TreeNode } from '../../index';
 
 describe('Tree', () => {
   const NODES: TreeNode<string>[] = [
@@ -132,5 +132,189 @@ describe('Tree', () => {
     const deep: TreeNode<string>[] = [{ value: 'a', label: 'A', children: [{ value: 'b', label: 'B', children: [{ value: 'c', label: 'C', children: [{ value: 'd', label: 'D', children: [{ value: 'e', label: 'E' }] }] }] }] }];
     render(<Tree label="Deep" nodes={deep} selected={null} onSelect={() => {}} expanded={new Set(['a', 'b', 'c', 'd'])} onExpandedChange={() => {}} />);
     expect(item(/^E/).style.getPropertyValue('--datum-level')).toBe('5');
+  });
+});
+
+describe('Tree: a row\'s part (decisions/0068)', () => {
+  const line = (from: string, to: string) => ({ label: `Supported by line, ${from} to ${to}` });
+  const NODES: TreeNode<string>[] = [
+    // A root's part is ignored: a root has no parent to be placed under.
+    { value: 'g1', label: 'G1 System is safe', meta: 'goal', part: line('nothing', 'G1'), children: [
+      { value: 's1', label: 'S1 Argue over hazards', meta: 'strategy', part: line('G1', 'S1'), children: [
+        { value: 'g2', label: 'G2 Hazard H1 is controlled', meta: 'goal', part: line('S1', 'G2') },
+        { value: 'g3', label: 'G3 Hazard H2 is controlled', meta: 'goal', part: line('S1', 'G3') },
+      ] },
+      { value: 'c1', label: 'C1 Operating context', meta: 'context' },
+    ] },
+  ];
+
+  function Demo({ start = 's1', part = false, onSelect }: { start?: string | null; part?: boolean; onSelect?: (v: string, part: boolean) => void }) {
+    const [selected, setSelected] = useState<{ value: string | null; part: boolean }>({ value: start, part });
+    const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set(['g1', 's1']));
+    return (
+      <>
+        <Tree label="Argument" nodes={NODES} selected={selected.value} selectedPart={selected.part} expanded={expanded} onExpandedChange={setExpanded}
+          onSelect={(value, isPart) => { setSelected({ value, part: isPart }); onSelect?.(value, isPart); }} />
+        <button type="button" onClick={() => setSelected({ value: 's1', part: true })}>Select Line</button>
+      </>
+    );
+  }
+  const item = (name: RegExp) => screen.getByRole('treeitem', { name });
+
+  it('moves to the part with Alt+Up, in the row\'s place and named by the product, and back with Alt+Down', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(<Demo start="g3" onSelect={onSelect} />);
+    await user.tab();
+    expect(item(/^G3/)).toHaveFocus();
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    const part = item(/^Supported by line, S1 to G3$/);
+    expect(part).toHaveFocus();
+    expect(onSelect).toHaveBeenLastCalledWith('g3', true);
+    expect(part).toHaveAttribute('aria-level', '3');
+    expect(part).toHaveAttribute('aria-posinset', '2');
+    expect(part).toHaveAttribute('aria-setsize', '2');
+    expect(part).toHaveAttribute('aria-selected', 'true');
+    expect(part).toHaveAttribute('data-part', 'active');
+    expect(part.tabIndex).toBe(0);
+    expect(screen.queryByRole('treeitem', { name: /^G3/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('treeitem', { selected: true })).toEqual([part]);
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(item(/^G3/)).toHaveFocus();
+    expect(item(/^G3/)).toHaveAttribute('aria-selected', 'true');
+    expect(item(/^G3/)).not.toHaveAttribute('data-part');
+    expect(onSelect).toHaveBeenLastCalledWith('g3', false);
+  });
+
+  it('keeps a branch\'s aria-expanded on its part, since Left and Right act on the row\'s branch from it', async () => {
+    const user = userEvent.setup();
+    render(<Demo start="s1" />);
+    await user.tab();
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    expect(item(/^Supported by line, G1 to S1/)).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{ArrowLeft}');
+    expect(item(/^Supported by line, G1 to S1/)).toHaveAttribute('aria-expanded', 'false');
+    expect(item(/^Supported by line, G1 to S1/)).toHaveFocus();
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(item(/^S1/)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('ignores Alt+Up on a root and on a row with no part, and Alt+Down on a row', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(<Demo start="g1" onSelect={onSelect} />);
+    await user.tab();
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    expect(item(/^G1/)).toHaveFocus();
+    expect(screen.queryByRole('treeitem', { name: /^Supported by line, nothing/ })).not.toBeInTheDocument();
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(item(/^G1/)).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(item(/^C1/)).toHaveFocus();
+    onSelect.mockClear();
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    expect(item(/^C1/)).toHaveFocus();
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-part]')).toBeNull();
+  });
+
+  it('moves from the part as from its row: Down counts rows, Up and Left too', async () => {
+    const user = userEvent.setup();
+    render(<Demo start="g2" />);
+    await user.tab();
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}{ArrowDown}');
+    expect(item(/^G3/)).toHaveFocus();
+    expect(item(/^G3/)).toHaveAttribute('aria-selected', 'true');
+    expect(document.querySelector('[data-part]')).toBeNull();
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}{ArrowUp}');
+    expect(item(/^G2/)).toHaveFocus();
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}{ArrowLeft}');
+    expect(item(/^S1/)).toHaveFocus();
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}{Home}');
+    expect(item(/^G1/)).toHaveFocus();
+  });
+
+  it('draws the elbow on a row whose part is selected while the focus is on another row, and the row is not selected', async () => {
+    render(<Tree label="Argument" nodes={NODES} selected="g3" selectedPart expanded={new Set(['g1', 's1'])} onExpandedChange={() => {}} onSelect={() => {}} />);
+    // With the focus outside, the Tab stop is the selection: the part.
+    const part = item(/^Supported by line, S1 to G3/);
+    expect(part).toHaveAttribute('data-part', 'active');
+    expect(part.tabIndex).toBe(0);
+    act(() => item(/^G2/).focus());
+    const row = item(/^G3/);
+    expect(row).toHaveAttribute('data-part', 'selected');
+    expect(row).toHaveAttribute('aria-selected', 'false');
+    expect(row.querySelector('.datum-tree-toggle > .datum-tree-part')).not.toBeNull();
+  });
+
+  it('moves the focus to the part when the product selects it, as from a Select Line command', async () => {
+    const user = userEvent.setup();
+    render(<Demo start="s1" />);
+    await user.tab();
+    expect(item(/^S1/)).toHaveFocus();
+    // The command's menu gives the focus back to the row before the product acts (decisions/0057).
+    const command = screen.getByRole('button', { name: 'Select Line' });
+    command.addEventListener('click', () => item(/^S1/).focus());
+    await user.click(command);
+    expect(item(/^Supported by line, G1 to S1/)).toHaveFocus();
+  });
+
+  it('selects the row from a click on the part, and keeps the focus on it', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(<Demo start="g3" onSelect={onSelect} />);
+    await user.tab();
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    await user.click(item(/^Supported by line, S1 to G3/));
+    expect(onSelect).toHaveBeenLastCalledWith('g3', false);
+    expect(item(/^G3/)).toHaveFocus();
+    expect(item(/^G3/)).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('tells a Delete key and a context menu which was the target, the part only from a key', async () => {
+    const user = userEvent.setup();
+    const deleted = vi.fn();
+    render(
+      <div onKeyDown={(event) => { if (event.key === 'Delete') deleted(treeTarget(event.target)); }}>
+        <Demo start="g3" />
+      </div>,
+    );
+    await user.tab();
+    await user.keyboard('{Delete}');
+    expect(deleted).toHaveBeenLastCalledWith({ value: 'g3', part: false });
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}{Delete}');
+    expect(deleted).toHaveBeenLastCalledWith({ value: 'g3', part: true });
+    const part = item(/^Supported by line, S1 to G3/);
+    expect(treeTarget(part, 'keyboard')).toEqual({ value: 'g3', part: true });
+    expect(treeTarget(part, 'pointer')).toEqual({ value: 'g3', part: false });
+    expect(treeTarget(part.querySelector('.datum-list-item-label'), 'keyboard')).toEqual({ value: 'g3', part: true });
+    expect(treeTarget(document.body)).toBeNull();
+  });
+
+  it('lets Tab leave the part, in StrictMode too, where a ref is let go while its element stays', async () => {
+    const user = userEvent.setup();
+    render(<StrictMode><Demo start="g3" /></StrictMode>);
+    await user.tab();
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    expect(item(/^Supported by line, S1 to G3/)).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Select Line' })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(item(/^Supported by line, S1 to G3/)).toHaveFocus();
+  });
+
+  it('selects the part with Space or Enter when it is not selected', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    // A product that keeps the row selected: the part still takes the focus, and Space selects it.
+    render(<Tree label="Argument" nodes={NODES} selected="g2" expanded={new Set(['g1', 's1'])} onExpandedChange={() => {}} onSelect={onSelect} />);
+    await user.tab();
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    const part = item(/^Supported by line, S1 to G2/);
+    expect(part).toHaveFocus();
+    expect(part).toHaveAttribute('aria-selected', 'false');
+    onSelect.mockClear();
+    await user.keyboard(' ');
+    expect(onSelect).toHaveBeenCalledWith('g2', true);
   });
 });
