@@ -240,6 +240,27 @@ describe('Field, an error that comes while it has focus (#251)', () => {
     expect(region()).toBeEmptyDOMElement();
   });
 
+  it('empties the region when the focus leaves, and says nothing for an error it starts with, autofocused (#251)', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(view());
+    const field = screen.getByRole('textbox', { name: 'Language tag' });
+    await user.click(field);
+    rerender(view('A tag has no spaces.'));
+    expect(region()).toHaveTextContent('Error: A tag has no spaces.');
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    expect(region()).toBeEmptyDOMElement();
+    // Changed while the focus is elsewhere: still nothing in the region.
+    rerender(view('Enter a language tag.'));
+    expect(region()).toBeEmptyDOMElement();
+  });
+
+  it('says nothing for an error a field starts with, though it takes the focus as it is drawn', () => {
+    // eslint-disable-next-line jsx-a11y/no-autofocus
+    render(<Field label="Language tag" error="Enter a language tag." autoFocus defaultValue="" />);
+    expect(screen.getByRole('textbox', { name: 'Language tag' })).toHaveFocus();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
   it('says nothing for an error that comes while the focus is elsewhere: the description is read when it arrives', async () => {
     const user = userEvent.setup();
     const { rerender } = render(view());

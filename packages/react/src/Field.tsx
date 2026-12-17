@@ -73,7 +73,7 @@ export function Field({
   const statusId = `${inputId}-status`;
   const detailId = `${inputId}-language`;
   const message = error ?? hint;
-  const said = useSaidError(error, inputId, messageId);
+  const [said, unsay] = useSaidError(error, inputId, messageId);
   const languageProps = { language, languageName, locale, languageLabel, noLanguageLabel };
   const row = (toggletip || status) && !hideLabel;
   const detail = languageDetail(language);
@@ -127,7 +127,7 @@ export function Field({
     );
   }
   return (
-    <div className={cx('datum-field', className)}>
+    <div className={cx('datum-field', className)} onBlur={said ? unsay : undefined}>
       {row ? (
         <FieldLabel htmlFor={inputId} toggletip={toggletip} status={status} statusId={statusId} {...languageProps}>{label}</FieldLabel>
       ) : (
@@ -158,17 +158,24 @@ export function Field({
  */
 function useSaidError(error: ReactNode, controlId: string, messageId: string) {
   const [said, setSaid] = useState<{ text: string; key: number } | null>(null);
-  const last = useRef<string | null>(null);
+  // Undefined until the first render is in: an error the field starts with is its description, read when the
+  // focus arrives, autofocus included, and is not said again.
+  const last = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     const message = error ? document.getElementById(messageId) : null;
     // The message's own words, after its prefix.
     const text = message ? (message.textContent ?? '').slice(message.querySelector('strong')?.textContent?.length ?? 0).trim() : null;
+    const first = last.current === undefined;
     if (text === last.current) return;
     last.current = text;
-    if (!text) setSaid(null);
-    else if (document.activeElement?.id === controlId) setSaid((before) => ({ text, key: (before?.key ?? 0) + 1 }));
+    if (first) return;
+    // Said only under focus; otherwise the region holds nothing, so it never keeps words the field no longer shows.
+    if (text && document.activeElement?.id === controlId) setSaid((before) => ({ text, key: (before?.key ?? 0) + 1 }));
+    else setSaid(null);
   });
-  return said;
+  // Once the focus has left, what was said is in the description: the region empties, so nothing is read twice.
+  const leave = useCallback(() => setSaid(null), []);
+  return [said, leave] as const;
 }
 
 export type FieldLabelProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & LanguageProps & {
