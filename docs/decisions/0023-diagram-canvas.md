@@ -95,3 +95,12 @@ claimed a canvas cannot read them.
   colours, which drew a 2px outline, draw the same double line in `Highlight`. On a solid shape, whose outline is its
   fill's colour, the gap knocks out a visible inner line. Chosen by the owner from screenshots of four options. A
   product that drew a 2px selected outline (Assurance Forge, its #1296) moves to the double line.
+- **Changed by #257** ([0068](0068-a-tree-rows-part.md)). Point 8's "one item per node" has one exception: a connector is
+  reached as a part of the node it leads to, by Alt+↑, and left by Alt+↓, and while it is active its item replaces the
+  node's at the same level and position, named by the product, answering Delete and the context menu. Point 7's keys
+  gain Alt+↑ and Alt+↓, which a `Tree` outlining the diagram shares. A connector's ring is a 2px `focus.ring` band 3px
+  clear of each side along its whole route, beneath the diagram, its ends hidden under the nodes it joins. A node's ring
+  (point 3) is 3px outside the outermost mark the product draws round the node, and beneath the connectors so
+  arrowheads stay whole. Both rings are `CanvasText` in forced colours, apart from the selection's `Highlight`. With an
+  item active its ring replaces the canvas's own; with none, the canvas's stays. Not settled: an arrowhead wider than
+  the band's inner gap, which the band touches, and rings not snapped to device pixels (#142).

@@ -13,6 +13,13 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
+- Tree row's part (`decisions/0068`, #257): checked in Chromium (Playwright), its forced-colours emulation and jsdom only.
+  No real screen reader has heard the swap from row to part (a new element focused) or its name; speech input is
+  unchecked, and axe's `label-content-name-mismatch` on the element standing for the part is accepted, not solved.
+  Firefox, Safari, Windows High Contrast and right to left are unlooked-at. The workbench's `DiagramCanvas` takes no
+  Alt+↑ and draws no connector ring; the contract's connector band, its arrowhead wider than the band's inner gap (the
+  band touches it), and rings and the selection outline not snapped to device pixels (#142) are open. Discovery of
+  Alt+↑ is the product's menu (Select Line with its shortcut); the tree sets no `aria-keyshortcuts`.
 - Row action (`decisions/0067`, #253): checked in Chromium (Playwright) and jsdom only; no real screen reader has read
   the action's made name or found it after the list, and Firefox, Safari, a real touch screen (only Chromium's media
   emulation and the unit test's stand-in) and right to left are unchecked. The list is placed by measuring, not CSS
