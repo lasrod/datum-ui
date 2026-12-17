@@ -1,9 +1,14 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
   ChoiceField,
   ConsequencePopover,
   Field,
+  FieldAction,
   FieldLabel,
+  FieldMenu,
+  MenuItem,
+  MenuSection,
+  MenuSeparator,
   Panel,
   ReadOnlyField,
   Section,
@@ -110,12 +115,39 @@ export function editDescription(values: LangText[], tag: string, text: string): 
 
 const NO_TAG = 'none';
 
+type Copy = ReturnType<typeof useCopy>['lang'];
+
+/**
+ * A language field's "⋯" menu (decisions/0066): the field's own commands, then, under a separator, the whole text's,
+ * headed for it. Which commands a field offers is the product's; here they are a plain stand-in, and choosing one
+ * says there is nothing behind it.
+ */
+function DescriptionMenu({ lang, other, editable, l, onChose }: { lang: string | null; other: string | null; editable: boolean; l: Copy; onChose: (text: string) => void }) {
+  const named = (tag: string | null) => (tag === null || primary(tag) === '' ? l.noLanguage : languageName(tag, l.locale));
+  const items: Array<[string, string]> = [
+    ...(editable && other ? [['move', l.moveTo(named(other))], ['swap', l.swapWith(named(other))]] as Array<[string, string]> : []),
+    ...(!editable ? [['english', l.makeEnglish]] as Array<[string, string]> : []),
+    ['remove', l.removeText(named(lang))],
+  ];
+  const all: [string, string] = ['all', l.removeAll];
+  const text = new Map([...items, all]);
+  return (
+    <FieldMenu actionLabel={l.actionsFor} onAction={(id) => onChose(text.get(id) ?? id)}>
+      {items.map(([id, label]) => <MenuItem key={id} id={id}>{label}</MenuItem>)}
+      <MenuSeparator />
+      <MenuSection title={l.allLanguages}><MenuItem id={all[0]}>{all[1]}</MenuItem></MenuSection>
+    </FieldMenu>
+  );
+}
+
 /**
  * One description field: its own draft, applied by Ctrl+Enter (Cmd+Enter on a Mac), with the focus kept, or
  * when focus leaves it; Escape puts back the stored text.
  * `lang` is the stored value's own tag (en-GB stays en-GB); `testId` names it by its primary subtag.
  */
-function DescriptionField({ lang, testId, stored, status, onCommit }: { lang: string; testId: string; stored: string; status: boolean; onCommit: (text: string) => void }) {
+function DescriptionField({ lang, testId, stored, status, onCommit, action, after }: {
+  lang: string; testId: string; stored: string; status: boolean; onCommit: (text: string) => void; action?: ReactNode; after?: ReactNode;
+}) {
   const c = useCopy();
   const l = c.lang;
   const [draft, setDraft] = useState<string | null>(null);
@@ -134,7 +166,7 @@ function DescriptionField({ lang, testId, stored, status, onCommit }: { lang: st
   };
   return (
     <Field multiline rows={2} label={l.description} language={lang} languageLabel={l.spoken} noLanguageLabel={l.noLanguage}
-      status={status ? <Status>{l.shown}</Status> : undefined}
+      status={status ? <Status>{l.shown}</Status> : undefined} action={action} after={after}
       value={text} onChange={(event) => setDraft(event.target.value === stored ? null : event.target.value)}
       onKeyDown={onKeyDown}
       onBlur={commit}
@@ -154,6 +186,7 @@ function CaseLanguagesFrame({ fixture, start }: { fixture: LanguagesFixture; sta
   const ui = l.locale;
   const [element, setElement] = useState<CaseElement>(start);
   const [replaced, setReplaced] = useState<{ before: CaseElement['name']; key: number } | null>(null);
+  const [chose, setChose] = useState<string | null>(null);
   const choiceRef = useRef<HTMLFieldSetElement>(null);
 
   const second = useMemo(() => secondLanguage(element, ui), [element, ui]);
@@ -194,6 +227,12 @@ function CaseLanguagesFrame({ fixture, start }: { fixture: LanguagesFixture; sta
 
   const tag = { languageLabel: l.spoken, noLanguageLabel: l.noLanguage };
   const node = showing?.text ?? '';
+  const menu = (lang: string | null, editable: boolean) => (
+    <DescriptionMenu lang={lang} editable={editable} l={l} onChose={setChose}
+      other={editable ? (lang !== null && primary(lang) === 'en' ? second : 'en') : null} />
+  );
+  // "Add a language…" goes under the last of the text's fields, whichever kind it is.
+  const add = <FieldAction onClick={() => setChose(l.addLanguage)}>{l.addLanguage}</FieldAction>;
   return (
     <div className="scr-lg" data-fixture={fixture}>
       <section className="scr-lg-canvas" aria-label={l.diagram}>
@@ -219,15 +258,18 @@ function CaseLanguagesFrame({ fixture, start }: { fixture: LanguagesFixture; sta
           </div>
           <div className="scr-lg-texts">
             <DescriptionField lang={english?.lang ?? 'en'} testId="en" stored={english?.text ?? ''}
-              status={!!showing && showing === english && ui !== 'en'} onCommit={(text) => setDescription(english?.lang ?? 'en', text)} />
+              status={!!showing && showing === english && ui !== 'en'} onCommit={(text) => setDescription(english?.lang ?? 'en', text)}
+              action={menu(english?.lang ?? 'en', true)} after={!second && others.length === 0 ? add : undefined} />
             {second ? (
               <DescriptionField lang={secondEntry?.lang ?? second} testId={second} stored={secondEntry?.text ?? ''}
-                status={!!showing && showing === secondEntry && ui !== second} onCommit={(text) => setDescription(secondEntry?.lang ?? second, text)} />
+                status={!!showing && showing === secondEntry && ui !== second} onCommit={(text) => setDescription(secondEntry?.lang ?? second, text)}
+                action={menu(secondEntry?.lang ?? second, true)} after={others.length === 0 ? add : undefined} />
             ) : null}
             {others.map((d, index) => (
               <ReadOnlyField key={`${d.lang}-${index}`} label={l.description} language={d.lang} {...tag}
                 status={d === showing && primary(d.lang) !== ui ? <Status>{l.shown}</Status> : undefined}
-                toggletip={index === 0 ? <Toggletip label={l.moreOthers}>{l.others}</Toggletip> : undefined}>
+                toggletip={index === 0 ? <Toggletip label={l.moreOthers}>{l.others}</Toggletip> : undefined}
+                action={menu(d.lang, false)} after={index === others.length - 1 ? add : undefined}>
                 {d.text}
               </ReadOnlyField>
             ))}
@@ -238,6 +280,7 @@ function CaseLanguagesFrame({ fixture, start }: { fixture: LanguagesFixture; sta
       <StatusBar className="scr-lg-status">
         <span>{l.interfaceIs(languageName(ui, ui))}</span>
         <span>{l.secondIs(second ? languageName(second, ui) : null)}</span>
+        <span role="status">{chose ? l.chose(chose) : null}</span>
         <StatusBarSpacer />
         {fixture === 'stress' ? <span>{l.narrow}</span> : null}
       </StatusBar>

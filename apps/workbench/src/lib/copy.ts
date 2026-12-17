@@ -367,6 +367,15 @@ const en = {
     interfaceIs: (language: string) => `Interface: ${language}`,
     secondIs: (language: string | null) => (language ? `Second language: ${language}` : 'No second language'),
     narrow: 'Narrow dock, 200px',
+    actionsFor: (name: string) => `Actions for ${name}`,
+    moveTo: (language: string) => `Move to ${language}`,
+    swapWith: (language: string) => `Swap with the ${language} text`,
+    makeEnglish: 'Make this the English text',
+    removeText: (language: string) => `Remove the ${language} text`,
+    allLanguages: 'Description, all languages',
+    removeAll: 'Remove the description…',
+    addLanguage: 'Add a language…',
+    chose: (command: string) => `${command}: nothing behind it here.`,
   },
 };
 
@@ -729,6 +738,15 @@ const ja: Copy = {
     interfaceIs: (language: string) => `インターフェース：${language}`,
     secondIs: (language: string | null) => (language ? `第二言語：${language}` : '第二言語なし'),
     narrow: '狭いドック、200px',
+    actionsFor: (name: string) => `${name}の操作`,
+    moveTo: (language: string) => `${language}に移す`,
+    swapWith: (language: string) => `${language}のテキストと入れ替える`,
+    makeEnglish: 'これを英語のテキストにする',
+    removeText: (language: string) => `${language}のテキストを削除`,
+    allLanguages: '説明（すべての言語）',
+    removeAll: '説明を削除…',
+    addLanguage: '言語を追加…',
+    chose: (command: string) => `${command}：デモのため、何も起こりません。`,
   },
 };
 

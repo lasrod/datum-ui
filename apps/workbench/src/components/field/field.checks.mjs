@@ -55,4 +55,94 @@ export default async function fieldChecks({ hash, check, open }) {
       dropped.statusTop > dropped.labelTop + 8 && Math.abs(dropped.statusEnd - dropped.rowEnd) <= 0.5 && !dropped.over, JSON.stringify(dropped));
     await page.context().close();
   }
+
+  // An action at the label row's end (decisions/0066): its hit area ends on the control's top edge and reaches none
+  // of it, at compact and touch and on a tighter label line; Tab goes mark, action, control; it is named from the
+  // label; its menu's end is on its end; a text action's ring is round its words.
+  for (const density of ['compact', 'touch']) {
+    const page = await open(hash({ page: 'components', density }));
+    const matrix = page.getByTestId('field-action-states');
+    await matrix.scrollIntoViewIfNeeded();
+    const measure = () => matrix.evaluate((el) => [...el.querySelectorAll('.datum-field-label-action')].map((action) => {
+      const hit = action.getBoundingClientRect();
+      const field = action.closest('.datum-field');
+      const control = field.querySelector('.datum-input-group, textarea.datum-input, .datum-field-value').getBoundingClientRect();
+      // The row ends where its last line does: the line's middle is half a line above that.
+      const row = field.querySelector('.datum-field-label-row');
+      const glyph = getComputedStyle(action, '::after');
+      const lineMiddle = row.getBoundingClientRect().bottom - parseFloat(getComputedStyle(row).lineHeight) / 2;
+      const glyphMiddle = hit.bottom - parseFloat(glyph.bottom) - parseFloat(glyph.height) / 2;
+      return { gap: control.top - hit.bottom, height: hit.height, centre: glyphMiddle - lineMiddle, end: field.getBoundingClientRect().right - hit.right };
+    }));
+    const rows = await measure();
+    check(`field action (${density}): the 24px hit area ends on the control's top edge, the glyph centred on the line`,
+      rows.length >= 4 && rows.every((r) => Math.abs(r.gap) < 0.5 && Math.abs(r.height - 24) < 0.5 && Math.abs(r.centre) < 0.5 && Math.abs(r.end) < 0.5), JSON.stringify(rows[0]));
+    // A FieldLabel in a product's own label | field grid: no control under it, so the hit area is centred on the
+    // label's first line, itself centred in a control's height, and stays inside the row.
+    const grid = await matrix.evaluate((el) => {
+      const host = document.createElement('div');
+      host.style.cssText = 'display: grid; grid-template-columns: 10rem 1fr; gap: 8px';
+      const row = el.querySelector('.datum-field-label-row:has(> .datum-field-label-action)').cloneNode(true);
+      const input = document.createElement('input');
+      input.className = 'datum-input';
+      host.append(row, input);
+      el.append(host);
+      const hit = row.querySelector('.datum-field-label-action').getBoundingClientRect();
+      const box = row.getBoundingClientRect();
+      const style = getComputedStyle(row);
+      const glyph = getComputedStyle(row.querySelector('.datum-field-label-action'), '::after');
+      const lineMiddle = box.top + parseFloat(style.paddingTop) + parseFloat(style.lineHeight) / 2;
+      const glyphMiddle = hit.bottom - parseFloat(glyph.bottom) - parseFloat(glyph.height) / 2;
+      const result = { above: hit.top - box.top, below: box.bottom - hit.bottom, centre: glyphMiddle - lineMiddle, hitCentre: (hit.top + hit.bottom) / 2 - lineMiddle };
+      host.remove();
+      return result;
+    });
+    check(`field action (${density}): beside its field in a grid, it is centred on the label's line and inside the row`,
+      grid.above >= -0.5 && grid.below >= -0.5 && Math.abs(grid.centre) < 0.5 && Math.abs(grid.hitCentre) < 0.5, JSON.stringify(grid));
+    // A product's tighter label line (an 11px font on a 14px line, #247): the area still ends on the control.
+    await matrix.evaluate((el) => el.querySelectorAll('.datum-field-label-row').forEach((row) => { row.style.fontSize = '11px'; row.style.lineHeight = '14px'; }));
+    const tight = await measure();
+    check(`field action (${density}): on a 14px label line it still ends on the control's top edge, the glyph on the line`,
+      tight.every((r) => Math.abs(r.gap) < 0.5 && Math.abs(r.centre) < 0.5), JSON.stringify(tight[0]));
+    await page.context().close();
+  }
+  {
+    const page = await open(hash({ page: 'components' }));
+    const matrix = page.getByTestId('field-action-states');
+    await matrix.scrollIntoViewIfNeeded();
+    const field = matrix.locator('.datum-field').filter({ has: page.locator('.datum-toggletip') }).first();
+    const mark = field.locator('.datum-toggletip');
+    await mark.focus();
+    await page.keyboard.press('Tab');
+    const second = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+    await page.keyboard.press('Tab');
+    const third = await page.evaluate(() => document.activeElement?.tagName);
+    check('field action: Tab goes from the mark to the action, then to the control', second === 'Actions for Description JA, Japanese' && third === 'TEXTAREA', `${second} → ${third}`);
+    // Its menu opens below it, with its end on the trigger's end, named as the trigger is.
+    const trigger = field.locator('.datum-field-label-action');
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('menu', { name: 'Actions for Description JA, Japanese' });
+    await menu.waitFor();
+    const [t, m] = [await trigger.boundingBox(), await menu.locator('xpath=..').boundingBox()];
+    check('field action: the menu opens below, its end on the trigger\'s end', Math.abs((t.x + t.width) - (m.x + m.width)) < 1 && m.y >= t.y + t.height,
+      JSON.stringify({ triggerEnd: t.x + t.width, menuEnd: m.x + m.width }));
+    check('field action: the menu holds the whole text\'s commands under a heading for them',
+      await menu.getByRole('group', { name: 'Description, all languages' }).count() === 1);
+    await page.keyboard.press('Escape');
+    // A text action's box is its words, so the ring 1px round it is round them; its hit area is a list row tall.
+    const text = await page.getByTestId('text-action-states').evaluate((el) => {
+      const action = el.querySelector('.datum-field-action');
+      const r = action.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(action);
+      const words = range.getBoundingClientRect();
+      const reach = parseFloat(getComputedStyle(action, '::before').height);
+      const field = action.closest('.datum-field').querySelector('textarea').getBoundingClientRect();
+      return { box: [r.width, r.height], words: [words.width, words.height], reach, start: r.left - field.left };
+    });
+    check('text action: its box, and so its ring, is round its words; its hit area is 24px tall; it starts on the field\'s edge',
+      Math.abs(text.box[0] - text.words[0]) < 1 && Math.abs(text.box[1] - 16) < 0.5 && Math.abs(text.reach - 24) < 0.5 && Math.abs(text.start) < 0.5, JSON.stringify(text));
+    await page.context().close();
+  }
 }

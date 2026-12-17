@@ -76,6 +76,10 @@
     #layers-menu { position: fixed; position-area: block-end span-inline-start; inset: auto; margin-block: 4px;
       position-try-fallbacks: flip-block; }
     @supports not (position-area: block-end) { #layers-menu { inset: 56px 12px auto auto; margin: 0; } }
+    /* A field's menu, from the action at its label row's end (decisions/0066): below it, its end on the trigger's end,
+       above where it does not fit. */
+    #place-desc-menu { position: fixed; position-anchor: --place-desc-action; position-area: block-end span-inline-start;
+      inset: auto; margin-block: 4px; position-try-fallbacks: flip-block; }
   </style>
 </head>
 <body>
@@ -394,8 +398,24 @@
     <div class="datum-field" role="group" aria-labelledby="place-desc-label" aria-describedby="place-desc-status" style="padding: 0 12px 12px">
       <div class="datum-field-label-row"><span class="datum-field-label" id="place-desc-label">Description<span
           class="datum-field-language" aria-hidden="true">EN</span><span class="datum-visually-hidden"> EN, English</span></span><span
-          class="datum-field-label-status" id="place-desc-status"><span class="datum-status">Shown</span></span></div>
+          class="datum-field-label-status" id="place-desc-status"><span class="datum-status">Shown</span></span><button
+          type="button" class="datum-field-label-action" aria-haspopup="menu" aria-expanded="false"
+          aria-label="Actions for Description EN, English" popovertarget="place-desc-menu" style="anchor-name: --place-desc-action"></button></div>
       <p class="datum-field-value" lang="en">The busiest crossing of the station area.</p>
+      <!-- A text action under the field, described by its label (decisions/0066). Nothing is behind it here. -->
+      <button type="button" class="datum-field-action" aria-describedby="place-desc-label">Add a language…</button>
+      <!-- The field's own commands, then the whole text's under a heading for them. The script sets aria-expanded. -->
+      <div class="datum-popover" popover id="place-desc-menu" data-kind="menu">
+        <div class="datum-menu" role="menu" aria-label="Actions for Description EN, English">
+          <div class="datum-menu-item" role="menuitem" tabindex="0"><span class="datum-menu-item-label">Make this the Japanese text</span></div>
+          <div class="datum-menu-item" role="menuitem" tabindex="-1"><span class="datum-menu-item-label">Remove the English text</span></div>
+          <hr class="datum-menu-separator">
+          <div role="group" aria-labelledby="place-desc-all">
+            <div class="datum-menu-heading" id="place-desc-all" role="presentation">Description, all languages</div>
+            <div class="datum-menu-item" role="menuitem" tabindex="-1"><span class="datum-menu-item-label">Remove the description…</span></div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -543,6 +563,11 @@
     // it and nothing times out. Before the action is removed while it has focus, focus goes to the
     // message text, so it never falls to the body.
     const statusbar = document.getElementById('statusbar');
+    // A field's menu: its trigger says whether it is open.
+    const placeMenu = document.getElementById('place-desc-menu');
+    placeMenu.addEventListener('toggle', (event) => {
+      document.querySelector('[popovertarget="place-desc-menu"]').setAttribute('aria-expanded', String(event.newState === 'open'));
+    });
     for (const button of statusbar.querySelectorAll('.datum-statusbar-button[popovertarget]')) {
       document.getElementById(button.getAttribute('popovertarget'))
         .addEventListener('toggle', (event) => button.setAttribute('aria-expanded', String(event.newState === 'open')));
@@ -601,32 +626,39 @@
       sky.focus();
     });
 
-    // The layer options menu: one Tab stop, focus on its first item when it opens, ↑ ↓ Home End move
-    // (the tabindex roves with focus), Enter and Space choose. A checkbox item turns over and the menu
-    // closes, as any item does. Escape and focus return are the popover's.
-    const layersMenu = document.getElementById('layers-menu');
-    const menuItems = [...layersMenu.querySelectorAll('[role^="menuitem"]')];
-    const rove = (item) => {
-      for (const other of menuItems) other.tabIndex = other === item ? 0 : -1;
-      item.focus();
+    // A menu in a popover: one Tab stop, focus on its first item when it opens, ↑ ↓ Home End move
+    // (the tabindex roves with focus), Enter and Space choose. Escape and focus return are the popover's.
+    const keyboardMenu = (menu) => {
+      const items = [...menu.querySelectorAll('[role^="menuitem"]')];
+      const rove = (item) => {
+        for (const other of items) other.tabIndex = other === item ? 0 : -1;
+        item.focus();
+      };
+      menu.addEventListener('toggle', (event) => { if (event.newState === 'open') rove(items[0]); });
+      menu.addEventListener('keydown', (event) => {
+        const at = items.indexOf(document.activeElement);
+        if (at < 0) return;
+        const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
+        if (to !== undefined) {
+          event.preventDefault();
+          rove(items[(to + items.length) % items.length]);
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          items[at].click();
+        } else if (event.key === 'Tab') {
+          // Tab leaves the menu: it closes, and focus goes back to its button.
+          event.preventDefault();
+          menu.hidePopover();
+        }
+      });
+      return items;
     };
-    layersMenu.addEventListener('toggle', (event) => { if (event.newState === 'open') rove(menuItems[0]); });
-    layersMenu.addEventListener('keydown', (event) => {
-      const at = menuItems.indexOf(document.activeElement);
-      if (at < 0) return;
-      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: menuItems.length - 1 }[event.key];
-      if (to !== undefined) {
-        event.preventDefault();
-        rove(menuItems[(to + menuItems.length) % menuItems.length]);
-      } else if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        menuItems[at].click();
-      } else if (event.key === 'Tab') {
-        // Tab leaves the menu: it closes, and focus goes back to its button.
-        event.preventDefault();
-        layersMenu.hidePopover();
-      }
-    });
+
+    // The layer options menu. A checkbox item turns over and the menu closes, as any item does.
+    const layersMenu = document.getElementById('layers-menu');
+    const menuItems = keyboardMenu(layersMenu);
+    // The field's menu (decisions/0066). Nothing is behind its commands here: choosing one closes it.
+    for (const item of keyboardMenu(placeMenu)) item.addEventListener('click', () => placeMenu.hidePopover());
     for (const item of menuItems) {
       if (item.getAttribute('role') !== 'menuitemcheckbox' || item.getAttribute('aria-disabled') === 'true') continue;
       item.addEventListener('click', () => {

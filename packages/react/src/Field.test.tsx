@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { DatumRoot, Field, FieldLabel, ReadOnlyField, Status, Toggletip, langOf } from './index';
+import { ChoiceField, DatumRoot, Field, FieldAction, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, langOf } from './index';
 
 describe('Field, multiline', () => {
   it('is a named text area with its hint as its description', () => {
@@ -268,5 +268,115 @@ describe('Field, an error that comes while it has focus (#251)', () => {
     rerender(view('Enter a language tag, such as en, de or ja-JP.'));
     expect(region()).toBeEmptyDOMElement();
     expect(screen.getByRole('textbox', { name: 'Language tag' })).toHaveAccessibleDescription('Error: Enter a language tag, such as en, de or ja-JP.');
+  });
+});
+
+describe('Field, an action at the label row\'s end (decisions/0066)', () => {
+  const items = (
+    <>
+      <MenuItem id="move">Move to Japanese</MenuItem>
+      <MenuItem id="remove">Remove the English text</MenuItem>
+      <MenuSeparator />
+      <MenuSection title="Description, all languages"><MenuItem id="all">Remove the description…</MenuItem></MenuSection>
+    </>
+  );
+
+  it('is named from the label as it is read, the language included, and its menu has the same name', async () => {
+    const user = userEvent.setup();
+    render(<Field multiline label="Description" language="en" action={<FieldMenu>{items}</FieldMenu>} />);
+    const trigger = screen.getByRole('button', { name: 'Actions for Description EN, English' });
+    expect(trigger).toHaveClass('datum-field-label-action');
+    expect(trigger).toHaveAttribute('aria-haspopup', 'true');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    // The control's name is the label alone: the action is outside the <label>.
+    expect(screen.getByRole('textbox', { name: 'Description EN, English' })).toBeInTheDocument();
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menu', { name: 'Actions for Description EN, English' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Description, all languages' })).toBeInTheDocument();
+  });
+
+  it('takes its words as copy, and a whole name in place of the one it makes', () => {
+    render(
+      <DatumRoot lang="ja">
+        <Field multiline label="説明" language="en" languageLabel={(name) => `（${name}）`}
+          action={<FieldMenu actionLabel={(name) => `${name}の操作`}>{items}</FieldMenu>} />
+        <Field multiline label={<em>Description 2</em>} action={<FieldMenu label="Actions for Description 2, all its languages">{items}</FieldMenu>} />
+      </DatumRoot>,
+    );
+    expect(screen.getByRole('button', { name: '説明 EN（英語）の操作' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Actions for Description 2, all its languages' })).toBeInTheDocument();
+  });
+
+  it('comes after the mark and the status, last in the row, so Tab goes mark, action, control', async () => {
+    const user = userEvent.setup();
+    render(
+      <Field multiline label="Description" language="ja" status={<Status>Shown</Status>}
+        toggletip={<Toggletip label="More information">Help.</Toggletip>} action={<FieldMenu>{items}</FieldMenu>} />,
+    );
+    const row = document.querySelector('.datum-field-label-row')!;
+    expect([...row.children].map((child) => child.className)).toEqual([
+      'datum-field-label', 'datum-toggletip', 'datum-field-label-status', 'datum-field-label-action',
+    ]);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'More information' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Actions for Description JA, Japanese' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('textbox', { name: 'Description JA, Japanese' })).toHaveFocus();
+  });
+
+  it('is on a ReadOnlyField\'s row, a FieldLabel\'s and a ChoiceField\'s, named as each label is read', () => {
+    render(
+      <>
+        <ReadOnlyField label="Description" language="de" action={<FieldMenu>{items}</FieldMenu>}>Hält an.</ReadOnlyField>
+        <FieldLabel htmlFor="owner" action={<FieldMenu>{items}</FieldMenu>}>Owner</FieldLabel>
+        <input id="owner" />
+        <ChoiceField label="Name" choiceLegend="Language" options={[{ value: 'en', label: 'EN' }, { value: 'ja', label: 'JA' }]}
+          value={{ text: 'Brakes', choice: 'en' }} onCommit={() => undefined} action={<FieldMenu>{items}</FieldMenu>} />
+      </>,
+    );
+    const group = screen.getByRole('group', { name: 'Description DE, German' });
+    expect(group.querySelector('.datum-field-label-row > .datum-field-label-action')).toHaveAccessibleName('Actions for Description DE, German');
+    expect(screen.getByRole('button', { name: 'Actions for Owner' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Actions for Name' })).toBeInTheDocument();
+  });
+
+  it('is not drawn with hideLabel, which has no row', () => {
+    render(<Field label="Name" hideLabel action={<FieldMenu>{items}</FieldMenu>} />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('warns in development when the label it is beside is not text and it has no `label`', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const Translated = () => <>Description</>;
+    const { unmount } = render(<Field multiline label={<Translated />} action={<FieldMenu>{items}</FieldMenu>} />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('give it `label`'));
+    unmount();
+    warn.mockClear();
+    render(<Field multiline label={<Translated />} action={<FieldMenu label="Actions for Description">{items}</FieldMenu>} />);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});
+
+describe('FieldAction, a text action under a field (decisions/0066)', () => {
+  it('is a button described by the field\'s label, its own description kept', async () => {
+    const user = userEvent.setup();
+    const add = vi.fn();
+    render(
+      <>
+        <Field multiline label="Description" language="en" after={<FieldAction onClick={add}>Add a language…</FieldAction>} />
+        <ReadOnlyField label="Description" language="de" after={<FieldAction aria-describedby="why">Add a language…</FieldAction>}>Hält an.</ReadOnlyField>
+        <p id="why">Opens a dialog.</p>
+      </>,
+    );
+    const [first, second] = screen.getAllByRole('button', { name: 'Add a language…' });
+    expect(first).toHaveAttribute('type', 'button');
+    expect(first).toHaveClass('datum-field-action');
+    expect(first).toHaveAccessibleDescription('Description EN, English');
+    expect(second).toHaveAccessibleDescription('Opens a dialog. Description DE, German');
+    await user.click(first!);
+    expect(add).toHaveBeenCalledOnce();
   });
 });
