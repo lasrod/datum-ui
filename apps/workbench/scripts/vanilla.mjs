@@ -53,6 +53,46 @@ await page.goto(url);
 await page.waitForLoadState('networkidle');
 await page.waitForTimeout(400);
 
+// A row action (decisions/0067): the "⋯" after the list, on the selected row, next in the Tab order, its menu by keyboard.
+{
+  const saved = page.getByRole('listbox', { name: 'Saved places' });
+  const action = page.locator('#saved-action');
+  const centred = () => page.evaluate(() => {
+    const row = document.querySelector('#saved-places [aria-selected="true"]').getBoundingClientRect();
+    const button = document.querySelector('#saved-action').getBoundingClientRect();
+    return Math.abs((button.top + button.height / 2) - (row.top + row.height / 2));
+  });
+  await saved.getByRole('option', { name: 'Shibuya station area' }).focus();
+  await page.keyboard.press('Tab');
+  check('vanilla row action: Tab goes from the list to the selected row\'s action, named for the row, centred on it',
+    (await page.evaluate(() => document.activeElement?.id)) === 'saved-action'
+    && (await action.getAttribute('aria-label')) === 'Actions for Shibuya station area' && (await centred()) <= 0.5);
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('ArrowDown');
+  check('vanilla row action: it moves to the row the arrows choose, and its name with it',
+    (await action.getAttribute('aria-label')) === 'Actions for Shinjuku west exit' && (await centred()) <= 0.5, String(await centred()));
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(100);
+  const opened = await page.evaluate(() => ({
+    expanded: document.querySelector('#saved-action').getAttribute('aria-expanded'),
+    first: document.activeElement?.textContent?.trim(),
+    marked: document.querySelector('#saved-places [aria-selected="true"]').hasAttribute('data-context-target'),
+    name: document.querySelector('#saved-menu [role="menu"]').getAttribute('aria-label'),
+  }));
+  check('vanilla row action: Enter opens its menu, named for the row, on its first item, and marks the row',
+    opened.expanded === 'true' && opened.first === 'Go to this place' && opened.marked && opened.name === 'Actions for Shinjuku west exit', JSON.stringify(opened));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  check('vanilla row action: Escape closes it, back on the action, and the row is no longer marked',
+    (await page.evaluate(() => document.activeElement?.id)) === 'saved-action' && (await action.getAttribute('aria-expanded')) === 'false'
+    && !(await page.evaluate(() => document.querySelector('#saved-places [data-context-target]'))));
+  // Back as it was, for the checks after these.
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('ArrowUp');
+  await page.evaluate(() => document.activeElement?.blur());
+}
+
 const field = page.getByRole('spinbutton', { name: 'Altitude' });
 check('a plain input gets the quantity role and range', (await field.getAttribute('aria-valuemin')) === '120');
 check('it reads in the display form at rest', (await field.inputValue()) === '1 240', await field.inputValue());

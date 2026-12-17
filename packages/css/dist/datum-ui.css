@@ -3404,6 +3404,29 @@
  * after its row, and its destructive items too ("Delete Pedestrian 3").
  *
  *     <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1" data-context-target>…</li>
+ *
+ * A row action (decisions/0067, #253): one menu of commands on the selected row, as a "⋯" at its end. An option
+ * holds no control of its own (a listbox's option is read as one name), so the button is the list's: after the
+ * list, in a .datum-list-frame, next in the Tab order, and named for its row ("Actions for Sn1: Evidence is
+ * stale"), as its menu is. Every row keeps room for it at its end. The page places it on the selected row,
+ * setting inset-block-start to the row's offset plus half of what the row is taller than the button, hides it
+ * (hidden) while no row is selected or the selected row is scrolled out of the list, and moves it, and its name,
+ * when the selection changes. It sets aria-expanded and data-context-target on the row while the menu is open.
+ *
+ *   <div class="datum-list-frame">
+ *     <ul class="datum-list" role="listbox" aria-label="Problems">
+ *       <li class="datum-list-item" role="option" aria-selected="true" tabindex="0">
+ *         <span class="datum-list-item-label">Sn1: Evidence is stale</span>
+ *         <span class="datum-list-item-meta">Solution</span>
+ *       </li>
+ *     </ul>
+ *     <button type="button" class="datum-list-row-action" aria-haspopup="menu" aria-expanded="false"
+ *         aria-label="Actions for Sn1: Evidence is stale" style="inset-block-start: 4px"></button>
+ *   </div>
+ *
+ * Where the pointer can hover, a second one may stand on the row under it, data-hover and tabindex="-1", named for
+ * that row: it opens the menu for that row without selecting it. The row has data-hover while the pointer is on
+ * the button, so it keeps its hover surface. Under a touch screen's pointer it is not shown.
  */
 @property --datum-level {
   syntax: "<integer>";
@@ -3455,12 +3478,16 @@
   }
 
   /* The kind takes the shrinking first (the weight dwarfs any name's width), down to its
-   * longest word, by wrapping between its own words. */
+   * longest word, by wrapping between its own words. Its words are kept whole in every
+   * script: Japanese has no spaces, so without keep-all its "longest word" is one character,
+   * and a long name squeezed 「コンテキスト」 to a character a line (#253). The name wraps
+   * first instead, as it does in English. */
   .datum-list-item-meta {
     flex: 0 1000 auto;
     text-align: end;
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
+    word-break: keep-all;
   }
 
   /* An option's icon and meta sit on its label's first line, however many it has (#134): the eye reads
@@ -3563,7 +3590,8 @@
     padding-inline: var(--datum-space-8);
   }
 
-  .datum-list-item:hover {
+  /* data-hover: the row whose row action the pointer is on, which is outside the row (decisions/0067). */
+  .datum-list-item:is(:hover, [data-hover]) {
     background: var(--datum-surface-hover);
   }
 
@@ -3622,6 +3650,107 @@
     color: inherit;
   }
 
+  /* A row action (decisions/0067, #253): one button the list owns, after the list in a frame, placed at the
+     selected row's end. The frame is what the page places it in. */
+  .datum-list-frame {
+    position: relative;
+  }
+
+  /* An inset list reaches 8px past the text (decisions/0059): the frame does instead, so its end is the rows'. */
+  .datum-list-frame:has(> .datum-list[data-inset]) {
+    margin-inline: calc(-1 * var(--datum-space-8));
+  }
+
+  .datum-list-frame > .datum-list[data-inset] {
+    margin-inline: 0;
+  }
+
+  /* Every row keeps the action's hit area and 8px at its end, so no label reflows as the action moves from row
+     to row, and the meta ends 4px before it. */
+  .datum-list-frame:has(> .datum-list-row-action) > .datum-list .datum-list-item {
+    padding-inline-end: calc(var(--datum-list-row-height) + var(--datum-space-8));
+  }
+
+  /* Drawn as the field's action is (field.css, decisions/0066): quiet at rest, Lucide's ellipsis (ISC licence,
+     quoted in toggletip.css) at 16px in a chip 2px round it, the focus ring on the chip's inner edge. Its hit area
+     is a list row square, 4px in from the row's end, so it is the row's height and reaches no other row. */
+  .datum-list-row-action {
+    --_datum-glyph-more: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Ccircle cx='19' cy='12' r='1'/%3E%3Ccircle cx='5' cy='12' r='1'/%3E%3C/svg%3E");
+    --_glyph: var(--datum-icon-size-small);
+    --_chip: calc(var(--_glyph) + 2 * var(--datum-optical-offset-2));
+
+    position: absolute;
+    inset-block-start: 0; /* The page, or ListBox, sets it: the selected row's middle, less half the hit area. */
+    inset-inline-end: var(--datum-space-4);
+    isolation: isolate;
+    inline-size: var(--datum-list-row-height);
+    block-size: var(--datum-list-row-height);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--datum-text-secondary);
+    font: inherit;
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .datum-list-row-action::before,
+  .datum-list-row-action::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - var(--_size) / 2);
+  }
+
+  .datum-list-row-action::before {
+    --_size: var(--_chip);
+    z-index: -1;
+    border-radius: var(--datum-radius-control);
+    transition: background-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-list-row-action::after {
+    --_size: var(--_glyph);
+    background: currentColor;
+    mask: var(--_datum-glyph-more) center / contain no-repeat;
+  }
+
+  .datum-list-row-action:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    color: var(--datum-text-primary);
+  }
+
+  .datum-list-row-action:hover::before {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-list-row-action:active::before,
+  .datum-list-row-action[aria-expanded="true"]::before {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-list-row-action:focus-visible::before {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .datum-list-row-action[data-quiet-focus]:focus-visible:not(:hover, [aria-expanded="true"]) {
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-list-row-action[data-quiet-focus]:focus-visible::before {
+    outline: none;
+  }
+
+  /* The second action, on the row under the pointer, is for a pointer that can hover: a touch screen has none,
+     and its route is the selected row's. */
+  @media (hover: none), (pointer: coarse), (pointer: none) {
+    .datum-list-row-action[data-hover] {
+      display: none;
+    }
+  }
+
   @media (forced-colors: active) {
     .datum-list-item[aria-disabled="true"] {
       color: GrayText;
@@ -3671,6 +3800,30 @@
     .datum-list-item[data-context-target]:focus-visible {
       outline: var(--datum-focus-width) solid var(--datum-focus-ring);
       outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+
+    /* The row action, as the field's: the glyph kept in the system's text colour, no chip fill, open keeps a
+       1px boundary and focus the 2px ring. */
+    .datum-list-row-action {
+      color: ButtonText;
+    }
+
+    .datum-list-row-action::after {
+      forced-color-adjust: none;
+      background: ButtonText;
+    }
+
+    .datum-list-row-action:is(:hover, :active, [aria-expanded="true"])::before {
+      background: none;
+    }
+
+    .datum-list-row-action[aria-expanded="true"]::before {
+      outline: var(--datum-stroke-structural) solid ButtonText;
+      outline-offset: calc(-1 * var(--datum-stroke-structural));
+    }
+
+    .datum-list-row-action:focus-visible::before {
+      outline: var(--datum-focus-width) solid Highlight;
     }
   }
 }
