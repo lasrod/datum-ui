@@ -3306,6 +3306,56 @@ const markGeometry = `(mark) => {
   await page.context().close();
 }
 
+// Diagram: a selected node's outline is doubled, a second 1px line 1px inside, so it is not colour alone (#256)
+{
+  const page = await open(hash({ page: 'components' }));
+  const bands = await page.evaluate(() => {
+    // The colours met along the middle row of a cell's canvas, from the ground through the node's left edge.
+    const read = (head) => {
+      const cell = [...document.querySelectorAll('.wb-diagram-matrix .wb-diagram-cell')].find((c) => c.querySelector('.wb-matrix-head')?.textContent === head);
+      const canvas = cell.querySelector('canvas');
+      const g = canvas.getContext('2d');
+      const y = Math.round(canvas.height / 2);
+      const row = g.getImageData(0, y, canvas.width, 1).data;
+      const at = (x) => [row[x * 4], row[x * 4 + 1], row[x * 4 + 2]];
+      const differ = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 30;
+      const ground = at(1);
+      let edge = 1;
+      while (edge < canvas.width && !differ(at(edge), ground)) edge++;
+      const dpr = window.devicePixelRatio;
+      const runs = [];
+      for (let x = edge; x < edge + Math.round(6 * dpr); x++) {
+        const c = at(x);
+        if (!runs.length || differ(c, runs[runs.length - 1].c)) runs.push({ c, n: 1 });
+        else runs[runs.length - 1].n++;
+      }
+      return { ground, runs: runs.map((r) => ({ c: r.c.join(','), n: r.n })) };
+    };
+    return { plain: read('default'), selected: read('selected') };
+  });
+  const same = (a, b) => a.split(',').map(Number).reduce((t, v, i) => t + Math.abs(v - b.split(',').map(Number)[i]), 0) <= 30;
+  const sel = bands.selected.runs;
+  // Selected: the outline, the fill between, and the same line again; unselected: one line, then the node's fill.
+  const doubled = sel.length >= 3 && same(sel[0].c, sel[2].c) && !same(sel[0].c, sel[1].c);
+  const single = bands.plain.runs.length === 2;
+  check('diagram: a selected node\'s outline is doubled, two 1px lines 1px apart, and an unselected node\'s is one (#256)', doubled && single, JSON.stringify(bands));
+  // Far out, a selected shape too small to hold a line inside keeps one, and drawing it throws nothing: a
+  // rounded node's inset radius went negative below 1/6 zoom.
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const live = page.locator('.wb-block:has(canvas) [role="tree"]').last();
+  await live.scrollIntoViewIfNeeded();
+  await live.focus();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowDown');
+  const chosen = await live.evaluate((el) => el.querySelector('[aria-selected="true"]')?.getAttribute('aria-label') ?? '');
+  for (let i = 0; i < 40; i++) await page.keyboard.press('-');
+  await page.waitForTimeout(300);
+  const zoom = await live.evaluate((el) => el.closest('.wb-block').querySelector('input')?.value);
+  check('diagram: a selected rounded node drawn at 10% throws nothing (#256)', chosen.includes('C1') && zoom === '10' && errors.length === 0, JSON.stringify({ chosen, zoom, errors }));
+  await page.context().close();
+}
+
 // Menu: a note that is an address is mono and wraps at the menu's widest (#123)
 {
   const page = await open(hash({ page: 'components' }));

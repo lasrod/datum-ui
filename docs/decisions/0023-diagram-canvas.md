@@ -30,7 +30,8 @@ claimed a canvas cannot read them.
 3. **Roles map onto existing tokens; there are no `diagram.*` tokens.** Ground and node fill
    `surface.canvas` (the outline does the work); outline, connector and arrowhead `line.control`
    (3:1 on every surface it meets, where `line.divider` is 1.3 to 1.8); hover `surface.hover`;
-   selected `selection.surface` with a `selection.indicator` outline, the list's object treatment;
+   selected `selection.surface` with a `selection.indicator` outline doubled inside, two 1px lines 1px
+   apart, so a selection differs by pattern as well as colour (changed by #256, below);
    focus a 2px `focus.ring` 3px outside the shape; status a glyph and words. Every role already has
    a meaning a diagram shares, so a new token would only be an alias to keep in step.
 4. **Lines keep their screen width.** Outlines and connectors are 1px at every zoom, as in CAD line
@@ -60,6 +61,11 @@ claimed a canvas cannot read them.
   little to read; raised sinks in the light theme, where it is darker than canvas.
 - **Corner brackets for selection,** which crowd small nodes with the focus ring outside them, and
   **an accent outline alone,** which differs from the normal outline by 1.95:1 in light: colour alone.
+- **A 2px selected outline** (#256), what Assurance Forge shipped and forced colours drew: it reads without
+  colour, but it is the heaviest look, a selected and focused node carries two 2px rings, and on a solid
+  shape the silhouette grows by half a pixel a side, too little to see.
+- **A 1px halo outside the outline** (#256): it sits half a pixel from the focus ring, so a selected and
+  focused node is one thick band, and its gap cuts the arrowheads that meet the node.
 - **Scaled or clamped lines.**
 - **Greeked text when far out,** which draws more and tells less than identifiers.
 - **Wheel zooms.** Mouse users like it, but touchpad users lose panning. A product may offer it as a
@@ -81,3 +87,11 @@ claimed a canvas cannot read them.
   events for a pinch in Safari or a Tauri WebView, touch on a device, and moving a window to a screen
   with another scale: Chrome's emulation fires no resolution media query, which is what starts that
   redraw.
+- **Changed by #256.** A selected node differed from the others by colour alone: its fill is 1.24:1 against an
+  unselected fill, and its outline 1.19:1 (dark) to 1.69:1 (light) against a normal one, so Assurance Forge's WCAG
+  2.2 assessment found it failed 1.4.1. The selected outline is now doubled: a second 1px line in
+  `selection.indicator`, 1px inside the outline. It is a change of pattern, so it reads in greyscale; every line
+  stays 1px (rule 4 holds as written), the node's footprint does not change, and the focus ring stays apart. Forced
+  colours, which drew a 2px outline, draw the same double line in `Highlight`. On a solid shape, whose outline is its
+  fill's colour, the gap knocks out a visible inner line. Chosen by the owner from screenshots of four options. A
+  product that drew a 2px selected outline (Assurance Forge, its #1296) moves to the double line.

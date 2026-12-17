@@ -8,6 +8,11 @@ break the contract, and this file says how to migrate. See
 
 ### Changed
 
+- **A selected diagram node is marked by a double outline, not by colour alone** (#256, decisions/0023). Its
+  `selection.indicator` outline takes a second 1px line 1px inside it, so a selection reads without colour (WCAG
+  1.4.1). Every line stays 1px. **To migrate:** a product's renderer draws the inner line for a selected node: the
+  shape's path inset by 2px, stroked 1px. One that drew a 2px selected outline goes back to 1px and adds it.
+
 - **Menu labels share one start when only some items have an icon** (#248, decisions/0064). Once any item in a menu
   has an icon, every label leaves its room, as beside the check column. A menu with no icon does not change. **To
   migrate:** nothing; CSS only. A menu with a single icon now indents all its labels: leave that icon off if the
