@@ -897,6 +897,19 @@
     mask: var(--_datum-glyph-more) center / contain no-repeat;
   }
 
+  /* Beside its field, in a product's own label | field grid: there is no control under the row to end on, so the
+     hit area is centred on the label's first line, which is centred in a control's height (decisions/0042), and
+     stays inside the row. */
+  .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *) > .datum-field-label-action {
+    inset-block-start: calc((var(--datum-control-height) - 1lh) / 2 + 0.5lh - var(--_hit) / 2);
+    inset-block-end: auto;
+  }
+
+  .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *) > .datum-field-label-action::before,
+  .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *) > .datum-field-label-action::after {
+    inset-block-end: calc(50% - var(--_size) / 2);
+  }
+
   /* Quiet at rest, as the mark beside the label is; the text's own colour under the pointer, with focus and open. */
   .datum-field-label-action:is(:hover, :focus-visible, [aria-expanded="true"]) {
     color: var(--datum-text-primary);

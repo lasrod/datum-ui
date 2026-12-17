@@ -230,7 +230,9 @@ export function FieldLabel({
   language, languageName, locale, languageLabel, noLanguageLabel, ...row
 }: FieldLabelProps) {
   const languageProps = { language, languageName, locale, languageLabel, noLanguageLabel };
-  const name = useSpokenLabel(children, languageProps);
+  const spoken = useSpokenLabel(children, languageProps);
+  // A label whose words are not text in it (a translation component) gives a menu no name: null, so it warns.
+  const name = textOf(children).trim() ? spoken : null;
   return (
     <div className={cx('datum-field-label-row', className)} {...row}>
       <label id={labelId} className="datum-field-label" htmlFor={htmlFor}>
@@ -292,12 +294,29 @@ export type FieldMenuProps = {
 export function FieldMenu({ children, onAction, actionLabel = ACTION_LABEL, label }: FieldMenuProps) {
   const field = useContext(FieldLabelContext);
   const name = label ?? actionLabel(field ?? '');
+  useUnnamedMenuWarning(label === undefined && field === null);
   return (
     <Menu label={name} tooltip={name} placement="bottom end" onAction={onAction}
       trigger={<button type="button" className="datum-field-label-action" aria-label={name} />}>
       {children}
     </Menu>
   );
+}
+
+declare const process: { env: { NODE_ENV?: string } };
+
+/** In development, a `FieldMenu` with no name: outside a label row, or under a label that is not text, without `label`. */
+function useUnnamedMenuWarning(unnamed: boolean) {
+  useEffect(() => {
+    if (!unnamed) return;
+    let development = false;
+    try {
+      development = process.env.NODE_ENV !== 'production';
+    } catch {
+      development = false;
+    }
+    if (development) console.warn('DATUM: a FieldMenu is named from the text of the label it is beside. This one is not beside a label that is text: give it `label`.');
+  }, [unnamed]);
 }
 
 export type FieldActionProps = ComponentPropsWithRef<'button'>;

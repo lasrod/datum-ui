@@ -626,32 +626,39 @@
       sky.focus();
     });
 
-    // The layer options menu: one Tab stop, focus on its first item when it opens, ↑ ↓ Home End move
-    // (the tabindex roves with focus), Enter and Space choose. A checkbox item turns over and the menu
-    // closes, as any item does. Escape and focus return are the popover's.
-    const layersMenu = document.getElementById('layers-menu');
-    const menuItems = [...layersMenu.querySelectorAll('[role^="menuitem"]')];
-    const rove = (item) => {
-      for (const other of menuItems) other.tabIndex = other === item ? 0 : -1;
-      item.focus();
+    // A menu in a popover: one Tab stop, focus on its first item when it opens, ↑ ↓ Home End move
+    // (the tabindex roves with focus), Enter and Space choose. Escape and focus return are the popover's.
+    const keyboardMenu = (menu) => {
+      const items = [...menu.querySelectorAll('[role^="menuitem"]')];
+      const rove = (item) => {
+        for (const other of items) other.tabIndex = other === item ? 0 : -1;
+        item.focus();
+      };
+      menu.addEventListener('toggle', (event) => { if (event.newState === 'open') rove(items[0]); });
+      menu.addEventListener('keydown', (event) => {
+        const at = items.indexOf(document.activeElement);
+        if (at < 0) return;
+        const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
+        if (to !== undefined) {
+          event.preventDefault();
+          rove(items[(to + items.length) % items.length]);
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          items[at].click();
+        } else if (event.key === 'Tab') {
+          // Tab leaves the menu: it closes, and focus goes back to its button.
+          event.preventDefault();
+          menu.hidePopover();
+        }
+      });
+      return items;
     };
-    layersMenu.addEventListener('toggle', (event) => { if (event.newState === 'open') rove(menuItems[0]); });
-    layersMenu.addEventListener('keydown', (event) => {
-      const at = menuItems.indexOf(document.activeElement);
-      if (at < 0) return;
-      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: menuItems.length - 1 }[event.key];
-      if (to !== undefined) {
-        event.preventDefault();
-        rove(menuItems[(to + menuItems.length) % menuItems.length]);
-      } else if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        menuItems[at].click();
-      } else if (event.key === 'Tab') {
-        // Tab leaves the menu: it closes, and focus goes back to its button.
-        event.preventDefault();
-        layersMenu.hidePopover();
-      }
-    });
+
+    // The layer options menu. A checkbox item turns over and the menu closes, as any item does.
+    const layersMenu = document.getElementById('layers-menu');
+    const menuItems = keyboardMenu(layersMenu);
+    // The field's menu (decisions/0066). Nothing is behind its commands here: choosing one closes it.
+    for (const item of keyboardMenu(placeMenu)) item.addEventListener('click', () => placeMenu.hidePopover());
     for (const item of menuItems) {
       if (item.getAttribute('role') !== 'menuitemcheckbox' || item.getAttribute('aria-disabled') === 'true') continue;
       item.addEventListener('click', () => {

@@ -346,6 +346,18 @@ describe('Field, an action at the label row\'s end (decisions/0066)', () => {
     render(<Field label="Name" hideLabel action={<FieldMenu>{items}</FieldMenu>} />);
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it('warns in development when the label it is beside is not text and it has no `label`', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const Translated = () => <>Description</>;
+    const { unmount } = render(<Field multiline label={<Translated />} action={<FieldMenu>{items}</FieldMenu>} />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('give it `label`'));
+    unmount();
+    warn.mockClear();
+    render(<Field multiline label={<Translated />} action={<FieldMenu label="Actions for Description">{items}</FieldMenu>} />);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
 });
 
 describe('FieldAction, a text action under a field (decisions/0066)', () => {

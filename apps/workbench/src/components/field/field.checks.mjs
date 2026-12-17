@@ -77,6 +77,28 @@ export default async function fieldChecks({ hash, check, open }) {
     const rows = await measure();
     check(`field action (${density}): the 24px hit area ends on the control's top edge, the glyph centred on the line`,
       rows.length >= 4 && rows.every((r) => Math.abs(r.gap) < 0.5 && Math.abs(r.height - 24) < 0.5 && Math.abs(r.centre) < 0.5 && Math.abs(r.end) < 0.5), JSON.stringify(rows[0]));
+    // A FieldLabel in a product's own label | field grid: no control under it, so the hit area is centred on the
+    // label's first line, itself centred in a control's height, and stays inside the row.
+    const grid = await matrix.evaluate((el) => {
+      const host = document.createElement('div');
+      host.style.cssText = 'display: grid; grid-template-columns: 10rem 1fr; gap: 8px';
+      const row = el.querySelector('.datum-field-label-row:has(> .datum-field-label-action)').cloneNode(true);
+      const input = document.createElement('input');
+      input.className = 'datum-input';
+      host.append(row, input);
+      el.append(host);
+      const hit = row.querySelector('.datum-field-label-action').getBoundingClientRect();
+      const box = row.getBoundingClientRect();
+      const style = getComputedStyle(row);
+      const glyph = getComputedStyle(row.querySelector('.datum-field-label-action'), '::after');
+      const lineMiddle = box.top + parseFloat(style.paddingTop) + parseFloat(style.lineHeight) / 2;
+      const glyphMiddle = hit.bottom - parseFloat(glyph.bottom) - parseFloat(glyph.height) / 2;
+      const result = { above: hit.top - box.top, below: box.bottom - hit.bottom, centre: glyphMiddle - lineMiddle, hitCentre: (hit.top + hit.bottom) / 2 - lineMiddle };
+      host.remove();
+      return result;
+    });
+    check(`field action (${density}): beside its field in a grid, it is centred on the label's line and inside the row`,
+      grid.above >= -0.5 && grid.below >= -0.5 && Math.abs(grid.centre) < 0.5 && Math.abs(grid.hitCentre) < 0.5, JSON.stringify(grid));
     // A product's tighter label line (an 11px font on a 14px line, #247): the area still ends on the control.
     await matrix.evaluate((el) => el.querySelectorAll('.datum-field-label-row').forEach((row) => { row.style.fontSize = '11px'; row.style.lineHeight = '14px'; }));
     const tight = await measure();
