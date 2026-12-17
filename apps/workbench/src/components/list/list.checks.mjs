@@ -305,4 +305,99 @@ export default async function listChecks({ open, hash, check }) {
       both.bar && both.outline === 'solid' && selected.bar && selected.outline === 'none', JSON.stringify({ both, selected }));
     await page.context().close();
   }
+  {
+    // The row a context menu is open for (#252, decisions/0065): marked by the hook from the pointer and the
+    // key, unmarked when the menu closes, outlined 1px in the control line only when it is not selected, and
+    // the focus ring wins on a marked row that has the focus.
+    const page = await open(hash({ page: 'components' }));
+    const demo = page.locator('[data-list-menu-demo]');
+    const look = (option) => option.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const probe = document.createElement('span');
+      el.append(probe);
+      probe.style.color = 'var(--datum-line-control)';
+      const line = getComputedStyle(probe).color;
+      probe.style.color = 'var(--datum-focus-ring)';
+      const ring = getComputedStyle(probe).color;
+      probe.remove();
+      return { marked: el.hasAttribute('data-context-target'), style: style.outlineStyle, width: style.outlineWidth, offset: style.outlineOffset,
+        line: style.outlineColor === line, ring: style.outlineColor === ring, edge: style.boxShadow, background: style.backgroundColor };
+    });
+    // Found before a menu opens: an open menu hides the rest of the page from assistive technology.
+    const pedestrian = demo.getByRole('option', { name: /Pedestrian 3/ });
+    const target = demo.getByRole('option', { name: /Target 1/ });
+    const ego = demo.getByRole('option', { name: /^Ego/ });
+    const menu = page.locator('.datum-popover:not(.wb-static-overlay) [role="menu"]');
+    const marked = () => page.evaluate(() => document.querySelectorAll('[data-context-target]:not(.wb-matrix *)').length);
+
+    await pedestrian.click({ button: 'right' });
+    await menu.waitFor();
+    const right = await look(pedestrian);
+    check('list: a right click marks its row with a 1px outline in the control line, inside the row, while the menu is open',
+      right.marked && right.style === 'solid' && right.width === '1px' && right.offset === '-1px' && right.line
+      && (await menu.getAttribute('aria-label')) === 'Pedestrian 3' && (await marked()) === 1, JSON.stringify(right));
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'detached' });
+    const closed = await look(pedestrian);
+    check('list: Escape closes the menu and the mark goes with it', !closed.marked && (await marked()) === 0, JSON.stringify(closed));
+
+    await target.focus();
+    await page.keyboard.press('Shift+F10');
+    await menu.waitFor();
+    const keyed = await look(target);
+    check('list: Shift+F10 marks the focused row, which is not selected', keyed.marked && keyed.style === 'solid' && keyed.width === '1px'
+      && (await target.getAttribute('aria-selected')) === 'false', JSON.stringify(keyed));
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'detached' });
+    // The menu takes the focus, so a marked row with the focus is the page's own case. Back from the menu by
+    // the key, the row has the focus as the keyboard's: the ring wins over the mark.
+    const back = await target.evaluate((el) => el === document.activeElement && el.matches(':focus-visible'));
+    await target.evaluate((el) => el.setAttribute('data-context-target', ''));
+    const focused = await look(target);
+    await target.evaluate((el) => el.removeAttribute('data-context-target'));
+    check('list: on a marked row with the focus, the 2px focus ring wins', back && focused.width === '2px' && focused.ring && focused.offset === '-2px',
+      JSON.stringify({ back, focused }));
+
+    await page.keyboard.press('Shift+F10');
+    await page.getByRole('menuitem', { name: 'Delete Target 1' }).press('Enter');
+    await menu.waitFor({ state: 'detached' });
+    check('list: a choice closes the menu and the mark goes with it', (await marked()) === 0
+      && (await page.locator('[data-row-menu-said]').first().textContent()).startsWith('Chose Delete Target 1'), String(await marked()));
+
+    const before = await look(ego);
+    await ego.click({ button: 'right' });
+    await menu.waitFor();
+    const selected = await look(ego);
+    check('list: a selected row the menu is open for looks as it did', selected.marked && selected.style === before.style
+      && selected.edge === before.edge && selected.background === before.background, JSON.stringify({ before, selected }));
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'detached' });
+    await page.context().close();
+  }
+  {
+    // In forced colours the context menu's row is a 1px CanvasText outline: not the 2px ring, not the 4px bar.
+    const page = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+    const demo = page.locator('[data-list-menu-demo]');
+    const pedestrian = demo.getByRole('option', { name: /Pedestrian 3/ });
+    const look = (el) => {
+      const style = getComputedStyle(el);
+      const probe = document.createElement('span');
+      probe.style.color = 'CanvasText';
+      document.body.append(probe);
+      const text = getComputedStyle(probe).color;
+      probe.remove();
+      return { style: style.outlineStyle, width: style.outlineWidth, text: style.outlineColor === text, bar: getComputedStyle(el, '::before').content !== 'none' };
+    };
+    await pedestrian.click({ button: 'right' });
+    await page.locator('.datum-popover:not(.wb-static-overlay) [role="menu"]').waitFor();
+    const live = await pedestrian.evaluate(look);
+    await page.keyboard.press('Escape');
+    // The matrix's action list: its rows lose their outline in forced colours, and the mark must not.
+    const action = await page.locator('.wb-matrix [data-action] [data-context-target]').first().evaluate(look);
+    const selected = await page.locator('.wb-matrix [data-context-target][aria-selected="true"]').first().evaluate(look);
+    check('list: in forced colours the context menu\'s row is a 1px CanvasText outline, in an action list too, and a selected one keeps only its bar',
+      live.style === 'solid' && live.width === '1px' && live.text && !live.bar && action.width === '1px' && action.style === 'solid'
+      && selected.bar && selected.style === 'none', JSON.stringify({ live, action, selected }));
+    await page.context().close();
+  }
 }
