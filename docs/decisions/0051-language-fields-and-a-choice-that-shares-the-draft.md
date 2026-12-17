@@ -110,10 +110,10 @@ drafts with two commits.
   Assurance Forge's Rename Case…, the reason for it does not hold: the button is the one commit, whatever the number
   of controls. The contract now has a `SegmentedControl` above a `Field` there. A form mode of `ChoiceField` was not
   added: without its draft, its Enter, its Escape and its commit on leaving, only the layout would be left of it.
-- **Added by #255.** A refused draft is not sent again until it changes. It was: Enter, then leaving the field,
-  sent the same draft twice and said its refusal twice, though leaving is no new decision. Enter on it still
-  takes the key, so a dialog's form is not submitted with a refused field. Typing it again, even to the same
-  words, is a new draft and is sent.
+- **Added by #255.** A refused draft is not sent again until it changes, or until the stored value it was refused
+  against changes. It was: Enter, then leaving the field, sent the same draft twice and said its refusal twice,
+  though leaving is no new decision. Enter on it still takes the key, so a dialog's form is not submitted with a
+  refused field. Typing it again, even to the same words, is a new draft and is sent.
 - **Added by #199.** A field can stop being editable with a draft and the focus in it, as when a panel goes
   read-only while the next object loads. The draft was then dropped without a word. Now what was typed or chosen
   and not yet sent is sent as the field stops being editable: nothing more can be typed, and the field still shows

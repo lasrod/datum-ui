@@ -225,6 +225,24 @@ describe('ChoiceField', () => {
     expect(text).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('sends a refused draft again when the stored value changes under it, a new question (#255)', async () => {
+    const user = userEvent.setup();
+    const commit = vi.fn<(next: ChoiceFieldValue<Lang>) => string | void>(() => 'A name is already G1’s.');
+    const field = (value: ChoiceFieldValue<Lang>) => (
+      <ChoiceField<Lang> label="Name" choiceLegend="Name language" options={OPTIONS} value={value} onCommit={commit} />
+    );
+    const { rerender } = render(field({ text: 'Old', choice: 'en' }));
+    const text = screen.getByRole('textbox', { name: 'Name' });
+    await user.click(text);
+    await user.type(text, '!{Enter}{Enter}');
+    expect(commit).toHaveBeenCalledTimes(1);
+    // G1 is renamed while the focus is here: the draft stays, and Enter asks again.
+    rerender(field({ text: 'Older', choice: 'en' }));
+    expect(text).toHaveValue('Old!');
+    await user.keyboard('{Enter}');
+    expect(commit).toHaveBeenCalledTimes(2);
+  });
+
   it('takes a refusal that arrives later, from a promise', async () => {
     const user = userEvent.setup();
     let answer: (reason: string) => void = () => {};

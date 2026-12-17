@@ -148,9 +148,10 @@ export function ChoiceField<V extends string>({
   const shown = draft ?? value;
   const pending = !!draft && !same(draft, value);
   const [refused, setRefused] = useState<string | null>(null);
-  // The draft the owner refused, while its refusal is shown: leaving the field or pressing Enter again on it is
-  // no new decision, so it is not sent, nor its refusal said, again (#255).
-  const refusedDraft = useRef<ChoiceFieldValue<V> | null>(null);
+  // The draft the owner refused, and the stored value it was refused against, while its refusal is shown:
+  // leaving the field or pressing Enter again on it is no new decision, so it is not sent, nor its refusal said,
+  // again (#255). A new stored value is a new question, and the draft is sent again.
+  const refusedDraft = useRef<{ draft: ChoiceFieldValue<V>; against: ChoiceFieldValue<V> } | null>(null);
   const clearRefusal = () => {
     refusedDraft.current = null;
     setRefused(null);
@@ -190,9 +191,9 @@ export function ChoiceField<V extends string>({
   const offered = options.length >= 2;
   const chosen = options.find((option) => option.value === shown.choice);
 
-  const refuse = (text: string, draft: ChoiceFieldValue<V>) => {
+  const refuse = (text: string, draft: ChoiceFieldValue<V>, against: ChoiceFieldValue<V>) => {
     unsent.current = false;
-    refusedDraft.current = draft;
+    refusedDraft.current = { draft, against };
     setRefused(text);
     setSaid((last) => ({ text, key: (last?.key ?? 0) + 1 }));
   };
@@ -206,13 +207,14 @@ export function ChoiceField<V extends string>({
     unsent.current = false;
     if (!current || same(current, stored)) return false;
     if (sent.current && same(sent.current, current)) return true;
-    if (refusedDraft.current && same(refusedDraft.current, current)) return true;
+    const held = refusedDraft.current;
+    if (held && same(held.draft, current) && same(held.against, stored)) return true;
     sent.current = current;
     const answer = (reply: string | void) => {
       if (sent.current === current) sent.current = null;
       // An answer to an entry since changed says nothing about the entry there now.
       if (!latest.current.draft || !same(latest.current.draft, current)) return;
-      if (typeof reply === 'string' && reply) refuse(reply, current);
+      if (typeof reply === 'string' && reply) refuse(reply, current, stored);
       else {
         clearRefusal();
         setDraft(undefined);
