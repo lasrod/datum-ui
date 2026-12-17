@@ -879,8 +879,9 @@ const CONTEXT_ROW = '[role="option"], [role="treeitem"]';
  * focus or that is the active descendant. None on a canvas, or anywhere outside a row.
  */
 function contextRow(element: HTMLElement, from: Element): Element | null {
-  const descendant = from.getAttribute('aria-activedescendant');
-  const row = ((descendant && document.getElementById(descendant)) || from).closest(CONTEXT_ROW);
+  // The keyboard's `from` is already the active descendant (focusIn); a pointer's is what it is on, so a
+  // right click on a list's empty space marks no row, whatever the active descendant (found in review).
+  const row = from.closest(CONTEXT_ROW);
   return row && element.contains(row) ? row : null;
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -450,6 +450,13 @@ describe('useContextMenu marks the row it is open for (#252)', () => {
     await user.keyboard('{Shift>}{F10}{/Shift}');
     await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Add Goal' })).toHaveFocus());
     expect(marked()).toEqual([document.getElementById('row-2')]);
+    // A right click on the tree's own space, outside its rows, marks none, whatever its active descendant.
+    // A fresh render, so no key just before makes the event read as the keyboard's.
+    cleanup();
+    render(<Outline />);
+    fireEvent.contextMenu(screen.getByRole('tree'), { clientX: 40, clientY: 90 });
+    expect(screen.getByRole('menuitem', { name: 'Add Goal' })).toBeInTheDocument();
+    expect(marked()).toEqual([]);
   });
 
   it('unmarks the row when the component that has the menu goes', () => {
