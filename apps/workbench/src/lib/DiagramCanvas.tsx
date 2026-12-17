@@ -297,9 +297,16 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       g.fillStyle = surface;
       g.fill();
       g.strokeStyle = isSelected ? accent : line;
-      // Forced colours draw no fill, so a selection there needs a heavier outline.
-      g.lineWidth = isSelected && f ? 2 : contentWidth;
+      g.lineWidth = contentWidth;
       g.stroke();
+      // Selected, the outline is doubled: a second 1px line 1px inside it, so a selection differs by
+      // pattern and not by colour alone (WCAG 1.4.1, #256, decisions/0023). Every line stays 1px, the
+      // footprint does not change, and the focus ring 3px outside stays apart. Forced colours draw no
+      // fill, and the double line in Highlight is the selection there too.
+      if (isSelected) {
+        shapePath(b, -2, contentWidth);
+        g.stroke();
+      }
 
       // Text, in diagram units: the layout's widths scale with the zoom.
       const inset = b.node.shape === 'slant' ? 12 : 0;
