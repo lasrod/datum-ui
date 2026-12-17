@@ -8,6 +8,18 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- **A row action on a list** (#253, decisions/0067). `rowAction` on a selection `ListBox` gives the selected row a
+  menu of commands from a quiet "⋯" at its end, drawn as the field's action (0066): a button the list owns, after the
+  list in the Tab order, outside every option, named for its row ("Actions for Sn1: Evidence is stale"; the words are
+  `actionLabel`), as its menu is. It follows the selected row as the list scrolls, wraps or is drawn again, and every
+  row keeps its room. Where the pointer can hover, the row under it has one too, not a Tab stop, which opens that
+  row's menu without selecting it and marks the row (`data-context-target`). `onAction` gets the item's id and the
+  row's value. `Menu` takes `onOpenChange`; `ListRowAction` is exported. Plain HTML: the list in a `.datum-list-frame`
+  and a `.datum-list-row-action` after it, which the page places on the selected row (list.css). A list's meta now
+  keeps its words in every script (`word-break: keep-all`), so a long Japanese name wraps before its meta does.
+  **To migrate:** a product that put a button or a `Toggletip` inside an option moves the command into `rowAction`'s
+  menu, and the (?)'s text into that menu or the selected row's details. With `rowAction` the list is wrapped in a
+  frame: `className` stays on the list, so a list sized as a flex child is sized through its frame's parent.
 - **The row a context menu is open for is marked** (#252, decisions/0065). On a list's or a tree's row that is not
   selected, a 1px outline in `line.control` inside the row shows which row the menu's commands act on, while the menu
   is open; a selected row looks as it did, and the focus ring wins. In forced colours it is 1px `CanvasText`.

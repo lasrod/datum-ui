@@ -178,10 +178,11 @@
       "matrix": ["List"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-list" },
-        { "in": "packages/css/examples/vanilla.html", "contains": "data-inset" }
+        { "in": "packages/css/examples/vanilla.html", "contains": "data-inset" },
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-list-row-action" }
       ],
-      "contract": ["Long lists", "A list whose items open something", "A list among other content", "A list item with a second line, and groups"],
-      "decisions": ["0047", "0048", "0049", "0050", "0052", "0059", "0065"],
+      "contract": ["Long lists", "A list whose items open something", "A list among other content", "A list item with a second line, and groups", "A row action"],
+      "decisions": ["0047", "0048", "0049", "0050", "0052", "0059", "0065", "0067"],
       "keyboard": [
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects with arrow keys" },
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "opens the focused item with Enter or Space with no modifier, and with a click" },
@@ -197,7 +198,11 @@
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects the option whose label starts with what is typed, and a repeated letter goes to the next" },
         { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list: typing a name moves the focus to the option it starts" },
         { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list: Shift+F10 marks the focused row, which is not selected" },
-        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list: on a marked row with the focus, the 2px focus ring wins" }
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list: on a marked row with the focus, the 2px focus ring wins" },
+        { "in": "packages/react/src/components/list/List.test.tsx", "label": "comes next after the list in the Tab order, and Tab goes on from it" },
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list row action: Tab goes from the list to the selected row" },
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list row action: Enter opens the row" },
+        { "in": "apps/workbench/src/components/list/list.checks.mjs", "label": "list row action: with a mouse, the row under it has an action of its own" }
       ],
       "screenReaders": []
     },
