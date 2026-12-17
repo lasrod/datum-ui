@@ -3339,6 +3339,20 @@ const markGeometry = `(mark) => {
   const doubled = sel.length >= 3 && same(sel[0].c, sel[2].c) && !same(sel[0].c, sel[1].c);
   const single = bands.plain.runs.length === 2;
   check('diagram: a selected node\'s outline is doubled, two 1px lines 1px apart, and an unselected node\'s is one (#256)', doubled && single, JSON.stringify(bands));
+  // Far out, a selected shape too small to hold a line inside keeps one, and drawing it throws nothing: a
+  // rounded node's inset radius went negative below 1/6 zoom.
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const live = page.locator('.wb-block:has(canvas) [role="tree"]').last();
+  await live.scrollIntoViewIfNeeded();
+  await live.focus();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowDown');
+  const chosen = await live.evaluate((el) => el.querySelector('[aria-selected="true"]')?.getAttribute('aria-label') ?? '');
+  for (let i = 0; i < 40; i++) await page.keyboard.press('-');
+  await page.waitForTimeout(300);
+  const zoom = await live.evaluate((el) => el.closest('.wb-block').querySelector('input')?.value);
+  check('diagram: a selected rounded node drawn at 10% throws nothing (#256)', chosen.includes('C1') && zoom === '10' && errors.length === 0, JSON.stringify({ chosen, zoom, errors }));
   await page.context().close();
 }
 

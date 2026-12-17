@@ -247,7 +247,7 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       else if (b.node.shape === 'slant') {
         const k = 12 * zoom;
         g.moveTo(x0 + k, y0); g.lineTo(x1, y0); g.lineTo(x1 - k, y1); g.lineTo(x0, y1); g.closePath();
-      } else if (b.node.shape === 'rounded') g.roundRect(x0, y0, x1 - x0, y1 - y0, Math.min(12 * zoom + grow, (y1 - y0) / 2));
+      } else if (b.node.shape === 'rounded') g.roundRect(x0, y0, x1 - x0, y1 - y0, Math.max(0, Math.min(12 * zoom + grow, (y1 - y0) / 2)));
       else g.ellipse((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 0, 0, Math.PI * 2);
     };
 
@@ -303,7 +303,9 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       // pattern and not by colour alone (WCAG 1.4.1, #256, decisions/0023). Every line stays 1px, the
       // footprint does not change, and the focus ring 3px outside stays apart. Forced colours draw no
       // fill, and the double line in Highlight is the selection there too.
-      if (isSelected) {
+      // A shape too small on screen to hold a line inside it keeps the one: it is far out, and its fill
+      // still says it is selected (a negative inset radius would also stop the frame).
+      if (isSelected && b.w * zoom > 8 && b.h * zoom > 8) {
         shapePath(b, -2, contentWidth);
         g.stroke();
       }
