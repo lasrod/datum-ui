@@ -7,6 +7,7 @@
 // Prints one line per check and exits 1 if any fail. It does not judge how anything
 // looks; read the screenshots from shoot.mjs for that.
 import { chromium } from 'playwright';
+import { AxeBuilder } from '@axe-core/playwright';
 import { timeAfterMove } from './timing.mjs';
 import tableChecks from '../src/components/table/table.checks.mjs';
 import treeChecks from '../src/components/tree/tree.checks.mjs';
@@ -1333,6 +1334,17 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.keyboard.press('Enter');
   await page.waitForTimeout(150);
   check('menu bar: → moves between titles, and Enter opens a menu on its first item', second === 'menuitem:Edit' && (await said()) === 'menuitem:New case…', `${second}, ${await said()}`);
+  // A shortcut is the item's aria-keyshortcuts and its description, and its text is not counted in the
+  // item's visible name: axe finds no label-content-name-mismatch on the open menu (#241).
+  const openMenu = '.datum-popover:not(.wb-static-overlay) [role=menu]';
+  const keys = await page.locator(`${openMenu} [role^=menuitem]`).evaluateAll((items) => items.map((item) => item.getAttribute('aria-keyshortcuts')));
+  const mismatch = (await new AxeBuilder({ page }).include(openMenu).withRules(['label-content-name-mismatch']).analyze()).violations;
+  // Plain HTML: an item with a shortcut is named by its label, not by its content, which holds the hidden text.
+  const staticNamed = await page.locator('.wb-static-overlay').getByRole('menuitem', { name: 'Fit all', exact: true }).count();
+  const staticWithKeys = await page.locator('.wb-static-overlay').getByRole('menuitem', { name: /(Ctrl|Shift)\+/ }).count();
+  check('menu bar: a shortcut is the item\'s aria-keyshortcuts, and axe finds its name matches its label (#241)',
+    keys.includes('Control+N') && keys.includes('Control+O') && keys.includes('Control+S') && mismatch.length === 0 && staticNamed >= 1 && staticWithKeys === 0,
+    JSON.stringify({ keys, staticNamed, staticWithKeys, mismatch: mismatch.map((v) => v.nodes.map((n) => n.target.join(' '))) }));
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   const unavailable = await page.evaluate(() => [document.activeElement.getAttribute('aria-disabled'), document.activeElement.textContent]);

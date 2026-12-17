@@ -90,7 +90,12 @@ describe('MenuBar', () => {
     expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('menuitem', { name: /Open…/ })).toHaveFocus());
     // The shortcut describes the item; its name is the label alone.
-    expect(screen.getByRole('menuitem', { name: 'Open…' })).toHaveAccessibleDescription('Ctrl+O');
+    const open = screen.getByRole('menuitem', { name: 'Open…' });
+    expect(open).toHaveAccessibleDescription('Ctrl+O');
+    // Its ARIA form is the item's key shortcut, and the text shown is hidden from the tree, so it is not
+    // counted in the item's visible name (#241).
+    expect(open).toHaveAttribute('aria-keyshortcuts', 'Control+O');
+    expect(open.querySelector('.datum-menu-shortcut')).toHaveAttribute('aria-hidden', 'true');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     await waitFor(() => expect(title('File')).toHaveFocus());
@@ -389,6 +394,28 @@ describe('Menu, with a submenu and an unavailable item', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Archive' }));
     expect(onAction).toHaveBeenCalledWith('archive', screen.getByRole('button', { name: 'Actions' }));
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+  });
+});
+
+describe('MenuItem with a shortcut (#241)', () => {
+  it('keeps a disabled item disabled, takes keyshortcuts for a localised shortcut, and is named by its label', async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu label="Edit" trigger={<Button>Edit</Button>}>
+        <MenuItem id="undo" shortcut="Strg+Z" keyshortcuts="Control+Z">Rückgängig</MenuItem>
+        <MenuItem id="paste" shortcut="Ctrl+V" disabled>Paste</MenuItem>
+      </Menu>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const undo = screen.getByRole('menuitem', { name: 'Rückgängig' });
+    expect(undo).toHaveAttribute('aria-keyshortcuts', 'Control+Z');
+    expect(undo).toHaveAccessibleDescription('Strg+Z');
+    // The characters shown are drawn from data-keys, not text in the item.
+    expect(undo.querySelector('.datum-menu-shortcut')).toHaveAttribute('data-keys', 'Strg+Z');
+    expect(undo.querySelector('.datum-menu-shortcut')).toBeEmptyDOMElement();
+    const paste = screen.getByRole('menuitem', { name: 'Paste' });
+    expect(paste).toHaveAttribute('aria-disabled', 'true');
+    expect(paste).toHaveAttribute('aria-keyshortcuts', 'Control+V');
   });
 });
 

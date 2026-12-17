@@ -12,9 +12,11 @@
  *
  *   <div class="datum-popover" popover id="m" data-kind="menu">
  *     <div class="datum-menu" role="menu" aria-label="View">
- *       <div class="datum-menu-item" role="menuitem" tabindex="-1">
- *         <span class="datum-menu-item-label">Reset layout</span>
- *         <kbd class="datum-menu-shortcut">Ctrl+0</kbd>
+ *       <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-labelledby="m-reset"
+ *            aria-keyshortcuts="Control+0" aria-describedby="m-reset-key">
+ *         <span class="datum-menu-item-label" id="m-reset">Reset layout</span>
+ *         <kbd class="datum-menu-shortcut" data-keys="Ctrl+0" aria-hidden="true"></kbd>
+ *         <span class="datum-visually-hidden" id="m-reset-key">Ctrl+0</span>
  *       </div>
  *       <hr class="datum-menu-separator">
  *       <div class="datum-menu-heading">Panels</div>
@@ -23,6 +25,13 @@
  *            tabindex="-1"><span class="datum-menu-item-label">Export</span></div>
  *     </div>
  *   </div>
+ *
+ * A shortcut is a hint, not part of the item's label (WCAG 2.5.3). It is drawn from the <kbd>'s data-keys, so
+ * its characters are not text in the item and a checker does not count them in the item's visible name; the
+ * same text, visually hidden, is the item's description, so the item is named by its label (aria-labelledby),
+ * not by its content, which would take the hidden text too; and its ARIA form, keys joined by "+", is the
+ * item's aria-keyshortcuts (#241). A <kbd> with the text inside still draws, and axe then reports
+ * label-content-name-mismatch on the item.
  *
  * An item with aria-haspopup opens a submenu, and draws the mark that says so; the submenu is
  * another .datum-popover[data-kind="menu"], placed beside the item. An item with
@@ -203,6 +212,12 @@
 
   .datum-menu-item-note[data-break="anywhere"] {
     word-break: break-all;
+  }
+
+  /* A shortcut drawn from its data-keys: its characters are not text in the item, so a checker does not
+   * count them in the item's visible name (#241). The text is said in a visually hidden description. */
+  .datum-menu-shortcut[data-keys]::before {
+    content: attr(data-keys);
   }
 
   .datum-menu-shortcut {

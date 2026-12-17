@@ -26,7 +26,6 @@ import {
   Focusable,
   Header,
   Heading,
-  Keyboard,
   Menu as AriaMenu,
   MenuItem as AriaMenuItem,
   MenuSection as AriaMenuSection,
@@ -45,10 +44,11 @@ import {
   type Selection,
 } from 'react-aria-components';
 import { leadSeparator } from './HelpLead';
+import { ariaKeyShortcuts } from './keyshortcuts';
 import { AnchoredTooltip, type AnchorRect } from './AnchoredTooltip';
 import { useOverlayRoot } from './DatumRoot';
 import { focusableIn, useNextInteraction, useOneOpenTip } from './interaction';
-import { assignRef, cx, isRtl, nextIndex } from './internal';
+import { assignRef, cx, ids, isRtl, nextIndex } from './internal';
 import { Said, useSaid } from './Reason';
 
 /** One element that accepts a ref and its press or focus props, usually a DATUM Button. */
@@ -207,8 +207,17 @@ type MenuItemProps = {
   id: string;
   children: ReactNode;
   icon?: ReactNode;
-  /** The keyboard shortcut, shown as text. It does not bind the key. */
+  /**
+   * The keyboard shortcut, shown as text. It does not bind the key. It describes the item, and its ARIA form
+   * ("Ctrl+Z" is "Control+Z") is the item's `aria-keyshortcuts`. It is drawn, not text in the item, so a
+   * checker does not count it in the item's visible name: the name is the label alone (#241).
+   */
   shortcut?: string;
+  /**
+   * The shortcut's `aria-keyshortcuts`, where it is not read from `shortcut`: a localised one ("Strg+Z" is
+   * "Control+Z"), or one with keys of its own. Key values joined by "+", several separated by a space.
+   */
+  keyshortcuts?: string;
   /** Destructive: says so in colour as well as in its wording. */
   danger?: boolean;
   /** Skipped by the arrow keys. Use it for an item that cannot become available here. */
@@ -259,7 +268,7 @@ type MenuItemProps = {
   onAction?: (anchor: MenuAnchor | null) => void;
 };
 
-export function MenuItem({ id, children, icon, shortcut, danger, disabled, unavailable, textValue, note, noteMono, reason, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
+export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, disabled, unavailable, textValue, note, noteMono, reason, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
   const menu = useContext(MenuActionContext);
   const say = useContext(MenuSayContext);
   const item = useRef<HTMLDivElement>(null);
@@ -279,7 +288,9 @@ export function MenuItem({ id, children, icon, shortcut, danger, disabled, unava
   // Not React Aria's description slot: it looks for that once, as the item is drawn, and an item can become
   // unavailable while its menu is open (#215).
   const textId = useId();
-  const describedBy = note || hidden ? textId : undefined;
+  const keyId = useId();
+  const describedBy = ids(note || hidden ? textId : null, shortcut ? keyId : null);
+  const keys = keyshortcuts ?? ariaKeyShortcuts(shortcut);
   const run = () => {
     const anchor = menu.anchor();
     onAction?.(anchor);
@@ -294,7 +305,8 @@ export function MenuItem({ id, children, icon, shortcut, danger, disabled, unava
     <AriaMenuItem ref={item} id={id} className="datum-menu-item" data-tone={danger ? 'error' : undefined} isDisabled={disabled}
       aria-describedby={describedBy}
       shouldCloseOnSelect={unavailable ? false : undefined}
-      render={unavailable ? (props) => <div {...(props as ComponentProps<'div'>)} aria-disabled="true" /> : undefined}
+      // React Aria passes neither attribute on, so the item's element takes them here.
+      render={unavailable || keys ? (props) => <div {...(props as ComponentProps<'div'>)} aria-disabled={unavailable ? 'true' : (props as ComponentProps<'div'>)['aria-disabled']} aria-keyshortcuts={keys} /> : undefined}
       textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
       onAction={unavailable ? explain : run}>
       {({ isFocused }) => (
@@ -304,13 +316,17 @@ export function MenuItem({ id, children, icon, shortcut, danger, disabled, unava
           <span className="datum-menu-item-label">
             <Text slot="label">{children}</Text>
             {note || hidden ? (
-              <span id={describedBy} className={note ? cx('datum-menu-item-note', noteMono && 'datum-mono') : 'datum-visually-hidden'}
+              <span id={textId} className={note ? cx('datum-menu-item-note', noteMono && 'datum-mono') : 'datum-visually-hidden'}
                 data-break={note && noteMono ? 'anywhere' : undefined}>
                 {note}{note && hidden ? <span className="datum-visually-hidden"> {hidden}</span> : null}{note ? null : hidden}
               </span>
             ) : null}
           </span>
-          {shortcut ? <Keyboard className="datum-menu-shortcut">{shortcut}</Keyboard> : null}
+          {/* The shortcut is drawn, from data-keys, and said in the item's description and aria-keyshortcuts. Its
+              characters are not text in the item, so they are not counted in its visible name, which is the label
+              alone: a shortcut is a hint, not part of the label (#241, WCAG 2.5.3). */}
+          {shortcut ? <kbd className="datum-menu-shortcut" data-keys={shortcut} aria-hidden="true" /> : null}
+          {shortcut ? <span id={keyId} className="datum-visually-hidden">{shortcut}</span> : null}
           {helpText ? <span className="datum-menu-item-help" data-variant={helpVariant === 'warning' ? 'warning' : undefined} aria-hidden="true" /> : null}
           {(why ?? about) && isFocused ? <MenuItemTip text={(why ?? about)!} lead={lead} item={item} chosen={why ? chosen : 0} onUnpin={unpin} /> : null}
         </>
