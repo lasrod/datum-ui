@@ -52,7 +52,9 @@ function ChoiceFieldMatrix() {
     ['rest', () => <ChoiceField<Lang> {...base} options={two} value={en} />],
     ['pending, text', () => <ChoiceField<Lang> {...base} options={two} value={en} draft={{ text: `${NAMES.en}, as tested`, choice: 'en' }} />],
     ['pending, choice', () => <ChoiceField<Lang> {...base} options={two} value={en} draft={{ text: NAMES.en, choice: 'ja' }} />],
-    ['refused', () => <ChoiceField<Lang> {...base} options={two} value={en} draft={{ text: 'Braking', choice: 'en' }} error={l.taken} />],
+    ['refused, text', () => <ChoiceField<Lang> {...base} options={two} value={en} draft={{ text: 'Braking', choice: 'en' }} error={l.taken} errorPart="text" />],
+    ['refused, choice', () => <ChoiceField<Lang> {...base} options={two} value={en} draft={{ text: NAMES.en, choice: 'ja' }} error={l.noJapanese} errorPart="choice" />],
+    ['refused, pair', () => <ChoiceField<Lang> {...base} options={two} value={en} draft={{ text: NAMES.ja, choice: 'ja' }} error={l.takenInJapanese} />],
     ['hint', () => <ChoiceField<Lang> {...base} options={two} value={en} hint={l.hint} />],
     ['a third language', () => <ChoiceField<Lang> {...base} options={three} value={{ text: NAMES.de, choice: 'de' }} />],
     ['read-only', () => <ChoiceField<Lang> {...base} options={two} value={en} readOnly />],
@@ -106,7 +108,7 @@ function ChoiceFieldDemo() {
 /** The Choice field block on the Components page. */
 export function ChoiceFieldSpecimen() {
   return (
-    <Block title="Choice field" note="A single-line text whose value carries one of a few options, such as a name and its language (decisions/0051). The choice is a segmented control at the field's height, before the text, and wraps above it when the field is narrow (the second field is 11rem). Text and choice are one draft: both boundaries dash while either differs from what is stored; Escape puts both back; Enter, or focus leaving the whole field, commits both as one value, once, and never during an input method's composition. Each option shows a code and is named by the language, in the interface's language; the text takes the chosen option's lang. Tab reaches the choice (arrows inside), then the text. Refused, both boundaries take the error colour, with the owner's reason under the field. Read-only shows the code as text. Unavailable keeps its Tab stops and says why.">
+    <Block title="Choice field" note="A single-line text whose value carries one of a few options, such as a name and its language (decisions/0051). The choice is a segmented control at the field's height, before the text, and wraps above it when the field is narrow (the second field is 11rem). Text and choice are one draft: both boundaries dash while either differs from what is stored; Escape puts both back; Enter, or focus leaving the whole field, commits both as one value, once, and never during an input method's composition. Each option shows a code and is named by the language, in the interface's language; the text takes the chosen option's lang. Tab reaches the choice (arrows inside), then the text. Refused, the boundary of the part the owner's reason is about takes the error colour (the text, the choice, or both for the pair), with the reason under the field; a part not refused keeps its dash. Read-only shows the code as text. Unavailable keeps its Tab stops and says why.">
       <div className="wb-surface"><ChoiceFieldDemo /></div>
       <ChoiceFieldMatrix />
     </Block>

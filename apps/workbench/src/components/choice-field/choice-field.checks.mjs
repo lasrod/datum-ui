@@ -127,6 +127,39 @@ export default async function choiceFieldChecks({ hash, check, open }) {
     await page.context().close();
   }
 
+  // Choice field: a refusal marks only the part it is about, by colour and aria-invalid alike (#255)
+  {
+    const page = await open(hash({ page: 'components' }));
+    const parts = await page.evaluate(() => {
+      const matrix = document.querySelector('[data-testid="choice-field-states"]');
+      const heads = [...matrix.querySelectorAll(':scope > .wb-matrix-head')];
+      const error = getComputedStyle(matrix).getPropertyValue('--datum-status-error').trim();
+      const probe = document.createElement('span');
+      probe.style.color = error;
+      document.body.append(probe);
+      const red = getComputedStyle(probe).color;
+      probe.remove();
+      const read = (row) => {
+        const cell = heads.find((head) => head.textContent === row).nextElementSibling;
+        const input = cell.querySelector('.datum-input');
+        const group = cell.querySelector('.datum-segmented-group');
+        const box = getComputedStyle(cell.querySelector('.datum-input-group'));
+        const edge = getComputedStyle(cell.querySelector('.datum-segmented'), '::after');
+        return {
+          text: [box.borderTopColor === red, box.borderTopStyle, input.getAttribute('aria-invalid')],
+          choice: [edge.borderTopColor === red, edge.borderTopStyle, group.getAttribute('aria-invalid')],
+        };
+      };
+      return { text: read('refused, text'), choice: read('refused, choice'), pair: read('refused, pair') };
+    });
+    const marked = ([isRed, style, invalid]) => isRed && style === 'solid' && invalid === 'true';
+    const left = ([isRed, style, invalid]) => !isRed && style === 'dashed' && invalid === null;
+    check('choice field: a refused text is marked on the text only, and the choice keeps its dash (#255)', marked(parts.text.text) && left(parts.text.choice), JSON.stringify(parts.text));
+    check('choice field: a refused choice is marked on the choice only, and the text keeps its dash (#255)', marked(parts.choice.choice) && left(parts.choice.text), JSON.stringify(parts.choice));
+    check('choice field: a refused pair is marked on both (#255)', marked(parts.pair.text) && marked(parts.pair.choice), JSON.stringify(parts.pair));
+    await page.context().close();
+  }
+
   // Case languages: a changed language is one edit, said at the choice with Undo
   {
     const page = await open(hash({ page: 'screen-languages', view: 'specimen' }));

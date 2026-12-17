@@ -55,6 +55,11 @@ type SegmentedProps<V extends string> = {
   hint?: ReactNode;
   /** Error text. Sets aria-invalid, draws the error boundary, describes the group and replaces the hint. */
   error?: ReactNode;
+  /**
+   * Invalid, with the message elsewhere: aria-invalid and the error boundary, and no message of its own. For a
+   * group whose owner describes it, as a `ChoiceField` does when its choice is what was refused.
+   */
+  invalid?: boolean;
   /** Text prefix that marks the message as an error without relying on colour. Localise it. */
   errorLabel?: ReactNode;
   /** Ids of text that describes the question, such as the statement it is about. Read before the message. */
@@ -81,6 +86,7 @@ export function SegmentedControl<V extends string>({
   required,
   hint,
   error,
+  invalid,
   errorLabel = 'Error',
   'aria-describedby': describedBy,
   className,
@@ -91,7 +97,7 @@ export function SegmentedControl<V extends string>({
   const message = error ?? hint;
   return (
     <fieldset ref={ref} className={cx('datum-segmented-group', className)} disabled={disabled} role="radiogroup"
-      aria-required={required ? true : undefined} aria-invalid={error ? true : undefined}
+      aria-required={required ? true : undefined} aria-invalid={error || invalid ? true : undefined}
       aria-describedby={ids(describedBy, message ? messageId : null)}>
       <legend className={showLegend ? 'datum-field-label' : 'datum-visually-hidden'}>{legend}</legend>
       <div className="datum-segmented">
