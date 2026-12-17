@@ -205,3 +205,68 @@ it('sets an identifier or a code in mono, and not its label (#214)', () => {
 it('gives a product the lang the fields set, for text in a language of its own (#196)', () => {
   expect([langOf('en_US'), langOf('ja'), langOf(null), langOf(undefined)]).toEqual(['en-US', 'ja', '', undefined]);
 });
+
+describe('Field, an error that comes while it has focus (#251)', () => {
+  const view = (error?: string, multiline = false) => (
+    <>
+      {multiline
+        ? <Field multiline label="Language tag" error={error} errorLabel="Error" defaultValue="" />
+        : <Field label="Language tag" error={error ? <>{error}</> : undefined} errorLabel="Error" defaultValue="" />}
+      <button type="button">Elsewhere</button>
+    </>
+  );
+  const region = () => screen.getByRole('status');
+
+  it.each([false, true])('says it once in a polite region, again only for a new error (multiline %s)', async (multiline) => {
+    const user = userEvent.setup();
+    const { rerender } = render(view(undefined, multiline));
+    const field = screen.getByRole('textbox', { name: 'Language tag' });
+    expect(region()).toBeEmptyDOMElement();
+    await user.click(field);
+    await user.type(field, 'e n');
+    rerender(view('Enter a language tag, such as en, de or ja-JP.', multiline));
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(region()).toHaveTextContent('Error: Enter a language tag, such as en, de or ja-JP.');
+    const first = region().firstElementChild;
+    // The same error, given as new elements: not said again.
+    rerender(view('Enter a language tag, such as en, de or ja-JP.', multiline));
+    expect(region().firstElementChild).toBe(first);
+    // A new error is.
+    rerender(view('A tag has no spaces.', multiline));
+    expect(region()).toHaveTextContent('Error: A tag has no spaces.');
+    expect(region().firstElementChild).not.toBe(first);
+    // Gone, the region is empty.
+    rerender(view(undefined, multiline));
+    expect(region()).toBeEmptyDOMElement();
+  });
+
+  it('empties the region when the focus leaves, and says nothing for an error it starts with, autofocused (#251)', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(view());
+    const field = screen.getByRole('textbox', { name: 'Language tag' });
+    await user.click(field);
+    rerender(view('A tag has no spaces.'));
+    expect(region()).toHaveTextContent('Error: A tag has no spaces.');
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    expect(region()).toBeEmptyDOMElement();
+    // Changed while the focus is elsewhere: still nothing in the region.
+    rerender(view('Enter a language tag.'));
+    expect(region()).toBeEmptyDOMElement();
+  });
+
+  it('says nothing for an error a field starts with, though it takes the focus as it is drawn', () => {
+    // eslint-disable-next-line jsx-a11y/no-autofocus
+    render(<Field label="Language tag" error="Enter a language tag." autoFocus defaultValue="" />);
+    expect(screen.getByRole('textbox', { name: 'Language tag' })).toHaveFocus();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('says nothing for an error that comes while the focus is elsewhere: the description is read when it arrives', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(view());
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    rerender(view('Enter a language tag, such as en, de or ja-JP.'));
+    expect(region()).toBeEmptyDOMElement();
+    expect(screen.getByRole('textbox', { name: 'Language tag' })).toHaveAccessibleDescription('Error: Enter a language tag, such as en, de or ja-JP.');
+  });
+});

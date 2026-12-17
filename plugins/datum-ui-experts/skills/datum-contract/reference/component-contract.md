@@ -1084,7 +1084,8 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
 - A name that includes a target must start with the visible text (WCAG 2.5.3):
   `road_0412: open Target 2`, not `Open Target 2`.
 - A draft problem is on the field: `aria-invalid`, and a text-prefixed message saying what to
-  enter. A committed problem is a diagnostic, and stays in the diagnostics view. A draft
+  enter. One that appears or changes while the field has focus is also said once in the field's polite
+  region, since a description that changes under focus is not read (WCAG 4.1.3, #251). A committed problem is a diagnostic, and stays in the diagnostics view. A draft
   never shows up in diagnostics, and a diagnostic never blocks Apply.
 - A choice that must not be made for the person starts with no value: a `SegmentedControl` with
   `value={null}` and `required`, described by what it is about (`aria-describedby`). Not yet answered
