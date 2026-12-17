@@ -13,6 +13,8 @@ break the contract, and this file says how to migrate. See
 - A single-line `input.datum-input` with no `.datum-input-group` takes the error boundary when `aria-invalid="true"`,
   and its focus ring moves outside it; disabled, it takes the divider boundary on the panel fill, as a group and a text
   area do (#254).
+- A segment of a segmented choice is the control's full height, in every row: it was 1px short, so a choice that
+  wrapped failed WCAG 2.5.8 (target size). A single row looks as before; wrapped rows are a pixel taller each (#246).
 
 ## 0.4.2
 
