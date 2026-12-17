@@ -3204,6 +3204,13 @@
  * what holds the list needs at least 8px of inline padding.
  *
  *   <ul class="datum-list" role="listbox" aria-label="Recent files" data-action data-inset>…</ul>
+ *
+ * The row a context menu is open for (decisions/0065, #252), in a list or a tree: data-context-target on
+ * it while the menu is open, removed when it closes. It shows only on a row that is not selected. React's
+ * useContextMenu sets and removes it; without React the page does. The mark is visual only: name the menu
+ * after its row, and its destructive items too ("Delete Pedestrian 3").
+ *
+ *     <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1" data-context-target>…</li>
  */
 @property --datum-level {
   syntax: "<integer>";
@@ -3384,6 +3391,20 @@
     box-shadow: inset calc(var(--datum-focus-width) + var(--datum-stroke-active)) 0 0 var(--datum-selection-indicator);
   }
 
+  /* The row a context menu is open for, when it is not the selected row (decisions/0065, #252): a 1px outline
+   * in the control line, inside the row, following its corners in an inset list. A selected row needs
+   * nothing more: the selection already shows it. Written as the row marked, then the focused one restated,
+   * so the focus ring wins, rather than :not(:focus-visible). */
+  .datum-list-item[data-context-target]:not([aria-selected="true"]) {
+    outline: var(--datum-stroke-structural) solid var(--datum-line-control);
+    outline-offset: calc(-1 * var(--datum-stroke-structural));
+  }
+
+  .datum-list-item[data-context-target]:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
   .datum-list-item[aria-disabled="true"] {
     color: var(--datum-text-disabled);
   }
@@ -3445,12 +3466,26 @@
       inset-block: calc(2 * var(--datum-focus-width));
       inset-inline-start: calc(2 * var(--datum-focus-width));
     }
+
+    /* The context menu's row: 1px in the text colour, thinner than the 2px ring and not the selection's 4px
+     * bar. After the action list's rows lose their outline, so it shows there too; then the focused one
+     * restated, so the ring wins. */
+    .datum-list-item[data-context-target]:not([aria-selected="true"]) {
+      outline: var(--datum-stroke-structural) solid CanvasText;
+      outline-offset: calc(-1 * var(--datum-stroke-structural));
+    }
+
+    .datum-list-item[data-context-target]:focus-visible {
+      outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
   }
 }
 /* Tree (outliner with expand and collapse).
  *
  * A tree is a vertical collection: its rows are list rows (list.css), with the same
- * selection edge, focus ring, hover and indentation. This file adds the disclosure mark
+ * selection edge, focus ring, hover, indentation and mark for the row a context menu is open
+ * for (data-context-target, decisions/0065). This file adds the disclosure mark
  * and the long-tree rendering hint.
  *
  * Rows are siblings in one list, in visible order, each with aria-level, aria-setsize and
