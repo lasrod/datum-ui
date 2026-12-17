@@ -1047,7 +1047,9 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
   something else in a later render (#199). Options show a code, and
   `accessibleName` is read after it ("DE German"), or is the whole name where it starts with the code. An option for no language shows
   "None" and is read "None no language", with `lang=""`: a dash is no value, and there is one. (`languageCode` is empty for
-  it.) A refusal marks both boundaries and stands under the field.
+  it.) A refusal marks the part it is about, by colour and `aria-invalid`: the text, the choice, or both, for
+  a reason that names no part (`{ reason, part }` from `onCommit`, or `errorPart`). It stands under the field, in
+  both parts' descriptions (#255).
   - **Not in a dialog whose button commits** (#228). There the button is the one commit, so two controls are still one
     draft: a `SegmentedControl` for the choice above a `Field` for the text, with the chosen option's `lang` on the
     `Field`. Enter confirms the dialog, Escape closes it, and leaving the field does nothing. A refusal is the

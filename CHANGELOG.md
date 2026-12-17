@@ -6,6 +6,17 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Changed
+
+- **A refused `ChoiceField` marks only the part its reason is about** (#255, decisions/0051 rule 10). A name a
+  file cannot hold no longer makes its language look wrong. `onCommit` may return `{ reason, part }`, with `part`
+  `'text'`, `'choice'` or `'both'`, and `error` takes `errorPart`; only that part takes the error colour and
+  `aria-invalid`, and a part not refused keeps its pending dash. A reason alone is about the pair and looks as
+  before. `SegmentedControl` takes `invalid`, for a group whose message is elsewhere. **To migrate:** nothing in
+  React; return `{ reason, part: 'text' }` where a reason is about the text. Plain HTML now marks each part by its
+  own `aria-invalid`: for a refused pair, put `aria-invalid="true"` on the fieldset as well as on the input, which
+  alone now means the text.
+
 ## 0.4.3
 
 Since 0.4.2: six fixes found taking DATUM into Assurance Forge. A refused `ChoiceField` draft is said once (#255); a

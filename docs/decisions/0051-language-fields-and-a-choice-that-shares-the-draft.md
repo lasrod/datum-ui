@@ -70,13 +70,14 @@ drafts with two commits.
    conversion. A press inside that leaves focus nowhere, as a click on a radio does in Safari, is not
    leaving it, and focus is put on the radio chosen; if focus is not in the field once the click is over (a
    press on the gap, or on the segment already chosen), it has left, and the draft commits.
-10. **The owner decides.** `onCommit` may return a reason, at once or from a promise: the draft stays, both
-    boundaries take the error colour, the reason is under the field with its prefix, and it is said in a
-    polite region; it clears when the draft changes. An answer to an entry since changed is ignored, so a late
+10. **The owner decides.** `onCommit` may return a reason, at once or from a promise: the draft stays, the
+    part the reason is about takes the error colour and `aria-invalid` (the text, the choice, or both: a reason
+    alone is about the pair, and `{ reason, part }` names the part), the reason is under the field with its
+    prefix, and it is said in a polite region; it clears when the draft changes. An answer to an entry since changed is ignored, so a late
     acceptance never clears a newer refusal. A commit that fails, by a throw or a rejected promise, applied
     nothing: the draft stays, not applied, and the next Enter or leaving sends it again; reporting the
     failure is the owner's (a throw is not swallowed). `error` says the same for a reason that arrives some
-    other way. A value that changes while the field has no focus takes its draft away (an undo); with focus,
+    other way, with `errorPart` for its part. A value that changes while the field has no focus takes its draft away (an undo); with focus,
     the draft stays unless it equals the new value. `draft` and `onDraftChange` let the owner hold the
     draft, so it outlives the field.
 11. **Wrapping is intrinsic.** The text takes what the choice leaves, down to 8em (in its own size, so it
@@ -114,6 +115,14 @@ drafts with two commits.
   against changes. It was: Enter, then leaving the field, sent the same draft twice and said its refusal twice,
   though leaving is no new decision. Enter on it still takes the key, so a dialog's form is not submitted with a
   refused field. Typing it again, even to the same words, is a new draft and is sent.
+- **Changed by #255.** A refusal marked both boundaries whatever it was about, so a name a file cannot hold made
+  its language look wrong too. Now only the part the reason is about takes the error colour and `aria-invalid`,
+  as a date input made of several fields marks only the field in error (GOV.UK's date input). The owner says
+  which, since only it knows what its reason is about; a reason that does not say is about the pair, and looks as
+  before. A part not refused keeps its pending dash: the draft is still not applied. The reason is in both parts'
+  descriptions, so it is heard from either. Where no choice is drawn (read-only, or one option), the text is
+  the part there is. Chosen by the owner from screenshots of three options; the others were the old look, and
+  only the text ever red, which points at the wrong part when the language is what was refused.
 - **Added by #199.** A field can stop being editable with a draft and the focus in it, as when a panel goes
   read-only while the next object loads. The draft was then dropped without a word. Now what was typed or chosen
   and not yet sent is sent as the field stops being editable: nothing more can be typed, and the field still shows

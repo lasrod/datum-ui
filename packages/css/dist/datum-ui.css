@@ -1736,8 +1736,11 @@
  * States, on .datum-choice-field and its parts:
  *   data-state="pending"         a draft of text, choice or both: both boundaries dashed. Put the
  *                                words ("Not applied") in the text's and the group's description.
- *   aria-invalid="true" on the   the owner refused the draft: both boundaries in the error colour, a
- *   input                        text-prefixed message under the field, in both descriptions.
+ *   aria-invalid="true"          the owner refused the draft: the boundary of the part the reason is
+ *                                about in the error colour, on the input (the text), on the fieldset
+ *                                (the choice), or on both (the pair, and a reason that does not say).
+ *                                A text-prefixed message under the field, in both descriptions, either
+ *                                way. A part not refused keeps its pending dash (#255).
  *   readonly on the input        shown, not edited: in place of the group, the chosen code as text,
  *                                .datum-choice-field-value, in the text's description.
  *   aria-disabled="true" on the  unavailable: the text and every segment keep their Tab stops and say
@@ -1796,9 +1799,10 @@
     outline-offset: var(--datum-optical-offset-1);
   }
 
-  /* Refused: the owner refused the pair, so both boundaries take the error colour. */
-  .datum-choice-field:has(.datum-input[aria-invalid="true"]) > .datum-input-group,
-  .datum-choice-field:has(.datum-input[aria-invalid="true"]) > .datum-segmented-group > .datum-segmented::after {
+  /* Refused: only the part the reason is about takes the error colour, so a refused name does not make
+     its language look wrong (#255). A part not refused keeps its pending dash. */
+  .datum-choice-field > .datum-input-group:has(> .datum-input[aria-invalid="true"]),
+  .datum-choice-field > .datum-segmented-group[aria-invalid="true"] > .datum-segmented::after {
     border-style: solid;
     border-color: var(--datum-status-error);
   }

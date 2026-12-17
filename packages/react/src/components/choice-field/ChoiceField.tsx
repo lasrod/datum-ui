@@ -7,6 +7,17 @@ import { OptionName, SegmentedControl, type Option } from '../../Selection';
 /** The value: a text and the option it carries, such as a name and its language. One value, committed whole. */
 export type ChoiceFieldValue<V extends string> = { text: string; choice: V };
 
+/** Which part of the value a refusal is about: the text, the choice, or the two together. */
+export type ChoiceFieldPart = 'text' | 'choice' | 'both';
+
+/**
+ * A refusal that says which part it is about, so that only that part is marked (#255): a name a file cannot
+ * hold is the text's, a language the case does not offer is the choice's, a name taken in that language is both.
+ */
+export type ChoiceFieldRefusal = { reason: string; part: ChoiceFieldPart };
+
+type Reply = string | ChoiceFieldRefusal | void;
+
 export type ChoiceFieldOption<V extends string> = Option<V> & {
   /** The `lang` the text takes while this option is chosen, when the options are languages. */
   lang?: string;
@@ -29,11 +40,12 @@ type ChoiceFieldCommon<V extends string> = {
    * field read-only first, with the `value` and the `onCommit` it had, and show something else in a later
    * render. Return a reason to refuse it, at
    * once or later: the draft stays, marked, with the reason under it, until it changes, and is not sent again
-   * until then: Enter again, or leaving the field, is no new decision. A throw or a rejected
+   * until then: Enter again, or leaving the field, is no new decision. A reason alone marks both parts; return
+   * `{ reason, part }` to mark only the part it is about. A throw or a rejected
    * promise applied nothing: the draft stays, not applied, and the next Enter, leaving an editable field, or
    * its ceasing to be editable sends it again.
    */
-  onCommit: (next: ChoiceFieldValue<V>) => string | void | Promise<string | void>;
+  onCommit: (next: ChoiceFieldValue<V>) => Reply | Promise<Reply>;
   /**
    * A draft to start from, or, with `onDraftChange`, the draft the owner holds, so it outlives the field.
    * Undefined is no draft.
@@ -45,6 +57,8 @@ type ChoiceFieldCommon<V extends string> = {
   hint?: ReactNode;
   /** The owner's refusal, for a reason that arrives some other way. Marks the field invalid and replaces the hint. */
   error?: ReactNode;
+  /** The part `error` is about, the only one marked: `'both'` by default. */
+  errorPart?: ChoiceFieldPart;
   /** Text prefix that marks the message as an error without relying on colour. Localise it. */
   errorLabel?: ReactNode;
   /** Read with a field that has a draft. "Not applied" by default. */
@@ -97,6 +111,10 @@ export type ChoiceFieldProps<V extends string> = ChoiceFieldCommon<V> & (
 
 const same = <V extends string>(a: ChoiceFieldValue<V>, b: ChoiceFieldValue<V>) => a.text === b.text && a.choice === b.choice;
 
+/** A reply's refusal, if it is one. A reason alone is about the pair. */
+const refusalOf = (reply: Reply): ChoiceFieldRefusal | null =>
+  typeof reply === 'string' ? (reply ? { reason: reply, part: 'both' } : null) : reply && reply.reason ? reply : null;
+
 const composing = (event: KeyboardEvent) => event.nativeEvent.isComposing || event.keyCode === 229;
 
 /**
@@ -117,6 +135,7 @@ export function ChoiceField<V extends string>({
   onDraftChange,
   hint,
   error,
+  errorPart = 'both',
   errorLabel = 'Error',
   pendingLabel = 'Not applied',
   readOnly,
@@ -147,7 +166,7 @@ export function ChoiceField<V extends string>({
   const draft = controlled ? given : own;
   const shown = draft ?? value;
   const pending = !!draft && !same(draft, value);
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<ChoiceFieldRefusal | null>(null);
   // The draft the owner refused, and the stored value it was refused against, while its refusal is shown:
   // leaving the field or pressing Enter again on it is no new decision, so it is not sent, nor its refusal said,
   // again (#255). A new stored value is a new question, and the draft is sent again.
@@ -191,11 +210,11 @@ export function ChoiceField<V extends string>({
   const offered = options.length >= 2;
   const chosen = options.find((option) => option.value === shown.choice);
 
-  const refuse = (text: string, draft: ChoiceFieldValue<V>, against: ChoiceFieldValue<V>) => {
+  const refuse = (refusal: ChoiceFieldRefusal, draft: ChoiceFieldValue<V>, against: ChoiceFieldValue<V>) => {
     unsent.current = false;
     refusedDraft.current = { draft, against };
-    setRefused(text);
-    setSaid((last) => ({ text, key: (last?.key ?? 0) + 1 }));
+    setRefused(refusal);
+    setSaid((last) => ({ text: refusal.reason, key: (last?.key ?? 0) + 1 }));
   };
 
   // The value sent and not yet answered: Enter and then leaving the field send it once.
@@ -210,11 +229,12 @@ export function ChoiceField<V extends string>({
     const held = refusedDraft.current;
     if (held && same(held.draft, current) && same(held.against, stored)) return true;
     sent.current = current;
-    const answer = (reply: string | void) => {
+    const answer = (reply: Reply) => {
       if (sent.current === current) sent.current = null;
       // An answer to an entry since changed says nothing about the entry there now.
       if (!latest.current.draft || !same(latest.current.draft, current)) return;
-      if (typeof reply === 'string' && reply) refuse(reply, current, stored);
+      const refusal = refusalOf(reply);
+      if (refusal) refuse(refusal, current, stored);
       else {
         clearRefusal();
         setDraft(undefined);
@@ -227,15 +247,15 @@ export function ChoiceField<V extends string>({
       sent.current = null;
       unsent.current = true;
     };
-    let reply: string | void | Promise<string | void>;
+    let reply: Reply | Promise<Reply>;
     try {
       reply = send(current);
     } catch (thrown) {
       failed();
       throw thrown;
     }
-    if (reply && typeof (reply as Promise<string | void>).then === 'function') (reply as Promise<string | void>).then(answer, failed);
-    else answer(reply as string | void);
+    if (reply && typeof (reply as Promise<Reply>).then === 'function') (reply as Promise<Reply>).then(answer, failed);
+    else answer(reply as Reply);
     return true;
   };
 
@@ -330,8 +350,14 @@ export function ChoiceField<V extends string>({
 
   useUnavailableWarning('ChoiceField', unavailable, !!reason);
   const why = unavailable && reason ? reason : undefined;
-  const problem = refused ?? error;
+  const problem = refused?.reason ?? error;
   const message = problem ?? hint;
+  // Only the part a refusal is about is marked, by colour and by aria-invalid alike (#255). Where no choice is
+  // drawn, the text is the only part there is.
+  const part = problem ? (refused?.part ?? errorPart) : null;
+  const choiceDrawn = offered && !readOnly;
+  const textInvalid = !!part && (part !== 'choice' || !choiceDrawn);
+  const choiceInvalid = !!part && part !== 'text' && choiceDrawn;
   const row = !!(toggletip || status) && !hideLabel && label !== undefined;
 
   const choice = !offered ? null : readOnly ? (
@@ -346,6 +372,7 @@ export function ChoiceField<V extends string>({
       value={shown.choice}
       onChange={choose}
       disabled={disabled}
+      invalid={choiceInvalid}
       aria-describedby={ids(pending ? pendingId : null, message ? messageId : null)}
     />
   );
@@ -381,7 +408,7 @@ export function ChoiceField<V extends string>({
             readOnly={readOnly || unavailable}
             disabled={disabled}
             aria-disabled={unavailable || undefined}
-            aria-invalid={problem ? true : undefined}
+            aria-invalid={textInvalid || undefined}
             aria-describedby={ids(row && status ? statusId : null, describedBy, readOnly && offered ? codeId : null, pending ? pendingId : null, why ? reasonId : null, message ? messageId : null)}
             onChange={(event) => { if (editable && !retyping.current) change({ text: event.target.value, choice: shown.choice }); }}
           />

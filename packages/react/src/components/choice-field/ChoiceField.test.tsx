@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { ChoiceField, FieldLabel, Status, type ChoiceFieldOption, type ChoiceFieldValue } from '../../index';
+import { ChoiceField, FieldLabel, Status, type ChoiceFieldOption, type ChoiceFieldRefusal, type ChoiceFieldValue } from '../../index';
 
 type Lang = 'en' | 'ja' | 'de';
 const OPTIONS: ChoiceFieldOption<Lang>[] = [
@@ -13,7 +13,7 @@ const OPTIONS: ChoiceFieldOption<Lang>[] = [
 
 function Name({ start = { text: 'Braking is safe', choice: 'en' as Lang }, onCommit = () => undefined, ...rest }: {
   start?: ChoiceFieldValue<Lang>;
-  onCommit?: (next: ChoiceFieldValue<Lang>) => string | void | Promise<string | void>;
+  onCommit?: (next: ChoiceFieldValue<Lang>) => string | ChoiceFieldRefusal | void | Promise<string | void>;
 } & Partial<React.ComponentProps<typeof ChoiceField<Lang>>>) {
   const [value, setValue] = useState(start);
   return (
@@ -172,11 +172,64 @@ describe('ChoiceField', () => {
     await user.clear(text);
     await user.keyboard('{Enter}');
     expect(text).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-invalid', 'true');
     expect(text).toHaveAccessibleDescription('Not applied Error: Enter a name.');
     expect(screen.getByRole('status')).toHaveTextContent('Error: Enter a name.');
     expect(stored()).toBe('en:Braking is safe');
     await user.type(text, 'B');
     expect(text).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('marks only the part a refusal says it is about, and says the reason from either part (#255)', async () => {
+    const user = userEvent.setup();
+    const reply = vi.fn<(next: ChoiceFieldValue<Lang>) => ChoiceFieldRefusal>();
+    render(<Name onCommit={reply} />);
+    const text = screen.getByRole('textbox', { name: 'Name' });
+    const group = screen.getByRole('radiogroup', { name: 'Name language' });
+    reply.mockReturnValueOnce({ reason: 'A file cannot hold “!”.', part: 'text' });
+    await user.click(text);
+    await user.type(text, '!{Enter}');
+    expect(text).toHaveAttribute('aria-invalid', 'true');
+    expect(group).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByRole('status')).toHaveTextContent('Error: A file cannot hold “!”.');
+    // The choice, unrefused, still says the reason, and that the draft is not applied.
+    expect(group).toHaveAccessibleDescription('Not applied Error: A file cannot hold “!”.');
+    reply.mockReturnValueOnce({ reason: 'This case does not offer Japanese.', part: 'choice' });
+    await user.type(text, '{Backspace}');
+    await user.click(screen.getByRole('radio', { name: 'JA Japanese' }));
+    await user.click(text);
+    await user.keyboard('{Enter}');
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+    expect(text).not.toHaveAttribute('aria-invalid');
+    expect(text).toHaveAccessibleDescription('Not applied Error: This case does not offer Japanese.');
+    reply.mockReturnValueOnce({ reason: 'G2 already has this name in Japanese.', part: 'both' });
+    await user.type(text, '.{Enter}');
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+    expect(text).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('marks the part its error prop names, both by default, and the text where no choice is drawn (#255)', () => {
+    const field = (props: Partial<React.ComponentProps<typeof ChoiceField<Lang>>>) => (
+      <ChoiceField<Lang> label="Name" choiceLegend="Name language" options={OPTIONS} value={{ text: 'Braking', choice: 'en' }}
+        onCommit={() => undefined} error="Taken." {...props} />
+    );
+    const { rerender } = render(field({}));
+    const text = screen.getByRole('textbox', { name: 'Name' });
+    expect(text).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-invalid', 'true');
+    rerender(field({ errorPart: 'text' }));
+    expect(text).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('aria-invalid');
+    rerender(field({ errorPart: 'choice' }));
+    expect(text).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-invalid', 'true');
+    // Read-only, the choice is a code, not a control: the text is the part there is to mark.
+    rerender(field({ errorPart: 'choice', readOnly: true }));
+    expect(text).toHaveAttribute('aria-invalid', 'true');
+    rerender(field({ errorPart: 'choice', options: OPTIONS.slice(0, 1) }));
+    expect(text).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('radiogroup')).toBeNull();
   });
 
   it('does not send a refused draft again, nor say its refusal again, until it changes (#255)', async () => {
