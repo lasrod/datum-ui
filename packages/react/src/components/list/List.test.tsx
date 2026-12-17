@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -1154,6 +1154,108 @@ describe('ListBox with a row action (#253, decisions/0067)', () => {
     // A touch screen's pointer cannot hover (the stand-in's media queries match nothing).
     fireEvent.pointerMove(screen.getByRole('option', { name: /G3/ }), { pointerType: 'mouse' });
     expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('gives the focus to the list when a command takes its row away, from the selected row or the pointer\'s', async () => {
+    const restore = mouse();
+    try {
+      const user = userEvent.setup();
+      function Hiding() {
+        const [rows, setRows] = useState(PROBLEMS);
+        const [v, setV] = useState<string | null>('sn1');
+        return <ListBox label="Problems" value={v} onChange={setV} items={rows}
+          rowAction={{ children: () => <MenuItem id="hide">Hide</MenuItem>, onAction: (_id, value) => {
+            setRows((all) => all.filter((row) => row.value !== value));
+            if (value === v) setV(null);
+          } }} />;
+      }
+      render(<Hiding />);
+      await user.tab();
+      await user.tab();
+      await user.keyboard('{Enter}');
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(screen.getByRole('option', { name: /G3/ })).toHaveFocus());
+      expect(screen.queryByRole('option', { name: /Sn1/ })).toBeNull();
+      // The pointer's row: a command that removes it takes its button too.
+      fireEvent.pointerMove(screen.getByRole('option', { name: /G7/ }), { pointerType: 'mouse', clientX: 1, clientY: 1 });
+      await user.click(screen.getByRole('button', { name: 'Actions for G7: No hazard named' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Hide' }));
+      await waitFor(() => expect(screen.getByRole('option', { name: /G3/ })).toHaveFocus());
+      expect(document.activeElement).not.toBe(document.body);
+    } finally {
+      restore();
+    }
+  });
+
+  it('gives the focus to the list when a command selects the pointer\'s row, whose button then goes', async () => {
+    const restore = mouse();
+    try {
+      const user = userEvent.setup();
+      function Choosing() {
+        const [v, setV] = useState<string | null>('sn1');
+        return <ListBox label="Problems" value={v} onChange={setV} items={PROBLEMS}
+          rowAction={{ children: () => <MenuItem id="select">Select</MenuItem>, onAction: (_id, value) => setV(value) }} />;
+      }
+      render(<Choosing />);
+      fireEvent.pointerMove(screen.getByRole('option', { name: /G3/ }), { pointerType: 'mouse' });
+      await user.click(screen.getByRole('button', { name: 'Actions for G3: No evidence linked' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Select' }));
+      await waitFor(() => expect(screen.getByRole('option', { name: /G3/ })).toHaveFocus());
+      expect(screen.getByRole('option', { name: /G3/ })).toHaveAttribute('aria-selected', 'true');
+    } finally {
+      restore();
+    }
+  });
+
+  it('closes the selected row\'s menu when the selection moves, so nothing acts on or marks the wrong row', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    const props = { label: 'Problems', onChange: () => {}, items: PROBLEMS,
+      rowAction: { children: () => <MenuItem id="hide">Hide</MenuItem>, onAction } };
+    const { rerender } = render(<ListBox {...props} value="sn1" />);
+    await user.click(screen.getByRole('button', { name: 'Actions for Sn1: Evidence is stale' }));
+    expect(screen.getByRole('option', { name: /Sn1/, hidden: true })).toHaveAttribute('data-context-target');
+    rerender(<ListBox {...props} value="g7" />);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(screen.getByRole('option', { name: /Sn1/ })).not.toHaveAttribute('data-context-target');
+    expect(screen.getByRole('option', { name: /G7/ })).not.toHaveAttribute('data-context-target');
+    expect(screen.getByRole('button', { name: 'Actions for G7: No hazard named' })).toHaveAttribute('aria-expanded', 'false');
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('has no action on an unavailable selected row, as on an unavailable row under the pointer', () => {
+    const { container } = render(<ListBox label="Problems" value="x" onChange={() => {}}
+      items={[...PROBLEMS, { value: 'x', label: 'Locked', disabled: true }]} rowAction={{ children: () => <MenuItem id="hide">Hide</MenuItem> }} />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(container.querySelector('.datum-list-frame > .datum-list-row-action[hidden]')).not.toBeNull();
+  });
+
+  it('watches an option drawn again for its size, also when the order is the same', () => {
+    const watched = new Set<Element>();
+    const before = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      observe(element: Element) { watched.add(element); }
+      unobserve(element: Element) { watched.delete(element); }
+      disconnect() { watched.clear(); }
+    } as unknown as typeof ResizeObserver;
+    try {
+      const groups = (second: boolean) => [
+        { id: 'a', heading: 'Argument', items: second ? PROBLEMS.slice(0, 1) : PROBLEMS.slice(0, 2) },
+        { id: 'b', heading: 'Hazards', items: second ? PROBLEMS.slice(1) : PROBLEMS.slice(2) },
+      ];
+      const props = { label: 'Problems', value: 'g3', onChange: () => {}, rowAction: { children: () => <MenuItem id="hide">Hide</MenuItem> } };
+      const { rerender } = render(<ListBox {...props} groups={groups(false)} />);
+      const old = screen.getByRole('option', { name: /Sn1/ });
+      expect(watched.has(old)).toBe(true);
+      // Sn1 moves to the next group: the same order, a new element.
+      rerender(<ListBox {...props} groups={groups(true)} />);
+      const now = screen.getByRole('option', { name: /Sn1/ });
+      expect(now).not.toBe(old);
+      expect(watched.has(now)).toBe(true);
+      expect(watched.has(old)).toBe(false);
+    } finally {
+      globalThis.ResizeObserver = before;
+    }
   });
 
   it('works in a grouped list', async () => {

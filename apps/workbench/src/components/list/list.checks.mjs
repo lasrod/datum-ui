@@ -491,6 +491,32 @@ export default async function listChecks({ open, hash, check }) {
     check('list row action: its command acts on that row, which is still not selected and no longer marked',
       said.includes('G3: No evidence linked') && after.selected === 'false' && !after.target, `${said} ${JSON.stringify(after)}`);
 
+    // The rows move under a pointer at rest: the row under it now has the hover, not the one it was on (review of #253).
+    await list.evaluate((el) => { el.scrollTop = 0; });
+    await g3.hover();
+    await list.evaluate((el) => { el.scrollTop = 24; });
+    await page.waitForTimeout(100);
+    const still = await demo.evaluate((box) => ({
+      g3: box.querySelector('[role="option"][data-index="0"]').hasAttribute('data-hover'),
+      pointer: box.querySelector('.datum-list-row-action[data-hover]')?.getAttribute('aria-label') ?? null,
+    }));
+    check('list row action: after the list scrolls under a still pointer, the row it left loses its hover and its action',
+      !still.g3 && still.pointer !== 'Actions for G3: No evidence linked', JSON.stringify(still));
+    await page.mouse.move(0, 0);
+    await list.evaluate((el) => { el.scrollTop = 0; });
+
+    // An open menu keeps its trigger, and so its anchor, when the row is scrolled out of the list.
+    await list.getByRole('option', { name: /Sn1/ }).click();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await page.getByRole('menu', { name: 'Actions for Sn1: Evidence is stale' }).waitFor();
+    await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await page.waitForTimeout(100);
+    const kept = await action.evaluate((el) => ({ hidden: el.hidden, expanded: el.getAttribute('aria-expanded') }));
+    check('list row action: an open menu keeps its trigger shown when its row is scrolled out', !kept.hidden, JSON.stringify(kept));
+    await page.keyboard.press('Escape');
+    await list.evaluate((el) => { el.scrollTop = 0; });
+
     const axe = await new AxeBuilder({ page }).include('[data-list-row-action-demo]').include('[data-testid="list-row-action-states"]').analyze();
     check('list row action: axe finds nothing in the list, its actions and the matrix, nested-interactive included',
       axe.violations.length === 0, axe.violations.map((v) => `${v.id}: ${v.nodes.length}`).join(', '));

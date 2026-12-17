@@ -20,8 +20,11 @@ APG says a listbox is not for items that hold controls.
 2. **It is on the selected row,** and follows it: ListBox places it from the rows as drawn, again on every render, on a
    scroll of a list that scrolls in its own box, and on a resize of the frame, the list or any row (a wrap, a font
    loading, a redraw). It is hidden (`hidden`) while no row is selected and while the selected row is scrolled out of
-   the list; if it had the focus then, the focus goes back to the list's Tab stop, never to nothing. Shift+Tab goes
-   back to the list.
+   the list, unless its menu is open, which is anchored to it; if it had the focus then, the focus goes back to the
+   list's Tab stop, never to nothing. So does a focus whose button goes: a command that removes its row, unselects it,
+   or selects the pointer's row. A selected row that is unavailable has no action, as an unavailable row under the
+   pointer has none. When the selection moves while the selected row's menu is open, that menu closes, so no command
+   acts on, and no mark stays on, a row it was not opened for. Shift+Tab goes back to the list.
 3. **Every row keeps its room.** With a row action every row's end padding is the hit area plus 8px, so no label
    reflows as the action moves, and the meta ends 4px before it. The button is in the page, hidden, while nothing is
    selected, so the room is there from the start.
@@ -36,7 +39,8 @@ APG says a listbox is not for items that hold controls.
    it, does not move. None on the selected row, which has its own, nor on an unavailable row. Not under a touch
    screen's pointer: React shows it only when `(hover: hover) and (pointer: fine)` matches and the pointer is not a
    touch, and the CSS hides it under `(hover: none), (pointer: coarse), (pointer: none)` for a page without React. While
-   the pointer is on it the row has `data-hover`, so it keeps its hover surface. As its menu closes, the focus that
+   the pointer is on it the row has `data-hover`, so it keeps its hover surface; when the rows scroll under a pointer at
+   rest, the row under it is found again. As its menu closes, the focus that
    comes back to it goes on to the list's Tab stop, since it is not a Tab stop and goes with the pointer.
 6. **The row a menu is open for has `data-context-target`** (0065) while it is open: the outline on a row that is not
    selected, nothing more on the selected one.
