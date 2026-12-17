@@ -515,6 +515,10 @@ export default async function listChecks({ open, hash, check }) {
     const kept = await action.evaluate((el) => ({ hidden: el.hidden, expanded: el.getAttribute('aria-expanded') }));
     check('list row action: an open menu keeps its trigger shown when its row is scrolled out', !kept.hidden, JSON.stringify(kept));
     await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
+    // Its trigger is hidden once the menu has closed, its row out of view: the focus goes to the list, not the page.
+    const landed = await page.evaluate(() => ({ role: document.activeElement?.getAttribute('role'), body: document.activeElement === document.body }));
+    check('list row action: Escape from a menu whose row is scrolled out puts the focus on the list', landed.role === 'option' && !landed.body, JSON.stringify(landed));
     await list.evaluate((el) => { el.scrollTop = 0; });
 
     const axe = await new AxeBuilder({ page }).include('[data-list-row-action-demo]').include('[data-testid="list-row-action-states"]').analyze();

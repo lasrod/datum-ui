@@ -159,9 +159,16 @@ function useRowAction<V extends string>(
     const had = focused.current === node || node.contains(document.activeElement);
     if (focused.current === node) focused.current = null;
     if (!(had || node.getAttribute('aria-expanded') === 'true')) return;
+    handBack(node);
+  };
+  // Once a closing menu has given the focus back: if it found nothing to land on (the trigger gone or hidden), the
+  // list's Tab stop takes it.
+  const handBack = (node: HTMLButtonElement) => {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const active = document.activeElement;
-      if (!active || active === document.body || !active.isConnected) tabStopRef.current()?.focus({ preventScroll: true });
+      if (!active || active === document.body || !active.isConnected || (active === node && node.hidden)) {
+        tabStopRef.current()?.focus({ preventScroll: true });
+      }
     }));
   };
   // One ref function per button for the hook's life, so its cleanup runs when the button goes, not on every render.
@@ -289,7 +296,12 @@ function useRowAction<V extends string>(
             return;
           }
           setOpen(null);
-          if (!pointer) return;
+          // The selected row's button may be hidden by now, its row scrolled out while the menu was open: the focus
+          // the menu gives back then goes to the list.
+          if (!pointer) {
+            if (main.current) handBack(main.current);
+            return;
+          }
           // The pointer's button is not a Tab stop and goes with the pointer: the focus that comes back to it from
           // the menu goes on to the list.
           setClosing(item.value);
