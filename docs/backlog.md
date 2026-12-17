@@ -13,6 +13,11 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
+- The row a context menu is open for (`decisions/0065`, #252): only a list's option and a tree's item are marked;
+  a `Table` row a menu is opened on is not (the hook looks for `option` and `treeitem`). The vanilla example has
+  no context menu, so the plain-HTML recipe (list.css) is not shown working there. A row drawn again while the
+  menu is open loses the mark. Checked in Chromium and its forced-colours emulation only; no real screen reader,
+  Firefox, Safari or Windows High Contrast.
 - The `blue` palette (`decisions/0063`): chart series 1 is also blue, 10.9 from the accent in light (OKLab distance × 100). Look
   at a chart beside a selected item and a progress bar before a product in `blue` has charts.
 - External link, menu note and links in Table cells (`decisions/0045`, `0046`; #121 to #124): only Chromium
