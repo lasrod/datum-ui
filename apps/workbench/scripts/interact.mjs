@@ -3154,6 +3154,8 @@ const markGeometry = `(mark) => {
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Backspace');
+  // Read once the field is valid again: the region empties in the same render.
+  await page.waitForFunction((el) => !el.hasAttribute('aria-invalid'), await field.elementHandle(), { timeout: 2000 }).catch(() => {});
   const cleared = { text: await region.textContent(), invalid: await field.getAttribute('aria-invalid') };
   check('field: an error that comes while it has focus is said once, and goes with it (#251)',
     typed.said === 1 && typed.text === 'Error: A tag has no spaces, such as en-GB.' && typed.invalid === 'true' && cleared.text === '' && cleared.invalid === null,

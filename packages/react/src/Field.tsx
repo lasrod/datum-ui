@@ -139,8 +139,8 @@ export function Field({
       {detail ? <span id={detailId} className="datum-visually-hidden">{detail}</span> : null}
       {/* A description changing on a focused field is not spoken, so an error that comes while it has focus is
           said here, in a region in the page from the start; each is a new element, so the same words are said
-          again for a new error (#251). */}
-      <span role="status" className="datum-visually-hidden">{said ? <span key={said.key}>{errorLabel}: {said.text}</span> : null}</span>
+          again for a new error (#251). It holds nothing once the error has gone, in the same render. */}
+      <span role="status" className="datum-visually-hidden">{said && error ? <span key={said.key}>{errorLabel}: {said.text}</span> : null}</span>
       {message ? (
         <p id={messageId} className="datum-field-message" data-tone={error ? 'error' : undefined}>
           {error ? <strong>{errorLabel}: </strong> : null}
