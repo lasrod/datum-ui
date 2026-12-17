@@ -1450,14 +1450,16 @@
    * a 1px border gives. Each segment owns the rules at its start and top. Where a segment starts a
    * row, or sits in the first row, that rule lies under the box and is not seen: a wrapped row
    * starts at the box's side with one rule, not two, and rows are parted by one rule. The end
-   * and bottom padding are the box's own width there. */
+   * padding is the box's own width there. At the bottom, each segment ends in a pixel of its own,
+   * under the box on the last row: so a segment's target is the control's full height in every
+   * row, and wrapped rows do not take a pixel from each other's (#246, WCAG 2.5.8). */
   .datum-segmented {
     position: relative;
     display: inline-flex;
     flex-wrap: wrap;
     max-inline-size: 100%;
     margin: 0;
-    padding-block: 0 var(--datum-stroke-structural);
+    padding-block: 0;
     padding-inline: 0 var(--datum-stroke-structural);
     min-inline-size: 0;
     border-radius: var(--datum-radius-control);
@@ -1489,6 +1491,9 @@
     position: relative;
     display: inline-flex;
     flex: 1 1 auto;
+    /* The segment's last pixel row: the box's own on the last row, a clear line over the next row's rule
+       on any other, which a label's press still answers. */
+    padding-block-end: var(--datum-stroke-structural);
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
     border-inline-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
     cursor: pointer;
@@ -1530,6 +1535,16 @@
     background: var(--datum-surface-raised);
     color: var(--datum-selection-text);
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
+  }
+
+  /* The segment's own last pixel row takes its fill, so on a row the next one wraps under, the fill meets the
+   * next row's rule with no strip of the panel between (#246). Under the box on the last row it is not seen. */
+  .datum-segmented > label:hover:not([data-unavailable], :has(> input:disabled)) {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-segmented > label:has(> input:checked):not([data-unavailable], :has(> input:disabled)) {
+    background: var(--datum-surface-raised);
   }
 
   .datum-segmented > label > input:focus-visible + span {
