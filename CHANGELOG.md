@@ -8,6 +8,11 @@ break the contract, and this file says how to migrate. See
 
 ### Changed
 
+- **Menu labels share one start when only some items have an icon** (#248, decisions/0064). Once any item in a menu
+  has an icon, every label leaves its room, as beside the check column. A menu with no icon does not change. **To
+  migrate:** nothing; CSS only. A menu with a single icon now indents all its labels: leave that icon off if the
+  indent is not wanted.
+
 - **A refused `ChoiceField` marks only the part its reason is about** (#255, decisions/0051 rule 10). A name a
   file cannot hold no longer makes its language look wrong. `onCommit` may return `{ reason, part }`, with `part`
   `'text'`, `'choice'` or `'both'`, and `error` takes `errorPart`; only that part takes the error colour and

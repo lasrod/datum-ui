@@ -3321,6 +3321,70 @@ const markGeometry = `(mark) => {
   await page.context().close();
 }
 
+// Menu: once any item has an icon, every label leaves its room, so labels share one start (#248, decisions/0064)
+{
+  const page = await open(hash({ page: 'components' }));
+  const starts = await page.evaluate(() => {
+    const labels = (menu) => [...menu.querySelectorAll('.datum-menu-item-label')].map((label) => Math.round(label.getBoundingClientRect().left - menu.getBoundingClientRect().left));
+    const some = document.querySelector('[data-menu-icons="some"] .datum-menu');
+    const checks = document.querySelector('[data-menu-icons="checks"] .datum-menu');
+    // A menu with no icon keeps none: its labels start where its items' padding ends.
+    const plain = document.querySelector('[data-menu-address] .datum-menu');
+    const first = plain.querySelector('.datum-menu-item');
+    const pad = Math.round(first.getBoundingClientRect().left - plain.getBoundingClientRect().left + parseFloat(getComputedStyle(first).paddingInlineStart));
+    return { some: labels(some), checks: labels(checks), plain: labels(plain), pad };
+  });
+  const one = (list) => list.length > 1 && list.every((x) => x === list[0]);
+  check('menu: with some items iconed, every label shares one start, an icon\'s room in (#248)', one(starts.some) && one(starts.checks) && starts.checks[0] > starts.some[0], JSON.stringify(starts));
+  check('menu: a menu with no icon keeps no room for one (#248)', one(starts.plain) && starts.plain[0] === starts.pad, JSON.stringify(starts));
+  // A submenu nested in its parent's DOM, as a plain-HTML popover may be, decides for itself, both ways.
+  const nested = await page.evaluate(() => {
+    const host = document.createElement('div');
+    // Its own DATUM root, as a portal's is, so the tokens are there.
+    host.setAttribute('data-datum', '');
+    host.innerHTML = `<div class="datum-menu" role="menu" data-nest="outer">
+      <div class="datum-menu-item" role="menuitem"><span class="datum-menu-item-label">Open</span></div>
+      <div class="datum-menu-item" role="menuitem" aria-haspopup="menu"><span class="datum-menu-item-label">Export</span>
+        <div class="datum-menu" role="menu" data-nest="inner">
+          <div class="datum-menu-item" role="menuitem"><svg aria-hidden="true" viewBox="0 0 16 16"></svg><span class="datum-menu-item-label">PDF</span></div>
+          <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="true"><span class="datum-menu-item-label">SVG</span></div>
+        </div></div></div>
+      <div class="datum-menu" role="menu" data-nest="grouped"><div role="group" aria-label="Panels">
+        <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="true"><svg aria-hidden="true" viewBox="0 0 16 16"></svg><span class="datum-menu-item-label">Dock</span></div>
+        <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="false"><span class="datum-menu-item-label">Outliner</span></div>
+      </div></div>`;
+    document.body.append(host);
+    const margin = (sel) => getComputedStyle(host.querySelector(sel)).marginInlineStart;
+    const mark = (sel) => getComputedStyle(host.querySelector(sel), '::before').display;
+    const out = { outerLabel: margin('[data-nest="outer"] > .datum-menu-item .datum-menu-item-label'), outerMark: mark('[data-nest="outer"] > .datum-menu-item'),
+      innerLabel: margin('[data-nest="inner"] > [role="menuitemcheckbox"] > .datum-menu-item-label'),
+      // Items in a plain role="group", as the WAI-ARIA menu pattern groups them, are the menu's own.
+      groupedLabel: margin('[data-nest="grouped"] [aria-checked="false"] > .datum-menu-item-label'), groupedMark: mark('[data-nest="grouped"] [aria-checked="false"]') };
+    host.remove();
+    return out;
+  });
+  check('menu: a submenu nested in its parent\'s DOM neither gives nor takes an icon\'s room or a check column (#248)',
+    nested.outerLabel === '0px' && nested.outerMark === 'none' && nested.innerLabel !== '0px', JSON.stringify(nested));
+  check('menu: items in a plain role="group" keep the check column and an icon\'s room (#248)', nested.groupedLabel !== '0px' && nested.groupedMark === 'block', JSON.stringify(nested));
+  // The React menus: an iconed Actions menu, and the View menu's sections of check and radio items.
+  const opened = async (name) => {
+    await page.getByRole('button', { name, exact: true }).first().click();
+    const menu = page.locator('.datum-popover .datum-menu').last();
+    await menu.waitFor();
+    const read = await menu.evaluate((el) => ({
+      starts: [...el.querySelectorAll('.datum-menu-item-label')].map((label) => Math.round(label.getBoundingClientRect().left - el.getBoundingClientRect().left)),
+      marks: [...el.querySelectorAll('.datum-menu-item')].map((item) => getComputedStyle(item, '::before').display),
+    }));
+    await page.keyboard.press('Escape');
+    return read;
+  };
+  const actions = await opened('Actions');
+  const view = await opened('View');
+  check('menu: in React, an iconed menu\'s labels share one start, and its sections keep their check column (#248)',
+    one(actions.starts) && one(view.starts) && view.marks.every((d) => d === 'block'), JSON.stringify({ actions, view }));
+  await page.context().close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
