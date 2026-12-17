@@ -363,6 +363,11 @@
     grid-template-columns: 9rem repeat(var(--cols), minmax(10rem, 1fr));
   }
 
+  /* A cell as narrow as a dock: a property grid in it stacks its rows, as in a narrow panel (layout.css). */
+  .wb-toggletip-dock {
+    container-type: inline-size;
+  }
+
   /* A multi-line field takes the width it is given: each cell a narrow dock's, 14rem, down to 11rem. */
   .wb-prose-states {
     grid-template-columns: 8rem repeat(var(--cols), minmax(11rem, 14rem));

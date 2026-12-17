@@ -515,7 +515,7 @@ check('the fonts load with no build step, including the semibold title', faces.i
   check('Space leaves it checked too', await page.evaluate(() => document.getElementById('flood').checked));
 
   // One at a time: a toggletip opening closes the reason, and a reason opening closes the toggletip.
-  await page.locator('.datum-toggletip').first().click();
+  await page.locator('[aria-controls="ground-help"]').click();
   await page.waitForTimeout(100);
   const withToggletip = { reason: await tip(), toggletip: await page.locator('#ground-help').evaluate((el) => el.matches(':popover-open')) };
   await page.locator('#export').click({ force: true });
@@ -738,6 +738,21 @@ check('the fonts load with no build step, including the semibold title', faces.i
     return { hitToBox: Math.round((box.top - b.bottom) * 100) / 100, offLabel: b.left >= label.right - 0.5 };
   });
   check("the label's mark ends on the box's top edge, and starts at the label's end", mark.hitToBox >= 0 && mark.hitToBox <= 0.5 && mark.offLabel, JSON.stringify(mark));
+  // A segmented control's shown legend with a mark (#247): hung over the choice as over a field, and the group is
+  // named by the legend's text alone, in Chromium's own accessibility tree.
+  const legend = await prose.evaluate(() => {
+    const button = document.querySelector('[aria-controls="quality-help"]');
+    const b = button.getBoundingClientRect();
+    const box = button.closest('fieldset').querySelector('.datum-segmented').getBoundingClientRect();
+    return { hitToBox: Math.round((box.top - b.bottom) * 100) / 100, hit: b.height };
+  });
+  const cdp = await prose.context().newCDPSession(prose);
+  await cdp.send('DOM.enable');
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'fieldset[aria-labelledby="quality-label"]' });
+  const groupName = nodeId ? (await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false })).nodes[0]?.name?.value : null;
+  check("a segmented control's legend mark ends on the choice's top edge, and the group's name is the legend's text",
+    legend.hitToBox >= 0 && legend.hitToBox <= 0.5 && legend.hit === 24 && groupName === 'Quality', JSON.stringify({ ...legend, groupName }));
   await prose.context().close();
 }
 

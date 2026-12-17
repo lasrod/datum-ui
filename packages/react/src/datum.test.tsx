@@ -129,6 +129,39 @@ describe('SegmentedControl', () => {
     expect(group).not.toHaveAttribute('aria-invalid');
     expect(group).toHaveAccessibleDescription('Applies to every panel');
   });
+
+  it('takes a toggletip after a shown legend, and keeps it out of the group\'s name (#247)', () => {
+    render(<SegmentedControl legend="Split" showLegend value="at" onChange={() => {}} disabled
+      toggletip={<Toggletip label="More information: Split">Where the diagram is cut into pages.</Toggletip>}
+      options={[{ value: 'at', label: 'At goals' }, { value: 'none', label: 'None' }]} />);
+    const group = screen.getByRole('radiogroup', { name: 'Split' });
+    const mark = screen.getByRole('button', { name: 'More information: Split' });
+    // One legend, a label row: the text, then the mark beside it.
+    const legends = group.querySelectorAll('legend');
+    expect(legends).toHaveLength(1);
+    expect(legends[0]).toHaveClass('datum-field-label-row');
+    expect(mark.parentElement).toBe(legends[0]);
+    expect(screen.getByText('Split').compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Named by the legend's text alone: a legend's name takes in all it holds, the mark's name too, in a browser.
+    const named = document.getElementById(group.getAttribute('aria-labelledby') ?? '');
+    expect(named).toHaveTextContent(/^Split$/);
+    expect(named).not.toContainElement(mark);
+    // In the first legend, the mark is not disabled with the group: it can still be read.
+    expect(mark).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'At goals' })).toBeDisabled();
+  });
+
+  it('draws no toggletip for a hidden legend, and names the group by its legend without one', () => {
+    const { rerender } = render(<SegmentedControl legend="Split" value="at" onChange={() => {}}
+      toggletip={<Toggletip label="More information: Split">Background.</Toggletip>}
+      options={[{ value: 'at', label: 'At goals' }]} />);
+    expect(screen.queryByRole('button', { name: 'More information: Split' })).not.toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Split' })).not.toHaveAttribute('aria-labelledby');
+    rerender(<SegmentedControl legend="Split" showLegend value="at" onChange={() => {}} options={[{ value: 'at', label: 'At goals' }]} />);
+    const group = screen.getByRole('radiogroup', { name: 'Split' });
+    expect(group).not.toHaveAttribute('aria-labelledby');
+    expect(group.querySelector('legend')).toHaveClass('datum-field-label');
+  });
 });
 
 describe('Toolbar', () => {
@@ -1000,6 +1033,57 @@ describe('QuantityRow', () => {
     expect(screen.getByText('No value')).toBeInTheDocument();
     expect(screen.getByText('Mixed')).toBeInTheDocument();
     expect(screen.getByText('Unavailable')).toBeInTheDocument();
+  });
+
+  it('takes a toggletip after the label, in the label cell (#242)', () => {
+    render(
+      <PropertyGrid>
+        <QuantityRow label="Heading" def={def} value={87.5} toggletip={<Toggletip label="More information: Heading">From north, clockwise.</Toggletip>} />
+      </PropertyGrid>,
+    );
+    const mark = screen.getByRole('button', { name: 'More information: Heading' });
+    const cell = mark.closest('dt');
+    expect(cell).toHaveTextContent(/^Heading/);
+    expect(screen.getByText(/^Heading/).compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The value and unit keep their cell.
+    expect(cell?.nextElementSibling).toHaveClass('datum-quantity');
+    expect(cell?.nextElementSibling).not.toContainElement(mark);
+  });
+});
+
+describe('QuantityField with a toggletip (#242)', () => {
+  const def = { unit: 'm', displayDecimals: 2, min: 0, max: 10, step: 0.05 };
+  const tip = <Toggletip label="More information: Lane width">Measured between the lines' centres.</Toggletip>;
+
+  it('puts the mark after the label, beside it, and keeps one label, so the name excludes the mark', () => {
+    render(<QuantityField label="Lane width" def={def} value={3.5} hint="From 2.50 to 5.00 m" toggletip={tip} />);
+    const input = screen.getByRole('spinbutton', { name: 'Lane width' });
+    const mark = screen.getByRole('button', { name: 'More information: Lane width' });
+    // One <label> for the input, and the mark is not in it.
+    const labels = (input as HTMLInputElement).labels!;
+    expect(labels).toHaveLength(1);
+    expect(labels[0]).not.toContainElement(mark);
+    expect(input).not.toHaveAttribute('aria-labelledby');
+    // The label row, in the cell, above the control.
+    expect(mark.parentElement).toHaveClass('datum-field-label-row');
+    expect(mark.parentElement).toBe(labels[0]!.parentElement);
+    expect(mark.parentElement?.parentElement).toHaveClass('datum-quantity-cell');
+    expect(labels[0]!.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The description is still the unit and the hint, not the mark.
+    expect(input).toHaveAccessibleDescription('m From 2.50 to 5.00 m');
+  });
+
+  it('draws no mark with hideLabel, where a grid\'s label takes it', () => {
+    render(<QuantityField label="Lane width" hideLabel def={def} value={3.5} toggletip={tip} />);
+    expect(screen.getByRole('spinbutton', { name: 'Lane width' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More information: Lane width' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the mark when the value is unavailable', () => {
+    render(<QuantityField label="Lane width" def={def} value={{ state: 'unavailable', reason: 'The road is external.' }} toggletip={tip} />);
+    const mark = screen.getByRole('button', { name: 'More information: Lane width' });
+    expect(mark.parentElement).toHaveClass('datum-field-label-row');
+    expect(screen.getByText('Lane width')).not.toContainElement(mark);
   });
 });
 

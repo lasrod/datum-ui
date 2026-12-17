@@ -27,6 +27,27 @@ break the contract, and this file says how to migrate. See
   own `aria-invalid`: for a refused pair, put `aria-invalid="true"` on the fieldset as well as on the input, which
   alone now means the text.
 
+- **A mark over a control hangs from the line the label is on** (#247). A field label's toggletip (and a stacked
+  property label's) took its lift and glyph offset from `--datum-type-metadata-line-height`, so on a product's
+  tighter label line (11px on 14px) its 24px hit area reached 2px into the control, and where the row's line was
+  16px and the token 14px its glyph sat 1px above the line's centre. Both now come from `1lh`: the hit area ends
+  on the control's top edge, and the glyph is centred on the line, at any label line. A `FieldLabel` in a
+  product's grid centres its line the same way. At the token's line nothing moves. **To migrate:** nothing; CSS
+  only. A product that raised its stand-in mark by hand (`translate`) can use DATUM's.
+
+### Added
+
+- **`QuantityField` and `QuantityRow` take `toggletip`** (#242). The field's mark is in a label row beside its one
+  `<label>`, as `Field`'s, so its name is the label's text and axe no longer finds two labels. A row's is in its
+  label cell after the last word. **To migrate:** where a product drew a `FieldLabel` with the mark and a hidden
+  second label (`hideLabel`), pass `toggletip` to the field instead. Plain HTML: a `.datum-field-label-row` in the
+  `.datum-quantity-cell` (`quantity.css`).
+- **`SegmentedControl` takes `toggletip` after a shown legend** (#247), hung over the choice as a field label's is:
+  the chip 2px round the glyph, the ring on its edge, the hit area clear of the choice. The group is named by the
+  legend's text alone. **To migrate:** where a product drew the legend outside the group and placed the mark
+  itself, pass `showLegend` and `toggletip`. Plain HTML: the legend is a `.datum-field-label-row`, and the fieldset
+  takes `aria-labelledby` on the legend's text (`selection.css`).
+
 ## 0.4.3
 
 Since 0.4.2: six fixes found taking DATUM into Assurance Forge. A refused `ChoiceField` draft is said once (#255); a

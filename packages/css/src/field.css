@@ -39,7 +39,9 @@
  *     <div class="datum-field"><textarea id="d" class="datum-input" …></textarea><p class="datum-field-message" …>…</p></div>
  *   </div>
  *
- * Above its control, put the label row in a .datum-field, whatever the control is.
+ * Above its control, put the label row in a .datum-field, whatever the control is: in a
+ * .datum-quantity-cell for a quantity (quantity.css), or as a segmented control's legend
+ * (selection.css).
  *
  * A value in a language (decisions/0051): the label shows the primary subtag in capitals, and
  * the name has it with the language's name in the interface's language after it, in one hidden
@@ -184,9 +186,12 @@
   }
 
   /* Beside its field, in a product's own label | field grid: the label's line is centred on the
-     field's first line, which is centred in a control's height, one line or many (decisions/0042). */
-  .datum-field-label-row:not(.datum-field > *) {
-    padding-block-start: calc((var(--datum-control-height) - var(--datum-type-metadata-line-height)) / 2);
+     field's first line, which is centred in a control's height, one line or many (decisions/0042). The
+     line is the row's own (1lh), so it holds where a product's label line is not the token's (#247).
+     Above its control (in a field, a quantity field, or as a segmented control's legend) it is not
+     beside one. */
+  .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *) {
+    padding-block-start: calc((var(--datum-control-height) - 1lh) / 2);
   }
 
   .datum-field-message {

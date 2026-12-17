@@ -18,6 +18,7 @@ import {
   type QuantityProblem,
   type QuantityValue,
 } from '@assurance-forge/datum-quantity';
+import { FieldLabel } from './Field';
 import { PropertyRow } from './Layout';
 import { cx } from './internal';
 
@@ -25,6 +26,12 @@ export interface QuantityFieldProps {
   label: ReactNode;
   /** Hide the label visually; it remains the accessible name. Use inside property grids. */
   hideLabel?: boolean;
+  /**
+   * A `Toggletip` after the label, beside the `<label>` and never in it, so the input keeps one label and its
+   * name is the label's text, as a `Field`'s (#242). Not drawn with `hideLabel`: in a property grid, give
+   * the row's label the mark.
+   */
+  toggletip?: ReactNode;
   def: QuantityDef;
   /** The stored value. Null, or a QuantityValue, for missing, unavailable and mixed. */
   value: number | null | QuantityValue;
@@ -76,6 +83,7 @@ export interface QuantityFieldProps {
 export function QuantityField({
   label,
   hideLabel,
+  toggletip,
   def,
   value,
   draft,
@@ -125,6 +133,7 @@ export function QuantityField({
   });
 
   const view = controller.view();
+  const row = !!toggletip && !hideLabel;
 
   // The whole boundary is a target, including the unit.
   const focusFromBoundary = (event: MouseEvent<HTMLDivElement>) => {
@@ -136,7 +145,9 @@ export function QuantityField({
   if (stored.state === 'unavailable') {
     return (
       <div className={cx('datum-quantity-cell', className)}>
-        {hideLabel ? null : <span className="datum-field-label">{label}</span>}
+        {hideLabel ? null : row ? (
+          <div className="datum-field-label-row"><span className="datum-field-label">{label}</span>{toggletip}</div>
+        ) : <span className="datum-field-label">{label}</span>}
         <div className="datum-quantity" data-state="unavailable" data-unitless={def.unit === '' ? '' : undefined}>
           <span className="datum-quantity-value">
             {hideLabel ? <span className="datum-visually-hidden">{label}: </span> : null}
@@ -154,7 +165,9 @@ export function QuantityField({
   const spoken = view.problem ? <>{label}: {errorLabel}: {message}{view.attempts % 2 ? '\u00a0' : ''}</> : null;
   return (
     <div className={cx('datum-quantity-cell', className)}>
-      <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>{label}</label>
+      {row ? <FieldLabel htmlFor={inputId} toggletip={toggletip}>{label}</FieldLabel> : (
+        <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>{label}</label>
+      )}
       <div className="datum-quantity" data-editable="" data-unitless={unitless ? '' : undefined} data-state={view.pending ? 'pending' : undefined} onMouseDown={focusFromBoundary}>
         <input
           {...inputProps}
@@ -208,6 +221,8 @@ export function QuantityField({
 
 export interface QuantityRowProps {
   label: ReactNode;
+  /** A `Toggletip` after the label's last word, in the row's label cell (#242). */
+  toggletip?: ReactNode;
   def: Pick<QuantityDef, 'unit' | 'displayDecimals' | 'min' | 'max' | 'wrap'>;
   value: number | null | QuantityValue;
   missingLabel?: string;
@@ -217,7 +232,8 @@ export interface QuantityRowProps {
 
 /** A read-only quantity on a property grid's tracks, with the same states as a field. */
 export function QuantityRow({
-  label,
+  label: text,
+  toggletip,
   def,
   value,
   missingLabel = 'No value',
@@ -225,6 +241,8 @@ export function QuantityRow({
   unavailableLabel = 'Unavailable',
 }: QuantityRowProps) {
   const stored = toQuantityValue(value);
+  // The label cell is a <dt>, not a <label>: the mark can follow the text in it and names nothing.
+  const label = toggletip ? <>{text}{toggletip}</> : text;
   if (stored.state === 'value') return <PropertyRow label={label} value={formatQuantity(stored.value, def)} unit={def.unit} />;
   if (stored.state === 'text') return <PropertyRow label={label} value={stored.text} unit={def.unit} />;
   if (stored.state === 'unavailable') return <PropertyRow label={label} value={unavailableLabel} />;

@@ -76,7 +76,7 @@
       "react": ["packages/react/src/Quantity.tsx"],
       "css": ["packages/css/src/quantity.css"],
       "tests": ["packages/react/src/datum.test.tsx"],
-      "matrix": ["Quantity", "Quantity, a count"],
+      "matrix": ["Quantity", "Quantity, a count", "Toggletip"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-quantity" }
       ],
@@ -95,7 +95,7 @@
       "react": ["packages/react/src/Selection.tsx"],
       "css": ["packages/css/src/selection.css"],
       "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/Reason.test.tsx"],
-      "matrix": ["Segmented selector"],
+      "matrix": ["Segmented selector", "Toggletip"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-segmented" }
       ],

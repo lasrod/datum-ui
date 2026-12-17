@@ -687,7 +687,9 @@
  *     <div class="datum-field"><textarea id="d" class="datum-input" …></textarea><p class="datum-field-message" …>…</p></div>
  *   </div>
  *
- * Above its control, put the label row in a .datum-field, whatever the control is.
+ * Above its control, put the label row in a .datum-field, whatever the control is: in a
+ * .datum-quantity-cell for a quantity (quantity.css), or as a segmented control's legend
+ * (selection.css).
  *
  * A value in a language (decisions/0051): the label shows the primary subtag in capitals, and
  * the name has it with the language's name in the interface's language after it, in one hidden
@@ -832,9 +834,12 @@
   }
 
   /* Beside its field, in a product's own label | field grid: the label's line is centred on the
-     field's first line, which is centred in a control's height, one line or many (decisions/0042). */
-  .datum-field-label-row:not(.datum-field > *) {
-    padding-block-start: calc((var(--datum-control-height) - var(--datum-type-metadata-line-height)) / 2);
+     field's first line, which is centred in a control's height, one line or many (decisions/0042). The
+     line is the row's own (1lh), so it holds where a product's label line is not the token's (#247).
+     Above its control (in a field, a quantity field, or as a segmented control's legend) it is not
+     beside one. */
+  .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *) {
+    padding-block-start: calc((var(--datum-control-height) - 1lh) / 2);
   }
 
   .datum-field-message {
@@ -1165,6 +1170,20 @@
  *     </div>
  *   </dl>
  *
+ * Above its control, with a mark after its label: a label row (toggletip.css), as a field's, with
+ * the mark beside the <label>, never in it, so the input keeps one label and its name is the
+ * label's text. In a read-only row the mark goes in the <dt>, after the label's last word:
+ *
+ *   <div class="datum-quantity-cell">
+ *     <div class="datum-field-label-row"><label class="datum-field-label" for="n">Findings before I am asked</label>&#8288;<button
+ *         type="button" class="datum-toggletip" aria-label="More information: Findings before I am asked" …></button></div>
+ *     <div class="datum-quantity" data-editable data-unitless>
+ *       <input id="n" class="datum-quantity-input" inputmode="numeric" role="spinbutton" value="20">
+ *     </div>
+ *   </div>
+ *
+ *   <dt>Heading&#8288;<button type="button" class="datum-toggletip" aria-label="More information: Heading" …></button></dt>
+ *
  * Outside a grid, .datum-quantity carries its own two columns. A quantity with no unit, such as a
  * count, has data-unitless and no unit element: the value's end is then the inner end edge. In a
  * grid it keeps the group's columns, so its digits still line up with the values above and below.
@@ -1412,6 +1431,16 @@
  * aria-invalid="true" draws the box in status.error; the "Error:" prefix says it without
  * colour. A message without data-tone is a hint. aria-required changes nothing visible:
  * "not yet answered" stays neutral, and the browser does not block a form for it.
+ *
+ * A shown legend with a mark after it (toggletip.css): the legend is a field's label row, so the
+ * mark hangs over the choice as over a field, and the group is named by the legend's text alone,
+ * by aria-labelledby, since a legend names its group with everything in it, the mark's name too:
+ *
+ *   <fieldset class="datum-segmented-group" role="radiogroup" aria-labelledby="split-label">
+ *     <legend class="datum-field-label-row"><span class="datum-field-label" id="split-label">Split</span>&#8288;<button
+ *         type="button" class="datum-toggletip" aria-label="More information: Split" …></button></legend>
+ *     <div class="datum-segmented">…</div>
+ *   </fieldset>
  *
  * When the segments do not fit, whole segments wrap onto another row rather than
  * truncating or breaking words: localisation grows the control, never clips it.
@@ -4664,7 +4693,8 @@
  * The button draws its glyph (Lucide circle-help, or triangle-alert for data-variant="warning"): leave
  * it empty. It goes straight after the label's last word with a word joiner (&#8288;, U+2060), so it
  * never wraps alone, and never inside a <label>, whose name it would join: after a checkbox's label in a
- * .datum-checkbox-group, after a field's in a .datum-field-label-row, after a section's title in a
+ * .datum-checkbox-group, after a field's in a .datum-field-label-row (a quantity field's too, and a
+ * segmented control's shown legend, which is one: selection.css), after a section's title in a
  * .datum-section-header-row (never inside its <summary> or button), after a dialog's in a
  * .datum-dialog-title-row (overlay.css). The layout sees only the glyph and
  * the 8px before it, so the label's line never grows and nothing wraps for it. Its hit area is a list row
@@ -4817,20 +4847,26 @@
     --_datum-toggletip-ring-inset: var(--datum-focus-width);
   }
 
-  /* Hung from the line's top, as in a stacked property row below, so the 24px hit area is the 4px above
-     the 16px line, the line and the 4px gap under it, and ends on the control's top edge. Centred by
-     vertical-align: middle it sat on the text's middle, 0.91px below the line's centre, and reached
-     0.91px into the control, so its top row of pixels opened the toggletip (#50). The glyph is centred
-     on the line. */
+  /* Hung from the line, as in a stacked property row below: the 24px hit area ends on the control's top
+     edge, the 4px gap under the line, and the glyph is centred on the line. Both come from the line the
+     label is on (1lh, the mark's own line, which it takes from the row), not from the metadata token, so
+     they hold where a product's label line is not 16px: on a 14px line the area starts 6px above it
+     rather than reaching 2px into the control (#247). Centred by vertical-align: middle it sat on the
+     text's middle, 0.91px below the line's centre, and reached 0.91px into the control, so its top row
+     of pixels opened the toggletip (#50). vertical-align: top puts the box's centre (its margin box has
+     no height) on the line's top. */
   .datum-field-label-row .datum-toggletip {
     vertical-align: top;
-    --_datum-toggletip-lift: calc(var(--datum-space-4) - var(--_hit-block) / 2);
-    --_datum-toggletip-glyph-dy: calc(var(--datum-type-metadata-line-height) / 2 + var(--datum-space-4) - var(--_hit-block) / 2);
+    font-size: inherit;
+    line-height: inherit;
+    --_datum-toggletip-lift: calc(var(--_hit-block) / 2 - 1lh - var(--datum-space-4));
+    --_datum-toggletip-glyph-dy: calc(var(--_lift) + 1lh / 2);
   }
 
   /* Beside its field, in a product's own label | field grid (field.css): the hit area reaches across the
-     column gap and no further, as in a property label. */
-  .datum-field-label-row:not(.datum-field > *) {
+     column gap and no further, as in a property label. Over its control (a field's, a quantity field's,
+     or a segmented control's legend) it is not beside one. */
+  .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *) {
     --_datum-toggletip-hit-inline: min(var(--datum-list-row-height), var(--datum-icon-size-small) + 2 * var(--datum-space-8));
   }
 
@@ -4847,10 +4883,14 @@
     }
 
     .datum-property-row > :is(dt, .datum-property-label) .datum-toggletip {
-      /* With vertical-align: top the box's centre (its margin box has no height) is on the line's top. */
+      /* With vertical-align: top the box's centre (its margin box has no height) is on the line's top. The
+         area ends on the line's end, where the value starts, from the line the label is on (1lh), as over
+         a field (#247). */
       vertical-align: top;
-      --_datum-toggletip-lift: calc(var(--datum-space-4) - var(--_hit-block) / 2);
-      --_datum-toggletip-glyph-dy: calc(var(--datum-type-control-line-height) / 2 + var(--datum-space-4) - var(--_hit-block) / 2);
+      font-size: inherit;
+      line-height: inherit;
+      --_datum-toggletip-lift: calc(var(--_hit-block) / 2 - 1lh);
+      --_datum-toggletip-glyph-dy: calc(var(--_lift) + 1lh / 2);
     }
   }
 
