@@ -74,3 +74,11 @@ screen reader user never met the reason it gave.
   workspace's layout. Its other commands have nothing behind them, and its status bar says so.
 - Not checked: a real screen reader (only Chromium's accessibility tree and the roles in tests), touch
   on a device, Firefox and Safari, and right-to-left beyond the mirrored arrow keys in `nextIndex`.
+- **Added by #241.** A shortcut is a hint, not part of its item's label (WCAG 2.5.3's understanding says so of
+  keyboard shortcuts), so the item's name stays the label alone. axe 4.14 still counted the shortcut's visible
+  characters in the item's visible name and reported `label-content-name-mismatch` (serious) on every item with
+  one, in every product. `aria-hidden` on the `<kbd>` does not change that: axe counts what is seen. So the
+  `<kbd>` draws its text from `data-keys` with CSS, its characters are not text in the item, and the same text,
+  visually hidden, is the item's description. Its ARIA form ("Control+Z") is the item's `aria-keyshortcuts`,
+  read from `shortcut`, or given by `keyshortcuts` where the text is localised. Putting the shortcut in the name
+  was not chosen: a voice command says the label, and the contract keeps names to it.

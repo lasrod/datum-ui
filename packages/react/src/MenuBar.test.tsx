@@ -90,7 +90,12 @@ describe('MenuBar', () => {
     expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('menuitem', { name: /Open…/ })).toHaveFocus());
     // The shortcut describes the item; its name is the label alone.
-    expect(screen.getByRole('menuitem', { name: 'Open…' })).toHaveAccessibleDescription('Ctrl+O');
+    const open = screen.getByRole('menuitem', { name: 'Open…' });
+    expect(open).toHaveAccessibleDescription('Ctrl+O');
+    // Its ARIA form is the item's key shortcut, and the text shown is hidden from the tree, so it is not
+    // counted in the item's visible name (#241).
+    expect(open).toHaveAttribute('aria-keyshortcuts', 'Control+O');
+    expect(open.querySelector('.datum-menu-shortcut')).toHaveAttribute('aria-hidden', 'true');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     await waitFor(() => expect(title('File')).toHaveFocus());

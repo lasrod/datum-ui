@@ -30,8 +30,8 @@
     </div>
     <div class="datum-popover" popover id="file-menu" data-kind="menu" style="position: fixed; inset: 32px auto auto 4px">
       <div class="datum-menu" role="menu" aria-label="File">
-        <div class="datum-menu-item" role="menuitem" tabindex="0"><span class="datum-menu-item-label">Open…</span><kbd class="datum-menu-shortcut">Ctrl+O</kbd></div>
-        <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-disabled="true"><span class="datum-menu-item-label">Save<span class="datum-menu-item-note">Nothing has changed</span></span><kbd class="datum-menu-shortcut">Ctrl+S</kbd></div>
+        <div class="datum-menu-item" role="menuitem" tabindex="0" aria-keyshortcuts="Control+O" aria-describedby="ws-open-key"><span class="datum-menu-item-label">Open…</span><kbd class="datum-menu-shortcut" data-keys="Ctrl+O" aria-hidden="true"></kbd><span class="datum-visually-hidden" id="ws-open-key">Ctrl+O</span></div>
+        <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-disabled="true" aria-keyshortcuts="Control+S" aria-describedby="ws-save-note ws-save-key"><span class="datum-menu-item-label">Save<span class="datum-menu-item-note" id="ws-save-note">Nothing has changed</span></span><kbd class="datum-menu-shortcut" data-keys="Ctrl+S" aria-hidden="true"></kbd><span class="datum-visually-hidden" id="ws-save-key">Ctrl+S</span></div>
         <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false"><span class="datum-menu-item-label">Export</span></div>
       </div>
     </div>

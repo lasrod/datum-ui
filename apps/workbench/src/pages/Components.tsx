@@ -199,17 +199,23 @@ function StaticItem({ role = 'menuitem', checked, disabled, danger, children, sh
 }) {
   const noteId = useId();
   const nameId = useId();
+  const keyId = useId();
+  const described = [note || help || reason ? noteId : null, shortcut ? keyId : null].filter(Boolean).join(' ') || undefined;
   return (
     <div className="datum-menu-item" role={role} aria-labelledby={help || reason ? nameId : undefined} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
       aria-haspopup={submenu ? 'menu' : undefined} aria-expanded={submenu ? submenu === 'open' : undefined}
-      aria-describedby={note || help || reason ? noteId : undefined} data-force={chosen ? 'focus' : force} data-chosen={chosen ? '' : undefined}>
+      // The shortcut's ARIA form, as MenuItem gives it (#241); the specimen's are all Ctrl or Shift and a key.
+      aria-keyshortcuts={shortcut?.replace(/^Ctrl\+/, 'Control+')}
+      aria-describedby={described} data-force={chosen ? 'focus' : force} data-chosen={chosen ? '' : undefined}>
       <span className="datum-menu-item-label">
         <span id={nameId}>{children}</span>
         {note ? <span className={noteMono ? 'datum-menu-item-note datum-mono' : 'datum-menu-item-note'} data-break={noteMono ? 'anywhere' : undefined} id={noteId}>{note}</span> : null}
         {help && !note ? <span className="datum-visually-hidden" id={noteId}>{help.text}</span> : null}
         {reason && !note && !help ? <span className="datum-visually-hidden" id={noteId}>{reason}</span> : null}
       </span>
-      {shortcut ? <kbd className="datum-menu-shortcut">{shortcut}</kbd> : null}
+      {/* Drawn from data-keys, not text in the item, and said in its description by id (#241). */}
+      {shortcut ? <kbd className="datum-menu-shortcut" data-keys={shortcut} aria-hidden="true" /> : null}
+      {shortcut ? <span className="datum-visually-hidden" id={keyId}>{shortcut}</span> : null}
       {help ? <span className="datum-menu-item-help" data-variant={help.variant} aria-hidden="true" /> : null}
     </div>
   );
