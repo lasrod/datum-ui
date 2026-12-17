@@ -6,6 +6,16 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+## 0.4.3
+
+Since 0.4.2: six fixes found taking DATUM into Assurance Forge. A refused `ChoiceField` draft is said once (#255); a
+standalone input shows when it is refused (#254); a segment of a wrapped segmented choice is a full target (#246); a
+menu item's shortcut is its `aria-keyshortcuts` and no longer trips axe (#241); an open menu closes when its trigger
+becomes unavailable or loading (#245); and a field's error that comes while it has focus is said (#251). **To
+migrate:** nothing has to change in React. A product that kept a menu's items unavailable while its trigger was busy
+can stop. Plain HTML that draws a menu shortcut can move its text into the `<kbd>`'s `data-keys`, with a hidden
+description and `aria-labelledby` (`overlay.css`). Published from the tag `v0.4.3` under the `latest` dist-tag.
+
 ### Fixed
 
 - A `Menu` that is open when its trigger becomes unavailable or loading closes, and the focus goes back to the trigger

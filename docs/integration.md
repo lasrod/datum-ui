@@ -69,7 +69,7 @@ These steps apply to any web product.
    `decisions/0035-npm-scope.md`). Depend on the exact version, so the lockfile pins every package:
 
    ```json
-   { "dependencies": { "@assurance-forge/datum-react": "0.4.2", "@assurance-forge/datum-css": "0.4.2" } }
+   { "dependencies": { "@assurance-forge/datum-react": "0.4.3", "@assurance-forge/datum-css": "0.4.3" } }
    ```
 
    A build not yet published, such as one tried before its tag, is a release folder
@@ -78,8 +78,8 @@ These steps apply to any web product.
 
    ```json
    {
-     "dependencies": { "@assurance-forge/datum-react": "file:vendor/datum-ui/assurance-forge-datum-react-0.4.2.tgz" },
-     "pnpm": { "overrides": { "@assurance-forge/datum-tokens": "file:vendor/datum-ui/assurance-forge-datum-tokens-0.4.2.tgz" } }
+     "dependencies": { "@assurance-forge/datum-react": "file:vendor/datum-ui/assurance-forge-datum-react-0.4.3.tgz" },
+     "pnpm": { "overrides": { "@assurance-forge/datum-tokens": "file:vendor/datum-ui/assurance-forge-datum-tokens-0.4.3.tgz" } }
    }
    ```
 
