@@ -426,9 +426,11 @@ export function DiagramWorkspace() {
       part: parent ? { label: lineName(parent, n) } : undefined };
   };
   const parentNode = (id: string) => fixture.nodes.find((n) => n.children?.includes(id));
-  // The selected line, the line into the active node, or none. A selection made on the canvas is a node's.
+  // The selected line, the line into the active node, or none. Only the outline's Alt+↑ selects a line; every other
+  // way of choosing (the canvas, its menu, the lists, the notice) chooses nodes, so it lets the line go, even when it
+  // chooses the same node again.
   const [lineOf, setLineOf] = useState<string | null>(null);
-  useEffect(() => { setLineOf((of) => (of === selection.active ? of : null)); }, [selection]);
+  const chooseNodes = useCallback((next: DiagramSelection) => { setSelection(next); setLineOf(null); }, []);
   const tree = fixture.roots.map((id) => toTree(id));
   const active = selection.active ? byId.get(selection.active) : undefined;
   const problems = fixture.nodes.filter((n) => n.status);
@@ -448,7 +450,7 @@ export function DiagramWorkspace() {
     const sign = evidenceSort.direction === 'ascending' ? 1 : -1;
     return rows.sort((a, b) => sign * evidenceCollator.compare(a[key], b[key]));
   }, [fixture, lang, evidenceSort]);
-  const select = (id: string) => setSelection({ ids: [id], active: id });
+  const select = (id: string) => chooseNodes({ ids: [id], active: id });
   // The statement is prose, so it is a paragraph that wraps, not a property value.
   const lineParent = active && lineOf === active.id ? parentNode(active.id) : undefined;
   const details = (n: DiagramNode | undefined) => n && lineParent ? (
@@ -514,7 +516,7 @@ export function DiagramWorkspace() {
   } : undefined;
   const located = evidence.filter((row) => row.path).length;
   const canvas = useRef<DiagramCanvasHandle>(null);
-  const menu = useDiagramMenu({ lang, fixture, canvas, selection, setSelection, onFit: () => setFit((n) => n + 1), say });
+  const menu = useDiagramMenu({ lang, fixture, canvas, selection, setSelection: chooseNodes, onFit: () => setFit((n) => n + 1), say });
   const definitions = useDefinitions(lang);
 
   return (
@@ -605,7 +607,7 @@ export function DiagramWorkspace() {
               onAction={(id) => say(w.showEvidence(byId.get(id)?.ident ?? id))} actionHint={w.evidenceHint} linksHint={w.linksHint} />
           ) }] }}
       >
-        <DiagramCanvas label={w.name} fixture={fixture} lang={lang} selection={selection} onSelectionChange={setSelection}
+        <DiagramCanvas label={w.name} fixture={fixture} lang={lang} selection={selection} onSelectionChange={chooseNodes}
           handle={canvas} contextMenu={menu.trigger} onTermHover={definitions.onTermHover} view={view} onViewChange={setView} onSize={onSize} fitAll={fit} className="wb-diagram-fill" />
       </Workspace>
       {menu.element}

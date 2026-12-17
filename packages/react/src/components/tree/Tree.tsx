@@ -365,7 +365,10 @@ export function Tree<V extends string>({ label, nodes, selected, selectedPart = 
           const value = row.node.value;
           const part = hasPart(row);
           const partSelected = part && selectedPart && value === selected;
-          const active = part && value === tabStop && partOf === value;
+          // The part stands in its row's place while it is the active part and the focus is on it, or has left the
+          // tree, Tab stop or not: focus that leaves for a menu opened on it (in a portal, outside the tree) must find
+          // it there when it comes back. Focus on another row makes it the row again.
+          const active = part && partOf === value && (within === null || within === value);
           // The part is a new element in the row's place, so the focus moving to it is announced.
           return (
             <TreeItem key={`${active ? 'p' : 'r'}${value}`} row={row} part={active ? 'active' : partSelected ? 'selected' : undefined}

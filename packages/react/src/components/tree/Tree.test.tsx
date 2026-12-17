@@ -1,7 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
-import { Tree, treeRows, treeTarget, type TreeNode } from '../../index';
+import { ContextMenu, MenuItem, Tree, treeRows, treeTarget, useContextMenu, type TreeNode } from '../../index';
 
 describe('Tree', () => {
   const NODES: TreeNode<string>[] = [
@@ -301,6 +301,36 @@ describe('Tree: a row\'s part (decisions/0068)', () => {
     expect(screen.getByRole('button', { name: 'Select Line' })).toHaveFocus();
     await user.tab({ shift: true });
     expect(item(/^Supported by line, S1 to G3/)).toHaveFocus();
+  });
+
+  // A product that keeps its selection where it was: the part has the focus and is not selected.
+  function MenuOnPart({ selected }: { selected: string }) {
+    const menu = useContextMenu();
+    return (
+      <>
+        <div {...menu.triggerProps}>
+          <Tree label="Argument" nodes={NODES} selected={selected} expanded={new Set(['g1', 's1'])} onExpandedChange={() => {}} onSelect={() => {}} />
+        </div>
+        <ContextMenu label="Line" {...menu.menuProps}><MenuItem id="delete">Delete line</MenuItem></ContextMenu>
+      </>
+    );
+  }
+
+  it.each([['its own row', 'g2'], ['another row', 'g3']])('keeps a focused, unselected part through a menu opened on it by key, with the selection on %s', async (_, selected) => {
+    const user = userEvent.setup();
+    render(<MenuOnPart selected={selected} />);
+    act(() => item(/^G2/).focus());
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    const part = item(/^Supported by line, S1 to G2/);
+    expect(part).toHaveFocus();
+    expect(part).toHaveAttribute('aria-selected', 'false');
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Delete line' })).toHaveFocus());
+    expect(part).toBeInTheDocument();
+    expect(part).toHaveAttribute('data-context-target');
+    expect(part).toHaveAttribute('data-part', 'active');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(item(/^Supported by line, S1 to G2/)).toHaveFocus());
   });
 
   it('selects the part with Space or Enter when it is not selected', async () => {

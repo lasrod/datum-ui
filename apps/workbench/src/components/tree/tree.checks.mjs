@@ -196,6 +196,37 @@ export default async function treeChecks({ open, hash, studio, check, active, bo
     const branch = await measure(named('Supported by line, Goal G1 to Strategy S1'), 'g1');
     check(`tree part (${tag}): a branch's elbow stops 2px into its own column, short of its chevron`,
       branch.elbow.shown && Math.abs(branch.elbow.right - (branch.toggleStart + 2)) < 0.5 && Math.abs(branch.box.width - 32) < 0.5, JSON.stringify(branch));
+    if (forcedColors === 'active') {
+      // Right to left the elbow mirrors: its vertical is on the inline start, now the right, in forced colours too.
+      const rtl = await named('Supported by line, Goal G1 to Strategy S1').evaluate((el) => {
+        const tree = el.closest('[role="tree"]');
+        tree.dir = 'rtl';
+        const elbow = getComputedStyle(el.querySelector('.datum-tree-part'), '::before');
+        const widths = { right: elbow.borderRightWidth, left: elbow.borderLeftWidth, bottom: elbow.borderBottomWidth };
+        tree.removeAttribute('dir');
+        return widths;
+      });
+      check('tree part (forced colours, right to left): the elbow\'s vertical is 2px on the inline start, the right',
+        rtl.right === '2px' && rtl.left === '0px' && rtl.bottom === '2px', JSON.stringify(rtl));
+    }
+    await page.context().close();
+  }
+
+  // The Diagram workspace's outline (decisions/0068): a line selected there is let go when a node is chosen anywhere
+  // else, the same node on the canvas included.
+  {
+    const page = await open(hash({ page: 'compositions' }));
+    const outline = page.getByRole('tree', { name: 'Outline' });
+    await outline.locator('[role="treeitem"][tabindex="0"]').focus();
+    await page.keyboard.press('Alt+ArrowUp');
+    const line = outline.getByRole('treeitem', { name: 'Supported by line, Strategy S1 to Goal G3' });
+    const selected = await line.getAttribute('aria-selected');
+    const node = await page.getByRole('tree', { name: 'Assurance diagram' }).getByRole('treeitem', { name: /^Hazard H2/ }).boundingBox();
+    await page.mouse.click(node.x + node.width / 2, node.y + node.height / 2);
+    const row = outline.getByRole('treeitem', { name: /^Hazard H2/ });
+    check('diagram outline: a click on the same node on the canvas lets the selected line go, and selects the row',
+      selected === 'true' && (await row.getAttribute('aria-selected')) === 'true' && (await outline.locator('[data-part]').count()) === 0,
+      `${selected}, ${await row.getAttribute('aria-selected')}, ${await outline.locator('[data-part]').count()}`);
     await page.context().close();
   }
 

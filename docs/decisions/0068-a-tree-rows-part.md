@@ -26,7 +26,9 @@ contract said "one item per node" and gave a connector no keyboard route and no 
    `aria-level`, `aria-posinset` and `aria-setsize` (so the count of rows does not change), `aria-label` from
    `part.label`, the row's `aria-expanded` kept (← and → act on the row's branch from it, and its chevron stays drawn),
    and `data-part="active"`. It is a new element, focused, because a screen reader announces a focus move and may not
-   announce a renamed element; when the focused one goes for the other, the focus follows it, never to `<body>`.
+   announce a renamed element; when the focused one goes for the other, the focus follows it, never to `<body>`. It
+   stays in the row's place while the focus is on it or has left the tree, as into a context menu opened on it, so
+   Escape finds it again; focus on another row makes it the row again.
 4. **Selection.** `selectedPart` with `selected` says the part is selected, not the row; `onSelect(value, part)` says
    which a key or click chose. With the part selected the row is not `aria-selected`. The element standing for the
    part is `aria-selected` for the part. A row whose part is selected while the focus is on another row is the row,

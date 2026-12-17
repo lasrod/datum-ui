@@ -209,7 +209,8 @@
     }
 
     .datum-tree-part::before {
-      border-width: 0 0 calc(2 * var(--datum-stroke-active)) calc(2 * var(--datum-stroke-active));
+      border-inline-start-width: calc(2 * var(--datum-stroke-active));
+      border-block-end-width: calc(2 * var(--datum-stroke-active));
       border-color: Highlight;
     }
 
