@@ -35,6 +35,20 @@
  *     </div>
  *   </dl>
  *
+ * Above its control, with a mark after its label: a label row (toggletip.css), as a field's, with
+ * the mark beside the <label>, never in it, so the input keeps one label and its name is the
+ * label's text. In a read-only row the mark goes in the <dt>, after the label's last word:
+ *
+ *   <div class="datum-quantity-cell">
+ *     <div class="datum-field-label-row"><label class="datum-field-label" for="n">Findings before I am asked</label>&#8288;<button
+ *         type="button" class="datum-toggletip" aria-label="More information: Findings before I am asked" …></button></div>
+ *     <div class="datum-quantity" data-editable data-unitless>
+ *       <input id="n" class="datum-quantity-input" inputmode="numeric" role="spinbutton" value="20">
+ *     </div>
+ *   </div>
+ *
+ *   <dt>Heading&#8288;<button type="button" class="datum-toggletip" aria-label="More information: Heading" …></button></dt>
+ *
  * Outside a grid, .datum-quantity carries its own two columns. A quantity with no unit, such as a
  * count, has data-unitless and no unit element: the value's end is then the inner end edge. In a
  * grid it keeps the group's columns, so its digits still line up with the values above and below.

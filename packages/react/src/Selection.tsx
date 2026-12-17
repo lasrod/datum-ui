@@ -39,6 +39,11 @@ type SegmentedProps<V extends string> = {
   /** Accessible group name, e.g. "Camera mode". Visually hidden unless showLegend. */
   legend: ReactNode;
   showLegend?: boolean;
+  /**
+   * A `Toggletip` after a shown legend's last word, hung over the choice as a field label's is (#247). The group
+   * is named by the legend's text alone, so the mark is in its name neither. Not drawn without `showLegend`.
+   */
+  toggletip?: ReactNode;
   options: ReadonlyArray<Option<V>>;
   /** The chosen value, or `null` for none: no radio is checked, as for a question not yet answered. */
   value: V | null;
@@ -78,6 +83,7 @@ type SegmentedProps<V extends string> = {
 export function SegmentedControl<V extends string>({
   legend,
   showLegend,
+  toggletip,
   options,
   value,
   onChange,
@@ -94,12 +100,20 @@ export function SegmentedControl<V extends string>({
 }: SegmentedProps<V>) {
   const autoName = useId();
   const messageId = `${autoName}-message`;
+  const legendId = `${autoName}-legend`;
   const message = error ?? hint;
+  // A legend names its group with all it holds, a mark's name too: with one, the group is named by the text.
+  const row = !!toggletip && !!showLegend;
   return (
     <fieldset ref={ref} className={cx('datum-segmented-group', className)} disabled={disabled} role="radiogroup"
+      aria-labelledby={row ? legendId : undefined}
       aria-required={required ? true : undefined} aria-invalid={error || invalid ? true : undefined}
       aria-describedby={ids(describedBy, message ? messageId : null)}>
-      <legend className={showLegend ? 'datum-field-label' : 'datum-visually-hidden'}>{legend}</legend>
+      {row ? (
+        <legend className="datum-field-label-row"><span id={legendId} className="datum-field-label">{legend}</span>{toggletip}</legend>
+      ) : (
+        <legend className={showLegend ? 'datum-field-label' : 'datum-visually-hidden'}>{legend}</legend>
+      )}
       <div className="datum-segmented">
       {options.map((option) => (
         <Segment key={option.value} option={option} group={name ?? autoName} checked={option.value === value} onChange={onChange} />

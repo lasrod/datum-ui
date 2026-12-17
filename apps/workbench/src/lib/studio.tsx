@@ -227,11 +227,16 @@ const groupLabel = (c: Copy, group: Group) => ({
 /** What a start position's numbers are: behind a mark on each label, read when someone wants it. */
 const fieldHelp = (c: Copy, field: FieldId) => ({ s: c.sHelp, t: c.tHelp, heading: c.headingHelp } as Partial<Record<FieldId, string>>)[field];
 
-/** A field's label, with its mark where it has one: the same wherever the field is shown. */
-function helpedLabel(c: Copy, field: FieldId) {
-  const label = fieldLabel(c, field);
+/** A field's mark, where it has one: the same wherever the field is shown. */
+function fieldToggletip(c: Copy, field: FieldId) {
   const help = fieldHelp(c, field);
-  return help ? <>{label}<Toggletip label={c.help.moreAbout(label)}>{help}</Toggletip></> : label;
+  return help ? <Toggletip label={c.help.moreAbout(fieldLabel(c, field))}>{help}</Toggletip> : undefined;
+}
+
+/** A field's label, with its mark where it has one. */
+function helpedLabel(c: Copy, field: FieldId) {
+  const toggletip = fieldToggletip(c, field);
+  return toggletip ? <>{fieldLabel(c, field)}{toggletip}</> : fieldLabel(c, field);
 }
 
 /** One field of the selected object: editable in its own mode, read-only in any other. */
@@ -256,7 +261,7 @@ function FieldRow({ object, field }: { object: SceneObject; field: FieldId }) {
   }
 
   const stored = committedValue(state, object.id, field) as number;
-  if (!editable) return <QuantityRow label={shown} def={spec.def} value={stored} missingLabel={c.noValue} />;
+  if (!editable) return <QuantityRow label={label} toggletip={fieldToggletip(c, field)} def={spec.def} value={stored} missingLabel={c.noValue} />;
   // The limit is shown where it applies, and named as fixture data.
   const fixtureRange = field === 'laneWidth' || field === 'speedLimit';
   const related = field === 'setSpeed' ? c.roadLimit(fmt(numberOf(state, 'road', 'speedLimit'), 0)) : undefined;
@@ -317,9 +322,9 @@ function ObservedRows({ object }: { object: SceneObject }) {
       {object.id === 'ego' ? (
         <PropertyGrid>
           {/* The same marks as the start values: the numbers mean the same here. */}
-          <QuantityRow label={helpedLabel(c, 's')} def={quantity('s')} value={recording.s(t)} />
-          <QuantityRow label={helpedLabel(c, 't')} def={quantity('t')} value={recording.lateral(t)} />
-          <QuantityRow label={helpedLabel(c, 'heading')} def={quantity('heading')} value={recording.heading(t)} />
+          <QuantityRow label={fieldLabel(c, 's')} toggletip={fieldToggletip(c, 's')} def={quantity('s')} value={recording.s(t)} />
+          <QuantityRow label={fieldLabel(c, 't')} toggletip={fieldToggletip(c, 't')} def={quantity('t')} value={recording.lateral(t)} />
+          <QuantityRow label={fieldLabel(c, 'heading')} toggletip={fieldToggletip(c, 'heading')} def={quantity('heading')} value={recording.heading(t)} />
           <QuantityRow label={c.observedSpeed} def={{ unit: 'km/h', displayDecimals: 1 }} value={recording.egoSpeed(t)} />
         </PropertyGrid>
       ) : <p className="datum-meta scr-section-note">{c.observedFor(objectName(c, state, 'ego'))}</p>}

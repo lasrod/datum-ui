@@ -1,5 +1,42 @@
 // The Toggletip's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
+import { AxeBuilder } from '@axe-core/playwright';
+
+/** How Chromium's accessibility tree names an element. */
+async function nameOf(page, selector) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+  if (!nodeId) return null;
+  const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
+  return nodes[0]?.name?.value ?? null;
+}
+
+/**
+ * Each mark over a control in the states matrix (a field's label, a quantity field's, a segmented control's legend),
+ * at rest: its hit area's height, where it ends against the control under the label, where the glyph's centre is
+ * against the label's line, and whether a point on the control's top row opens the mark.
+ */
+const overControl = (page) => page.evaluate(() => [...document.querySelectorAll('[data-testid="toggletip-states"] .datum-field-label-row > .datum-toggletip:not([data-force], [aria-expanded="true"])')]
+  .map((mark) => {
+    const row = mark.parentElement;
+    const control = row.nextElementSibling;
+    const b = mark.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    const c = control.getBoundingClientRect();
+    const glyph = getComputedStyle(mark, '::after');
+    const x = b.left + parseFloat(glyph.left) + parseFloat(glyph.width) / 2;
+    const y = b.top + parseFloat(glyph.top) + parseFloat(glyph.height) / 2;
+    const line = parseFloat(getComputedStyle(row).lineHeight);
+    return {
+      host: row.matches('legend') ? 'segmented legend' : row.closest('.datum-quantity-cell') ? 'quantity field' : 'field',
+      line, hit: Math.round(b.height * 100) / 100,
+      toControl: Math.round((c.top - b.bottom) * 100) / 100,
+      off: Math.round((y - (r.bottom - line / 2)) * 100) / 100,
+      onControl: !!document.elementFromPoint(x, c.top + 0.5)?.closest('.datum-toggletip'),
+    };
+  }));
 export default async function toggletipChecks({ hash, check, open, active, box, timeAfterMove }) {
   // Toggletip: keys, focus, what closes it, hover timing, its caret, the flip, its hit area
   {
@@ -95,6 +132,62 @@ export default async function toggletipChecks({ hash, check, open, active, box, 
     check('toggletip: at touch density the hit areas are 48px, or up to the value in a property label, and the line does not grow',
       area.w === 32 && area.h === 48 && area.toValue >= 0 && area.checkbox.join() === '48,48' && area.labelLine < 48, JSON.stringify(area));
     await touch.context().close();
+  }
+
+  // Over a control (#242, #247): a field's label, a quantity field's and a segmented control's shown legend hang the
+  // mark the same way, from the line the label is on. The 24px hit area ends on the control's top edge and the glyph
+  // is centred on the line, at the token's 16px line, at a product's tighter one (11px on 14px), and where the row's
+  // line is 16px and the token 14px.
+  for (const density of ['compact', 'touch']) {
+    const page = await open(hash({ page: 'components', density }));
+    await page.locator('[data-testid="toggletip-states"]').scrollIntoViewIfNeeded();
+    const lines = [
+      ['the token\'s 16px line', null],
+      ['a tight label line, 11px on 14px', '[data-testid="toggletip-states"] { --datum-type-metadata-size: 11px; --datum-type-metadata-line-height: 14px; }'],
+      ['a 16px row line with a 14px token', '[data-testid="toggletip-states"] .datum-field-label-row { line-height: 16px; }'],
+    ];
+    for (const [at, css] of density === 'touch' ? lines.slice(0, 1) : lines) {
+      if (css) await page.addStyleTag({ content: css });
+      const marks = await overControl(page);
+      const hosts = new Set(marks.map((m) => m.host));
+      const line = at.includes('tight') ? 14 : 16;
+      check(`toggletip over a control (${density}, ${at}): the 24px hit area ends on the control's top edge, and none of it is on the control`,
+        hosts.size === 3 && marks.every((m) => m.hit === 24 && m.line === line && m.toControl >= 0 && m.toControl <= 0.5 && !m.onControl),
+        JSON.stringify(marks.filter((m, i) => i % 2 === 0)));
+      check(`toggletip over a control (${density}, ${at}): the glyph is centred on the label's line`,
+        marks.every((m) => Math.abs(m.off) <= 0.5), JSON.stringify(marks.map((m) => m.off)));
+    }
+    await page.context().close();
+  }
+
+  // A quantity field and a segmented choice with a mark (#242, #247): one label each, named by its text alone.
+  {
+    const page = await open(hash({ page: 'components' }));
+    const live = page.locator('[data-help-demo="live"]');
+    await live.scrollIntoViewIfNeeded();
+    const input = live.locator('.datum-quantity-cell .datum-quantity-input');
+    const labels = await input.evaluate((el) => [...el.labels].map((l) => l.textContent));
+    const quantityName = await nameOf(page, '[data-help-demo="live"] .datum-quantity-cell .datum-quantity-input');
+    const groupName = await nameOf(page, '[data-help-demo="live"] .datum-segmented-group');
+    check('toggletip on a quantity field: the input has one label, and its name is the label\'s text',
+      labels.length === 1 && labels[0] === 'Grid step' && quantityName === 'Grid step', JSON.stringify({ labels, quantityName }));
+    check('toggletip on a segmented legend: the group\'s name is the legend\'s text, without the mark\'s',
+      groupName === 'Format', String(groupName));
+    const axe = await new AxeBuilder({ page }).include('[data-help-demo="live"]').include('[data-testid="toggletip-states"]')
+      .withRules(['form-field-multiple-labels', 'label', 'aria-allowed-attr', 'nested-interactive']).analyze();
+    const found = [...axe.violations, ...axe.incomplete].map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+    check('toggletip on a quantity field: axe finds no form-field-multiple-labels, and no other label problem', found.length === 0, found.join('; '));
+    // The segmented control's mark is reached by Tab before the choice, opens on Enter, and keeps the focus.
+    const mark = live.getByRole('button', { name: 'More information: Format' });
+    await mark.focus();
+    await page.keyboard.press('Enter');
+    const opened = await mark.evaluate((el) => [el.getAttribute('aria-expanded'), document.getElementById(el.getAttribute('aria-controls')).textContent, el === document.activeElement]);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    const next = await page.evaluate(() => document.activeElement.closest('.datum-segmented') !== null && document.activeElement.type === 'radio');
+    check('toggletip on a segmented legend: Enter opens it with the focus kept, and Tab goes on to the choice',
+      opened[0] === 'true' && opened[1].startsWith('GSN keeps') && opened[2] && next, JSON.stringify({ opened, next }));
+    await page.context().close();
   }
 
   // On a dialog's title and a select's label (decisions/0056, #95, #96): outside the names, in the Tab order

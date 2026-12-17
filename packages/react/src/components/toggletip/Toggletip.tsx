@@ -268,8 +268,11 @@ function chipRect(button: HTMLElement): DOMRect {
   const chip = getComputedStyle(button, '::before');
   const size = parseFloat(chip.width) || CHIP;
   const left = parseFloat(chip.left);
+  const top = parseFloat(chip.top);
   const x = Number.isFinite(left) ? box.left + left : box.left + (box.width - size) / 2;
-  return new DOMRect(x, box.top + (box.height - size) / 2, size, size);
+  // Over a control the chip is on the label's line, not the hit area's middle (toggletip.css, #247).
+  const y = Number.isFinite(top) ? box.top + top : box.top + (box.height - size) / 2;
+  return new DOMRect(x, y, size, size);
 }
 
 const chipSize = (button: HTMLElement | null) => (button ? chipRect(button).width : CHIP);

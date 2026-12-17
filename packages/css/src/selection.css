@@ -40,6 +40,16 @@
  * colour. A message without data-tone is a hint. aria-required changes nothing visible:
  * "not yet answered" stays neutral, and the browser does not block a form for it.
  *
+ * A shown legend with a mark after it (toggletip.css): the legend is a field's label row, so the
+ * mark hangs over the choice as over a field, and the group is named by the legend's text alone,
+ * by aria-labelledby, since a legend names its group with everything in it, the mark's name too:
+ *
+ *   <fieldset class="datum-segmented-group" role="radiogroup" aria-labelledby="split-label">
+ *     <legend class="datum-field-label-row"><span class="datum-field-label" id="split-label">Split</span>&#8288;<button
+ *         type="button" class="datum-toggletip" aria-label="More information: Split" …></button></legend>
+ *     <div class="datum-segmented">…</div>
+ *   </fieldset>
+ *
  * When the segments do not fit, whole segments wrap onto another row rather than
  * truncating or breaking words: localisation grows the control, never clips it.
  * Tabs wrap the same way: a scroll with no scrollbar would hide tabs from a mouse.

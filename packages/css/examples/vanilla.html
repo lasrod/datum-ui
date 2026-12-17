@@ -153,14 +153,27 @@
         <span class="datum-visually-hidden" role="status" data-said-for="export"></span>
       </div>
 
-      <fieldset class="datum-segmented-group" role="radiogroup" style="margin-block: 8px">
-        <legend class="datum-field-label">Quality</legend>
+      <!-- A shown legend with a mark after it (#247): the legend is a label row, so the mark hangs over the
+           choice as over a field, its hit area ending on the box's top edge. A legend names its group with
+           all it holds, the mark's name too, so the group is named by the legend's text (aria-labelledby).
+           In the first legend, the mark stays usable when the fieldset is disabled. -->
+      <fieldset class="datum-segmented-group" role="radiogroup" aria-labelledby="quality-label" style="margin-block: 8px">
+        <legend class="datum-field-label-row"><span class="datum-field-label" id="quality-label">Quality</span>&#8288;<button
+            type="button" class="datum-toggletip" aria-label="More information: Quality" aria-expanded="false"
+            aria-controls="quality-help" popovertarget="quality-help" style="anchor-name: --quality-help"></button></legend>
         <div class="datum-segmented">
           <label><input type="radio" name="q" value="balanced" checked><span>Balanced</span></label>
           <label><input type="radio" name="q" value="high"><span>High</span></label>
           <label><input type="radio" name="q" value="ultra"><span>Ultra</span></label>
         </div>
       </fieldset>
+      <div class="datum-toggletip-content" id="quality-help" popover="auto"
+           style="position-anchor: --quality-help; inset-block-start: calc(anchor(center) + 19px); inset-inline-start: calc(anchor(start) + 2px); position-try-fallbacks: flip-block"></div>
+      <p class="datum-visually-hidden" role="status" data-said-for="quality-help"></p>
+      <template data-for="quality-help">
+        <div class="datum-toggletip-caret" aria-hidden="true"></div>
+        <p class="datum-toggletip-text">Higher quality loads more tiles and draws more buildings.</p>
+      </template>
 
       <!-- A select: a field-like button and a listbox in a native popover, placed under the field
            by anchor positioning. Escape, click-away and focus return come from the browser; arrow

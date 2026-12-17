@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Button, Checkbox, ConsequencePopover, ContextMenu, Dialog, Field, Menu, MenuItem, PropertyGrid, PropertyRow, Select, Toggletip, useContextMenu, type ConsequenceAnchor } from '@assurance-forge/datum-react';
+import { Button, Checkbox, ConsequencePopover, ContextMenu, Dialog, Field, Menu, MenuItem, PropertyGrid, PropertyRow, QuantityField, QuantityRow, SegmentedControl, Select, Toggletip, useContextMenu, type ConsequenceAnchor, type QuantityDef } from '@assurance-forge/datum-react';
 import { useCopy } from '../../lib/copy';
 import { Block } from '../../lib/specimen';
 
@@ -17,6 +17,10 @@ function StaticMark({ warning, open, force, name }: { warning?: boolean; open?: 
 }
 
 const FORMATS = [{ value: 'gsn', label: 'GSN' }, { value: 'csv', label: 'CSV' }] as const;
+/** Demonstration data: a lane width in metres, as on the Quantity block. */
+const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2.5, max: 5, step: 0.05 };
+/** Demonstration data: a grid's step, in metres. */
+const STEP: QuantityDef = { unit: 'm', displayDecimals: 2, min: 0.05, max: 10, step: 0.05 };
 
 const MARK_STATES: Array<[string, { open?: boolean; force?: string }]> = [
   ['default', {}], ['hover', { force: 'hover' }], ['pressed', { force: 'hover active' }], ['focus', { force: 'focus' }],
@@ -31,6 +35,11 @@ function ToggletipMatrix() {
     ['checkbox', (mark) => <span className="datum-checkbox-group"><Checkbox label={c.showHidden} defaultChecked />{mark}</span>],
     ['field label', (mark) => <Field label={c.nodeName} defaultValue="G3" toggletip={mark} />],
     ['select label', (mark) => <Select label={c.format} options={FORMATS} value="gsn" onChange={() => {}} toggletip={mark} />],
+    // Over the control as a field label's is (#242, #247): the hit area ends on its top edge.
+    ['quantity field label', (mark) => <QuantityField label={c.laneWidth} def={WIDTH} value={3.5} toggletip={mark} />],
+    // In a cell as narrow as a dock, a property row stacks its label over its value, and the mark hangs over the value.
+    ['quantity row label, stacked', (mark) => <div className="wb-toggletip-dock"><PropertyGrid><QuantityRow label={c.laneWidth} def={WIDTH} value={3.5} toggletip={mark} /></PropertyGrid></div>],
+    ['segmented legend', (mark) => <SegmentedControl legend={c.format} showLegend options={FORMATS} value="gsn" onChange={() => {}} toggletip={mark} />],
     ['dialog title', (mark) => <div className="datum-dialog-title-row"><div className="datum-dialog-title">{c.exportTitle}</div>{mark}</div>],
   ];
   return (
@@ -74,8 +83,8 @@ function ToggletipTexts() {
 }
 
 /**
- * Live: a property panel, a checkbox and a field with toggletips, and a dialog with one on its title, a field
- * and a select. Unticking the
+ * Live: a property panel, a checkbox, a field, a quantity field and a segmented choice with toggletips, and a
+ * dialog with one on its title, a field and a select. Unticking the
  * checkbox informs, with Undo; a menu command asks first; a context menu's command informs at its point.
  * Nothing is behind the actions: they change the line under the panel.
  */
@@ -87,6 +96,7 @@ function HelpDemo() {
   const [ask, setAsk] = useState<ConsequenceAnchor | null>(null);
   const [dialog, setDialog] = useState(false);
   const [format, setFormat] = useState<'gsn' | 'csv'>('gsn');
+  const [step, setStep] = useState(0.5);
   const row = useRef<HTMLDivElement>(null);
   const menu = useContextMenu();
   return (
@@ -105,6 +115,12 @@ function HelpDemo() {
             }} />
         </div>
         <Field label={c.nodeName} defaultValue="G3" hint={c.nodeNameHint} toggletip={<Toggletip label={c.moreAbout(c.nodeName)}>{c.nodeNameText}</Toggletip>} />
+        <QuantityField label={c.gridStep} def={STEP} value={step} onCommit={(next) => { if (next !== null) setStep(next); }}
+          toggletip={<Toggletip label={c.moreAbout(c.gridStep)}>{c.gridStepText}</Toggletip>} />
+        <div>
+          <SegmentedControl legend={c.format} showLegend options={FORMATS} value={format} onChange={setFormat}
+            toggletip={<Toggletip label={c.moreAbout(c.format)}>{c.formatText}</Toggletip>} />
+        </div>
         <div className="wb-help-demo-row">
           <Menu label={c.wallActions} trigger={<Button>{c.wall}</Button>} onAction={(id, anchor) => { if (id === 'detach') setAsk(anchor); else setLast(id); }}>
             <MenuItem id="rename" shortcut="F2">{c.rename}</MenuItem>
