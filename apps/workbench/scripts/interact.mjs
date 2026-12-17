@@ -3321,6 +3321,25 @@ const markGeometry = `(mark) => {
   await page.context().close();
 }
 
+// Menu: once any item has an icon, every label leaves its room, so labels share one start (#248, decisions/0064)
+{
+  const page = await open(hash({ page: 'components' }));
+  const starts = await page.evaluate(() => {
+    const labels = (menu) => [...menu.querySelectorAll('.datum-menu-item-label')].map((label) => Math.round(label.getBoundingClientRect().left - menu.getBoundingClientRect().left));
+    const some = document.querySelector('[data-menu-icons="some"] .datum-menu');
+    const checks = document.querySelector('[data-menu-icons="checks"] .datum-menu');
+    // A menu with no icon keeps none: its labels start where its items' padding ends.
+    const plain = document.querySelector('[data-menu-address] .datum-menu');
+    const first = plain.querySelector('.datum-menu-item');
+    const pad = Math.round(first.getBoundingClientRect().left - plain.getBoundingClientRect().left + parseFloat(getComputedStyle(first).paddingInlineStart));
+    return { some: labels(some), checks: labels(checks), plain: labels(plain), pad };
+  });
+  const one = (list) => list.length > 1 && list.every((x) => x === list[0]);
+  check('menu: with some items iconed, every label shares one start, an icon\'s room in (#248)', one(starts.some) && one(starts.checks) && starts.checks[0] > starts.some[0], JSON.stringify(starts));
+  check('menu: a menu with no icon keeps no room for one (#248)', one(starts.plain) && starts.plain[0] === starts.pad, JSON.stringify(starts));
+  await page.context().close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

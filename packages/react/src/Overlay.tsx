@@ -233,6 +233,10 @@ function MenuList({ label, autoFocus, children }: { label?: string; autoFocus?: 
 type MenuItemProps = {
   id: string;
   children: ReactNode;
+  /**
+   * An `<svg>` before the label, decorative. Once any item in the menu has one, every label leaves its room, so
+   * labels share one start (decisions/0064).
+   */
   icon?: ReactNode;
   /**
    * The keyboard shortcut, shown as text. It does not bind the key. It describes the item, and its ARIA form

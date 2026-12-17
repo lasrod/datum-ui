@@ -1,5 +1,5 @@
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { CircleStop, Copy, Crosshair, Pause, Play, RotateCcw, RotateCw, Trash2, Video } from 'lucide-react';
+import { CircleStop, Copy, Crosshair, PanelBottom, Pause, Play, RotateCcw, RotateCw, Trash2, Video } from 'lucide-react';
 import {
   Button,
   Checkbox,
@@ -180,8 +180,10 @@ function StaticMenu({ force, children }: { force?: string; children: ReactNode }
   return <div className="datum-menu" role="menu" aria-label="Example" data-force={force}>{children}</div>;
 }
 
-function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note, noteMono, reason, chosen, help, force }: {
+function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note, noteMono, reason, chosen, help, force, icon }: {
   role?: string; checked?: boolean; disabled?: boolean; danger?: boolean; children: ReactNode; shortcut?: string;
+  /** An icon before the label, as `MenuItem`'s: decorative. */
+  icon?: ReactNode;
   /** A help mark at the end (decisions/0036): its text is the item's description, and a tooltip beside the menu. */
   help?: { text: string; variant?: 'warning' };
   /** Opens a submenu: `open` while it shows. */
@@ -207,6 +209,7 @@ function StaticItem({ role = 'menuitem', checked, disabled, danger, children, sh
       // The shortcut's ARIA form, as MenuItem gives it (#241); the specimen's are all Ctrl or Shift and a key.
       aria-keyshortcuts={shortcut?.replace(/^Ctrl\+/, 'Control+')}
       aria-describedby={described} data-force={chosen ? 'focus' : force} data-chosen={chosen ? '' : undefined}>
+      {icon}
       <span className="datum-menu-item-label">
         <span id={nameId}>{children}</span>
         {note ? <span className={noteMono ? 'datum-menu-item-note datum-mono' : 'datum-menu-item-note'} data-break={noteMono ? 'anywhere' : undefined} id={noteId}>{note}</span> : null}
@@ -1111,7 +1114,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         </div>
       </Block>
 
-      <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, so labels still align. Arrow keys and typeahead move; Escape closes and returns focus to the trigger. An unavailable item has no line under it: chosen, or rested on, its reason shows beside the menu, level with it, and the menu stays open; the first Escape closes the reason.">
+      <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, and once any item has an icon every label leaves its room, so labels still share one start. Arrow keys and typeahead move; Escape closes and returns focus to the trigger. An unavailable item has no line under it: chosen, or rested on, its reason shows beside the menu, level with it, and the menu stays open; the first Escape closes the reason.">
         <div className="wb-surface"><MenuDemo /></div>
         <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
           <span />
@@ -1164,6 +1167,27 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <StaticMenu><StaticItem disabled shortcut="Ctrl+S" note="Nothing has changed">Save</StaticItem></StaticMenu>
         </div>
         <div className="wb-examples">
+          <Example caption="Some items with an icon: every label leaves its room, so labels share one start">
+            <div className="datum-popover wb-static-overlay" data-kind="menu" data-menu-icons="some">
+              <StaticMenu>
+                <StaticItem icon={<Copy aria-hidden="true" />} shortcut="Ctrl+D">Duplicate</StaticItem>
+                <StaticItem shortcut="Ctrl+V" disabled>Paste</StaticItem>
+                <StaticItem submenu="closed">Move to</StaticItem>
+                <hr className="datum-menu-separator" />
+                <StaticItem icon={<Trash2 aria-hidden="true" />} danger>Delete…</StaticItem>
+              </StaticMenu>
+            </div>
+          </Example>
+          <Example caption="Check marks and an icon: the check column first, then the icon's">
+            <div className="datum-popover wb-static-overlay" data-kind="menu" data-menu-icons="checks">
+              <StaticMenu>
+                <div className="datum-menu-heading">Panels</div>
+                <StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem>
+                <StaticItem role="menuitemcheckbox" checked={false}>Inspector</StaticItem>
+                <StaticItem role="menuitemcheckbox" checked icon={<PanelBottom aria-hidden="true" />}>Bottom dock</StaticItem>
+              </StaticMenu>
+            </div>
+          </Example>
           <Example caption="A note that is an address: mono, breaking anywhere, at the menu's widest (24rem)">
             {/* The menu's own surface, standing in the page, so its widest is the one a popup has. */}
             <div className="datum-popover wb-static-overlay" data-kind="menu" data-menu-address="">

@@ -3883,6 +3883,9 @@
  *     </div>
  *   </div>
  *
+ * An icon is an <svg> that is the item's first child, before its label, aria-hidden. Once any item in a
+ * menu has one, every label in the menu leaves its room, so labels share one start (decisions/0064).
+ *
  * A shortcut is a hint, not part of the item's label (WCAG 2.5.3). It is drawn from the <kbd>'s data-keys, so
  * its characters are not text in the item and a checker does not count them in the item's visible name; the
  * same text, visually hidden, is the item's description, so the item is named by its label (aria-labelledby),
@@ -4026,6 +4029,12 @@
     inline-size: var(--datum-icon-size-small);
     block-size: var(--datum-icon-size-small);
     color: var(--datum-text-secondary);
+  }
+
+  /* Once any item in the menu has an icon, every label leaves its room, so labels share one start, as
+     they do beside the check column (#248, decisions/0064). A menu with no icon keeps none. */
+  .datum-menu:has(.datum-menu-item > svg) .datum-menu-item:not(:has(> svg)) > .datum-menu-item-label {
+    margin-inline-start: calc(var(--datum-icon-size-small) + var(--datum-space-8));
   }
 
   /* Checked items take a mark in a reserved column, so every label in the menu aligns. */

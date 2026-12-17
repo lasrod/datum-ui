@@ -242,7 +242,8 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   composes, and once while held. The button is always there too.
 - An overlay hears Escape, and the press or key that closes it, from the moment it is drawn (#152).
 - Menu items that hold options are `menuitemcheckbox` or `menuitemradio`, with a mark in a reserved
-  column. A shortcut describes its item; it is not in its name. It is drawn from the `<kbd>`'s `data-keys`, so
+  column. An icon goes before the label; once any item in a menu has one, every label leaves its room, so labels
+  share one start (`decisions/0064`, #248). A shortcut describes its item; it is not in its name. It is drawn from the `<kbd>`'s `data-keys`, so
   its characters are not text in the item; the same text, visually hidden, is the item's description, the item
   is named by its label (`aria-labelledby`), and its ARIA form is the item's `aria-keyshortcuts` (#241).
 - A menu item that will become available is `unavailable`, not `disabled`: it keeps its place in the
