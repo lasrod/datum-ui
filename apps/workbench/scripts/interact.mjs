@@ -3348,17 +3348,24 @@ const markGeometry = `(mark) => {
         <div class="datum-menu" role="menu" data-nest="inner">
           <div class="datum-menu-item" role="menuitem"><svg aria-hidden="true" viewBox="0 0 16 16"></svg><span class="datum-menu-item-label">PDF</span></div>
           <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="true"><span class="datum-menu-item-label">SVG</span></div>
-        </div></div></div>`;
+        </div></div></div>
+      <div class="datum-menu" role="menu" data-nest="grouped"><div role="group" aria-label="Panels">
+        <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="true"><svg aria-hidden="true" viewBox="0 0 16 16"></svg><span class="datum-menu-item-label">Dock</span></div>
+        <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="false"><span class="datum-menu-item-label">Outliner</span></div>
+      </div></div>`;
     document.body.append(host);
     const margin = (sel) => getComputedStyle(host.querySelector(sel)).marginInlineStart;
     const mark = (sel) => getComputedStyle(host.querySelector(sel), '::before').display;
     const out = { outerLabel: margin('[data-nest="outer"] > .datum-menu-item .datum-menu-item-label'), outerMark: mark('[data-nest="outer"] > .datum-menu-item'),
-      innerLabel: margin('[data-nest="inner"] > [role="menuitemcheckbox"] > .datum-menu-item-label') };
+      innerLabel: margin('[data-nest="inner"] > [role="menuitemcheckbox"] > .datum-menu-item-label'),
+      // Items in a plain role="group", as the WAI-ARIA menu pattern groups them, are the menu's own.
+      groupedLabel: margin('[data-nest="grouped"] [aria-checked="false"] > .datum-menu-item-label'), groupedMark: mark('[data-nest="grouped"] [aria-checked="false"]') };
     host.remove();
     return out;
   });
   check('menu: a submenu nested in its parent\'s DOM neither gives nor takes an icon\'s room or a check column (#248)',
     nested.outerLabel === '0px' && nested.outerMark === 'none' && nested.innerLabel !== '0px', JSON.stringify(nested));
+  check('menu: items in a plain role="group" keep the check column and an icon\'s room (#248)', nested.groupedLabel !== '0px' && nested.groupedMark === 'block', JSON.stringify(nested));
   // The React menus: an iconed Actions menu, and the View menu's sections of check and radio items.
   const opened = async (name) => {
     await page.getByRole('button', { name, exact: true }).first().click();
