@@ -1,6 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { focusRowInView } from '../../interaction';
-import { CONTROLS, cx, nextIndex, shownText } from '../../internal';
+import { CONTROLS, cx, nextIndex, shownText, textOf } from '../../internal';
+import { Menu, type MenuAnchor } from '../../Overlay';
 
 export type ListItem<V extends string> = {
   value: V;
@@ -44,11 +45,31 @@ type ListBoxCommon<V extends string> = {
   | { groups: ReadonlyArray<ListGroup<V>>; items?: never }
 );
 
+/**
+ * A menu of commands on a row (decisions/0067, #253), from a "⋯" the list owns: on the selected row, after the list
+ * in the Tab order, and, where the pointer can hover, on the row under it, which it opens without selecting.
+ */
+export type ListRowAction<V extends string> = {
+  /** The menu's items for a row: `MenuItem`, `MenuSection`, `MenuSeparator` and `Submenu`. */
+  children: (item: ListItem<V>) => ReactNode;
+  /** Every item's id, the row's value, and the trigger, to anchor a consequence of the command. */
+  onAction?: (id: string, value: V, anchor: MenuAnchor | null) => void;
+  /**
+   * The words round the row's name, for the trigger's and the menu's name: copy. `(name) => "Actions for " + name`
+   * by default, "Actions for Sn1: Evidence is stale"; in Japanese give `(name) => `${name}の操作``.
+   */
+  actionLabel?: (name: string) => string;
+  /** The whole name for a row, in place of the one made from its label: where the label is not text. */
+  label?: (item: ListItem<V>) => string;
+};
+
 /** Selection: the arrows, Home, End and a click choose an item, and the list shows which. */
 type ListBoxSelect<V extends string> = ListBoxCommon<V> & {
   value: V | null;
   onChange: (value: V) => void;
   onAction?: never;
+  /** A menu of commands on the selected row, and on the row under the pointer (decisions/0067). */
+  rowAction?: ListRowAction<V>;
 };
 
 /**
@@ -59,6 +80,8 @@ type ListBoxAction<V extends string> = ListBoxCommon<V> & {
   onAction: (value: V) => void;
   value?: never;
   onChange?: never;
+  /** Only in a selection list: an action list has no selected row to hold it. */
+  rowAction?: never;
 };
 
 type ListBoxProps<V extends string> = ListBoxSelect<V> | ListBoxAction<V>;
@@ -88,6 +111,248 @@ function refocusIndex<V extends string>(
   return items.length > 0 ? Math.max(same >= 0 ? same : selectedIndex, 0) : -1;
 }
 
+const ACTION_LABEL = (name: string) => `Actions for ${name}`;
+
+/** A pointer that can rest on a row without pressing it: a mouse or a trackpad, not a touch screen. */
+const canHover = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+declare const process: { env: { NODE_ENV?: string } };
+
+/**
+ * A row action's state and placement (decisions/0067): which row's menu is open, the row under a pointer that can
+ * hover, and the buttons' places on their rows, kept as the rows scroll, wrap, resize or are drawn again.
+ */
+function useRowAction<V extends string>(
+  rowAction: ListRowAction<V> | undefined, items: ReadonlyArray<ListItem<V>>, value: V | null, list: RefObject<HTMLElement | null>,
+) {
+  const on = rowAction !== undefined;
+  const frame = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLButtonElement>(null);
+  const second = useRef<HTMLButtonElement>(null);
+  // The row under a pointer that can hover, when it is available, and where that pointer last was.
+  const [hover, setHover] = useState<V | null>(null);
+  const pointerAt = useRef<{ x: number; y: number } | null>(null);
+  // The row a menu is open for, and whether it was opened from the row under the pointer.
+  const [opened, setOpen] = useState<{ value: V; hover: boolean } | null>(null);
+  // The pointer's row as its menu closes: its button stays until the focus is back from the menu, so it is
+  // never lost with the button.
+  const [closing, setClosing] = useState<V | null>(null);
+  const found = value === null ? undefined : items.find((item) => item.value === value);
+  // An unavailable row has no action, selected or under the pointer: its commands cannot run on it now.
+  const selected = found && !found.disabled ? found : undefined;
+  const pointed = (opened?.hover ? opened.value : null) ?? closing ?? hover;
+  const pointedItem = pointed !== null && pointed !== value ? items.find((item) => item.value === pointed && !item.disabled) : undefined;
+  // A menu whose trigger is gone, because its row was unselected, selected, removed or made unavailable, is closed:
+  // nothing is marked for it and nothing acts on another row.
+  const open = opened && (opened.hover ? pointedItem?.value === opened.value : selected?.value === opened.value) ? opened : null;
+  useLayoutEffect(() => {
+    if (opened && !open) setOpen(null);
+  });
+  const tabStop = () => list.current?.querySelector<HTMLElement>('[role="option"][tabindex="0"]') ?? undefined;
+
+  // A trigger that goes while it has the focus, or while its menu is open, which gives the focus back to it, would
+  // leave the focus on nothing: it goes to the list's Tab stop instead, once the menu has given it back.
+  // Which button has the focus, by its own focus and blur, since a button taken out of the page says nothing.
+  const focused = useRef<HTMLButtonElement | null>(null);
+  const lostWith = (node: HTMLButtonElement) => {
+    const had = focused.current === node || node.contains(document.activeElement);
+    if (focused.current === node) focused.current = null;
+    if (!(had || node.getAttribute('aria-expanded') === 'true')) return;
+    handBack(node);
+  };
+  // Once a closing menu has given the focus back: if it found nothing to land on (the trigger gone or hidden), the
+  // list's Tab stop takes it.
+  const handBack = (node: HTMLButtonElement) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || !active.isConnected || (active === node && node.hidden)) {
+        tabStopRef.current()?.focus({ preventScroll: true });
+      }
+    }));
+  };
+  // One ref function per button for the hook's life, so its cleanup runs when the button goes, not on every render.
+  const tabStopRef = useRef(tabStop);
+  tabStopRef.current = tabStop;
+  const [tracked] = useState(() => {
+    // Called with null when the button goes: through Menu's trigger the ref is a plain callback, with no cleanup.
+    const track = (slot: RefObject<HTMLButtonElement | null>) => {
+      let last: HTMLButtonElement | null = null;
+      return (node: HTMLButtonElement | null) => {
+        if (node) {
+          last = node;
+          slot.current = node;
+          return;
+        }
+        if (last) lostWith(last);
+        if (slot.current === last) slot.current = null;
+        last = null;
+      };
+    };
+    return { main: track(main), second: track(second) };
+  });
+
+  // Each button in the middle of its row, from the rows as drawn; hidden while its row is scrolled out of a list
+  // that scrolls, unless its menu is open, which is anchored to it; and the focus, if it had it, back to the list.
+  const place = useRef(() => {});
+  place.current = () => {
+    const box = frame.current;
+    const rows = list.current;
+    if (!box || !rows) return;
+    const clips = getComputedStyle(rows).overflowY !== 'visible';
+    const view = rows.getBoundingClientRect();
+    const top = clips ? view.top + rows.clientTop : -Infinity;
+    const bottom = clips ? top + rows.clientHeight : Infinity;
+    const from = box.getBoundingClientRect().top;
+    for (const [button, item] of [[main.current, selected], [second.current, pointedItem]] as const) {
+      if (!button || !item) continue;
+      const row = rows.querySelector<HTMLElement>(`[role="option"][data-index="${items.indexOf(item)}"]`);
+      button.hidden = false;
+      const at = row?.getBoundingClientRect();
+      const size = button.offsetHeight;
+      const y = at ? at.top + (at.height - size) / 2 : 0;
+      button.style.insetBlockStart = `${y - from}px`;
+      if ((at && y >= top - 0.5 && y + size <= bottom + 0.5) || button.getAttribute('aria-expanded') === 'true') continue;
+      if (document.activeElement === button) tabStop()?.focus({ preventScroll: true });
+      button.hidden = true;
+    }
+  };
+  // The row under a pointer that can hover, from where it is: also after the rows moved under a pointer at rest.
+  const hovered = (x: number, y: number): V | null => {
+    const target = document.elementFromPoint(x, y);
+    if (!target || target.closest('.datum-list-row-action')) return hover;
+    const row = target.closest<HTMLElement>('[role="option"]');
+    const item = row && list.current?.contains(row) ? items[Number(row.dataset.index)] : undefined;
+    return item && !item.disabled ? item.value : null;
+  };
+  const rehover = useRef(() => {});
+  rehover.current = () => {
+    const at = pointerAt.current;
+    if (!at) return;
+    const next = hovered(at.x, at.y);
+    if (next !== hover) setHover(next);
+  };
+  // Every option is watched for a change of size, as it is drawn: one drawn again, in another group or after a
+  // change, is watched from then on, and one that has gone is let go.
+  const watch = useRef<{ observer: ResizeObserver; options: Set<Element> } | null>(null);
+  useLayoutEffect(() => {
+    if (!on) return;
+    place.current();
+    const watching = watch.current;
+    const rows = list.current;
+    if (!watching || !rows) return;
+    const now = new Set<Element>(rows.querySelectorAll('[role="option"]'));
+    for (const option of watching.options) if (!now.has(option)) watching.observer.unobserve(option);
+    for (const option of now) if (!watching.options.has(option)) watching.observer.observe(option);
+    watching.options = now;
+  });
+  useEffect(() => {
+    const rows = list.current;
+    const box = frame.current;
+    if (!on || !rows || !box) return undefined;
+    const again = () => place.current();
+    const scrolled = () => {
+      place.current();
+      rehover.current();
+    };
+    rows.addEventListener('scroll', scrolled, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(again);
+      observer.observe(box);
+      observer.observe(rows);
+      const options = new Set<Element>(rows.querySelectorAll('[role="option"]'));
+      options.forEach((option) => observer.observe(option));
+      watch.current = { observer, options };
+    }
+    return () => {
+      rows.removeEventListener('scroll', scrolled);
+      watch.current?.observer.disconnect();
+      watch.current = null;
+    };
+  }, [on, list]);
+
+  const nameOf = (item: ListItem<V>) => rowAction?.label?.(item) ?? (rowAction?.actionLabel ?? ACTION_LABEL)(textOf(item.label).trim());
+  const unnamed = on && !rowAction.label && [selected, pointedItem].some((item) => item && !textOf(item.label).trim());
+  useEffect(() => {
+    if (!unnamed) return;
+    let development = false;
+    try {
+      development = process.env.NODE_ENV !== 'production';
+    } catch {
+      development = false;
+    }
+    if (development) console.warn('DATUM: a ListBox row action is named from the text of its row\'s label. This label is not text: give rowAction a `label`.');
+  }, [unnamed]);
+
+  const menu = (item: ListItem<V>, pointer: boolean) => {
+    const name = nameOf(item);
+    const act = rowAction?.onAction;
+    return (
+      <Menu key={`${pointer ? 'pointer' : 'selected'} ${item.value}`} label={name} tooltip={name} placement="bottom end"
+        onAction={act ? (id, anchor) => act(id, item.value, anchor) : undefined}
+        onOpenChange={(next) => {
+          if (next) {
+            setOpen({ value: item.value, hover: pointer });
+            return;
+          }
+          setOpen(null);
+          // The selected row's button may be hidden by now, its row scrolled out while the menu was open: the focus
+          // the menu gives back then goes to the list.
+          if (!pointer) {
+            if (main.current) handBack(main.current);
+            return;
+          }
+          // The pointer's button is not a Tab stop and goes with the pointer: the focus that comes back to it from
+          // the menu goes on to the list.
+          setClosing(item.value);
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (second.current && document.activeElement === second.current) tabStop()?.focus({ preventScroll: true });
+            setClosing(null);
+          }));
+        }}
+        trigger={(
+          <button type="button" ref={pointer ? tracked.second : tracked.main} className="datum-list-row-action" aria-label={name}
+            data-hover={pointer ? '' : undefined} tabIndex={pointer ? -1 : undefined}
+            onFocus={(event) => { focused.current = event.currentTarget; }}
+            onBlur={(event) => { if (focused.current === event.currentTarget) focused.current = null; }} />
+        )}>
+        {rowAction?.children(item)}
+      </Menu>
+    );
+  };
+
+  return {
+    /** What the list's options take: the row under the pointer's look, and the mark of the row a menu is open for. */
+    optionProps: (item: ListItem<V>) => on ? {
+      'data-hover': hover === item.value && open?.value !== item.value ? '' : undefined,
+      'data-context-target': open?.value === item.value ? '' : undefined,
+    } : {},
+    /** The list in its frame, with the buttons after it; the list alone without a row action. */
+    frame: (listElement: ReactNode) => on ? (
+      <div ref={frame} className="datum-list-frame"
+        onPointerMove={(event: PointerEvent<HTMLDivElement>) => {
+          if (event.pointerType === 'touch' || !canHover()) return;
+          pointerAt.current = { x: event.clientX, y: event.clientY };
+          const target = event.target as Element;
+          if (target.closest('.datum-list-row-action')) return;
+          const row = target.closest<HTMLElement>('[role="option"]');
+          const item = row && list.current?.contains(row) ? items[Number(row.dataset.index)] : undefined;
+          const next = item && !item.disabled ? item.value : null;
+          if (next !== hover) setHover(next);
+        }}
+        onPointerLeave={() => {
+          pointerAt.current = null;
+          setHover(null);
+        }}>
+        {listElement}
+        {/* With no row selected, or an unavailable one, the button is there, hidden, so the rows keep its room. */}
+        {selected ? menu(selected, false) : <button type="button" className="datum-list-row-action" hidden tabIndex={-1} />}
+        {pointedItem ? menu(pointedItem, true) : null}
+      </div>
+    ) : listElement,
+  };
+}
+
 /**
  * Single-selection list (WAI-ARIA listbox): one Tab stop, Up/Down/Home/End move
  * and select. Selection is marked on the inline-start edge. With nothing selected, Down selects
@@ -108,6 +373,12 @@ function refocusIndex<V extends string>(
  * When the items change under the focus (decisions/0050), the focus stays on its item, also when the
  * item moves to another group; if the item goes, the focus goes to the item now at its place. Only
  * when the focus was in the list: it is never taken from anything else.
+ *
+ * `rowAction`, in a selection list, gives the selected row a menu of commands from a "⋯" at its end (decisions/0067):
+ * a button after the list, next in the Tab order, named for the row ("Actions for Sn1: Evidence is stale"), as its
+ * menu is. Every row keeps room for it, so no label moves as it does. Where the pointer can hover, the row under it
+ * has one too, not a Tab stop, which opens that row's menu without selecting it. The row a menu is open for has
+ * `data-context-target` while it is open. The list is then in a `.datum-list-frame`, and `className` stays on the list.
  *
  * For an expandable hierarchy use `Tree`; `level` here only
  * indents a flat list.
@@ -138,6 +409,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   // The item an Enter or Space is pressing, for the pressed look, until the key comes up.
   const [pressed, setPressed] = useState<V | null>(null);
   const value = action ? null : props.value;
+  const row = useRowAction(action ? undefined : props.rowAction, items, value, ref);
   const firstEnabled = items.findIndex((item) => !item.disabled);
   const selectedIndex = items.findIndex((item) => item.value === value);
   // A new value ends the caret for good, so a value cleared again later starts from the first (decisions/0049).
@@ -321,6 +593,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
         data-level={item.level}
         data-index={index}
         data-pressed={action && pressed === item.value ? '' : undefined}
+        {...row.optionProps(item)}
         tabIndex={index === focusIndex ? 0 : -1}
         onFocus={(event) => {
           held.current = { element: event.currentTarget, value: item.value };
@@ -390,7 +663,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     // The WAI-ARIA listbox with grouped options: a group's first row is its heading, presentational, and
     // names the group. A <div> holds the groups, since a <ul> may hold only <li>.
     let at = 0;
-    return (
+    return row.frame(
       <div ref={ref as RefObject<HTMLDivElement>} {...listProps}>
         {groups.map((group, g) => {
           const headingId = `${id}-group-${g}`;
@@ -403,13 +676,13 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
             </ul>
           );
         })}
-      </div>
+      </div>,
     );
   }
 
-  return (
+  return row.frame(
     <ul ref={ref as RefObject<HTMLUListElement>} {...listProps}>
       {items.map(option)}
-    </ul>
+    </ul>,
   );
 }

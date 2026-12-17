@@ -566,6 +566,22 @@ A `ListBox` item may have a second line, and a list may stand in groups under he
   when the focus was in the list: it is never taken from elsewhere. With no available item left, the
   product moves the focus.
 
+## A row action
+
+One menu of commands on a `ListBox` row, such as **Hide problems like this** on a problem, is `rowAction`
+(`decisions/0067`, #253). An option holds no control of its own: a button or a (?) inside `role="option"` is lost to
+a screen reader and fails axe's `nested-interactive`, so a (?) that was in a row goes into its menu or the details.
+
+- **The list owns the button,** after the list in a `.datum-list-frame`, next in the Tab order, placed on the selected
+  row's end. It follows the row as it scrolls, wraps or is drawn again, and is hidden while no row is selected or the
+  row is scrolled out of the list. Every row keeps its room, so no label moves.
+- **It is named for its row,** "Actions for Sn1: Evidence is stale", as its menu is; the words are `actionLabel`.
+- **Drawn as the field's action** (`decisions/0066`): quiet at rest, a chip 2px round the glyph, the ring on the chip's
+  edge, the pressed chip while open; its hit area a list row square.
+- **Where the pointer can hover, the row under it has one too,** not a Tab stop, which opens that row's menu without
+  selecting it; the row has `data-context-target` while the menu is open. None on touch.
+- Only a selection list: an action list's rows already open something.
+
 ## Long lists
 
 `Tree` and `Table` with more than 200 rows render only the rows in view, 10 more at each end, and one

@@ -78,6 +78,9 @@
     @supports not (position-area: block-end) { #layers-menu { inset: 56px 12px auto auto; margin: 0; } }
     /* A field's menu, from the action at its label row's end (decisions/0066): below it, its end on the trigger's end,
        above where it does not fit. */
+    /* A row's menu, from the row action at the list's end (decisions/0067): as a field's menu. */
+    #saved-menu { position: fixed; position-anchor: --saved-action; position-area: block-end span-inline-start;
+      inset: auto; margin-block: 4px; position-try-fallbacks: flip-block; }
     #place-desc-menu { position: fixed; position-anchor: --place-desc-action; position-area: block-end span-inline-start;
       inset: auto; margin-block: 4px; position-try-fallbacks: flip-block; }
   </style>
@@ -329,8 +332,11 @@
     </div>
     <!-- A listbox in groups, each a role="group" named by its heading, and items with a second line,
          named by the label and described by the line (decisions/0048). One Tab stop; the arrow keys
-         are the page's and cross the groups, never stopping on a heading. -->
-    <div class="datum-list" role="listbox" aria-label="Saved places">
+         are the page's and cross the groups, never stopping on a heading.
+         A row action (decisions/0067): the "⋯" after the list, in its frame, next in the Tab order, named for the
+         selected row as its menu is. The script places it on the selected row and renames it as the selection moves. -->
+    <div class="datum-list-frame" id="saved-frame">
+    <div class="datum-list" role="listbox" aria-label="Saved places" id="saved-places">
       <ul class="datum-list-group" role="group" aria-labelledby="saved-tokyo">
         <li class="datum-list-heading" role="presentation" id="saved-tokyo">Tokyo</li>
         <li class="datum-list-item" role="option" aria-selected="true" tabindex="0" aria-labelledby="saved-1-label" aria-describedby="saved-1-description">
@@ -346,6 +352,18 @@
           <span class="datum-list-item-text"><span class="datum-list-item-label" id="saved-3-label">Umeda</span><span
             class="datum-list-item-description" id="saved-3-description">34.702° N · 135.496° E · 7 layers</span></span></li>
       </ul>
+    </div>
+    <button type="button" class="datum-list-row-action" id="saved-action" aria-haspopup="menu" aria-expanded="false"
+      aria-label="Actions for Shibuya station area" popovertarget="saved-menu" style="anchor-name: --saved-action"></button>
+    </div>
+    <!-- The row's menu: nothing is behind its commands here, and choosing one closes it. -->
+    <div class="datum-popover" popover id="saved-menu" data-kind="menu">
+      <div class="datum-menu" role="menu" aria-label="Actions for Shibuya station area">
+        <div class="datum-menu-item" role="menuitem" tabindex="0"><span class="datum-menu-item-label">Go to this place</span></div>
+        <div class="datum-menu-item" role="menuitem" tabindex="-1"><span class="datum-menu-item-label">Rename…</span></div>
+        <hr class="datum-menu-separator">
+        <div class="datum-menu-item" role="menuitem" tabindex="-1"><span class="datum-menu-item-label">Remove this place</span></div>
+      </div>
     </div>
     <!-- After a title the mark's hit area starts at the title's end, with the glyph 8px in at every
          density, so the caret's centre, 14px from the surface's start, is 2px past the hit area's start. -->
@@ -657,6 +675,50 @@
     // The layer options menu. A checkbox item turns over and the menu closes, as any item does.
     const layersMenu = document.getElementById('layers-menu');
     const menuItems = keyboardMenu(layersMenu);
+    // The saved places: a selection listbox whose arrows and click choose, and its row action (decisions/0067).
+    // The page places the "⋯" on the selected row, names it and its menu for that row, hides it while the row is
+    // scrolled out of the list, and marks the row with data-context-target while the menu is open.
+    const savedList = document.getElementById('saved-places');
+    const savedAction = document.getElementById('saved-action');
+    const savedMenu = document.getElementById('saved-menu');
+    const savedRows = [...savedList.querySelectorAll('[role="option"]')];
+    const savedSelected = () => savedRows.find((row) => row.getAttribute('aria-selected') === 'true');
+    const placeSavedAction = () => {
+      const row = savedSelected();
+      if (!row) { savedAction.hidden = true; return; }
+      const name = `Actions for ${row.querySelector('.datum-list-item-label').textContent}`;
+      savedAction.setAttribute('aria-label', name);
+      savedMenu.querySelector('[role="menu"]').setAttribute('aria-label', name);
+      savedAction.hidden = false;
+      savedAction.style.insetBlockStart = `${row.offsetTop + (row.offsetHeight - savedAction.offsetHeight) / 2}px`;
+    };
+    const chooseSaved = (row) => {
+      for (const other of savedRows) {
+        other.setAttribute('aria-selected', String(other === row));
+        other.tabIndex = other === row ? 0 : -1;
+      }
+      row.focus();
+      placeSavedAction();
+    };
+    savedList.addEventListener('keydown', (event) => {
+      const at = savedRows.indexOf(document.activeElement);
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: savedRows.length - 1 }[event.key];
+      if (at < 0 || to === undefined) return;
+      event.preventDefault();
+      chooseSaved(savedRows[(to + savedRows.length) % savedRows.length]);
+    });
+    savedList.addEventListener('click', (event) => {
+      const row = event.target.closest('[role="option"]');
+      if (row) chooseSaved(row);
+    });
+    savedMenu.addEventListener('toggle', (event) => {
+      const open = event.newState === 'open';
+      savedAction.setAttribute('aria-expanded', String(open));
+      savedSelected()?.toggleAttribute('data-context-target', open);
+    });
+    new ResizeObserver(placeSavedAction).observe(savedList);
+    placeSavedAction();
+    for (const item of keyboardMenu(savedMenu)) item.addEventListener('click', () => savedMenu.hidePopover());
     // The field's menu (decisions/0066). Nothing is behind its commands here: choosing one closes it.
     for (const item of keyboardMenu(placeMenu)) item.addEventListener('click', () => placeMenu.hidePopover());
     for (const item of menuItems) {

@@ -13,6 +13,12 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
+- Row action (`decisions/0067`, #253): checked in Chromium (Playwright) and jsdom only; no real screen reader has read
+  the action's made name or found it after the list, and Firefox, Safari, a real touch screen (only Chromium's media
+  emulation and the unit test's stand-in) and right to left are unchecked. The list is placed by measuring, not CSS
+  anchor positioning; a windowed `ListBox` would need the selected row rendered. Only a selection list takes it. The
+  Diagram workspace's fixture has one problem, so the pointer's action is shown in the List block, not there.
+  Assurance Forge's (?) inside a problem row still has to move into the menu or the details.
 - The row a context menu is open for (`decisions/0065`, #252): only a list's option and a tree's item are marked;
   a `Table` row a menu is opened on is not (the hook looks for `option` and `treeitem`). The vanilla example has
   no context menu, so the plain-HTML recipe (list.css) is not shown working there. A row drawn again while the

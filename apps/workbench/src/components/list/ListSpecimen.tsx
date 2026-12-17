@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FileText } from 'lucide-react';
-import { Button, ListBox, type ListGroup } from '@assurance-forge/datum-react';
+import { Button, ListBox, MenuItem, MenuSeparator, type ListGroup } from '@assurance-forge/datum-react';
 import { Block, Example, Matrix, type State } from '../../lib/specimen';
+import { useCopy } from '../../lib/copy';
 import { useRowMenu } from '../../lib/rowMenu';
 
 /**
@@ -130,6 +131,167 @@ const PLACES = [
 /** A list whose items are all unavailable for now, as while a product starts. */
 const STARTING = RECENT.map((item) => ({ ...item, disabled: true }));
 
+/** Plain demonstration data: problems in a case, as a problems panel lists them. */
+const PROBLEMS = [
+  { value: 'g3', label: 'G3: No evidence linked', meta: 'Goal' },
+  { value: 'sn1', label: 'Sn1: Evidence is stale', meta: 'Solution' },
+  { value: 's2', label: 'S2: No context for the strategy', meta: 'Strategy' },
+  { value: 'g7', label: 'G7: No hazard named', meta: 'Goal' },
+  { value: 'c1', label: 'C1: Context not referenced', meta: 'Context' },
+  { value: 'a2', label: 'A2: Assumption not justified', meta: 'Assumption' },
+  { value: 'j1', label: 'J1: Justification has no source', meta: 'Justification' },
+  { value: 'g9', label: 'G9: Claim is not measurable', meta: 'Goal' },
+];
+
+/** One state of a row action (decisions/0067): the selected row's, forced, and the one on the row under the pointer. */
+type RowActionState = { selected?: string | null; force?: string; open?: boolean; rowFocus?: boolean; pointer?: string; pointerOpen?: boolean };
+
+const ROW_ACTION_STATES: Array<[string, RowActionState]> = [
+  ['nothing selected', { selected: null }],
+  ['selected', {}],
+  ['selected row focused', { rowFocus: true }],
+  ['action hover', { force: 'hover' }],
+  ['action pressed', { force: 'hover active' }],
+  ['action focus', { force: 'focus' }],
+  ['open', { open: true }],
+  ['pointer on another row', { pointer: 'g7' }],
+  ['open from that row', { pointer: 'g7', pointerOpen: true }],
+];
+
+/**
+ * A row action as plain markup, the CSS contract, with a state forced on it: the list in its frame, the button after
+ * it, placed on its row as a page places it. The rows are three problems, or two groups of them.
+ */
+function StaticRowAction({ state, grouped, id }: { state: RowActionState; grouped: boolean; id: string }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const selected = state.selected === undefined ? 'sn1' : state.selected;
+  useLayoutEffect(() => {
+    const box = frame.current;
+    if (!box) return undefined;
+    const place = () => {
+      for (const button of box.querySelectorAll<HTMLElement>('.datum-list-row-action[data-for]')) {
+        const row = box.querySelector<HTMLElement>(`[data-row="${button.dataset.for}"]`);
+        if (!row) continue;
+        button.style.insetBlockStart = `${row.offsetTop + (row.offsetHeight - button.offsetHeight) / 2}px`;
+      }
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, []);
+  const rows = PROBLEMS.slice(0, 4);
+  const option = (row: (typeof PROBLEMS)[number]) => (
+    <li key={row.value} className="datum-list-item" role="option" aria-selected={row.value === selected} data-row={row.value}
+      tabIndex={row.value === selected ? 0 : -1} data-force={state.rowFocus && row.value === selected ? 'focus' : undefined}
+      data-hover={state.pointer === row.value && !state.pointerOpen ? '' : undefined}
+      data-context-target={(state.open && row.value === selected) || (state.pointerOpen && row.value === state.pointer) ? '' : undefined}>
+      <span className="datum-list-item-label">{row.label}</span>
+      <span className="datum-list-item-meta">{row.meta}</span>
+    </li>
+  );
+  const name = (value: string) => `Actions for ${PROBLEMS.find((row) => row.value === value)?.label}`;
+  return (
+    <div ref={frame} className="datum-list-frame" style={{ inlineSize: '17rem' }}>
+      {grouped ? (
+        <div className="datum-list" role="listbox" aria-label="Problems">
+          <ul className="datum-list-group" role="group" aria-labelledby={`${id}-a`}>
+            <li className="datum-list-heading" role="presentation" id={`${id}-a`}>Argument</li>
+            {rows.slice(0, 2).map(option)}
+          </ul>
+          <ul className="datum-list-group" role="group" aria-labelledby={`${id}-b`}>
+            <li className="datum-list-heading" role="presentation" id={`${id}-b`}>Hazards</li>
+            {rows.slice(2).map(option)}
+          </ul>
+        </div>
+      ) : (
+        <ul className="datum-list" role="listbox" aria-label="Problems">{rows.map(option)}</ul>
+      )}
+      {selected ? (
+        <button type="button" className="datum-list-row-action" data-for={selected} aria-haspopup="menu"
+          aria-expanded={state.open ? 'true' : 'false'} data-force={state.force} aria-label={name(selected)} />
+      ) : <button type="button" className="datum-list-row-action" hidden tabIndex={-1} />}
+      {state.pointer ? (
+        <button type="button" className="datum-list-row-action" data-hover="" tabIndex={-1} data-for={state.pointer} aria-haspopup="menu"
+          aria-expanded={state.pointerOpen ? 'true' : 'false'} data-force={state.pointerOpen ? undefined : 'hover'} aria-label={name(state.pointer)} />
+      ) : null}
+    </div>
+  );
+}
+
+/** The row action's states, one per row, in a flat list and a grouped one (decisions/0067). */
+function RowActionMatrix() {
+  return (
+    <div className="wb-surface wb-matrix" style={{ ['--cols' as string]: 2 }} data-testid="list-row-action-states">
+      <span />
+      <span className="wb-matrix-head">flat</span>
+      <span className="wb-matrix-head">grouped</span>
+      {ROW_ACTION_STATES.map(([name, state], i) => (
+        <Fragment key={name}>
+          <span className="wb-matrix-head">{name}</span>
+          <StaticRowAction state={state} grouped={false} id={`ra-${i}`} />
+          <StaticRowAction state={state} grouped id={`ra-g-${i}`} />
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** The same problems in Japanese, where a long name must wrap before its kind does (#253). Plain demonstration data. */
+const PROBLEMS_JA = [
+  { value: 'g3', label: 'G3: 根拠が未接続', meta: 'ゴール' },
+  { value: 'sn1', label: 'Sn1: 根拠が古い', meta: 'ソリューション' },
+  { value: 's2', label: 'S2: 戦略にコンテキストがない', meta: '戦略' },
+  { value: 'g7', label: 'G7: ハザードが明記されていない', meta: 'ゴール' },
+  { value: 'c1', label: 'C1: コンテキストが参照されていない', meta: 'コンテキスト' },
+  { value: 'a2', label: 'A2: 前提が正当化されていない', meta: '前提' },
+  { value: 'j1', label: 'J1: 正当化に出典がない', meta: '正当化' },
+  { value: 'g9', label: 'G9: 主張が測定できない', meta: 'ゴール' },
+];
+
+const ROW_ACTION_WORDS = {
+  en: { list: 'Problems', actionsFor: (name: string) => `Actions for ${name}`, hide: 'Hide problems like this', show: 'Show it in the diagram', copy: 'Copy the message',
+    idle: 'Tab from the list reaches the selected row\u2019s actions; with a mouse, any row\u2019s.',
+    chose: (command: string, row: string) => `Chose ${command} for ${row}: nothing is behind it here.` },
+  ja: { list: '問題', actionsFor: (name: string) => `${name}の操作`, hide: '同種の問題を隠す', show: 'ダイアグラムで表示', copy: 'メッセージをコピー',
+    idle: 'リストから Tab で選択中の行の操作へ。マウスではどの行の操作にも届きます。',
+    chose: (command: string, row: string) => `${row}に「${command}」を選択しました。ここでは何も起きません。` },
+};
+
+/**
+ * Problems with a row action, in a list that scrolls in its own box: the selected row's "⋯", and the one on the row
+ * under a pointer that can hover. The commands are demonstration only; the note says what was chosen.
+ */
+function RowActionDemo() {
+  const locale = useCopy().lang.locale === 'ja' ? 'ja' : 'en';
+  const w = ROW_ACTION_WORDS[locale];
+  const rows = locale === 'ja' ? PROBLEMS_JA : PROBLEMS;
+  const [problem, setProblem] = useState<string | null>('sn1');
+  const [said, setSaid] = useState<string | null>(null);
+  const named = (value: string) => rows.find((row) => row.value === value)?.label ?? value;
+  const commands: Record<string, string> = { hide: w.hide, show: w.show, copy: w.copy };
+  return (
+    <>
+      <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem' }} data-list-row-action-demo="">
+        <ListBox label={w.list} value={problem} onChange={setProblem} items={rows} className="wb-list-scroll"
+          rowAction={{
+            actionLabel: w.actionsFor,
+            children: () => (
+              <>
+                <MenuItem id="hide">{w.hide}</MenuItem>
+                <MenuItem id="show">{w.show}</MenuItem>
+                <MenuSeparator />
+                <MenuItem id="copy">{w.copy}</MenuItem>
+              </>
+            ),
+            onAction: (id, value) => setSaid(w.chose(commands[id] ?? id, named(value))),
+          }} />
+      </div>
+      <p className="wb-note" data-list-row-action-said="">{said ?? w.idle}</p>
+    </>
+  );
+}
+
 /** The List block on the Components page. */
 export function ListSpecimen() {
   const [entity, setEntity] = useState<string | null>('ego');
@@ -139,7 +301,7 @@ export function ListSpecimen() {
   const named = (value: string) => RECENT.find((r) => r.value === value)?.label
     ?? FINDINGS.flatMap((group) => group.items).find((item) => item.value === value)?.description ?? value;
   return (
-    <Block title="List" note="Selection marks the inline-start edge (the list family's edge), with the full selected surface: a list selection names the object being worked on. A list whose items open something has an action instead (decisions/0047): the arrows move the focus only, nothing is ever selected, and Enter, Space or a click opens the focused item. An item may have a second line, read as its description, not its name; and a list may stand in groups under headings, with one Tab stop and the arrows crossing the groups (decisions/0048). When the items change under the focus, it stays on its item, also in another group, or goes to the item now in its place (decisions/0050). Enter or Space chooses the focused item, and typing a name goes to it (decisions/0052). The row a context menu is open for, when it is not the selected one, has a 1px outline in the control line while the menu is open (decisions/0065).">
+    <Block title="List" note="Selection marks the inline-start edge (the list family's edge), with the full selected surface: a list selection names the object being worked on. A list whose items open something has an action instead (decisions/0047): the arrows move the focus only, nothing is ever selected, and Enter, Space or a click opens the focused item. An item may have a second line, read as its description, not its name; and a list may stand in groups under headings, with one Tab stop and the arrows crossing the groups (decisions/0048). When the items change under the focus, it stays on its item, also in another group, or goes to the item now in its place (decisions/0050). Enter or Space chooses the focused item, and typing a name goes to it (decisions/0052). The row a context menu is open for, when it is not the selected one, has a 1px outline in the control line while the menu is open (decisions/0065). A row action is a “⋯” the list owns, after it, on the selected row, and with a mouse on the row under the pointer too, which opens without selecting; every row keeps its room (decisions/0067).">
       <Matrix
         rows={[
           ['selection', (state: State) => <StaticOption action={false} selected={false} disabled={state === 'disabled'} />],
@@ -202,6 +364,13 @@ export function ListSpecimen() {
           <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem' }} data-list-starting-demo="">
             <ListBox label="Recent files, not ready" value={null} onChange={() => {}} items={STARTING} />
           </div>
+        </Example>
+      </div>
+      <h3 className="wb-matrix-head">A row action (decisions/0067)</h3>
+      <RowActionMatrix />
+      <div className="wb-examples">
+        <Example caption="A row action: the selected row's menu, after the list in the Tab order">
+          <RowActionDemo />
         </Example>
       </div>
       <p className="wb-note" data-list-opened={opened?.count ?? 0}>{opened
