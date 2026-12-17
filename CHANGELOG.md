@@ -15,6 +15,15 @@ break the contract, and this file says how to migrate. See
   Menu key, and removes it when the menu closes. **To migrate:** nothing in React where the trigger props hold a
   `ListBox` or a `Tree`; name the menu after its row, and its destructive items too. Without React, set and remove
   `data-context-target` on the row as the menu opens and closes.
+- **An action on a field** (#250, decisions/0066). `action` on `Field`, `FieldLabel`, `ReadOnlyField` and
+  `ChoiceField` holds a `FieldMenu`: an icon-only menu trigger at the label row's end, drawn and hung as the label's
+  (?) mark is over a control, after the mark and the status, named from the label ("Actions for Description EN,
+  English"; the words are `actionLabel`), its menu ending on its end. `FieldAction`, in `after` on `Field` and
+  `ReadOnlyField`, is a quiet text button under the field, such as "Add a language…", described by the field's label.
+  Plain HTML: `.datum-field-label-action` as the label row's last child, and `.datum-field-action`. The contract adds
+  a rule for every menu: one from a trigger at a region's end places its end on the trigger's end. **To migrate:** a
+  product that drew its own "⋯" in a grid beside `FieldLabel` gives `action={<FieldMenu>…</FieldMenu>}` instead, and
+  drops its grid column and its `placement`. `MenuAction` is now exported.
 
 ### Changed
 

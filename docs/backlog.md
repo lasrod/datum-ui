@@ -18,6 +18,12 @@ Known gaps, found while building v0.2. Highest value first.
   no context menu, so the plain-HTML recipe (list.css) is not shown working there. A row drawn again while the
   menu is open loses the mark. Checked in Chromium and its forced-colours emulation only; no real screen reader,
   Firefox, Safari or Windows High Contrast.
+- Field action (`decisions/0066`, #250): no real screen reader has read the trigger's made name, its tooltip or the
+  text action's description; only Chromium was measured, Firefox and WebKit(GTK) unchecked. The made name takes the
+  label's text from its React children, so a label that is not text needs `label`, and a `FieldMenu` with no name warns in development. `ConsequencePopover` still has no
+  `placement` or `avoid` (the issue's first comment): a product anchors it to the group of fields itself. In the
+  case-languages screen "Add a language…" is described by the last field's label, which names one language, though it
+  adds to the whole text; a product may prefer to describe it by the group's heading.
 - The `blue` palette (`decisions/0063`): chart series 1 is also blue, 10.9 from the accent in light (OKLab distance × 100). Look
   at a chart beside a selected item and a progress bar before a product in `blue` has charts.
 - External link, menu note and links in Table cells (`decisions/0045`, `0046`; #121 to #124): only Chromium

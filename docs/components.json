@@ -32,23 +32,27 @@
     },
     {
       "name": "Field",
-      "exports": ["Field", "FieldLabel", "ReadOnlyField", "LanguageLabel"],
+      "exports": ["Field", "FieldLabel", "ReadOnlyField", "LanguageLabel", "FieldMenu", "FieldAction"],
       "react": ["packages/react/src/Field.tsx", "packages/react/src/language.tsx"],
       "css": ["packages/css/src/field.css"],
       "tests": ["packages/react/src/Field.test.tsx", "packages/react/src/datum.test.tsx"],
-      "matrix": ["Field", "Multi-line field", "Field in a language"],
+      "matrix": ["Field", "Multi-line field", "Field in a language", "Field action"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-field" },
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-field-language" },
-        { "in": "packages/css/examples/vanilla.html", "contains": "datum-field-label-status" }
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-field-label-status" },
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-field-label-action" },
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-field-action" }
       ],
       "contract": ["Fields", "Editing"],
-      "decisions": ["0015", "0016", "0042", "0051", "0060"],
+      "decisions": ["0015", "0016", "0042", "0051", "0060", "0066"],
       "keyboard": [
         { "in": "packages/react/src/Field.test.tsx", "label": "takes new lines from Enter" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "the field keeps focus after Enter" },
         { "in": "packages/react/src/Field.test.tsx", "label": "is no Tab stop: Tab goes from the mark to the control" },
-        { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "language field: Tab passes over a read-only field, which is not a Tab stop" }
+        { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "language field: Tab passes over a read-only field, which is not a Tab stop" },
+        { "in": "packages/react/src/Field.test.tsx", "label": "comes after the mark and the status, last in the row, so Tab goes mark, action, control" },
+        { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "field action: Tab goes from the mark to the action, then to the control" }
       ],
       "screenReaders": []
     },

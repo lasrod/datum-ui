@@ -249,6 +249,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   share one start (`decisions/0064`, #248). A shortcut describes its item; it is not in its name. It is drawn from the `<kbd>`'s `data-keys`, so
   its characters are not text in the item; the same text, visually hidden, is the item's description, the item
   is named by its label (`aria-labelledby`), and its ARIA form is the item's `aria-keyshortcuts` (#241).
+- A menu opened from a trigger at a region's inline end, such as a panel's actions or a field's label row, places its
+  end on the trigger's end (`placement="bottom end"`), flipping above where it does not fit; one from a trigger at the
+  start or in running text places its start on the trigger's start (`bottom start`), the default (`decisions/0066`).
 - A menu item that will become available is `unavailable`, not `disabled`: it keeps its place in the
   arrow-key order, and says why in its `reason` (`decisions/0038-unavailable-controls-say-why.md`). The
   reason is the item's description, so arriving reads it, and it takes no room in the menu. Choosing the
@@ -1066,6 +1069,13 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
   the line and the 4px gap, so the control keeps every row of its pixels, and its glyph is centred on the line.
   Both come from the line the label is actually on (`1lh`), not from the metadata token, so they hold where a
   product's label line is tighter: on an 11px font's 14px line the area starts 6px above the line (#247).
+- Commands on one field are a `FieldMenu` in the label row's `action` (`decisions/0066`): an icon-only menu trigger at
+  the row's end, drawn and hung as the field label's mark is (quiet at rest, its 24px hit area ending on the control's
+  top edge, the ring on the chip's inner edge), after the mark and the status in the row and in the Tab order. It is
+  named from the label as it is read ("Actions for Description EN, English"), with its words as copy, and its menu
+  opens with its end on its end. The field's own commands come first; commands on the whole text follow a separator,
+  in a section headed for it ("Description, all languages"). A command about the field that opens something, such as
+  "Add a language…", is a `FieldAction` under it: a quiet text `<button>` on the field's edge, described by its label.
 - A segmented control with a shown legend takes `toggletip` after it, hung over the choice as a field label's
   is (#247). The legend is the label row, and the group is named by the legend's text (`aria-labelledby`), since
   a legend names its group with everything in it, a mark's name too. In the first legend the mark stays usable
