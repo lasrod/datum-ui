@@ -6,7 +6,9 @@ import {
   CommitBar,
   Dialog,
   Field,
+  FieldAction,
   FieldLabel,
+  FieldMenu,
   ReadOnlyField,
   ListBox,
   Menu,
@@ -38,6 +40,7 @@ import {
   ToolbarGroup,
   ToolbarSpacer,
   Tooltip,
+  languageName,
   type QuantityDef,
   Table,
   type TableColumn,
@@ -791,6 +794,89 @@ function LanguageLabelGrid() {
   );
 }
 
+/* --- An action on a field: at its label row's end, or under it (decisions/0066) ----- */
+
+const FIELD_ACTION_STATES: Array<[string, string | undefined]> = [
+  ['rest', undefined], ['hover', 'hover'], ['focus', 'focus'], ['open', 'open'],
+];
+
+/**
+ * A field with its state forced on the action alone, so the mark, the status and the control keep their own. Open
+ * is aria-expanded with no menu, so the cells stay readable; the real menu opens from any cell.
+ */
+function ForcedFieldAction({ force, part = '.datum-field-label-action', children }: { force?: string; part?: string; children: ReactNode }) {
+  const own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const action = own.current?.querySelector(part);
+    if (!action) return;
+    if (force === 'open') action.setAttribute('aria-expanded', 'true');
+    else if (force) action.setAttribute('data-force', force);
+  }, [force, part]);
+  return <div ref={own}>{children}</div>;
+}
+
+/** The menu a language field's action opens: its own commands, then the whole text's, under a heading for it. */
+function LanguageFieldMenu({ language }: { language: string }) {
+  const l = useCopy().lang;
+  const other = language === 'en' ? 'ja' : 'en';
+  return (
+    <FieldMenu actionLabel={l.actionsFor}>
+      <MenuItem id="move">{l.moveTo(languageName(other, l.locale))}</MenuItem>
+      <MenuItem id="swap">{l.swapWith(languageName(other, l.locale))}</MenuItem>
+      <MenuItem id="remove">{l.removeText(languageName(language, l.locale))}</MenuItem>
+      <MenuSeparator />
+      <MenuSection title={l.allLanguages}><MenuItem id="all">{l.removeAll}</MenuItem></MenuSection>
+    </FieldMenu>
+  );
+}
+
+function FieldActionMatrix() {
+  const c = useCopy();
+  const l = c.lang;
+  const tag = { languageLabel: l.spoken, noLanguageLabel: l.noLanguage };
+  const rows: Array<[string, () => ReactNode]> = [
+    ['language field', () => <Field multiline rows={2} label={l.description} language="en" {...tag} defaultValue={LANG_TEXT.en} action={<LanguageFieldMenu language="en" />} />],
+    ['mark and status', () => (
+      <Field multiline rows={2} label={l.description} language="ja" {...tag} defaultValue={LANG_TEXT.ja} status={<Status>{l.shown}</Status>}
+        toggletip={<Toggletip label={c.prose.more}>{c.prose.help}</Toggletip>} action={<LanguageFieldMenu language="ja" />} />
+    )],
+    ['read-only', () => <ReadOnlyField label={l.description} language="de" {...tag} action={<LanguageFieldMenu language="de" />}>{LANG_TEXT.de}</ReadOnlyField>],
+    ['single line, no language', () => <Field label={l.name} defaultValue="Braking is acceptably safe" action={<LanguageFieldMenu language="en" />} />],
+  ];
+  return (
+    <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: FIELD_ACTION_STATES.length }} data-testid="field-action-states">
+      <span />
+      {FIELD_ACTION_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {rows.map(([name, render]) => (
+        <Fragment key={name}>
+          <span className="wb-matrix-head">{name}</span>
+          {FIELD_ACTION_STATES.map(([state, force]) => <ForcedFieldAction key={state} force={force}>{render()}</ForcedFieldAction>)}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+const TEXT_ACTION_STATES: Array<[string, string | undefined]> = [['rest', undefined], ['hover', 'hover'], ['focus', 'focus']];
+
+function TextActionMatrix() {
+  const l = useCopy().lang;
+  const tag = { languageLabel: l.spoken, noLanguageLabel: l.noLanguage };
+  return (
+    <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: TEXT_ACTION_STATES.length }} data-testid="text-action-states">
+      <span />
+      {TEXT_ACTION_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      <span className="wb-matrix-head">under a field</span>
+      {TEXT_ACTION_STATES.map(([state, force]) => (
+        <ForcedFieldAction key={state} force={force} part=".datum-field-action">
+          <Field multiline rows={2} label={l.description} language="en" {...tag} defaultValue={LANG_TEXT.en}
+            action={<LanguageFieldMenu language="en" />} after={<FieldAction>{l.addLanguage}</FieldAction>} />
+        </ForcedFieldAction>
+      ))}
+    </div>
+  );
+}
+
 /* --- Section with a help mark (decisions/0041) ---------------------------------- */
 
 /** The real `Section`, with one pseudo-state forced on its header button alone, so the mark beside it keeps its own. */
@@ -898,6 +984,11 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
       <Block title="Field in a language" note="A value in a language (decisions/0051): the label shows the primary subtag in capitals after a middle dot, and its name has the code, then the language in the interface's language, from Intl.DisplayNames ('Description EN, English'; 「説明 EN（英語）」). The control has lang. A full tag (en-GB) is in the description only. A value with no language says so and has lang=&quot;&quot;. A Status in the label row, outside the label, at the row's end, is the control's description ('Shown'), not part of its name and not a Tab stop; where the label leaves no room it takes a line of its own. Read-only is text in a group named by its label, not a Tab stop. Below, the label cell of a product's grid with both.">
         <LanguageFieldMatrix />
         <LanguageLabelGrid />
+      </Block>
+
+      <Block title="Field action" note="Commands on one field (decisions/0066). At the label row's end, a menu trigger drawn as the mark beside a label is over a control: text.secondary at rest, text.primary on hover, focus and open, a chip 2px round the glyph, the focus ring on the chip's inner edge, and a 24px hit area that ends on the control's top edge. It comes after the mark and the status, in the row and in the Tab order, and is named from the label as it is read ('Actions for Description EN, English'; 「説明 EN（英語）の操作」). Its menu opens below with its end on the trigger's end, above where it does not fit: the field's own commands, then under a separator the whole text's, headed for it. Under a field, a quiet text action for a command that opens something, such as Add a language…: its first letter on the field's edge, the link colour, underlined on hover, its focus ring 1px round the words. Open each menu here; nothing is behind the commands.">
+        <FieldActionMatrix />
+        <TextActionMatrix />
       </Block>
 
       <Block title="Quantity" note="A value and its unit, read-only or editable, on one geometry: the value's end and the unit's start are the same in every state, and neither focus, pending nor invalid moves a digit. At rest a field's text reads exactly like a read-only value. Arrow keys step, Shift ten times, Alt a tenth; Escape returns to the text at focus. A draft has a dashed boundary until it is applied.">
