@@ -202,7 +202,7 @@ function StaticItem({ role = 'menuitem', checked, disabled, danger, children, sh
   const keyId = useId();
   const described = [note || help || reason ? noteId : null, shortcut ? keyId : null].filter(Boolean).join(' ') || undefined;
   return (
-    <div className="datum-menu-item" role={role} aria-labelledby={help || reason ? nameId : undefined} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
+    <div className="datum-menu-item" role={role} aria-labelledby={help || reason || shortcut ? nameId : undefined} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
       aria-haspopup={submenu ? 'menu' : undefined} aria-expanded={submenu ? submenu === 'open' : undefined}
       // The shortcut's ARIA form, as MenuItem gives it (#241); the specimen's are all Ctrl or Shift and a key.
       aria-keyshortcuts={shortcut?.replace(/^Ctrl\+/, 'Control+')}

@@ -397,6 +397,28 @@ describe('Menu, with a submenu and an unavailable item', () => {
   });
 });
 
+describe('MenuItem with a shortcut (#241)', () => {
+  it('keeps a disabled item disabled, takes keyshortcuts for a localised shortcut, and is named by its label', async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu label="Edit" trigger={<Button>Edit</Button>}>
+        <MenuItem id="undo" shortcut="Strg+Z" keyshortcuts="Control+Z">Rückgängig</MenuItem>
+        <MenuItem id="paste" shortcut="Ctrl+V" disabled>Paste</MenuItem>
+      </Menu>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const undo = screen.getByRole('menuitem', { name: 'Rückgängig' });
+    expect(undo).toHaveAttribute('aria-keyshortcuts', 'Control+Z');
+    expect(undo).toHaveAccessibleDescription('Strg+Z');
+    // The characters shown are drawn from data-keys, not text in the item.
+    expect(undo.querySelector('.datum-menu-shortcut')).toHaveAttribute('data-keys', 'Strg+Z');
+    expect(undo.querySelector('.datum-menu-shortcut')).toBeEmptyDOMElement();
+    const paste = screen.getByRole('menuitem', { name: 'Paste' });
+    expect(paste).toHaveAttribute('aria-disabled', 'true');
+    expect(paste).toHaveAttribute('aria-keyshortcuts', 'Control+V');
+  });
+});
+
 describe('MenuItem with help', () => {
   it('describes the item with its help, marks it, and shows it beside the menu after 300 ms of focus', async () => {
     const user = userEvent.setup();

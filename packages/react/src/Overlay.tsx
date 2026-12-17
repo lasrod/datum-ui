@@ -306,7 +306,7 @@ export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, d
       aria-describedby={describedBy}
       shouldCloseOnSelect={unavailable ? false : undefined}
       // React Aria passes neither attribute on, so the item's element takes them here.
-      render={unavailable || keys ? (props) => <div {...(props as ComponentProps<'div'>)} aria-disabled={unavailable ? 'true' : undefined} aria-keyshortcuts={keys} /> : undefined}
+      render={unavailable || keys ? (props) => <div {...(props as ComponentProps<'div'>)} aria-disabled={unavailable ? 'true' : (props as ComponentProps<'div'>)['aria-disabled']} aria-keyshortcuts={keys} /> : undefined}
       textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
       onAction={unavailable ? explain : run}>
       {({ isFocused }) => (
