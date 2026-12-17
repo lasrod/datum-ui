@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { isValidElement, useEffect, type ReactNode } from 'react';
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -21,6 +21,15 @@ export function shownText(element: Element | DocumentFragment): string {
   const copy = element.cloneNode(true) as typeof element;
   copy.querySelectorAll('.datum-visually-hidden').forEach((hidden) => hidden.remove());
   return copy.textContent ?? '';
+}
+
+/** A label's words as text, for a name made from them: the strings in it, through its elements. */
+export function textOf(node: ReactNode): string {
+  if (node === null || node === undefined || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (isValidElement(node)) return textOf((node.props as { children?: ReactNode }).children);
+  return '';
 }
 
 /** A control of its own, inside something that takes keys and clicks. */

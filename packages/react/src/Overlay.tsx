@@ -79,7 +79,7 @@ export function quietFocusReturn(open: boolean, closed?: Element | null) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (closed?.isConnected) return;
     const element = document.activeElement;
-    if (!(element instanceof HTMLElement) || !element.matches('.datum-button, .datum-statusbar-button, .datum-menubar-item, .datum-select, .datum-toggletip, .datum-field-label-action')) return;
+    if (!(element instanceof HTMLElement) || !element.matches('.datum-button, .datum-statusbar-button, .datum-menubar-item, .datum-select, .datum-toggletip, .datum-field-label-action, .datum-list-row-action')) return;
     element.dataset.quietFocus = '';
     const clear = () => {
       delete element.dataset.quietFocus;
@@ -150,6 +150,8 @@ type MenuProps = {
   placement?: Placement;
   /** Every item's id, and the trigger, to anchor a consequence of the command. */
   onAction?: MenuAction;
+  /** Called as it opens and closes, such as to mark what it is open for. */
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 };
 
@@ -161,15 +163,18 @@ const MenuActionContext = createContext<{ onAction?: MenuAction; anchor: () => M
  * Escape closes and returns focus to the trigger. Not for navigation or for
  * choosing a form value; use links or a select for those.
  */
-export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAction, children }: MenuProps) {
+export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAction, onOpenChange, children }: MenuProps) {
   const root = useOverlayRoot();
   const triggerRef = useRef<HTMLElement>(null);
   useInputTracking();
   const action = useMemo(() => ({ onAction, anchor: () => triggerRef.current }), [onAction]);
   const [open, setOpen] = useState(false);
+  const told = useRef(onOpenChange);
+  told.current = onOpenChange;
   const change = (next: boolean) => {
     setOpen(next);
     quietFocusReturn(next);
+    told.current?.(next);
   };
   // A trigger that becomes unavailable or loading while its menu is open closes it, and the focus goes back to
   // it, where its reason is read: its commands were offered for a state that has gone (#245). Read from the
@@ -187,6 +192,7 @@ export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAc
       if (now && !was) {
         setOpen(false);
         quietFocusReturn(false);
+        told.current?.(false);
       }
       was = now;
     });

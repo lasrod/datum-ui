@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ListBox, PropertyGrid, PropertyRow, Toggletip } from '../../index';
+import { ListBox, MenuItem, PropertyGrid, PropertyRow, Toggletip } from '../../index';
 
 describe('ListBox', () => {
   it('selects with arrow keys', async () => {
@@ -1016,5 +1016,153 @@ describe('PropertyRow', () => {
   it('announces a missing value', () => {
     render(<PropertyGrid><PropertyRow label="Heading" unit="°" /></PropertyGrid>);
     expect(screen.getByText('No value')).toBeInTheDocument();
+  });
+});
+
+describe('ListBox with a row action (#253, decisions/0067)', () => {
+  const PROBLEMS = [
+    { value: 'g3', label: 'G3: No evidence linked', meta: 'Goal' },
+    { value: 'sn1', label: 'Sn1: Evidence is stale', meta: 'Solution' },
+    { value: 'g7', label: 'G7: No hazard named', meta: 'Goal' },
+  ];
+  // A mouse: the second action stands on the row under the pointer.
+  const mouse = () => {
+    const before = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query.includes('hover: hover'), media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    return () => { window.matchMedia = before; };
+  };
+  function Problems({ onAction, onChange }: { onAction?: (id: string, value: string) => void; onChange?: (value: string) => void }) {
+    const [v, setV] = useState<string | null>('sn1');
+    return (
+      <>
+        <ListBox label="Problems" value={v} onChange={(next) => { setV(next); onChange?.(next); }} items={PROBLEMS}
+          rowAction={{ children: (item) => <MenuItem id="hide">Hide problems like {item.value}</MenuItem>, onAction: (id, value) => onAction?.(id, value) }} />
+        <button type="button">After</button>
+      </>
+    );
+  }
+
+  it('renders nothing more without it: no frame and no button', () => {
+    const { container } = render(<ListBox label="Problems" value="sn1" onChange={() => {}} items={PROBLEMS} />);
+    expect(container.querySelector('.datum-list-frame')).toBeNull();
+    expect(container.querySelector('.datum-list-row-action')).toBeNull();
+    expect(container.firstElementChild).toHaveAttribute('role', 'listbox');
+  });
+
+  it('names its button and its menu for the selected row, and the words are copy', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ListBox label="Problems" value="sn1" onChange={() => {}} items={PROBLEMS}
+      rowAction={{ children: () => <MenuItem id="hide">Hide problems like this</MenuItem> }} />);
+    const button = screen.getByRole('button', { name: 'Actions for Sn1: Evidence is stale' });
+    expect(button).toHaveAttribute('aria-haspopup');
+    await user.click(button);
+    expect(screen.getByRole('menu', { name: 'Actions for Sn1: Evidence is stale' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    rerender(<ListBox label="問題" value="g7" onChange={() => {}} items={PROBLEMS}
+      rowAction={{ actionLabel: (name) => `${name}の操作`, children: () => <MenuItem id="hide">同種の問題を隠す</MenuItem> }} />);
+    expect(screen.getByRole('button', { name: 'G7: No hazard namedの操作' })).toBeInTheDocument();
+    rerender(<ListBox label="Problems" value="g7" onChange={() => {}} items={PROBLEMS}
+      rowAction={{ label: (item) => `More for ${item.value}`, children: () => <MenuItem id="hide">Hide</MenuItem> }} />);
+    expect(screen.getByRole('button', { name: 'More for g7' })).toBeInTheDocument();
+  });
+
+  it('is outside every option: no option holds a control, and the list keeps its options plain', () => {
+    render(<Problems />);
+    const list = screen.getByRole('listbox', { name: 'Problems' });
+    for (const option of within(list).getAllByRole('option')) expect(option.querySelector('button, a[href], input, [tabindex="0"] [tabindex]')).toBeNull();
+    expect(list.contains(screen.getByRole('button', { name: /^Actions for/ }))).toBe(false);
+  });
+
+  it('comes next after the list in the Tab order, and Tab goes on from it', async () => {
+    const user = userEvent.setup();
+    render(<Problems />);
+    await user.tab();
+    expect(screen.getByRole('option', { name: /Sn1/ })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Actions for Sn1: Evidence is stale' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    expect(screen.getByRole('option', { name: /Sn1/ })).toHaveFocus();
+  });
+
+  it('follows the selection, and Enter opens the selected row\'s menu, whose command names its row', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<Problems onAction={onAction} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    await user.tab();
+    const button = screen.getByRole('button', { name: 'Actions for G7: No hazard named' });
+    expect(button).toHaveFocus();
+    await user.keyboard('{Enter}');
+    // The menu is modal: the page under it is hidden from the tree while it is open.
+    expect(screen.getByRole('option', { name: /G7/, hidden: true })).toHaveAttribute('data-context-target');
+    await user.click(screen.getByRole('menuitem', { name: 'Hide problems like g7' }));
+    expect(onAction).toHaveBeenCalledWith('hide', 'g7');
+    expect(screen.getByRole('option', { name: /G7/ })).not.toHaveAttribute('data-context-target');
+  });
+
+  it('is hidden while no row is selected, and keeps the rows\' room', () => {
+    const { container } = render(<ListBox label="Problems" value={null} onChange={() => {}} items={PROBLEMS}
+      rowAction={{ children: () => <MenuItem id="hide">Hide</MenuItem> }} />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(container.querySelector('.datum-list-frame > .datum-list-row-action[hidden]')).not.toBeNull();
+  });
+
+  it('with a pointer that hovers, the row under it has one too, not a Tab stop, which opens without selecting', async () => {
+    const restore = mouse();
+    try {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const onAction = vi.fn();
+      render(<Problems onChange={onChange} onAction={onAction} />);
+      const g3 = screen.getByRole('option', { name: /G3/ });
+      fireEvent.pointerMove(g3, { pointerType: 'mouse' });
+      const pointer = screen.getByRole('button', { name: 'Actions for G3: No evidence linked' });
+      expect(pointer).toHaveAttribute('tabindex', '-1');
+      expect(pointer).toHaveAttribute('data-hover');
+      // The selected row keeps its own.
+      expect(screen.getByRole('button', { name: 'Actions for Sn1: Evidence is stale' })).toBeInTheDocument();
+      await user.click(pointer);
+      expect(screen.getByRole('menu', { name: 'Actions for G3: No evidence linked' })).toBeInTheDocument();
+      expect(g3).toHaveAttribute('data-context-target');
+      expect(g3).toHaveAttribute('aria-selected', 'false');
+      expect(onChange).not.toHaveBeenCalled();
+      await user.click(screen.getByRole('menuitem', { name: 'Hide problems like g3' }));
+      expect(onAction).toHaveBeenCalledWith('hide', 'g3');
+      expect(onChange).not.toHaveBeenCalled();
+      expect(g3).not.toHaveAttribute('data-context-target');
+    } finally {
+      restore();
+    }
+  });
+
+  it('puts none on the selected row, an unavailable row, or under a touch', () => {
+    const restore = mouse();
+    try {
+      render(<ListBox label="Problems" value="sn1" onChange={() => {}} items={[...PROBLEMS, { value: 'x', label: 'Locked', disabled: true }]}
+        rowAction={{ children: () => <MenuItem id="hide">Hide</MenuItem> }} />);
+      fireEvent.pointerMove(screen.getByRole('option', { name: /Sn1/ }), { pointerType: 'mouse' });
+      expect(screen.getAllByRole('button')).toHaveLength(1);
+      fireEvent.pointerMove(screen.getByRole('option', { name: /Locked/ }), { pointerType: 'mouse' });
+      expect(screen.getAllByRole('button')).toHaveLength(1);
+    } finally {
+      restore();
+    }
+    // A touch screen's pointer cannot hover (the stand-in's media queries match nothing).
+    fireEvent.pointerMove(screen.getByRole('option', { name: /G3/ }), { pointerType: 'mouse' });
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('works in a grouped list', async () => {
+    const user = userEvent.setup();
+    render(<ListBox label="Problems" value="g7" onChange={() => {}}
+      groups={[{ id: 'a', heading: 'Argument', items: PROBLEMS.slice(0, 2) }, { id: 'b', heading: 'Hazards', items: PROBLEMS.slice(2) }]}
+      rowAction={{ children: () => <MenuItem id="hide">Hide</MenuItem> }} />);
+    await user.tab();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Actions for G7: No hazard named' })).toHaveFocus();
   });
 });

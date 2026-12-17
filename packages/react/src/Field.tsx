@@ -1,5 +1,5 @@
-import { createContext, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
-import { assignRef, cx, ids, useUnavailableWarning } from './internal';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
+import { assignRef, cx, ids, textOf, useUnavailableWarning } from './internal';
 import { useRootLang } from './DatumRoot';
 import { LanguageLabel, langOf, languageDetail, spokenLanguage, type LanguageProps } from './language';
 import { Menu, type MenuAction } from './Overlay';
@@ -243,15 +243,6 @@ export function FieldLabel({
       {action ? <FieldLabelContext.Provider value={name}>{action}</FieldLabelContext.Provider> : null}
     </div>
   );
-}
-
-/** The label's words as text, for a name made from them: the strings in it, through its elements. */
-function textOf(node: ReactNode): string {
-  if (node === null || node === undefined || typeof node === 'boolean') return '';
-  if (typeof node === 'string' || typeof node === 'number') return String(node);
-  if (Array.isArray(node)) return node.map(textOf).join('');
-  if (isValidElement(node)) return textOf((node.props as { children?: ReactNode }).children);
-  return '';
 }
 
 /** The label's name as it is read, the language included: "Description EN, English", 「説明 EN（英語）」. */
