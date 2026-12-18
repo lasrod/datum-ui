@@ -52,7 +52,7 @@ node apps/workbench/scripts/interact.mjs
 - **Colours, spacing, type:** edit `packages/tokens/tokens/*.tokens.json`, then run
   `pnpm tokens`. The build validates aliases and types and checks 154 contrast pairs. It
   fails if any pair falls below its requirement.
-- **Component styles:** edit `packages/css/src/*.css`, then run `pnpm css:bundle` to
+- **Component styles:** edit `packages/css/src/components/<name>/<name>.css` (or `base.css`), then run `pnpm css:bundle` to
   rebuild the single file for framework-free consumers.
 - **Quantity rules and charts:** edit `packages/quantity/src` or `packages/charts/src`, then run
   `pnpm charts:bundle`, which rebuilds both ES modules.

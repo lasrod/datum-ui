@@ -29,6 +29,26 @@ break the contract, and this file says how to migrate. See
 
 ### Changed
 
+- **Breaking, for 0.5.0: `@assurance-forge/datum-css/src/*` is gone** (`decisions/0044`, #60). Every component's
+  styles now have a folder of their own, so the package no longer exports its source layout. Import the whole
+  package (`@assurance-forge/datum-css`, or `/bundle.css` without a CSS `@import` resolver), or one component's
+  styles by its named entry point, `@assurance-forge/datum-css/components/<name>.css`, and `/base.css` first. Where
+  you import files one by one, keep the order of `src/index.css`, which the cascade relies on. Nothing a class
+  draws or does changes. To migrate, replace each path:
+
+  | Imported until now | Import instead |
+  | --- | --- |
+  | `datum-css/src/index.css` | `datum-css` |
+  | `datum-css/src/base.css` | `datum-css/base.css` |
+  | `datum-css/src/field.css` | `datum-css/components/field.css`, `components/checkbox.css` |
+  | `datum-css/src/quantity.css` | `datum-css/components/quantity.css` |
+  | `datum-css/src/selection.css` | `datum-css/components/segmented-control.css`, `components/tabs.css` |
+  | `datum-css/src/overlay.css` | `datum-css/components/popover.css`, `components/menu.css`, `components/menu-bar.css`, `components/tooltip.css`, `components/dialog.css` |
+  | `datum-css/src/layout.css` | `datum-css/components/toolbar.css`, `components/panel-and-section.css`, `components/subject-commit-and-reference.css`, `components/property-grid.css`, `components/status-bar.css`, `components/status-bar-button.css`, `components/status-bar-message.css`, `components/status.css` |
+  | `datum-css/src/components/<name>/<name>.css` | `datum-css/components/<name>.css` |
+
+  Each `datum-css` above is `@assurance-forge/datum-css`. A file may build on another, as `menu.css` draws on the
+  surface in `popover.css`, which its header names: import both.
 - A button that opens a menu draws `Select`'s chevron at its end, after its label and its own icon, pointing down and
   mirrored right to left; the open button takes `surface.pressed`, and the chevron does not turn (#281,
   `docs/decisions/0070`, option B, chosen by the owner). It comes from the attributes: `.datum-button` with
@@ -662,8 +682,7 @@ rendered. A test that counted every row of a long list counts the rows in view.
 - Each component is moving to a folder of its own in each package (`decisions/0044`, #60), one family
   at a time; nothing it draws or does changes. Moved so far: Table, Tree, Select, Notice, Consequence popover, Toggletip, Steps, List, Splitter and rail, Progress bar, Time-series chart, Workspace, Button, Quantity, Unavailable with a reason, Anchored tooltip, Field, Checkbox, Segmented control, Tabs, Menu, Menu bar, Context menu, Tooltip, Popover, Dialog, Toolbar, Status bar, Status-bar button, Status-bar message, Status, Panel and section, Property grid, Subject, commit and reference
   (`packages/css/src/components/table/table.css`). To migrate: import a component's styles by its named
-  entry point above. `@assurance-forge/datum-css/src/*` reaches only files not yet moved, and goes when
-  the last family has moved.
+  entry point above. Every family has moved since, and `@assurance-forge/datum-css/src/*` is gone (see Unreleased).
 - A `ConsequencePopover`'s region bounds it down as well as across, confirming and informing
   (`decisions/0036`, D16, #53; the owner's choice). It goes below its control inside the region, 8px clear
   of the region's foot, as before where that fits; else above its control inside the region, so a control in
