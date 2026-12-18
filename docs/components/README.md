@@ -1,0 +1,62 @@
+# One page per component
+
+For a product's engineer, a reviewer or an agent who needs everything about one component in one place (#61).
+Each page has the same six parts, on the model of Open UI's and Fluent's specification templates. The rules
+themselves stay where they are: in [the contract](../component-contract.md), by topic, and in the
+[decisions](../decisions/) behind them. A page says what applies to its component and links to them; it does not
+restate a rule in other words.
+
+A page is named as its row in [components.json](../components.json) and its folder in each package
+(`decisions/0044`): `docs/components/<name>.md`, kebab-case. How far the component is proven is on
+[component-status.md](../component-status.md), not here.
+
+## The outline
+
+Copy this, keep the headings and their order, and leave none out: a part with nothing to say says so in one line.
+
+```markdown
+# <Component>
+
+<One sentence: what it is for, and when to use something else instead.>
+
+## Anatomy
+
+<Its parts, by their class names and roles, from outside in. One line each.>
+
+## States
+
+<Which of the contract's states it has (rest, hover, pressed, focus, selected, open, unavailable, loading,
+invalid, …), and anything its own. Link the contract's section for each look, and the state matrix's block
+on the Components page.>
+
+## Keyboard
+
+<The keys, as a table, and the WAI-ARIA APG pattern it follows. Where focus goes when it opens, closes or
+its content changes.>
+
+## Assistive technology
+
+<Its role, name, description and states as a screen reader meets them; live regions; what was read in
+Chromium's accessibility tree and what no real screen reader has heard yet
+([screen-reader-passes.md](../screen-reader-passes.md)).>
+
+## Plain HTML
+
+<The markup the CSS needs, with no framework: a short example, and where a full one is
+(`packages/css/examples/vanilla.html` or the CSS file's header).>
+
+## React
+
+<The export and its props that change what is drawn or announced, with a short example. Props passed through
+to the element are not listed.>
+
+## Records
+
+<The decisions behind it, newest first, one line each; the issues that changed it.>
+```
+
+## Pages
+
+Pages are added family by family, as each component moves to its own folder (#60).
+
+- [Button](button.md)

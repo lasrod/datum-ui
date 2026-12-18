@@ -17,6 +17,7 @@ how to install and build it.
 
 | Document | What it holds |
 | --- | --- |
+| [components/](components/) | One page per component, in a fixed outline: anatomy, states, keyboard, assistive technology, plain HTML, React, records. Each links to the contract's rules and the decisions behind them. |
 | [decisions/](decisions/) | One record per decision, numbered, with its context, what was chosen, what was rejected and why. A rule in the contract cites the record behind it. New ones start from [decisions/template.md](decisions/template.md). |
 | [designs/](designs/) | Design notes written before something was built: the options, and what the reviews found. What was built is in the decision the note names. |
 | [style.md](style.md) | How the documents are written: the point first, only what was checked, plain words. |
