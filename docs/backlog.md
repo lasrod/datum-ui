@@ -52,6 +52,10 @@ Known gaps, found while building v0.2. Highest value first.
   where focus had nowhere else to go; a Tab out of it is not undone. `vanilla.html` has no list-end example: its
   markup is in `field.css`'s header. `--datum-field-label-size` is not read by a label row's status, which stays at the
   metadata size.
+- A table row that is unavailable (`decisions/0071`, #298): checked in jsdom and in Chromium (Playwright), forced
+  colours emulated. No screen reader has heard the row's description or the reason said on Enter; Firefox, Safari and
+  right to left are unlooked-at. A row that becomes unavailable while it has focus does not say so, as a control does
+  (#288). The reason's tooltip opens on keyboard focus after 300 ms, where a control's opens at once.
 - A list in a table cell (`decisions/0069`, #261): checked in Chromium
   (Playwright), forced colours unemulated for the edge, and jsdom; no real screen reader has counted the items or read
   `aria-current` on a reference, and Firefox, Safari and right to left are unlooked-at. At touch density the items keep

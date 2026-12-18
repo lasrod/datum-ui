@@ -17,6 +17,7 @@ use a list; for a hierarchy, a tree; for one object's properties, a property gri
   each a `.datum-table-list-mark`, an inline reference and `.datum-table-list-text`.
 - `.datum-table-spacer`: in a long table, one row for each run of rows not rendered.
 - A polite `role="status"` region after the table, and a `.datum-tooltip` with a cut cell's text.
+- Where rows may be unavailable: a second polite region, and a `hidden` element with each unavailable row's reason.
 
 ## States
 
@@ -32,11 +33,17 @@ rows in view is [Long lists](../component-contract.md#long-lists). Its own:
   focused row.
 - **A link focused in a cut cell:** the ring round the cell's text and the link's 2px underline (#135).
 - **A list item the product has selected** (`aria-current="true"` on its reference): a 1px edge before it.
+- **Unavailable** (`aria-disabled="true"` on a row, `decisions/0071`, #298): the row's action cannot run now. Its text
+  is `text.disabled`, as an unavailable list item's is, on the selected surface too, so selected, unavailable and
+  both are three looks; links keep their colour. It stays selectable and in the arrows' order. Its reason is the
+  first line of the table's tooltip, under the row's name, after the pointer rests 300 ms and on keyboard focus.
 - **Empty:** the heading row, and one row that says so.
-- **Forced colours:** a selected row keeps an outline.
+- **Forced colours:** a selected row keeps an outline; an unavailable row is `GrayText`.
 
 The Table block on the Components page shows the rows' matrix and a long table with the stress fixture; "Table,
-several links in a cell", "Table, a (?) on every row" and "Table, a list in a cell" show what a cell may hold.
+several links in a cell", "Table, a (?) on every row" and "Table, a list in a cell" show what a cell may hold;
+"Table, a row that is unavailable" shows its matrix beside an available row's, and a live table. The away-goal dialog
+on the Compositions page lists goals cited already.
 
 ## Keyboard
 
@@ -49,9 +56,11 @@ The APG grid, as rows: one Tab stop, and selection follows the focus.
 | ← → (headings) | Move between the headings that sort; ↓ returns to the rows |
 | Enter, Space (heading) | Sort: a new column ascending, the same one flipped |
 | Enter (row) | The row's action, as a double click; with none, to the row's first link; with no link, it goes on |
+| Enter (unavailable row) | Selects it, shows its reason at once and says it; runs nothing and goes no further |
 | F2 (row) | To the row's first link, button or reference |
 | ← →, Home, End (in a row's links) | Along the row's links and references, in reading order, without wrapping |
 | Escape, F2 (in a row's links) | Back to the row; an Escape while a cut cell's tooltip shows closes only that |
+| Escape (row) | Closes a tooltip that shows, a reason too, and goes no further |
 
 The Tab stop is the focused row while the focus is in the table, else the selected row, else the first; an empty
 table's is its first sortable heading. When the focused row goes, the focus goes to the nearest row that remains,
@@ -64,17 +73,22 @@ never to the page's body, and only when it was in the table.
 - **Description:** `actionHint`, what Enter does, and `linksHint`, how to reach a cell's links, read once when the
   table is entered.
 - **Live region:** the result of a sort ("Sorted by Name, ascending"), once the product has made it.
+- **Unavailable row:** `aria-disabled="true"`, and its reason as its description. Enter, or a double click where there
+  is `onAction`, says the reason in a second polite region, as a new element each time.
 - **Long tables:** past `windowFrom` rows, `aria-rowcount` and `aria-rowindex` say the size and each row's place; find
   in page and browse mode reach only the rendered rows.
 - **A list in a cell:** a list a screen reader counts; a mark that means something is read by its meaning.
 - **Checked so far:** in jsdom, the grid's roles, the keys, sorting, the row action, empty tables, focus when rows go,
-  links, cut cells' tooltips and their languages (`Table.test.tsx`), the list in a cell (`TableList.test.tsx`), and
-  windowing (`windowing.test.tsx`). In Chromium, `table.checks.mjs` measures the columns, the sticky heading row and
+  links, cut cells' tooltips and their languages, unavailable rows (`Table.test.tsx`), the list in a cell
+  (`TableList.test.tsx`), and windowing (`windowing.test.tsx`). In Chromium, `table.checks.mjs` measures the columns, the sticky heading row and
   the edge right to left, follows the keys, links, a (?) on a row, a long table of 3,000 rows within a 100 ms task
-  budget, and a long list in cells, and checks forced colours; axe runs on the Components page. No real screen reader
+  budget, a long list in cells, and an unavailable row (its description in Chromium's accessibility tree, the keys,
+  its tooltip, Enter in a table and in a dialog), and checks forced colours; axe runs on the Components page.
+  `vanilla.mjs` checks the plain-HTML row. No real screen reader
   has heard it ([screen-reader-passes.md](../screen-reader-passes.md)). Open in `docs/backlog.md`: NVDA and VoiceOver
   on row focus and sorting, WebKit; multiple selection, resizing and reordering columns, a cell that holds a control,
-  editing, disabled rows, a loading state; a `Table` row a context menu is opened on is not marked.
+  editing, a loading state; a `Table` row a context menu is opened on is not marked; a row that becomes unavailable
+  while it has focus does not say so.
 
 ## Plain HTML
 
@@ -99,8 +113,9 @@ never to the page's body, and only when it was in the table.
 ```
 
 Selection, the keys and a cut cell's tooltip are the page's without React; without script the sort buttons are
-ordinary Tab stops. Links, a list in a cell, an empty table and a long table's spacers are in the header of
-`packages/css/src/components/table/table.css`; `packages/css/examples/vanilla.html` has a table with a link.
+ordinary Tab stops. Links, a list in a cell, an unavailable row, an empty table and a long table's spacers are in the
+header of `packages/css/src/components/table/table.css`; `packages/css/examples/vanilla.html` has a table with a link,
+and an unavailable row with a script that shows and says its reason.
 
 ## React
 
@@ -113,6 +128,7 @@ ordinary Tab stops. Links, a list in a cell, an empty table and a long table's s
 | `selected`, `onSelect` | The selected row, kept by the product |
 | `sort`, `onSortChange`, `sortedLabel` | The sorted column and direction; a heading chosen; the words said (copy) |
 | `onAction`, `actionHint` | Enter or a double click on a row, and the words that say so (copy) |
+| `unavailable` | A row's reason it cannot be acted on now (copy), or nothing: the row says why instead |
 | `linksHint`, `emptyLabel` | How to reach the links, and an empty table's row (copy) |
 | `windowFrom`, `ref` | Past this many rows (200), only those in view are rendered; `scrollToRow(id)` |
 | `TableList` `marks` | Keeps the mark's slot on every item |
@@ -128,6 +144,7 @@ ordinary Tab stops. Links, a list in a cell, an empty table and a long table's s
 
 ## Records
 
+- `decisions/0071`: a table row that is unavailable says why, and stays selectable (#298).
 - `decisions/0069`: a list in a table cell, and the item the product has selected (#261).
 - `decisions/0056`: a toggletip on a list's rows, and why such a list is a table (#97).
 - `decisions/0046`: links in a table cell, reached by F2 (#122).

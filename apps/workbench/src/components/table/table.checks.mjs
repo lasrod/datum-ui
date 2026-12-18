@@ -379,4 +379,97 @@ export default async function tableChecks({ open, hash, check, windowState, long
     check('long table list: F2 and End reach the last reference of the last row', end === 'Sn4000', end);
     await page.context().close();
   }
+  // A row that is unavailable, with a reason (#298): reached by the arrows and selected, aria-disabled, described by
+  // its reason, shown in its tooltip; Enter says it and runs nothing.
+  {
+    const page = await open(hash({ page: 'components' }));
+    const live = page.locator('[data-table-unavailable="live"]');
+    await live.scrollIntoViewIfNeeded();
+    const grid = live.getByRole('grid');
+    const cited = grid.getByRole('row', { name: /Hazard log/ });
+    await grid.locator('tbody [tabindex="0"]').focus();
+    await page.keyboard.press('ArrowDown');
+    const onIt = await page.evaluate(() => {
+      const row = document.activeElement;
+      return { name: row.textContent, selected: row.getAttribute('aria-selected'), disabled: row.getAttribute('aria-disabled') };
+    });
+    check('table unavailable: ↓ moves onto the unavailable row and selects it', onIt.name.includes('Hazard log') && onIt.selected === 'true' && onIt.disabled === 'true', JSON.stringify(onIt));
+    // The description as Chromium computes it, from its accessibility tree.
+    const cdp = await page.context().newCDPSession(page);
+    const node = await cdp.send('DOM.getDocument').then(() => cited.evaluate((row) => row.dataset.id));
+    const tree = await cdp.send('Accessibility.getFullAXTree');
+    const rowNode = tree.nodes.find((n) => n.role?.value === 'row' && n.name?.value?.includes('Hazard log') && (n.properties ?? []).some((p) => p.name === 'disabled'));
+    const description = rowNode?.description?.value ?? null;
+    check('table unavailable: the row is aria-disabled and described by its reason', description === 'Already cited by Sn1', `${node} ${description}`);
+    // Keyboard focus shows the reason in the tooltip, under the row's name.
+    await page.waitForTimeout(450);
+    const tip = await page.evaluate(() => {
+      const t = document.querySelector('.datum-table-tooltip');
+      const name = document.activeElement.querySelector('[role="rowheader"]').getBoundingClientRect();
+      const box = t?.getBoundingClientRect();
+      // The reason is the first line; the row's cut cells follow it.
+      return t ? { text: t.firstElementChild?.textContent, below: box.top - name.bottom, start: box.left - name.left } : null;
+    });
+    check('table unavailable: keyboard focus shows the reason under the row\'s name', tip?.text === 'Already cited by Sn1' && tip.below >= 0 && Math.abs(tip.start) <= 1, JSON.stringify(tip));
+    await page.keyboard.press('Enter');
+    const said = await page.evaluate(() => [...document.querySelectorAll('[role="status"]')].map((r) => r.textContent).join('|'));
+    const note = await page.locator('[data-table-unavailable-said]').textContent();
+    check('table unavailable: Enter says the reason and does not run the action', said.includes('Already cited by Sn1') && !note.startsWith('Cited'), `${note}`);
+    await page.keyboard.press('Escape');
+    check('table unavailable: Escape closes the reason, and the row keeps the focus',
+      (await page.locator('.datum-table-tooltip').count()) === 0 && await page.evaluate(() => document.activeElement?.getAttribute('aria-disabled') === 'true'));
+    await page.keyboard.press('ArrowDown');
+    const past = await page.evaluate(() => document.activeElement.textContent);
+    await page.keyboard.press('Enter');
+    check('table unavailable: ↓ goes on past it, and Enter there runs the action', past.includes('Fault tree') && (await page.locator('[data-table-unavailable-said]').textContent()).startsWith('Cited E3'), past);
+    // The pointer resting on the row shows the reason too.
+    await page.mouse.move(0, 0);
+    await page.keyboard.press('Tab');
+    const box = await cited.locator('[role="gridcell"]').last().boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
+    await page.waitForTimeout(450);
+    const hovered = await page.evaluate(() => document.querySelector('.datum-table-tooltip')?.firstElementChild?.textContent ?? null);
+    check('table unavailable: the pointer resting on the row shows its reason', hovered === 'Already cited by Sn1', `${hovered}`);
+    // Three looks: unavailable, selected, and both.
+    const looks = await page.locator('[data-table-unavailable-matrix]').evaluate((matrix) => {
+      const of = (label) => {
+        const row = matrix.querySelector(`[aria-label="${label}"] tbody [role="row"]`);
+        const style = getComputedStyle(row);
+        return `${style.color} ${style.backgroundColor}`;
+      };
+      return [of('Default, unavailable'), of('Selected'), of('Selected, unavailable')];
+    });
+    check('table unavailable: unavailable, selected and both are three looks', new Set(looks).size === 3, JSON.stringify(looks));
+    await page.context().close();
+    // In the away-goal dialog, Enter on a goal cited already says why and the dialog stays open.
+    const comp = await open(hash({ page: 'compositions' }));
+    await comp.locator('.wb-diagram-workspace .datum-menubar').getByRole('menuitem', { name: 'Edit' }).click();
+    await comp.getByRole('menuitem', { name: 'Add an away goal…' }).click();
+    const dialog = comp.getByRole('dialog', { name: 'Add an away goal' });
+    await dialog.waitFor();
+    const goals = dialog.getByRole('grid');
+    await goals.locator('tbody [tabindex="0"]').focus();
+    let reached = null;
+    for (let i = 0; i < 8 && !reached; i++) {
+      await comp.keyboard.press('ArrowDown');
+      reached = await comp.evaluate(() => (document.activeElement?.getAttribute('aria-disabled') === 'true' ? document.activeElement.textContent : null));
+    }
+    await comp.keyboard.press('Enter');
+    const inDialog = await comp.evaluate(() => [...document.querySelectorAll('[role="status"]')].map((r) => r.textContent).join('|'));
+    check('table unavailable: in a dialog, Enter on a goal cited already says why, and the dialog stays open',
+      reached !== null && inDialog.includes('Already cited here') && (await dialog.count()) === 1, `${reached}`);
+    await comp.context().close();
+    // Forced colours: an unavailable row's text is GrayText.
+    const forced = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+    const gray = await forced.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'GrayText';
+      document.body.append(probe);
+      const expected = getComputedStyle(probe).color;
+      probe.remove();
+      return { row: getComputedStyle(document.querySelector('[data-table-unavailable="live"] [aria-disabled="true"]')).color, expected };
+    });
+    check('table unavailable: in forced colours an unavailable row is GrayText', gray.row === gray.expected, JSON.stringify(gray));
+    await forced.context().close();
+  }
 }

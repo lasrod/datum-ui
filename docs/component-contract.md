@@ -158,7 +158,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | ListBox | one, on the first item when none is available | ↑/↓ move and select, Home/End; with nothing selected, ↓ selects the first available item and ↑ the last, as a native list box does (`decisions/0049`), and Enter or Space the focused one. Typing a name goes to the next available item whose label starts with it, and selects it in a selection list (`decisions/0052`). A key or a click on a control inside an item is the control's. With `onAction` (a list whose items open something): ↑/↓, Home/End move only and nothing is selected; Enter, or Space on its release, with no modifier, or a click, opens the focused item, once while held and once for a double click; the Tab stop is the item last focused (`decisions/0047`). With `groups`, one Tab stop and the keys cross the groups, past their headings (`decisions/0048`). When the items change under the focus, it stays on its item, also in another group, or goes to the item at its place (`decisions/0050`) |
 | Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`). Alt+↑ moves from a row to its part, such as the line into it, and selects it; Alt+↓ back to the row. The part takes the row's place at its level and position, named by the product, and the other keys act from it as from its row; a root, or a row with no part, ignores Alt+↑ (`decisions/0068`) |
-| Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action. ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`). F2, or Enter on a row with no action, moves into the row's links; ←/→, Home/End along them; Escape or F2 back to the row (`decisions/0046`) |
+| Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action, or on an `unavailable` row its reason, said, and nothing else (`decisions/0071`). ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`). F2, or Enter on a row with no action, moves into the row's links; ←/→, Home/End along them; Escape or F2 back to the row (`decisions/0046`) |
 | Section | one per header, then its toggletip's mark | Enter/Space toggle: a native `<details>`, or a heading holding a `<button aria-expanded>` (the APG accordion), which `Section` always renders. A mark after the title is beside the heading, never in it or the button: it never toggles, and Tab goes header, mark, body. Closed, the body is `hidden="until-found"`, so find in page opens it (`decisions/0041`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
@@ -420,7 +420,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A gesture with a threshold previews its result: past the point where letting go closes the
   panel, the seam shows it. Say how a splitter works in its `hint`.
 - A control that exists but cannot act now says why: `unavailable` with a `reason` on a button, a
-  status-bar button, a checkbox, a segment or a menu item. The reason is reachable by keyboard, by
+  status-bar button, a checkbox, a segment or a menu item, and on a table row (`decisions/0071`). The reason is reachable by keyboard, by
   pointer and by touch, and is the control's description. Prefer that to removing it when it will
   become available. Never a native `title`: a keyboard or touch user does not get one.
 - An unavailable button's border and an unavailable checkbox's box are `text.disabled`, 3:1 or more on
@@ -524,6 +524,13 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   4px between items; the ring round the reference, never the cell. The references are reached as links are. Cut,
   each item is one line and the tooltip lists every item whole. The item the product has selected while the row
   stays chosen has `aria-current="true"` on its reference and a 1px edge before it.
+- **An unavailable row** (`unavailable`, `decisions/0071`, #298): a row whose action cannot run now, such as a record
+  already cited, stays selectable and in the arrows' order, with `aria-disabled="true"` and its reason as its
+  description. Its text is `text.disabled`, as an unavailable list item's is, on the selected surface too, which
+  keeps its edge; links keep their colour; `GrayText` in forced colours. The reason is the first line of the table's
+  tooltip, under the row's name and from its start, after the pointer rests 300 ms on the row and on keyboard focus;
+  it is one of the tips of which one is open at a time. Enter, and a double click where the table has an action,
+  select the row, show the reason at once and say it in a polite region, and run nothing; Enter goes no further.
 - The heading row sticks in the region's scroller; the table has none of its own.
 
 ## A list whose items open something
