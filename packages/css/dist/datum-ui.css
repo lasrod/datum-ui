@@ -2816,6 +2816,17 @@
     rotate: 45deg;
   }
 
+  /* Right to left the drawn sides are mirrored, so the turns are too: closed points to the
+     inline end, the left, and open points down (#300). */
+  .datum-section-header:dir(rtl)::before {
+    rotate: 45deg;
+  }
+
+  .datum-section[open] > .datum-section-header:dir(rtl)::before,
+  .datum-section-header[aria-expanded="true"]:dir(rtl)::before {
+    rotate: -45deg;
+  }
+
   /* The button form. Nothing in the row is positioned, and nothing makes a stacking
      context: either costs the title its subpixel antialiasing while a field below has focus.
      The row's columns are the unseen chevron and the title line, so the title starts where

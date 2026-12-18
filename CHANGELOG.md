@@ -44,6 +44,9 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
+- Right to left, an open `Section`'s chevron points down, and a closed one to the inline end, the left; it pointed
+  sideways when open (#300). The drawn sides mirror, so `.datum-section-header::before` now turns the other way under
+  `:dir(rtl)`, as the tree's and `Select`'s do. Nothing to migrate.
 - A `MenuItem` with a `note` is laid out as a list item with a second line: 4px block padding, at least a control
   tall (32, 40 or 48px by density), so the focus ring clears the note's descenders, and its icon, shortcut and marks
   on the label's first line, where they were centred on both lines (#281, `docs/decisions/0028`). Plain HTML gets it

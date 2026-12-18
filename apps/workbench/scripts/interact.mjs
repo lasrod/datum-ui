@@ -53,6 +53,23 @@ const active = (page) => page.evaluate(() => {
 const box = (page, selector) => page.locator(selector).first().boundingBox();
 
 /**
+ * Which way a drawn chevron points, run in the page on its element (`locator.evaluate(chevronPoints, '::after')`):
+ * the corner its two drawn sides meet at, as the browser computed them, turned by its computed `rotate`. One of
+ * up, down, left, right, or what it is between them.
+ */
+function chevronPoints(el, pseudo) {
+  const s = getComputedStyle(el, pseudo);
+  if (s.content === 'none' || s.display === 'none') return 'none';
+  const drawn = (side) => parseFloat(s[`border${side}Width`]) > 0 && s[`border${side}Style`] !== 'none';
+  const x = (drawn('Right') ? 1 : 0) - (drawn('Left') ? 1 : 0);
+  const y = (drawn('Bottom') ? 1 : 0) - (drawn('Top') ? 1 : 0);
+  const turn = s.rotate === 'none' ? 0 : (parseFloat(s.rotate) * Math.PI) / 180;
+  const px = Math.round(x * Math.cos(turn) - y * Math.sin(turn));
+  const py = Math.round(x * Math.sin(turn) + y * Math.cos(turn));
+  return { '0,1': 'down', '0,-1': 'up', '1,0': 'right', '-1,0': 'left' }[`${px},${py}`] ?? `${px},${py}`;
+}
+
+/**
  * The longest main-thread task while `action` runs and the page settles, in ms, from a Chromium
  * trace: what Assurance Forge's 50 ms budget is about (#40). This runs against the development
  * build, where React checks and logs more; the production build is recorded in decisions/0043.
@@ -3117,6 +3134,17 @@ const markGeometry = `(mark) => {
   const headerHover = await section.locator('button.datum-section-header').evaluate((el) => getComputedStyle(el).backgroundColor);
   check('section: hovering the mark does not light the header; hovering the row does',
     markHover === 'rgba(0, 0, 0, 0)' && headerHover !== 'rgba(0, 0, 0, 0)', `${markHover} | ${headerHover}`);
+
+  // Right to left, open points down and closed points to the inline end, the left (#300).
+  await section.evaluate((el) => el.setAttribute('dir', 'rtl'));
+  await page.waitForTimeout(300);
+  const rtlOpen = await header.evaluate(chevronPoints, '::before');
+  await header.click();
+  await page.waitForTimeout(300);
+  const rtlClosed = await header.evaluate(chevronPoints, '::before');
+  await header.click();
+  await section.evaluate((el) => el.removeAttribute('dir'));
+  check('section, right to left: the open chevron points down, the closed one to the left', rtlOpen === 'down' && rtlClosed === 'left', `${rtlOpen} | ${rtlClosed}`);
   await cdp.detach();
   await page.context().close();
 
