@@ -6,7 +6,8 @@ cannot become available here, use `disabled`, which is out of reach and says not
 ## Anatomy
 
 It is not an element of its own: a state of a button, a status-bar button, a checkbox, a segment, a choice field,
-a field's action or a menu item, with three parts after the control, never inside it or its `<label>`:
+a field's action or a menu item, with three parts after the control, never inside it or its `<label>`. A table row
+takes it too, with the table's own tooltip and a `hidden` description ([table.md](table.md), `decisions/0071`):
 
 - The control, with `aria-disabled="true"` and `aria-describedby` naming the reason.
 - `.datum-visually-hidden` with the reason: the control's description, in the page from the start.
@@ -75,6 +76,7 @@ No export of its own: the components that can be unavailable take it as props.
 | --- | --- |
 | `Button`, `StatusBarButton`, `Checkbox`, `ChoiceField`, `FieldAction`, `MenuItem` | `unavailable`, `reason` |
 | A `SegmentedControl` option | `unavailable`, whose value is the reason |
+| A `Table` row | `unavailable` on the table, a function of the row that gives its reason |
 
 ```tsx
 <Button unavailable={!canUndo} reason="Nothing to undo">Undo</Button>

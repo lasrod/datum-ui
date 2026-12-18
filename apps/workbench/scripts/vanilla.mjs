@@ -580,6 +580,20 @@ check('the fonts load with no build step, including the semibold title', faces.i
   await page.keyboard.press(' ');
   check('Space leaves it checked too', await page.evaluate(() => document.getElementById('flood').checked));
 
+  // A table row that cannot be used now (#298): disabled in the tree, described by its reason; keyboard focus shows the
+  // reason under the row's name, from its start; Enter says it in the polite region; Escape closes it.
+  const night = await axAll('#night-lights');
+  check('an unavailable table row is a disabled row described by its reason', night.role === 'row' && night.disabled === true && night.description === 'Licence not accepted yet', JSON.stringify(night));
+  await page.locator('#night-lights').focus();
+  const nightTip = await tip();
+  const nightName = await rect('#night-lights [role="rowheader"]');
+  await page.keyboard.press('Enter');
+  const nightSaid = await said('night-lights');
+  await page.keyboard.press('Escape');
+  check('keyboard focus on it shows its reason under the row\'s name, Enter says it, and Escape closes it',
+    nightTip?.text === 'Licence not accepted yet' && Math.abs(nightTip.left - nightName.left) <= 1 && nightTip.top >= nightName.bottom && nightSaid === 'Licence not accepted yet' && (await tip()) === null,
+    JSON.stringify({ nightTip, nightName, nightSaid }));
+
   // One at a time: a toggletip opening closes the reason, and a reason opening closes the toggletip.
   await page.locator('[aria-controls="ground-help"]').click();
   await page.waitForTimeout(100);

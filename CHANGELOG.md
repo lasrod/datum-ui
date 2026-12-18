@@ -8,6 +8,13 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `Table` takes `unavailable`, a function of a row that gives why the row cannot be acted on now, such as a record
+  already cited (#298, `docs/decisions/0071`). The row stays selectable and in the arrows' order, with
+  `aria-disabled="true"` and its reason as its description; it is drawn as an unavailable list item is, in
+  `text.disabled`, on the selected surface too. Its reason shows under the row's name on hover and keyboard focus;
+  Enter, and a double click where there is `onAction`, say it and run nothing. Plain HTML: `aria-disabled` and
+  `aria-describedby` on the row, and `aria-disabled="false"` on its links and buttons, which still work (`table.css`).
+  Nothing to migrate.
 - `ChoiceField` takes `question`, a key for what a refusal depends on besides the stored value. When it changes,
   a refusal shown is withdrawn and the same draft is sent again by the next Enter or leaving; an answer to a draft
   sent under an earlier key refuses nothing (#278, `docs/decisions/0051`).

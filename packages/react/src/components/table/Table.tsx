@@ -1,9 +1,10 @@
 import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
-import { focusRowInView } from '../../interaction';
+import { focusRowInView, useOneOpenTip } from '../../interaction';
 import { cx, ids as describedBy, isRtl } from '../../internal';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../components/tooltip/Tooltip';
+import { REASON_DELAY, Said, useSaid } from '../../components/unavailable-with-a-reason/Reason';
 import { useRowWindow, WINDOW_FROM } from '../../windowing';
 
 export type TableColumn<R> = {
@@ -59,6 +60,13 @@ type TableProps<R, K extends string> = {
   /** Says what Enter does, read once when the table is entered. Needed with `onAction`. */
   actionHint?: string;
   /**
+   * Why a row cannot be acted on now, in a few plain words, or nothing where it can (#298), such as a record
+   * already cited. The row stays selectable and in the arrow keys' order, so its reason is read: it is the row's
+   * description, with `aria-disabled`, and shows in its tooltip on hover and on keyboard focus. Enter, and a
+   * double click where there is `onAction`, say it and run nothing.
+   */
+  unavailable?: (row: R) => string | null | undefined;
+  /**
    * Says how to reach the links in a row, read once when the table is entered (#122): once a cell has held one,
    * or from the start when a column is marked `links`.
    * "F2 moves to the row's links, Escape back" by default. Localise it.
@@ -104,7 +112,8 @@ export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, '
  * last row; PageUp and PageDown move by a screenful. Up from the first row goes to the
  * headings, where Left and Right move between those that sort, Enter or Space sorts, and
  * Down returns. Enter on a row calls `onAction`, as a double click does; with none, it moves to the
- * row's first link or button, and bubbles when the row holds none.
+ * row's first link or button, and bubbles when the row holds none. A row that is `unavailable` stays
+ * selectable; Enter there says why, and does nothing else.
  *
  * A cell may hold links, such as an `ExternalLink` (#122). They are not Tab stops: F2 on a row, or Enter
  * on a row with no `onAction`, moves to the row's first, ← and → move along them, and Escape or F2
@@ -119,7 +128,7 @@ export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, '
  * in the grid, reaches every row.
  */
 export function Table<R, K extends string>({
-  label, columns, rows, getRowId, selected, onSelect, sort = null, onSortChange, onAction, actionHint,
+  label, columns, rows, getRowId, selected, onSelect, sort = null, onSortChange, onAction, actionHint, unavailable,
   linksHint = 'F2 moves to the row\'s links, Escape back', emptyLabel = 'Nothing to list', sortedLabel = defaultSorted, className, windowFrom = WINDOW_FROM, ref: handle,
 }: TableProps<R, K>) {
   const ref = useRef<HTMLTableElement>(null);
@@ -129,6 +138,12 @@ export function Table<R, K extends string>({
   const indexOf = useMemo(() => new Map(ids.map((id, index) => [id, index])), [ids]);
   const sortable = useMemo(() => columns.filter((column) => column.sortable && onSortChange), [columns, onSortChange]);
   const tracks = useMemo(() => tableColumns(columns), [columns]);
+  // Each unavailable row's reason, by its id (#298).
+  const reasons = useMemo(() => {
+    const found = new Map<K, string>();
+    if (unavailable) rows.forEach((row, index) => { const why = unavailable(row); if (why) found.set(ids[index]!, why); });
+    return found;
+  }, [rows, ids, unavailable]);
 
   // While focus is in the table, the focused row or heading keeps the Tab stop, so Tab leaves
   // from where it is. Otherwise the stop shows the selection, else the first row; an empty
@@ -144,8 +159,8 @@ export function Table<R, K extends string>({
   // The heading Up goes to: the sorted column's, else the last one used, else the first.
   const lastHeading = useRef<string | null>(null);
 
-  const latest = useRef({ onSelect, onAction });
-  latest.current = { onSelect, onAction };
+  const latest = useRef({ onSelect, onAction, selected });
+  latest.current = { onSelect, onAction, selected };
   const select = useCallback((id: K) => latest.current.onSelect(id), []);
   const act = useCallback((id: K) => {
     latest.current.onSelect(id);
@@ -313,7 +328,11 @@ export function Table<R, K extends string>({
       else handled = false;
     } else if (event.key === 'Enter') {
       if (event.repeat) return;
+      // An unavailable row says why, and nothing else: neither the row's action nor, with none, a
+      // default button of a dialog the table is in.
+      // With no action, Enter still goes into the row's links and buttons, as on any row.
       const first = onAction ? null : row!.querySelector<HTMLElement>(TABLE_CELL_WIDGETS);
+      if (reasons.has(ids[current]!) && !first) { explain(ids[current]!); event.preventDefault(); return; }
       if (onAction) act(ids[current]!);
       else if (first) first.focus();
       else {
@@ -398,7 +417,7 @@ export function Table<R, K extends string>({
   // on the row that has keyboard focus, one line per cut cell. It opens after the tooltip
   // delay, stays while the pointer is on it, and Escape closes it.
   const root = useOverlayRoot();
-  const [tip, setTip] = useState<{ anchor: HTMLElement; lines: TipRun[][] } | null>(null);
+  const [tip, setTip] = useState<{ anchor: HTMLElement; lines: TipRun[][]; reason: boolean } | null>(null);
   const anchor = useRef<HTMLElement | null>(null);
   const timer = useRef<number | undefined>(undefined);
   // The tooltip shown or waiting to show: its cell, and whether the pointer or the focus asked.
@@ -411,8 +430,11 @@ export function Table<R, K extends string>({
   // A list's items are cut each on its own line, inside a text box that is not (#261).
   const cut = (cell: Element) => [...cell.querySelectorAll<HTMLElement>('.datum-table-cell-text, .datum-table-list-text')]
     .some((text) => text.scrollWidth > text.clientWidth);
-  const show = (at: HTMLElement, cells: HTMLElement[], labelled: boolean, source: 'hover' | 'focus', link: Element | null = null) => {
-    const lines = cells.filter(cut).flatMap((cell) => {
+  const show = (at: HTMLElement, cells: HTMLElement[], labelled: boolean, source: 'hover' | 'focus',
+    { link = null, reason, delay = TOOLTIP_DELAY }: { link?: Element | null; reason?: string; delay?: number } = {}) => {
+    // An unavailable row's reason comes first, in the tooltip's own language: it is the product's words (#298).
+    const lines: TipRun[][] = reason ? [[{ text: reason }]] : [];
+    lines.push(...cells.filter(cut).flatMap((cell) => {
       const box = cell.querySelector('.datum-table-cell-text');
       // A list in the cell is a line per item (#261).
       const items = box ? [...box.querySelectorAll('.datum-table-list-item')] : [];
@@ -420,23 +442,35 @@ export function Table<R, K extends string>({
       const header = columns.find((column) => column.id === cell.dataset.column)?.header;
       if (labelled && header) cellLines[0] = [{ text: `${header}: `, lang: langAt(cell.closest('table'), root.lang) }, ...cellLines[0]!];
       return cellLines;
-    });
+    }));
     if (lines.length === 0) return;
     pending.current = { anchor: at, source };
     const open = () => {
       anchor.current = at;
-      setTip({ anchor: at, lines });
+      setTip({ anchor: at, lines, reason: !!reason });
     };
-    // From link to link in the cell whose tooltip shows: it stays, and marks the other at once.
-    if (link && tip?.anchor === at) {
+    // From link to link in the cell whose tooltip shows: it stays, and marks the other at once. A reason
+    // asked for by Enter shows at once.
+    if ((link && tip?.anchor === at) || delay === 0) {
       window.clearTimeout(timer.current);
       open();
-    } else later(TOOLTIP_DELAY, open);
+    } else later(delay, open);
+  };
+  // An unavailable row's tooltip (#298): its reason, then its cut cells, each labelled by its heading, under the
+  // cell that names the row, so it stays put as the pointer crosses the row.
+  const nameCell = (row: HTMLElement) => row.querySelector<HTMLElement>('[role="rowheader"]') ?? row.querySelector<HTMLElement>('[role="gridcell"]');
+  const showReason = (row: HTMLElement, source: 'hover' | 'focus', delay: number) => {
+    const reason = reasons.get(row.dataset.id as K);
+    const at = nameCell(row);
+    if (!reason || !at) return;
+    show(at, [...row.querySelectorAll<HTMLElement>('[data-truncate]')], true, source, { reason, delay });
   };
   const hide = (now = false) => {
     const close = () => {
       pending.current = null;
       setTip(null);
+      // A reason said is not left in the page once it closes (Said's contract).
+      say(null);
     };
     if (now) {
       window.clearTimeout(timer.current);
@@ -454,6 +488,16 @@ export function Table<R, K extends string>({
     return () => document.removeEventListener('keydown', onEscape);
   }, [tip]); // eslint-disable-line react-hooks/exhaustive-deps
   const onPointerOver = (event: PointerEvent<HTMLTableElement>) => {
+    const over = (event.target as HTMLElement).closest<HTMLElement>('.datum-table-body > [role="row"]');
+    if (over && reasons.has(over.dataset.id as K)) {
+      const at = nameCell(over);
+      // Its tooltip shows, or waits to: across the row it stays.
+      if (at && at === tip?.anchor) { window.clearTimeout(timer.current); return; }
+      if (at && at === pending.current?.anchor) return;
+      if (pending.current?.source === 'focus') return;
+      showReason(over, 'hover', REASON_DELAY);
+      return;
+    }
     const cell = (event.target as HTMLElement).closest<HTMLElement>('[data-truncate]');
     if (!cell || cell === tip?.anchor) {
       if (cell) window.clearTimeout(timer.current);
@@ -465,6 +509,12 @@ export function Table<R, K extends string>({
   };
   // Leaving the cell the pointer opened a tooltip for closes it, shown or waiting.
   const onPointerOut = (event: PointerEvent<HTMLTableElement>) => {
+    const left = (event.target as HTMLElement).closest<HTMLElement>('.datum-table-body > [role="row"]');
+    if (left && reasons.has(left.dataset.id as K) && !left.contains(event.relatedTarget as Node)
+      && pending.current?.source === 'hover' && left.contains(pending.current.anchor)) {
+      hide();
+      return;
+    }
     const cell = (event.target as HTMLElement).closest('[data-truncate]');
     if (cell && !cell.contains(event.relatedTarget as Node) && pending.current?.source === 'hover' && pending.current.anchor === cell) hide();
   };
@@ -472,11 +522,33 @@ export function Table<R, K extends string>({
   // A row that has keyboard focus shows its cut cells, labelled by their headings.
   const tipRow = (row: HTMLElement) => {
     if (!row.matches(':focus-visible')) return;
+    if (reasons.has(row.dataset.id as K)) { showReason(row, 'focus', REASON_DELAY); return; }
     const cells = [...row.querySelectorAll<HTMLElement>('[data-truncate]')];
     const first = cells.find(cut);
     if (first) show(first, cells, cells.filter(cut).length > 1, 'focus');
     else hide(true);
   };
+
+  // One tip open at a time while it shows a reason, as an unavailable control's does (decisions/0038).
+  useOneOpenTip(!!tip?.reason, () => hide(true));
+
+  // Enter on an unavailable row, or a double click where the rows have an action (#298): the row is selected, its
+  // reason shows at once and is said in the polite region, since its description is not read again; nothing runs.
+  const [reasonSaid, say] = useSaid();
+  const explainLatest = useRef<(id: K, source: 'hover' | 'focus') => void>(() => {});
+  explainLatest.current = (id: K, source: 'hover' | 'focus') => {
+    const reason = reasons.get(id);
+    if (!reason) return;
+    if (id !== latest.current.selected) latest.current.onSelect(id);
+    say(reason);
+    const element = rowElement(id);
+    if (element) showReason(element, source, 0);
+  };
+  // Enter's reason is the focus's; a double click's the pointer's, so moving away closes it.
+  const explain = useCallback((id: K, source: 'hover' | 'focus' = 'focus') => explainLatest.current(id, source), []);
+  // The description of each unavailable row that is rendered, outside the table, where a cell would read it.
+  const described: ReactNode[] = [];
+  const reasonIdBase = `${hintId}-why`;
 
   return (
     <>
@@ -508,7 +580,7 @@ export function Table<R, K extends string>({
             if (!cell) tipRow(row);
             else if (target.matches(':focus-visible') && cut(cell)) {
               revealLink(target.closest<HTMLElement>('.datum-table-cell-text') ?? cell, target);
-              show(cell, [cell], false, 'focus', target);
+              show(cell, [cell], false, 'focus', { link: target });
             }
             else hide(true);
           }
@@ -560,9 +632,14 @@ export function Table<R, K extends string>({
             : rows.slice(slice.start, slice.end).map((row, offset) => {
               const index = slice.start + offset;
               const id = ids[index]!;
+              const reason = reasons.get(id);
+              const reasonId = reason ? `${reasonIdBase}-${index}` : undefined;
+              // Hidden, and read only as the row's description: not stray text after the table in browse mode.
+              if (reason) described.push(<span key={reasonId} id={reasonId} hidden>{reason}</span>);
               return (
                 <TableRow key={`r${id}`} id={id} row={row} columns={columns} selected={id === selected}
-                  tabbable={id === rowStop} rowIndex={view.slices ? index + 2 : undefined} onSelect={select} onAction={onAction ? act : undefined} />
+                  tabbable={id === rowStop} rowIndex={view.slices ? index + 2 : undefined} onSelect={select} onAction={onAction ? act : undefined}
+                  reason={reason} reasonId={reasonId} onExplain={explain} />
               );
             }))}
         </tbody>
@@ -582,6 +659,9 @@ export function Table<R, K extends string>({
         </AriaTooltip>
       </TooltipTriggerStateContext.Provider>
       <span className="datum-visually-hidden" role="status">{said}</span>
+      {/* In the page, empty, from the start wherever rows may be unavailable, so the first reason said is heard. */}
+      {unavailable ? <Said said={reasonSaid} /> : null}
+      {described}
       {onAction && actionHint ? <span className="datum-visually-hidden" id={hintId}>{actionHint}</span> : null}
       {hasWidgets && linksHint ? <span className="datum-visually-hidden" id={linksHintId}>{linksHint}</span> : null}
     </>
@@ -665,17 +745,37 @@ type TableRowProps<R, K extends string> = {
   rowIndex?: number;
   onSelect: (id: K) => void;
   onAction?: (id: K) => void;
+  /** Why the row cannot be acted on now (#298), and the id of the element that holds it. */
+  reason?: string;
+  reasonId?: string;
+  /** Says the reason: Enter, or a double click, on an unavailable row. */
+  onExplain: (id: K, source?: 'hover' | 'focus') => void;
 };
 
 /** Whether an event began in the row, not in what a control in it drew elsewhere in the page: React passes it on from there too. */
 const inRow = (event: MouseEvent<HTMLElement>) => event.currentTarget.contains(event.target as Node);
 
-const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns, selected, tabbable, rowIndex, onSelect, onAction }: TableRowProps<R, K>) {
+const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns, selected, tabbable, rowIndex, onSelect, onAction, reason, reasonId, onExplain }: TableRowProps<R, K>) {
+  // aria-disabled on a row reaches everything in it, so its links and buttons, which still open what they
+  // name, say they are not disabled (#298).
+  const own = useRef<HTMLTableRowElement>(null);
+  useLayoutEffect(() => {
+    if (!reason) return;
+    own.current?.querySelectorAll(TABLE_CELL_WIDGETS).forEach((widget) => {
+      if (!widget.hasAttribute('aria-disabled')) widget.setAttribute('aria-disabled', 'false');
+    });
+  });
   return (
-    <tr className="datum-table-row" role="row" data-id={id} aria-rowindex={rowIndex} aria-selected={selected} tabIndex={tabbable ? 0 : -1}
+    <tr ref={own} className="datum-table-row" role="row" data-id={id} aria-rowindex={rowIndex} aria-selected={selected} tabIndex={tabbable ? 0 : -1}
+      aria-disabled={reason ? true : undefined} aria-describedby={reasonId}
       // A click on a link selects the row and opens the link; a double click on one is not the row's action.
       onClick={(event) => { if (inRow(event)) onSelect(id); }}
-      onDoubleClick={onAction ? (event) => { if (inRow(event) && !(event.target as Element).closest?.(TABLE_CELL_WIDGETS)) onAction(id); } : undefined}>
+      // An unavailable row's double click says why instead (#298).
+      onDoubleClick={onAction ? (event) => {
+        if (!inRow(event) || (event.target as Element).closest?.(TABLE_CELL_WIDGETS)) return;
+        if (reason) onExplain(id, 'hover');
+        else onAction(id);
+      } : undefined}>
       {columns.map((column) => {
         const Cell = column.rowHeader ? 'th' : 'td';
         return (
@@ -691,5 +791,5 @@ const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns,
   );
 }, (a, b) =>
   a.id === b.id && a.row === b.row && a.columns === b.columns && a.selected === b.selected && a.tabbable === b.tabbable && a.rowIndex === b.rowIndex &&
-  a.onSelect === b.onSelect && a.onAction === b.onAction,
+  a.onSelect === b.onSelect && a.onAction === b.onAction && a.reason === b.reason && a.reasonId === b.reasonId && a.onExplain === b.onExplain,
 ) as <R, K extends string>(props: TableRowProps<R, K>) => ReactNode;

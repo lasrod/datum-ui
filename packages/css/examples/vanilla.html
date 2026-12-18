@@ -45,6 +45,8 @@
     #reason-tip { max-inline-size: min(20rem, calc(100vw - 24px)); position-area: block-end span-all; justify-self: anchor-center;
       margin: 4px 12px; position-try-fallbacks: flip-block; }
     #reason-tip[data-ringed] { margin-block: 8px; }
+    /* A table row's reason sits under the row's name, from its start (#298). */
+    #reason-tip[data-start] { position-area: block-end span-inline-end; justify-self: auto; margin: 4px 0; }
     #reason-tip[data-beside] { position-area: none; justify-self: auto; margin: 0; inline-size: max-content; inset-block-start: anchor(top);
       inset-inline-start: calc(anchor(--layers-menu end) + 4px); position-try-fallbacks: --reason-before, --reason-under; }
     @position-try --reason-before { inset-inline-start: auto; inset-inline-end: calc(anchor(--layers-menu start) + 4px); }
@@ -471,6 +473,14 @@
           <!-- A link in a cell (table.css, #122): out of the Tab order; the page's F2 reaches it from the row. -->
           <td class="datum-table-cell" role="gridcell" data-truncate><span class="datum-table-cell-text"><a class="datum-external-link" data-end href="https://example.org/roads/osm-extract-2026.pbf" target="_blank" rel="noopener noreferrer" tabindex="-1">https://example.org/roads/osm-extract-2026.pb<span class="datum-external-link-end" style="display: inline">f</span><span class="datum-visually-hidden"> (opens in a new tab)</span></a></span></td>
         </tr>
+        <!-- A row that cannot be used now, with a reason (table.css, #298): aria-disabled and its reason as its
+             description, in a hidden element after the table. It stays selectable; the script shows the reason under
+             the row's name on hover and keyboard focus, and Enter says it in the polite region and does nothing else. -->
+        <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1" id="night-lights" aria-disabled="true" aria-describedby="night-lights-why">
+          <th class="datum-table-cell" role="rowheader" scope="row" style="anchor-name: --night-lights"><span class="datum-table-cell-text">Night lights</span></th>
+          <td class="datum-table-cell" role="gridcell" data-align="end"><span class="datum-table-cell-text">12</span></td>
+          <td class="datum-table-cell" role="gridcell" data-truncate><span class="datum-table-cell-text">rasters/viirs/2026-11.tif</span></td>
+        </tr>
         <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
           <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">Terrain</span></th>
           <td class="datum-table-cell" role="gridcell" data-align="end"><span class="datum-table-cell-text">48</span></td>
@@ -483,6 +493,8 @@
         </tr>
       </tbody>
     </table>
+    <span id="night-lights-why" hidden>Licence not accepted yet</span>
+    <span class="datum-visually-hidden" role="status" data-said-for="night-lights"></span>
     <!-- A way out to an address (external-link.css): a real link, checked first, the arrow drawn by the CSS. -->
     <p class="datum-meta sources-credit">Road data:
       <a class="datum-external-link" href="https://example.org/road-data/licence" target="_blank" rel="noopener noreferrer">licence and contributors<span class="datum-visually-hidden"> (opens in a new tab)</span></a></p>
@@ -781,7 +793,7 @@
       const box = hit.getBoundingClientRect();
       const tip = reasonTip.getBoundingClientRect();
       const hold = (x) => Math.max(12, Math.min(x, document.documentElement.clientWidth - 12 - tip.width));
-      let left = hold(box.left + box.width / 2 - tip.width / 2);
+      let left = hold(reasonTip.hasAttribute('data-start') ? box.left : box.left + box.width / 2 - tip.width / 2);
       const gap = reasonTip.hasAttribute('data-ringed') ? 8 : 4;
       let top = box.bottom + gap + tip.height > innerHeight ? box.top - gap - tip.height : box.bottom + gap;
       if (beside) {
@@ -805,7 +817,7 @@
     };
     // `hit` is what the pointer rests on and the reason is placed under: the control, or a checkbox's
     // whole row. `beside` places it beside the menu the control is in, level with the control.
-    const openReason = (control, { hit = control, pinned = false, beside = false } = {}) => {
+    const openReason = (control, { hit = control, pinned = false, beside = false, start = false } = {}) => {
       clearTimeout(reason.timer);
       if (canPopover) for (const tip of document.querySelectorAll('.datum-toggletip-content:popover-open')) tip.hidePopover();
       const text = document.getElementById(control.getAttribute('aria-describedby')).textContent;
@@ -813,13 +825,14 @@
       reason.pinned = reason.pinned || pinned;
       reasonTip.textContent = text;
       reasonTip.toggleAttribute('data-beside', beside);
+      reasonTip.toggleAttribute('data-start', start);
       // Clear of the focus ring, where the control shows one.
       reasonTip.toggleAttribute('data-ringed', !beside && control.matches(':focus-visible'));
       if (canAnchor) reasonTip.style.positionAnchor = getComputedStyle(hit).anchorName;
       reasonTip.style.translate = '';
       showTip();
       if (!canAnchor) placeTip(hit, beside);
-      else {
+      else if (!start) {
         // Held 12px inside the window, where the control it is centred on is partly outside it.
         const tip = reasonTip.getBoundingClientRect();
         const held = Math.max(12, Math.min(tip.left, document.documentElement.clientWidth - 12 - tip.width));
@@ -889,6 +902,28 @@
     document.addEventListener('scroll', (event) => {
       if (reason.control && (event.target === document || event.target.contains?.(reason.control))) closeReason();
     }, true);
+
+    // The unavailable table row (#298): selectable, so a click selects it; resting the pointer on it 300 ms, or
+    // keyboard focus, shows its reason under its name, and Enter says it and runs nothing.
+    const nightLights = document.getElementById('night-lights');
+    const nightName = nightLights.querySelector('[role="rowheader"]');
+    nightLights.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'touch') return;
+      clearTimeout(reason.timer);
+      if (reason.control !== nightLights) reason.timer = setTimeout(() => openReason(nightLights, { hit: nightName, start: true }), performance.now() - reason.closedAt < 300 ? 0 : 300);
+    });
+    nightLights.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'touch') return;
+      clearTimeout(reason.timer);
+      if (reason.control === nightLights && !reason.pinned && !nightLights.matches(':focus-visible')) reason.timer = setTimeout(closeReason, 200);
+    });
+    nightLights.addEventListener('focus', () => { if (nightLights.matches(':focus-visible')) openReason(nightLights, { hit: nightName, start: true }); });
+    nightLights.addEventListener('blur', () => { if (document.hasFocus() && reason.control === nightLights && !reason.pressOnTip) closeReason(); });
+    nightLights.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.repeat) return;
+      event.preventDefault();
+      openReason(nightLights, { hit: nightName, start: true, pinned: true });
+    });
 
     // The unavailable menu item: chosen, it shows its reason beside the menu at once and the menu
     // stays; resting on it 300 ms, by focus or pointer, shows it too. An arrow key moves on and closes

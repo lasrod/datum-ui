@@ -615,7 +615,7 @@ type SubmenuProps = { id: string; label: ReactNode; icon?: ReactNode; disabled?:
 type TabItem<V extends string> = Option<V> & { panel: ReactNode; };
 
 // src/components/table/Table.tsx
-type TableProps<R, K extends string> = { label: string; columns: ReadonlyArray<TableColumn<R>>; rows: ReadonlyArray<R>; getRowId: (row: R) => K; selected: K | null; onSelect: (id: K) => void; sort?: TableSort | null; onSortChange?: (sort: TableSort) => void; onAction?: (id: K) => void; actionHint?: string; linksHint?: string; emptyLabel?: ReactNode; sortedLabel?: (header: string, direction: TableSortDirection) => string; className?: string; windowFrom?: number; ref?: Ref<TableHandle<K>>; };
+type TableProps<R, K extends string> = { label: string; columns: ReadonlyArray<TableColumn<R>>; rows: ReadonlyArray<R>; getRowId: (row: R) => K; selected: K | null; onSelect: (id: K) => void; sort?: TableSort | null; onSortChange?: (sort: TableSort) => void; onAction?: (id: K) => void; actionHint?: string; unavailable?: (row: R) => string | null | undefined; linksHint?: string; emptyLabel?: ReactNode; sortedLabel?: (header: string, direction: TableSortDirection) => string; className?: string; windowFrom?: number; ref?: Ref<TableHandle<K>>; };
 
 // src/components/tabs/Tabs.tsx
 type TabsProps<V extends string> = { label: string; items: ReadonlyArray<TabItem<V>>; value?: V; defaultValue?: V; onChange?: (value: V) => void; actions?: ReactNode; className?: string; panelClassName?: string; };

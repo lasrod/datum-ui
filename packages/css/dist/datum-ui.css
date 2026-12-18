@@ -4383,6 +4383,20 @@
  *         aria-current="true">Sn3</button><span class="datum-table-list-text">Field incident record</span></span>
  *   </span></span></td>
  *
+ * A row whose action cannot run now, with a reason (#298), such as a record already cited: aria-disabled="true"
+ * and the reason as its description. It stays selectable, and in the arrow keys' order, so the reason is read.
+ * Its text is text.disabled, as an unavailable list item's is, on the selected surface too, which keeps its edge:
+ * selected, unavailable and both are three looks. The reason's element is hidden, so browse mode does not read it
+ * as text after the table. aria-disabled on a row reaches everything in it, so a link or button in the row, which
+ * still opens what it names, takes aria-disabled="false". Without React the page shows the reason on hover and
+ * keyboard focus, under the row's header, and Enter says it in a polite region and runs nothing:
+ *
+ *   <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1" aria-disabled="true"
+ *       aria-describedby="e2-why">…</tr>
+ *   … after the table:
+ *   <span id="e2-why" hidden>Already cited by Sn1</span>
+ *   <span class="datum-visually-hidden" role="status"></span>
+ *
  * Past 200 rows React's Table renders only the rows in view (decisions/0043): the body has
  * data-windowed, each run of rows left out is one spacer row of their height, and the table
  * says its size with aria-rowcount and each row's place with aria-rowindex:
@@ -4719,6 +4733,17 @@
     box-shadow: inset calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 0 var(--datum-selection-indicator);
   }
 
+  /* Unavailable (#298): the list's unavailable look, after the selected text so it holds there too. What a cell
+   * draws in a quieter colour, an icon, a list's mark or meta, takes the row's. Links and references keep theirs:
+   * they still open what they name. */
+  .datum-table-body > .datum-table-row[aria-disabled="true"] {
+    color: var(--datum-text-disabled);
+  }
+
+  .datum-table-row[aria-disabled="true"] :is(.datum-table-cell > svg, .datum-table-list-mark, .datum-meta) {
+    color: inherit;
+  }
+
   .datum-table-empty {
     color: var(--datum-text-secondary);
   }
@@ -4732,6 +4757,10 @@
   }
 
   @media (forced-colors: active) {
+    .datum-table-body > .datum-table-row[aria-disabled="true"] {
+      color: GrayText;
+    }
+
     .datum-table-row[aria-selected="true"] {
       outline: var(--datum-focus-width) solid Highlight;
       outline-offset: calc(-1 * var(--datum-focus-width));

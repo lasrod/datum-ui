@@ -241,17 +241,19 @@
       "react": ["packages/react/src/components/table/Table.tsx", "packages/react/src/components/table/TableList.tsx"],
       "css": ["packages/css/src/components/table/table.css"],
       "tests": ["packages/react/src/components/table/Table.test.tsx", "packages/react/src/components/table/TableList.test.tsx", "packages/react/src/windowing.test.tsx"],
-      "matrix": ["Table", "Table, several links in a cell", "Table, a (?) on every row", "Table, a list in a cell"],
+      "matrix": ["Table", "Table, several links in a cell", "Table, a (?) on every row", "Table, a row that is unavailable", "Table, a list in a cell"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-table" }
       ],
       "contract": ["Table", "Long lists"],
-      "decisions": ["0029", "0043", "0046", "0056", "0069"],
+      "decisions": ["0029", "0043", "0046", "0056", "0069", "0071"],
       "keyboard": [
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: ↓ moves the focus and the selection together" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: ↑ from the first row goes to the sorted heading" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: Enter on a heading flips its direction" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table help: Escape then returns to the row" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table unavailable: ↓ moves onto the unavailable row and selects it" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table unavailable: Enter says the reason and does not run the action" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table: End reaches the last row" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table: PageUp moves a screenful" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table: an arrow key then continues from the focused row" },

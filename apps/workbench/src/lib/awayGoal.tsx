@@ -25,6 +25,9 @@ const MODULES: Array<{ id: string; name: Record<Lang, string>; goals: number }> 
 
 type Goal = { id: string; ident: string; statement: string; module: string };
 
+/** Goals this module cites already: they stay in the table, unavailable, and say why (#298). */
+const CITED = new Set(['steering-1', 'fusion-3']);
+
 const goalsIn = (lang: Lang): Goal[] => {
   let n = 0;
   return MODULES.flatMap((m) => Array.from({ length: m.goals }, (_, i) => {
@@ -39,17 +42,20 @@ const WORDS = {
     title: 'Add an away goal', hint: 'Choose a goal from another module to cite here.', module: 'Module', all: 'All modules', modules: 'Modules', goals: (n: number) => (n === 1 ? '1 goal' : `${n} goals`), noGoals: 'No goals',
     filter: 'Filter', filterHint: 'G12, or a word', table: 'Goals', ident: 'Identifier', goal: 'Goal', inModule: 'Module', none: 'No goal matches the filter',
     cancel: 'Cancel', add: 'Add', choose: 'Choose a goal to cite', placeholder: 'Choose a module', open: 'Add an away goal…',
+    cited: 'Already cited here',
   },
   ja: {
     title: '外部ゴールを追加', hint: 'ここで引用する、他のモジュールのゴールを選んでください。', module: 'モジュール', all: 'すべてのモジュール', modules: 'モジュール', goals: (n: number) => `${n}件のゴール`, noGoals: 'ゴールなし',
     filter: '絞り込み', filterHint: 'G12 または語句', table: 'ゴール', ident: '識別子', goal: 'ゴール', inModule: 'モジュール', none: '絞り込みに合うゴールはありません',
     cancel: 'キャンセル', add: '追加', choose: '引用するゴールを選んでください', placeholder: 'モジュールを選択', open: '外部ゴールを追加…',
+    cited: 'ここで引用済み',
   },
 };
 
 /**
  * The dialog's body: a module, a filter beside it, and the goals that match. "All modules" is set
- * apart from the modules; a module with nothing to cite stays in the list and says why.
+ * apart from the modules; a module with nothing to cite stays in the list and says why, and so does a goal
+ * cited here already.
  */
 function AwayGoalPicker({ goal, onGoal, onAdd }: { goal: string | null; onGoal: (id: string) => void; onAdd?: () => void }) {
   const lang = useLang();
@@ -79,11 +85,15 @@ function AwayGoalPicker({ goal, onGoal, onAdd }: { goal: string | null; onGoal: 
       </div>
       <div className="wb-away-goal-table">
         <Table label={w.table} columns={columns} rows={rows} getRowId={(g) => g.id} selected={rows.some((g) => g.id === goal) ? goal : null}
-          onSelect={onGoal} onAction={onAdd ? () => onAdd() : undefined} emptyLabel={w.none} />
+          onSelect={onGoal} onAction={onAdd ? () => onAdd() : undefined} emptyLabel={w.none}
+          unavailable={(g) => (CITED.has(g.id) ? w.cited : null)} />
       </div>
     </div>
   );
 }
+
+/** Why Add cannot add the chosen goal, if it cannot. */
+const whyNot = (goal: string | null, w: (typeof WORDS)[Lang]) => (!goal ? w.choose : CITED.has(goal) ? w.cited : null);
 
 /** The dialog as it opens, shown in place on the Compositions page. */
 export function AwayGoalSpecimen() {
@@ -96,7 +106,7 @@ export function AwayGoalSpecimen() {
         <div className="datum-dialog-body"><p>{w.hint}</p><AwayGoalPicker goal={goal} onGoal={setGoal} /></div>
         <div className="datum-dialog-actions">
           <Button>{w.cancel}</Button>
-          <Button variant="primary" unavailable={!goal} reason={w.choose}>{w.add}</Button>
+          <Button variant="primary" unavailable={!!whyNot(goal, w)} reason={whyNot(goal, w) ?? undefined}>{w.add}</Button>
         </div>
       </div>
     </div>
@@ -114,10 +124,10 @@ export function AwayGoalDialog({ open, onOpenChange, onAdd }: { open: boolean; o
       actions={(close) => (
         <>
           <Button onClick={close}>{w.cancel}</Button>
-          <Button variant="primary" unavailable={!goal} reason={w.choose} onClick={() => { if (goal) { onAdd(ident()); close(); } }}>{w.add}</Button>
+          <Button variant="primary" unavailable={!!whyNot(goal, w)} reason={whyNot(goal, w) ?? undefined} onClick={() => { if (!whyNot(goal, w)) { onAdd(ident()); close(); } }}>{w.add}</Button>
         </>
       )}>
-      <AwayGoalPicker goal={goal} onGoal={setGoal} onAdd={() => { if (goal) { onAdd(ident()); onOpenChange(false); setGoal(null); } }} />
+      <AwayGoalPicker goal={goal} onGoal={setGoal} onAdd={() => { if (!whyNot(goal, w)) { onAdd(ident()); onOpenChange(false); setGoal(null); } }} />
     </Dialog>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useState } from 'react';
 import { Button, ExternalLink, Table, Toggletip, type TableColumn, type TableSort } from '@assurance-forge/datum-react';
 import { COPY, useCopy } from '../../lib/copy';
 import { fmt } from '../../lib/parts';
@@ -138,8 +138,10 @@ function TableDemo({ long }: { long: boolean }) {
 }
 
 /** One row of a table in one state, the state forced on the row itself: forcing it on a wrapper would force the heading row too. */
-function StaticTable({ label, selected = false, force }: { label: string; selected?: boolean; force?: string }) {
+function StaticTable({ label, selected = false, force, reason }: { label: string; selected?: boolean; force?: string; reason?: string }) {
+  const why = useId();
   return (
+    <>
     <table className="datum-table" role="grid" aria-label={label} style={{ ['--datum-table-columns' as string]: '3.5rem minmax(8rem, 1fr)' }}>
       <thead className="datum-table-head" role="rowgroup">
         <tr className="datum-table-row" role="row">
@@ -148,15 +150,61 @@ function StaticTable({ label, selected = false, force }: { label: string; select
         </tr>
       </thead>
       <tbody className="datum-table-body" role="rowgroup">
-        <tr className="datum-table-row" role="row" aria-selected={selected} tabIndex={-1} data-force={force}>
+        <tr className="datum-table-row" role="row" aria-selected={selected} tabIndex={-1} data-force={force}
+          aria-disabled={reason ? true : undefined} aria-describedby={reason ? why : undefined}>
           <td className="datum-table-cell datum-mono" role="gridcell"><span className="datum-table-cell-text">E2</span></td>
           <th className="datum-table-cell" role="rowheader" scope="row"><span className="datum-table-cell-text">Hazard log</span></th>
         </tr>
       </tbody>
     </table>
+    {reason ? <span id={why} hidden>{reason}</span> : null}
+    </>
   );
 }
-export const tableCell = (label: string, selected: boolean, force?: string) => <StaticTable label={label} selected={selected} force={force} />;
+export const tableCell = (label: string, selected: boolean, force?: string, reason?: string) => <StaticTable label={label} selected={selected} force={force} reason={reason} />;
+
+/** Records to cite, two cited already (#298): plain demonstration data. */
+const CITABLE = RECORDS.slice(0, 5);
+const CITABLE_JA = RECORDS_JA;
+const CITED = new Set(['e2', 'e4', 'j2']);
+const CITABLE_COLUMNS = EN_COLUMNS.filter((column) => column.id !== 'size');
+const CITABLE_COLUMNS_JA = JA_COLUMNS.filter((column) => column.id !== 'size');
+
+/** A table whose rows the product can act on, but not all of them now (#298). */
+export function TableUnavailableSpecimen() {
+  const ja = useCopy() === COPY.ja;
+  const rows = ja ? CITABLE_JA : CITABLE;
+  const reason = ja ? 'Sn1 で引用済み' : 'Already cited by Sn1';
+  const [selected, setSelected] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const states: Array<[string, boolean, string | undefined]> = [
+    ['Default', false, undefined], ['Hover', false, 'hover'], ['Selected', true, undefined], ['Focused', false, 'focus'], ['Selected and focused', true, 'focus'],
+  ];
+  return (
+    <Block title="Table, a row that is unavailable" note="A row the product cannot act on now, with a reason, such as a record cited already. It is drawn as an unavailable list item is, in the disabled text colour, and stays selectable and in the arrows' order, so its reason is read: the row's description. The reason shows under the row's name after the pointer rests 300 ms and on keyboard focus; Enter, or a double click, shows it at once and says it, and runs nothing. Selected, it keeps the selected surface and edge with its own text, so selected, unavailable and both are three looks.">
+      <div className="wb-surface wb-matrix wb-states" data-table-unavailable-matrix="" style={{ ['--cols' as string]: 2, maxInlineSize: '44rem' }}>
+        <span />
+        <span className="wb-matrix-head">available</span>
+        <span className="wb-matrix-head">unavailable</span>
+        {states.map(([name, chosen, force]) => (
+          <Fragment key={name}>
+            <span className="wb-matrix-head">{name.toLowerCase()}</span>
+            {tableCell(name, chosen, force)}
+            {tableCell(`${name}, unavailable`, chosen, force, reason)}
+          </Fragment>
+        ))}
+      </div>
+      <div className="wb-surface" data-table-unavailable="live" lang={ja ? 'ja' : undefined}
+        style={{ inlineSize: '34rem', maxInlineSize: '100%', padding: 0, overflow: 'auto' }}>
+        <Table label={ja ? 'エビデンス' : 'Citable evidence'} columns={ja ? CITABLE_COLUMNS_JA : CITABLE_COLUMNS} rows={rows} getRowId={(r) => r.id}
+          selected={selected} onSelect={setSelected} unavailable={(r) => (CITED.has(r.id) ? reason : null)}
+          onAction={(id) => setSaid(`Cited ${rows.find((r) => r.id === id)?.ident ?? id} (nothing behind it here).`)}
+          actionHint={ja ? 'Enterで引用' : 'Enter cites it'} />
+      </div>
+      <p className="wb-note" data-table-unavailable-said="">{said ?? 'Enter or a double click cites a row. E2 and E4 are cited already: they say why instead.'}</p>
+    </Block>
+  );
+}
 
 /** The Table's block on the Components page; the stress fixture shows 3,000 rows. */
 export function TableSpecimen({ fixture }: { fixture: string }) {
