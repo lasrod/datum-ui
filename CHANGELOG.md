@@ -4,6 +4,14 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Added
+
+- `ChoiceField` takes `question`, a key for what a refusal depends on besides the stored value. When it changes,
+  a refusal shown is withdrawn and the same draft is sent again by the next Enter or leaving; an answer to a draft
+  sent under an earlier key refuses nothing (#278, `docs/decisions/0051`).
+
 ## 0.4.4
 
 Since 0.4.3: the design changes chosen for issues found taking DATUM into Assurance Forge. A field's action, a "⋯"
