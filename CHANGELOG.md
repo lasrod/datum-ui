@@ -4,7 +4,18 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.5.0
+
+Since 0.4.4. **Breaking:** `@assurance-forge/datum-css/src/*` is gone; every component's styles now have a folder of
+their own, imported as `components/<name>.css` or through the bundle (#60, see Changed for the table of paths). Added:
+a table row that is unavailable and says why (#298); one command in a field label row, `FieldCommand` (#309); a field
+action that ends a list of fields (#288); a list of items in a table cell (#261); a `ChoiceField` refusal tied to a
+question (#278); a splitter's spoken size as copy (#312). Changed: the diagram canvas's selected connector, choice and
+small shapes (#290); a trailing chevron on a menu button (#281); a chart says "Inspecting" before an earlier moment
+(#312). Fixed: axe's name check on a select's and a menu's second lines (#315), Tab in an open menu (#273), a tooltip
+that repeats its trigger's name (#268), and more below. Also, from the trust plan: a page for every component
+(`docs/components/`, #61), the reviewed public API of each package (`api/`, `pnpm api`) and a format check (#62).
+Published from the tag `v0.5.0` under the `latest` dist-tag.
 
 ### Added
 
@@ -50,7 +61,7 @@ break the contract, and this file says how to migrate. See
   `@assurance-forge/datum-charts`, so an inspected moment was said with no word before it. Pass `inspectingLabel` to
   translate it. Its module is now `time-series-chart/TimeSeriesChart.tsx`, named as its folder; the package's
   exports are the same.
-- **Breaking, for 0.5.0: `@assurance-forge/datum-css/src/*` is gone** (`decisions/0044`, #60). Every component's
+- **Breaking: `@assurance-forge/datum-css/src/*` is gone** (`decisions/0044`, #60). Every component's
   styles now have a folder of their own, so the package no longer exports its source layout. Import the whole
   package (`@assurance-forge/datum-css`, or `/bundle.css` without a CSS `@import` resolver), or one component's
   styles by its named entry point, `@assurance-forge/datum-css/components/<name>.css`, and `/base.css` first. Where
@@ -120,9 +131,6 @@ break the contract, and this file says how to migrate. See
   #315 above for axe's `label-content-name-mismatch`). Nothing to migrate.
 - A windowed `Tree` or `Table` whose rows are of several heights in like numbers no longer forgets every row height
   each time its view moves, which kept End from settling (#261, `docs/decisions/0043`).
-
-### Fixed
-
 - In forced colours a `FieldAction` is drawn in `LinkText` and underlined at rest, so it is told from static text
   (#289). A `FieldMenu` trigger's tooltip, which repeats its name, no longer describes it (with #268).
 - Tab and Shift+Tab in an open `Menu`, `MenuBarMenu` or `ContextMenu` close it and its submenus, run no item, and
