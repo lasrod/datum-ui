@@ -1,5 +1,6 @@
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Field, FieldAction, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, languageName } from '@assurance-forge/datum-react';
+import { Copy, Trash2, Unlink } from 'lucide-react';
+import { Field, FieldAction, FieldCommand, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, languageName } from '@assurance-forge/datum-react';
 import { useCopy } from '../../lib/copy';
 import { Block, Example, Matrix } from '../../lib/specimen';
 import { FieldActionList } from './FieldActionListSpecimen';
@@ -206,6 +207,78 @@ function FieldActionMatrix() {
   );
 }
 
+const COMMAND_STATES: Array<[string, string | undefined]> = [
+  ['rest', undefined], ['hover', 'hover'], ['focus', 'focus'], ['pressed', 'active'],
+];
+
+/** Cited files: plain demonstration data. */
+const CITED = ['brake-test.pdf', 'hazard-log.xlsx'];
+
+/**
+ * One command at the label row's end (#309), drawn as the menu's trigger is, with its own icon. "Beside a menu" puts a
+ * menu's trigger over a command, in one column, so the two can be compared on the same pixels; the last row is a
+ * command that cannot run now, in each state.
+ */
+function FieldCommandMatrix() {
+  const c = useCopy();
+  const l = c.lang;
+  const tag = { languageLabel: l.spoken, noLanguageLabel: l.noLanguage };
+  const stop = <FieldCommand label={l.stopCiting} icon={<Unlink />} />;
+  const rows: Array<[string, () => ReactNode]> = [
+    ['read-only, cited', () => <ReadOnlyField mono label={l.evidence} action={stop}>{CITED[0]}</ReadOnlyField>],
+    ['single line', () => <Field label={l.name} defaultValue="Braking is acceptably safe" action={<FieldCommand label={l.copyName} icon={<Copy />} />} />],
+    ['after a mark', () => (
+      <Field multiline rows={2} label={l.description} language="ja" {...tag} defaultValue={LANG_TEXT.ja}
+        toggletip={<Toggletip label={c.prose.more}>{c.prose.help}</Toggletip>}
+        action={<FieldCommand label={l.removeText(languageName('ja', l.locale))} icon={<Trash2 />} />} />
+    )],
+    ['beside a menu', () => (
+      <div className="wb-field-list">
+        <ReadOnlyField label={l.description} language="de" {...tag} action={<LanguageFieldMenu language="de" />}>{LANG_TEXT.de}</ReadOnlyField>
+        <ReadOnlyField mono label={l.evidence} action={stop}>{CITED[0]}</ReadOnlyField>
+      </div>
+    )],
+    ['unavailable', () => (
+      <ReadOnlyField mono label={l.evidence} action={<FieldCommand label={l.stopCiting} icon={<Unlink />} unavailable reason={l.keepsCitations} />}>{CITED[1]}</ReadOnlyField>
+    )],
+  ];
+  return (
+    <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: COMMAND_STATES.length }} data-testid="field-command-states">
+      <span />
+      {COMMAND_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {rows.map(([name, render]) => (
+        <Fragment key={name}>
+          <span className="wb-matrix-head">{name}</span>
+          {COMMAND_STATES.map(([state, force]) => (
+            <ForcedFieldAction key={state} force={force}
+              part={name === 'beside a menu' ? '.datum-field-label-action:not([aria-haspopup])' : undefined}>{render()}</ForcedFieldAction>
+          ))}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A panel's texts and citations: a menu on the description, a command on each cited file, one that can run and one
+ * that cannot. Pressing says there is nothing behind it here.
+ */
+function CitedEvidence() {
+  const l = useCopy().lang;
+  const tag = { languageLabel: l.spoken, noLanguageLabel: l.noLanguage };
+  const [chose, setChose] = useState<string | null>(null);
+  return (
+    <div className="wb-field-list-demo" data-testid="field-command-composition">
+      <div className="wb-field-list">
+        <Field multiline rows={2} label={l.description} language="en" {...tag} defaultValue={LANG_TEXT.en} action={<LanguageFieldMenu language="en" />} />
+        <ReadOnlyField mono label={l.evidence} action={<FieldCommand label={l.stopCiting} icon={<Unlink />} onClick={() => setChose(l.stopCiting)} />}>{CITED[0]}</ReadOnlyField>
+        <ReadOnlyField mono label={l.evidence} action={<FieldCommand label={l.stopCiting} icon={<Unlink />} unavailable reason={l.keepsCitations} />}>{CITED[1]}</ReadOnlyField>
+      </div>
+      <p className="datum-meta" role="status" data-testid="field-command-said">{chose ? l.chose(chose) : null}</p>
+    </div>
+  );
+}
+
 const TEXT_ACTION_STATES: Array<[string, string | undefined, boolean]> = [
   ['rest', undefined, false], ['hover', 'hover', false], ['focus', 'focus', false], ['unavailable', undefined, true], ['unavailable, focus', 'focus', true],
 ];
@@ -294,8 +367,14 @@ export function FieldSpecimen() {
         <LanguageLabelGrid />
       </Block>
 
-      <Block title="Field action" note="Commands on one field (decisions/0066). At the label row's end, a menu trigger drawn as the mark beside a label is over a control: text.secondary at rest, text.primary on hover, focus and open, a chip 2px round the glyph, the focus ring on the chip's inner edge, and a 24px hit area that ends on the control's top edge. It comes after the mark and the status, in the row and in the Tab order, and is named from the label as it is read ('Actions for Description EN, English'; 「説明 EN（英語）の操作」). Its menu opens below with its end on the trigger's end, above where it does not fit: the field's own commands, then under a separator the whole text's, headed for it. Under a field, a quiet text action for a command that opens something, such as Add a language…: its first letter on the field's edge, the link colour, underlined on hover, its focus ring 1px round the words, its box a list row tall. It is set at the labels' size: with labels raised to control size by --datum-field-label-size it is raised with them. Unavailable, it keeps its Tab stop and says why. Last, a text action at the end of a list of groups of fields, adding an item there (#288): one group gap after the last group, and more space after it than before. Open each menu here; nothing is behind the commands.">
+      <Block title="Field action" note="Commands on one field (decisions/0066). At the label row's end, a menu trigger drawn as the mark beside a label is over a control: text.secondary at rest, text.primary on hover, focus and open, a chip 2px round the glyph, the focus ring on the chip's inner edge, and a 24px hit area that ends on the control's top edge. It comes after the mark and the status, in the row and in the Tab order, and is named from the label as it is read ('Actions for Description EN, English'; 「説明 EN（英語）の操作」). Its menu opens below with its end on the trigger's end, above where it does not fit: the field's own commands, then under a separator the whole text's, headed for it. Where a field has one command, a FieldCommand takes the menu's place (#309): the same button, hung and drawn the same, with the command's own icon at the same stroke, named by the command and described by the label; unavailable, it keeps its Tab stop and says why. Under a field, a quiet text action for a command that opens something, such as Add a language…: its first letter on the field's edge, the link colour, underlined on hover, its focus ring 1px round the words, its box a list row tall. It is set at the labels' size: with labels raised to control size by --datum-field-label-size it is raised with them. Unavailable, it keeps its Tab stop and says why. Last, a text action at the end of a list of groups of fields, adding an item there (#288): one group gap after the last group, and more space after it than before. Open each menu here; nothing is behind the commands.">
         <FieldActionMatrix />
+        <FieldCommandMatrix />
+        <div className="wb-surface wb-field-list-states">
+          <Example caption="one command on a row where a menu of one would hide it (#309): the menu's trigger, with the command's icon">
+            <CitedEvidence />
+          </Example>
+        </div>
         <TextActionMatrix />
         <FieldActionListStates />
       </Block>

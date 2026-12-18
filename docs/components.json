@@ -32,7 +32,7 @@
     },
     {
       "name": "Field",
-      "exports": ["Field", "FieldLabel", "ReadOnlyField", "LanguageLabel", "FieldMenu", "FieldAction"],
+      "exports": ["Field", "FieldLabel", "ReadOnlyField", "LanguageLabel", "FieldMenu", "FieldCommand", "FieldAction"],
       "react": ["packages/react/src/components/field/Field.tsx", "packages/react/src/components/field/language.tsx"],
       "css": ["packages/css/src/components/field/field.css"],
       "tests": ["packages/react/src/components/field/Field.test.tsx"],
@@ -54,6 +54,8 @@
         { "in": "packages/react/src/components/field/Field.test.tsx", "label": "comes after the mark and the status, last in the row, so Tab goes mark, action, control" },
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "field action: Tab goes from the mark to the action, then to the control" },
         { "in": "packages/react/src/components/field/Field.test.tsx", "label": "where the list cannot grow, is unavailable with its reason: a Tab stop, a press says why and adds nothing (#288)" },
+        { "in": "packages/react/src/components/field/Field.test.tsx", "label": "comes after the mark and the status, last in the row, so Tab goes mark, command, control" },
+        { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "field command: Tab reaches it after the field above it" },
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "list-end action: adding moves focus into the first field of the new item, whose label is the announcement" },
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "list-end action: Escape on the empty new item removes it and puts focus back on the action" }
       ],

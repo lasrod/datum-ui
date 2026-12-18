@@ -192,6 +192,113 @@ export default async function fieldChecks({ hash, check, open }) {
     await page.context().close();
   }
 
+  // One command at the label row's end (#309): hung, sized and placed as a menu's trigger is, its icon where the
+  // ellipsis is, at the same size and stroke, at compact and touch; the label does not wrap for it.
+  for (const density of ['compact', 'touch']) {
+    const page = await open(hash({ page: 'components', density }));
+    const matrix = page.getByTestId('field-command-states');
+    await matrix.scrollIntoViewIfNeeded();
+    const boxes = await matrix.evaluate((el) => [...el.querySelectorAll('.datum-field-label-action')].map((action) => {
+      const hit = action.getBoundingClientRect();
+      const field = action.closest('.datum-field');
+      const f = field.getBoundingClientRect();
+      const control = field.querySelector('.datum-input-group, textarea.datum-input, .datum-field-value').getBoundingClientRect();
+      const row = field.querySelector('.datum-field-label-row');
+      const svg = action.querySelector(':scope > svg');
+      // The glyph: the command's icon, or the menu's ellipsis drawn by ::after.
+      let glyph;
+      if (svg) {
+        const g = svg.getBoundingClientRect();
+        glyph = { size: [g.width, g.height], middle: (g.top + g.bottom) / 2, start: g.left - hit.left, stroke: getComputedStyle(svg).strokeWidth, after: getComputedStyle(action, '::after').content };
+      } else {
+        const g = getComputedStyle(action, '::after');
+        const size = [parseFloat(g.width), parseFloat(g.height)];
+        glyph = { size, middle: hit.bottom - parseFloat(g.bottom) - size[1] / 2, start: parseFloat(g.left) };
+      }
+      const lineMiddle = row.getBoundingClientRect().bottom - parseFloat(getComputedStyle(row).lineHeight) / 2;
+      return {
+        command: !!svg, menu: action.getAttribute('aria-haspopup') !== null, hit: [hit.width, hit.height], gap: control.top - hit.bottom,
+        end: f.right - hit.right, centre: glyph.middle - lineMiddle, glyph, x: hit.left - f.left,
+      };
+    }));
+    const commands = boxes.filter((b) => b.command);
+    check(`field command (${density}): its 24px hit area ends on the control's top edge and the field's end, the icon 16px, centred on the line, stroke 1.5, no ellipsis`,
+      commands.length >= 20 && commands.every((b) => Math.abs(b.gap) < 0.5 && Math.abs(b.end) < 0.5 && b.hit.every((v) => Math.abs(v - 24) < 0.5)
+        && b.glyph.size.every((v) => Math.abs(v - 16) < 0.5) && Math.abs(b.centre) < 0.5 && b.glyph.stroke === '1.5px' && b.glyph.after === 'none'),
+      JSON.stringify(commands[0]));
+    // Beside a menu, in one column: the same place and size, the glyph at the same place in its hit area.
+    const pairs = await matrix.evaluate((el) => [...el.querySelectorAll('.wb-field-list')].map((list) => [...list.querySelectorAll('.datum-field-label-action')].map((a) => {
+      const r = a.getBoundingClientRect();
+      const svg = a.querySelector(':scope > svg');
+      const g = svg ? svg.getBoundingClientRect() : null;
+      const after = getComputedStyle(a, '::after');
+      return { left: r.left, right: r.right, width: r.width, height: r.height,
+        glyphStart: g ? g.left - r.left : parseFloat(after.left), glyphFromBottom: g ? r.bottom - g.bottom : parseFloat(after.bottom) };
+    })));
+    check(`field command (${density}): beside a menu's trigger, the same position and size, the glyph in the same place`,
+      pairs.length >= 4 && pairs.every(([menu, command]) => menu && command && ['left', 'right', 'width', 'height', 'glyphStart', 'glyphFromBottom'].every((k) => Math.abs(menu[k] - command[k]) < 0.5)),
+      JSON.stringify(pairs[0]));
+    // A short label on a dock-wide row stays on one line: the row keeps the action's room at its end, and no more.
+    const label = await page.getByTestId('field-command-composition').evaluate((el) => [...el.querySelectorAll('.datum-field-label-row:has(svg)')].map((row) => {
+      const text = row.querySelector('.datum-field-label');
+      return { lines: Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight)), row: row.getBoundingClientRect().height, line: parseFloat(getComputedStyle(row).lineHeight) };
+    }));
+    check(`field command (${density}): the label beside it stays on one line, and the row is one line tall`,
+      label.length === 2 && label.every((r) => r.lines === 1 && Math.abs(r.row - r.line) < 0.5), JSON.stringify(label));
+    await page.context().close();
+  }
+  {
+    const page = await open(hash({ page: 'components' }));
+    const composition = page.getByTestId('field-command-composition');
+    await composition.scrollIntoViewIfNeeded();
+    const [stop, kept] = await composition.getByRole('button', { name: 'Stop citing', exact: true }).all();
+    const describedBy = (el) => el.getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id)?.textContent).join(' | ');
+    check('field command: a button named by its command, no popup, described by the field\'s label',
+      await stop.getAttribute('aria-haspopup') === null && await stop.getAttribute('aria-expanded') === null && await stop.evaluate(describedBy) === 'Evidence');
+    // Reached by Tab from the description's menu trigger, after the description's text.
+    await composition.getByRole('button', { name: 'Actions for Description EN, English' }).focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    check('field command: Tab reaches it after the field above it', await stop.evaluate((el) => document.activeElement === el));
+    // Its name shows as a tooltip above it.
+    const tip = page.getByRole('tooltip').filter({ hasText: 'Stop citing' });
+    await tip.waitFor();
+    const [t, b] = [await tip.boundingBox(), await stop.boundingBox()];
+    check('field command: its name shows as a tooltip above it on keyboard focus', t.y + t.height <= b.y + 0.5, JSON.stringify({ tipBottom: t.y + t.height, top: b.y }));
+    await page.keyboard.press('Enter');
+    const said = await page.getByTestId('field-command-said').textContent();
+    check('field command: Enter runs it', said === 'Stop citing: nothing behind it here.', said);
+    // Unavailable: a Tab stop, it says why, and runs nothing.
+    await page.keyboard.press('Tab');
+    const state = await kept.evaluate((el) => ({ focused: document.activeElement === el, disabled: el.getAttribute('aria-disabled'), said: el.getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id)?.textContent).join(' | ') }));
+    await page.keyboard.press('Enter');
+    const after = await page.getByTestId('field-command-said').textContent();
+    check('field command: unavailable, it is a Tab stop described by the label and its reason, and Enter runs nothing',
+      state.focused && state.disabled === 'true' && state.said === 'Evidence | A reviewed case keeps its citations' && after === said, JSON.stringify({ ...state, after }));
+    // Its reason stands clear of the field's control, not over its value.
+    const why = page.locator('.datum-tooltip[data-reason]').filter({ hasText: 'A reviewed case keeps its citations' });
+    await why.waitFor();
+    const [w, control] = [await why.boundingBox(), await kept.evaluate((el) => {
+      const r = el.closest('.datum-field-label-row').nextElementSibling.getBoundingClientRect();
+      return { bottom: r.bottom };
+    })];
+    check('field command: unavailable, its reason stands clear of the field\'s control', w.y >= control.bottom, JSON.stringify({ reasonTop: w.y, controlBottom: control.bottom }));
+    await page.context().close();
+  }
+  {
+    // Forced colours: the icon in the button's text colour, GrayText when unavailable.
+    const page = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+    const composition = page.getByTestId('field-command-composition');
+    await composition.scrollIntoViewIfNeeded();
+    const colours = await composition.evaluate((el) => {
+      const probe = (color) => { const s = document.createElement('span'); s.style.color = color; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; };
+      return { strokes: [...el.querySelectorAll('.datum-field-label-action > svg')].map((svg) => getComputedStyle(svg).stroke), text: probe('ButtonText'), grey: probe('GrayText') };
+    });
+    check('field command, forced colours: its icon is ButtonText, GrayText when unavailable',
+      colours.strokes.length === 2 && colours.strokes[0] === colours.text && colours.strokes[1] === colours.grey, JSON.stringify(colours));
+    await page.context().close();
+  }
+
   // At the end of a list of groups of fields (#288): its box one group gap after the last group, and the row after the
   // list further from it than that by a step of the spacing scale or more, at compact and touch.
   const SCALE = [0, 4, 8, 12, 16, 24, 32, 48, 64];

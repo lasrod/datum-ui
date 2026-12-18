@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ChoiceField, DatumRoot, Field, FieldAction, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, langOf } from '../../index';
+import { ChoiceField, DatumRoot, Field, FieldAction, FieldCommand, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, langOf } from '../../index';
 
 describe('Field, multiline', () => {
   it('is a named text area with its hint as its description', () => {
@@ -367,6 +367,116 @@ describe('Field, an action at the label row\'s end (decisions/0066)', () => {
     render(<Field multiline label={<Translated />} action={<FieldMenu label="Actions for Description">{items}</FieldMenu>} />);
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
+  });
+});
+
+describe('FieldCommand, one command at the label row\'s end (#309)', () => {
+  const unlink = <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon"><path d="M4 4l16 16" /></svg>;
+
+  it('is the row\'s action, drawn as a menu\'s trigger, named by its command and described by the field\'s label', async () => {
+    const user = userEvent.setup();
+    const stop = vi.fn();
+    render(<ReadOnlyField label="Evidence" language="en" action={<FieldCommand label="Stop citing" icon={unlink} onClick={stop} />}>Brake test report</ReadOnlyField>);
+    const command = screen.getByRole('button', { name: 'Stop citing' });
+    expect(command).toHaveClass('datum-field-label-action');
+    expect(command).toHaveAttribute('type', 'button');
+    // A command, not a menu: nothing says it opens anything.
+    expect(command).not.toHaveAttribute('aria-haspopup');
+    expect(command).not.toHaveAttribute('aria-expanded');
+    expect(command).toHaveAccessibleDescription('Evidence EN, English');
+    // Its icon is in the button, where the ellipsis would be, and is not part of its name.
+    expect(screen.getByTestId('icon').parentElement).toBe(command);
+    expect(command.parentElement).toHaveClass('datum-field-label-row');
+    await user.click(command);
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it('comes after the mark and the status, last in the row, so Tab goes mark, command, control', async () => {
+    const user = userEvent.setup();
+    render(
+      <Field multiline label="Description" language="ja" status={<Status>Shown</Status>}
+        toggletip={<Toggletip label="More information">Help.</Toggletip>} action={<FieldCommand label="Remove the Japanese text" icon={unlink} />} />,
+    );
+    const row = document.querySelector('.datum-field-label-row')!;
+    expect([...row.children].map((child) => child.className)).toEqual([
+      'datum-field-label', 'datum-toggletip', 'datum-field-label-status', 'datum-field-label-action',
+    ]);
+    await user.tab();
+    await user.tab();
+    const command = screen.getByRole('button', { name: 'Remove the Japanese text' });
+    expect(command).toHaveFocus();
+    expect(command).toHaveAccessibleDescription('Description JA, Japanese');
+    await user.keyboard('{Enter}');
+    await user.tab();
+    expect(screen.getByRole('textbox', { name: 'Description JA, Japanese' })).toHaveFocus();
+  });
+
+  it('shows its name as a tooltip on focus, which does not describe it, so the name is read once', async () => {
+    const user = userEvent.setup();
+    render(<Field label="Name" action={<FieldCommand label="Copy the name" icon={unlink} />} />);
+    const command = screen.getByRole('button', { name: 'Copy the name' });
+    await user.tab();
+    expect(command).toHaveFocus();
+    const tip = await screen.findByRole('tooltip');
+    expect(tip).toHaveTextContent('Copy the name');
+    expect((command.getAttribute('aria-describedby') ?? '').split(' ')).not.toContain(tip.id);
+  });
+
+  it('runs on Enter and Space, as a button does', async () => {
+    const user = userEvent.setup();
+    const run = vi.fn();
+    render(<Field label="Name" action={<FieldCommand label="Copy the name" icon={unlink} onClick={run} />} />);
+    await user.tab();
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it('is described by the label of a FieldLabel with no labelId, and of a ChoiceField', () => {
+    render(
+      <>
+        <FieldLabel htmlFor="owner" action={<FieldCommand label="Clear the owner" icon={unlink} />}>Owner</FieldLabel>
+        <input id="owner" />
+        <ChoiceField label="Name" choiceLegend="Language" options={[{ value: 'en', label: 'EN' }, { value: 'ja', label: 'JA' }]}
+          value={{ text: 'Brakes', choice: 'en' }} onCommit={() => undefined} action={<FieldCommand label="Copy the name" icon={unlink} />} />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Clear the owner' })).toHaveAccessibleDescription('Owner');
+    expect(screen.getByRole('button', { name: 'Copy the name' })).toHaveAccessibleDescription('Name');
+    // The label still names its control: the id it was given for the command changes nothing there.
+    expect(screen.getByRole('textbox', { name: 'Owner' })).toBeInTheDocument();
+  });
+
+  it('where it cannot run, is unavailable with its reason: a Tab stop, a press says why and runs nothing', async () => {
+    const user = userEvent.setup();
+    const stop = vi.fn();
+    render(
+      <ReadOnlyField label="Evidence" action={<FieldCommand label="Stop citing" icon={unlink} unavailable reason="A reviewed case keeps its citations" onClick={stop} />}>
+        Brake test report
+      </ReadOnlyField>,
+    );
+    const command = screen.getByRole('button', { name: 'Stop citing' });
+    expect(command).toHaveAttribute('aria-disabled', 'true');
+    expect(command).not.toBeDisabled();
+    expect(command).toHaveAccessibleDescription('Evidence A reviewed case keeps its citations');
+    await user.tab();
+    expect(command).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.click(command);
+    expect(stop).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('A reviewed case keeps its citations');
+    // The reason takes the name tooltip's place: the two never show together.
+    expect(screen.queryByRole('tooltip', { name: 'Stop citing' })).toBeNull();
+  });
+
+  it('requires a name and an icon, and takes no children, in the types', () => {
+    // @ts-expect-error -- a command with no name has nothing to say or show
+    void <FieldCommand icon={unlink} />;
+    // @ts-expect-error -- icon-only: with no icon there is nothing to see
+    void <FieldCommand label="Stop citing" />;
+    // @ts-expect-error -- icon-only: its words are its name, not its content
+    void <FieldCommand label="Stop citing" icon={unlink}>Stop citing</FieldCommand>;
+    expect(true).toBe(true);
   });
 });
 

@@ -5,6 +5,7 @@ import { LanguageLabel, langOf, languageDetail, spokenLanguage, type LanguagePro
 import { Menu } from '../../components/menu/Menu';
 import type { MenuAction } from '../../menuList';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
+import { Tooltip } from '../../components/tooltip/Tooltip';
 
 type FieldCommon = LanguageProps & {
   label: ReactNode;
@@ -25,8 +26,9 @@ type FieldCommon = LanguageProps & {
   status?: ReactNode;
   /**
    * A `FieldMenu` at the label row's end, after the toggletip and the status: commands on this field, from an
-   * icon-only trigger named for it ("Actions for Description EN, English", decisions/0066). A Tab stop between
-   * the mark and the control. Not drawn with `hideLabel`: give a grid's `FieldLabel` its `action` instead.
+   * icon-only trigger named for it ("Actions for Description EN, English", decisions/0066). Or, where the field has
+   * one command, a `FieldCommand`, drawn the same (#309). One per row. A Tab stop between the mark and the control.
+   * Not drawn with `hideLabel`: give a grid's `FieldLabel` its `action` instead.
    */
   action?: ReactNode;
   /**
@@ -214,8 +216,8 @@ export type FieldLabelProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & L
   /** An id for the `<label>` itself, for a control named by `aria-labelledby`. */
   labelId?: string;
   /**
-   * A `FieldMenu` at the row's end, after the toggletip and the status, so the order seen is the order Tab
-   * takes: the mark, the action, then the control (decisions/0066).
+   * A `FieldMenu`, or a single `FieldCommand` (#309), at the row's end, after the toggletip and the status, so the
+   * order seen is the order Tab takes: the mark, the action, then the control (decisions/0066). One per row.
    */
   action?: ReactNode;
 };
@@ -235,14 +237,17 @@ export function FieldLabel({
   const spoken = useSpokenLabel(children, languageProps);
   // A label whose words are not text in it (a translation component) gives a menu no name: null, so it warns.
   const name = textOf(children).trim() ? spoken : null;
+  // A command in the row is described by the label, so the label has an id whether or not one is given.
+  const ownId = useId();
+  const id = labelId ?? (action ? ownId : undefined);
   return (
     <div className={cx('datum-field-label-row', className)} {...row}>
-      <label id={labelId} className="datum-field-label" htmlFor={htmlFor}>
+      <label id={id} className="datum-field-label" htmlFor={htmlFor}>
         <LanguageLabel {...languageProps}>{children}</LanguageLabel>
       </label>
       {toggletip}
       {status ? <span id={statusId} className="datum-field-label-status">{status}</span> : null}
-      {action ? <FieldLabelContext.Provider value={name}>{action}</FieldLabelContext.Provider> : null}
+      {action ? <RowAction name={name} labelId={id!}>{action}</RowAction> : null}
     </div>
   );
 }
@@ -255,8 +260,17 @@ function useSpokenLabel(label: ReactNode, language: LanguageProps): string {
 
 /** The spoken name of the label row a `FieldMenu` is in. */
 const FieldLabelContext = createContext<string | null>(null);
-/** The id of the label of the field a `FieldAction` is under. */
+/** The id of the label of the field a `FieldAction` is under, or of the row a `FieldCommand` is in. */
 const FieldContext = createContext<string | null>(null);
+
+/** What the row's action takes from its label: a menu its name, a command its description. */
+function RowAction({ name, labelId, children }: { name: string | null; labelId: string; children: ReactNode }) {
+  return (
+    <FieldLabelContext.Provider value={name}>
+      <FieldContext.Provider value={labelId}>{children}</FieldContext.Provider>
+    </FieldLabelContext.Provider>
+  );
+}
 
 const ACTION_LABEL = (name: string) => `Actions for ${name}`;
 
@@ -312,6 +326,63 @@ function useUnnamedMenuWarning(unnamed: boolean) {
   }, [unnamed]);
 }
 
+export type FieldCommandProps = Omit<ComponentPropsWithRef<'button'>, 'children' | 'aria-label'> & {
+  /** The command, in a few words ("Stop citing"): its name, and its tooltip. Copy. */
+  label: string;
+  /** Its 16px icon, an `<svg>` drawn with `currentColor`, such as a Lucide icon. Its stroke is set to the row's. */
+  icon: ReactNode;
+  /**
+   * Unavailable but still focusable and announced (aria-disabled), so it can say why with `reason` (decisions/0038).
+   * A press does nothing else.
+   */
+  unavailable?: boolean;
+  /**
+   * Why it is unavailable, in a few plain words. Used only while `unavailable`; it shows instead of its name
+   * tooltip, under the field's control and clear of it, as an unavailable control's reason stands under it.
+   */
+  reason?: string;
+};
+
+/**
+ * One command on a field, where a menu of one would hide it (#309): an icon-only button at its label row's end,
+ * drawn and hung exactly as a `FieldMenu`'s trigger is (`.datum-field-label-action`), with its own icon in place of the
+ * ellipsis. Give it to `action` on `Field`, `FieldLabel`, `ReadOnlyField` or `ChoiceField`, in place of a `FieldMenu`.
+ * Its name is `label`, shown as its tooltip above it, and it is described by the field's label, as a `FieldAction`
+ * under the field is. A `<button>` with no popup: it runs the command.
+ */
+export function FieldCommand({ label, icon, ...button }: FieldCommandProps) {
+  return (
+    <Tooltip text={label} placement="top">
+      <CommandButton {...button} aria-label={label}>{icon}</CommandButton>
+    </Tooltip>
+  );
+}
+
+/** The command's button, with its reason; `unavailable` and `reason` are read from its props by the tooltip. */
+function CommandButton({
+  className, type = 'button', unavailable, reason, onClick, ref, children, 'aria-describedby': describedBy, ...button
+}: ComponentPropsWithRef<'button'> & { unavailable?: boolean; reason?: string }) {
+  const labelId = useContext(FieldContext);
+  const own = useRef<HTMLButtonElement>(null);
+  const setRef = useCallback((node: HTMLButtonElement | null) => {
+    own.current = node;
+    assignRef(ref, node);
+  }, [ref]);
+  const reasonId = useId();
+  const why = unavailable && reason ? reason : undefined;
+  useUnavailableWarning('FieldCommand', unavailable, !!reason || !!describedBy);
+  return (
+    <>
+      <button ref={setRef} type={type} className={cx('datum-field-label-action', className)} aria-disabled={unavailable || undefined}
+        aria-describedby={ids(describedBy, labelId, why && reasonId)} onClick={unavailable ? (event) => event.preventDefault() : onClick} {...button}>
+        {children}
+      </button>
+      {/* Clear of the field's control, which starts where the command's hit area ends: not over its value. */}
+      {why ? <ReasonTip id={reasonId} reason={why} control={own} clearOf={() => own.current?.closest('.datum-field-label-row')?.nextElementSibling} /> : null}
+    </>
+  );
+}
+
 export type FieldActionProps = ComponentPropsWithRef<'button'> & {
   /**
    * Unavailable but still focusable and announced (aria-disabled), so it can say why with `reason`: at the end of a
@@ -363,7 +434,7 @@ export type ReadOnlyFieldProps = Omit<ComponentPropsWithRef<'div'>, 'children'> 
   toggletip?: ReactNode;
   /** A `Status` at the label row's end, the group's description, as on `FieldLabel`. */
   status?: ReactNode;
-  /** A `FieldMenu` at the label row's end, after the status, as on `FieldLabel`. */
+  /** A `FieldMenu` or a `FieldCommand` at the label row's end, after the status, as on `FieldLabel`. */
   action?: ReactNode;
   /** Under the value: a `FieldAction`, described by the label, as on `Field`. */
   after?: ReactNode;
@@ -394,7 +465,7 @@ export function ReadOnlyField({
         </span>
         {toggletip}
         {status ? <span id={`${base}-status`} className="datum-field-label-status">{status}</span> : null}
-        {action ? <FieldLabelContext.Provider value={name}>{action}</FieldLabelContext.Provider> : null}
+        {action ? <RowAction name={name} labelId={`${base}-label`}>{action}</RowAction> : null}
       </div>
       <p className={cx('datum-field-value', mono && 'datum-mono')} lang={langOf(language)}>{children}</p>
       {detail ? <span id={`${base}-language`} className="datum-visually-hidden">{detail}</span> : null}

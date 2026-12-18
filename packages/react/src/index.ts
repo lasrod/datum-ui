@@ -6,10 +6,12 @@ export { Button, type ButtonProps, type ButtonVariant } from './components/butto
 export {
   Field,
   FieldAction,
+  FieldCommand,
   FieldLabel,
   FieldMenu,
   ReadOnlyField,
   type FieldActionProps,
+  type FieldCommandProps,
   type FieldLabelProps,
   type FieldMenuProps,
   type FieldProps,
