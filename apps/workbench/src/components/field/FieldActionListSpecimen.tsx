@@ -89,25 +89,25 @@ export function FieldActionList({ max = 4, testId }: { max?: number; testId?: st
       <section aria-labelledby={`${base}-title`}>
         <h3 className="datum-subheading" id={`${base}-title`}>{l.descriptions}</h3>
         <div className="wb-field-list">
-        {items.map((item, index) => {
-          const name = l.descriptionN(index + 1);
-          return (
-            <div key={item.key} className="wb-field-list-item" role="group" aria-label={name} data-item="">
-              <Field multiline rows={2} id={fieldId(item.key)} label={name} value={item.text}
-                onChange={(event) => edit(item.key, 'text', event.target.value)}
-                onKeyDown={onKeyDown(item)} onBlur={onBlur(item)}
-                action={(
-                  <FieldMenu actionLabel={l.actionsFor}>
-                    <MenuItem id="remove" onAction={() => remove(item.key, 'neighbour')}>{l.removeItem(name)}</MenuItem>
-                  </FieldMenu>
-                )} />
-              <Field mono label={l.reference} value={item.reference} onChange={(event) => edit(item.key, 'reference', event.target.value)}
-                onKeyDown={onKeyDown(item)} onBlur={onBlur(item)} />
-            </div>
-          );
-        })}
-        <FieldAction ref={addRef} aria-describedby={`${base}-title`} unavailable={full} reason={full ? l.descriptionsFull(max) : undefined}
-          onClick={add}>{l.addDescription}</FieldAction>
+          {items.map((item, index) => {
+            const name = l.descriptionN(index + 1);
+            return (
+              <div key={item.key} className="wb-field-list-item" role="group" aria-label={name} data-item="">
+                <Field multiline rows={2} id={fieldId(item.key)} label={name} value={item.text}
+                  onChange={(event) => edit(item.key, 'text', event.target.value)}
+                  onKeyDown={onKeyDown(item)} onBlur={onBlur(item)}
+                  action={(
+                    <FieldMenu actionLabel={l.actionsFor}>
+                      <MenuItem id="remove" onAction={() => remove(item.key, 'neighbour')}>{l.removeItem(name)}</MenuItem>
+                    </FieldMenu>
+                  )} />
+                <Field mono label={l.reference} value={item.reference} onChange={(event) => edit(item.key, 'reference', event.target.value)}
+                  onKeyDown={onKeyDown(item)} onBlur={onBlur(item)} />
+              </div>
+            );
+          })}
+          <FieldAction ref={addRef} aria-describedby={`${base}-title`} unavailable={full} reason={full ? l.descriptionsFull(max) : undefined}
+            onClick={add}>{l.addDescription}</FieldAction>
         </div>
       </section>
       <Checkbox label={l.showInReport} defaultChecked />
