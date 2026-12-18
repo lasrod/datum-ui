@@ -17,6 +17,22 @@ break the contract, and this file says how to migrate. See
   are reached by F2 and ← → as a cell's links are; a cut cell's tooltip lists every item, one a line. `selected` on an
   item puts `aria-current` on its reference and draws a 1px edge before it, which stays once the focus has gone, the
   look the owner chose (#261, `docs/decisions/0069`). Nothing to migrate.
+- A `FieldAction` may end a list of groups of fields and add an item to it inline, such as "Add a description" after a
+  list of descriptions (#288, `docs/decisions/0066`). It takes `unavailable` and `reason`, as `Button` does, for a list
+  that cannot grow: it keeps its Tab stop and says why. The contract says where it goes, what describes it, where focus
+  goes on add, dismissal and removal, and its rhythm: its box is its reach, a list row tall, one group gap after the
+  last group, with a larger gap after it.
+- `--datum-field-label-size` and `--datum-field-label-line-height`: a field label's size and line, read by the label,
+  the label row and `FieldAction`, the metadata size and line by default (#288). Nothing changes in DATUM's defaults. A
+  product that raised its labels with a font of its own on `.datum-field-label` sets these instead, and its text
+  actions follow.
+
+### Changed
+
+- A `FieldAction`'s reach is padding, not margin: its box is a list row tall, so space is measured to it, and a
+  neighbouring margin no longer collapses into it. The look and the layout are the same; its focus ring, still 1px
+  round the words, is drawn on a pseudo-element (`::after`), and its `::before` hit area is gone (#288). CSS of a
+  product's own that styled `.datum-field-action`'s `outline` or `::before` moves to `::after`.
 
 ### Fixed
 

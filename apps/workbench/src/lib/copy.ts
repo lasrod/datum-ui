@@ -376,6 +376,14 @@ const en = {
     removeAll: 'Remove the description…',
     addLanguage: 'Add a language…',
     chose: (command: string) => `${command}: nothing behind it here.`,
+    descriptions: 'Descriptions',
+    descriptionN: (n: number) => `Description ${n}`,
+    reference: 'Reference',
+    addDescription: 'Add a description',
+    descriptionsFull: (max: number) => `This specimen holds up to ${max} descriptions`,
+    removeItem: (name: string) => `Remove ${name}`,
+    showInReport: 'Show in the report',
+    noLanguageToAdd: 'Every language this case offers has a text',
   },
 };
 
@@ -747,6 +755,14 @@ const ja: Copy = {
     removeAll: '説明を削除…',
     addLanguage: '言語を追加…',
     chose: (command: string) => `${command}：デモのため、何も起こりません。`,
+    descriptions: '説明',
+    descriptionN: (n: number) => `説明 ${n}`,
+    reference: '参照',
+    addDescription: '説明を追加',
+    descriptionsFull: (max: number) => `この見本の説明は ${max} 件までです`,
+    removeItem: (name: string) => `${name}を削除`,
+    showInReport: 'レポートに表示',
+    noLanguageToAdd: 'このケースで使えるすべての言語にテキストがあります',
   },
 };
 

@@ -381,6 +381,34 @@
     align-items: start;
   }
 
+  /* A list of groups of fields that ends with a FieldAction, and a row after it (#288): the action's box is one group
+     gap after the last group, and the row is a step of the spacing scale further from the list than that. The gaps
+     are the composition's; the rule is the contract's. */
+  .wb-field-list-demo {
+    display: grid;
+    gap: var(--datum-space-16);
+    align-content: start;
+  }
+
+  .wb-field-list {
+    display: grid;
+    gap: var(--datum-space-12);
+  }
+
+  .wb-field-list-item {
+    display: grid;
+    gap: var(--datum-row-gap);
+  }
+
+  .wb-field-list-states {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 18rem));
+    gap: var(--datum-space-24);
+    align-items: start;
+    margin-block-start: var(--datum-space-12);
+    padding: var(--datum-space-16);
+  }
+
   /* A product's own label | field grid, on the property grid's label column (layout.css). */
   .wb-label-grid {
     display: grid;

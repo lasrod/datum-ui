@@ -1110,6 +1110,20 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
   opens with its end on its end. The field's own commands come first; commands on the whole text follow a separator,
   in a section headed for it ("Description, all languages"). A command about the field that opens something, such as
   "Add a language…", is a `FieldAction` under it: a quiet text `<button>` on the field's edge, described by its label.
+- A `FieldAction` also ends a list of groups of fields, to add an item there inline ("Add a description", #288). It
+  goes after the list, never in the last field's `after`; it is a plain `<button>` with no `aria-haspopup` or
+  `aria-expanded`, described by the list's name where it has one, or by nothing where its words name the item. An
+  ellipsis only when it opens something. Adding moves focus into the new item's first editable field, whose label is
+  the announcement (no live region). A new item dismissed, by Escape or left empty, puts focus back on the action, shown
+  again first if the product hid it; removing an item moves focus to the next item's first field, else the previous
+  one's, else the action. Where the list cannot grow, the action is unavailable with its reason and keeps its Tab
+  stop (`decisions/0038`), never hidden.
+- A `FieldAction`'s box is its reach, one list row tall (`--datum-list-row-height`), the words in its middle: measure
+  space to that box, not to the words. At the end of a list of groups its box is one group gap after the last group,
+  and the gap after it, to what follows the list, is larger than the gap before by a step of the spacing scale or
+  more. It is set at the size of the field labels round it: the label, the label row and the action read
+  `--datum-field-label-size` and `--datum-field-label-line-height` (the metadata size and line by default), so raise
+  labels with those, never with the label's own font, and the actions follow.
 - A segmented control with a shown legend takes `toggletip` after it, hung over the choice as a field label's
   is (#247). The legend is the label row, and the group is named by the legend's text (`aria-labelledby`), since
   a legend names its group with everything in it, a mark's name too. In the first legend the mark stays usable

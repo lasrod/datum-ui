@@ -13,6 +13,14 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
+- A `FieldAction` at a list's end (#288, `decisions/0066`): checked in Chromium (Playwright) and jsdom only. No real
+  screen reader has heard the new item's label as the announcement of an add, or the action's reason; Firefox, Safari,
+  forced colours on the unavailable action's focus ring and right to left are unchecked. The focus rules on add,
+  dismissal and removal are the product's to keep: DATUM has no list-of-groups component, so they are proven only by
+  the workbench's composition. "Left empty" removes the item when focus leaves it, and moves focus to the action only
+  where focus had nowhere else to go; a Tab out of it is not undone. `vanilla.html` has no list-end example: its
+  markup is in `field.css`'s header. `--datum-field-label-size` is not read by a label row's status, which stays at the
+  metadata size.
 - A list in a table cell (`decisions/0069`, #261): checked in Chromium
   (Playwright), forced colours unemulated for the edge, and jsdom; no real screen reader has counted the items or read
   `aria-current` on a reference, and Firefox, Safari and right to left are unlooked-at. At touch density the items keep

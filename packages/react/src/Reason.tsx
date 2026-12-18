@@ -122,12 +122,15 @@ export function ReasonTip({ id, reason, control, hit = control, arrowsClick, cle
   }, [open, hit]);
 
   // It became unavailable while it had keyboard focus, as Undo does when Enter uses up the last step:
-  // nothing arrived, so nothing would be read. It opens, and says why once the region is in the page.
+  // nothing arrived, so nothing would be read. It opens, and says why once the region is in the page,
+  // unless focus has moved on by then, as it does when the press that used it up opened something (#288).
   useEffect(() => {
     const element = control.current;
     if (!element || document.activeElement !== element || !focusVisible(element)) return undefined;
     setFocused(true);
-    const timer = setTimeout(() => say(text.current), SAID_AFTER_MOUNT);
+    const timer = setTimeout(() => {
+      if (document.activeElement === element) say(text.current);
+    }, SAID_AFTER_MOUNT);
     return () => clearTimeout(timer);
   }, [control, say]);
 

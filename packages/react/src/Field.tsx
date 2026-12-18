@@ -311,17 +311,47 @@ function useUnnamedMenuWarning(unnamed: boolean) {
   }, [unnamed]);
 }
 
-export type FieldActionProps = ComponentPropsWithRef<'button'>;
+export type FieldActionProps = ComponentPropsWithRef<'button'> & {
+  /**
+   * Unavailable but still focusable and announced (aria-disabled), so it can say why with `reason`: at the end of a
+   * list that cannot grow, it keeps its place and its Tab stop (decisions/0038). A press does nothing else.
+   */
+  unavailable?: boolean;
+  /**
+   * Why it is unavailable, in a few plain words ("A case holds up to 2 descriptions"). Used only while
+   * `unavailable`. It is the action's description, and shows under it on hover, keyboard focus and a press, as an
+   * unavailable `Button`'s does.
+   */
+  reason?: string;
+};
 
 /**
- * A quiet text button under a field, for a command about it that opens something, such as "Add a language…":
- * metadata size, the link colour, its first letter on the field's edge. A `<button>`, since it does something
- * here rather than go somewhere. Under a `Field` or `ReadOnlyField` (their `after`) it is described by the
- * field's label; elsewhere give it `aria-describedby` (decisions/0066).
+ * A quiet text button under a field, for a command about it that opens something, such as "Add a language…", or at
+ * the end of a list of groups of fields, to add an item there inline ("Add a description", #288). Set at the size
+ * of the field labels round it, the link colour, its first letter on the field's edge; its box is a list row tall.
+ * A `<button>`, since it does something here rather than go somewhere. Under a `Field` or `ReadOnlyField` (their
+ * `after`) it is described by the field's label; at a list's end give it `aria-describedby` at the list's name, or
+ * nothing where its words name the item (decisions/0066).
  */
-export function FieldAction({ className, type = 'button', 'aria-describedby': describedBy, ...button }: FieldActionProps) {
+export function FieldAction({
+  className, type = 'button', unavailable, reason, onClick, ref, 'aria-describedby': describedBy, ...button
+}: FieldActionProps) {
   const labelId = useContext(FieldContext);
-  return <button type={type} className={cx('datum-field-action', className)} aria-describedby={ids(describedBy, labelId)} {...button} />;
+  const own = useRef<HTMLButtonElement>(null);
+  const setRef = useCallback((node: HTMLButtonElement | null) => {
+    own.current = node;
+    assignRef(ref, node);
+  }, [ref]);
+  const reasonId = useId();
+  const why = unavailable && reason ? reason : undefined;
+  useUnavailableWarning('FieldAction', unavailable, !!reason || !!describedBy);
+  return (
+    <>
+      <button ref={setRef} type={type} className={cx('datum-field-action', className)} aria-disabled={unavailable || undefined}
+        aria-describedby={ids(describedBy, labelId, why && reasonId)} onClick={unavailable ? (event) => event.preventDefault() : onClick} {...button} />
+      {why ? <ReasonTip id={reasonId} reason={why} control={own} /> : null}
+    </>
+  );
 }
 
 export type ReadOnlyFieldProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & LanguageProps & {

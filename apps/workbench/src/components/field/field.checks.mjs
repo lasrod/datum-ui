@@ -130,19 +130,33 @@ export default async function fieldChecks({ hash, check, open }) {
     check('field action: the menu holds the whole text\'s commands under a heading for them',
       await menu.getByRole('group', { name: 'Description, all languages' }).count() === 1);
     await page.keyboard.press('Escape');
-    // A text action's box is its words, so the ring 1px round it is round them; its hit area is a list row tall.
+    // A text action's box is its reach, a list row tall, with its words in the middle; its ring, 1px round the box of
+    // their line, is round the words, which are in the box's middle (#288).
     const text = await page.getByTestId('text-action-states').evaluate((el) => {
       const action = el.querySelector('.datum-field-action');
       const r = action.getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(action);
       const words = range.getBoundingClientRect();
-      const reach = parseFloat(getComputedStyle(action, '::before').height);
+      const ring = getComputedStyle(action, '::after');
       const field = action.closest('.datum-field').querySelector('textarea').getBoundingClientRect();
-      return { box: [r.width, r.height], words: [words.width, words.height], reach, start: r.left - field.left };
+      return { box: [r.width, r.height], words: [words.width, words.height], ring: [parseFloat(ring.width), parseFloat(ring.height)],
+        middle: parseFloat(ring.top) + parseFloat(ring.height) / 2 - r.height / 2, start: r.left - field.left };
     });
-    check('text action: its box, and so its ring, is round its words; its hit area is 24px tall; it starts on the field\'s edge',
-      Math.abs(text.box[0] - text.words[0]) < 1 && Math.abs(text.box[1] - 16) < 0.5 && Math.abs(text.reach - 24) < 0.5 && Math.abs(text.start) < 0.5, JSON.stringify(text));
+    check('text action: its box is a list row tall, 24px, the words in its middle; its ring is round the words; it starts on the field\'s edge',
+      Math.abs(text.box[1] - 24) < 0.5 && Math.abs(text.box[0] - text.words[0]) < 1 && Math.abs(text.ring[0] - text.words[0]) < 1
+      && Math.abs(text.ring[1] - 16) < 0.5 && Math.abs(text.middle) < 0.5 && Math.abs(text.start) < 0.5, JSON.stringify(text));
+    // Set at the labels' size: the metadata size by default, and raised with them by --datum-field-label-size (#288).
+    const sizes = await page.getByTestId('text-action-states').evaluate((el) => [...el.querySelectorAll('.datum-field')].map((field) => {
+      const label = getComputedStyle(field.querySelector('.datum-field-label'));
+      const action = field.querySelector('.datum-field-action');
+      const style = getComputedStyle(action);
+      return { label: [label.fontSize, label.lineHeight], action: [style.fontSize, style.lineHeight], height: action.getBoundingClientRect().height };
+    }));
+    const raised = sizes.filter((s) => s.label[0] === '14px');
+    check('text action: set at the size of the labels round it, 12px by default and 14px with labels raised, its box still 24px',
+      sizes.length >= 10 && raised.length >= 5 && sizes.some((s) => s.label[0] === '12px')
+      && sizes.every((s) => s.action[0] === s.label[0] && s.action[1] === s.label[1] && Math.abs(s.height - 24) < 0.5), JSON.stringify(sizes.map((s) => s.action[0])));
     await page.context().close();
   }
   {
@@ -175,6 +189,79 @@ export default async function fieldChecks({ hash, check, open }) {
       return result;
     });
     check('text action, forced colours: disabled, it is GrayText and not underlined', off.color === off.grey && off.line === 'none', JSON.stringify(off));
+    await page.context().close();
+  }
+
+  // At the end of a list of groups of fields (#288): its box one group gap after the last group, and the row after the
+  // list further from it than that by a step of the spacing scale or more, at compact and touch.
+  const SCALE = [0, 4, 8, 12, 16, 24, 32, 48, 64];
+  for (const [density, row] of [['compact', 24], ['touch', 48]]) {
+    const page = await open(hash({ page: 'components', density }));
+    const list = page.getByTestId('field-action-list');
+    await list.scrollIntoViewIfNeeded();
+    const gaps = await list.evaluate((el) => {
+      const action = el.querySelector('.datum-field-action').getBoundingClientRect();
+      const items = [...el.querySelectorAll('[data-item]')];
+      const last = items.at(-1).getBoundingClientRect();
+      const following = el.querySelector('.datum-checkbox').getBoundingClientRect();
+      const between = items.length > 1 ? items[1].getBoundingClientRect().top - items[0].getBoundingClientRect().bottom : null;
+      return { box: action.height, before: action.top - last.bottom, after: following.top - action.bottom, between };
+    });
+    const step = SCALE.find((v) => v > gaps.before + 0.5);
+    check(`list-end action (${density}): its box is a list row; it is one group gap after the last group; more after it than before, by a scale step`,
+      Math.abs(gaps.box - row) < 0.5 && Math.abs(gaps.before - gaps.between) < 0.5 && step !== undefined && gaps.after >= step - 0.5, JSON.stringify(gaps));
+    await page.context().close();
+  }
+  {
+    const page = await open(hash({ page: 'components' }));
+    const list = page.getByTestId('field-action-list');
+    await list.scrollIntoViewIfNeeded();
+    const add = list.getByRole('button', { name: 'Add a description' });
+    check('list-end action: a plain button described by the list\'s name, opening nothing',
+      await add.getAttribute('aria-haspopup') === null && await add.getAttribute('aria-expanded') === null
+      && await add.evaluate((el) => el.getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id)?.textContent).join(' ')) === 'Descriptions');
+    await add.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.activeElement?.tagName === 'TEXTAREA');
+    const added = await page.evaluate(() => ({ name: document.activeElement.labels?.[0]?.textContent, items: document.querySelectorAll('[data-testid="field-action-list"] [data-item]').length }));
+    check('list-end action: adding moves focus into the first field of the new item, whose label is the announcement', added.name === 'Description 3' && added.items === 3, JSON.stringify(added));
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.activeElement?.classList.contains('datum-field-action'));
+    const dismissed = await page.evaluate(() => ({ focus: document.activeElement.textContent, items: document.querySelectorAll('[data-testid="field-action-list"] [data-item]').length }));
+    check('list-end action: Escape on the empty new item removes it and puts focus back on the action', dismissed.focus === 'Add a description' && dismissed.items === 2, JSON.stringify(dismissed));
+    // Left empty from its menu trigger, by Shift+Tab out of the group, it goes too (review of #288).
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.activeElement?.tagName === 'TEXTAREA');
+    await page.keyboard.press('Shift+Tab');
+    const onTrigger = await page.evaluate(() => document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent);
+    await page.keyboard.press('Shift+Tab');
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="field-action-list"] [data-item]').length === 2);
+    const left = await page.evaluate(() => ({ items: document.querySelectorAll('[data-testid="field-action-list"] [data-item]').length, focus: document.activeElement.labels?.[0]?.textContent }));
+    check('list-end action: a new item left empty by Shift+Tab through its menu trigger is removed, and focus stays where it went',
+      /Description 3/.test(onTrigger) && left.items === 2 && left.focus === 'Reference', JSON.stringify({ onTrigger, ...left }));
+    // Removing an item: focus goes to the next item's first field, else the previous one's.
+    await list.getByRole('button', { name: 'Actions for Description 1' }).click();
+    await page.getByRole('menuitem', { name: 'Remove Description 1' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="field-action-list"] [data-item]').length === 1);
+    await page.waitForFunction(() => document.activeElement?.tagName === 'TEXTAREA');
+    const next = await page.evaluate(() => document.activeElement.value);
+    check('list-end action: removing an item moves focus to the first field of the next item', next.startsWith('Measured'), next);
+    await list.getByRole('button', { name: 'Actions for Description 1' }).click();
+    await page.getByRole('menuitem', { name: 'Remove Description 1' }).click();
+    await page.waitForFunction(() => document.activeElement?.classList.contains('datum-field-action'));
+    check('list-end action: removing the last item left moves focus to the action', true);
+    // Where the list cannot grow it is unavailable with its reason, and keeps its Tab stop.
+    const full = page.getByTestId('field-action-list-full').getByRole('button', { name: 'Add a description' });
+    await full.focus();
+    await page.keyboard.press('Enter');
+    const state = await full.evaluate((el) => ({
+      disabled: el.getAttribute('aria-disabled'), focused: document.activeElement === el,
+      said: el.getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id)?.textContent).join(' | '),
+      items: el.closest('[data-testid]').querySelectorAll('[data-item]').length,
+    }));
+    const tip = await page.locator('.datum-tooltip[data-reason]').filter({ hasText: 'up to 2 descriptions' }).isVisible();
+    check('list-end action: where the list cannot grow it is unavailable, a Tab stop, says why, and adds nothing',
+      state.disabled === 'true' && state.focused && state.said === 'Descriptions | This specimen holds up to 2 descriptions' && state.items === 2 && tip, JSON.stringify({ ...state, tip }));
     await page.context().close();
   }
 }
