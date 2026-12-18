@@ -73,6 +73,36 @@ text looked the same as one acting on one field. The product also needed "Add a 
 
 ## Later changes
 
+- **Changed by #288.** The owner chose these from screenshots on 18 December 2026, from options the design review
+  raised (Assurance Forge, lasrod/assurance-forge#1393):
+  - **Scope widened (§8).** A `FieldAction` may also end a list of groups of fields and add an item to it inline
+    ("Add a description" after a list of descriptions). It goes after the list, not in the last group's last field's
+    `after`, where that field's label would describe it. It is a plain `<button>`, with no `aria-haspopup` or
+    `aria-expanded`, described by the list's name where it has one (a heading "Descriptions"), or by nothing where its
+    words name the item. Its words take an ellipsis only when it opens something ("Add a language…" opens; "Add a
+    description" does not). Adding moves focus into the new item's first editable field, whose label is the
+    announcement: there is no live region. A new item dismissed, by Escape or left empty, puts focus back on the
+    action; a product that hides the action while an item is pending shows it again before it moves focus there.
+    Removing an item moves focus to the next item's first field, else the previous one's, else the action. Where the
+    list cannot grow the action is unavailable with its reason, keeping its place and its Tab stop (decisions/0038),
+    not hidden: `unavailable` and `reason` on `FieldAction`, `aria-disabled` in plain HTML.
+  - **Rhythm: the reach is the box (option C).** A `FieldAction`'s box is its reach, a list row tall
+    (`--datum-list-row-height`), with its words in the middle, and space is measured to that box, not to the words.
+    Its reach was a margin round a box of the words; it is now padding, so the box a reviewer measures is the reach,
+    and neighbouring margins cannot collapse into it. Its focus ring is still 1px round the words, drawn on a box of
+    their line. At the end of a list of groups the box is one group gap after the last group, and the gap after it,
+    which separates the list from what follows, is larger than the gap before it by at least one step of the spacing
+    scale (12px before, 16px or more after).
+  - **Size: follows the labels (option B).** A `FieldAction` is set at the size of the field labels round it. The
+    label, the label row and the action read one public pair, `--datum-field-label-size` and
+    `--datum-field-label-line-height`, which default to the metadata size and line, so nothing changes in DATUM's
+    defaults, and a product that raises its labels (Assurance Forge sets them at control size) raises its actions
+    with them. The box stays one list row: at 14/20 the reach is 2px at compact.
+  - Rejected: a separate list-end component (the same look, a second name to learn); hiding the action at the limit
+    (a control that comes and goes says nothing about why); measuring rhythm to the words (it changes with the
+    words' size, and the reach is what a person can hit); a fixed metadata size (the smallest interactive text in a
+    panel whose labels are larger).
+
 - **Changed by #289.** In forced colours a text action was drawn in `ButtonText` with nothing else, so it read as
   static text where the secondary button it replaced kept a boundary. It is now drawn in `LinkText` and underlined at
   rest, as it looks outside forced colours.

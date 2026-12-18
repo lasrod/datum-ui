@@ -737,8 +737,29 @@
  *
  * The last line above is a text action under the field (decisions/0066): a command about the
  * field that opens something, as a <button>, its first letter on the field's edge, in the link
- * colour, underlined on hover, with its focus ring 1px round the words. Its hit area is a list row
- * tall (24/32/48px), and its layout box is too, so it reaches nothing.
+ * colour, underlined on hover, with its focus ring 1px round the words. Its box is its reach, a
+ * list row tall (24/32/48px), the words in its middle: space before and after it is measured to
+ * that box. It is set at the field labels' size, from --datum-field-label-size and
+ * --datum-field-label-line-height (the metadata size and line by default), so set those, not the
+ * label's font, to raise a product's labels and their actions together.
+ *
+ * At the end of a list of groups of fields, it adds an item there (#288): after the list's last
+ * group, never in that group's last field, described by the list's name where it has one, and
+ * with no ellipsis, since it opens nothing. Its box is one group gap after the last group, and
+ * what follows the list is further from it than that, by a step of the spacing scale or more.
+ * The page moves focus into the new item's first field; Escape or leaving it empty removes the
+ * item and puts focus back on the action. Where the list cannot grow it is unavailable, with its
+ * reason, as an unavailable button is (button.css):
+ *
+ *   <h3 class="datum-subheading" id="ds">Descriptions</h3>
+ *   <div style="display: grid; gap: var(--datum-space-12)">
+ *     <div class="datum-field" role="group" aria-label="Description 1">…</div>
+ *     <div class="datum-field" role="group" aria-label="Description 2">…</div>
+ *     <button type="button" class="datum-field-action" aria-describedby="ds">Add a description</button>
+ *   </div>
+ *
+ *   <button type="button" class="datum-field-action" aria-disabled="true" aria-describedby="ds ds-why">Add a description</button>
+ *   <span class="datum-visually-hidden" id="ds-why">A case holds up to 2 descriptions</span>
  *
  * A value shown and not edited, where a field would be: text, not a control, so not a Tab
  * stop, in a group named by its label, with lang on the text:
@@ -783,10 +804,13 @@
     min-inline-size: 0;
   }
 
+  /* A field label's size and line are one public pair, --datum-field-label-size and --datum-field-label-line-height,
+     the metadata size by default. The label row and a text action under the field read the same pair, so a product
+     that raises its labels raises them with it (#288). */
   .datum-field-label {
     color: var(--datum-text-secondary);
-    font-size: var(--datum-type-metadata-size);
-    line-height: var(--datum-type-metadata-line-height);
+    font-size: var(--datum-field-label-size, var(--datum-type-metadata-size));
+    line-height: var(--datum-field-label-line-height, var(--datum-type-metadata-line-height));
   }
 
   /* A label with a mark after it (toggletip.css). The line never wraps at the mark, and the label in
@@ -938,45 +962,50 @@
     outline: none;
   }
 
-  /* A text action under the field (decisions/0066). Its box is the words, so the focus ring is 1px round them; its
-     hit area and the room it takes reach a list row tall, half above and half below the words. */
+  /* A text action under a field, or at the end of a list of groups of fields (decisions/0066, #288). Set at the size
+     of the field labels round it, from their one property. Its box is its reach: a list row tall, the words in its
+     middle, so the space before and after it is measured to that box, whatever the words' size. Its focus ring is
+     1px round the words, drawn on a box of their line. */
   .datum-field-action {
     --_reach: max(0px, (var(--datum-list-row-height) - 1lh) / 2);
     position: relative;
     justify-self: start;
-    margin: var(--_reach) 0;
-    padding: 0;
+    margin: 0;
+    padding: var(--_reach) 0;
     border: 0;
-    border-radius: var(--datum-optical-offset-2);
     background: none;
     color: var(--datum-text-link);
     font: inherit;
-    font-size: var(--datum-type-metadata-size);
-    line-height: var(--datum-type-metadata-line-height);
+    font-size: var(--datum-field-label-size, var(--datum-type-metadata-size));
+    line-height: var(--datum-field-label-line-height, var(--datum-type-metadata-line-height));
     text-align: start;
     text-underline-offset: 2px;
     cursor: pointer;
     outline: none;
   }
 
-  .datum-field-action::before {
+  .datum-field-action::after {
     content: "";
     position: absolute;
-    inset-block: calc(-1 * var(--_reach));
+    inset-block: var(--_reach);
     inset-inline: 0;
+    border-radius: var(--datum-optical-offset-2);
+    pointer-events: none;
   }
 
   .datum-field-action:hover {
     text-decoration: underline;
   }
 
-  .datum-field-action:disabled {
+  /* Disabled, or unavailable with a reason (decisions/0038): an action that cannot add now, such as at the end of a
+     list that cannot grow, keeps its place and its Tab stop and says why. */
+  .datum-field-action:is(:disabled, [aria-disabled="true"]) {
     color: var(--datum-text-disabled);
     text-decoration: none;
     cursor: default;
   }
 
-  .datum-field-action:focus-visible {
+  .datum-field-action:focus-visible::after {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: 1px;
   }
@@ -1329,7 +1358,7 @@
       text-decoration: underline;
     }
 
-    .datum-field-action:disabled {
+    .datum-field-action:is(:disabled, [aria-disabled="true"]) {
       color: GrayText;
       text-decoration: none;
     }
@@ -5547,11 +5576,12 @@
     --_datum-toggletip-glyph-x: calc(var(--datum-space-8) + var(--datum-icon-size-small) / 2);
   }
 
-  /* A field's label line is 16px, at the label's size. */
+  /* A field's label line is the label's: 16px at the metadata size, or a product's from --datum-field-label-size and
+     --datum-field-label-line-height (field.css). */
   .datum-field-label-row {
     color: var(--datum-text-secondary);
-    font-size: var(--datum-type-metadata-size);
-    line-height: var(--datum-type-metadata-line-height);
+    font-size: var(--datum-field-label-size, var(--datum-type-metadata-size));
+    line-height: var(--datum-field-label-line-height, var(--datum-type-metadata-line-height));
   }
 
   /* --- The text ---------------------------------------------------------------- */

@@ -66,6 +66,7 @@ import { WorkspaceSpecimen } from '../components/workspace/WorkspaceSpecimen';
 import { ButtonSpecimen } from '../components/button/ButtonSpecimen';
 import { CodeBlockSpecimen } from '../components/code-block/CodeBlockSpecimen';
 import { ExternalLinkSpecimen } from '../components/external-link/ExternalLinkSpecimen';
+import { FieldActionList } from '../components/field/FieldActionListSpecimen';
 
 // The lines of a file a product could not import, for a table in a dialog.
 type RefusedLine = { id: string; line: string; element: string; reason: string };
@@ -858,22 +859,58 @@ function FieldActionMatrix() {
   );
 }
 
-const TEXT_ACTION_STATES: Array<[string, string | undefined]> = [['rest', undefined], ['hover', 'hover'], ['focus', 'focus']];
+const TEXT_ACTION_STATES: Array<[string, string | undefined, boolean]> = [
+  ['rest', undefined, false], ['hover', 'hover', false], ['focus', 'focus', false], ['unavailable', undefined, true], ['unavailable, focus', 'focus', true],
+];
+
+/** A product's labels at control size, from the one property the label row and the text action both read (#288). */
+const RAISED_LABELS = {
+  ['--datum-field-label-size' as string]: 'var(--datum-type-control-size)',
+  ['--datum-field-label-line-height' as string]: 'var(--datum-type-control-line-height)',
+};
 
 function TextActionMatrix() {
   const l = useCopy().lang;
   const tag = { languageLabel: l.spoken, noLanguageLabel: l.noLanguage };
+  const rows: Array<[string, (unavailable: boolean) => ReactNode]> = [
+    ['under a field', (unavailable) => (
+      <Field multiline rows={2} label={l.description} language="en" {...tag} defaultValue={LANG_TEXT.en}
+        action={<LanguageFieldMenu language="en" />} after={<FieldAction unavailable={unavailable} aria-describedby={unavailable ? 'wb-why-language' : undefined}>{l.addLanguage}</FieldAction>} />
+    )],
+    ['labels at control size', (unavailable) => (
+      <div style={RAISED_LABELS}>
+        <Field multiline rows={2} label={l.description} language="en" {...tag} defaultValue={LANG_TEXT.en}
+          action={<LanguageFieldMenu language="en" />} after={<FieldAction unavailable={unavailable} aria-describedby={unavailable ? 'wb-why-language' : undefined}>{l.addLanguage}</FieldAction>} />
+      </div>
+    )],
+  ];
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: TEXT_ACTION_STATES.length }} data-testid="text-action-states">
+      <span className="datum-visually-hidden" id="wb-why-language">{l.noLanguageToAdd}</span>
       <span />
       {TEXT_ACTION_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
-      <span className="wb-matrix-head">under a field</span>
-      {TEXT_ACTION_STATES.map(([state, force]) => (
-        <ForcedFieldAction key={state} force={force} part=".datum-field-action">
-          <Field multiline rows={2} label={l.description} language="en" {...tag} defaultValue={LANG_TEXT.en}
-            action={<LanguageFieldMenu language="en" />} after={<FieldAction>{l.addLanguage}</FieldAction>} />
-        </ForcedFieldAction>
+      {rows.map(([name, render]) => (
+        <Fragment key={name}>
+          <span className="wb-matrix-head">{name}</span>
+          {TEXT_ACTION_STATES.map(([state, force, unavailable]) => (
+            <ForcedFieldAction key={state} force={force} part=".datum-field-action">{render(unavailable)}</ForcedFieldAction>
+          ))}
+        </Fragment>
       ))}
+    </div>
+  );
+}
+
+/** At the end of a list of groups of fields (#288): one that works, and one whose list cannot grow. */
+function FieldActionListStates() {
+  return (
+    <div className="wb-surface wb-field-list-states">
+      <Example caption="adds an item: focus moves into it; Escape while it is empty removes it">
+        <FieldActionList testId="field-action-list" />
+      </Example>
+      <Example caption="the list cannot grow: unavailable, with its reason">
+        <FieldActionList max={2} testId="field-action-list-full" />
+      </Example>
     </div>
   );
 }
@@ -987,9 +1024,10 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         <LanguageLabelGrid />
       </Block>
 
-      <Block title="Field action" note="Commands on one field (decisions/0066). At the label row's end, a menu trigger drawn as the mark beside a label is over a control: text.secondary at rest, text.primary on hover, focus and open, a chip 2px round the glyph, the focus ring on the chip's inner edge, and a 24px hit area that ends on the control's top edge. It comes after the mark and the status, in the row and in the Tab order, and is named from the label as it is read ('Actions for Description EN, English'; 「説明 EN（英語）の操作」). Its menu opens below with its end on the trigger's end, above where it does not fit: the field's own commands, then under a separator the whole text's, headed for it. Under a field, a quiet text action for a command that opens something, such as Add a language…: its first letter on the field's edge, the link colour, underlined on hover, its focus ring 1px round the words. Open each menu here; nothing is behind the commands.">
+      <Block title="Field action" note="Commands on one field (decisions/0066). At the label row's end, a menu trigger drawn as the mark beside a label is over a control: text.secondary at rest, text.primary on hover, focus and open, a chip 2px round the glyph, the focus ring on the chip's inner edge, and a 24px hit area that ends on the control's top edge. It comes after the mark and the status, in the row and in the Tab order, and is named from the label as it is read ('Actions for Description EN, English'; 「説明 EN（英語）の操作」). Its menu opens below with its end on the trigger's end, above where it does not fit: the field's own commands, then under a separator the whole text's, headed for it. Under a field, a quiet text action for a command that opens something, such as Add a language…: its first letter on the field's edge, the link colour, underlined on hover, its focus ring 1px round the words, its box a list row tall. It is set at the labels' size: with labels raised to control size by --datum-field-label-size it is raised with them. Unavailable, it keeps its Tab stop and says why. Last, a text action at the end of a list of groups of fields, adding an item there (#288): one group gap after the last group, and more space after it than before. Open each menu here; nothing is behind the commands.">
         <FieldActionMatrix />
         <TextActionMatrix />
+        <FieldActionListStates />
       </Block>
 
       <Block title="Quantity" note="A value and its unit, read-only or editable, on one geometry: the value's end and the unit's start are the same in every state, and neither focus, pending nor invalid moves a digit. At rest a field's text reads exactly like a read-only value. Arrow keys step, Shift ten times, Alt a tenth; Escape returns to the text at focus. A draft has a dashed boundary until it is applied.">

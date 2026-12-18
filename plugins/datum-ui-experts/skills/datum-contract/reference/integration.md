@@ -333,6 +333,15 @@ writes the markup in `field.css`: a `<textarea class="datum-input">` in a `.datu
 number in its `rows` attribute and `--datum-textarea-rows` when it is not 3. A browser without
 `field-sizing` (before Chrome 123, Safari 26.2, Firefox 152) keeps `rows` lines and scrolls.
 
+A product whose field labels are larger than the metadata size sets `--datum-field-label-size` and
+`--datum-field-label-line-height` on a region that holds them, not a font on `.datum-field-label`: the label row and
+every `FieldAction` read the same pair, so a text action is never smaller than the labels round it (#288). Assurance
+Forge, with its labels at control size, sets them to `var(--datum-type-control-size)` and
+`var(--datum-type-control-line-height)` and drops its own label font rule. Its "Add a description" after its list of
+descriptions is a `FieldAction` after the list, as `decisions/0066` says since #288: described by the list's heading,
+one group gap after the last description, with more space after it than before, and unavailable with its reason, not
+hidden, where the list cannot grow.
+
 A product with docks around a main surface uses `Workspace` (`decisions/0022-workspace.md`), not its
 own grid of `Panel`, `Splitter` and `Rail`. Keep the layout in the product's store, where it persists
 it, and pass it in as `layout` with `onLayoutChange`; give each dock its views, and host

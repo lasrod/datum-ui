@@ -252,11 +252,12 @@
     --_datum-toggletip-glyph-x: calc(var(--datum-space-8) + var(--datum-icon-size-small) / 2);
   }
 
-  /* A field's label line is 16px, at the label's size. */
+  /* A field's label line is the label's: 16px at the metadata size, or a product's from --datum-field-label-size and
+     --datum-field-label-line-height (field.css). */
   .datum-field-label-row {
     color: var(--datum-text-secondary);
-    font-size: var(--datum-type-metadata-size);
-    line-height: var(--datum-type-metadata-line-height);
+    font-size: var(--datum-field-label-size, var(--datum-type-metadata-size));
+    line-height: var(--datum-field-label-line-height, var(--datum-type-metadata-line-height));
   }
 
   /* --- The text ---------------------------------------------------------------- */

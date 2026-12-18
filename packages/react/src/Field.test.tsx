@@ -389,4 +389,39 @@ describe('FieldAction, a text action under a field (decisions/0066)', () => {
     await user.click(first!);
     expect(add).toHaveBeenCalledOnce();
   });
+
+  it('at a list\'s end, is a plain button described by the list\'s name, with nothing to say it opens anything (#288)', () => {
+    render(
+      <>
+        <h3 id="ds">Descriptions</h3>
+        <FieldAction aria-describedby="ds">Add a description</FieldAction>
+      </>,
+    );
+    const add = screen.getByRole('button', { name: 'Add a description' });
+    expect(add).toHaveAccessibleDescription('Descriptions');
+    expect(add).not.toHaveAttribute('aria-haspopup');
+    expect(add).not.toHaveAttribute('aria-expanded');
+    expect(add).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('where the list cannot grow, is unavailable with its reason: a Tab stop, a press says why and adds nothing (#288)', async () => {
+    const user = userEvent.setup();
+    const add = vi.fn();
+    render(
+      <>
+        <h3 id="ds">Descriptions</h3>
+        <FieldAction aria-describedby="ds" unavailable reason="A case holds up to 2 descriptions" onClick={add}>Add a description</FieldAction>
+      </>,
+    );
+    const action = screen.getByRole('button', { name: 'Add a description' });
+    expect(action).toHaveAttribute('aria-disabled', 'true');
+    expect(action).not.toBeDisabled();
+    expect(action).toHaveAccessibleDescription('Descriptions A case holds up to 2 descriptions');
+    await user.tab();
+    expect(action).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.click(action);
+    expect(add).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('A case holds up to 2 descriptions');
+  });
 });
