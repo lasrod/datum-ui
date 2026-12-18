@@ -295,6 +295,17 @@ describe('Field, an action at the label row\'s end (decisions/0066)', () => {
     expect(screen.getByRole('group', { name: 'Description, all languages' })).toBeInTheDocument();
   });
 
+  it('is not described by its tooltip, which repeats its name, so the name is read once (#289)', async () => {
+    const user = userEvent.setup();
+    render(<Field multiline label="Description" language="en" action={<FieldMenu>{items}</FieldMenu>} />);
+    const trigger = screen.getByRole('button', { name: 'Actions for Description EN, English' });
+    for (let step = 0; step < 3 && document.activeElement !== trigger; step++) await user.tab();
+    expect(trigger).toHaveFocus();
+    const tip = await screen.findByRole('tooltip');
+    expect(tip).toHaveTextContent('Actions for Description EN, English');
+    expect((trigger.getAttribute('aria-describedby') ?? '').split(' ')).not.toContain(tip.id);
+  });
+
   it('takes its words as copy, and a whole name in place of the one it makes', () => {
     render(
       <DatumRoot lang="ja">

@@ -322,6 +322,12 @@
     text-decoration: underline;
   }
 
+  .datum-field-action:disabled {
+    color: var(--datum-text-disabled);
+    text-decoration: none;
+    cursor: default;
+  }
+
   .datum-field-action:focus-visible {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: 1px;
@@ -668,8 +674,16 @@
       outline: var(--datum-focus-width) solid Highlight;
     }
 
+    /* Link colour and an underline at rest: without them the action reads as static text, where the secondary
+       button it replaced kept a boundary (#289). */
     .datum-field-action {
-      color: ButtonText;
+      color: LinkText;
+      text-decoration: underline;
+    }
+
+    .datum-field-action:disabled {
+      color: GrayText;
+      text-decoration: none;
     }
 
     .datum-input-group:has(.datum-input:disabled),
