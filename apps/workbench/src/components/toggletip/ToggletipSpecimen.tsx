@@ -4,9 +4,8 @@ import { useCopy } from '../../lib/copy';
 import { Block } from '../../lib/specimen';
 
 /* --- Toggletip and consequence popover (decisions/0036) ----------------------- */
-export 
 /** A toggletip's mark as plain HTML, in one forced state: the CSS contract, as `StaticItem` is a menu's. */
-function StaticMark({ warning, open, force, name }: { warning?: boolean; open?: boolean; force?: string; name: string }) {
+export function StaticMark({ warning, open, force, name }: { warning?: boolean; open?: boolean; force?: string; name: string }) {
   return (
     <>
       {'⁠'}

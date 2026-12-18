@@ -19,8 +19,10 @@ use.
   what a package exports, or a token. A change there is a change a consumer can see: read it in review.
 - `pnpm css:lint`: no raw colour, radius or spacing value in component CSS. One that is right is disabled on its line, with the reason.
 - `pnpm lint`: ESLint, with the rules of hooks and jsx-a11y. A rule broken on purpose is disabled on its line, with the reason.
+- `pnpm format:check`: every tracked text file follows `.editorconfig`: LF, a final newline, no trailing space,
+  spaces to indent. No formatter rewrites the code; its layout is the author's.
 - `pnpm docs:check`: every document on the map (`docs/README.md`), every relative link leads somewhere, no claim word (`docs/style.md`).
-- `pnpm check`: types, tests, `lint`, `docs:check`, `css:lint`, the API reports and generated-file checks. Run it before saying work is done.
+- `pnpm check`: types, tests, `lint`, `format:check`, `docs:check`, `css:lint`, the API reports and generated-file checks. Run it before saying work is done.
 - `pnpm accept`: interaction, vanilla consumer, axe and visual comparison in a real browser.
   `--update` rewrites baselines, after a person or reviewer has looked at what changed.
 - `pnpm release:pack`, `pnpm release:verify`: versioned tarballs, and a clean-consumer install.
