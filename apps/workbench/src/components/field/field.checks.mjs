@@ -276,7 +276,7 @@ export default async function fieldChecks({ hash, check, open }) {
     check('field command: unavailable, it is a Tab stop described by the label and its reason, and Enter runs nothing',
       state.focused && state.disabled === 'true' && state.said === 'Evidence | A reviewed case keeps its citations' && after === said, JSON.stringify({ ...state, after }));
     // Its reason stands clear of the field's control, not over its value.
-    const why = page.getByRole('tooltip').filter({ hasText: 'A reviewed case keeps its citations' });
+    const why = page.locator('.datum-tooltip[data-reason]').filter({ hasText: 'A reviewed case keeps its citations' });
     await why.waitFor();
     const [w, control] = [await why.boundingBox(), await kept.evaluate((el) => {
       const r = el.closest('.datum-field-label-row').nextElementSibling.getBoundingClientRect();
