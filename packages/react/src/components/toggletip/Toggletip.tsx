@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocale } from 'react-aria-components';
 import { FocusScope } from 'react-aria/FocusScope';
 import { useOverlayPosition } from 'react-aria/useOverlayPosition';
-import { useAnchoredTooltip } from '../../AnchoredTooltip';
+import { useAnchoredTooltip } from '../../components/anchored-tooltip/AnchoredTooltip';
 import { useOverlayRoot } from '../../DatumRoot';
 import { HelpLead } from '../../HelpLead';
 import { nextTabbable, tipWarmth, useNextInteraction, useOneOpenTip } from '../../interaction';

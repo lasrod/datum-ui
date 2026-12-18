@@ -18,7 +18,7 @@ export {
 } from './Field';
 export { LanguageLabel, langOf, languageCode, languageName, type LanguageProps } from './language';
 export { ChoiceField, type ChoiceFieldOption, type ChoiceFieldPart, type ChoiceFieldProps, type ChoiceFieldRefusal, type ChoiceFieldValue } from './components/choice-field/ChoiceField';
-export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowProps } from './Quantity';
+export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowProps } from './components/quantity/Quantity';
 export type { QuantityDef, QuantityProblem, QuantityValue } from '@assurance-forge/datum-quantity';
 export { SegmentedControl, Tabs, type Option } from './Selection';
 export { Select, type SelectItem, type SelectOption, type SelectProps, type SelectSection } from './components/select/Select';
@@ -88,7 +88,7 @@ export {
   type AnchoredTooltipState,
   type AnchoredTooltipTarget,
   type UseAnchoredTooltipOptions,
-} from './AnchoredTooltip';
+} from './components/anchored-tooltip/AnchoredTooltip';
 export { Rail, Splitter } from './components/splitter-and-rail/Splitter';
 export {
   Workspace,

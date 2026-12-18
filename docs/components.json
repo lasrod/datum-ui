@@ -6,7 +6,7 @@
     { "exports": ["safeHref", "TOGGLETIP_DELAY"], "react": "packages/react/src/components/toggletip/Toggletip.tsx", "purpose": "The Toggletip's link filter and its delay, for products that time their own." },
     { "exports": ["externalHref", "EXTERNAL_SCHEMES"], "react": "packages/react/src/components/external-link/ExternalLink.tsx", "purpose": "The External link's rule for what may open, and its default schemes, for a product that checks an address before it shows or opens it." },
     { "exports": ["CONSEQUENCE_CLEAR_DELAY"], "react": "packages/react/src/components/consequence-popover/ConsequencePopover.tsx", "purpose": "How long a consequence popover's region keeps its text." },
-    { "exports": ["TOOLTIP_WARM", "useAnchoredTooltip"], "react": "packages/react/src/AnchoredTooltip.tsx", "purpose": "Timing for an AnchoredTooltip from a product's own hit test." },
+    { "exports": ["TOOLTIP_WARM", "useAnchoredTooltip"], "react": "packages/react/src/components/anchored-tooltip/AnchoredTooltip.tsx", "purpose": "Timing for an AnchoredTooltip from a product's own hit test." },
     { "exports": ["useContextMenu"], "react": "packages/react/src/Overlay.tsx", "purpose": "Opens a ContextMenu from a product's own element." },
     { "exports": ["treeRows"], "react": "packages/react/src/components/tree/Tree.tsx", "purpose": "Flattens a tree for a product that renders its own rows." },
     { "exports": ["tableColumns"], "react": "packages/react/src/components/table/Table.tsx", "purpose": "Column widths for a product that lays out its own table." },
@@ -20,7 +20,7 @@
       "exports": ["Button"],
       "react": ["packages/react/src/components/button/Button.tsx"],
       "css": ["packages/css/src/components/button/button.css"],
-      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/Reason.test.tsx"],
+      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/components/unavailable-with-a-reason/Reason.test.tsx"],
       "matrix": ["Button"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-button" }
@@ -64,7 +64,7 @@
       "exports": ["Checkbox"],
       "react": ["packages/react/src/Field.tsx"],
       "css": ["packages/css/src/field.css"],
-      "tests": ["packages/react/src/Reason.test.tsx", "packages/react/src/components/toggletip/Toggletip.test.tsx"],
+      "tests": ["packages/react/src/components/unavailable-with-a-reason/Reason.test.tsx", "packages/react/src/components/toggletip/Toggletip.test.tsx"],
       "matrix": ["Checkbox"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-checkbox" }
@@ -72,17 +72,17 @@
       "contract": ["Fields"],
       "decisions": [],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "checkbox: Space and a click on the box are cancelled too" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "checkbox: a mixed one stays mixed through Space" }
+        { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "checkbox: Space and a click on the box are cancelled too" },
+        { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "checkbox: a mixed one stays mixed through Space" }
       ],
       "screenReaders": []
     },
     {
       "name": "Quantity",
       "exports": ["QuantityField", "QuantityRow"],
-      "react": ["packages/react/src/Quantity.tsx"],
-      "css": ["packages/css/src/quantity.css"],
-      "tests": ["packages/react/src/datum.test.tsx"],
+      "react": ["packages/react/src/components/quantity/Quantity.tsx"],
+      "css": ["packages/css/src/components/quantity/quantity.css"],
+      "tests": ["packages/react/src/components/quantity/Quantity.test.tsx"],
       "matrix": ["Quantity", "Quantity, a count", "Toggletip"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-quantity" }
@@ -92,7 +92,7 @@
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "an arrow key steps by the quantity" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "Escape returns to the text at focus" },
-        { "in": "packages/react/src/datum.test.tsx", "label": "steps by arrow key from the stored digits" }
+        { "in": "packages/react/src/components/quantity/Quantity.test.tsx", "label": "steps by arrow key from the stored digits" }
       ],
       "screenReaders": []
     },
@@ -101,7 +101,7 @@
       "exports": ["SegmentedControl"],
       "react": ["packages/react/src/Selection.tsx"],
       "css": ["packages/css/src/selection.css"],
-      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/Reason.test.tsx"],
+      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/components/unavailable-with-a-reason/Reason.test.tsx"],
       "matrix": ["Segmented selector", "Toggletip"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-segmented" }
@@ -109,7 +109,7 @@
       "contract": ["Families and their active edge"],
       "decisions": ["0040"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "segmented: Space on an unavailable segment says its reason" },
+        { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "segmented: Space on an unavailable segment says its reason" },
         { "in": "packages/react/src/datum.test.tsx", "label": "reaches a group with no value by Tab, and an arrow key chooses" }
       ],
       "screenReaders": []
@@ -264,8 +264,8 @@
       "name": "Property grid",
       "exports": ["PropertyGrid", "PropertyRow"],
       "react": ["packages/react/src/Layout.tsx"],
-      "css": ["packages/css/src/layout.css", "packages/css/src/quantity.css"],
-      "tests": ["packages/react/src/datum.test.tsx"],
+      "css": ["packages/css/src/layout.css", "packages/css/src/components/quantity/quantity.css"],
+      "tests": ["packages/react/src/components/quantity/Quantity.test.tsx", "packages/react/src/components/list/List.test.tsx"],
       "matrix": ["Property grid"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-property-grid" }
@@ -314,9 +314,9 @@
     {
       "name": "Unavailable, with a reason",
       "exports": [],
-      "react": ["packages/react/src/Reason.tsx"],
+      "react": ["packages/react/src/components/unavailable-with-a-reason/Reason.tsx"],
       "css": ["packages/css/src/components/toggletip/toggletip.css"],
-      "tests": ["packages/react/src/Reason.test.tsx"],
+      "tests": ["packages/react/src/components/unavailable-with-a-reason/Reason.test.tsx"],
       "matrix": ["Unavailable, with a reason"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "id=\"reason-tip\"" }
@@ -324,14 +324,14 @@
       "contract": ["States"],
       "decisions": ["0038"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "reason: keyboard focus opens it" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "reason: Enter pins it" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "reason: Space does the same" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "reason: Escape closes it, empties the region" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu reason: Enter shows it at once" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu reason: the first Escape closes the reason and keeps the menu" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu reason: an arrow key moves on and closes it" },
-        { "in": "packages/react/src/Reason.test.tsx", "label": "closes on Escape, which goes no further, and empties the region" }
+        { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "reason: keyboard focus opens it" },
+        { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "reason: Enter pins it" },
+        { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "reason: Space does the same" },
+        { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "reason: Escape closes it, empties the region" },
+        { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "menu reason: Enter shows it at once" },
+        { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "menu reason: the first Escape closes the reason and keeps the menu" },
+        { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "menu reason: an arrow key moves on and closes it" },
+        { "in": "packages/react/src/components/unavailable-with-a-reason/Reason.test.tsx", "label": "closes on Escape, which goes no further, and empties the region" }
       ],
       "screenReaders": []
     },
@@ -500,16 +500,16 @@
     {
       "name": "Anchored tooltip",
       "exports": ["AnchoredTooltip"],
-      "react": ["packages/react/src/AnchoredTooltip.tsx"],
+      "react": ["packages/react/src/components/anchored-tooltip/AnchoredTooltip.tsx"],
       "css": ["packages/css/src/overlay.css"],
-      "tests": ["packages/react/src/AnchoredTooltip.test.tsx"],
+      "tests": ["packages/react/src/components/anchored-tooltip/AnchoredTooltip.test.tsx"],
       "matrix": ["Diagram canvas"],
       "html": [],
       "contract": ["Overlays", "Diagram canvas"],
       "decisions": ["0030"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "definitions: Escape dismisses it, and focus stays where it was" },
-        { "in": "packages/react/src/AnchoredTooltip.test.tsx", "label": "Escape dismisses it without moving focus, and goes no further" }
+        { "in": "apps/workbench/src/components/anchored-tooltip/anchored-tooltip.checks.mjs", "label": "definitions: Escape dismisses it, and focus stays where it was" },
+        { "in": "packages/react/src/components/anchored-tooltip/AnchoredTooltip.test.tsx", "label": "Escape dismisses it without moving focus, and goes no further" }
       ],
       "screenReaders": []
     },

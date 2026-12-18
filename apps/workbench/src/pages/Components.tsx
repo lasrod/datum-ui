@@ -67,6 +67,8 @@ import { ButtonSpecimen } from '../components/button/ButtonSpecimen';
 import { CodeBlockSpecimen } from '../components/code-block/CodeBlockSpecimen';
 import { ExternalLinkSpecimen } from '../components/external-link/ExternalLinkSpecimen';
 import { FieldActionList } from '../components/field/FieldActionListSpecimen';
+import { QuantitySpecimen, WIDTH, SPEED } from '../components/quantity/QuantitySpecimen';
+import { UnavailableWithAReasonSpecimen } from '../components/unavailable-with-a-reason/UnavailableWithAReasonSpecimen';
 
 // The lines of a file a product could not import, for a table in a dialog.
 type RefusedLine = { id: string; line: string; element: string; reason: string };
@@ -80,11 +82,7 @@ const REFUSED_COLUMNS: TableColumn<RefusedLine>[] = [
   { id: 'reason', header: 'Reason', cell: (r) => r.reason, minWidth: '12rem' },
 ];
 
-const WIDTH: QuantityDef = { unit: 'm', displayDecimals: 2, min: 2, max: 5, step: 0.1 };
-const OFFSET: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
 const HEADING: QuantityDef = { unit: '°', displayDecimals: 1, min: 0, max: 360, wrap: true, step: 1 };
-const SPEED: QuantityDef = { unit: 'km/h', displayDecimals: 0, min: 0, max: 130, step: 1 };
-const COUNT: QuantityDef = { unit: '', displayDecimals: 0, min: 1, max: 500, step: 1, integer: true, required: true };
 
 type BarState = { name: string; force?: string; open?: boolean; disabled?: boolean };
 // Two tables, so seven states fit the page: a progress button is wide.
@@ -281,77 +279,6 @@ function BesideChosen({ reason, children }: { reason?: string; children: ReactNo
   );
 }
 
-/** An unavailable control in place with its reason open: the tooltip surface, centred under it, 4px clear. */
-function ReasonSpecimen({ reason, force, children }: { reason?: string; force?: string; children: ReactNode }) {
-  return (
-    <div className="wb-reason-specimen" data-force={force}>
-      {children}
-      {reason ? <span className="datum-tooltip" aria-hidden="true">{reason}</span> : null}
-    </div>
-  );
-}
-
-const REASON_STATES: Array<{ name: string; force?: string; open?: boolean; disabled?: boolean }> = [
-  { name: 'rest' },
-  { name: 'hover, after 300 ms', force: 'hover', open: true },
-  { name: 'keyboard focus', force: 'focus', open: true },
-  { name: 'pinned by a press', open: true },
-  // Beside it, for comparison: disabled is out of reach and says nothing.
-  { name: 'disabled', disabled: true },
-];
-
-/** Unavailable buttons in every state the reason has. Static: the live row below it behaves. */
-function ReasonButtonStates() {
-  // In a matrix the reason is the specimen's standing tooltip; the description keeps each button explained.
-  const rows: Array<[string, string, (off: { unavailable?: boolean; disabled?: boolean; 'aria-describedby'?: string }) => ReactNode]> = [
-    ['button', 'Connect a runtime first', (off) => <Button tabIndex={-1} {...off}>Run on device</Button>],
-    ['primary', 'Choose a goal to cite', (off) => <Button variant="primary" tabIndex={-1} {...off}>Add</Button>],
-    ['icon only', 'Nothing to undo', (off) => <Button variant="ghost" iconOnly icon={<RotateCcw />} aria-label="Undo" tabIndex={-1} {...off} />],
-    ['status-bar button', 'No review is running', (off) => <span className="datum-statusbar" style={{ paddingInline: 0 }}><StatusBarButton tabIndex={-1} {...off}>Review R2</StatusBarButton></span>],
-  ];
-  const whyId = useId();
-  return (
-    <div className="wb-surface wb-matrix wb-reason-states" style={{ ['--cols' as string]: REASON_STATES.length }}>
-      <span />
-      {REASON_STATES.map((state) => <span key={state.name} className="wb-matrix-head">{state.name}</span>)}
-      {rows.map(([name, reason, render], row) => (
-        <Fragment key={name}>
-          <span className="wb-matrix-head">{name}<span id={`${whyId}-${row}`} className="datum-visually-hidden"> {reason}</span></span>
-          {REASON_STATES.map((state) => (
-            <ReasonSpecimen key={state.name} force={state.force} reason={state.open ? reason : undefined}>
-              {render(state.disabled ? { disabled: true } : { unavailable: true, 'aria-describedby': `${whyId}-${row}` })}
-            </ReasonSpecimen>
-          ))}
-        </Fragment>
-      ))}
-    </div>
-  );
-}
-
-/** An unavailable checkbox beside an available and a disabled one: it looks as disabled does, and keeps its mark. */
-function ReasonCheckboxStates() {
-  const why = 'Snapping needs a validated map';
-  const rows: Array<[string, { defaultChecked?: boolean; indeterminate?: boolean }]> = [['unchecked', {}], ['checked', { defaultChecked: true }], ['mixed', { indeterminate: true }]];
-  const whyId = useId();
-  return (
-    <div className="wb-surface wb-matrix wb-reason-states" style={{ ['--cols' as string]: 5 }}>
-      <span />
-      {['available', 'unavailable', 'unavailable, hover', 'unavailable, focus', 'disabled'].map((name) => <span key={name} className="wb-matrix-head">{name}</span>)}
-      <span id={whyId} className="datum-visually-hidden">{why}</span>
-      {rows.map(([name, props]) => (
-        <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
-          <ReasonSpecimen><Checkbox label="Snap to grid" tabIndex={-1} {...props} /></ReasonSpecimen>
-          <ReasonSpecimen><Checkbox label="Snap to grid" tabIndex={-1} unavailable aria-describedby={whyId} {...props} /></ReasonSpecimen>
-          <ReasonSpecimen force="hover" reason={why}><Checkbox label="Snap to grid" tabIndex={-1} unavailable aria-describedby={whyId} {...props} /></ReasonSpecimen>
-          <ReasonSpecimen force="focus" reason={why}><Checkbox label="Snap to grid" tabIndex={-1} unavailable aria-describedby={whyId} {...props} /></ReasonSpecimen>
-          <ReasonSpecimen><Checkbox label="Snap to grid" disabled {...props} /></ReasonSpecimen>
-        </Fragment>
-      ))}
-    </div>
-  );
-}
-
 const ANSWERS = [{ value: 'include', label: 'Include' }, { value: 'leave-out', label: 'Leave out' }] as const;
 type Answer = (typeof ANSWERS)[number]['value'];
 
@@ -396,32 +323,6 @@ function SegmentedStates() {
         </Fragment>
       ))}
     </div>
-  );
-}
-
-/** Live: each says why on hover, on keyboard focus and on a press, and one is open at a time. */
-function ReasonLive() {
-  const [past, setPast] = useState(0);
-  return (
-    <>
-      <div className="wb-surface wb-row" data-reason-demo="">
-        <Checkbox label="Snap to grid" defaultChecked unavailable reason="Snapping needs a validated map" />
-        <Checkbox label="All layers" indeterminate unavailable reason="The layers are still loading" />
-        <Button unavailable reason="Connect a runtime first">Run on device</Button>
-        <Tooltip text="Undo"><Button variant="ghost" iconOnly icon={<RotateCcw />} aria-label="Undo" unavailable={past === 0} reason="Nothing to undo" onClick={() => setPast(0)} /></Tooltip>
-        <Button onClick={() => setPast(past + 1)}>Edit something</Button>
-        <span className="datum-meta">Snap<Toggletip label="More information: Snap">Points snap to the nearest 0.5 m.</Toggletip></span>
-        <span className="datum-meta" role="status">{past ? `${past} to undo` : 'Nothing to undo: the icon button says so, and names itself again once there is.'}</span>
-      </div>
-      <div className="wb-frame" data-reason-demo="statusbar">
-        <StatusBar>
-          <Status tone="neutral">Idle</Status>
-          <StatusBarButton unavailable reason="No review is running">Review R2</StatusBarButton>
-          <StatusBarSpacer />
-          <span>Demonstration: nothing is behind these.</span>
-        </StatusBar>
-      </div>
-    </>
   );
 }
 
@@ -967,20 +868,6 @@ function SectionHelpStates() {
   );
 }
 
-/** A count in a dialog: an Escape the field uses does not also close the dialog (#171). */
-function CountInDialog() {
-  const [open, setOpen] = useState(false);
-  const [count, setCount] = useState(20);
-  return (
-    <div className="wb-surface wb-row" data-count-demo="">
-      <Button onClick={() => setOpen(true)}>Review settings…</Button>
-      <Dialog title="Review settings" open={open} onOpenChange={setOpen} actions={(close) => <Button variant="primary" onClick={close}>Done</Button>}>
-        <QuantityField label="Findings before I am asked" hint="From 1 to 500" def={COUNT} value={count} onCommit={(next) => { if (next !== null) setCount(next); }} />
-      </Dialog>
-    </div>
-  );
-}
-
 export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference' | 'stress' }) {
   const [camera, setCamera] = useState<'chase' | 'cockpit' | 'free'>('chase');
   return (
@@ -1030,34 +917,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         <FieldActionListStates />
       </Block>
 
-      <Block title="Quantity" note="A value and its unit, read-only or editable, on one geometry: the value's end and the unit's start are the same in every state, and neither focus, pending nor invalid moves a digit. At rest a field's text reads exactly like a read-only value. Arrow keys step, Shift ten times, Alt a tenth; Escape returns to the text at focus. A draft has a dashed boundary until it is applied.">
-        <Matrix
-          cols={['default', 'hover', 'focus', 'disabled']}
-          rows={[
-            ['value', (s) => <QuantityField label="Lane width" def={WIDTH} value={3.5} disabled={s === 'disabled'} />],
-            ['negative', (s) => <QuantityField label="t lateral" def={OFFSET} value={-1.25} disabled={s === 'disabled'} />],
-            ['pending', (s) => <QuantityField label="Lane width" def={WIDTH} value={3.5} draft="3.20" disabled={s === 'disabled'} />],
-            ['invalid', (s) => <QuantityField label="Lane width" def={WIDTH} value={3.5} draft="1.20" disabled={s === 'disabled'} />],
-            ['hint', (s) => <QuantityField label="Set speed" def={SPEED} value={50} hint="Road limit 60 km/h" disabled={s === 'disabled'} />],
-            ['missing', (s) => <QuantityField label="Elevation" def={{ ...WIDTH, min: undefined, max: undefined, required: false }} value={null} disabled={s === 'disabled'} />],
-            ['mixed', (s) => <QuantityField label="Set speed" def={SPEED} value={{ state: 'mixed' }} disabled={s === 'disabled'} />],
-            ['text value', (s) => <QuantityField label="Set speed" def={SPEED} value={{ state: 'text', text: '$Top' }} acceptText={(text) => text.startsWith('$')} disabled={s === 'disabled'} />],
-            ['refused by owner', (s) => <QuantityField label="Lane width" def={WIDTH} value={3.5} draft="3.20" error="Overlaps the next lane." disabled={s === 'disabled'} />],
-            ['unavailable', () => <QuantityField label="Set speed" def={SPEED} value={{ state: 'unavailable', reason: 'The controller is external.' }} />],
-          ]}
-        />
-      </Block>
-
-      <Block title="Quantity, a count" note="A count is whole: a fraction is refused as it is typed, and with no unit there is no unit column. In a dialog the first Escape puts the text back and only the next closes the dialog.">
-        <Matrix
-          cols={['default', 'hover', 'focus', 'disabled']}
-          rows={[
-            ['count', (s) => <QuantityField label="Findings" def={COUNT} value={20} disabled={s === 'disabled'} />],
-            ['invalid', (s) => <QuantityField label="Findings" def={COUNT} value={20} draft="12.5" disabled={s === 'disabled'} />],
-          ]}
-        />
-        <CountInDialog />
-      </Block>
+      <QuantitySpecimen />
 
       <Block title="Subject, commit and reference" note="What a panel is about: one active subject, or a selection set named as such. Commit actions say what is pending and stay focusable when unavailable. A reference opens the object that owns the data, in text colour, with an underline, because the accent means selected here. In a heading or a sentence it is inline: the text's own size, weight and line (decisions/0059).">
         <div className="wb-surface wb-examples">
@@ -1116,11 +976,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
         />
       </Block>
 
-      <Block title="Unavailable, with a reason" note="A control that will become available stays in the Tab order and says why it cannot be used: on the tooltip surface, centred under it and 4px clear (8px while it shows its focus ring), after the pointer rests 300 ms, on keyboard focus, and on a click, Enter, Space or a tap, which pins it and does nothing else. Escape closes it and goes no further. The reason is the control's description, so arriving reads it, and a press says it again in a polite region. An unavailable button and checkbox keep a border that can be seen, where a disabled one's is the divider's; otherwise they look alike, and the checkbox keeps its mark; its row is the target and the reason sits under the row. Disabled, in the last column, is out of reach and says nothing. An unavailable menu item is under Menu and Context menu. One tip is open at a time, toggletips included.">
-        <ReasonButtonStates />
-        <ReasonCheckboxStates />
-        <ReasonLive />
-      </Block>
+      <UnavailableWithAReasonSpecimen />
 
       <Block title="Segmented selector" note="Mutually exclusive modes, or a question with a few answers. Native radios in a radio group: arrow keys move the selection. A 1px control boundary round the group in every state, with dividers inside; the selected segment keeps its edge inside it. With no value no radio is checked, and with nothing chosen the box still says it is one control. Required is said to assistive technology and changes nothing visible: not yet answered stays neutral until the product sets an error, after Apply, which draws the box in the error colour with a prefixed message under it. Disabled takes the divider's boundary. Recenter is an action, so it is a button beside the group, not a segment.">
         <SegmentedStates />

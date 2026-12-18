@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { FocusScope } from 'react-aria/FocusScope';
-import type { AnchorRect } from '../../AnchoredTooltip';
+import type { AnchorRect } from '../../components/anchored-tooltip/AnchoredTooltip';
 import { Button } from '../../components/button/Button';
 import { useOverlayRoot } from '../../DatumRoot';
 import { focusBack, focusableIn, pressFocuses, useF6Route, useNextInteraction, useWorkingFocus, workingFocus } from '../../interaction';

@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { cx, ids, isRtl, nextIndex } from './internal';
-import { ReasonTip } from './Reason';
+import { ReasonTip } from './components/unavailable-with-a-reason/Reason';
 
 export type Option<V extends string> = {
   value: V;

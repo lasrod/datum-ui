@@ -1,6 +1,6 @@
 import { useCallback, useId, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { assignRef, cx, ids, useUnavailableWarning } from '../../internal';
-import { ReasonTip } from '../../Reason';
+import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
 
 export type ButtonVariant = 'secondary' | 'primary' | 'ghost' | 'danger';
 

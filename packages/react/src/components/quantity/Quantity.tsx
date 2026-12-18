@@ -18,9 +18,9 @@ import {
   type QuantityProblem,
   type QuantityValue,
 } from '@assurance-forge/datum-quantity';
-import { FieldLabel } from './Field';
-import { PropertyRow } from './Layout';
-import { cx } from './internal';
+import { FieldLabel } from '../../Field';
+import { PropertyRow } from '../../Layout';
+import { cx } from '../../internal';
 
 export interface QuantityFieldProps {
   label: ReactNode;

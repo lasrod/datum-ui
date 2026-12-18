@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AnchoredTooltip, DatumRoot, TOOLTIP_WARM, useAnchoredTooltip, type AnchoredTooltipState, type AnchoredTooltipTarget } from './index';
+import { AnchoredTooltip, DatumRoot, TOOLTIP_WARM, useAnchoredTooltip, type AnchoredTooltipState, type AnchoredTooltipTarget } from '../../index';
 
 /**
  * A canvas with no DOM node per term, as Assurance Forge's diagram is: the test stands in for its hit

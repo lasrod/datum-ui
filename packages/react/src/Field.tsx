@@ -3,7 +3,7 @@ import { assignRef, cx, ids, textOf, useUnavailableWarning } from './internal';
 import { useRootLang } from './DatumRoot';
 import { LanguageLabel, langOf, languageDetail, spokenLanguage, type LanguageProps } from './language';
 import { Menu, type MenuAction } from './Overlay';
-import { ReasonTip } from './Reason';
+import { ReasonTip } from './components/unavailable-with-a-reason/Reason';
 
 type FieldCommon = LanguageProps & {
   label: ReactNode;
