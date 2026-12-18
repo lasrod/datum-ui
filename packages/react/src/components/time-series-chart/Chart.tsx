@@ -311,13 +311,13 @@ export function TimeSeriesChart({
       chart.destroy();
       chartRef.current = null;
     };
-    // Created once per mount; later prop changes go through update() below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- created once per mount; later prop changes go through update() below
   }, []);
 
   const structure = JSON.stringify({ title, unit, s: series.map((s) => s.label), windowSeconds, domain, includeZero, references, timeAxis });
   useEffect(() => {
     chartRef.current?.update({ label: title, series, unit, window: windowSeconds, domain, includeZero, references, timeAxis });
-    // `structure` captures every value used here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `structure` captures every value used here
   }, [structure]);
 
   useEffect(() => {
@@ -336,14 +336,14 @@ export function TimeSeriesChart({
     appliedRevision.current = revision;
     chartRef.current?.setSamples(initialSamples ?? []);
     setHasData(Boolean(initialSamples?.length || sample));
-    // The revision is what says the samples changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the revision is what says the samples changed
   }, [revision]);
 
   useEffect(() => {
     if (!sample) return;
     chartRef.current?.push(sample.t, sample.values);
     setHasData(true);
-    // A sample is identified by its time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a sample is identified by its time
   }, [sample?.t, revision]);
 
   const shown = inspection?.values ?? sample?.values ?? initialSamples?.[initialSamples.length - 1]?.values ?? [];

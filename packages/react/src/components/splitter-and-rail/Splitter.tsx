@@ -99,10 +99,12 @@ export function Splitter({ label, orientation, value, min, max, grow = 'forward'
 
   const shown = clamp(value);
   const line = (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a focusable separator is a widget, moved by its arrow keys (APG window splitter)
     <div
       {...data}
       ref={ref}
       role="separator"
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a focusable separator is a widget, moved by its arrow keys (APG window splitter)
       tabIndex={0}
       aria-label={label}
       aria-orientation={orientation}

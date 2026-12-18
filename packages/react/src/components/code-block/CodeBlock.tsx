@@ -24,6 +24,7 @@ export function CodeBlock({ label, hideLabel, id, className, children, ...rest }
   return (
     <div className={cx('datum-field', className)}>
       <span id={labelId} className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'}>{label}</span>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolled block takes the focus so the keyboard can scroll it (WCAG 2.1.1) */}
       <pre id={id} className="datum-code-block" role="group" tabIndex={0} aria-labelledby={labelId} dir="ltr" translate="no" {...rest}>
         <code>{children}</code>
       </pre>

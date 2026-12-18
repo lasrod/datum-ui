@@ -168,6 +168,7 @@ export function QuantityField({
       {row ? <FieldLabel htmlFor={inputId} toggletip={toggletip}>{label}</FieldLabel> : (
         <label className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'} htmlFor={inputId}>{label}</label>
       )}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a press on the boundary gives the focus to the input, which takes the keys */}
       <div className="datum-quantity" data-editable="" data-unitless={unitless ? '' : undefined} data-state={view.pending ? 'pending' : undefined} onMouseDown={focusFromBoundary}>
         <input
           {...inputProps}

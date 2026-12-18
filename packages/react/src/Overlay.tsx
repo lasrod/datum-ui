@@ -200,7 +200,7 @@ export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAc
     watch.observe(trigger, { attributes: true, attributeFilter: ['aria-disabled', 'aria-busy'] });
     return () => watch.disconnect();
   }, [open]);
-  const leave = useMemo(() => ({ close: () => change(false), from: () => triggerRef.current }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const leave = useMemo(() => ({ close: () => change(false), from: () => triggerRef.current }), []);
   return (
     <MenuActionContext.Provider value={action}>
       <MenuLeaveContext.Provider value={leave}>
@@ -682,6 +682,7 @@ export function MenuBar({ label, children, className }: MenuBarProps) {
 
   return (
     <MenuBarContext.Provider value={{ open, setOpen }}>
+      {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- a composite: its one Tab stop is a title */}
       <div ref={ref} role="menubar" aria-label={label} className={cx('datum-menubar', className)} onKeyDown={onKeyDown} onFocus={onFocus}>
         {children}
       </div>
@@ -1019,7 +1020,7 @@ export function useContextMenu(options: UseContextMenuOptions = {}): ContextMenu
       const position = fromKey ? keyboardAt(event.currentTarget) : { x: event.clientX, y: event.clientY };
       if (request(event.currentTarget, event.target, position, fromKey ? 'keyboard' : 'pointer')) event.preventDefault();
     },
-  }), [request]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [request]);
 
   const close = useCallback(() => setState(null), []);
   const openAt = useCallback((position: ContextMenuPosition, source: ContextMenuSource = 'pointer', anchor: Element | null = null) => setState({ position, openedBy: source, anchor, row: null }), []);

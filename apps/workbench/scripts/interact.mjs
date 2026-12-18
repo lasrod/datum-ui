@@ -1778,7 +1778,7 @@ await workspaceChecks({ hash, check, open });
     await page.mouse.move(b.x + b.width + 40, y);
     return { found, zoom };
   };
-  const { found: g3, zoom } = await termsOn('G3');
+  const { found: g3 } = await termsOn('G3');
   check('definitions: G3\'s first line has its terms under the pointer, as the line boxes of the text', g3.length >= 2 && g3[0].id === 'g3:0', JSON.stringify(g3.map((t) => [t.id, Math.round(t.left), Math.round(t.right)])));
   const [hazard, unintended] = g3;
   await page.waitForTimeout(400);
@@ -1922,7 +1922,7 @@ for (const density of ['compact', 'touch']) {
     const plain = el.cloneNode(true);
     el.after(plain);
     const heading = plain.querySelector('h4');
-    heading.textContent = heading.textContent;
+    heading.textContent = heading.textContent; // eslint-disable-line no-self-assign -- flattens the heading's elements to its text
     const said = heights(plain)[0];
     plain.remove();
     const [h4, p] = el.children;

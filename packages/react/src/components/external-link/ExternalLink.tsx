@@ -17,6 +17,7 @@ const SPECIAL = new Set(['http', 'https', 'ws', 'wss', 'ftp', 'file']);
  * that are not format characters. A browser drops some of these and reads others as something else, so
  * the address shown would not be the address opened (#121).
  */
+// eslint-disable-next-line no-misleading-character-class -- each mark is refused on its own, not as a sequence
 const REFUSED = /[\p{Cc}\p{Cf}\p{Cs}\p{Z}\\͏ᅟᅠ᠋-᠏ㅤ︀-️ﾠ]/u;
 
 /**
@@ -173,7 +174,7 @@ export function ExternalLink({
   // no known display for a block, and would put a space in the link's name.
   const text = children ?? href;
   const [head, end] = typeof text === 'string' && text ? lastCharacter(text) : ['', ''];
-  const gap = /^[\x00-\x7f]/.test(opensLabel) ? ' ' : '';
+  const gap = /^\p{ASCII}/u.test(opensLabel) ? ' ' : '';
   return (
     <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={inCell || (!differs && !cut)}>
       <Focusable>

@@ -1,3 +1,4 @@
+/* eslint-disable jsx-a11y/no-interactive-element-to-noninteractive-role -- the table is laid out by grid, which drops its rows' and cells' roles, so they are stated */
 import { useState, type ReactNode } from 'react';
 import { Check, FileText } from 'lucide-react';
 import { Button, ListBox, Panel, PropertyGrid, PropertyRow, Status, StatusBar, StatusBarSpacer, Tabs, Toolbar, ToolbarGroup, ToolbarSpacer, type Tone } from '@assurance-forge/datum-react';

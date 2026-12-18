@@ -1,7 +1,7 @@
 // The Table's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
 // Table: one Tab stop, rows, headings, sort, the sticky head, cut cells
-export default async function tableChecks({ open, hash, check, active, box, windowState, longestTask }) {
+export default async function tableChecks({ open, hash, check, windowState, longestTask }) {
   {
     const page = await open(hash({ page: 'components' }));
     const surface = page.locator('[data-table-demo="live"]');

@@ -264,9 +264,10 @@ export function ConsequencePopover(props: ConsequencePopoverProps) {
   const me = useRef({ close });
   useEffect(() => {
     if (!open) return undefined;
-    if (current && current !== me.current) current.close();
-    current = me.current;
-    return () => { if (current === me.current) current = null; };
+    const mine = me.current;
+    if (current && current !== mine) current.close();
+    current = mine;
+    return () => { if (current === mine) current = null; };
   }, [open]);
 
   // Where it points: the anchor, what replaced it, or, if it went, where focus went. Kept inside the

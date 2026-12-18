@@ -177,6 +177,7 @@ function useSaidError(error: ReactNode, controlId: string, messageId: string) {
   // Undefined until the first render is in: an error the field starts with is its description, read when the
   // focus arrives, autofocus included, and is not said again.
   const last = useRef<string | null | undefined>(undefined);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs after every render on purpose: it compares the message as rendered, and sets state only when it changed
   useEffect(() => {
     const message = error ? document.getElementById(messageId) : null;
     // The message's own words, after its prefix.

@@ -1,6 +1,6 @@
 // The ConsequencePopover's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function consequencePopoverChecks({ hash, check, open, active, box }) {
+export default async function consequencePopoverChecks({ hash, check, open, active }) {
   // Consequence popover: informing with Undo, confirming after a menu command, and the menu's help
   {
     const page = await open(hash({ page: 'components' }));

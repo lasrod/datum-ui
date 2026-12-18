@@ -220,6 +220,7 @@ export function useRowWindow({ list, keys, attribute, keep, ancestors, enabled }
   }, [list, attribute]);
 
   useEffect(() => {
+    const seen = observed.current;
     const element = list.current;
     if (!enabled || !element) return;
     const onScroll = () => read(true);
@@ -251,7 +252,7 @@ export function useRowWindow({ list, keys, attribute, keep, ancestors, enabled }
       window.removeEventListener('resize', onScroll);
       resize?.disconnect();
       observer.current = null;
-      observed.current.clear();
+      seen.clear();
     };
   }, [enabled, list, read, measure]);
 

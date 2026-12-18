@@ -146,6 +146,7 @@ function useRowAction<V extends string>(
   // A menu whose trigger is gone, because its row was unselected, selected, removed or made unavailable, is closed:
   // nothing is marked for it and nothing acts on another row.
   const open = opened && (opened.hover ? pointedItem?.value === opened.value : selected?.value === opened.value) ? opened : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs after every render on purpose, and sets state only behind its guard
   useLayoutEffect(() => {
     if (opened && !open) setOpen(null);
   });
@@ -430,6 +431,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   // After the items change, give the focus back if the change lost it (#145, decisions/0050): its option
   // was mounted again under another group, removed, or moved and not given back. Only when the focus was in
   // the list and is now nowhere, so it is never taken from anything else.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs after every render on purpose, and sets state only behind its guard
   useLayoutEffect(() => {
     const was = held.current;
     const before = drawn.current;
@@ -581,6 +583,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     const descriptionId = text ? `${id}-${index}-description` : undefined;
     const itemLabel = <span className="datum-list-item-label" id={labelId}>{item.label}</span>;
     return (
+      // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- a press on the row; its keys are the listbox's, on the option
       <li
         key={item.value}
         role="option"

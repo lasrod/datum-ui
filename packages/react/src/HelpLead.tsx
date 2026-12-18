@@ -3,7 +3,7 @@
  * that ends in a Latin character ("Warning:"), a word joiner after full-width punctuation ("注意："),
  * which carries its own space.
  */
-export const leadSeparator = (lead: string) => (/[\x00-\x7f]$/.test(lead) ? '\u00a0' : '\u2060');
+export const leadSeparator = (lead: string) => (/\p{ASCII}$/u.test(lead) ? '\u00a0' : '\u2060');
 
 /** A warning's lead, as the product writes it, punctuation and all, in medium weight. */
 export function HelpLead({ lead }: { lead: string }) {

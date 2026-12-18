@@ -26,7 +26,8 @@
     "css:lint": "stylelint \"packages/css/src/**/*.css\"",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "check": "pnpm tokens:check && pnpm fonts:check && pnpm css:check && pnpm css:lint && pnpm registry:check && pnpm plugin:check && pnpm typecheck && pnpm test",
+    "lint": "eslint . --report-unused-disable-directives",
+    "check": "pnpm tokens:check && pnpm fonts:check && pnpm css:check && pnpm css:lint && pnpm lint && pnpm registry:check && pnpm plugin:check && pnpm typecheck && pnpm test",
     "quantity:bundle": "pnpm --filter @assurance-forge/datum-quantity build",
     "packages:build": "node scripts/build-packages.mjs",
     "release:pack": "node scripts/release-pack.mjs",
@@ -46,7 +47,13 @@
   },
   "version": "0.4.4",
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "esbuild": "^0.28.2",
-    "stylelint": "^18.2.0"
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "stylelint": "^18.2.0",
+    "typescript-eslint": "^8.76.0"
   }
 }

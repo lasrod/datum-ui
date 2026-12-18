@@ -226,6 +226,7 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
         }}
       />
       {typeof document === 'undefined' ? null : createPortal(
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keeps the toggletip open while the pointer is over its text (WCAG 1.4.13)
         <div
           ref={content}
           {...root}

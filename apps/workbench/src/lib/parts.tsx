@@ -87,7 +87,7 @@ function useLocalSim(initiallyPlaying: boolean, active: boolean): Sim {
 
 export function SimProvider({ playing = false, children }: { playing?: boolean; children: ReactNode }) {
   const sim = useLocalSim(playing, true);
-  // The setters are stable, so the value only changes with time, state or rate.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the setters are stable, so the value changes only with time, state or rate
   const value = useMemo(() => sim, [sim.t, sim.playing, sim.rate, sim.revision]);
   return <SimContext.Provider value={value}>{children}</SimContext.Provider>;
 }
@@ -204,6 +204,7 @@ export function TelemetryCharts({ limit = 60, setSpeed = 50, layout = 'stack', f
   // History is read once per seek; after that the charts receive live samples.
   const initial = useMemo(
     () => ({ speed: history(t, speedOf), acceleration: history(t, accelerationOf), lateral: history(t, lateralOf) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- history is read once per seek, which the revision marks
     [sim.revision],
   );
   const common = { window: WINDOW, height, formatTime: formatClock, emptyLabel: c.waitingForData, latestLabel: c.simTime, inspectingLabel: c.inspecting, revision: sim.revision };

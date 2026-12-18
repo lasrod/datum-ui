@@ -37,7 +37,7 @@ const overControl = (page) => page.evaluate(() => [...document.querySelectorAll(
       onControl: !!document.elementFromPoint(x, c.top + 0.5)?.closest('.datum-toggletip'),
     };
   }));
-export default async function toggletipChecks({ hash, check, open, active, box, timeAfterMove }) {
+export default async function toggletipChecks({ hash, check, open, active, timeAfterMove }) {
   // Toggletip: keys, focus, what closes it, hover timing, its caret, the flip, its hit area
   {
     const page = await open(hash({ page: 'components' }));

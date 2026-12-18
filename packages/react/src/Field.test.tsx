@@ -255,7 +255,6 @@ describe('Field, an error that comes while it has focus (#251)', () => {
   });
 
   it('says nothing for an error a field starts with, though it takes the focus as it is drawn', () => {
-    // eslint-disable-next-line jsx-a11y/no-autofocus
     render(<Field label="Language tag" error="Enter a language tag." autoFocus defaultValue="" />);
     expect(screen.getByRole('textbox', { name: 'Language tag' })).toHaveFocus();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
