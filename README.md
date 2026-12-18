@@ -21,6 +21,7 @@ packages/fonts      The IBM Plex faces and weights the styles use: woff2 files a
 packages/quantity   Framework-free quantity rules: parsing, stepping, bounds, drafts, plus a bundled ES module
 packages/charts     Framework-free canvas time-series charts (live telemetry), plus a bundled ES module
 packages/react      React 19 components: markup, ARIA and keyboard over the CSS (React Aria Components inside)
+api/                The public API of each published TypeScript package, generated; a change shows in review
 apps/workbench      Every component in every state, compositions, and product screen mock-ups
 plugins/datum-ui-experts   UI expert subagents + the DATUM design contract skill
 docs/               Design spec, component contract, integration guide, decisions, designs, backlog;

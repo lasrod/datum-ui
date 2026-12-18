@@ -15,10 +15,12 @@ use.
 - `pnpm plugin:sync`: copy `docs/` into the agents' plugin after editing docs
 - `pnpm registry`: check `docs/components.json` and rebuild `docs/component-status.md` after adding a
   component or changing its evidence (matrix, plain-HTML example, keyboard checks, screen-reader records)
+- `pnpm api`: rewrite `api/*.api.md`, the public API of each published TypeScript package, after changing
+  what a package exports, or a token. A change there is a change a consumer can see: read it in review.
 - `pnpm css:lint`: no raw colour, radius or spacing value in component CSS. One that is right is disabled on its line, with the reason.
 - `pnpm lint`: ESLint, with the rules of hooks and jsx-a11y. A rule broken on purpose is disabled on its line, with the reason.
 - `pnpm docs:check`: every document on the map (`docs/README.md`), every relative link leads somewhere, no claim word (`docs/style.md`).
-- `pnpm check`: types, tests, `lint`, `docs:check`, `css:lint` and generated-file checks. Run it before saying work is done.
+- `pnpm check`: types, tests, `lint`, `docs:check`, `css:lint`, the API reports and generated-file checks. Run it before saying work is done.
 - `pnpm accept`: interaction, vanilla consumer, axe and visual comparison in a real browser.
   `--update` rewrites baselines, after a person or reviewer has looked at what changed.
 - `pnpm release:pack`, `pnpm release:verify`: versioned tarballs, and a clean-consumer install.
@@ -31,8 +33,8 @@ use.
 
 - Generated files are committed and never edited by hand: `packages/tokens/dist/*`,
   `packages/css/dist/*`, `packages/fonts/dist/*`, `packages/charts/dist/*`, `packages/quantity/dist/*`, and
-  `plugins/datum-ui-experts/skills/datum-contract/reference/*`, `plugins/datum-ui-experts/LICENSE` and
-  `docs/component-status.md`.
+  `plugins/datum-ui-experts/skills/datum-contract/reference/*`, `plugins/datum-ui-experts/LICENSE`,
+  `docs/component-status.md` and `api/*.api.md`.
 - `LICENSE` covers everything the author wrote here (`docs/decisions/0034`). Third-party material
   keeps its own licence and is listed in `THIRD_PARTY_NOTICES.md`; add any new one there.
 - Every component works as plain HTML plus `@assurance-forge/datum-css`, because the geodata viewer has
