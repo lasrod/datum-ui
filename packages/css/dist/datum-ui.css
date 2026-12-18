@@ -433,7 +433,7 @@
  * scroll of what holds the button. One open at a time, toggletips included. An icon-only
  * button shows its reason where its name tooltip would be; the name stays in aria-label.
  * vanilla.html has a script that does this. The same markup and rules serve a status-bar
- * button (layout.css) and a checkbox (field.css).
+ * button (layout.css) and a checkbox (checkbox.css).
  */
 @layer datum.components {
   .datum-button {
@@ -702,7 +702,7 @@
     }
   }
 }
-/* Field, input, quantity input, checkbox
+/* Field, input, quantity input
  *
  *   <div class="datum-field">
  *     <label class="datum-field-label" for="w">Lane width</label>
@@ -833,25 +833,6 @@
  *     <label class="datum-field-label" for="tag">Language tag</label>
  *     <div class="datum-input-group"><input id="tag" class="datum-input datum-mono" value="en-GB"></div>
  *   </div>
- *
- *   <label class="datum-checkbox"><input type="checkbox" checked><span>Snap to grid</span></label>
- *
- * A checkbox that cannot be changed now, but will be, is unavailable rather than disabled
- * (decisions/0038): aria-disabled="true" on the input, which keeps its Tab stop, its focus ring
- * and its mark, and looks as a disabled one does, with a box border that can be seen. The reason follows the label, never
- * inside it, where it would join the name: the input's description, always in the page, then a
- * polite region that is empty until a press, then the surface that shows it.
- *
- *   <label class="datum-checkbox"><input type="checkbox" checked aria-disabled="true"
- *       aria-describedby="snap-why"><span>Snap to grid</span></label>
- *   <span class="datum-visually-hidden" id="snap-why">Snapping needs a validated map</span>
- *   <span class="datum-visually-hidden" role="status"></span>
- *   <div class="datum-tooltip" popover="manual" aria-hidden="true">Snapping needs a validated map</div>
- *
- * aria-disabled does not stop a native checkbox: the page cancels the click on the label
- * (preventDefault), which keeps the box as it was, mixed included, and covers Space. The
- * surface is the tooltip (overlay.css), centred under the whole row, 4px clear (8px while the box shows its focus ring); when it shows
- * and what closes it are button.css's, since an unavailable button says why the same way.
  */
 @layer datum.components {
   .datum-field {
@@ -1282,6 +1263,75 @@
     user-select: none;
   }
 
+  @media (forced-colors: active) {
+    .datum-input:disabled {
+      color: GrayText;
+    }
+
+    /* The glyph is a mask over its colour: kept in the system's text colour. A chip's fill would be Canvas, rubbing
+       out the control's top edge under it, so open keeps a boundary instead, as the toggletip's mark does. */
+    .datum-field-label-action {
+      color: ButtonText;
+    }
+
+    .datum-field-label-action::after {
+      forced-color-adjust: none;
+      background: ButtonText;
+    }
+
+    .datum-field-label-action:is(:hover, :active, [aria-expanded="true"])::before {
+      background: none;
+    }
+
+    .datum-field-label-action[aria-expanded="true"]::before {
+      outline: var(--datum-stroke-structural) solid ButtonText;
+      outline-offset: calc(-1 * var(--datum-stroke-structural));
+    }
+
+    .datum-field-label-action:focus-visible::before {
+      outline: var(--datum-focus-width) solid Highlight;
+    }
+
+    /* Link colour and an underline at rest: without them the action reads as static text, where the secondary
+       button it replaced kept a boundary (#289). */
+    .datum-field-action {
+      color: LinkText;
+      text-decoration: underline;
+    }
+
+    .datum-field-action:is(:disabled, [aria-disabled="true"]) {
+      color: GrayText;
+      text-decoration: none;
+    }
+
+    .datum-input-group:has(.datum-input:disabled),
+    :is(input, textarea).datum-input:not(.datum-input-group > *):disabled {
+      border-color: GrayText;
+    }
+  }
+}
+/* Checkbox
+ *
+ *   <label class="datum-checkbox"><input type="checkbox" checked><span>Snap to grid</span></label>
+ *
+ * A checkbox that cannot be changed now, but will be, is unavailable rather than disabled
+ * (decisions/0038): aria-disabled="true" on the input, which keeps its Tab stop, its focus ring
+ * and its mark, and looks as a disabled one does, with a box border that can be seen. The reason follows the label, never
+ * inside it, where it would join the name: the input's description, always in the page, then a
+ * polite region that is empty until a press, then the surface that shows it.
+ *
+ *   <label class="datum-checkbox"><input type="checkbox" checked aria-disabled="true"
+ *       aria-describedby="snap-why"><span>Snap to grid</span></label>
+ *   <span class="datum-visually-hidden" id="snap-why">Snapping needs a validated map</span>
+ *   <span class="datum-visually-hidden" role="status"></span>
+ *   <div class="datum-tooltip" popover="manual" aria-hidden="true">Snapping needs a validated map</div>
+ *
+ * aria-disabled does not stop a native checkbox: the page cancels the click on the label
+ * (preventDefault), which keeps the box as it was, mixed included, and covers Space. The
+ * surface is the tooltip (overlay.css), centred under the whole row, 4px clear (8px while the box shows its focus ring); when it shows
+ * and what closes it are button.css's, since an unavailable button says why the same way.
+ */
+@layer datum.components {
   /* Checkbox: native input, so keyboard, form and AT semantics are untouched. */
   .datum-checkbox {
     display: inline-flex;
@@ -1368,7 +1418,6 @@
       background: CanvasText;
     }
 
-    .datum-input:disabled,
     .datum-checkbox:has(> input:is(:disabled, [aria-disabled="true"])) {
       color: GrayText;
     }
@@ -1381,47 +1430,6 @@
 
     .datum-checkbox > input:is(:disabled, [aria-disabled="true"])::before {
       background: GrayText;
-    }
-
-    /* The glyph is a mask over its colour: kept in the system's text colour. A chip's fill would be Canvas, rubbing
-       out the control's top edge under it, so open keeps a boundary instead, as the toggletip's mark does. */
-    .datum-field-label-action {
-      color: ButtonText;
-    }
-
-    .datum-field-label-action::after {
-      forced-color-adjust: none;
-      background: ButtonText;
-    }
-
-    .datum-field-label-action:is(:hover, :active, [aria-expanded="true"])::before {
-      background: none;
-    }
-
-    .datum-field-label-action[aria-expanded="true"]::before {
-      outline: var(--datum-stroke-structural) solid ButtonText;
-      outline-offset: calc(-1 * var(--datum-stroke-structural));
-    }
-
-    .datum-field-label-action:focus-visible::before {
-      outline: var(--datum-focus-width) solid Highlight;
-    }
-
-    /* Link colour and an underline at rest: without them the action reads as static text, where the secondary
-       button it replaced kept a boundary (#289). */
-    .datum-field-action {
-      color: LinkText;
-      text-decoration: underline;
-    }
-
-    .datum-field-action:is(:disabled, [aria-disabled="true"]) {
-      color: GrayText;
-      text-decoration: none;
-    }
-
-    .datum-input-group:has(.datum-input:disabled),
-    :is(input, textarea).datum-input:not(.datum-input-group > *):disabled {
-      border-color: GrayText;
     }
   }
 }

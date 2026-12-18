@@ -20,15 +20,6 @@ describe('nextIndex', () => {
   });
 });
 
-describe('Field', () => {
-  it('announces unit and error, and marks the input invalid', () => {
-    render(<Field label="Lane width" unit="m" error="Must be at least 2.50 m" defaultValue="1" numeric />);
-    const input = screen.getByLabelText('Lane width');
-    expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(input).toHaveAccessibleDescription('m Error: Must be at least 2.50 m');
-  });
-});
-
 describe('Tabs', () => {
   it('has one tab stop and moves selection with arrow keys', async () => {
     const user = userEvent.setup();

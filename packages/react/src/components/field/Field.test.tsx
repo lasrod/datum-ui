@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ChoiceField, DatumRoot, Field, FieldAction, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, langOf } from './index';
+import { ChoiceField, DatumRoot, Field, FieldAction, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, langOf } from '../../index';
 
 describe('Field, multiline', () => {
   it('is a named text area with its hint as its description', () => {
@@ -423,5 +423,14 @@ describe('FieldAction, a text action under a field (decisions/0066)', () => {
     await user.click(action);
     expect(add).not.toHaveBeenCalled();
     expect(screen.getByRole('status')).toHaveTextContent('A case holds up to 2 descriptions');
+  });
+});
+
+describe('Field', () => {
+  it('announces unit and error, and marks the input invalid', () => {
+    render(<Field label="Lane width" unit="m" error="Must be at least 2.50 m" defaultValue="1" numeric />);
+    const input = screen.getByLabelText('Lane width');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription('m Error: Must be at least 2.50 m');
   });
 });

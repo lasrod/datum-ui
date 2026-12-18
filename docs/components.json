@@ -12,7 +12,7 @@
     { "exports": ["tableColumns"], "react": "packages/react/src/components/table/Table.tsx", "purpose": "Column widths for a product that lays out its own table." },
     { "exports": ["WorkspaceSizes"], "react": "packages/react/src/components/workspace/Workspace.tsx", "purpose": "Saved dock sizes." },
     { "exports": ["nextIndex"], "react": "packages/react/src/internal.ts", "purpose": "Roving index with wrap, skips and right-to-left; shared by the composites." },
-    { "exports": ["langOf", "languageCode", "languageName"], "react": "packages/react/src/language.tsx", "purpose": "The lang of an element whose text is in a language, the language's code as a label shows it, and its name in the interface's language, for a product that marks or labels a language itself (decisions/0051)." }
+    { "exports": ["langOf", "languageCode", "languageName"], "react": "packages/react/src/components/field/language.tsx", "purpose": "The lang of an element whose text is in a language, the language's code as a label shows it, and its name in the interface's language, for a product that marks or labels a language itself (decisions/0051)." }
   ],
   "components": [
     {
@@ -33,9 +33,9 @@
     {
       "name": "Field",
       "exports": ["Field", "FieldLabel", "ReadOnlyField", "LanguageLabel", "FieldMenu", "FieldAction"],
-      "react": ["packages/react/src/Field.tsx", "packages/react/src/language.tsx"],
-      "css": ["packages/css/src/field.css"],
-      "tests": ["packages/react/src/Field.test.tsx", "packages/react/src/datum.test.tsx"],
+      "react": ["packages/react/src/components/field/Field.tsx", "packages/react/src/components/field/language.tsx"],
+      "css": ["packages/css/src/components/field/field.css"],
+      "tests": ["packages/react/src/components/field/Field.test.tsx"],
       "matrix": ["Field", "Multi-line field", "Field in a language", "Field action"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-field" },
@@ -47,13 +47,13 @@
       "contract": ["Fields", "Editing"],
       "decisions": ["0015", "0016", "0042", "0051", "0060", "0066"],
       "keyboard": [
-        { "in": "packages/react/src/Field.test.tsx", "label": "takes new lines from Enter" },
+        { "in": "packages/react/src/components/field/Field.test.tsx", "label": "takes new lines from Enter" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "the field keeps focus after Enter" },
-        { "in": "packages/react/src/Field.test.tsx", "label": "is no Tab stop: Tab goes from the mark to the control" },
+        { "in": "packages/react/src/components/field/Field.test.tsx", "label": "is no Tab stop: Tab goes from the mark to the control" },
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "language field: Tab passes over a read-only field, which is not a Tab stop" },
-        { "in": "packages/react/src/Field.test.tsx", "label": "comes after the mark and the status, last in the row, so Tab goes mark, action, control" },
+        { "in": "packages/react/src/components/field/Field.test.tsx", "label": "comes after the mark and the status, last in the row, so Tab goes mark, action, control" },
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "field action: Tab goes from the mark to the action, then to the control" },
-        { "in": "packages/react/src/Field.test.tsx", "label": "where the list cannot grow, is unavailable with its reason: a Tab stop, a press says why and adds nothing (#288)" },
+        { "in": "packages/react/src/components/field/Field.test.tsx", "label": "where the list cannot grow, is unavailable with its reason: a Tab stop, a press says why and adds nothing (#288)" },
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "list-end action: adding moves focus into the first field of the new item, whose label is the announcement" },
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "list-end action: Escape on the empty new item removes it and puts focus back on the action" }
       ],
@@ -62,8 +62,8 @@
     {
       "name": "Checkbox",
       "exports": ["Checkbox"],
-      "react": ["packages/react/src/Field.tsx"],
-      "css": ["packages/css/src/field.css"],
+      "react": ["packages/react/src/components/checkbox/Checkbox.tsx"],
+      "css": ["packages/css/src/components/checkbox/checkbox.css"],
       "tests": ["packages/react/src/components/unavailable-with-a-reason/Reason.test.tsx", "packages/react/src/components/toggletip/Toggletip.test.tsx"],
       "matrix": ["Checkbox"],
       "html": [

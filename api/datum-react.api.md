@@ -500,7 +500,7 @@ Types the exports use that the package does not export by name, such as a compon
 meets them through the exports, so a change to them is a change to the API.
 
 ```ts
-// src/Field.tsx
+// src/components/checkbox/Checkbox.tsx
 type CheckboxProps = Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, "type"> & { label: ReactNode; indeterminate?: boolean; toggletip?: ReactNode; unavailable?: boolean; reason?: string; };
 
 // src/components/choice-field/ChoiceField.tsx
@@ -521,7 +521,7 @@ type DatumRootProps<T extends ElementType> = { as?: T; theme?: Theme; palette?: 
 // src/Overlay.tsx
 type DialogProps = { title: ReactNode; toggletip?: ReactNode; open: boolean; onOpenChange: (open: boolean) => void; actions: (close: () => void) => ReactNode; role?: "dialog" | "alertdialog"; description?: ReactNode; initialFocus?: RefObject<HTMLElement | null> | string; returnFocus?: () => HTMLElement | null; children?: ReactNode; className?: string; };
 
-// src/Field.tsx
+// src/components/field/Field.tsx
 type FieldCommon = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; };
 
 // src/Overlay.tsx
@@ -557,7 +557,7 @@ type MenuProps = { label: string; trigger: ReactElement<DOMAttributes<FocusableE
 // src/Overlay.tsx
 type MenuSectionProps = { title?: ReactNode; label?: string; selection?: "single" | "multiple"; selected?: readonly string[]; onSelectionChange?: (selected: string[]) => void; children: ReactNode; };
 
-// src/Field.tsx
+// src/components/field/Field.tsx
 type MultiLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<TextareaHTMLAttributes<HTMLTextAreaElement>, HTMLTextAreaElement>, "rows"> & { multiline: true; rows?: number; maxRows?: number | null; unit?: never; numeric?: never; };
 
 // src/internal.ts
@@ -593,7 +593,7 @@ type SectionProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLD
 // src/Selection.tsx
 type SegmentedProps<V extends string> = { legend: ReactNode; showLegend?: boolean; toggletip?: ReactNode; options: ReadonlyArray<Option<V>>; value: V | null; onChange: (value: V) => void; name?: string; disabled?: boolean; required?: boolean; hint?: ReactNode; error?: ReactNode; invalid?: boolean; errorLabel?: ReactNode; 'aria-describedby'?: string; className?: string; ref?: Ref<HTMLFieldSetElement>; };
 
-// src/Field.tsx
+// src/components/field/Field.tsx
 type SingleLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, "size"> & { multiline?: false; unit?: ReactNode; numeric?: boolean; rows?: never; maxRows?: never; };
 
 // src/components/splitter-and-rail/Splitter.tsx
