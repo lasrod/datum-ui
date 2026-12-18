@@ -56,7 +56,7 @@ The cursor clears when the focus and the pointer have both left the plot, or the
 ## Assistive technology
 
 - **Role and name:** a slider named by the title, with `aria-valuetext` of the time and each series' value with its
-  unit, after "Latest" or the product's `inspectingLabel`.
+  unit, after `latestLabel` ("Latest") or, at an earlier moment, `inspectingLabel` ("Inspecting").
 - **Changes:** the value text changes on a key only; data that scrolls under a still cursor says nothing. An
   unfocused plot keeps its text current about once a second, for browsing.
 - **Header:** the main reading carries its series' name in hidden text; keys are hidden.

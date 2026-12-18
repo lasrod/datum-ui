@@ -48,7 +48,7 @@ composition's; the Workspace's is in the contract's [Workspace](../component-con
 ## Assistive technology
 
 - **Role and name:** a separator named by `label` ("Resize outliner"), with `aria-orientation`, `aria-valuenow`,
-  `aria-valuemin` and `aria-valuemax` in whole rem, `aria-valuetext` such as "14 rem", and `aria-controls` where
+  `aria-valuemin` and `aria-valuemax` in whole rem, `aria-valuetext` such as "14 rem" (`valueText`, copy), and `aria-controls` where
   the panel has an id. A `hint` shows in a tooltip on hover and focus.
 - **The rail:** a group named by its label; each button is named by its view's label alone, and `aria-expanded`
   says that it is closed (#100).

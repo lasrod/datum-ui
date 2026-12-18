@@ -83,8 +83,8 @@ const TIP_GAP = 2;
  * that is in the page, empty, from the start. Escape, a press outside, a wheel or a scroll of what holds
  * it, and focus leaving it close it. Tab from an open one reaches its link.
  *
- * Put it straight after the label's last word, with no space: it carries a word joiner so it never
- * wraps alone. Never inside a `<label>`: its name would join the control's (`Checkbox`, `Field`,
+ * Put it straight after the label's last word, with no space: a browser may still wrap it alone
+ * before the inline-block, so its host keeps it there by not wrapping its line (component-contract.md). Never inside a `<label>`: its name would join the control's (`Checkbox`, `Field`,
  * `Select`, `Section` and `Dialog` have a `toggletip` slot). Not for an instruction someone needs to fill a field (WCAG 3.3.2): that is the
  * field's `hint`. Not for an icon-only control's name: that is a `Tooltip`.
  */
@@ -200,7 +200,8 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
 
   return (
     <>
-      {/* A word joiner: the mark never wraps away from the label's last word. */}
+      {/* A word joiner, against a break between the label and the mark. It does not hold one a browser makes
+          before an inline-block: the host does, by not wrapping its line (component-contract.md). */}
       {'⁠'}
       <button
         ref={trigger}

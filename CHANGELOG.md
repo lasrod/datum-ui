@@ -8,6 +8,9 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `Splitter` takes `valueText`, the size a screen reader says, from the size in rem (#312). It was a fixed English
+  "12 rem"; the default is the same, and `Workspace` passes its copy's `splitterValue` to its splitters. Nothing to
+  migrate.
 - `Table` takes `unavailable`, a function of a row that gives why the row cannot be acted on now, such as a record
   already cited (#298, `docs/decisions/0071`). The row stays selectable and in the arrows' order, with
   `aria-disabled="true"` and its reason as its description; it is drawn as an unavailable list item is, in
@@ -36,6 +39,11 @@ break the contract, and this file says how to migrate. See
 
 ### Changed
 
+- A time-series chart says "Inspecting" before the values at a moment that is not the latest, as it says "Latest"
+  before the latest ones (#312). `inspectingLabel` had no default, in `TimeSeriesChart` and in
+  `@assurance-forge/datum-charts`, so an inspected moment was said with no word before it. Pass `inspectingLabel` to
+  translate it. Its module is now `time-series-chart/TimeSeriesChart.tsx`, named as its folder; the package's
+  exports are the same.
 - **Breaking, for 0.5.0: `@assurance-forge/datum-css/src/*` is gone** (`decisions/0044`, #60). Every component's
   styles now have a folder of their own, so the package no longer exports its source layout. Import the whole
   package (`@assurance-forge/datum-css`, or `/bundle.css` without a CSS `@import` resolver), or one component's
@@ -78,6 +86,10 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
+- `Steps` keys its steps by place, so two steps with the same name no longer collide (#312).
+- `vanilla.html` shows `Steps` in plain HTML; the registry rows of Steps, the time-series chart and List list the
+  decisions and plain HTML they lacked; stale comments on the toggletip's word joiner say what
+  the contract does; and the progress bar's indeterminate cycle says why its 1600ms is not a motion token (#312).
 - An unavailable `Select` option's reason, a `Select` option's `detail` and a `MenuItem`'s `note` no longer fail
   axe's `label-content-name-mismatch` (serious) (#315). Each is the element's description, not part of its name, but
   its words were text inside the element that carries the role, so axe counted them in its visible label, and a

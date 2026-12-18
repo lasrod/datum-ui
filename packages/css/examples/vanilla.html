@@ -498,6 +498,12 @@
     <!-- A way out to an address (external-link.css): a real link, checked first, the arrow drawn by the CSS. -->
     <p class="datum-meta sources-credit">Road data:
       <a class="datum-external-link" href="https://example.org/road-data/licence" target="_blank" rel="noopener noreferrer">licence and contributors<span class="datum-visually-hidden"> (opens in a new tab)</span></a></p>
+    <!-- The stages of loading the area (steps.css): a list, not a wizard; each state a word with a shape. -->
+    <ol class="datum-steps" role="list" aria-label="Loading the area">
+      <li class="datum-step" data-state="done"><span class="datum-step-name">Terrain</span><span class="datum-status" data-tone="success">Done</span></li>
+      <li class="datum-step" data-state="current" aria-current="step"><span class="datum-step-name">Buildings</span><span class="datum-status" data-tone="info">In progress</span></li>
+      <li class="datum-step" data-state="waiting"><span class="datum-step-name">Night lights</span><span class="datum-status">Waiting</span></li>
+    </ol>
   </section>
 
   <section class="overlay bottom" data-datum data-datum-theme="dark" data-datum-density="compact" aria-label="Viewer performance">

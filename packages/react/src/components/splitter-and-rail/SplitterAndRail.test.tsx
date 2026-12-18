@@ -52,6 +52,11 @@ describe('Splitter', () => {
     expect(splitter).toHaveAttribute('aria-valuetext', '9 rem');
   });
 
+  it('says its size in the product\'s words', () => {
+    render(<Splitter label="Resize dock" orientation="horizontal" value={12.4} min={9} max={20} onChange={() => {}} valueText={(rem) => `${rem} レム`} />);
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuetext', '12 レム');
+  });
+
   it('closes the panel with Enter', async () => {
     const user = userEvent.setup();
     let closed = false;

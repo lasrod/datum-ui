@@ -22,6 +22,8 @@ type SplitterProps = {
   controls?: string;
   /** How to use it, shown on hover and focus. Localise it. */
   hint?: string;
+  /** The size said by a screen reader, from the size in rem, rounded (copy: pass the translation). */
+  valueText?: (rem: number) => string;
   className?: string;
   /** Hooks for a composition's placement, such as `data-dock` in a workspace. */
   [data: `data-${string}`]: string | undefined;
@@ -38,7 +40,7 @@ const COLLAPSE_PAST = 3;
  * keys resize, Shift takes bigger steps, Home and End go to the limits, and Enter
  * closes the panel. Sizes are in rem, so they follow the text size.
  */
-export function Splitter({ label, orientation, value, min, max, grow = 'forward', onChange, onCollapse, onReset, controls, hint, className, ...data }: SplitterProps) {
+export function Splitter({ label, orientation, value, min, max, grow = 'forward', onChange, onCollapse, onReset, controls, hint, valueText = (rem) => `${rem} rem`, className, ...data }: SplitterProps) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ from: number; size: number; rem: number; sign: number; reached: number } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -111,7 +113,7 @@ export function Splitter({ label, orientation, value, min, max, grow = 'forward'
       aria-valuenow={Math.round(shown)}
       aria-valuemin={Math.round(min)}
       aria-valuemax={Math.round(Math.max(min, max))}
-      aria-valuetext={`${Math.round(shown)} rem`}
+      aria-valuetext={valueText(Math.round(shown))}
       aria-controls={controls}
       className={cx('datum-splitter', className)}
       data-orientation={orientation}

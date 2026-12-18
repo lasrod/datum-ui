@@ -20,8 +20,8 @@
  *   <p class="datum-toggletip-text"><strong class="datum-help-lead">Warning:</strong>&nbsp;This value overrides the template's.</p>
  *
  * The button draws its glyph (Lucide circle-help, or triangle-alert for data-variant="warning"): leave
- * it empty. It goes straight after the label's last word with a word joiner (&#8288;, U+2060), so it
- * never wraps alone, and never inside a <label>, whose name it would join: after a checkbox's label in a
+ * it empty. It goes straight after the label's last word with a word joiner (&#8288;, U+2060); a browser
+ * may still wrap before an inline-block, so its host keeps it with the label by not wrapping its line. Never inside a <label>, whose name it would join: after a checkbox's label in a
  * .datum-checkbox-group, after a field's in a .datum-field-label-row (a quantity field's too, and a
  * segmented control's shown legend, which is one: segmented-control.css), after a section's title in a
  * .datum-section-header-row (never inside its <summary> or button), after a dialog's in a

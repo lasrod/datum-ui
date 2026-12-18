@@ -573,7 +573,7 @@ function createTimeSeriesChart(plot, initial) {
     spokenAt = performance.now();
   }
   function spokenText(inspection) {
-    if (inspection) return `${inspection.fraction < 1 && options.inspectingLabel ? `${options.inspectingLabel}: ` : ""}${describe(inspection)}`;
+    if (inspection) return `${inspection.fraction < 1 ? `${options.inspectingLabel ?? "Inspecting"}: ` : ""}${describe(inspection)}`;
     const latest = inspect(LATEST);
     if (!latest) return options.emptyLabel ?? "Waiting for data";
     return `${options.latestLabel ?? "Latest"}: ${describe(latest)}`;

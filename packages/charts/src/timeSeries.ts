@@ -107,7 +107,7 @@ export interface TimeSeriesOptions {
   latestLabel?: string;
   /** Spoken for a series with no value at that moment. */
   missingLabel?: string;
-  /** Spoken before values at a moment that is not the latest. */
+  /** Spoken before values at a moment that is not the latest. Defaults to "Inspecting". */
   inspectingLabel?: string;
   /** Called whenever the inspected sample changes, including while data scrolls under a still cursor. */
   onInspect?: (inspection: Inspection | null) => void;
@@ -541,7 +541,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
   }
 
   function spokenText(inspection: Inspection | null) {
-    if (inspection) return `${inspection.fraction < 1 && options.inspectingLabel ? `${options.inspectingLabel}: ` : ''}${describe(inspection)}`;
+    if (inspection) return `${inspection.fraction < 1 ? `${options.inspectingLabel ?? 'Inspecting'}: ` : ''}${describe(inspection)}`;
     const latest = inspect(LATEST);
     if (!latest) return options.emptyLabel ?? 'Waiting for data';
     return `${options.latestLabel ?? 'Latest'}: ${describe(latest)}`;

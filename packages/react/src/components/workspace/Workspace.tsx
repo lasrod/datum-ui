@@ -144,6 +144,8 @@ export interface WorkspaceCopy {
   show: (name: string) => string;
   resize: (name: string) => string;
   splitterHint: string;
+  /** A splitter's size, said by a screen reader, from the size in rem, rounded. */
+  splitterValue: (rem: number) => string;
   /** The side docks as one, at the medium tier. */
   sideDock: string;
   sideDockInText: string;
@@ -154,6 +156,7 @@ const COPY: WorkspaceCopy = {
   show: (name) => `Show ${name}`,
   resize: (name) => `Resize ${name}`,
   splitterHint: 'Drag to resize. Double-click to reset.',
+  splitterValue: (rem) => `${rem} rem`,
   sideDock: 'Side dock',
   sideDockInText: 'side dock',
 };
@@ -750,7 +753,7 @@ export function Workspace({
             </div>,
             view === last ? null : (
               <Splitter key={`${view.id}-seam`} data-view={view.id} label={copy.resize(name)} orientation={along === 'block' ? 'horizontal' : 'vertical'}
-                controls={id} hint={copy.splitterHint} value={bounds.size} min={Math.min(bounds.min, bounds.size)} max={bounds.max}
+                controls={id} hint={copy.splitterHint} valueText={copy.splitterValue} value={bounds.size} min={Math.min(bounds.min, bounds.size)} max={bounds.max}
                 onChange={(value) => resizeView(host, view, value)} onCollapse={() => hideView(host, view)} onReset={() => resizeView(host, view, null)} />
             ),
           ];
@@ -782,7 +785,7 @@ export function Workspace({
   function splitterOf(position: Position, host: Host, controls: string, bounds: { size: number; min: number; max: number }) {
     return (
       <Splitter data-dock={host.id} label={copy.resize(host.nameInText)} orientation={position === 'bottom' ? 'horizontal' : 'vertical'}
-        grow={position === 'start' ? 'forward' : 'backward'} controls={controls} hint={copy.splitterHint}
+        grow={position === 'start' ? 'forward' : 'backward'} controls={controls} hint={copy.splitterHint} valueText={copy.splitterValue}
         value={bounds.size} min={Math.min(bounds.min, bounds.size)} max={bounds.max}
         onChange={(value) => resize(host, value)} onCollapse={() => close(host)} onReset={() => resize(host, null)} />
     );

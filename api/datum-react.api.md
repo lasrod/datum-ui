@@ -422,6 +422,7 @@ interface WorkspaceCopy {
   sideDock: string;
   sideDockInText: string;
   splitterHint: string;
+  splitterValue: (rem: number) => string;
 }
 
 interface WorkspaceDock {
@@ -527,7 +528,7 @@ type FieldCommon = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint
 // src/components/tooltip/Tooltip.tsx
 type FocusableElement = ReactElement<DOMAttributes<FocusableElement>, string>;
 
-// src/components/time-series-chart/Chart.tsx
+// src/components/time-series-chart/TimeSeriesChart.tsx
 type GroupLayout = "stack" | "row";
 
 // src/components/list/List.tsx
@@ -597,7 +598,7 @@ type SegmentedProps<V extends string> = { legend: ReactNode; showLegend?: boolea
 type SingleLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, "size"> & { multiline?: false; unit?: ReactNode; numeric?: boolean; rows?: never; maxRows?: never; };
 
 // src/components/splitter-and-rail/Splitter.tsx
-type SplitterProps = { [data: `data-${string}`]: string | undefined; label: string; orientation: "vertical" | "horizontal"; value: number; min: number; max: number; grow?: "forward" | "backward"; onChange: (value: number) => void; onCollapse?: () => void; onReset?: () => void; controls?: string; hint?: string; className?: string; };
+type SplitterProps = { [data: `data-${string}`]: string | undefined; label: string; orientation: "vertical" | "horizontal"; value: number; min: number; max: number; grow?: "forward" | "backward"; onChange: (value: number) => void; onCollapse?: () => void; onReset?: () => void; controls?: string; hint?: string; valueText?: (rem: number) => string; className?: string; };
 
 // src/components/status-bar-button/StatusBarButton.tsx
 type StatusBarButtonProps = Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { children: ReactNode; tone?: StatusBarButtonTone; progress?: StatusBarButtonProgress; unavailable?: boolean; reason?: string; };

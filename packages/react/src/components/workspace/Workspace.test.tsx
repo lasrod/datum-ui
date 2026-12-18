@@ -231,6 +231,14 @@ describe('Workspace, a dock that stacks its views', () => {
     expect(screen.getByRole('button', { name: 'Hide Argument navigator' })).toBeInTheDocument();
   });
 
+  it('says a splitter\'s size in the product\'s words (#312)', () => {
+    layoutOf({ root: 1600, start: 224, surface: [800, 600] });
+    const { start, end, bottom } = docks();
+    render(<Workspace centreLabel="Viewport" layout={ALL_OPEN} onLayoutChange={() => {}} copy={{ splitterValue: (rem) => `${rem} レム` }}
+      start={start} end={end} bottom={bottom}><canvas aria-label="Scene" /></Workspace>);
+    expect(screen.getByRole('separator', { name: 'Resize Outliner' })).toHaveAttribute('aria-valuetext', '14 レム');
+  });
+
   it('puts a splitter on the seam between two views, and none after the last', () => {
     render(<Stacked />);
     const seam = screen.getByRole('separator', { name: 'Resize case explorer' });

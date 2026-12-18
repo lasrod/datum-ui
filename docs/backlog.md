@@ -174,9 +174,7 @@ Known gaps, found while building v0.2. Highest value first.
   light (both change the line). `aria-controls` on a button that opens a panel, once a panel has a stable
   id: the workbench's docks have none.
 - Status bar, the rest: a button whose own label is longer than the bar wraps at the
-  metadata line height, so that row is not a multiple of 24px. `Notice` stands 8px above a one-row bar
-  and covers the upper rows of a wrapped one (seen in the Diagram workspace at 1024px in Japanese, with a
-  message): the offset could follow the bar's height. An `info` tone, and a busy (indeterminate) track,
+  metadata line height, so that row is not a multiple of 24px. An `info` tone, and a busy (indeterminate) track,
   if a product needs them. Assurance Forge's four status-bar buttons and `StatusAction` are not yet
   moved. To check: NVDA and VoiceOver on the button's name, the message region and a keyed repeat;
   Firefox and Safari (`align-content` centres a plain item in its 24px row only from Firefox 125 and
