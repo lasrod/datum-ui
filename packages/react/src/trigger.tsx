@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useCallback, type ComponentProps, type ReactNode, type Ref, type SyntheticEvent } from 'react';
+import { cloneElement, isValidElement, useCallback, type ComponentProps, type ReactElement, type ReactNode, type Ref, type SyntheticEvent } from 'react';
 import { mergeProps } from 'react-aria/mergeProps';
 import type { Pressable } from 'react-aria-components';
 import { assignRef, textOf } from './internal';
@@ -35,7 +35,7 @@ const PRESS_STARTS = ['onPointerDown', 'onMouseDown', 'onTouchStart', 'onKeyDown
  * ends in a DATUM button counts too. It is `Pressable`'s child: what React Aria gives it goes on to the trigger,
  * and the trigger's own handlers are called either way.
  */
-export function Opener({ trigger, tip, ref, ...given }: { trigger: PressableElement; tip?: string; ref?: Ref<HTMLElement> }) {
+export function Opener({ trigger, tip, ref, ...given }: { trigger: PressableElement; tip?: string; ref?: Ref<HTMLElement> }): ReactElement {
   const guarded: Record<string, unknown> = { ...given };
   if (repeatsName(trigger, tip)) delete guarded['aria-describedby'];
   for (const name of PRESS_STARTS) {
