@@ -71,10 +71,13 @@ export function FieldActionList({ max = 4, testId }: { max?: number; testId?: st
     remove(item.key, 'add');
   };
 
-  // Left empty: it goes. Focus stays where the person put it, unless it had nowhere to go.
+  // Left empty: it goes. Focus stays where the person put it, unless it had nowhere to go. Read on the whole
+  // group, so leaving from its menu trigger counts too; a menu the group opened, or another window, is not leaving.
   const onBlur = (item: Item) => (event: FocusEvent<HTMLElement>) => {
-    const group = event.currentTarget.closest('[data-item]');
-    if (item.key !== fresh || group?.contains(event.relatedTarget as Node | null)) return;
+    const to = event.relatedTarget as Element | null;
+    if (item.key !== fresh || event.currentTarget.contains(to)) return;
+    if (to === null && !document.hasFocus()) return;
+    if (to?.closest('[role="menu"], [role="dialog"]')) return;
     if (!empty(item)) {
       setFresh(null);
       return;
@@ -92,17 +95,17 @@ export function FieldActionList({ max = 4, testId }: { max?: number; testId?: st
           {items.map((item, index) => {
             const name = l.descriptionN(index + 1);
             return (
-              <div key={item.key} className="wb-field-list-item" role="group" aria-label={name} data-item="">
+              <div key={item.key} className="wb-field-list-item" role="group" aria-label={name} data-item="" onBlur={onBlur(item)}>
                 <Field multiline rows={2} id={fieldId(item.key)} label={name} value={item.text}
                   onChange={(event) => edit(item.key, 'text', event.target.value)}
-                  onKeyDown={onKeyDown(item)} onBlur={onBlur(item)}
+                  onKeyDown={onKeyDown(item)}
                   action={(
                     <FieldMenu actionLabel={l.actionsFor}>
                       <MenuItem id="remove" onAction={() => remove(item.key, 'neighbour')}>{l.removeItem(name)}</MenuItem>
                     </FieldMenu>
                   )} />
                 <Field mono label={l.reference} value={item.reference} onChange={(event) => edit(item.key, 'reference', event.target.value)}
-                  onKeyDown={onKeyDown(item)} onBlur={onBlur(item)} />
+                  onKeyDown={onKeyDown(item)} />
               </div>
             );
           })}

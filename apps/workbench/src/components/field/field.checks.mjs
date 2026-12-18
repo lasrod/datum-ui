@@ -229,6 +229,16 @@ export default async function fieldChecks({ hash, check, open }) {
     await page.waitForFunction(() => document.activeElement?.classList.contains('datum-field-action'));
     const dismissed = await page.evaluate(() => ({ focus: document.activeElement.textContent, items: document.querySelectorAll('[data-testid="field-action-list"] [data-item]').length }));
     check('list-end action: Escape on the empty new item removes it and puts focus back on the action', dismissed.focus === 'Add a description' && dismissed.items === 2, JSON.stringify(dismissed));
+    // Left empty from its menu trigger, by Shift+Tab out of the group, it goes too (review of #288).
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.activeElement?.tagName === 'TEXTAREA');
+    await page.keyboard.press('Shift+Tab');
+    const onTrigger = await page.evaluate(() => document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent);
+    await page.keyboard.press('Shift+Tab');
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="field-action-list"] [data-item]').length === 2);
+    const left = await page.evaluate(() => ({ items: document.querySelectorAll('[data-testid="field-action-list"] [data-item]').length, focus: document.activeElement.labels?.[0]?.textContent }));
+    check('list-end action: a new item left empty by Shift+Tab through its menu trigger is removed, and focus stays where it went',
+      /Description 3/.test(onTrigger) && left.items === 2 && left.focus === 'Reference', JSON.stringify({ onTrigger, ...left }));
     // Removing an item: focus goes to the next item's first field, else the previous one's.
     await list.getByRole('button', { name: 'Actions for Description 1' }).click();
     await page.getByRole('menuitem', { name: 'Remove Description 1' }).click();

@@ -406,6 +406,18 @@ describe('A control that becomes unavailable while it has keyboard focus', () =>
     act(() => { vi.advanceTimersByTime(150); });
     expect(regionOf(undo)).toHaveTextContent('Nothing to undo');
   });
+
+  it('says nothing if focus moves on before the region is in the page (#288)', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<><Button reason="The list is full">Add</Button><input aria-label="New item" /></>);
+    await user.tab();
+    const add = screen.getByRole('button', { name: 'Add' });
+    vi.useFakeTimers();
+    rerender(<><Button unavailable reason="The list is full">Add</Button><input aria-label="New item" /></>);
+    act(() => { screen.getByRole('textbox', { name: 'New item' }).focus(); });
+    act(() => { vi.advanceTimersByTime(150); });
+    expect(regionOf(add)).toBeEmptyDOMElement();
+  });
 });
 
 describe('A press on the reason\'s own text', () => {
