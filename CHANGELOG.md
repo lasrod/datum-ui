@@ -4,7 +4,16 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.4.4
+
+Since 0.4.3: the design changes chosen for issues found taking DATUM into Assurance Forge. A field's action, a "⋯"
+menu at its label row's end and a quiet text action such as "Add a language…" under it (#250); a row action the
+list owns, outside the option (#253); a tree row's line, reached by Alt+↑, and the diagram canvas's connector
+route and ring (#257); the row a context menu is open for, outlined 1px (#252); a toggletip on quantities and on a
+segmented choice (#242, #247). Changed: a selected diagram node's double outline (#256), menu labels sharing one
+start (#248), a refused `ChoiceField` marking only its refused part (#255), and a mark over a control hung from its
+label's line (#247). Every entry says how to migrate; nothing is removed. Published from the tag `v0.4.4` under the
+`latest` dist-tag.
 
 ### Added
 
@@ -51,6 +60,16 @@ break the contract, and this file says how to migrate. See
   a rule for every menu: one from a trigger at a region's end places its end on the trigger's end. **To migrate:** a
   product that drew its own "⋯" in a grid beside `FieldLabel` gives `action={<FieldMenu>…</FieldMenu>}` instead, and
   drops its grid column and its `placement`. `MenuAction` is now exported.
+- **`QuantityField` and `QuantityRow` take `toggletip`** (#242). The field's mark is in a label row beside its one
+  `<label>`, as `Field`'s, so its name is the label's text and axe no longer finds two labels. A row's is in its
+  label cell after the last word. **To migrate:** where a product drew a `FieldLabel` with the mark and a hidden
+  second label (`hideLabel`), pass `toggletip` to the field instead. Plain HTML: a `.datum-field-label-row` in the
+  `.datum-quantity-cell` (`quantity.css`).
+- **`SegmentedControl` takes `toggletip` after a shown legend** (#247), hung over the choice as a field label's is:
+  the chip 2px round the glyph, the ring on its edge, the hit area clear of the choice. The group is named by the
+  legend's text alone. **To migrate:** where a product drew the legend outside the group and placed the mark
+  itself, pass `showLegend` and `toggletip`. Plain HTML: the legend is a `.datum-field-label-row`, and the fieldset
+  takes `aria-labelledby` on the legend's text (`selection.css`).
 
 ### Changed
 
@@ -80,19 +99,6 @@ break the contract, and this file says how to migrate. See
   on the control's top edge, and the glyph is centred on the line, at any label line. A `FieldLabel` in a
   product's grid centres its line the same way. At the token's line nothing moves. **To migrate:** nothing; CSS
   only. A product that raised its stand-in mark by hand (`translate`) can use DATUM's.
-
-### Added
-
-- **`QuantityField` and `QuantityRow` take `toggletip`** (#242). The field's mark is in a label row beside its one
-  `<label>`, as `Field`'s, so its name is the label's text and axe no longer finds two labels. A row's is in its
-  label cell after the last word. **To migrate:** where a product drew a `FieldLabel` with the mark and a hidden
-  second label (`hideLabel`), pass `toggletip` to the field instead. Plain HTML: a `.datum-field-label-row` in the
-  `.datum-quantity-cell` (`quantity.css`).
-- **`SegmentedControl` takes `toggletip` after a shown legend** (#247), hung over the choice as a field label's is:
-  the chip 2px round the glyph, the ring on its edge, the hit area clear of the choice. The group is named by the
-  legend's text alone. **To migrate:** where a product drew the legend outside the group and placed the mark
-  itself, pass `showLegend` and `toggletip`. Plain HTML: the legend is a `.datum-field-label-row`, and the fieldset
-  takes `aria-labelledby` on the legend's text (`selection.css`).
 
 ## 0.4.3
 
