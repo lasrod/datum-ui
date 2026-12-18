@@ -23,7 +23,8 @@ installer and no build step.
    cost is that nothing in `@assurance-forge/datum-react` renders as a pure server component. `QuantityRow` could,
    and a consumer who needs that can use `.datum-quantity` markup with `@assurance-forge/datum-quantity`.
 3. **ESM only.** All three consumers are ESM, and the bundles are ES modules.
-4. **Versions move in lockstep.** All five packages, the plugin and the workbench share one version.
+4. **Versions move in lockstep.** All the packages (five when this was decided, six since `datum-fonts`,
+   [0020](0020-fonts.md)), the plugin and the workbench share one version.
    They are one contract: a CSS change and a React change are the same release, and a product should
    never have to find a compatible set. `release:pack` refuses a mismatch.
 5. **Semantic versioning, on the contract.** Before 1.0 a minor version may break, and the changelog

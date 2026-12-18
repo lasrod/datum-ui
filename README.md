@@ -23,7 +23,8 @@ packages/charts     Framework-free canvas time-series charts (live telemetry), p
 packages/react      React 19 components: markup, ARIA and keyboard over the CSS (React Aria Components inside)
 apps/workbench      Every component in every state, compositions, and product screen mock-ups
 plugins/datum-ui-experts   UI expert subagents + the DATUM design contract skill
-docs/               Design spec, component contract, integration guide, research, decisions, designs, backlog
+docs/               Design spec, component contract, integration guide, decisions, designs, backlog;
+                    docs/README.md is the map
 ```
 
 ## Install

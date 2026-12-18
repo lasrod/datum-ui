@@ -286,7 +286,6 @@ Known gaps, found while building v0.2. Highest value first.
 ## Infrastructure
 - Startup and loading screens: confirm the real Simulation Studio startup steps and timings
   with its code; the workbench uses plausible placeholders.
-- Publish the packages to a registry. They are versioned local tarballs today, and `private`.
 - Linux visual baselines, so the comparison can run off Windows. Docker was not available.
 - Framework-free keyboard helpers (toolbar, tabs, listbox) for the geodata viewer.
 - Review the ImGui header inside the running Assurance Forge app.

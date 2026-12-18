@@ -1,0 +1,37 @@
+# DATUM documentation
+
+What each document is for, and the order to read them in. The repository's own README says what DATUM is and
+how to install and build it.
+
+## Read first
+
+1. [design-spec.md](design-spec.md): the design intent, tokens, geometry, type and state language. Read it
+   before any visual decision.
+2. [component-contract.md](component-contract.md): the rules every component meets, by topic: layers,
+   keyboard, focus, selection, quantities, text in other languages. Read it before building or changing one.
+3. [component-status.md](component-status.md): how far each component is proven, draft, candidate or stable,
+   and what it lacks. Generated from [components.json](components.json); never edit it by hand.
+4. [integration.md](integration.md): what each product can use, and the limits that places on DATUM.
+
+## Records
+
+| Document | What it holds |
+| --- | --- |
+| [decisions/](decisions/) | One record per decision, numbered, with its context, what was chosen, what was rejected and why. A rule in the contract cites the record behind it. New ones start from [decisions/template.md](decisions/template.md). |
+| [designs/](designs/) | Design notes written before something was built: the options, and what the reviews found. What was built is in the decision the note names. |
+| [backlog.md](backlog.md) | Known gaps, highest value first. |
+| [threat-model.md](threat-model.md) | What DATUM trusts, what could go wrong between this repository and a product that installs it, and the defence for each. |
+| [history/](history/) | The first draft (v0.1.0) and the research it rested on, kept as they were. Superseded by the documents above. |
+
+## Outside this folder
+
+| Document | What it holds |
+| --- | --- |
+| [README.md](../README.md) | What DATUM is, its packages, install and build. |
+| [CHANGELOG.md](../CHANGELOG.md) | What each release changed, and how to migrate. |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | How to propose a change. |
+| [SECURITY.md](../SECURITY.md) | How to report a vulnerability. |
+| [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) | Third-party material and its licences. |
+
+The agents' plugin carries copies of the design spec, the contract, the integration notes and the status page
+(`pnpm plugin:sync`), so that it works without this repository.
