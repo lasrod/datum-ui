@@ -99,7 +99,7 @@
     outline-offset: var(--datum-optical-offset-2);
   }
 
-  /* Toggle: the selection family's edge and text (selection.css), not the action fill. */
+  /* Toggle: the selection family's edge and text (segmented-control.css, tabs.css), not the action fill. */
   .datum-button[aria-pressed="true"] {
     --_fg: var(--datum-selection-text);
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);

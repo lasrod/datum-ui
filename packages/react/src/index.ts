@@ -20,7 +20,9 @@ export { LanguageLabel, langOf, languageCode, languageName, type LanguageProps }
 export { ChoiceField, type ChoiceFieldOption, type ChoiceFieldPart, type ChoiceFieldProps, type ChoiceFieldRefusal, type ChoiceFieldValue } from './components/choice-field/ChoiceField';
 export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowProps } from './components/quantity/Quantity';
 export type { QuantityDef, QuantityProblem, QuantityValue } from '@assurance-forge/datum-quantity';
-export { SegmentedControl, Tabs, type Option } from './Selection';
+export { SegmentedControl } from './components/segmented-control/SegmentedControl';
+export { Tabs } from './components/tabs/Tabs';
+export type { Option } from './option';
 export { Select, type SelectItem, type SelectOption, type SelectProps, type SelectSection } from './components/select/Select';
 export { EXTERNAL_SCHEMES, ExternalLink, externalHref, type ExternalLinkProps } from './components/external-link/ExternalLink';
 export { Notice, type NoticeAction, type NoticeProps } from './components/notice/Notice';

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type 
 import { FieldLabel } from '../../components/field/Field';
 import { cx, ids, useUnavailableWarning } from '../../internal';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
-import { OptionName, SegmentedControl, type Option } from '../../Selection';
+import { OptionName, type Option } from '../../option';
+import { SegmentedControl } from '../../components/segmented-control/SegmentedControl';
 
 /** The value: a text and the option it carries, such as a name and its language. One value, committed whole. */
 export type ChoiceFieldValue<V extends string> = { text: string; choice: V };

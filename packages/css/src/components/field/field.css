@@ -41,7 +41,7 @@
  *
  * Above its control, put the label row in a .datum-field, whatever the control is: in a
  * .datum-quantity-cell for a quantity (quantity.css), or as a segmented control's legend
- * (selection.css).
+ * (segmented-control.css).
  *
  * A value in a language (decisions/0051): the label shows the primary subtag in capitals, and
  * the name has it with the language's name in the interface's language after it, in one hidden
