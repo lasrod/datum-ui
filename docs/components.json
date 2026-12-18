@@ -185,7 +185,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-list-row-action" }
       ],
       "contract": ["Long lists", "A list whose items open something", "A list among other content", "A list item with a second line, and groups", "A row action"],
-      "decisions": ["0047", "0048", "0049", "0050", "0052", "0059", "0065", "0067"],
+      "decisions": ["0047", "0048", "0049", "0050", "0052", "0056", "0059", "0065", "0067"],
       "keyboard": [
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects with arrow keys" },
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "opens the focused item with Enter or Space with no modifier, and with a click" },
@@ -393,7 +393,7 @@
       "css": ["packages/css/src/components/steps/steps.css"],
       "tests": ["packages/react/src/components/steps/Steps.test.tsx"],
       "matrix": ["Steps"],
-      "html": [],
+      "html": [{"in": "packages/css/examples/vanilla.html", "contains": "datum-steps"}],
       "contract": ["Progress"],
       "decisions": [],
       "keyboard": { "none": "A list of states; it takes no focus." },
@@ -402,7 +402,7 @@
     {
       "name": "Time-series chart",
       "exports": ["TimeSeriesChart", "ChartGroup", "TimeContext"],
-      "react": ["packages/react/src/components/time-series-chart/Chart.tsx"],
+      "react": ["packages/react/src/components/time-series-chart/TimeSeriesChart.tsx"],
       "css": ["packages/css/src/components/time-series-chart/time-series-chart.css"],
       "tests": ["packages/react/src/components/time-series-chart/TimeSeriesChart.test.tsx", "packages/react/src/datum.test.tsx"],
       "matrix": ["Time-series chart"],
@@ -410,7 +410,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-chart" }
       ],
       "contract": ["Charts", "Data inspection and time context"],
-      "decisions": ["0006", "0012"],
+      "decisions": ["0005", "0006", "0012", "0014", "0016"],
       "keyboard": [
         { "in": "packages/react/src/components/time-series-chart/TimeSeriesChart.test.tsx", "label": "speaks the latest values as soon as it has focus, and steps earlier by key" },
         { "in": "packages/react/src/components/time-series-chart/TimeSeriesChart.test.tsx", "label": "keeps the same moment when Tab moves between charts in a group" }

@@ -22,8 +22,9 @@ export function Steps({ steps, stateLabels = ENGLISH, className, ...rest }: Step
   return (
     // role="list" because Safari drops list semantics with list-style: none.
     <ol role="list" className={cx('datum-steps', className)} {...rest}>
-      {steps.map((step) => (
-        <li key={step.label} className="datum-step" data-state={step.state}
+      {/* By place: two steps may share a name. */}
+      {steps.map((step, index) => (
+        <li key={index} className="datum-step" data-state={step.state}
           aria-current={step.state === 'current' || step.state === 'failed' ? 'step' : undefined}>
           <span className="datum-step-name">{step.label}</span>
           <Status tone={TONE[step.state]}>{stateLabels[step.state]}</Status>

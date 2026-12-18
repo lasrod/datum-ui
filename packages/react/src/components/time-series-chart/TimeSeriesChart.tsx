@@ -207,7 +207,7 @@ export interface TimeSeriesChartProps {
   latestLabel?: string;
   /** Announced for a series with no value at that moment. */
   missingLabel?: string;
-  /** Spoken before values at a moment that is not the latest. */
+  /** Spoken before values at a moment that is not the latest. Defaults to "Inspecting". */
   inspectingLabel?: string;
   /**
    * Control the cursor yourself. Overrides a ChartGroup. Honour `onCursorChange`,
@@ -247,7 +247,7 @@ export function TimeSeriesChart({
   emptyLabel = 'Waiting for data',
   latestLabel = 'Latest',
   missingLabel = 'No value',
-  inspectingLabel,
+  inspectingLabel = 'Inspecting',
   cursor: controlledCursor,
   onCursorChange,
   className,

@@ -113,7 +113,8 @@
   }
 
   /* Indeterminate: a third of the track travels along it. margin-inline-start is
-   * logical, so the travel mirrors in right-to-left layouts. */
+   * logical, so the travel mirrors in right-to-left layouts. 1600ms is one journey across the track, not a
+   * state's transition, so no motion duration token fits: those are for a change of state (#312). */
   .datum-progress[data-indeterminate] .datum-progress-fill {
     inline-size: 33%;
     animation: datum-progress-travel 1600ms var(--datum-motion-ease-standard) infinite;

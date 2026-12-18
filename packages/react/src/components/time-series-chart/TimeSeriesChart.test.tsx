@@ -14,9 +14,18 @@ describe('TimeSeriesChart', () => {
     expect(plot).toHaveFocus();
     expect(plot).toHaveAttribute('aria-valuetext', '00:03.00: Ego 43.0 km/h, Target 1 47.0 km/h');
     await user.keyboard('{Home}');
-    expect(plot).toHaveAttribute('aria-valuetext', '00:00.00: Ego 40.0 km/h, Target 1 50.0 km/h');
+    // An earlier moment is said after "Inspecting", as the latest is after "Latest" (#312).
+    expect(plot).toHaveAttribute('aria-valuetext', 'Inspecting: 00:00.00: Ego 40.0 km/h, Target 1 50.0 km/h');
     await user.keyboard('{Escape}');
     expect(plot.getAttribute('aria-valuetext')).toMatch(/^Latest: /);
+  });
+
+  it('says the product\'s word before an earlier moment', async () => {
+    const user = userEvent.setup();
+    render(<TimeSeriesChart title="Velocity" unit="km/h" series={series} initialSamples={initialSamples} window={3} inspectingLabel="確認中" />);
+    await user.tab();
+    await user.keyboard('{Home}');
+    expect(screen.getByRole('slider', { name: 'Velocity' }).getAttribute('aria-valuetext')).toMatch(/^確認中: 00:00\.00/);
   });
 
   it('names its series and says when there is no data', () => {
@@ -64,7 +73,7 @@ describe('TimeSeriesChart', () => {
     await user.tab();
     await user.keyboard('{Home}');
     await user.tab();
-    expect(screen.getByRole('slider', { name: 'Acceleration' }).getAttribute('aria-valuetext')).toMatch(/^00:00\.00/);
+    expect(screen.getByRole('slider', { name: 'Acceleration' }).getAttribute('aria-valuetext')).toMatch(/^Inspecting: 00:00\.00/);
   });
 
   it('refuses a fourth series', () => {

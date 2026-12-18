@@ -130,6 +130,7 @@ function StudioFrame() {
     show: c.showPanel,
     resize: c.resizePanel,
     splitterHint: c.splitterHint,
+    splitterValue: c.splitterValue,
     sideDock: c.sideDock,
     sideDockInText: c.sideDockName,
   };
