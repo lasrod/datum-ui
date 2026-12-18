@@ -22,7 +22,8 @@ density, how states are expressed.
 
 1. **Name the job.** One sentence: what user task, which native element or WAI-ARIA pattern.
    If an existing component plus a composition does the job, stop and say so.
-2. **CSS first** (`packages/css/src/*.css`, inside `@layer datum.components`): class
+2. **CSS first** (`packages/css/src/components/<name>/<name>.css`, the registry row's name in kebab-case,
+   imported in `packages/css/src/index.css`, inside `@layer datum.components`): class
    `.datum-<name>`, states from real attributes and pseudo-classes (`:hover`,
    `:focus-visible`, `:disabled`, `[aria-pressed]`, `[aria-selected]`, `[aria-invalid]`),
    variants from `data-*`. Semantic tokens only; logical properties only; no fixed heights —
@@ -30,7 +31,7 @@ density, how states are expressed.
    state shown by background or box-shadow, and keep motion on the duration tokens. Usage
    markup goes in the file's header comment: the CSS must be usable without React (the
    geodata viewer is vanilla JS).
-3. **React wrapper** (`packages/react/src`): markup, ARIA and keyboard only. No styles in
+3. **React wrapper** (`packages/react/src/components/<name>/`, exported from `src/index.ts`): markup, ARIA and keyboard only. No styles in
    JS, no design decisions the CSS cannot express. Required accessible names enforced by the
    type (see `Button`'s icon-only union). Copy that appears in the UI is a prop with an
    English default, never a hard-coded string.
@@ -41,7 +42,8 @@ density, how states are expressed.
    and selected-plus-focused for anything selectable), and use it in at least one composition
    or screen — a component is only proven in context. Then look at a whole screen that uses
    it: a change that passes in a matrix can still add to what competes on a screen.
-6. **Tests** (`packages/react/src/*.test.tsx`): accessible name/role/state and the keyboard
+6. **Tests** (beside the component, `packages/react/src/components/<name>/*.test.tsx`; browser checks in
+   `apps/workbench/src/components/<name>/<name>.checks.mjs`): accessible name/role/state and the keyboard
    contract, via Testing Library queries by role. Numerical rules are pure functions, tested in
    `packages/quantity`, never re-implemented in a component.
 7. **Tokens**: never add one casually. If a new semantic role is truly needed, add it to both
