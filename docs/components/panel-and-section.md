@@ -49,6 +49,8 @@ The browser's find in page opens a closed section that holds what it found.
 - **Panel:** a `region` named by its title, a heading at `level` (2 by default).
 - **Section:** a heading, one level below the panel's or the outer section's, holding a button named by the title
   alone, with `aria-expanded` and `aria-controls`; the mark is outside both and named by its own label.
+- **A section's title** is heard as the label of that button, so it is a noun phrase, never an imperative
+  ([Panels](../component-contract.md#panels), #304).
 - **Checked so far:** in jsdom, the heading and its button named by the title alone; toggling by click, Enter and
   Space with the body hidden until found; find in page opening it; the mark that never toggles and the Tab order;
   a controlled section; the level from the panel or section it is in (`Section.test.tsx`). In Chromium, the browser
