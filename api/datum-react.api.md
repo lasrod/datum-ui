@@ -85,7 +85,7 @@ type ContextMenuSource = "pointer" | "keyboard";
 
 type ContextMenuTrigger = { triggerProps: { onContextMenu: (event: MouseEvent<HTMLElement>) => void; onKeyDown: (event: KeyboardEvent<HTMLElement>) => void; }; menuProps: Pick<ContextMenuProps, "open" | "position" | "anchor" | "openedBy" | "onOpenChange">; openAt: (position: ContextMenuPosition, source?: ContextMenuSource, anchor?: Element | null) => void; close: () => void; };
 
-function DatumRoot<T extends ElementType>(props: DatumRootProps<T>): JSX.Element;
+function DatumRoot<T extends ElementType = "div">(props: DatumRootProps<T>): JSX.Element;
 
 type Density = "compact" | "comfortable" | "touch";
 
@@ -304,7 +304,7 @@ type TableColumn<R> = { id: string; header: string; cell: (row: R) => ReactNode;
 
 function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, "width" | "share" | "minWidth">>): string;
 
-interface TableHandle<K> {
+interface TableHandle<K extends string> {
   scrollToRow: (id: K) => void;
 }
 
@@ -383,7 +383,7 @@ const TOOLTIP_WARM: 300;
 
 function Tree<V extends string>(props: TreeProps<V>): JSX.Element;
 
-interface TreeHandle<V> {
+interface TreeHandle<V extends string> {
   scrollToRow: (value: V) => void;
 }
 
@@ -399,7 +399,7 @@ function treeTarget<V extends string>(element: EventTarget | null, source?: "poi
 
 type TreeTarget<V extends string> = { value: V; part: boolean; };
 
-function useAnchoredTooltip<T extends AnchoredTooltipTarget>(options?: UseAnchoredTooltipOptions): AnchoredTooltipState<T>;
+function useAnchoredTooltip<T extends AnchoredTooltipTarget = AnchoredTooltipTarget>(options?: UseAnchoredTooltipOptions): AnchoredTooltipState<T>;
 
 type UseAnchoredTooltipOptions = { delay?: number; closeDelay?: number; warm?: number; warmth?: { closedAt: number; }; isInside?: (target: Element) => boolean; };
 
@@ -492,4 +492,140 @@ interface WorkspaceViewMeasure {
   name: string;
   size: number;
 }
+```
+
+## Reached, not exported
+
+Types the exports use that the package does not export by name, such as a component's props. A consumer
+meets them through the exports, so a change to them is a change to the API.
+
+```ts
+// src/Field.tsx
+type CheckboxProps = Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, "type"> & { label: ReactNode; indeterminate?: boolean; toggletip?: ReactNode; unavailable?: boolean; reason?: string; };
+
+// src/components/choice-field/ChoiceField.tsx
+type ChoiceFieldCommon<V extends string> = { choiceLegend: ReactNode; options: ReadonlyArray<ChoiceFieldOption<V>>; value: ChoiceFieldValue<V>; onCommit: (next: ChoiceFieldValue<V>) => Reply | Promise<Reply>; draft?: ChoiceFieldValue<V>; onDraftChange?: (draft: ChoiceFieldValue<V> | undefined) => void; hint?: ReactNode; question?: string | number; error?: ReactNode; errorPart?: ChoiceFieldPart; errorLabel?: ReactNode; pendingLabel?: string; readOnly?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; 'aria-describedby'?: string; choiceRef?: Ref<HTMLFieldSetElement>; inputProps?: InputHTMLAttributes<HTMLInputElement> & { [data: `data-${string}`]: string | undefined; }; className?: string; };
+
+// src/Layout.tsx
+type CommitBarProps = { note: ReactNode; applyLabel: ReactNode; revertLabel: ReactNode; canApply: boolean; canRevert: boolean; onApply: () => void; onRevert: () => void; };
+
+// src/components/consequence-popover/ConsequencePopover.tsx
+type Common = { open: boolean; anchor: ConsequenceAnchor | null; message: ReactNode; onClose: () => void; returnFocus?: () => HTMLElement | null; className?: string; };
+
+// src/components/button/Button.tsx
+type CommonProps = Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { variant?: ButtonVariant; loading?: boolean; pressed?: boolean; unavailable?: boolean; reason?: string; };
+
+// src/DatumRoot.tsx
+type DatumRootProps<T extends ElementType> = { as?: T; theme?: Theme; palette?: Palette; density?: Density; app?: boolean; } & Omit<ComponentPropsWithRef<T>, "as">;
+
+// src/Overlay.tsx
+type DialogProps = { title: ReactNode; toggletip?: ReactNode; open: boolean; onOpenChange: (open: boolean) => void; actions: (close: () => void) => ReactNode; role?: "dialog" | "alertdialog"; description?: ReactNode; initialFocus?: RefObject<HTMLElement | null> | string; returnFocus?: () => HTMLElement | null; children?: ReactNode; className?: string; };
+
+// src/Field.tsx
+type FieldCommon = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; };
+
+// src/Overlay.tsx
+type FocusableElement = ReactElement<DOMAttributes<FocusableElement>, string>;
+
+// src/components/time-series-chart/Chart.tsx
+type GroupLayout = "stack" | "row";
+
+// src/components/list/List.tsx
+type ListBoxAction<V extends string> = ListBoxCommon<V> & { onAction: (value: V) => void; value?: never; onChange?: never; rowAction?: never; };
+
+// src/components/list/List.tsx
+type ListBoxCommon<V extends string> = { label: string; className?: string; inset?: boolean; } & ({ items: ReadonlyArray<ListItem<V>>; groups?: never; } | { groups: ReadonlyArray<ListGroup<V>>; items?: never; });
+
+// src/components/list/List.tsx
+type ListBoxProps<V extends string> = ListBoxSelect<V> | ListBoxAction<V>;
+
+// src/components/list/List.tsx
+type ListBoxSelect<V extends string> = ListBoxCommon<V> & { value: V | null; onChange: (value: V) => void; onAction?: never; rowAction?: ListRowAction<V>; };
+
+// src/Overlay.tsx
+type MenuBarMenuProps = { id: string; label: string; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
+
+// src/Overlay.tsx
+type MenuBarProps = { label: string; children: ReactNode; className?: string; };
+
+// src/Overlay.tsx
+type MenuItemProps = { id: string; children: ReactNode; icon?: ReactNode; shortcut?: string; keyshortcuts?: string; danger?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; note?: string; noteMono?: boolean; help?: string; helpVariant?: "info" | "warning"; warningLead?: string; onAction?: (anchor: MenuAnchor | null) => void; };
+
+// src/Overlay.tsx
+type MenuProps = { label: string; trigger: ReactElement<DOMAttributes<FocusableElement>, string>; tooltip?: string; placement?: Placement; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
+
+// src/Overlay.tsx
+type MenuSectionProps = { title?: ReactNode; label?: string; selection?: "single" | "multiple"; selected?: readonly string[]; onSelectionChange?: (selected: string[]) => void; children: ReactNode; };
+
+// src/Field.tsx
+type MultiLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<TextareaHTMLAttributes<HTMLTextAreaElement>, HTMLTextAreaElement>, "rows"> & { multiline: true; rows?: number; maxRows?: number | null; unit?: never; numeric?: never; };
+
+// src/internal.ts
+type Orientation = "horizontal" | "vertical";
+
+// src/Layout.tsx
+type PanelProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>, "title"> & { title: ReactNode; actions?: ReactNode; level?: 2 | 3 | 4; bodyClassName?: string; footer?: ReactNode; };
+
+// src/Overlay.tsx
+type Placement = "bottom start" | "bottom" | "top start" | "top" | "start" | "end" | "top end" | "bottom end";
+
+// src/Overlay.tsx
+type PopoverProps = { label: string; trigger: ReactElement<DOMAttributes<FocusableElement>, string>; placement?: Placement; description?: ReactNode; children?: ReactNode | ((close: () => void) => ReactNode); };
+
+// src/Overlay.tsx
+type PressableElement = ReactElement<DOMAttributes<FocusableElement>, string>;
+
+// src/Layout.tsx
+type PropertyRowProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>, "children"> & { label: ReactNode; value?: ReactNode; unit?: ReactNode; mono?: boolean; missingLabel?: string; children?: ReactNode; };
+
+// src/components/splitter-and-rail/Splitter.tsx
+type RailProps = ClassAttributes<HTMLDivElement> & HTMLAttributes<HTMLDivElement> & { label: string; orientation?: "vertical" | "horizontal"; };
+
+// src/Layout.tsx
+type ReferenceLinkProps = Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { children: ReactNode; mono?: boolean; inline?: boolean; };
+
+// src/components/choice-field/ChoiceField.tsx
+type Reply = string | void | ChoiceFieldRefusal;
+
+// src/Layout.tsx
+type SectionProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>, "title"> & { title: ReactNode; defaultOpen?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void; toggletip?: ReactNode; level?: 2 | 3 | 4 | 5 | 6; };
+
+// src/Selection.tsx
+type SegmentedProps<V extends string> = { legend: ReactNode; showLegend?: boolean; toggletip?: ReactNode; options: ReadonlyArray<Option<V>>; value: V | null; onChange: (value: V) => void; name?: string; disabled?: boolean; required?: boolean; hint?: ReactNode; error?: ReactNode; invalid?: boolean; errorLabel?: ReactNode; 'aria-describedby'?: string; className?: string; ref?: Ref<HTMLFieldSetElement>; };
+
+// src/Field.tsx
+type SingleLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, "size"> & { multiline?: false; unit?: ReactNode; numeric?: boolean; rows?: never; maxRows?: never; };
+
+// src/components/splitter-and-rail/Splitter.tsx
+type SplitterProps = { [data: `data-${string}`]: string | undefined; label: string; orientation: "vertical" | "horizontal"; value: number; min: number; max: number; grow?: "forward" | "backward"; onChange: (value: number) => void; onCollapse?: () => void; onReset?: () => void; controls?: string; hint?: string; className?: string; };
+
+// src/Layout.tsx
+type StatusBarButtonProps = Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { children: ReactNode; tone?: StatusBarButtonTone; progress?: StatusBarButtonProgress; unavailable?: boolean; reason?: string; };
+
+// src/Layout.tsx
+type StatusBarMessageProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLSpanElement>, HTMLSpanElement>, "children"> & { children?: ReactNode; messageKey?: string | number; tone?: "warning" | "error"; action?: Omit<StatusBarButtonProps, "children" | "tone" | "progress"> & { label: ReactNode; }; };
+
+// src/Layout.tsx
+type SubjectProps = { name: ReactNode; kind?: ReactNode; ref?: Ref<HTMLSpanElement>; };
+
+// src/Overlay.tsx
+type SubmenuProps = { id: string; label: ReactNode; icon?: ReactNode; disabled?: boolean; textValue?: string; children: ReactNode; };
+
+// src/Selection.tsx
+type TabItem<V extends string> = Option<V> & { panel: ReactNode; };
+
+// src/components/table/Table.tsx
+type TableProps<R, K extends string> = { label: string; columns: ReadonlyArray<TableColumn<R>>; rows: ReadonlyArray<R>; getRowId: (row: R) => K; selected: K | null; onSelect: (id: K) => void; sort?: TableSort | null; onSortChange?: (sort: TableSort) => void; onAction?: (id: K) => void; actionHint?: string; linksHint?: string; emptyLabel?: ReactNode; sortedLabel?: (header: string, direction: TableSortDirection) => string; className?: string; windowFrom?: number; ref?: Ref<TableHandle<K>>; };
+
+// src/Selection.tsx
+type TabsProps<V extends string> = { label: string; items: ReadonlyArray<TabItem<V>>; value?: V; defaultValue?: V; onChange?: (value: V) => void; actions?: ReactNode; className?: string; panelClassName?: string; };
+
+// src/Layout.tsx
+type ToolbarProps = ClassAttributes<HTMLDivElement> & HTMLAttributes<HTMLDivElement> & { label: string; };
+
+// src/Overlay.tsx
+type TooltipProps = { text: string; children: ReactElement<DOMAttributes<FocusableElement>, string>; placement?: Placement; };
+
+// src/components/tree/Tree.tsx
+type TreeProps<V extends string> = { label: string; nodes: ReadonlyArray<TreeNode<V>>; selected: V | null; selectedPart?: boolean; onSelect: (value: V, part: boolean) => void; expanded: ReadonlySet<V>; onExpandedChange: (expanded: Set<V>) => void; className?: string; windowFrom?: number; ref?: Ref<TreeHandle<V>>; };
 ```

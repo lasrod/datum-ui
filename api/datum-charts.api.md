@@ -6,9 +6,9 @@ consumer can see, and is read in review. `pnpm check` fails when it is out of da
 ```ts
 interface CanvasStyle {
   color: (token: string) => string;
-  dpr: number;
-  fontFamily: string;
-  forced: boolean;
+  readonly dpr: number;
+  readonly fontFamily: string;
+  readonly forced: boolean;
   px: (token: string) => number;
   value: (token: string) => string;
 }
@@ -17,7 +17,7 @@ type CanvasStyleCause = "theme" | "media" | "fonts" | "dpr";
 
 interface CanvasStyleWatch {
   dispose: () => void;
-  style: CanvasStyle;
+  readonly style: CanvasStyle;
 }
 
 function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOptions): TimeSeriesChart;
