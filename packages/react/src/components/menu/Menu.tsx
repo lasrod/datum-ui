@@ -1,0 +1,377 @@
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import {
+  Header,
+  MenuItem as AriaMenuItem,
+  MenuSection as AriaMenuSection,
+  MenuTrigger,
+  Popover as AriaPopover,
+  Pressable,
+  Separator,
+  SubmenuTrigger,
+  Text,
+  Tooltip as AriaTooltip,
+  TooltipTrigger,
+  type Key,
+  type Selection,
+} from 'react-aria-components';
+import { leadSeparator } from '../../HelpLead';
+import { ariaKeyShortcuts } from '../../keyshortcuts';
+import { AnchoredTooltip, type AnchorRect } from '../../components/anchored-tooltip/AnchoredTooltip';
+import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY, TOOLTIP_OFFSET } from '../../components/tooltip/Tooltip';
+import { useOverlayRoot } from '../../DatumRoot';
+import { quietFocusReturn, useInputTracking } from '../../focusReturn';
+import { useOneOpenTip } from '../../interaction';
+import { cx, ids, isRtl } from '../../internal';
+import { MenuActionContext, MenuLeaveContext, MenuList, MenuSayContext, type MenuAction, type MenuAnchor } from '../../menuList';
+import { OVERLAY_OFFSET, Opener, saysWhy, type Placement, type PressableElement } from '../../trigger';
+
+type MenuProps = {
+  /** Accessible name of the menu. */
+  label: string;
+  /** The button that opens it, usually a DATUM Button. */
+  trigger: PressableElement;
+  /** Shown on hover and focus: use with an icon-only trigger. */
+  tooltip?: string;
+  placement?: Placement;
+  /** Every item's id, and the trigger, to anchor a consequence of the command. */
+  onAction?: MenuAction;
+  /** Called as it opens and closes, such as to mark what it is open for. */
+  onOpenChange?: (open: boolean) => void;
+  children: ReactNode;
+};
+
+/**
+ * Commands and options in a popup (WAI-ARIA menu button): arrow keys, typeahead,
+ * Escape closes and returns focus to the trigger. Not for navigation or for
+ * choosing a form value; use links or a select for those.
+ */
+export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAction, onOpenChange, children }: MenuProps) {
+  const root = useOverlayRoot();
+  const triggerRef = useRef<HTMLElement>(null);
+  useInputTracking();
+  const action = useMemo(() => ({ onAction, anchor: () => triggerRef.current }), [onAction]);
+  const [open, setOpen] = useState(false);
+  const told = useRef(onOpenChange);
+  told.current = onOpenChange;
+  const change = (next: boolean) => {
+    setOpen(next);
+    quietFocusReturn(next);
+    told.current?.(next);
+  };
+  // A trigger that becomes unavailable or loading while its menu is open closes it, and the focus goes back to
+  // it, where its reason is read: its commands were offered for a state that has gone (#245). Read from the
+  // element, as `Opener` reads it, so a product's own trigger counts too. Only a change after the menu opened
+  // counts. A trigger does not start loading because its menu opened: items that wait for an answer are
+  // unavailable, with their reason, until it is in. Not native `disabled`, which cannot take the focus back: a
+  // trigger that can change is unavailable, not disabled.
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    if (!open || !trigger) return undefined;
+    const blocked = () => trigger.matches('[aria-disabled="true"], [aria-busy="true"]');
+    let was = blocked();
+    const watch = new MutationObserver(() => {
+      const now = blocked();
+      if (now && !was) {
+        setOpen(false);
+        quietFocusReturn(false);
+        told.current?.(false);
+      }
+      was = now;
+    });
+    watch.observe(trigger, { attributes: true, attributeFilter: ['aria-disabled', 'aria-busy'] });
+    return () => watch.disconnect();
+  }, [open]);
+  const leave = useMemo(() => ({ close: () => change(false), from: () => triggerRef.current }), []);
+  return (
+    <MenuActionContext.Provider value={action}>
+      <MenuLeaveContext.Provider value={leave}>
+      <MenuTrigger isOpen={open} onOpenChange={change}>
+        {tooltip ? (
+          <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={saysWhy(trigger)}>
+            <Pressable ref={triggerRef}><Opener trigger={trigger} tip={tooltip} /></Pressable>
+            <AriaTooltip {...root} className="datum-tooltip" data-react-aria-top-layer="" offset={TOOLTIP_OFFSET}>{tooltip}</AriaTooltip>
+          </TooltipTrigger>
+        ) : <Pressable ref={triggerRef}><Opener trigger={trigger} /></Pressable>}
+        <AriaPopover {...root} className="datum-popover" data-kind="menu" placement={placement} offset={OVERLAY_OFFSET}>
+          <MenuList label={label}>{children}</MenuList>
+        </AriaPopover>
+      </MenuTrigger>
+      </MenuLeaveContext.Provider>
+    </MenuActionContext.Provider>
+  );
+}
+
+type MenuItemProps = {
+  id: string;
+  children: ReactNode;
+  /**
+   * An `<svg>` before the label, decorative. Once any item in the menu has one, every label leaves its room, so
+   * labels share one start (decisions/0064).
+   */
+  icon?: ReactNode;
+  /**
+   * The keyboard shortcut, shown as text. It does not bind the key. It describes the item, and its ARIA form
+   * ("Ctrl+Z" is "Control+Z") is the item's `aria-keyshortcuts`. It is drawn, not text in the item, so a
+   * checker does not count it in the item's visible name: the name is the label alone (#241).
+   */
+  shortcut?: string;
+  /**
+   * The shortcut's `aria-keyshortcuts`, where it is not read from `shortcut`: a localised one ("Strg+Z" is
+   * "Control+Z"), or one with keys of its own. Key values joined by "+", several separated by a space.
+   */
+  keyshortcuts?: string;
+  /** Destructive: says so in colour as well as in its wording. */
+  danger?: boolean;
+  /** Skipped by the arrow keys. Use it for an item that cannot become available here. */
+  disabled?: boolean;
+  /**
+   * There, but not available now (aria-disabled): it keeps its place in the arrow-key order, so
+   * its `reason` is read, and choosing it only says why. Like `Button`'s `unavailable`. Not for
+   * an option in a `MenuSection` with `selection`: leave those out of reach with `disabled`.
+   */
+  unavailable?: boolean;
+  /**
+   * Why an `unavailable` item cannot be chosen now, in a few plain words. It is the item's description,
+   * read when focus arrives, and shows beside the menu, level with the item, on the tooltip surface:
+   * at once when the item is chosen (a click, Enter or Space), with the menu kept open, and after the
+   * rest `help` waits. No line on the item and no mark, so the menu keeps its size. On an unavailable
+   * item it takes `help`'s place (decisions/0038).
+   */
+  reason?: string;
+  /** Reads the plain text of the item, for items with icons or a shortcut. */
+  textValue?: string;
+  /**
+   * Standing text on the item, a line under its name, and its accessible description, read after the
+   * name and not as part of it. For a `disabled` item, which takes no focus and so has no other way
+   * to say why, or where a product wants the text to stand. An `unavailable` item says why with `reason`.
+   */
+  note?: string;
+  /**
+   * The note is an address or a path, such as the web address an "Open evidence" item opens: in mono, and
+   * breaking between any two characters, so a long one wraps at the menu's widest (24rem, or the window less
+   * 8px each side) rather than widening it (#123).
+   */
+  noteMono?: boolean;
+  /**
+   * What the command does that its name does not say, or a condition worth knowing before choosing it: a
+   * toggletip's text, for an item (decisions/0036, D8). A mark at the item's end, not focusable; the text
+   * is the item's description, and shows in a tooltip beside the menu while the item has focus or the
+   * pointer. Plain text, no link: a route to a guideline is an item of its own.
+   */
+  help?: string;
+  /** `warning` marks a condition with the warning glyph, and starts the text with `warningLead`. */
+  helpVariant?: 'info' | 'warning';
+  /**
+   * The whole lead a warning's text starts with, punctuation and all: "Warning:", "注意：". It stays on
+   * one line with the first word. Localise it.
+   */
+  warningLead?: string;
+  /** Receives where the menu came from, to anchor a consequence of the command. */
+  onAction?: (anchor: MenuAnchor | null) => void;
+};
+
+export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, disabled, unavailable, textValue, note, noteMono, reason, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
+  const menu = useContext(MenuActionContext);
+  const say = useContext(MenuSayContext);
+  const item = useRef<HTMLDivElement>(null);
+  // Which choice pinned the reason, counted so that choosing again says it again; 0 when none has.
+  const [chosen, setChosen] = useState(0);
+  const unpin = useCallback(() => {
+    setChosen(0);
+    say(null);
+  }, [say]);
+  const why = unavailable && reason ? reason : undefined;
+  // On an unavailable item the reason is what there is to say: the help is about a command that cannot run.
+  const about = why ? undefined : help;
+  const lead = about && helpVariant === 'warning' ? warningLead : undefined;
+  // The description is read, not laid out: a plain space after a Latin lead, none after full-width punctuation.
+  const helpText = about ? (lead ? `${lead}${leadSeparator(lead) === '\u00a0' ? ' ' : ''}${about}` : about) : undefined;
+  const hidden = why ?? helpText;
+  // Not React Aria's description slot: it looks for that once, as the item is drawn, and an item can become
+  // unavailable while its menu is open (#215).
+  const textId = useId();
+  const keyId = useId();
+  const describedBy = ids(note || hidden ? textId : null, shortcut ? keyId : null);
+  const keys = keyshortcuts ?? ariaKeyShortcuts(shortcut);
+  const run = () => {
+    const anchor = menu.anchor();
+    onAction?.(anchor);
+    menu.onAction?.(id, anchor);
+  };
+  // Choosing an unavailable item runs nothing and keeps the menu: it shows and says why.
+  const explain = why ? () => {
+    setChosen((n) => n + 1);
+    say(why);
+  } : undefined;
+  return (
+    <AriaMenuItem ref={item} id={id} className="datum-menu-item" data-tone={danger ? 'error' : undefined} isDisabled={disabled}
+      aria-describedby={describedBy}
+      shouldCloseOnSelect={unavailable ? false : undefined}
+      // React Aria passes neither attribute on, so the item's element takes them here.
+      render={unavailable || keys ? (props) => <div {...(props as ComponentProps<'div'>)} aria-disabled={unavailable ? 'true' : (props as ComponentProps<'div'>)['aria-disabled']} aria-keyshortcuts={keys} /> : undefined}
+      textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
+      onAction={unavailable ? explain : run}>
+      {({ isFocused }) => (
+        <>
+          {icon}
+          {/* The name is the label alone; the note, the reason or the help, and the shortcut describe it. */}
+          <span className="datum-menu-item-label">
+            <Text slot="label">{children}</Text>
+            {note || hidden ? (
+              <span id={textId} className={note ? cx('datum-menu-item-note', noteMono && 'datum-mono') : 'datum-visually-hidden'}
+                data-break={note && noteMono ? 'anywhere' : undefined}>
+                {note}{note && hidden ? <span className="datum-visually-hidden"> {hidden}</span> : null}{note ? null : hidden}
+              </span>
+            ) : null}
+          </span>
+          {/* The shortcut is drawn, from data-keys, and said in the item's description and aria-keyshortcuts. Its
+              characters are not text in the item, so they are not counted in its visible name, which is the label
+              alone: a shortcut is a hint, not part of the label (#241, WCAG 2.5.3). */}
+          {shortcut ? <kbd className="datum-menu-shortcut" data-keys={shortcut} aria-hidden="true" /> : null}
+          {shortcut ? <span id={keyId} className="datum-visually-hidden">{shortcut}</span> : null}
+          {helpText ? <span className="datum-menu-item-help" data-variant={helpVariant === 'warning' ? 'warning' : undefined} aria-hidden="true" /> : null}
+          {(why ?? about) && isFocused ? <MenuItemTip text={(why ?? about)!} lead={lead} item={item} chosen={why ? chosen : 0} onUnpin={unpin} /> : null}
+        </>
+      )}
+    </AriaMenuItem>
+  );
+}
+
+/** Room the tip needs beside the menu: below this, it goes under the menu (or over it), never across it. */
+const MENU_HELP_SIDE = 192 + 12;
+/** One line of a tooltip: the metadata line, its padding and its boundary. */
+const MENU_TIP_LINE = 26;
+/** A menu item's help, and an unavailable item's reason, wait as long as a toggletip's hover (decisions/0036, 0038). */
+const MENU_HELP_DELAY = 300;
+
+/**
+ * A menu item's help, or an unavailable item's reason, beside the menu on the side a submenu opens,
+ * level with the item. It shows once the item has had focus or the pointer for the toggletip's delay,
+ * and a reason also at once when its item is chosen. Where neither side has room for it, as on a narrow
+ * screen, it is below the menu, or above where that does not fit: it never covers the menu, and so never
+ * the item it explains.
+ *
+ * The first Escape is the tip's, however it opened, and goes no further: the tip lies over the page, so
+ * it must go without focus moving (WCAG 1.4.13, decisions/0030). The next Escape is the menu's. Moving to
+ * another item closes it: this is rendered only while its item has focus.
+ *
+ * Its side comes from the menu's own direction, not from the locale React Aria reads, so that a page
+ * with `dir="rtl"` and no locale still gets it clear of the menu.
+ */
+function MenuItemTip({ text, lead, item, chosen, onUnpin }: { text: string; lead?: string; item: RefObject<HTMLDivElement | null>; chosen: number; onUnpin: () => void }) {
+  const [placement, setPlacement] = useState<'right top' | 'left top' | 'bottom start'>('right top');
+  const [rect, setRect] = useState<AnchorRect | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  const place = useCallback(() => {
+    const element = item.current;
+    const menu = element?.closest('.datum-popover') ?? element;
+    if (!element || !menu) return;
+    const row = element.getBoundingClientRect();
+    const edge = menu.getBoundingClientRect();
+    const room = Math.max(edge.left, document.documentElement.clientWidth - edge.right);
+    if (room < MENU_HELP_SIDE) {
+      setPlacement('bottom start');
+      setRect({ x: edge.left, y: edge.top, width: edge.width, height: edge.height });
+      return;
+    }
+    const rtl = isRtl(element);
+    setPlacement(rtl ? 'left top' : 'right top');
+    // Level with the row's top; on a row taller than one line of the tip, as at touch density, the
+    // tip's first line is centred on the row.
+    const inset = Math.max(0, (row.height - MENU_TIP_LINE) / 2);
+    // The whole menu's width: where the preferred side has no room, the flip is to the menu's other
+    // side, never onto it.
+    setRect({ x: edge.left, y: row.top + inset, width: edge.width, height: row.height - 2 * inset });
+  }, [item]);
+  useEffect(() => {
+    const timer = setTimeout(place, MENU_HELP_DELAY);
+    return () => clearTimeout(timer);
+  }, [place]);
+  // Chosen: at once, and again after an Escape closed it.
+  useEffect(() => {
+    if (chosen === 0) return;
+    setDismissed(false);
+    place();
+  }, [chosen, place]);
+  // Leaving the item unpins it: the next time focus comes, it waits as any other.
+  const unpin = useRef(onUnpin);
+  unpin.current = onUnpin;
+  useEffect(() => () => unpin.current(), []);
+  const open = !dismissed && rect !== null;
+  const close = useCallback(() => {
+    setDismissed(true);
+    unpin.current();
+  }, []);
+  // One tip open at a time, with every other kind (decisions/0038).
+  useOneOpenTip(open, close);
+  return <AnchoredTooltip text={text} lead={lead} open={open} anchorRect={rect} placement={placement}
+    onOpenChange={(next) => { if (!next) close(); }} />;
+}
+
+type MenuSectionProps = {
+  /** Heading of the group. Omit for a group with no heading, and name it with `label`. */
+  title?: ReactNode;
+  label?: string;
+  /** One choice (radio items), or independent options (checkbox items). */
+  selection?: 'single' | 'multiple';
+  selected?: readonly string[];
+  onSelectionChange?: (selected: string[]) => void;
+  children: ReactNode;
+};
+
+export function MenuSection({ title, label, selection, selected, onSelectionChange, children }: MenuSectionProps) {
+  const change = (keys: Selection) => {
+    if (keys !== 'all') onSelectionChange?.([...keys].map(String));
+  };
+  return (
+    <AriaMenuSection className="datum-menu-section" aria-label={label} selectionMode={selection}
+      selectedKeys={selected as Iterable<Key> | undefined} onSelectionChange={selection ? change : undefined}>
+      {title ? <Header className="datum-menu-heading">{title}</Header> : null}
+      {children}
+    </AriaMenuSection>
+  );
+}
+
+export function MenuSeparator() {
+  return <Separator className="datum-menu-separator" />;
+}
+
+/**
+ * A submenu shares its parent's boundary, and its first item is level with the item that opened
+ * it: the menu's 4px padding from the item, and its padding and 1px boundary across.
+ */
+const SUBMENU_OFFSET = 4;
+const SUBMENU_CROSS_OFFSET = -5;
+
+type SubmenuProps = {
+  id: string;
+  /** The item that opens it. It also names the submenu. */
+  label: ReactNode;
+  icon?: ReactNode;
+  disabled?: boolean;
+  /** The plain text of the label, when it is not a string. */
+  textValue?: string;
+  /** The submenu's items, sections and further submenus. */
+  children: ReactNode;
+};
+
+/**
+ * An item that opens a further menu beside it: → or Enter opens it and moves in, ← or Escape
+ * returns to the item, and the pointer may cross to it diagonally. Its items report to the
+ * same `onAction` as the menu's own. Keep to two levels where you can: each is a step further
+ * from the command.
+ */
+export function Submenu({ id, label, icon, disabled, textValue, children }: SubmenuProps) {
+  const root = useOverlayRoot();
+  return (
+    <SubmenuTrigger>
+      <AriaMenuItem id={id} className="datum-menu-item" isDisabled={disabled} textValue={textValue ?? (typeof label === 'string' ? label : undefined)}>
+        {icon}
+        <span className="datum-menu-item-label">{label}</span>
+      </AriaMenuItem>
+      <AriaPopover {...root} className="datum-popover" data-kind="menu" offset={SUBMENU_OFFSET} crossOffset={SUBMENU_CROSS_OFFSET}>
+        <MenuList>{children}</MenuList>
+      </AriaPopover>
+    </SubmenuTrigger>
+  );
+}

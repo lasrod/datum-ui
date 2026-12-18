@@ -7,7 +7,6 @@
 // Prints one line per check and exits 1 if any fail. It does not judge how anything
 // looks; read the screenshots from shoot.mjs for that.
 import { chromium } from 'playwright';
-import { AxeBuilder } from '@axe-core/playwright';
 import { timeAfterMove } from './timing.mjs';
 import tableChecks from '../src/components/table/table.checks.mjs';
 import treeChecks from '../src/components/tree/tree.checks.mjs';
@@ -26,6 +25,10 @@ import quantityChecks from '../src/components/quantity/quantity.checks.mjs';
 import unavailableWithAReasonChecks from '../src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs';
 import anchoredTooltipChecks from '../src/components/anchored-tooltip/anchored-tooltip.checks.mjs';
 import segmentedControlChecks from '../src/components/segmented-control/segmented-control.checks.mjs';
+import menuChecks from '../src/components/menu/menu.checks.mjs';
+import menuBarChecks from '../src/components/menu-bar/menu-bar.checks.mjs';
+import contextMenuChecks from '../src/components/context-menu/context-menu.checks.mjs';
+import dialogChecks from '../src/components/dialog/dialog.checks.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
@@ -1352,108 +1355,7 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
 }
 
 // --- Menu bar: titles, menus, submenus and unavailable items, by keyboard and pointer ----------------
-{
-  const page = await open(hash({ page: 'components' }));
-  const bar = page.locator('.wb-menubar-demo');
-  await bar.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-  const said = () => page.evaluate(() => {
-    const el = document.activeElement;
-    return `${el?.getAttribute('role')}:${el?.querySelector('.datum-menu-item-label')?.firstChild?.textContent ?? el?.textContent?.trim()}`;
-  });
-  // Open menus only: the Context menu block draws whole menus in place, on the same surface.
-  const menus = () => page.locator('.datum-popover:not(.wb-static-overlay) [role=menu]').count();
-  const titleOf = (name) => bar.locator('.datum-menubar-item', { hasText: name });
-
-  check('menu bar: one Tab stop among its titles', (await bar.locator('.datum-menubar-item[tabindex="0"]').count()) === 1);
-  await titleOf('File').focus();
-  await page.keyboard.press('ArrowRight');
-  const second = await said();
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(150);
-  check('menu bar: → moves between titles, and Enter opens a menu on its first item', second === 'menuitem:Edit' && (await said()) === 'menuitem:New case…', `${second}, ${await said()}`);
-  // A shortcut is the item's aria-keyshortcuts and its description, and its text is not counted in the
-  // item's visible name: axe finds no label-content-name-mismatch on the open menu (#241).
-  const openMenu = '.datum-popover:not(.wb-static-overlay) [role=menu]';
-  const keys = await page.locator(`${openMenu} [role^=menuitem]`).evaluateAll((items) => items.map((item) => item.getAttribute('aria-keyshortcuts')));
-  const mismatch = (await new AxeBuilder({ page }).include(openMenu).withRules(['label-content-name-mismatch']).analyze()).violations;
-  // Plain HTML: an item with a shortcut is named by its label, not by its content, which holds the hidden text.
-  const staticNamed = await page.locator('.wb-static-overlay').getByRole('menuitem', { name: 'Fit all', exact: true }).count();
-  const staticWithKeys = await page.locator('.wb-static-overlay').getByRole('menuitem', { name: /(Ctrl|Shift)\+/ }).count();
-  check('menu bar: a shortcut is the item\'s aria-keyshortcuts, and axe finds its name matches its label (#241)',
-    keys.includes('Control+N') && keys.includes('Control+O') && keys.includes('Control+S') && mismatch.length === 0 && staticNamed >= 1 && staticWithKeys === 0,
-    JSON.stringify({ keys, staticNamed, staticWithKeys, mismatch: mismatch.map((v) => v.nodes.map((n) => n.target.join(' '))) }));
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
-  const unavailable = await page.evaluate(() => [document.activeElement.getAttribute('aria-disabled'), document.activeElement.textContent]);
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(100);
-  check('menu bar: an unavailable item is reached and says why, and choosing it does nothing',
-    unavailable[0] === 'true' && unavailable[1].includes('Nothing has changed') && (await menus()) === 1 && (await bar.locator('.datum-meta').textContent()).includes('none yet'), unavailable.join(' '));
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(200);
-  const inSubmenu = await said();
-  const geometry = await page.evaluate(() => {
-    const [parent, child] = [...document.querySelectorAll('.datum-popover[data-kind="menu"]:not(.wb-static-overlay)')].map((menu) => menu.getBoundingClientRect());
-    const item = document.querySelector('.datum-popover:not(.wb-static-overlay) .datum-menu-item[aria-expanded=true]').getBoundingClientRect();
-    return { overlap: parent.right - child.left, level: document.activeElement.getBoundingClientRect().top - item.top };
-  });
-  check('submenu: → opens it on its first item, level with the item, sharing the boundary of its parent',
-    inSubmenu === 'menuitem:PDF…' && geometry.overlap > 0 && geometry.overlap <= 2 && Math.abs(geometry.level) < 0.6, `${inSubmenu} ${JSON.stringify(geometry)}`);
-  await page.keyboard.press('ArrowLeft');
-  await page.waitForTimeout(150);
-  check('submenu: ← returns to its item, and the menu stays', (await said()) === 'menuitem:Export' && (await menus()) === 1, await said());
-  await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(150);
-  await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(200);
-  const next = await said();
-  await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(200);
-  check('menu bar: in a menu, → opens the neighbouring menu on its first item, from a submenu too', next === 'menuitem:Undo' && (await said()) === 'menuitemcheckbox:Cases', `${next}, ${await said()}`);
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
-  const ring = await titleOf('View').evaluate((el) => [document.activeElement === el, getComputedStyle(el).outlineStyle]);
-  check('menu bar: Escape returns to the title of the menu that was open, with its ring', ring[0] && ring[1] === 'solid', ring.join(' '));
-
-  await page.mouse.move(5, 5);
-  await titleOf('File').click();
-  await page.waitForTimeout(150);
-  const edit = await titleOf('Edit').boundingBox();
-  await page.mouse.move(edit.x + edit.width / 2, edit.y + edit.height / 2, { steps: 4 });
-  await page.waitForTimeout(200);
-  check('menu bar: with a menu open, pointing at another title opens that one', await page.getByRole('menu', { name: 'Edit' }).isVisible());
-  const view = await titleOf('View').boundingBox();
-  await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2, { steps: 4 });
-  await page.waitForTimeout(200);
-  await page.getByRole('menuitem', { name: 'Appearance' }).hover();
-  await page.waitForTimeout(400);
-  await page.getByRole('menuitem', { name: 'Theme' }).hover();
-  await page.waitForTimeout(400);
-  await page.getByRole('menuitemradio', { name: 'Light' }).click();
-  await page.waitForTimeout(250);
-  const quiet = await titleOf('View').evaluate((el) => [document.activeElement === el, getComputedStyle(el).outlineStyle]);
-  check('menu bar: a choice two submenus deep is made, every menu closes, and focus returns without a ring',
-    (await bar.locator('.datum-meta').textContent()).includes('Theme: light') && (await menus()) === 0 && quiet[0] && quiet[1] === 'none', quiet.join(' '));
-  await titleOf('File').click();
-  await page.waitForTimeout(150);
-  await page.mouse.click(1200, 800);
-  await page.waitForTimeout(200);
-  check('menu bar: a click away closes the menu', (await menus()) === 0);
-  // Tab in an open menu of the bar closes it and leaves the bar, as Tab from its title does (#273).
-  await titleOf('File').focus();
-  await page.keyboard.press('Tab');
-  const naturalTab = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120) ?? '');
-  await titleOf('File').focus();
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(150);
-  await page.keyboard.press('Tab');
-  await page.waitForTimeout(150);
-  const afterTab = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120) ?? '');
-  check('menu bar: Tab in a menu closes it and leaves the bar (#273)', (await menus()) === 0 && afterTab === naturalTab, `${afterTab} vs ${naturalTab}`);
-  await page.context().close();
-}
+await menuBarChecks({ hash, check, open });
 
 // --- Stacked dock: the seam, hiding a view to a rail, and the View menu on the same layout ----------
 {
@@ -1575,198 +1477,8 @@ await workspaceChecks({ hash, check, open });
   await medium.context().close();
 }
 
-// --- Context menu: at the pointer, from the keyboard at the node, near the edges, and what closes it ---
-{
-  const page = await open(hash({ page: 'compositions' }));
-  const frame = page.locator('.wb-diagram-workspace');
-  await frame.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(600);
-  const canvas = frame.locator('.wb-diagram[role=tree]');
-  const node = (ident) => canvas.locator(`[role=treeitem][aria-label*=", "][aria-label$="${ident}"], [role=treeitem][aria-label*=" ${ident}."]`).first();
-  const surface = () => page.evaluate(() => {
-    const menus = [...document.querySelectorAll('.datum-popover[data-kind="menu"]')];
-    const menu = menus[0];
-    if (!menu) return null;
-    const box = menu.getBoundingClientRect();
-    return { left: box.left, top: box.top, right: box.right, bottom: box.bottom, count: menus.length, name: menu.querySelector('[role=menu]')?.getAttribute('aria-label') };
-  });
-  const focused = () => page.evaluate(() => {
-    const el = document.activeElement;
-    const label = el?.matches('[role^=menuitem]') ? el.querySelector('[slot=label]')?.textContent : undefined;
-    return `${el?.getAttribute('role')}:${label ?? el?.getAttribute('aria-label')}`;
-  });
-  const prevented = () => page.evaluate(() => window.__wbPrevented);
-  await page.evaluate(() => document.addEventListener('contextmenu', (event) => { window.__wbPrevented = event.defaultPrevented; }));
-  const viewport = page.viewportSize();
-
-  const g3 = await node('G3').boundingBox();
-  const at = { x: g3.x + g3.width / 2, y: g3.y + g3.height / 2 };
-  await page.mouse.click(at.x, at.y, { button: 'right' });
-  await page.waitForTimeout(250);
-  let s = await surface();
-  check('context menu: a right click on a node opens it at the pointer, named for the node, and not the browser\'s',
-    s && Math.abs(s.left - at.x) < 1.5 && Math.abs(s.top - at.y) < 1.5 && s.name === 'Goal G3' && (await prevented()) === true, JSON.stringify({ at, s }));
-  check('context menu: opened by the pointer, it has focus itself', (await focused()) === 'menu:Goal G3', await focused());
-  await page.keyboard.press('ArrowDown');
-  const first = await focused();
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
-  check('context menu: ↓ reaches the first item, and Escape closes it and returns focus to the canvas',
-    first === 'menuitem:Add Goal' && (await surface()) === null && (await focused()) === 'tree:Assurance diagram', `${first}, ${await focused()}`);
-
-  const sn1 = await node('Sn1').boundingBox();
-  await page.mouse.click(sn1.x + sn1.width / 2, sn1.y + sn1.height / 2, { button: 'right' });
-  await page.waitForTimeout(250);
-  // Reading comes first: Sn1's location is a path, not a web address, so Open evidence is in reach and says why (#123).
-  await page.keyboard.press('ArrowDown');
-  const reading = await page.evaluate(() => {
-    const el = document.activeElement;
-    return { name: el.querySelector('[slot=label]')?.textContent, disabled: el.getAttribute('aria-disabled'),
-      why: (el.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent).filter(Boolean).join(' ') };
-  });
-  check('context menu: on evidence that is not a web address, Open evidence comes first, in reach, and says why',
-    reading.name === 'Open evidence' && reading.disabled === 'true' && reading.why === 'Only an http or https address opens.', JSON.stringify(reading));
-  await page.keyboard.press('ArrowDown');
-  const leaf = await page.evaluate(() => {
-    const el = document.activeElement;
-    const why = (el.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent).filter(Boolean).join(' ');
-    const open = document.querySelector('.datum-popover[data-kind="menu"]:not(.wb-static-overlay)');
-    return { name: el.querySelector('[slot=label]')?.textContent, disabled: el.getAttribute('aria-disabled'), why, lines: open.querySelectorAll('.datum-menu-item-note').length,
-      items: open.querySelectorAll('[role=menuitem][aria-disabled=true]').length, tips: document.querySelectorAll('.datum-tooltip[role="tooltip"]').length };
-  });
-  check('context menu: on a leaf, each Add item stays in reach, described by its reason, with no line under its name and nothing shown on arriving',
-    leaf.name === 'Add Goal' && leaf.disabled === 'true' && leaf.why === 'A Solution is a leaf: nothing goes under it.' && leaf.lines === 0 && leaf.items === 7 && leaf.tips === 0, JSON.stringify(leaf));
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(150);
-  const refused = await page.evaluate(() => {
-    const tip = document.querySelector('.datum-tooltip[role="tooltip"]')?.getBoundingClientRect();
-    const menu = document.querySelector('.datum-popover[data-kind="menu"]:not(.wb-static-overlay)').getBoundingClientRect();
-    const item = document.activeElement.getBoundingClientRect();
-    return { text: document.querySelector('.datum-tooltip[role="tooltip"]')?.textContent, gap: tip ? Math.min(Math.abs(tip.left - menu.right), Math.abs(menu.left - tip.right)) : null, level: tip ? tip.top - item.top : null,
-      said: document.querySelector('.datum-popover[data-kind="menu"]:not(.wb-static-overlay) > [role="status"]')?.textContent };
-  });
-  check('context menu: choosing an unavailable item shows its reason beside the menu, level with it, says it, adds nothing and leaves the menu open',
-    (await surface()) !== null && refused.text === 'A Solution is a leaf: nothing goes under it.' && Math.abs(refused.gap - 4) <= 0.5 && Math.abs(refused.level) <= 0.5 && refused.said === refused.text
-      && (await frame.locator('.datum-statusbar [role=status]').textContent()) === '' && (await frame.locator('.datum-statusbar').textContent()).includes('do nothing more'), JSON.stringify(refused));
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(100);
-  check('context menu: the first Escape closes the reason and the menu stays', (await surface()) !== null && (await page.locator('.datum-tooltip[role="tooltip"]').count()) === 0);
-  check('context menu: a right click on a node selects it', (await node('Sn1').getAttribute('aria-selected')) === 'true');
-
-  // A right click elsewhere while it is open opens it there.
-  const g1 = await node('G1').boundingBox();
-  await page.mouse.click(g1.x + 10, g1.y + 10, { button: 'right' });
-  await page.waitForTimeout(250);
-  s = await surface();
-  check('context menu: a right click elsewhere while it is open opens it there, once', s && s.name === 'Goal G1' && s.count === 1 && Math.abs(s.left - g1.x - 10) < 1.5, JSON.stringify(s));
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(150);
-
-  // Near the end edge of the viewport it opens back from the point; near the bottom, above it. The canvas
-  // does not reach the viewport's edges here, so the event comes to it with a point that does.
-  const box = await canvas.boundingBox();
-  const contextAt = (x, y) => canvas.evaluate((el, [cx, cy]) => el.dispatchEvent(new MouseEvent('contextmenu', { clientX: cx, clientY: cy, button: 2, bubbles: true, cancelable: true })), [x, y]);
-  const edge = { x: viewport.width - 20, y: box.y + 40 };
-  await contextAt(edge.x, edge.y);
-  await page.waitForTimeout(250);
-  s = await surface();
-  check('context menu: near the end edge it opens back from the point, inside the viewport',
-    s && Math.abs(s.right - edge.x) < 1.5 && s.left >= 0 && s.right <= viewport.width, JSON.stringify({ edge, s }));
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(150);
-  const low = { x: box.x + 40, y: viewport.height - 6 };
-  await contextAt(low.x, low.y);
-  await page.waitForTimeout(250);
-  s = await surface();
-  check('context menu: near the bottom it opens above the point, inside the viewport',
-    s && Math.abs(s.bottom - low.y) < 1.5 && s.top >= 0, JSON.stringify({ low, s }));
-  check('context menu: on the ground it is the diagram\'s, and only a goal can be added', s?.name === 'Diagram'
-    && (await page.locator('.datum-popover [role=menuitem]:not([aria-disabled])').allTextContents()).join('|').startsWith('Add Goal|Fit all'));
-
-  // What closes it.
-  await page.mouse.move(box.x + 200, box.y + 200);
-  await page.mouse.wheel(0, 40);
-  await page.waitForTimeout(200);
-  check('context menu: a wheel over the canvas closes it', (await surface()) === null);
-  await page.mouse.click(at.x, at.y, { button: 'right' });
-  await page.waitForTimeout(200);
-  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await page.waitForTimeout(200);
-  check('context menu: a window blur closes it', (await surface()) === null);
-  await page.mouse.click(at.x, at.y, { button: 'right' });
-  await page.waitForTimeout(200);
-  await page.mouse.click(5, 5);
-  await page.waitForTimeout(200);
-  check('context menu: a click outside closes it', (await surface()) === null);
-
-  // From the keyboard, at the active node, on the first item.
-  await canvas.focus();
-  await page.keyboard.press('Home');
-  await page.waitForTimeout(150);
-  const active = await node('G1').boundingBox();
-  await page.keyboard.press('Shift+F10');
-  await page.waitForTimeout(250);
-  s = await surface();
-  check('context menu: Shift+F10 opens it below the start of the active node, on its first item',
-    s && Math.abs(s.left - active.x) < 1.5 && Math.abs(s.top - active.y - active.height) < 1.5 && (await focused()) === 'menuitem:Add Goal', `${JSON.stringify({ active, s })} ${await focused()}`);
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(200);
-  check('context menu: Enter chooses, the menu closes, and focus is back on the canvas',
-    (await surface()) === null && (await focused()) === 'tree:Assurance diagram' && (await frame.locator('.datum-statusbar [role=status]').textContent()).includes('Add Strategy'));
-  await page.keyboard.press('ContextMenu');
-  await page.waitForTimeout(250);
-  check('context menu: the context-menu key opens it too', (await surface())?.name === 'Goal G1' && (await focused()) === 'menuitem:Add Goal', await focused());
-  // Another container's scroll moves nothing under the menu (#48): a panel scrolling a row into view.
-  await page.evaluate(() => {
-    const other = document.createElement('div');
-    other.id = 'other-scroller';
-    other.style.cssText = 'position:fixed;inset-block-end:0;inset-inline-end:0;inline-size:40px;block-size:40px;overflow:auto;';
-    other.innerHTML = '<div style="block-size:400px"></div>';
-    document.body.append(other);
-    other.scrollBy(0, 30);
-  });
-  await page.waitForTimeout(200);
-  check('context menu: a scroll of a container that does not hold the canvas leaves it open', (await surface())?.name === 'Goal G1');
-  await page.evaluate(() => document.getElementById('other-scroller').remove());
-  // The workbench page scrolls in its main column, not the document.
-  await page.evaluate(() => document.querySelector('.wb-main').scrollBy(0, 30));
-  await page.waitForTimeout(200);
-  check('context menu: a scroll of the page closes it', (await surface()) === null);
-  await page.context().close();
-}
-
-// --- Context menu in the light theme and in forced colours ------------------------------------------
-{
-  const page = await open(hash({ page: 'compositions', theme: 'light' }));
-  const frame = page.locator('.wb-diagram-workspace');
-  await frame.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(500);
-  const canvas = frame.locator('.wb-diagram[role=tree]');
-  const box = await canvas.boundingBox();
-  await page.mouse.click(box.x + 60, box.y + 60, { button: 'right' });
-  await page.waitForTimeout(250);
-  const theme = await page.locator('.datum-popover[data-kind="menu"]').getAttribute('data-datum-theme');
-  check('context menu: in the light theme it is light', theme === 'light', theme);
-  await page.context().close();
-
-  const forced = await open(hash({ page: 'compositions' }), { forcedColors: 'active' });
-  const f = forced.locator('.wb-diagram-workspace');
-  await f.scrollIntoViewIfNeeded();
-  await forced.waitForTimeout(500);
-  await f.locator('.wb-diagram[role=tree]').focus();
-  await forced.keyboard.press('Home');
-  await forced.keyboard.press('c');
-  await forced.keyboard.press('Shift+F10');
-  await forced.waitForTimeout(250);
-  const ring = await forced.evaluate(() => {
-    const el = document.activeElement;
-    const style = getComputedStyle(el);
-    return [el.getAttribute('aria-disabled'), style.outlineStyle, style.color];
-  });
-  check('context menu: in forced colours a focused unavailable item keeps a visible outline', ring[0] === 'true' && ring[1] !== 'none', ring.join(' '));
-  await forced.context().close();
-}
+// --- Context menu: at the pointer, from the keyboard at the node, near the edges, what closes it, the light theme and forced colours ---
+await contextMenuChecks({ hash, check, open });
 
 // --- A definition on a canvas: a tooltip at a rectangle, its timing, and what closes it ---------
 await anchoredTooltipChecks({ hash, check, open, timeAfterMove });
@@ -1777,21 +1489,6 @@ await tableChecks({ open, hash, check, active, box, windowState, longestTask });
 // --- Select: keys, an unavailable option's reason, the cut value's tooltip, right to left, forced colours ---
 await selectChecks({ hash, check, open, active });
 await buttonChecks({ hash, check, open, chevronPoints });
-
-// --- A dialog's body: its paragraphs, and what follows them, are apart ---------------------------
-for (const density of ['compact', 'touch']) {
-  const page = await open(hash({ page: 'components', density }));
-  const body = page.locator('[data-testid="dialog-paragraphs"] .datum-dialog-body');
-  await body.scrollIntoViewIfNeeded();
-  const spacing = await body.evaluate((el) => {
-    const kids = [...el.children].map((child) => child.getBoundingClientRect());
-    const gaps = kids.slice(1).map((r, i) => Math.round(r.top - kids[i].bottom));
-    return { gaps, checkbox: Math.round(kids.at(-1).width), body: Math.round(el.getBoundingClientRect().width) };
-  });
-  check(`dialog body (${density}): 8px between paragraphs and before the checkbox`, spacing.gaps.length === 3 && spacing.gaps.every((g) => g === 8), JSON.stringify(spacing.gaps));
-  check(`dialog body (${density}): a checkbox keeps its own width`, spacing.checkbox < spacing.body, `${spacing.checkbox} of ${spacing.body}`);
-  await page.context().close();
-}
 
 // --- A reference in running text, and subheadings (#147, #162, decisions/0059) -------------------
 for (const density of ['compact', 'touch']) {
@@ -1891,23 +1588,6 @@ for (const density of ['compact', 'touch']) {
   await page.context().close();
 }
 {
-  // An open dialog takes the system's colours in forced colours, whatever its scrim does.
-  const page = await open(hash({ page: 'components' }), { forcedColors: 'active' });
-  await page.getByRole('button', { name: 'Open dialog with a code' }).click();
-  const colours = await page.getByRole('dialog', { name: 'Connect an agent' }).evaluate((el) => {
-    const probe = el.appendChild(Object.assign(document.createElement('span'), { style: 'color: CanvasText; background: Canvas' }));
-    const system = getComputedStyle(probe);
-    const want = [system.color, system.backgroundColor];
-    probe.remove();
-    const title = getComputedStyle(el.querySelector('.datum-dialog-title'));
-    const box = getComputedStyle(el.closest('.datum-dialog'));
-    return { want, got: [title.color, box.backgroundColor] };
-  });
-  check('dialog: in forced colours an open one takes the system\'s colours', colours.got.every((c, i) => c === colours.want[i]), JSON.stringify(colours));
-  await page.context().close();
-}
-
-{
   // The base rule reaches pseudo-elements (#221): the spinner's 2px ring is inside its 16px.
   const page = await open(hash({ page: 'components' }));
   const spinner = await page.locator('.datum-button[data-loading]').first().evaluate((el) => {
@@ -1943,41 +1623,8 @@ for (const density of ['compact', 'touch']) {
 // --- A count: whole, with no unit column, and its Escape in a dialog (#171, #172) ---------------
 await quantityChecks({ hash, check, open });
 
-// --- Where a dialog's focus starts, and returns when what opened it has gone (#125, #174) --------
-{
-  const page = await open(hash({ page: 'components' }));
-  const settle = () => page.evaluate(() => new Promise((done) => { let n = 6; const next = () => (n-- ? requestAnimationFrame(next) : done()); next(); }));
-  const demo = page.locator('[data-views-demo]');
-  const ring = () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle !== 'none' && document.activeElement.matches(':focus-visible') && !('quietFocus' in document.activeElement.dataset));
-  await demo.getByRole('button', { name: 'Rename views…' }).click();
-  const rename = page.getByRole('dialog', { name: 'Rename Overview' });
-  await rename.waitFor();
-  await settle();
-  check('dialog focus: starts on the field it names', await rename.getByRole('textbox', { name: 'Name' }).evaluate((el) => el === document.activeElement), await active(page));
-  await rename.getByRole('button', { name: 'Next view' }).click();
-  const next = page.getByRole('dialog', { name: 'Rename Side' });
-  await next.waitFor();
-  await settle();
-  check('dialog focus: a dialog that takes another\'s place starts on its own field', await next.getByRole('textbox', { name: 'Name' }).evaluate((el) => el === document.activeElement), await active(page));
-  await page.keyboard.press('Escape');
-  await settle();
-  check('dialog focus: and returns to what opened the first', (await active(page)) === 'Rename views…', await active(page));
-
-  await demo.getByRole('button', { name: 'Remove Overview…' }).focus();
-  await page.keyboard.press('Enter');
-  await page.getByRole('alertdialog', { name: 'Remove Overview?' }).waitFor();
-  await settle();
-  check('dialog focus: a destructive one starts on the safe choice by itself', (await active(page)) === 'Cancel', await active(page));
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Enter');
-  await settle();
-  check('dialog focus: when the control has gone, focus goes where the product says, with a ring after a key', (await active(page)) === 'Remove Side…' && await ring(), await active(page));
-  await demo.getByRole('button', { name: 'Remove Side…' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
-  await settle();
-  check('dialog focus: and without a ring after a press', (await active(page)) === 'Remove Cockpit…' && !(await ring()), await active(page));
-  await page.context().close();
-}
+// --- Dialog: its body's spacing, forced colours, and where its focus starts and returns (#125, #174) ---
+await dialogChecks({ hash, check, open, active });
 
 // --- A status that wraps keeps its glyph on its first line (#155); Japanese breaks between phrases (#126) ---
 for (const density of ['compact', 'touch']) {
@@ -2716,126 +2363,8 @@ await segmentedControlChecks({ hash, check, open });
   await page.context().close();
 }
 
-// Menu: a note that is an address is mono and wraps at the menu's widest (#123)
-{
-  const page = await open(hash({ page: 'components' }));
-  const menu = page.locator('[data-menu-address]');
-  await menu.scrollIntoViewIfNeeded();
-  const m = await menu.evaluate((el) => {
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const note = el.querySelector('.datum-menu-item-note');
-    return { rem: el.getBoundingClientRect().width / rem, lines: Math.round(note.getBoundingClientRect().height / parseFloat(getComputedStyle(note).lineHeight)),
-      overflow: el.scrollWidth > el.clientWidth, mono: getComputedStyle(note).fontFamily.includes('Mono') };
-  });
-  check('menu: a note that is an address is mono, and wraps at the menu\'s widest, 24rem', Math.abs(m.rem - 24) <= 0.1 && m.lines >= 2 && !m.overflow && m.mono, JSON.stringify(m));
-  await page.context().close();
-}
-
-// Menu: an item with a note is two lines, a control tall at least, its ring clear of the note, and its icon,
-// shortcut and submenu mark on the label's first line, as an option's icon is in a list (#281, decisions/0048)
-for (const [density, least] of [['compact', 32], ['touch', 48]]) {
-  const page = await open(hash({ page: 'components', density }));
-  const menu = page.locator('[data-menu-notes]');
-  await menu.scrollIntoViewIfNeeded();
-  const items = await menu.evaluate((el) => [...el.querySelectorAll('.datum-menu-item')].filter((item) => item.querySelector('.datum-menu-item-note')).map((item) => {
-    const b = item.getBoundingClientRect();
-    const name = document.createRange();
-    name.selectNodeContents(item.querySelector('.datum-menu-item-label > span:first-child'));
-    const first = name.getClientRects()[0];
-    const firstMiddle = first.top + first.height / 2;
-    const note = item.querySelector('.datum-menu-item-note').getBoundingClientRect();
-    const svg = item.querySelector(':scope > svg')?.getBoundingClientRect();
-    const kbd = item.querySelector('.datum-menu-shortcut')?.getBoundingClientRect();
-    // The submenu mark is a pseudo-element: its middle is where its own box's would be, from its computed offsets.
-    const after = item.hasAttribute('aria-haspopup') ? (() => {
-      const probe = document.createElement('span');
-      const style = getComputedStyle(item, '::after');
-      probe.style.cssText = `display:block;flex:none;inline-size:${style.inlineSize};block-size:${style.blockSize};margin-block-start:${style.marginBlockStart};translate:${style.translate}`;
-      item.append(probe);
-      const p = probe.getBoundingClientRect();
-      probe.remove();
-      return p.top + p.height / 2 - firstMiddle;
-    })() : null;
-    return {
-      height: Math.round(b.height * 100) / 100,
-      ring: parseFloat(getComputedStyle(item).getPropertyValue('--datum-focus-width')),
-      clear: Math.round((b.bottom - note.bottom) * 100) / 100,
-      icon: svg ? Math.round((svg.top + svg.height / 2 - firstMiddle) * 100) / 100 : null,
-      key: kbd ? Math.round((kbd.bottom - first.bottom) * 100) / 100 : null,
-      mark: after === null ? null : Math.round(after * 100) / 100,
-    };
-  }));
-  check(`menu: at ${density}, an item with a note is at least ${least}px tall, and the focus ring clears the note (#281)`,
-    items.length === 3 && items.every((i) => i.height >= least && i.height % 4 === 0 && i.clear - i.ring >= 2), JSON.stringify(items));
-  check(`menu: at ${density}, an item with a note has its icon, shortcut and submenu mark on the label's first line (#281)`,
-    items.filter((i) => i.icon !== null).length === 2 && items.every((i) => (i.icon === null || Math.abs(i.icon) <= 1) && (i.key === null || Math.abs(i.key) <= 1) && (i.mark === null || Math.abs(i.mark) <= 1.5)),
-    JSON.stringify(items));
-  await page.context().close();
-}
-
-// Menu: once any item has an icon, every label leaves its room, so labels share one start (#248, decisions/0064)
-{
-  const page = await open(hash({ page: 'components' }));
-  const starts = await page.evaluate(() => {
-    const labels = (menu) => [...menu.querySelectorAll('.datum-menu-item-label')].map((label) => Math.round(label.getBoundingClientRect().left - menu.getBoundingClientRect().left));
-    const some = document.querySelector('[data-menu-icons="some"] .datum-menu');
-    const checks = document.querySelector('[data-menu-icons="checks"] .datum-menu');
-    // A menu with no icon keeps none: its labels start where its items' padding ends.
-    const plain = document.querySelector('[data-menu-address] .datum-menu');
-    const first = plain.querySelector('.datum-menu-item');
-    const pad = Math.round(first.getBoundingClientRect().left - plain.getBoundingClientRect().left + parseFloat(getComputedStyle(first).paddingInlineStart));
-    return { some: labels(some), checks: labels(checks), plain: labels(plain), pad };
-  });
-  const one = (list) => list.length > 1 && list.every((x) => x === list[0]);
-  check('menu: with some items iconed, every label shares one start, an icon\'s room in (#248)', one(starts.some) && one(starts.checks) && starts.checks[0] > starts.some[0], JSON.stringify(starts));
-  check('menu: a menu with no icon keeps no room for one (#248)', one(starts.plain) && starts.plain[0] === starts.pad, JSON.stringify(starts));
-  // A submenu nested in its parent's DOM, as a plain-HTML popover may be, decides for itself, both ways.
-  const nested = await page.evaluate(() => {
-    const host = document.createElement('div');
-    // Its own DATUM root, as a portal's is, so the tokens are there.
-    host.setAttribute('data-datum', '');
-    host.innerHTML = `<div class="datum-menu" role="menu" data-nest="outer">
-      <div class="datum-menu-item" role="menuitem"><span class="datum-menu-item-label">Open</span></div>
-      <div class="datum-menu-item" role="menuitem" aria-haspopup="menu"><span class="datum-menu-item-label">Export</span>
-        <div class="datum-menu" role="menu" data-nest="inner">
-          <div class="datum-menu-item" role="menuitem"><svg aria-hidden="true" viewBox="0 0 16 16"></svg><span class="datum-menu-item-label">PDF</span></div>
-          <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="true"><span class="datum-menu-item-label">SVG</span></div>
-        </div></div></div>
-      <div class="datum-menu" role="menu" data-nest="grouped"><div role="group" aria-label="Panels">
-        <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="true"><svg aria-hidden="true" viewBox="0 0 16 16"></svg><span class="datum-menu-item-label">Dock</span></div>
-        <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="false"><span class="datum-menu-item-label">Outliner</span></div>
-      </div></div>`;
-    document.body.append(host);
-    const margin = (sel) => getComputedStyle(host.querySelector(sel)).marginInlineStart;
-    const mark = (sel) => getComputedStyle(host.querySelector(sel), '::before').display;
-    const out = { outerLabel: margin('[data-nest="outer"] > .datum-menu-item .datum-menu-item-label'), outerMark: mark('[data-nest="outer"] > .datum-menu-item'),
-      innerLabel: margin('[data-nest="inner"] > [role="menuitemcheckbox"] > .datum-menu-item-label'),
-      // Items in a plain role="group", as the WAI-ARIA menu pattern groups them, are the menu's own.
-      groupedLabel: margin('[data-nest="grouped"] [aria-checked="false"] > .datum-menu-item-label'), groupedMark: mark('[data-nest="grouped"] [aria-checked="false"]') };
-    host.remove();
-    return out;
-  });
-  check('menu: a submenu nested in its parent\'s DOM neither gives nor takes an icon\'s room or a check column (#248)',
-    nested.outerLabel === '0px' && nested.outerMark === 'none' && nested.innerLabel !== '0px', JSON.stringify(nested));
-  check('menu: items in a plain role="group" keep the check column and an icon\'s room (#248)', nested.groupedLabel !== '0px' && nested.groupedMark === 'block', JSON.stringify(nested));
-  // The React menus: an iconed Actions menu, and the View menu's sections of check and radio items.
-  const opened = async (name) => {
-    await page.getByRole('button', { name, exact: true }).first().click();
-    const menu = page.locator('.datum-popover .datum-menu').last();
-    await menu.waitFor();
-    const read = await menu.evaluate((el) => ({
-      starts: [...el.querySelectorAll('.datum-menu-item-label')].map((label) => Math.round(label.getBoundingClientRect().left - el.getBoundingClientRect().left)),
-      marks: [...el.querySelectorAll('.datum-menu-item')].map((item) => getComputedStyle(item, '::before').display),
-    }));
-    await page.keyboard.press('Escape');
-    return read;
-  };
-  const actions = await opened('Actions');
-  const view = await opened('View');
-  check('menu: in React, an iconed menu\'s labels share one start, and its sections keep their check column (#248)',
-    one(actions.starts) && one(view.starts) && view.marks.every((d) => d === 'block'), JSON.stringify({ actions, view }));
-  await page.context().close();
-}
+// --- Menu: a note that is an address, an item with a note, and labels' one start (#123, #281, #248) ---
+await menuChecks({ hash, check, open });
 
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');

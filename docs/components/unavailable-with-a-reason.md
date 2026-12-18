@@ -63,7 +63,7 @@ it (#288).
 ```
 
 The page cancels the press, fills the region and places the surface; one surface serves the page. The recipe is
-the header of `packages/css/src/components/button/button.css`, a menu item's is in `packages/css/src/overlay.css`,
+the header of `packages/css/src/components/button/button.css`, a menu item's is in `packages/css/src/components/menu/menu.css`,
 and `packages/css/examples/vanilla.html` has a button and a checkbox with a script that does this
 (`#reason-tip`).
 

@@ -1,0 +1,72 @@
+// The Dialog's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running dev
+// server. Its helpers come from there, so every check prints and counts as the others do.
+export default async function dialogChecks({ hash, check, open, active }) {
+  // --- A dialog's body: its paragraphs, and what follows them, are apart ---------------------------
+  for (const density of ['compact', 'touch']) {
+    const page = await open(hash({ page: 'components', density }));
+    const body = page.locator('[data-testid="dialog-paragraphs"] .datum-dialog-body');
+    await body.scrollIntoViewIfNeeded();
+    const spacing = await body.evaluate((el) => {
+      const kids = [...el.children].map((child) => child.getBoundingClientRect());
+      const gaps = kids.slice(1).map((r, i) => Math.round(r.top - kids[i].bottom));
+      return { gaps, checkbox: Math.round(kids.at(-1).width), body: Math.round(el.getBoundingClientRect().width) };
+    });
+    check(`dialog body (${density}): 8px between paragraphs and before the checkbox`, spacing.gaps.length === 3 && spacing.gaps.every((g) => g === 8), JSON.stringify(spacing.gaps));
+    check(`dialog body (${density}): a checkbox keeps its own width`, spacing.checkbox < spacing.body, `${spacing.checkbox} of ${spacing.body}`);
+    await page.context().close();
+  }
+
+  // --- An open dialog in forced colours ----------------------------------------------------------
+  {
+    // An open dialog takes the system's colours in forced colours, whatever its scrim does.
+    const page = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+    await page.getByRole('button', { name: 'Open dialog with a code' }).click();
+    const colours = await page.getByRole('dialog', { name: 'Connect an agent' }).evaluate((el) => {
+      const probe = el.appendChild(Object.assign(document.createElement('span'), { style: 'color: CanvasText; background: Canvas' }));
+      const system = getComputedStyle(probe);
+      const want = [system.color, system.backgroundColor];
+      probe.remove();
+      const title = getComputedStyle(el.querySelector('.datum-dialog-title'));
+      const box = getComputedStyle(el.closest('.datum-dialog'));
+      return { want, got: [title.color, box.backgroundColor] };
+    });
+    check('dialog: in forced colours an open one takes the system\'s colours', colours.got.every((c, i) => c === colours.want[i]), JSON.stringify(colours));
+    await page.context().close();
+  }
+
+  // --- Where a dialog's focus starts, and returns when what opened it has gone (#125, #174) --------
+  {
+    const page = await open(hash({ page: 'components' }));
+    const settle = () => page.evaluate(() => new Promise((done) => { let n = 6; const next = () => (n-- ? requestAnimationFrame(next) : done()); next(); }));
+    const demo = page.locator('[data-views-demo]');
+    const ring = () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle !== 'none' && document.activeElement.matches(':focus-visible') && !('quietFocus' in document.activeElement.dataset));
+    await demo.getByRole('button', { name: 'Rename views…' }).click();
+    const rename = page.getByRole('dialog', { name: 'Rename Overview' });
+    await rename.waitFor();
+    await settle();
+    check('dialog focus: starts on the field it names', await rename.getByRole('textbox', { name: 'Name' }).evaluate((el) => el === document.activeElement), await active(page));
+    await rename.getByRole('button', { name: 'Next view' }).click();
+    const next = page.getByRole('dialog', { name: 'Rename Side' });
+    await next.waitFor();
+    await settle();
+    check('dialog focus: a dialog that takes another\'s place starts on its own field', await next.getByRole('textbox', { name: 'Name' }).evaluate((el) => el === document.activeElement), await active(page));
+    await page.keyboard.press('Escape');
+    await settle();
+    check('dialog focus: and returns to what opened the first', (await active(page)) === 'Rename views…', await active(page));
+
+    await demo.getByRole('button', { name: 'Remove Overview…' }).focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('alertdialog', { name: 'Remove Overview?' }).waitFor();
+    await settle();
+    check('dialog focus: a destructive one starts on the safe choice by itself', (await active(page)) === 'Cancel', await active(page));
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await settle();
+    check('dialog focus: when the control has gone, focus goes where the product says, with a ring after a key', (await active(page)) === 'Remove Side…' && await ring(), await active(page));
+    await demo.getByRole('button', { name: 'Remove Side…' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+    await settle();
+    check('dialog focus: and without a ring after a press', (await active(page)) === 'Remove Cockpit…' && !(await ring()), await active(page));
+    await page.context().close();
+  }
+}

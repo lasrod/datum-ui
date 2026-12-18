@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { cx, isRtl } from '../../internal';
-import { Tooltip } from '../../Overlay';
+import { Tooltip } from '../../components/tooltip/Tooltip';
 
 type SplitterProps = {
   /** Names the panel it resizes, e.g. "Resize outliner". */

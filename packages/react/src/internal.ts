@@ -32,6 +32,9 @@ export function textOf(node: ReactNode): string {
   return '';
 }
 
+/** Whether a description was given: `cond && text` gives none when `cond` is false. */
+export const isGiven = (description: ReactNode) => description !== undefined && description !== null && description !== false;
+
 /** A control of its own, inside something that takes keys and clicks. */
 export const CONTROLS = 'button, a[href], input, select, textarea';
 

@@ -660,7 +660,7 @@ rendered. A test that counted every row of a long list counts the rows in view.
   where it bubbled before. To migrate: a product that listened for Enter on such a row above the table gives
   the Table an `onAction` instead; a row with no link or button still lets Enter bubble.
 - Each component is moving to a folder of its own in each package (`decisions/0044`, #60), one family
-  at a time; nothing it draws or does changes. Moved so far: Table, Tree, Select, Notice, Consequence popover, Toggletip, Steps, List, Splitter and rail, Progress bar, Time-series chart, Workspace, Button, Quantity, Unavailable with a reason, Anchored tooltip, Field, Checkbox, Segmented control, Tabs
+  at a time; nothing it draws or does changes. Moved so far: Table, Tree, Select, Notice, Consequence popover, Toggletip, Steps, List, Splitter and rail, Progress bar, Time-series chart, Workspace, Button, Quantity, Unavailable with a reason, Anchored tooltip, Field, Checkbox, Segmented control, Tabs, Menu, Menu bar, Context menu, Tooltip, Popover, Dialog
   (`packages/css/src/components/table/table.css`). To migrate: import a component's styles by its named
   entry point above. `@assurance-forge/datum-css/src/*` reaches only files not yet moved, and goes when
   the last family has moved.

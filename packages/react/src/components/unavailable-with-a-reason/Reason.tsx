@@ -3,7 +3,7 @@ import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-c
 import { useAnchoredTooltip } from '../../components/anchored-tooltip/AnchoredTooltip';
 import { useOverlayRoot } from '../../DatumRoot';
 import { tipWarmth, useNextInteraction, useOneOpenTip } from '../../interaction';
-import { TOOLTIP_OFFSET } from '../../Overlay';
+import { TOOLTIP_OFFSET } from '../../components/tooltip/Tooltip';
 
 /** A reason opens after the pointer rests this long, as a toggletip does, and at once within this long of a tip closing. */
 export const REASON_DELAY = 300;

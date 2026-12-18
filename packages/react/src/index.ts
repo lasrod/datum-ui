@@ -58,28 +58,22 @@ export { ListBox, type ListGroup, type ListItem, type ListRowAction } from './co
 export { Tree, treeRows, treeTarget, type TreeHandle, type TreeNode, type TreePart, type TreeRow, type TreeTarget } from './components/tree/Tree';
 export { Table, tableColumns, type TableColumn, type TableHandle, type TableSort, type TableSortDirection } from './components/table/Table';
 export { TableList, TableListItem, type TableListItemProps, type TableListProps } from './components/table/TableList';
+export { Menu, MenuItem, MenuSection, MenuSeparator, Submenu } from './components/menu/Menu';
+export type { MenuAction, MenuAnchor } from './menuList';
+export { MenuBar, MenuBarMenu } from './components/menu-bar/MenuBar';
 export {
   ContextMenu,
-  Dialog,
-  Menu,
-  MenuBar,
-  MenuBarMenu,
-  MenuItem,
-  MenuSection,
-  MenuSeparator,
-  Popover,
-  Submenu,
-  Tooltip,
   useContextMenu,
   type ContextMenuPosition,
   type ContextMenuProps,
   type ContextMenuRequest,
   type ContextMenuSource,
   type ContextMenuTrigger,
-  type MenuAction,
-  type MenuAnchor,
   type UseContextMenuOptions,
-} from './Overlay';
+} from './components/context-menu/ContextMenu';
+export { Tooltip } from './components/tooltip/Tooltip';
+export { Popover } from './components/popover/Popover';
+export { Dialog } from './components/dialog/Dialog';
 export {
   AnchoredTooltip,
   TOOLTIP_WARM,

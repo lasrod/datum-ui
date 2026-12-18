@@ -799,7 +799,7 @@
     line-break: strict;
   }
 
-  /* Japanese breaks between phrases where the browser can tell them apart, as in a dialog (overlay.css). */
+  /* Japanese breaks between phrases where the browser can tell them apart, as in a dialog (dialog.css). */
   .datum-status:lang(ja) {
     word-break: auto-phrase;
     overflow-wrap: anywhere; /* A phrase longer than the room still wraps. */

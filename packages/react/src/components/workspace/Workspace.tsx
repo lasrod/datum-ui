@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { Button } from '../button/Button';
 import { Panel, PropertyGrid, PropertyRow, ToolbarSpacer } from '../../Layout';
-import { Tooltip } from '../../Overlay';
+import { Tooltip } from '../../components/tooltip/Tooltip';
 import { Tabs } from '../../components/tabs/Tabs';
 import { tabbables } from '../../interaction';
 import { Rail, Splitter } from '../../components/splitter-and-rail/Splitter';

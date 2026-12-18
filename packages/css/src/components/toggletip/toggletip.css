@@ -25,7 +25,7 @@
  * .datum-checkbox-group, after a field's in a .datum-field-label-row (a quantity field's too, and a
  * segmented control's shown legend, which is one: segmented-control.css), after a section's title in a
  * .datum-section-header-row (never inside its <summary> or button), after a dialog's in a
- * .datum-dialog-title-row (overlay.css). The layout sees only the glyph and
+ * .datum-dialog-title-row (dialog.css). The layout sees only the glyph and
  * the 8px before it, so the label's line never grows and nothing wraps for it. Its hit area is a list row
  * square (24/32/48px) round the glyph, overhanging: centred on it, except after a <label> (a checkbox's, a
  * field's) or a section's title, each a target of its own, where it starts at the text's end with the

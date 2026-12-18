@@ -13,6 +13,10 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
+- The overlays' folders (#60): a menu, a menu bar's menus, a context menu and a select's list are drawn on the popover's
+  surface, so `components/menu.css` needs `components/popover.css` with it, and an item's reason or help
+  `components/tooltip.css`; the Menu rows list them. The Select row lists `select.css` alone, as it did before the
+  split, although its list is a `.datum-popover` and its cut value a `.datum-tooltip`.
 - A menu button's chevron (#281, `decisions/0070`): checked in Chromium (Playwright), forced colours emulated. Not
   decided: whether a `StatusBarButton` that opens a menu (the workbench's warning count) draws it; it draws none, as a
   status that opens its detail. No real screen reader has been run on a menu button; the mark is drawn only, and

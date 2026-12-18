@@ -382,7 +382,7 @@
     line-height: var(--datum-type-metadata-line-height);
   }
 
-  /* Japanese breaks between phrases where the browser can tell them apart, as in a dialog (overlay.css, #227). */
+  /* Japanese breaks between phrases where the browser can tell them apart, as in a dialog (dialog.css, #227). */
   .datum-field-message:lang(ja) {
     word-break: auto-phrase;
     overflow-wrap: anywhere; /* A phrase longer than the room still wraps. */

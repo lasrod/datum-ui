@@ -47,7 +47,7 @@
  * rel="noopener noreferrer" in a browser, or, in a desktop shell, a click handler that prevents the
  * default and hands the address to the system, at once, inside the handler. A middle click is an
  * auxclick, which a shell must catch too. Where the text is cut, or is not the address that opens, a
- * tooltip (overlay.css) shows the address on hover and focus.
+ * tooltip (tooltip.css) shows the address on hover and focus.
  */
 @layer datum.components {
   .datum-external-link,

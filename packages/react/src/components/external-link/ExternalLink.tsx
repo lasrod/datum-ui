@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ComponentPropsWith
 import { Focusable, Tooltip as AriaTooltip, TooltipTrigger } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
 import { assignRef, cx } from '../../internal';
-import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY, TOOLTIP_OFFSET } from '../../Overlay';
+import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY, TOOLTIP_OFFSET } from '../../components/tooltip/Tooltip';
 
 /** The schemes an external link opens unless a product gives its own: http and https. */
 export const EXTERNAL_SCHEMES: readonly string[] = ['http', 'https'];

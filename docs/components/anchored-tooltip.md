@@ -38,7 +38,7 @@ and touch: on the diagram, the selected node's details list its terms with their
 ## Plain HTML
 
 None yet: the registry row counts that as missing. The surface is `.datum-tooltip` from
-`packages/css/src/overlay.css`, which a page without React shows as a native `popover="manual"` and places
+`packages/css/src/components/tooltip/tooltip.css`, which a page without React shows as a native `popover="manual"` and places
 itself.
 
 ## React

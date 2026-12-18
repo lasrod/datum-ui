@@ -1,0 +1,272 @@
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Copy, EyeOff, PanelBottom, Trash2 } from 'lucide-react';
+import { Button, Menu, MenuItem, MenuSection, MenuSeparator, Submenu } from '@assurance-forge/datum-react';
+import { Block, Example } from '../../lib/specimen';
+
+/** Plain demonstration data: a 160-character web address, as a Solution's location may be. */
+const EVIDENCE_LONG = 'https://wiki.example.org/display/SAF/Brake+system+hardware-in-the-loop+test+campaign+2026/HIL-run-0412?view=attachments&version=12#results-summary';
+
+/** A menu as plain HTML, shown in place: the CSS contract, one forced state per cell. */
+function StaticMenu({ force, children }: { force?: string; children: ReactNode }) {
+  return <div className="datum-menu" role="menu" aria-label="Example" data-force={force}>{children}</div>;
+}
+
+export function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note, noteMono, reason, chosen, help, force, icon }: {
+  role?: string; checked?: boolean; disabled?: boolean; danger?: boolean; children: ReactNode; shortcut?: string;
+  /** An icon before the label, as `MenuItem`'s: decorative. */
+  icon?: ReactNode;
+  /** A help mark at the end (decisions/0036): its text is the item's description, and a tooltip beside the menu. */
+  help?: { text: string; variant?: 'warning' };
+  /** Opens a submenu: `open` while it shows. */
+  submenu?: 'closed' | 'open';
+  /** Standing text: a line under the name, and the item's description. */
+  note?: string;
+  /** The note is an address: mono, breaking anywhere (#123). */
+  noteMono?: boolean;
+  /** Why an unavailable item cannot be chosen: its description, hidden, and shown beside the menu when it is chosen. */
+  reason?: string;
+  /** The item whose reason shows: focused, and what the specimen's tooltip is level with. */
+  chosen?: boolean;
+  /** One item in a forced state, in a whole menu. */
+  force?: string;
+}) {
+  const noteId = useId();
+  const nameId = useId();
+  const keyId = useId();
+  const described = [note || help || reason ? noteId : null, shortcut ? keyId : null].filter(Boolean).join(' ') || undefined;
+  return (
+    <div className="datum-menu-item" role={role} aria-labelledby={help || reason || shortcut || note ? nameId : undefined} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
+      aria-haspopup={submenu ? 'menu' : undefined} aria-expanded={submenu ? submenu === 'open' : undefined}
+      // The shortcut's ARIA form, as MenuItem gives it (#241); the specimen's are all Ctrl or Shift and a key.
+      aria-keyshortcuts={shortcut?.replace(/^Ctrl\+/, 'Control+')}
+      aria-describedby={described} data-force={chosen ? 'focus' : force} data-chosen={chosen ? '' : undefined}>
+      {icon}
+      <span className="datum-menu-item-label">
+        <span id={nameId}>{children}</span>
+        {note ? <span className={noteMono ? 'datum-menu-item-note datum-mono' : 'datum-menu-item-note'} data-break={noteMono ? 'anywhere' : undefined} id={noteId}>{note}</span> : null}
+        {help && !note ? <span className="datum-visually-hidden" id={noteId}>{help.text}</span> : null}
+        {reason && !note && !help ? <span className="datum-visually-hidden" id={noteId}>{reason}</span> : null}
+      </span>
+      {/* Drawn from data-keys, not text in the item, and said in its description by id (#241). */}
+      {shortcut ? <kbd className="datum-menu-shortcut" data-keys={shortcut} aria-hidden="true" /> : null}
+      {shortcut ? <span className="datum-visually-hidden" id={keyId}>{shortcut}</span> : null}
+      {help ? <span className="datum-menu-item-help" data-variant={help.variant} aria-hidden="true" /> : null}
+    </div>
+  );
+}
+
+/**
+ * Menus in place with one unavailable item chosen, and its reason where the component puts it: on the
+ * tooltip surface beside the last menu, 4px clear, level with the item. Workbench only: the live menus
+ * are placed by React Aria.
+ */
+export function BesideChosen({ reason, children }: { reason?: string; children: ReactNode }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState(0);
+  useLayoutEffect(() => {
+    const element = host.current;
+    if (!element) return undefined;
+    const measure = () => {
+      const item = element.querySelector('[data-chosen]');
+      if (item) setTop(Math.round(item.getBoundingClientRect().top - element.getBoundingClientRect().top));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={host} className="wb-beside-chosen">
+      {children}
+      {reason ? <span className="datum-tooltip" aria-hidden="true" style={{ marginBlockStart: top }}>{reason}</span> : null}
+    </div>
+  );
+}
+
+/** A menu and a submenu in place, each with an unavailable item chosen: its reason beside that menu level. */
+function ReasonMenus() {
+  return (
+    <div className="wb-surface wb-row wb-context-specimens" data-reason-menus="">
+      <Example caption="an unavailable item chosen: its reason beside the menu, level with it">
+        <BesideChosen reason="The clipboard is empty">
+          <div className="datum-popover wb-static-overlay wb-reason-menu" data-kind="menu">
+            <StaticMenu>
+              <StaticItem shortcut="Ctrl+D">Duplicate</StaticItem>
+              <StaticItem shortcut="Ctrl+V" disabled reason="The clipboard is empty" chosen>Paste</StaticItem>
+              <StaticItem submenu="closed">Move to</StaticItem>
+              <hr className="datum-menu-separator" />
+              <StaticItem danger>Delete…</StaticItem>
+            </StaticMenu>
+          </div>
+        </BesideChosen>
+      </Example>
+      <Example caption="in a submenu: beside the submenu">
+        <BesideChosen reason="Nothing is grouped yet">
+          <div className="datum-popover wb-static-overlay wb-reason-menu" data-kind="menu">
+            <StaticMenu>
+              <StaticItem shortcut="Ctrl+D">Duplicate</StaticItem>
+              <StaticItem submenu="open">Move to</StaticItem>
+              <StaticItem danger>Delete…</StaticItem>
+            </StaticMenu>
+          </div>
+          <div className="datum-popover wb-static-overlay wb-reason-menu wb-reason-submenu" data-kind="menu">
+            <StaticMenu>
+              <StaticItem>Front</StaticItem>
+              <StaticItem>Back</StaticItem>
+              <StaticItem disabled reason="Nothing is grouped yet" chosen>A group</StaticItem>
+            </StaticMenu>
+          </div>
+        </BesideChosen>
+      </Example>
+    </div>
+  );
+}
+
+function MenuDemo() {
+  const [panels, setPanels] = useState(['outliner', 'dock']);
+  const [layout, setLayout] = useState(['default']);
+  const [last, setLast] = useState('none yet');
+  return (
+    <div className="wb-row">
+      <Menu label="Example" onAction={setLast} trigger={<Button>Actions</Button>}>
+        <MenuItem id="duplicate" icon={<Copy />} shortcut="Ctrl+D">Duplicate</MenuItem>
+        <MenuItem id="locked" disabled>Disabled: skipped</MenuItem>
+        <MenuItem id="paste" shortcut="Ctrl+V" unavailable reason="The clipboard is empty">Paste</MenuItem>
+        <Submenu id="move" label="Move to">
+          <MenuItem id="move-front">Front</MenuItem>
+          <MenuItem id="move-back">Back</MenuItem>
+          <MenuItem id="move-group" unavailable reason="Nothing is grouped yet">A group</MenuItem>
+        </Submenu>
+        <MenuSeparator />
+        <MenuItem id="delete" icon={<Trash2 />} danger>Delete…</MenuItem>
+      </Menu>
+      <Menu label="View" trigger={<Button>View</Button>}>
+        <MenuSection title="Panels" selection="multiple" selected={panels} onSelectionChange={setPanels}>
+          <MenuItem id="outliner">Outliner</MenuItem>
+          <MenuItem id="inspector">Inspector</MenuItem>
+          <MenuItem id="dock">Bottom dock</MenuItem>
+        </MenuSection>
+        <MenuSeparator />
+        <MenuSection title="Layout" selection="single" selected={layout} onSelectionChange={setLayout}>
+          <MenuItem id="default">Default sizes</MenuItem>
+          <MenuItem id="wide">Largest viewport</MenuItem>
+        </MenuSection>
+      </Menu>
+      {/* A trigger that cannot act now opens nothing, and says why or that it is busy (#225). */}
+      <Menu label="Repairs" trigger={<Button unavailable reason="The case is still being checked">Repair</Button>}><MenuItem id="goal">Add a goal</MenuItem></Menu>
+      <Menu label="Exports" trigger={<Button loading>Export</Button>}><MenuItem id="csv">As CSV</MenuItem></Menu>
+      <span className="datum-meta">Last action: {last}</span>
+    </div>
+  );
+}
+
+/** The Menu block on the Components page. */
+export function MenuSpecimen() {
+  return (
+    <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, and once any item has an icon every label leaves its room, so labels still share one start. Arrow keys and typeahead move; Escape closes and returns focus to the trigger. An unavailable item has no line under it: chosen, or rested on, its reason shows beside the menu, level with it, and the menu stays open; the first Escape closes the reason.">
+      <div className="wb-surface"><MenuDemo /></div>
+      <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
+        <span />
+        <span className="wb-matrix-head">default</span>
+        <span className="wb-matrix-head">hover</span>
+        <span className="wb-matrix-head">pressed</span>
+        <span className="wb-matrix-head">focus</span>
+        <span className="wb-matrix-head">disabled</span>
+        <span className="wb-matrix-head">item</span>
+        <StaticMenu><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
+        <StaticMenu force="hover"><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
+        <StaticMenu force="hover active"><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
+        <StaticMenu force="focus"><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
+        <StaticMenu><StaticItem shortcut="Ctrl+D" disabled>Duplicate</StaticItem></StaticMenu>
+        <span className="wb-matrix-head">checked</span>
+        <StaticMenu><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
+        <StaticMenu force="hover"><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
+        <StaticMenu force="hover active"><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
+        <StaticMenu force="focus"><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
+        <StaticMenu><StaticItem role="menuitemcheckbox" checked disabled>Outliner</StaticItem></StaticMenu>
+        <span className="wb-matrix-head">radio</span>
+        <StaticMenu><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
+        <StaticMenu force="hover"><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
+        <StaticMenu force="hover active"><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
+        <StaticMenu force="focus"><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
+        <StaticMenu><StaticItem role="menuitemradio" checked disabled>Default sizes</StaticItem></StaticMenu>
+        <span className="wb-matrix-head">danger</span>
+        <StaticMenu><StaticItem danger>Delete…</StaticItem></StaticMenu>
+        <StaticMenu force="hover"><StaticItem danger>Delete…</StaticItem></StaticMenu>
+        <StaticMenu force="hover active"><StaticItem danger>Delete…</StaticItem></StaticMenu>
+        <StaticMenu force="focus"><StaticItem danger>Delete…</StaticItem></StaticMenu>
+        <StaticMenu><StaticItem danger disabled>Delete…</StaticItem></StaticMenu>
+        <span className="wb-matrix-head">submenu</span>
+        <StaticMenu><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
+        <StaticMenu force="hover"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
+        <StaticMenu force="hover active"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
+        <StaticMenu force="focus"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
+        <StaticMenu><StaticItem submenu="closed" disabled>Export</StaticItem></StaticMenu>
+        <span className="wb-matrix-head">help mark</span>
+        <StaticMenu><StaticItem shortcut="Ctrl+D" help={{ text: 'Warning: Later changes to the template will not reach it.', variant: 'warning' }}>Detach from template</StaticItem></StaticMenu>
+        <StaticMenu force="hover"><StaticItem shortcut="Ctrl+D" help={{ text: 'Warning: Later changes to the template will not reach it.', variant: 'warning' }}>Detach from template</StaticItem></StaticMenu>
+        <StaticMenu force="hover active"><StaticItem help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
+        <StaticMenu force="focus"><StaticItem help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
+        <StaticMenu><StaticItem disabled help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
+        <span className="wb-matrix-head">note and icon</span>
+        <StaticMenu><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
+        <StaticMenu force="hover"><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
+        <StaticMenu force="hover active"><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
+        <StaticMenu force="focus"><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
+        <StaticMenu><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems" disabled>Hide this kind</StaticItem></StaticMenu>
+        <span className="wb-matrix-head">submenu open; standing note</span>
+        <StaticMenu><StaticItem submenu="open">Export</StaticItem></StaticMenu>
+        <span />
+        <span />
+        <StaticMenu force="focus"><StaticItem disabled shortcut="Ctrl+S" note="Nothing has changed">Save</StaticItem></StaticMenu>
+        <StaticMenu><StaticItem disabled shortcut="Ctrl+S" note="Nothing has changed">Save</StaticItem></StaticMenu>
+      </div>
+      <div className="wb-examples">
+        <Example caption="Some items with an icon: every label leaves its room, so labels share one start">
+          <div className="datum-popover wb-static-overlay" data-kind="menu" data-menu-icons="some">
+            <StaticMenu>
+              <StaticItem icon={<Copy aria-hidden="true" />} shortcut="Ctrl+D">Duplicate</StaticItem>
+              <StaticItem shortcut="Ctrl+V" disabled>Paste</StaticItem>
+              <StaticItem submenu="closed">Move to</StaticItem>
+              <hr className="datum-menu-separator" />
+              <StaticItem icon={<Trash2 aria-hidden="true" />} danger>Delete…</StaticItem>
+            </StaticMenu>
+          </div>
+        </Example>
+        <Example caption="Check marks and an icon: the check column first, then the icon's">
+          <div className="datum-popover wb-static-overlay" data-kind="menu" data-menu-icons="checks">
+            <StaticMenu>
+              <div className="datum-menu-heading">Panels</div>
+              <StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem>
+              <StaticItem role="menuitemcheckbox" checked={false}>Inspector</StaticItem>
+              <StaticItem role="menuitemcheckbox" checked icon={<PanelBottom aria-hidden="true" />}>Bottom dock</StaticItem>
+            </StaticMenu>
+          </div>
+        </Example>
+        <Example caption="Items with a note: two lines, at least a control tall, the icon, shortcut and marks on the first line">
+          <div className="datum-popover wb-static-overlay" data-kind="menu" data-menu-notes="">
+            <StaticMenu>
+              <StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems" force="focus">Hide this kind</StaticItem>
+              <StaticItem icon={<Copy aria-hidden="true" />} note="With its 4 children" shortcut="Ctrl+D">Duplicate</StaticItem>
+              <StaticItem submenu="closed" note="SVG, PNG or PDF">Export</StaticItem>
+              <hr className="datum-menu-separator" />
+              <StaticItem icon={<Trash2 aria-hidden="true" />} danger>Delete…</StaticItem>
+            </StaticMenu>
+          </div>
+        </Example>
+        <Example caption="A note that is an address: mono, breaking anywhere, at the menu's widest (24rem)">
+          {/* The menu's own surface, standing in the page, so its widest is the one a popup has. */}
+          <div className="datum-popover wb-static-overlay" data-kind="menu" data-menu-address="">
+            <StaticMenu>
+              <StaticItem note={EVIDENCE_LONG} noteMono force="focus">Open evidence 1</StaticItem>
+              <StaticItem note="https://example.org/r/0412" noteMono>Open evidence 2</StaticItem>
+              <hr className="datum-menu-separator" />
+              <StaticItem>Add Context</StaticItem>
+            </StaticMenu>
+          </div>
+        </Example>
+      </div>
+      <ReasonMenus />
+    </Block>
+  );
+}

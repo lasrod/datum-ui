@@ -16,7 +16,7 @@
  *
  * aria-disabled does not stop a native checkbox: the page cancels the click on the label
  * (preventDefault), which keeps the box as it was, mixed included, and covers Space. The
- * surface is the tooltip (overlay.css), centred under the whole row, 4px clear (8px while the box shows its focus ring); when it shows
+ * surface is the tooltip (tooltip.css), centred under the whole row, 4px clear (8px while the box shows its focus ring); when it shows
  * and what closes it are button.css's, since an unavailable button says why the same way.
  */
 @layer datum.components {
