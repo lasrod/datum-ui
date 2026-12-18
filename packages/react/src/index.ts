@@ -9,14 +9,14 @@ export {
   FieldLabel,
   FieldMenu,
   ReadOnlyField,
-  Checkbox,
   type FieldActionProps,
   type FieldLabelProps,
   type FieldMenuProps,
   type FieldProps,
   type ReadOnlyFieldProps,
-} from './Field';
-export { LanguageLabel, langOf, languageCode, languageName, type LanguageProps } from './language';
+} from './components/field/Field';
+export { Checkbox } from './components/checkbox/Checkbox';
+export { LanguageLabel, langOf, languageCode, languageName, type LanguageProps } from './components/field/language';
 export { ChoiceField, type ChoiceFieldOption, type ChoiceFieldPart, type ChoiceFieldProps, type ChoiceFieldRefusal, type ChoiceFieldValue } from './components/choice-field/ChoiceField';
 export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowProps } from './components/quantity/Quantity';
 export type { QuantityDef, QuantityProblem, QuantityValue } from '@assurance-forge/datum-quantity';

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from 'react';
-import { FieldLabel } from '../../Field';
+import { FieldLabel } from '../../components/field/Field';
 import { cx, ids, useUnavailableWarning } from '../../internal';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
 import { OptionName, SegmentedControl, type Option } from '../../Selection';

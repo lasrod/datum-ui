@@ -18,7 +18,7 @@ import {
   type QuantityProblem,
   type QuantityValue,
 } from '@assurance-forge/datum-quantity';
-import { FieldLabel } from '../../Field';
+import { FieldLabel } from '../../components/field/Field';
 import { PropertyRow } from '../../Layout';
 import { cx } from '../../internal';
 

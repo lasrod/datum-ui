@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useRootLang } from './DatumRoot';
+import { useRootLang } from '../../DatumRoot';
 
 /**
  * A field whose value is in a language (decisions/0051): the label shows the language's code, the name
