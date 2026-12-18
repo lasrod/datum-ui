@@ -1,0 +1,67 @@
+# 0069: A list in a table cell, and the item the product has selected
+
+Status: accepted (2026-12-18). Issue #261, from the design review and accessibility audit of Assurance Forge's Claims
+and evidence register (lasrod/assurance-forge#1330). The layout, semantics and keys are the issue's; the API is the
+component engineer's; the owner chose the look of the selected item (A, a 1px edge before it) from screenshots of
+three options and today's state.
+
+## Context
+
+A register row can name several objects in one cell: a claim's pieces of evidence, each an identifier, its text and
+its kind, some marked as counter-evidence. Assurance Forge put a line break between them. A wrapped line then read as
+another item, identifiers moved with the mark, a reference's focus ring sat on the line above, a screen reader read one
+run of text with no count, and once the product selected the piece an item names nothing in the row said which.
+
+## Decision
+
+1. **A list, in spans.** `TableList` holds `TableListItem`s: `<span role="list">` and `<span role="listitem">`. The
+   cell's text box is a span (phrasing content), where a `<ul>` is not valid HTML; the explicit roles also survive
+   `list-style: none`, which drops a list's semantics in WebKit. A screen reader counts the items.
+2. **Each item: a mark's slot, a reference, its text, its meta.** The reference is `ReferenceLink` in its inline form
+   (0059): a button to an object inside the product, the text's colour and an underline, so it reads in the chosen
+   row's selection text in both themes. The meta is `datum-meta`. The mark is a glyph or a small icon in a slot as
+   wide as a small icon plus 4px; `markLabel` says what it means in hidden text, and the glyph is hidden.
+3. **One grid, items as its rows (subgrid).** The references share a column and the texts another, so a wrapped line
+   starts under the text, past the mark and the reference (a hanging indent), and the identifiers of items with and
+   without a mark line up. The slot is kept on every item once one has a mark; `marks` (`data-marks`) keeps it on a
+   list with none, so a column's identifiers line up from row to row.
+4. **4px between items** (`space-4`, the module). The reference's ring sits on its box (`outline-offset: 0`), so it
+   reaches 2px: off the line above, and inside a compact row, whose cell keeps 2px above its first line and whose
+   row clips what it paints. The ring is round the reference, never the cell, a cut cell too.
+5. **Keys are decision 0046's.** F2 on the row (or Enter on a row with no action) goes to the row's first reference;
+   ← and → go along every link and button of the row in reading order, across items and cells, without wrapping;
+   Home and End; Escape or F2 back. Nothing new: the items are buttons in a cell.
+6. **A cut column** shows each item on one line, its text cut with an ellipsis. The row's tooltip, and a focused
+   reference's, list every item whole, one a line, a space between its parts, each part in its own `lang`, the
+   focused reference underlined (0029, #135, #212).
+7. **The item the product has selected:** `selected` on the item puts `aria-current="true"` on its reference. Not
+   `aria-selected`, which a button may not carry, and the row already does; not `aria-pressed`, which would make the
+   reference a toggle when it opens. `aria-current` is the APG's mark for the current item of a set, and on the
+   focusable reference it is read as focus arrives ("Sn3, button, current"). The CSS reads the attribute.
+8. **Its look: A, chosen by the owner.** Proposed from the selection language (design-spec: a 1px indicator on the
+   family's edge, and selected text), captured side by side in both themes:
+   - **A. A 1px edge before the item** (chosen): `selection.indicator`, `stroke.active`, on the item's inline start,
+     in the room the cell keeps for a ring (3px out), as high as the item's lines. The list's own edge at the item's
+     scale, the thinnest line that says it; it stays when the focus leaves. Risk: quiet at real size.
+   - **B. A 1px outline round the item**, control radius. The clearest; but a box reads near a focus ring, and is the
+     heaviest line in the row.
+   - **C. Only the item keeps the selected text**, the list's other items in `text.primary`. No line at all; but the
+     difference is colour alone, and the row's other cells stay in the selected text, so the item's neighbours look
+     least selected of all.
+   Forced colours draw the edge in `Highlight`.
+9. **Windowed rows of different heights (0043, amended).** Rows of one to four items in like numbers made the
+   windowed table forget every height each time the view moved, and End never settled. Heights are now forgotten when
+   most rendered rows measured before change size at once.
+
+## Rejected
+
+- **`<ul>` and `<li>`.** Not valid in the cell's span; changing the text box to a `<div>` for every cell would change
+  every product's markup and its rows' names in a test's DOM.
+- **A gap of 2px.** The ring reaches 2px: it would touch the line above.
+- **The edge in the column gap (8px out).** In the first column it stands 3px from the row's own edge, a double line.
+
+## Consequences
+
+- Plain HTML: the markup in `table.css`'s header, with `tabindex="-1"` on each reference; the keys are the page's.
+- The row's accessible name still holds every item. A shorter name (the row header, the rest as a description) was
+  raised in the issue and is not part of this decision.

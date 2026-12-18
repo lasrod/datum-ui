@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState, type Ref } from 'react';
 import { Table, Tree, type TableColumn, type TableHandle, type TreeHandle, type TreeNode } from './index';
-import { OVERSCAN, rowAt, rowOffsets, typicalHeight, WINDOW_FROM, windowRange, windowSlices } from './windowing';
+import { mostMoved, OVERSCAN, rowAt, rowOffsets, WINDOW_FROM, windowRange, windowSlices } from './windowing';
 
 describe('windowing maths', () => {
   const offsets = rowOffsets(5, (i) => (i === 2 ? 50 : 20));
@@ -53,11 +53,16 @@ describe('windowing maths', () => {
     ]);
   });
 
-  it('takes the usual height from the most common, whatever wraps or carries a rule', () => {
-    expect(typicalHeight([24, 24, 48, 24, 72])).toBe(24);
-    expect(typicalHeight([24, 25, 25, 25, 48])).toBe(25);
-    expect(typicalHeight([32, 48])).toBe(32);
-    expect(typicalHeight([])).toBe(0);
+  it('forgets the heights when most rows seen before change size at once, not when other rows of other heights come into view', () => {
+    // A density change: the same rows, each taller.
+    expect(mostMoved([24, 24, 48, 24], [32, 32, 64, 32])).toBe(true);
+    // A cell that adds a line: one row.
+    expect(mostMoved([24, 24, 24, 24], [24, 48, 24, 24])).toBe(false);
+    // Rows of one to four lines in like numbers, scrolled to rows not seen before (#261): nothing seen has changed.
+    expect(mostMoved([undefined, undefined, undefined, 24], [24, 48, 72, 24])).toBe(false);
+    // Rows not laid out are not counted.
+    expect(mostMoved([24, 24, 24], [0, 0, 0])).toBe(false);
+    expect(mostMoved([], [])).toBe(false);
   });
 });
 

@@ -505,6 +505,12 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   focused link in a cut cell may run on past the ellipsis, so the ring is drawn round the cell's text and the
   link takes its 2px underline. The cell scrolls to show that link from its start, without the ellipsis until
   focus leaves the cell, and where the cell holds more than the link, the tooltip underlines it (#135).
+- **A list in a cell** (`TableList`, `decisions/0069`, #261): several items, one a line, each a mark in a fixed
+  slot, an inline `ReferenceLink`, its text and its meta, as one grid, so references share a column with and
+  without a mark and a wrapped line starts under the text. Spans with the list roles, which a screen reader counts;
+  4px between items; the ring round the reference, never the cell. The references are reached as links are. Cut,
+  each item is one line and the tooltip lists every item whole. The item the product has selected while the row
+  stays chosen has `aria-current="true"` on its reference and a 1px edge before it.
 - The heading row sticks in the region's scroller; the table has none of its own.
 
 ## A list whose items open something

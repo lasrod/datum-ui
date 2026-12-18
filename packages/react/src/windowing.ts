@@ -82,24 +82,19 @@ export function windowSlices(count: number, range: RowRange, keep: ReadonlyArray
 }
 
 /**
- * The height most rows have: the most common, rounded to a quarter pixel, the smaller on a tie.
- * One line of a row, whichever rows in the batch have wrapped or carry a rule.
+ * Whether most of the rows measured before have changed size at once, more than one of them: a density, zoom or
+ * font change, after which the rows not rendered have changed too. `before` is each row's remembered height, or
+ * undefined where it has none; `after` its height now, 0 where it is not laid out.
  */
-export function typicalHeight(heights: ReadonlyArray<number>): number {
-  const counts = new Map<number, number>();
-  for (const height of heights) {
-    const key = Math.round(height * 4) / 4;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  let best = 0;
-  let most = 0;
-  for (const [height, count] of counts) {
-    if (count > most || (count === most && height < best)) {
-      best = height;
-      most = count;
-    }
-  }
-  return best;
+export function mostMoved(before: ReadonlyArray<number | undefined>, after: ReadonlyArray<number>): boolean {
+  let known = 0;
+  let moved = 0;
+  before.forEach((height, i) => {
+    if (height === undefined || !(after[i]! > 0)) return;
+    known += 1;
+    if (Math.abs(height - after[i]!) > 0.25) moved += 1;
+  });
+  return moved > 1 && moved > known / 2;
 }
 
 /** A box that cuts off what overflows it, scrolling or not, so a row beyond it is out of view. */
@@ -133,7 +128,6 @@ export function useRowWindow({ list, keys, attribute, keep, ancestors, enabled }
   // of those that are, so the list's length, and its scrollbar, allow for rows that wrap.
   const heights = useRef(new Map<string, number>());
   const total = useRef(0);
-  const typical = useRef(0);
   const [measured, remeasured] = useReducer((n: number) => n + 1, 0);
   const offsets = useMemo(() => {
     if (!enabled) return null;
@@ -179,8 +173,10 @@ export function useRowWindow({ list, keys, attribute, keep, ancestors, enabled }
     else setView(next);
   }, [list]);
 
-  // Each row rendered is measured, and again whenever it changes size. A change of the usual
-  // height (density, zoom, fonts) forgets every height, since the rows not rendered changed too.
+  // Each row rendered is measured, and again whenever it changes size. Where most of the rendered rows
+  // measured before have changed size at once (density, zoom, fonts), every height is forgotten, since the
+  // rows not rendered changed too. Not where the most common height of the rows now rendered differs from
+  // before: in a list whose rows are of several heights in like numbers, that flips as the view moves (#261).
   const observer = useRef<ResizeObserver | null>(null);
   const observed = useRef(new Set<Element>());
   const width = useRef(0);
@@ -190,12 +186,10 @@ export function useRowWindow({ list, keys, attribute, keep, ancestors, enabled }
     if (!element || !latest.current.enabled || element.getClientRects().length === 0) return false;
     const rows = [...element.querySelectorAll<HTMLElement>(`:scope > [${attribute}]`)];
     const sizes = rows.map((row) => row.getBoundingClientRect().height);
-    const usual = typicalHeight(sizes.filter((size) => size > 0));
-    if (usual === 0) return false;
+    if (!sizes.some((size) => size > 0)) return false;
     let changed = false;
-    if (Math.abs(usual - typical.current) > 0.25) {
+    if (mostMoved(rows.map((row) => heights.current.get(row.getAttribute(attribute)!)), sizes)) {
       forget();
-      typical.current = usual;
       changed = true;
     }
     rows.forEach((row, i) => {

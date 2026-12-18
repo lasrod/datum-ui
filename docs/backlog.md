@@ -13,6 +13,11 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
+- A list in a table cell (`decisions/0069`, #261): checked in Chromium
+  (Playwright), forced colours unemulated for the edge, and jsdom; no real screen reader has counted the items or read
+  `aria-current` on a reference, and Firefox, Safari and right to left are unlooked-at. At touch density the items keep
+  the text's rhythm (20px references, 4px apart), meeting WCAG 2.5.8 by spacing only. The row's accessible name still
+  holds every item; a shorter one (the row header, the rest as a description) was raised in #261 and is not built.
 - Tree row's part (`decisions/0068`, #257): checked in Chromium (Playwright), its forced-colours emulation and jsdom only.
   No real screen reader has heard the swap from row to part (a new element focused) or its name; speech input is
   unchecked, and axe's `label-content-name-mismatch` on the element standing for the part is accepted, not solved.

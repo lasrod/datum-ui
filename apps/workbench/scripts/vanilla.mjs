@@ -166,6 +166,13 @@ check('a table\'s path truncates on one line', await page.evaluate(() => {
   const text = document.querySelector('#sources [aria-selected="true"] [data-truncate] .datum-table-cell-text');
   return text.scrollWidth > text.clientWidth && getComputedStyle(text).whiteSpace === 'nowrap';
 }));
+// A list in a cell (#261): its items a list, the references in one column with and without a mark.
+check('a table\'s list in a cell: items a screen reader counts, references at one x', await page.evaluate(() => {
+  const list = document.querySelector('#sources .datum-table-list');
+  const items = [...list.querySelectorAll(':scope > [role="listitem"]')];
+  const xs = items.map((item) => item.querySelector('.datum-reference').getBoundingClientRect().left);
+  return list.getAttribute('role') === 'list' && items.length === 2 && Math.abs(xs[0] - xs[1]) < 0.5;
+}));
 check('a table\'s sort buttons are Tab stops without script', await page.evaluate(() =>
   [...document.querySelectorAll('#sources .datum-table-sort')].every((button) => button.tabIndex === 0)));
 
