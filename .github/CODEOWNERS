@@ -1,0 +1,10 @@
+# Who answers for each part of DATUM (#62). The rulesets require no owner review today: this names who is
+# asked, and who a change to the release path, the workflows or the published packages must reach.
+
+*                               @lasrod
+
+# The path from a tag to npm, and what decides what is published.
+/.github/                       @lasrod
+/scripts/                       @lasrod
+/packages/*/package.json        @lasrod
+/pnpm-lock.yaml                 @lasrod
