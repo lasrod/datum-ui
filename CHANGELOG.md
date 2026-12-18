@@ -15,8 +15,8 @@ break the contract, and this file says how to migrate. See
   `ReferenceLink` to what it names, its text and its meta (`.datum-table-list`). A list a screen reader counts; a
   wrapped line starts under the text; 4px between items keeps a reference's ring off the line above; the references
   are reached by F2 and ← → as a cell's links are; a cut cell's tooltip lists every item, one a line. `selected` on an
-  item puts `aria-current` on its reference and draws a 1px edge before it, which stays once the focus has gone; the
-  owner still chooses that look (#261, `docs/decisions/0069`). Nothing to migrate.
+  item puts `aria-current` on its reference and draws a 1px edge before it, which stays once the focus has gone, the
+  look the owner chose (#261, `docs/decisions/0069`). Nothing to migrate.
 
 ### Fixed
 

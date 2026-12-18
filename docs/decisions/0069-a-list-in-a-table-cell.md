@@ -1,9 +1,9 @@
 # 0069: A list in a table cell, and the item the product has selected
 
-Status: accepted (2026-12-18), but for the look of the selected item, which the owner still chooses. Issue #261, from the
-design review and accessibility audit of Assurance Forge's Claims and evidence register (lasrod/assurance-forge#1330).
-The layout, semantics and keys are the issue's; the API is the component engineer's; the item-selected look in place
-is the engineer's recommendation (A below), committed so the build is whole, and changes if the owner picks another.
+Status: accepted (2026-12-18). Issue #261, from the design review and accessibility audit of Assurance Forge's Claims
+and evidence register (lasrod/assurance-forge#1330). The layout, semantics and keys are the issue's; the API is the
+component engineer's; the owner chose the look of the selected item (A, a 1px edge before it) from screenshots of
+three options and today's state.
 
 ## Context
 
@@ -38,9 +38,9 @@ run of text with no count, and once the product selected the piece an item names
    `aria-selected`, which a button may not carry, and the row already does; not `aria-pressed`, which would make the
    reference a toggle when it opens. `aria-current` is the APG's mark for the current item of a set, and on the
    focusable reference it is read as focus arrives ("Sn3, button, current"). The CSS reads the attribute.
-8. **Its look (the owner chooses).** Proposed from the selection language (design-spec: a 1px indicator on the
+8. **Its look: A, chosen by the owner.** Proposed from the selection language (design-spec: a 1px indicator on the
    family's edge, and selected text), captured side by side in both themes:
-   - **A. A 1px edge before the item** (in place): `selection.indicator`, `stroke.active`, on the item's inline start,
+   - **A. A 1px edge before the item** (chosen): `selection.indicator`, `stroke.active`, on the item's inline start,
      in the room the cell keeps for a ring (3px out), as high as the item's lines. The list's own edge at the item's
      scale, the thinnest line that says it; it stays when the focus leaves. Risk: quiet at real size.
    - **B. A 1px outline round the item**, control radius. The clearest; but a box reads near a focus ring, and is the

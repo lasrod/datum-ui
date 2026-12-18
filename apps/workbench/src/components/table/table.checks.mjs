@@ -328,6 +328,16 @@ export default async function tableChecks({ open, hash, check, windowState, long
     });
     check(`table list (${density}): the item the product selected keeps a 1px edge once the focus has gone`,
       kept.ref === 'Sn3' && kept.edge === '1px solid' && !kept.focus, JSON.stringify(kept));
+    // A click on a reference in a row not chosen chooses the row and keeps the item it opened (found in review).
+    const other = grid.locator('tbody [role="row"]:not([aria-selected="true"])').filter({ has: page.locator('.datum-reference') }).first();
+    const name = await other.locator('.datum-reference').first().textContent();
+    await other.locator('.datum-reference').first().click();
+    const clicked = await grid.evaluate((table) => ({
+      row: table.querySelector('[role="row"][aria-selected="true"] .datum-reference[aria-current="true"]')?.textContent ?? null,
+      count: table.querySelectorAll('.datum-reference[aria-current="true"]').length,
+    }));
+    check(`table list (${density}): a click on a reference in another row chooses the row and keeps the item it opened`,
+      clicked.row === name && clicked.count === 1, JSON.stringify({ name, ...clicked }));
     await page.context().close();
   }
   {

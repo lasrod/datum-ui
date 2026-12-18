@@ -13,8 +13,7 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
-- A list in a table cell (`decisions/0069`, #261): the item-selected look in place (A, a 1px edge) is the engineer's
-  pick; the owner chooses between it, a 1px outline (B) and the selected text on the item alone (C). Checked in Chromium
+- A list in a table cell (`decisions/0069`, #261): checked in Chromium
   (Playwright), forced colours unemulated for the edge, and jsdom; no real screen reader has counted the items or read
   `aria-current` on a reference, and Firefox, Safari and right to left are unlooked-at. At touch density the items keep
   the text's rhythm (20px references, 4px apart), meeting WCAG 2.5.8 by spacing only. The row's accessible name still

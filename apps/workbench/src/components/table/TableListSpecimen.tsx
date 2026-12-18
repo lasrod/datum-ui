@@ -94,7 +94,7 @@ function ClaimTable({ label, claims, words, start, truncate = false, windowFrom,
   }, truncate), [words, current, truncate, onSaid]);
   return (
     <Table label={label} columns={columns} rows={claims} getRowId={(r) => r.id} selected={selected} windowFrom={windowFrom}
-      onSelect={(id) => { setSelected(id); if (piece && piece.row !== id) setPiece(null); }}
+      onSelect={(id) => { setSelected(id); setPiece((held) => (held && held.row !== id ? null : held)); }}
       linksHint={words === JA ? 'F2で参照に移動、Escapeで行に戻る' : 'F2 moves to the row\'s references, Escape back'} />
   );
 }
