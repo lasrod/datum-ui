@@ -239,7 +239,7 @@ element, is a `SegmentedControl` with `value={null}`, `required`, and `aria-desc
 element's statement (`decisions/0040-segmented-box-and-no-value.md`). Drop the `''` passed through the
 generic. Give each question still open an `error` after Apply, in the product's language with its
 `errorLabel`, and move focus to the first. A page without React writes the fieldset with
-`role="radiogroup"` and those attributes, and the message under the control, as `selection.css` shows.
+`role="radiogroup"` and those attributes, and the message under the control, as `segmented-control.css` shows.
 Every segmented control now draws its own box: remove any box a product drew round one.
 
 A form value from a list longer than a segmented control holds is `Select`

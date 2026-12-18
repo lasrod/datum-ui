@@ -99,9 +99,9 @@
     {
       "name": "Segmented control",
       "exports": ["SegmentedControl"],
-      "react": ["packages/react/src/Selection.tsx"],
-      "css": ["packages/css/src/selection.css"],
-      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/components/unavailable-with-a-reason/Reason.test.tsx"],
+      "react": ["packages/react/src/components/segmented-control/SegmentedControl.tsx"],
+      "css": ["packages/css/src/components/segmented-control/segmented-control.css"],
+      "tests": ["packages/react/src/components/segmented-control/SegmentedControl.test.tsx", "packages/react/src/components/unavailable-with-a-reason/Reason.test.tsx"],
       "matrix": ["Segmented selector", "Toggletip"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-segmented" }
@@ -110,7 +110,7 @@
       "decisions": ["0040"],
       "keyboard": [
         { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "segmented: Space on an unavailable segment says its reason" },
-        { "in": "packages/react/src/datum.test.tsx", "label": "reaches a group with no value by Tab, and an arrow key chooses" }
+        { "in": "packages/react/src/components/segmented-control/SegmentedControl.test.tsx", "label": "reaches a group with no value by Tab, and an arrow key chooses" }
       ],
       "screenReaders": []
     },
@@ -139,15 +139,15 @@
     {
       "name": "Tabs",
       "exports": ["Tabs"],
-      "react": ["packages/react/src/Selection.tsx"],
-      "css": ["packages/css/src/selection.css"],
-      "tests": ["packages/react/src/datum.test.tsx"],
+      "react": ["packages/react/src/components/tabs/Tabs.tsx"],
+      "css": ["packages/css/src/components/tabs/tabs.css"],
+      "tests": ["packages/react/src/components/tabs/Tabs.test.tsx"],
       "matrix": ["Tabs"],
       "html": [],
       "contract": ["Families and their active edge"],
       "decisions": ["0039"],
       "keyboard": [
-        { "in": "packages/react/src/datum.test.tsx", "label": "has one tab stop and moves selection with arrow keys" }
+        { "in": "packages/react/src/components/tabs/Tabs.test.tsx", "label": "has one tab stop and moves selection with arrow keys" }
       ],
       "screenReaders": []
     },

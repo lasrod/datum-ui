@@ -12,7 +12,8 @@
 @import "./components/field/field.css";
 @import "./components/checkbox/checkbox.css";
 @import "./components/quantity/quantity.css";
-@import "./selection.css";
+@import "./components/segmented-control/segmented-control.css";
+@import "./components/tabs/tabs.css";
 @import "./components/choice-field/choice-field.css";
 @import "./components/select/select.css";
 @import "./components/code-block/code-block.css";

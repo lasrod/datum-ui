@@ -486,7 +486,7 @@
     outline-offset: var(--datum-optical-offset-2);
   }
 
-  /* Toggle: the selection family's edge and text (selection.css), not the action fill. */
+  /* Toggle: the selection family's edge and text (segmented-control.css, tabs.css), not the action fill. */
   .datum-button[aria-pressed="true"] {
     --_fg: var(--datum-selection-text);
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
@@ -745,7 +745,7 @@
  *
  * Above its control, put the label row in a .datum-field, whatever the control is: in a
  * .datum-quantity-cell for a quantity (quantity.css), or as a segmented control's legend
- * (selection.css).
+ * (segmented-control.css).
  *
  * A value in a language (decisions/0051): the label shows the primary subtag in capitals, and
  * the name has it with the language's name in the interface's language after it, in one hidden
@@ -1690,9 +1690,9 @@
     }
   }
 }
-/* Segmented selector and tabs — the selection family.
+/* Segmented control — the selection family, with the tabs (tabs.css).
  *
- * Both mark the selected item the same way: a 1px indicator on the block-end
+ * It marks the selected segment as a tab marks the selected tab: a 1px indicator on the block-end
  * edge + selected text, which is the accent at rest (decisions/0018). That edge is
  * the "active-edge marker" (DESIGN-SPEC §2) and stays on the same logical edge
  * across the family. These are settings and views, so they do not take
@@ -1744,14 +1744,6 @@
  *
  * When the segments do not fit, whole segments wrap onto another row rather than
  * truncating or breaking words: localisation grows the control, never clips it.
- * Tabs wrap the same way: a scroll with no scrollbar would hide tabs from a mouse.
- *
- * Tabs (switching views of one region): WAI-ARIA tabs pattern; keyboard roving
- * focus is supplied by the React component or by the consumer.
- *
- *   <div class="datum-tabs" role="tablist">
- *     <button class="datum-tab" role="tab" aria-selected="true">Road</button>
- *   </div>
  */
 @layer datum.components {
   .datum-segmented-group {
@@ -1920,7 +1912,47 @@
     color: var(--datum-text-disabled);
   }
 
-  /* --- Tabs ----------------------------------------------------------------- */
+  @media (forced-colors: active) {
+    .datum-segmented > label > input:checked + span {
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+
+    /* The rule above would leave focus as a 2px shift: focus takes its own form. */
+    .datum-segmented > label > input:checked:focus-visible + span {
+      outline: 4px double CanvasText;
+      outline-offset: -4px;
+    }
+
+    .datum-segmented > label[data-unavailable] > span,
+    .datum-segmented > label > input:disabled + span {
+      color: GrayText;
+    }
+
+    /* The box is forced to CanvasText, invalid included: the message's prefix says invalid. */
+    .datum-segmented:not(:has(> label > input:enabled))::after {
+      border-color: GrayText;
+    }
+  }
+}
+/* Tabs (switching views of one region) — the selection family, with the segmented control
+ * (segmented-control.css). WAI-ARIA tabs pattern; keyboard roving focus is supplied by the React
+ * component or by the consumer.
+ *
+ * It marks the selected tab as a segment marks the selected segment: a 1px indicator on the block-end
+ * edge + selected text, which is the accent at rest (decisions/0018). That edge is
+ * the "active-edge marker" (DESIGN-SPEC §2) and stays on the same logical edge
+ * across the family. These are settings and views, so they do not take
+ * selection.surface: that fill is kept for the object being worked on (list.css),
+ * and a screen usually has one of those but several of these.
+ *
+ * Tabs wrap as segments do: a scroll with no scrollbar would hide tabs from a mouse.
+ *
+ *   <div class="datum-tabs" role="tablist">
+ *     <button class="datum-tab" role="tab" aria-selected="true">Road</button>
+ *   </div>
+ */
+@layer datum.components {
   .datum-tabs {
     display: flex;
     align-items: stretch;
@@ -2012,29 +2044,15 @@
   }
 
   @media (forced-colors: active) {
-    .datum-segmented > label > input:checked + span,
     .datum-tab[aria-selected="true"] {
       outline: var(--datum-focus-width) solid Highlight;
       outline-offset: calc(-1 * var(--datum-focus-width));
     }
 
     /* The rule above would leave focus as a 2px shift: focus takes its own form. */
-    .datum-segmented > label > input:checked:focus-visible + span,
     .datum-tab[aria-selected="true"]:focus-visible {
       outline: 4px double CanvasText;
       outline-offset: -4px;
-    }
-  }
-
-  @media (forced-colors: active) {
-    .datum-segmented > label[data-unavailable] > span,
-    .datum-segmented > label > input:disabled + span {
-      color: GrayText;
-    }
-
-    /* The box is forced to CanvasText, invalid included: the message's prefix says invalid. */
-    .datum-segmented:not(:has(> label > input:enabled))::after {
-      border-color: GrayText;
     }
   }
 }
@@ -5478,7 +5496,7 @@
  * it empty. It goes straight after the label's last word with a word joiner (&#8288;, U+2060), so it
  * never wraps alone, and never inside a <label>, whose name it would join: after a checkbox's label in a
  * .datum-checkbox-group, after a field's in a .datum-field-label-row (a quantity field's too, and a
- * segmented control's shown legend, which is one: selection.css), after a section's title in a
+ * segmented control's shown legend, which is one: segmented-control.css), after a section's title in a
  * .datum-section-header-row (never inside its <summary> or button), after a dialog's in a
  * .datum-dialog-title-row (overlay.css). The layout sees only the glyph and
  * the 8px before it, so the label's line never grows and nothing wraps for it. Its hit area is a list row

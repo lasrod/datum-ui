@@ -19,7 +19,7 @@ import {
 import { useOverlayRoot } from '../../DatumRoot';
 import { cx, ids, isRtl } from '../../internal';
 import { OVERLAY_OFFSET, TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY, TOOLTIP_OFFSET, quietFocusReturn, useInputTracking } from '../../Overlay';
-import type { Option } from '../../Selection';
+import type { Option } from '../../option';
 
 export type SelectOption<V extends string> = Option<V> & {
   /**

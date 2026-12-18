@@ -1,0 +1,121 @@
+/* Tabs (switching views of one region) — the selection family, with the segmented control
+ * (segmented-control.css). WAI-ARIA tabs pattern; keyboard roving focus is supplied by the React
+ * component or by the consumer.
+ *
+ * It marks the selected tab as a segment marks the selected segment: a 1px indicator on the block-end
+ * edge + selected text, which is the accent at rest (decisions/0018). That edge is
+ * the "active-edge marker" (DESIGN-SPEC §2) and stays on the same logical edge
+ * across the family. These are settings and views, so they do not take
+ * selection.surface: that fill is kept for the object being worked on (list.css),
+ * and a screen usually has one of those but several of these.
+ *
+ * Tabs wrap as segments do: a scroll with no scrollbar would hide tabs from a mouse.
+ *
+ *   <div class="datum-tabs" role="tablist">
+ *     <button class="datum-tab" role="tab" aria-selected="true">Road</button>
+ *   </div>
+ */
+@layer datum.components {
+  .datum-tabs {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 0;
+    min-inline-size: 0;
+    /* The tab's text, not its edge, sits on the frame's 12px inset. */
+    padding-inline: max(0px, calc(var(--datum-space-12) - var(--datum-control-pad-inline)));
+    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  /* Tabs plus controls for the whole region. The bar owns the rule under both. */
+  .datum-tabs-bar {
+    display: flex;
+    align-items: stretch;
+    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .datum-tabs-bar > .datum-tabs {
+    flex: 1 1 auto;
+    border-block-end: 0;
+  }
+
+  .datum-tabs-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-4);
+    flex: none;
+    padding-inline-end: var(--datum-space-12);
+  }
+
+  /* An action in the bar draws its ring inside, as the tabs beside it do: the bar sits flush with
+   * the top of a region that clips (a dock), where a ring outside would lose its top edge (#73). */
+  .datum-tabs-actions .datum-button:focus-visible {
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .datum-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+    min-block-size: var(--datum-control-height);
+    padding-inline: var(--datum-control-pad-inline);
+    margin-block-end: calc(-1 * var(--datum-stroke-structural));
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--datum-text-secondary);
+    font: inherit;
+    font-weight: var(--datum-font-weight-regular);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .datum-tab:hover {
+    background: var(--datum-surface-hover);
+    color: var(--datum-text-primary);
+  }
+
+  .datum-tab[aria-selected="true"] {
+    color: var(--datum-selection-text);
+    box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
+  }
+
+  .datum-tab:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .datum-tab[aria-selected="true"]:focus-visible {
+    box-shadow: inset 0 calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 var(--datum-selection-indicator);
+  }
+
+  .datum-tab:disabled,
+  .datum-tab[aria-disabled="true"] {
+    background: transparent;
+    color: var(--datum-text-disabled);
+    cursor: not-allowed;
+  }
+
+  /* A positioned scroller: visually hidden text inside stays inside, not in the page's scroll. */
+  .datum-tab-panel {
+    position: relative;
+  }
+
+  .datum-tab-panel:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  @media (forced-colors: active) {
+    .datum-tab[aria-selected="true"] {
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+
+    /* The rule above would leave focus as a 2px shift: focus takes its own form. */
+    .datum-tab[aria-selected="true"]:focus-visible {
+      outline: 4px double CanvasText;
+      outline-offset: -4px;
+    }
+  }
+}

@@ -23,7 +23,7 @@
  * it empty. It goes straight after the label's last word with a word joiner (&#8288;, U+2060), so it
  * never wraps alone, and never inside a <label>, whose name it would join: after a checkbox's label in a
  * .datum-checkbox-group, after a field's in a .datum-field-label-row (a quantity field's too, and a
- * segmented control's shown legend, which is one: selection.css), after a section's title in a
+ * segmented control's shown legend, which is one: segmented-control.css), after a section's title in a
  * .datum-section-header-row (never inside its <summary> or button), after a dialog's in a
  * .datum-dialog-title-row (overlay.css). The layout sees only the glyph and
  * the 8px before it, so the label's line never grows and nothing wraps for it. Its hit area is a list row

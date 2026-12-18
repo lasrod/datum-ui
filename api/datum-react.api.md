@@ -590,7 +590,7 @@ type Reply = string | void | ChoiceFieldRefusal;
 // src/Layout.tsx
 type SectionProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>, "title"> & { title: ReactNode; defaultOpen?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void; toggletip?: ReactNode; level?: 2 | 3 | 4 | 5 | 6; };
 
-// src/Selection.tsx
+// src/components/segmented-control/SegmentedControl.tsx
 type SegmentedProps<V extends string> = { legend: ReactNode; showLegend?: boolean; toggletip?: ReactNode; options: ReadonlyArray<Option<V>>; value: V | null; onChange: (value: V) => void; name?: string; disabled?: boolean; required?: boolean; hint?: ReactNode; error?: ReactNode; invalid?: boolean; errorLabel?: ReactNode; 'aria-describedby'?: string; className?: string; ref?: Ref<HTMLFieldSetElement>; };
 
 // src/components/field/Field.tsx
@@ -611,13 +611,13 @@ type SubjectProps = { name: ReactNode; kind?: ReactNode; ref?: Ref<HTMLSpanEleme
 // src/Overlay.tsx
 type SubmenuProps = { id: string; label: ReactNode; icon?: ReactNode; disabled?: boolean; textValue?: string; children: ReactNode; };
 
-// src/Selection.tsx
+// src/components/tabs/Tabs.tsx
 type TabItem<V extends string> = Option<V> & { panel: ReactNode; };
 
 // src/components/table/Table.tsx
 type TableProps<R, K extends string> = { label: string; columns: ReadonlyArray<TableColumn<R>>; rows: ReadonlyArray<R>; getRowId: (row: R) => K; selected: K | null; onSelect: (id: K) => void; sort?: TableSort | null; onSortChange?: (sort: TableSort) => void; onAction?: (id: K) => void; actionHint?: string; linksHint?: string; emptyLabel?: ReactNode; sortedLabel?: (header: string, direction: TableSortDirection) => string; className?: string; windowFrom?: number; ref?: Ref<TableHandle<K>>; };
 
-// src/Selection.tsx
+// src/components/tabs/Tabs.tsx
 type TabsProps<V extends string> = { label: string; items: ReadonlyArray<TabItem<V>>; value?: V; defaultValue?: V; onChange?: (value: V) => void; actions?: ReactNode; className?: string; panelClassName?: string; };
 
 // src/Layout.tsx
