@@ -64,7 +64,10 @@ the table's up to 53 ms (a sort), against 32 to 387 ms and 51 to 493 ms before.
    it did, at every density and in Japanese. The scrollbar is exact for rows of one height, the tree's
    usual case; where some rows wrap, the length is an estimate that settles as rows are seen (3,000 table
    rows of which one in eight wraps to three lines: 89,900px from the first screen against 90,024px once
-   every row was seen, never more than 0.7% off on the way).
+   every row was seen, never more than 0.7% off on the way). *Amended 18 December 2026 (#261):* a density,
+   zoom or font change is known by most of the rendered rows measured before changing size at once, not by
+   the most common height of the rows rendered changing: in a table whose rows hold one to four items in like
+   numbers, that flipped as the view moved, every height was forgotten each time, and End never settled.
 4. **The focused row and the Tab stop are always rendered**, in their place between spacers, wherever the
    view is. A tree also renders the ancestors of each run's first row, the kept rows' too (at most one row
    per level above a run), so every rendered row's nearest earlier rendered row of a lower level is its
@@ -129,7 +132,7 @@ the table's up to 53 ms (a sort), against 32 to 387 ms and 51 to 493 ms before.
 
 ## Checked
 
-- Unit tests (`windowing.test.tsx`): the offsets, range, runs and usual height as pure functions; a tree of
+- Unit tests (`windowing.test.tsx`): the offsets, range, runs and when to forget the heights as pure functions; a tree of
   1,000 rows and a table of 500 in jsdom: only the rows in view rendered, spacers hidden and sized, row
   positions and counts, End, Home, typing a name 500 rows on, closing and opening far away, a scroll that
   leaves the focused row in the page with the focus and an arrow that continues from it, a Tab stop out of

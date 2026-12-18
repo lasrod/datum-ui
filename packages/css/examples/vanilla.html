@@ -469,6 +469,16 @@
           <!-- A link in a cell (table.css, #122): out of the Tab order; the page's F2 reaches it from the row. -->
           <td class="datum-table-cell" role="gridcell" data-truncate><span class="datum-table-cell-text"><a class="datum-external-link" data-end href="https://example.org/roads/osm-extract-2026.pbf" target="_blank" rel="noopener noreferrer" tabindex="-1">https://example.org/roads/osm-extract-2026.pb<span class="datum-external-link-end" style="display: inline">f</span><span class="datum-visually-hidden"> (opens in a new tab)</span></a></span></td>
         </tr>
+        <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
+          <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">Terrain</span></th>
+          <td class="datum-table-cell" role="gridcell" data-align="end"><span class="datum-table-cell-text">48</span></td>
+          <!-- A list in a cell (table.css, #261): one item a line, each a reference to a layer, reached by F2 as a link is.
+               Cut, each item is one line; the page's tooltip lists them whole. -->
+          <td class="datum-table-cell" role="gridcell" data-truncate><span class="datum-table-cell-text"><span class="datum-table-list" role="list" data-marks>
+            <span class="datum-table-list-item" role="listitem"><button type="button" class="datum-button datum-reference datum-mono" data-variant="ghost" data-inline tabindex="-1">L4</button><span class="datum-table-list-text">Elevation, 5 m grid <span class="datum-meta">Survey</span></span></span>
+            <span class="datum-table-list-item" role="listitem"><span class="datum-table-list-mark"><span aria-hidden="true">!</span><span class="datum-visually-hidden">Out of date</span></span><button type="button" class="datum-button datum-reference datum-mono" data-variant="ghost" data-inline tabindex="-1">L7</button><span class="datum-table-list-text">Elevation, 10 m grid <span class="datum-meta">Survey</span></span></span>
+          </span></span></td>
+        </tr>
       </tbody>
     </table>
     <!-- A way out to an address (external-link.css): a real link, checked first, the arrow drawn by the CSS. -->

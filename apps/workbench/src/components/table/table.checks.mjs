@@ -258,4 +258,111 @@ export default async function tableChecks({ open, hash, check, windowState, long
     check('table: in forced colours a selected row keeps an outline', outline !== 'none', outline);
     await forced.context().close();
   }
+  // A list in a cell (#261, decisions/0069): one item a line, references in one column whether or not an item has a
+  // mark, a wrapped line under its text, room between items for a ring, and the item the product selected kept.
+  for (const density of ['compact', 'touch']) {
+    const page = await open(hash({ page: 'components', density }));
+    const live = page.locator('[data-table-list="live"]');
+    await live.scrollIntoViewIfNeeded();
+    const grid = live.getByRole('grid');
+    const first = grid.locator('tbody [role="row"]').first();
+    const items = await first.getByRole('listitem').count();
+    check(`table list (${density}): a cell's items are a list a screen reader counts`, await first.getByRole('list').count() === 1 && items === 3, `${items}`);
+    const geometry = await grid.evaluate((table) => {
+      const lists = [...table.querySelectorAll('.datum-table-list')];
+      const refs = lists.flatMap((list) => [...list.querySelectorAll(':scope > [role="listitem"] > .datum-reference')].map((b) => Math.round(b.getBoundingClientRect().left * 2) / 2));
+      const marked = [...table.querySelectorAll('[role="listitem"]')].filter((item) => item.querySelector('.datum-table-list-mark'));
+      // The wrapped item: every line of its text starts at one x, past its reference.
+      const wrapped = [...table.querySelectorAll('.datum-table-list-text')].find((text) => text.getClientRects().length > 1 || text.getBoundingClientRect().height > 30);
+      const range = document.createRange();
+      range.selectNodeContents(wrapped.firstChild);
+      const rects = [...range.getClientRects()].filter((r) => r.width > 1);
+      const lineStarts = [...new Set(rects.map((r) => Math.round(r.top)))].map((top) => Math.min(...rects.filter((r) => Math.round(r.top) === top).map((r) => r.left)));
+      const own = wrapped.parentElement.querySelector('.datum-reference').getBoundingClientRect();
+      // The space between two items, and how far the second's focus ring reaches above it.
+      const [a, b] = lists[0].querySelectorAll(':scope > [role="listitem"]');
+      return {
+        refs, markedCount: marked.length, lineStarts, refEnd: own.right,
+        gap: b.getBoundingClientRect().top - a.getBoundingClientRect().bottom,
+      };
+    });
+    check(`table list (${density}): the references of items with and without a mark, and of every row, start at one x`,
+      geometry.markedCount > 0 && geometry.refs.every((x) => Math.abs(x - geometry.refs[0]) <= 0.5), JSON.stringify(geometry.refs));
+    check(`table list (${density}): a wrapped item's lines all start under its text, past its reference`,
+      geometry.lineStarts.length > 1 && geometry.lineStarts.every((x) => Math.abs(x - geometry.lineStarts[0]) <= 1 && x > geometry.refEnd), JSON.stringify(geometry));
+    check(`table list (${density}): 4px between items`, Math.abs(geometry.gap - 4) <= 0.5, `${geometry.gap}`);
+    // F2, then → along every reference of the row in reading order; the ring is round the reference, inside the row.
+    await first.focus();
+    await page.keyboard.press('F2');
+    const visited = [];
+    const rings = [];
+    for (let i = 0; i < 3; i++) {
+      const at = await page.evaluate(() => {
+        const button = document.activeElement;
+        const style = getComputedStyle(button);
+        const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+        const r = button.getBoundingClientRect();
+        const row = button.closest('[role="row"]').getBoundingClientRect();
+        const item = button.closest('[role="listitem"]');
+        const before = item.previousElementSibling?.getBoundingClientRect();
+        return {
+          text: button.textContent, ring: style.outlineStyle, cell: getComputedStyle(button.closest('.datum-table-cell-text')).outlineStyle,
+          inRow: r.top - reach >= row.top - 0.5, clear: before ? r.top - reach >= before.bottom : true,
+        };
+      });
+      visited.push(at.text);
+      rings.push(at);
+      await page.keyboard.press('ArrowRight');
+    }
+    check(`table list (${density}): F2 and → go along the row's references in reading order`, visited.join(',') === 'Sn1,Sn2,Sn3', visited.join(','));
+    check(`table list (${density}): the ring is round the reference, not the cell, inside the row and off the item above`,
+      rings.every((r) => r.ring === 'solid' && r.cell === 'none' && r.inRow && r.clear), JSON.stringify(rings));
+    // The item the product selected keeps its edge once the focus has left the table.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    const kept = await grid.evaluate((table) => {
+      const button = table.querySelector('.datum-reference[aria-current="true"]');
+      const edge = button && getComputedStyle(button.closest('[role="listitem"]'), '::before');
+      return { ref: button?.textContent, edge: edge ? `${edge.borderInlineStartWidth} ${edge.borderInlineStartStyle}` : null, focus: table.contains(document.activeElement) };
+    });
+    check(`table list (${density}): the item the product selected keeps a 1px edge once the focus has gone`,
+      kept.ref === 'Sn3' && kept.edge === '1px solid' && !kept.focus, JSON.stringify(kept));
+    await page.context().close();
+  }
+  {
+    // A cut column: each item one line, and the row's tooltip lists every item whole, one a line.
+    const page = await open(hash({ page: 'components' }));
+    const cut = page.locator('[data-table-list="cut"]');
+    await cut.scrollIntoViewIfNeeded();
+    await cut.locator('tbody [role="row"]').first().focus();
+    await page.waitForTimeout(900);
+    const lines = await page.evaluate(() => [...(document.querySelector('.datum-table-tooltip')?.children ?? [])].map((line) => line.textContent));
+    check('table list: a cut cell\'s tooltip lists every item, one a line', lines.length === 3 && lines[1].startsWith('Sn2 Brake model checked') && lines[2].includes('Sn3 Field incident record'), JSON.stringify(lines));
+    await page.context().close();
+  }
+  {
+    // A thousand claims of one to four pieces each: rows of different heights, windowed (decisions/0043).
+    const page = await open(hash({ page: 'components', fixture: 'stress' }));
+    const live = page.locator('[data-table-list="live"]');
+    await live.scrollIntoViewIfNeeded();
+    const grid = live.getByRole('grid');
+    const body = grid.locator('tbody');
+    await grid.locator('tbody [tabindex="0"]').focus();
+    await page.keyboard.press('End');
+    const state = await windowState(body);
+    const last = await page.evaluate(() => document.activeElement.getAttribute('aria-rowindex'));
+    // Rendered rows meet: each starts where the one before it (or its spacer) ends.
+    const seams = await body.evaluate((el) => {
+      const parts = [...el.children].map((child) => child.getBoundingClientRect());
+      return parts.slice(1).map((r, i) => Math.abs(r.top - parts[i].bottom)).filter((d) => d > 0.5).length;
+    });
+    check('long table list: rows of one to four items, windowed: End reaches row 1,001 of 1,001, in view, and the rows meet',
+      await grid.getAttribute('aria-rowcount') === '1001' && last === '1001' && state.inView && state.rendered <= state.most && seams === 0, `${last} ${seams} ${JSON.stringify(state)}`);
+    await page.keyboard.press('F2');
+    await page.keyboard.press('End');
+    const end = await page.evaluate(() => document.activeElement.textContent);
+    check('long table list: F2 and End reach the last reference of the last row', end === 'Sn4000', end);
+    await page.context().close();
+  }
 }

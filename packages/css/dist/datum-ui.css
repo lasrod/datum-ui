@@ -4111,6 +4111,25 @@
  *     class="datum-external-link" href="https://example.org/r/0412" target="_blank" rel="noopener noreferrer"
  *     tabindex="-1">https://example.org/r/0412<span class="datum-visually-hidden"> (opens in a new tab)</span></a></span></td>
  *
+ * A cell may list several items, one per line, each naming an object of the product (#261, decisions/0069): a
+ * mark in a fixed slot (optional), a reference that opens the object (layout.css, inline), the item's text and
+ * its meta. The cell's text box is a span, so the list is spans with the list roles, which a screen reader counts.
+ * A wrapped line starts under the text. The reference of the item the product has selected, while the row stays
+ * chosen, has aria-current="true". The references are reached as the links are, ← and → going along every
+ * reference of the row in reading order. A mark that means something says so in hidden text, and the glyph is
+ * not read:
+ *
+ *   <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text"><span class="datum-table-list"
+ *     role="list" data-marks>
+ *       <span class="datum-table-list-item" role="listitem"><button type="button" class="datum-button datum-reference
+ *         datum-mono" data-variant="ghost" data-inline tabindex="-1">Sn1</button><span class="datum-table-list-text"
+ *         >Brake test report <span class="datum-meta">Test result</span></span></span>
+ *       <span class="datum-table-list-item" role="listitem"><span class="datum-table-list-mark"><span
+ *         aria-hidden="true">⊖</span><span class="datum-visually-hidden">Counter-evidence</span></span><button
+ *         type="button" class="datum-button datum-reference datum-mono" data-variant="ghost" data-inline tabindex="-1"
+ *         aria-current="true">Sn3</button><span class="datum-table-list-text">Field incident record</span></span>
+ *   </span></span></td>
+ *
  * Past 200 rows React's Table renders only the rows in view (decisions/0043): the body has
  * data-windowed, each run of rows left out is one spacer row of their height, and the table
  * says its size with aria-rowcount and each row's place with aria-rowindex:
@@ -4226,7 +4245,7 @@
   /* A link focused in a cut cell may run on past the ellipsis, where its own ring would be cut, and the cell
    * may hold several: the ring is drawn round the cell's text, in the room above, and the focused link
    * takes the 2px underline it has under the pointer (#122). */
-  .datum-table-cell[data-truncate] > .datum-table-cell-text:has(:focus-visible) {
+  .datum-table-cell[data-truncate] > .datum-table-cell-text:has(:focus-visible):not(:has(.datum-table-list)) {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: calc(-1 * var(--datum-focus-width));
     /* The box scrolls to a link past the cut, and Chromium and WebKit paint a scrolled box with an ellipsis
@@ -4243,6 +4262,85 @@
   .datum-table-cell[data-truncate] .datum-external-link:focus-visible {
     outline: none;
     text-decoration-thickness: calc(2 * var(--datum-stroke-structural));
+  }
+
+  /* A list in a cell (#261, decisions/0069): several items, one per line, each naming an object of the product.
+   * Each item is a fixed slot for a mark, the reference that opens what it names, then its text and its meta. The
+   * list is one grid and each item a row of it (subgrid), so the references share a column and the texts another:
+   * an item's wrapped line starts under its text, past the mark and the reference, and the identifiers of items
+   * with and without a mark line up. The mark's slot is kept on every item once one has a mark; data-marks keeps
+   * it on a list with none, so a column's identifiers line up from row to row too. */
+  .datum-table-list {
+    display: grid;
+    grid-template-columns: [mark] var(--_datum-table-mark-slot, 0px) [reference] auto [text] minmax(0, 1fr);
+    /* The space between items keeps a reference's focus ring off the line above (the ring reaches 2px). */
+    row-gap: var(--datum-space-4);
+    min-inline-size: 0;
+  }
+
+  .datum-table-list:is([data-marks], :has(> .datum-table-list-item > .datum-table-list-mark)) {
+    --_datum-table-mark-slot: calc(var(--datum-icon-size-small) + var(--datum-space-4));
+  }
+
+  .datum-table-list-item {
+    position: relative;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: start;
+    min-inline-size: 0;
+  }
+
+  /* As high as the item's first line, and as wide as a small icon: a glyph or an icon, centred in it. */
+  .datum-table-list-mark {
+    grid-column: mark;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-type-control-line-height);
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-table-list-mark svg {
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-icon-size-small);
+  }
+
+  .datum-table-list-item > .datum-reference {
+    grid-column: reference;
+    justify-self: start;
+    max-inline-size: none;
+  }
+
+  /* The reference's ring sits on its box, not a pixel out: at compact density the cell keeps 2px above its first
+   * line, and the row clips what it paints. */
+  .datum-table-list-item > .datum-reference:focus-visible {
+    outline-offset: 0;
+  }
+
+  .datum-table-list-text {
+    grid-column: text;
+    min-inline-size: 0;
+    padding-inline-start: var(--datum-space-8);
+  }
+
+  /* In a cut column each item is one line, its text cut with an ellipsis; the tooltip lists every item whole. */
+  .datum-table-cell[data-truncate] .datum-table-list-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The item the product has selected, inside the chosen row (aria-current on its reference): a 1px edge on its
+   * inline start, the list's selection edge at the item's scale, in the room the cell keeps for a ring. */
+  .datum-table-list-item:has(> .datum-reference[aria-current="true"])::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(-1 * (var(--datum-focus-width) + var(--datum-optical-offset-1)));
+    border-inline-start: var(--datum-stroke-active) solid var(--datum-selection-indicator);
+    pointer-events: none;
   }
 
   /* Comparable numbers align at their end (design-spec §3). */
@@ -4389,6 +4487,10 @@
     .datum-table-row[aria-selected="true"]:focus-visible {
       outline: 4px double CanvasText;
       outline-offset: -4px;
+    }
+
+    .datum-table-list-item:has(> .datum-reference[aria-current="true"])::before {
+      border-inline-start-color: Highlight;
     }
   }
 }

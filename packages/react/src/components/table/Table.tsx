@@ -408,16 +408,18 @@ export function Table<R, K extends string>({
     timer.current = window.setTimeout(then, ms);
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const cut = (cell: Element) => {
-    const text = cell.querySelector<HTMLElement>('.datum-table-cell-text');
-    return text !== null && text.scrollWidth > text.clientWidth;
-  };
+  // A list's items are cut each on its own line, inside a text box that is not (#261).
+  const cut = (cell: Element) => [...cell.querySelectorAll<HTMLElement>('.datum-table-cell-text, .datum-table-list-text')]
+    .some((text) => text.scrollWidth > text.clientWidth);
   const show = (at: HTMLElement, cells: HTMLElement[], labelled: boolean, source: 'hover' | 'focus', link: Element | null = null) => {
-    const lines = cells.filter(cut).map((cell) => {
+    const lines = cells.filter(cut).flatMap((cell) => {
       const box = cell.querySelector('.datum-table-cell-text');
-      const line = box ? runsOf(box, link, root.lang) : [];
+      // A list in the cell is a line per item (#261).
+      const items = box ? [...box.querySelectorAll('.datum-table-list-item')] : [];
+      const cellLines = items.length > 0 ? items.map((item) => itemRuns(item, link, root.lang)) : [box ? runsOf(box, link, root.lang) : []];
       const header = columns.find((column) => column.id === cell.dataset.column)?.header;
-      return labelled && header ? [{ text: `${header}: `, lang: langAt(cell.closest('table'), root.lang) }, ...line] : line;
+      if (labelled && header) cellLines[0] = [{ text: `${header}: `, lang: langAt(cell.closest('table'), root.lang) }, ...cellLines[0]!];
+      return cellLines;
     });
     if (lines.length === 0) return;
     pending.current = { anchor: at, source };
@@ -599,7 +601,7 @@ function langAt(element: Element | null, own: string | undefined): string | unde
 }
 
 /** A cell's text as seen, without a link's hidden words, in runs of one language and one side of the focused link. */
-function runsOf(box: Element, link: Element | null, own: string | undefined): TipRun[] {
+function runsOf(box: Element, link: Element | null, own: string | undefined, whole = true): TipRun[] {
   const runs: TipRun[] = [];
   const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
@@ -611,8 +613,27 @@ function runsOf(box: Element, link: Element | null, own: string | undefined): Ti
     if (last && last.lang === lang && last.current === current) last.text += data;
     else runs.push({ text: data, lang, current });
   }
-  // A link that is all of it is not marked.
-  return runs.some((run) => !run.current && run.text.trim()) ? runs : runs.map((run) => ({ ...run, current: false }));
+  // A link that is all of it is not marked. A part of a list's item is not all of its line.
+  return !whole || runs.some((run) => !run.current && run.text.trim()) ? runs : runs.map((run) => ({ ...run, current: false }));
+}
+
+/** A list item's line: its parts' text as seen, a space between them, where the page has only the grid's columns. */
+function itemRuns(item: Element, link: Element | null, own: string | undefined): TipRun[] {
+  const runs: TipRun[] = [];
+  for (const part of item.children) {
+    const text = runsOf(part, link, own, false);
+    if (!text.some((run) => run.text.trim())) continue;
+    if (runs.length > 0) runs.push({ text: ' ' });
+    runs.push(...text);
+  }
+  // Of one language and one side of the focused reference, a run, as in runsOf.
+  const merged = runs.reduce<TipRun[]>((all, run) => {
+    const last = all.at(-1);
+    if (last && last.lang === run.lang && !!last.current === !!run.current) last.text += run.text;
+    else all.push({ ...run, current: !!run.current });
+    return all;
+  }, []);
+  return merged;
 }
 
 const RTL_TEXT = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
