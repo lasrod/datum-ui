@@ -1,0 +1,136 @@
+# Table
+
+Read-only records in rows under named columns, one row selected (the WAI-ARIA grid). For items with one name each,
+use a list; for a hierarchy, a tree; for one object's properties, a property grid.
+
+## Anatomy
+
+- `.datum-table`: a `<table role="grid">` named by `aria-label`, its columns in `--datum-table-columns`, one CSS grid
+  per row. It has no scroller of its own.
+- `.datum-table-head`: the heading row, sticky in the region's scroller.
+- `.datum-table-heading`: each `role="columnheader"`; a sortable one holds a `.datum-table-sort` button with its
+  `.datum-table-sort-mark`.
+- `.datum-table-body` and `.datum-table-row`: the `role="row"`s; `.datum-table-empty` is the one row of an empty table.
+- `.datum-table-cell`: a `role="gridcell"`, or the `role="rowheader"` that names the record, with its text in
+  `.datum-table-cell-text`.
+- In a cell: links (`external-link.css`), a toggletip's mark, or a `.datum-table-list` of `.datum-table-list-item`s,
+  each a `.datum-table-list-mark`, an inline reference and `.datum-table-list-text`.
+- `.datum-table-spacer`: in a long table, one row for each run of rows not rendered.
+- A polite `role="status"` region after the table, and a `.datum-tooltip` with a cut cell's text.
+
+## States
+
+Selection, focus and the list family's edge are the contract's [States](../component-contract.md#states) and
+[Families and their active edge](../component-contract.md#families-and-their-active-edge); what a table holds, how it
+sorts, cuts and reaches its links is its own section, [Table](../component-contract.md#table), and rendering only the
+rows in view is [Long lists](../component-contract.md#long-lists). Its own:
+
+- **Selected** (`aria-selected="true"`): the selected surface and text, and the edge at the inline start, which
+  mirrors right to left. A focused selection shows its edge inside the ring; under the pointer it keeps its surface.
+- **Sorted** (`aria-sort` on the heading): the mark shows the direction; `none` on a sortable column not sorted.
+- **Cut** (`data-truncate` on a cell): one line with an ellipsis, and the whole text in a tooltip on hover and on the
+  focused row.
+- **A link focused in a cut cell:** the ring round the cell's text and the link's 2px underline (#135).
+- **A list item the product has selected** (`aria-current="true"` on its reference): a 1px edge before it.
+- **Empty:** the heading row, and one row that says so.
+- **Forced colours:** a selected row keeps an outline.
+
+The Table block on the Components page shows the rows' matrix and a long table with the stress fixture; "Table,
+several links in a cell", "Table, a (?) on every row" and "Table, a list in a cell" show what a cell may hold.
+
+## Keyboard
+
+The APG grid, as rows: one Tab stop, and selection follows the focus.
+
+| Key | Does |
+| --- | --- |
+| ↑ ↓ | Move and select, without wrapping; ↑ from the first row goes to the sorted heading |
+| Home, End, PageUp, PageDown | The first and last row; a screenful |
+| ← → (headings) | Move between the headings that sort; ↓ returns to the rows |
+| Enter, Space (heading) | Sort: a new column ascending, the same one flipped |
+| Enter (row) | The row's action, as a double click; with none, to the row's first link; with no link, it goes on |
+| F2 (row) | To the row's first link, button or reference |
+| ← →, Home, End (in a row's links) | Along the row's links and references, in reading order, without wrapping |
+| Escape, F2 (in a row's links) | Back to the row; an Escape while a cut cell's tooltip shows closes only that |
+
+The Tab stop is the focused row while the focus is in the table, else the selected row, else the first; an empty
+table's is its first sortable heading. When the focused row goes, the focus goes to the nearest row that remains,
+never to the page's body, and only when it was in the table.
+
+## Assistive technology
+
+- **Role and name:** a grid named by `label`; headings are column headers with `aria-sort`, and the `rowHeader`
+  column's cells are row headers.
+- **Description:** `actionHint`, what Enter does, and `linksHint`, how to reach a cell's links, read once when the
+  table is entered.
+- **Live region:** the result of a sort ("Sorted by Name, ascending"), once the product has made it.
+- **Long tables:** past `windowFrom` rows, `aria-rowcount` and `aria-rowindex` say the size and each row's place; find
+  in page and browse mode reach only the rendered rows.
+- **A list in a cell:** a list a screen reader counts; a mark that means something is read by its meaning.
+- **Checked so far:** in jsdom, the grid's roles, the keys, sorting, the row action, empty tables, focus when rows go,
+  links, cut cells' tooltips and their languages (`Table.test.tsx`), the list in a cell (`TableList.test.tsx`), and
+  windowing (`windowing.test.tsx`). In Chromium, `table.checks.mjs` measures the columns, the sticky heading row and
+  the edge right to left, follows the keys, links, a (?) on a row, a long table of 3,000 rows within a 100 ms task
+  budget, and a long list in cells, and checks forced colours; axe runs on the Components page. No real screen reader
+  has heard it ([screen-reader-passes.md](../screen-reader-passes.md)). Open in `docs/backlog.md`: NVDA and VoiceOver
+  on row focus and sorting, WebKit; multiple selection, resizing and reordering columns, a cell that holds a control,
+  editing, disabled rows, a loading state; a `Table` row a context menu is opened on is not marked.
+
+## Plain HTML
+
+```html
+<table class="datum-table" role="grid" aria-label="Evidence"
+       style="--datum-table-columns: 5rem minmax(12rem, 2fr)">
+  <thead class="datum-table-head" role="rowgroup">
+    <tr class="datum-table-row" role="row">
+      <th class="datum-table-heading" role="columnheader" aria-sort="ascending"><button type="button"
+        class="datum-table-sort">Identifier<span class="datum-table-sort-mark" aria-hidden="true"></span></button></th>
+      <th class="datum-table-heading" role="columnheader">Name</th>
+    </tr>
+  </thead>
+  <tbody class="datum-table-body" role="rowgroup">
+    <tr class="datum-table-row" role="row" aria-selected="true" tabindex="0">
+      <td class="datum-table-cell datum-mono" role="gridcell"><span class="datum-table-cell-text">E1</span></td>
+      <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">Brake test
+        report</span></th>
+    </tr>
+  </tbody>
+</table>
+```
+
+Selection, the keys and a cut cell's tooltip are the page's without React; without script the sort buttons are
+ordinary Tab stops. Links, a list in a cell, an empty table and a long table's spacers are in the header of
+`packages/css/src/components/table/table.css`; `packages/css/examples/vanilla.html` has a table with a link.
+
+## React
+
+`Table`, `TableList` and `TableListItem`, from `@assurance-forge/datum-react`:
+
+| Prop | What it changes |
+| --- | --- |
+| `label`, `rows`, `getRowId` | The grid's name; the rows, in the order shown; each row's key |
+| `columns` | Each with `id`, `header`, `cell`, `icon`, `width`, `share`, `minWidth`, `align`, `truncate`, `sortable`, `rowHeader`, `links` |
+| `selected`, `onSelect` | The selected row, kept by the product |
+| `sort`, `onSortChange`, `sortedLabel` | The sorted column and direction; a heading chosen; the words said (copy) |
+| `onAction`, `actionHint` | Enter or a double click on a row, and the words that say so (copy) |
+| `linksHint`, `emptyLabel` | How to reach the links, and an empty table's row (copy) |
+| `windowFrom`, `ref` | Past this many rows (200), only those in view are rendered; `scrollToRow(id)` |
+| `TableList` `marks` | Keeps the mark's slot on every item |
+| `TableListItem` `reference`, `referenceLabel`, `mono`, `onOpen` | The reference that opens the item's object, its name |
+| `TableListItem` `meta`, `mark`, `markLabel`, `selected` | Text after it; a mark and its meaning (copy); the current item |
+
+```tsx
+<Table label="Evidence" rows={rows} getRowId={(row) => row.id} selected={selected} onSelect={select}
+  sort={sort} onSortChange={setSort}
+  columns={[{ id: 'id', header: 'Identifier', width: '5rem', cell: (row) => row.id, className: 'datum-mono' },
+    { id: 'name', header: 'Name', rowHeader: true, sortable: true, cell: (row) => row.name }]} />
+```
+
+## Records
+
+- `decisions/0069`: a list in a table cell, and the item the product has selected (#261).
+- `decisions/0056`: a toggletip on a list's rows, and why such a list is a table (#97).
+- `decisions/0046`: links in a table cell, reached by F2 (#122).
+- `decisions/0043`: Tree and Table render only the rows in view (#40).
+- `decisions/0029`: the table (#26).
+- #212 a cut cell's tooltip keeps each part's language; #135 a focused link in a cut cell.

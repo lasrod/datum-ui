@@ -1,0 +1,122 @@
+# List
+
+A flat list of items in one Tab stop (the WAI-ARIA listbox), either selecting the object being worked on or opening
+the item focused, such as a recent file. For an expandable hierarchy, use a tree; for items with several columns, a
+table; for one value of a form, a select.
+
+## Anatomy
+
+- `.datum-list-frame`: round the list where it has a row action, holding the list and its buttons.
+- `.datum-list`: the `role="listbox"`, named by `aria-label`; a `<ul>`, or a `<div>` when it holds groups.
+- `.datum-list-group`: a `role="group"` `<ul>`, named by its `.datum-list-heading`, a `role="presentation"` row.
+- `.datum-list-item`: each `role="option"`, indented by `data-level`.
+- Inside an item, in order: an icon, `.datum-list-item-label`, or `.datum-list-item-text` holding the label and a
+  `.datum-list-item-description` under it, then `.datum-list-item-meta`. The icon and the meta stay on the label's
+  first line.
+- `.datum-list-row-action`: the "⋯" on the selected row, a button after the list; where the pointer hovers, a second
+  one with `data-hover` on the row under it.
+
+## States
+
+Selection, focus and the list family's active edge are the contract's [States](../component-contract.md#states) and
+[Families and their active edge](../component-contract.md#families-and-their-active-edge). Which kind of list, and the
+rules for its parts, are its own sections of the contract:
+[A list whose items open something](../component-contract.md#a-list-whose-items-open-something),
+[A list among other content](../component-contract.md#a-list-among-other-content),
+[A list item with a second line, and groups](../component-contract.md#a-list-item-with-a-second-line-and-groups),
+[A row action](../component-contract.md#a-row-action) and [Long lists](../component-contract.md#long-lists). Its own:
+
+- **Selected** (`aria-selected="true"`): the selected surface and text, and the edge at the inline start.
+- **Action list** (`data-action`): every option `aria-selected="false"`; the focus shows the ring and no edge.
+- **Pressed** (`:active`, or `data-pressed` while Enter or Space is down, in an action list): the pressed surface.
+- **Unavailable** (`aria-disabled="true"`): skipped by the keys; when no item is available, the first holds the Tab
+  stop.
+- **Inset** (`data-inset`): the labels line up with a padded page's text, the rows 8px past it.
+- **With a second line:** the label wraps to two lines at most, the line under it to one, each with an ellipsis.
+- **Context target** (`data-context-target`): a 1px outline inside the row a context menu is open for, on a row that
+  is not selected; the focus ring wins over it.
+- **Forced colours:** the selection is a bar on the edge, and the ring is the focus.
+
+The List block on the Components page shows the matrix, an action list, groups, second lines, an inset list, a row a
+context menu is open for, and row actions.
+
+## Keyboard
+
+The APG listbox, one Tab stop, with focus following selection in a selection list.
+
+| Key | Does |
+| --- | --- |
+| ↑ ↓, Home, End | Move, skipping unavailable items and crossing groups; in a selection list, select |
+| ↓, ↑ with nothing selected | Select the first, or the last, available item (`decisions/0049`) |
+| A letter | Moves to the next item whose label starts with what is typed; a repeated letter goes to the next |
+| Enter, Space (selection list) | Select the focused item if it is not selected |
+| Enter, Space (action list) | Open the focused item: Enter once while held, Space on its release |
+| Shift+F10, the context-menu key | Open a [context menu](context-menu.md) on the focused row, if the product has one |
+| Tab (row action) | From the list to the selected row's "⋯"; Enter opens its menu, Escape returns to it |
+
+Enter and Space with a modifier are left alone. When the items change, the focus stays on its item, also in another
+group; if the item goes, the focus goes to the item now at its place, and only when the focus was in the list
+(`decisions/0050`).
+
+## Assistive technology
+
+- **Role and name:** a listbox named by `label`; groups named by their headings, which never take the focus.
+- **Items:** an option named by its label and meta, and described by its second line. An action list's options are
+  all `aria-selected="false"`.
+- **Row action:** a button named for its row ("Actions for Sn1: Evidence is stale"), as its menu is; the row has
+  `aria-expanded` while the menu is open. The context target is visual only.
+- **Checked so far:** in jsdom, the keys, selection and opening, groups, second lines, typeahead, focus when the items
+  change and the row action (`List.test.tsx`). In Chromium, `list.checks.mjs` checks the keys, groups, typeahead,
+  forced colours, the context target and the row action, and runs axe on the list, its actions and the matrix; axe runs
+  on the Components page. No real screen reader has heard it ([screen-reader-passes.md](../screen-reader-passes.md)).
+  Open in `docs/backlog.md`: NVDA and VoiceOver on groups, descriptions, the focus given back and the row action;
+  Firefox and WebKit; the selected edge right to left, which `list.css` does not mirror yet; a shared meta column;
+  sticky headings, collapsing a group and windowing.
+
+## Plain HTML
+
+```html
+<ul class="datum-list" role="listbox" aria-label="Recent files" data-action>
+  <li class="datum-list-item" role="option" aria-selected="false" tabindex="0">
+    <span class="datum-list-item-label">Braking system</span>
+    <span class="datum-list-item-meta">AEB-2</span>
+  </li>
+</ul>
+```
+
+The keys and the row action's place are the page's. Selection, second lines, groups, an inset list, the context
+target and the row action are in the header of `packages/css/src/components/list/list.css`;
+`packages/css/examples/vanilla.html` has a list, an inset list and a row action.
+
+## React
+
+`ListBox`, from `@assurance-forge/datum-react`:
+
+| Prop | What it changes |
+| --- | --- |
+| `label` | The list's name |
+| `items` or `groups` | The items, or groups each with an `id`, a `heading` and `items` |
+| Item `label`, `icon`, `meta`, `description` | The name, an icon, text at the end, a second line read as the description |
+| Item `level`, `disabled` | Indentation; skipped by the keys |
+| `value`, `onChange` | A selection list: the selected item and the choice |
+| `onAction` | An action list, in place of `value`: the item opened |
+| `inset` | Labels in line with a padded page's text |
+| `rowAction` | A selection list's "⋯": `children` for a row's menu, `onAction`, `actionLabel` (copy) and `label` |
+
+```tsx
+<ListBox label="Entities" value={selected} onChange={select}
+  items={[{ value: 'ego', label: 'Ego', meta: 'vehicle' }, { value: 'p3', label: 'Pedestrian 3' }]} />
+<ListBox label="Recent files" inset onAction={open} items={recent} />
+```
+
+## Records
+
+- `decisions/0067`: a row action the list owns (#253).
+- `decisions/0065`: the row a context menu is for (#252).
+- `decisions/0059`: a list, a reference and a heading among the text of a page (#141).
+- `decisions/0052`: choosing, typing a name, and one line for an item's icon and meta (#129, #134).
+- `decisions/0050`: a list keeps its focus when its items change (#145).
+- `decisions/0049`: a selection list's first arrow when nothing is selected (#140).
+- `decisions/0048`: an item with a second line, and groups under headings (#136, #137).
+- `decisions/0047`: a list whose items open something (#128).
+- #177 a key on a control inside an item is the control's; #148 Enter selects the focused item.
