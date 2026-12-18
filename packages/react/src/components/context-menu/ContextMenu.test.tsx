@@ -346,7 +346,8 @@ describe('ContextMenu', () => {
     await waitFor(() => expect(open).toHaveFocus());
     expect(open).toHaveAccessibleDescription(address);
     const note = open.querySelector('.datum-menu-item-note')!;
-    expect(note.textContent).toBe(address);
+    expect(note).toHaveAttribute('data-text', address);
+    expect(note).toBeEmptyDOMElement();
     expect(note).toHaveClass('datum-mono');
     expect(note).toHaveAttribute('data-break', 'anywhere');
     // A note in words is not an address.

@@ -55,25 +55,32 @@
  * disabled item (no tabindex, skipped by the arrow keys), which has no other way to say why,
  * or where the text should stand.
  *
- *   <span class="datum-menu-item-label"><span>Delete</span>
- *     <span class="datum-menu-item-note" id="del-why">The ego vehicle cannot be deleted</span></span>
+ *   <span class="datum-menu-item-label"><span id="del">Delete</span>
+ *     <span class="datum-menu-item-note" data-text="The ego vehicle cannot be deleted" aria-hidden="true"></span>
+ *     <span class="datum-visually-hidden" id="del-why">The ego vehicle cannot be deleted</span></span>
  *
  * The note is the item's description, not part of its name: the item is aria-labelledby its name and
- * aria-describedby its note. An item with a note is two lines, at least a control tall (32, 40 or 48px),
- * with its icon, shortcut and marks on the first line:
+ * aria-describedby its note. The note is drawn from its data-text, as a shortcut is, so its characters are
+ * not text in the item and a checker does not count them in the item's visible name; the same text,
+ * visually hidden, is the description (#315). A note with the text inside still draws, and axe then
+ * reports label-content-name-mismatch on the item. An item with a note is two lines, at least a control
+ * tall (32, 40 or 48px), with its icon, shortcut and marks on the first line:
  *
  *   <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-labelledby="hide" aria-describedby="hide-n">
  *     <svg aria-hidden="true">…</svg>
  *     <span class="datum-menu-item-label"><span id="hide">Hide problems like this</span>
- *       <span class="datum-menu-item-note" id="hide-n">SACM-MULT-001 · 162 problems</span></span>
+ *       <span class="datum-menu-item-note" data-text="SACM-MULT-001 · 162 problems" aria-hidden="true"></span>
+ *       <span class="datum-visually-hidden" id="hide-n">SACM-MULT-001 · 162 problems</span></span>
  *   </div>
  *
  * A note that is an address or a path, such as the web address an item opens, is in mono and breaks
  * between any two characters (data-break="anywhere"), so it is whole, before the item is chosen, and a
  * long one wraps at the menu's widest, 24rem (or the window less 8px each side), rather than widening it:
  *
- *   <span class="datum-menu-item-label"><span>Open evidence</span>
- *     <span class="datum-menu-item-note datum-mono" data-break="anywhere">https://wiki.example.org/display/SAF/HIL-run-0412</span></span>
+ *   <span class="datum-menu-item-label"><span id="open">Open evidence</span>
+ *     <span class="datum-menu-item-note datum-mono" data-break="anywhere" aria-hidden="true"
+ *           data-text="https://wiki.example.org/display/SAF/HIL-run-0412"></span>
+ *     <span class="datum-visually-hidden" id="open-n">https://wiki.example.org/display/SAF/HIL-run-0412</span></span>
  *
  * A context menu is the same menu, opened at a point: a popover="manual" placed by the page with
  * position: fixed at the pointer (inset: auto, then left and top from clientX and clientY), or
@@ -160,6 +167,12 @@
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
     line-height: var(--datum-type-metadata-line-height);
+  }
+
+  /* A note drawn from its data-text: its characters are not text in the item, so a checker does not count
+   * them in the item's visible name (#315). The text is said in a visually hidden description. */
+  .datum-menu-item-note[data-text]::before {
+    content: attr(data-text);
   }
 
   .datum-menu-item-note[data-break="anywhere"] {

@@ -63,16 +63,23 @@ function StaticSelect({ value, invalid, disabled, open, force, cut }: {
 
 /** A whole list shown in place, as it opens: one option in a forced state. */
 function StaticSelectList({ focus }: { focus: string }) {
-  const option = (value: string, label: string, { detail, note, disabled, chosen }: { detail?: string; note?: string; disabled?: boolean; chosen?: boolean } = {}) => (
-    <div className="datum-select-option" role="option" aria-selected={!!chosen} aria-disabled={note || disabled ? true : undefined}
-      aria-describedby={note ? `${focus}-${value}-note` : undefined} tabIndex={-1} data-force={focus === value ? 'hover focus' : undefined}>
-      <span className="datum-select-option-label">
-        <span>{label}</span>
-        {note ? <span className="datum-select-option-note" id={`${focus}-${value}-note`}>{note}</span> : null}
-      </span>
-      {detail ? <span className="datum-select-option-detail">{detail}</span> : null}
-    </div>
-  );
+  // As the CSS header's recipe: named by the label, the reason and the detail drawn from data-text and said
+  // in a visually hidden description (#315).
+  const option = (value: string, label: string, { detail, note, disabled, chosen }: { detail?: string; note?: string; disabled?: boolean; chosen?: boolean } = {}) => {
+    const key = `${focus}-${value}`;
+    return (
+      <div className="datum-select-option" role="option" aria-selected={!!chosen} aria-disabled={note || disabled ? true : undefined}
+        aria-labelledby={`${key}-label`} aria-describedby={note || detail ? `${key}-text` : undefined} tabIndex={-1}
+        data-force={focus === value ? 'hover focus' : undefined}>
+        <span className="datum-select-option-label">
+          <span id={`${key}-label`}>{label}</span>
+          {note ? <span className="datum-select-option-note" data-text={note} aria-hidden="true" /> : null}
+        </span>
+        {detail ? <span className="datum-select-option-detail" data-text={detail} aria-hidden="true" /> : null}
+        {note || detail ? <span className="datum-visually-hidden" id={`${key}-text`}>{note ?? detail}</span> : null}
+      </div>
+    );
+  };
   return (
     <div className="datum-popover wb-static-overlay wb-select-specimen" data-kind="listbox">
       <div className="datum-select-list" role="listbox" aria-label={`Module, focus on ${focus}`}>

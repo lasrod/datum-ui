@@ -343,7 +343,11 @@ describe('MenuItem, unavailable with a reason', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Actions' }));
     const save = screen.getByRole('menuitem', { name: 'Save' });
-    expect(save.querySelector('.datum-menu-item-note')).toHaveTextContent('Saved 2 minutes ago');
+    // The note is drawn from data-text, not text in the item, so a checker does not count it in the visible name (#315).
+    const saveNote = save.querySelector('.datum-menu-item-note');
+    expect(saveNote).toHaveAttribute('data-text', 'Saved 2 minutes ago');
+    expect(saveNote).toHaveAttribute('aria-hidden', 'true');
+    expect(saveNote).toBeEmptyDOMElement();
     expect(save).toHaveAccessibleDescription('Saved 2 minutes ago Nothing has changed');
     expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAccessibleDescription('The ego vehicle cannot be deleted');
     // With a help as well, the reason wins: it is what there is to say about a command that cannot run.

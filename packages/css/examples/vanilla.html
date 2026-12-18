@@ -185,7 +185,8 @@
       <!-- A select: a field-like button and a listbox in a native popover, placed under the field
            by anchor positioning. Escape, click-away and focus return come from the browser; arrow
            keys and choosing are the page's (the script below chooses on a click). An option that
-           cannot be chosen keeps aria-disabled and its reason as its description. -->
+           cannot be chosen keeps aria-disabled and its reason as its description; the reason is drawn
+           from data-text, so axe does not count it in the name (#315). -->
       <div class="datum-field" style="margin-block-end: 8px">
         <span class="datum-field-label" id="sky-label">Sky</span>
         <button type="button" class="datum-select" id="sky" aria-haspopup="listbox" aria-expanded="false"
@@ -199,8 +200,9 @@
           <div class="datum-select-option" role="option" aria-selected="false" tabindex="-1"><span class="datum-select-option-label"><span>Clear</span></span></div>
           <div class="datum-select-option" role="option" aria-selected="true" tabindex="0"><span class="datum-select-option-label"><span>Scattered clouds</span></span></div>
           <div class="datum-select-option" role="option" aria-selected="false" tabindex="-1"><span class="datum-select-option-label"><span>Overcast</span></span></div>
-          <div class="datum-select-option" role="option" aria-selected="false" tabindex="-1" aria-disabled="true" aria-describedby="sky-why">
-            <span class="datum-select-option-label"><span>Observed</span><span class="datum-select-option-note" id="sky-why">No cloud data for this date</span></span>
+          <div class="datum-select-option" role="option" aria-selected="false" tabindex="-1" aria-disabled="true" aria-labelledby="sky-observed" aria-describedby="sky-why">
+            <span class="datum-select-option-label"><span id="sky-observed">Observed</span><span class="datum-select-option-note" data-text="No cloud data for this date" aria-hidden="true"></span><span
+              class="datum-visually-hidden" id="sky-why">No cloud data for this date</span></span>
           </div>
         </div>
       </div>

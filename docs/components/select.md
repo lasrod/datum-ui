@@ -14,8 +14,10 @@ field.
 - `.datum-select-list`: the `role="listbox"`, named by the label.
 - `.datum-select-section`: a `role="group"`, with a `.datum-select-heading` or a name of its own; a later section owns
   the rule between two.
-- `.datum-select-option`: each `role="option"`, with `.datum-select-option-label` holding the name and an unavailable
-  option's `.datum-select-option-note`, and a `.datum-select-option-detail` at its end.
+- `.datum-select-option`: each `role="option"`, named by its label with `aria-labelledby`, with
+  `.datum-select-option-label` holding the name and an unavailable option's `.datum-select-option-note`, and a
+  `.datum-select-option-detail` at its end. The note and the detail are drawn from `data-text` and are `aria-hidden`;
+  the same text in a `.datum-visually-hidden` element is the option's description (#315).
 - `.datum-tooltip`: a value too long for the field, whole, beside it.
 
 ## States
@@ -54,14 +56,17 @@ When the list closes, focus returns to the field.
 - **Role and name:** a button named by its value and its label, with `aria-haspopup="listbox"` and `aria-expanded`;
   the listbox is named by the label.
 - **Options:** named by their label alone; an unavailable option's reason and an option's detail are its description
-  (#213), and the unavailable one has `aria-disabled`.
+  (#213), and the unavailable one has `aria-disabled`. The reason and the detail are drawn, not text in the option, so
+  axe's `label-content-name-mismatch` counts only the label as the option's visible text (#315).
 - **Description:** the hint, or the error with its prefix in place of it.
 - **The tooltip:** shows the value the field already names; it is no Tab stop.
 - **Checked so far:** in jsdom, the name, opening, groups, descriptions, the keys, choosing, Escape, the closed
   field's keys, the error, disabled and a toggletip (`Select.test.tsx`). In Chromium, `select.checks.mjs` opens it on
   the chosen option, reaches an unavailable option and passes a disabled one, closes with Escape, shows and dismisses
   the cut value's tooltip, aligns the list right to left, keeps the outline in forced colours, and chooses a module in
-  a dialog; axe runs on the Components page. No real screen reader has heard it
+  a dialog; with the list open, axe's `label-content-name-mismatch` finds no option whose name differs from its
+  visible label, and an unavailable option's reason is drawn and is its description (#315); axe runs on the
+  Components page. No real screen reader has heard it
   ([screen-reader-passes.md](../screen-reader-passes.md)). NVDA and VoiceOver on an unavailable option's description,
   Firefox, WebKit and the tooltip on touch are open in `docs/backlog.md`, as is a search, multiple selection and
   windowing for hundreds of options.
