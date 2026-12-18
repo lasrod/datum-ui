@@ -160,6 +160,21 @@ export default async function fieldChecks({ hash, check, open }) {
       return { color: style.color, link, line: style.textDecorationLine };
     });
     check('text action, forced colours: link colour and an underline at rest (#289)', look.color === look.link && look.line === 'underline', JSON.stringify(look));
+    // Disabled, it is grey and not underlined, as a disabled control is in forced colours (found in review).
+    const off = await action.evaluate((el) => {
+      const copy = el.cloneNode(true);
+      copy.disabled = true;
+      el.after(copy);
+      const style = getComputedStyle(copy);
+      const grey = document.createElement('span');
+      grey.style.color = 'GrayText';
+      document.body.append(grey);
+      const result = { color: style.color, grey: getComputedStyle(grey).color, line: style.textDecorationLine };
+      copy.remove();
+      grey.remove();
+      return result;
+    });
+    check('text action, forced colours: disabled, it is GrayText and not underlined', off.color === off.grey && off.line === 'none', JSON.stringify(off));
     await page.context().close();
   }
 }

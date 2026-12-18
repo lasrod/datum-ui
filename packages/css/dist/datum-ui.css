@@ -970,6 +970,12 @@
     text-decoration: underline;
   }
 
+  .datum-field-action:disabled {
+    color: var(--datum-text-disabled);
+    text-decoration: none;
+    cursor: default;
+  }
+
   .datum-field-action:focus-visible {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: 1px;
@@ -1321,6 +1327,11 @@
     .datum-field-action {
       color: LinkText;
       text-decoration: underline;
+    }
+
+    .datum-field-action:disabled {
+      color: GrayText;
+      text-decoration: none;
     }
 
     .datum-input-group:has(.datum-input:disabled),
