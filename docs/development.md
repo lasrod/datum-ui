@@ -59,6 +59,8 @@ node apps/workbench/scripts/interact.mjs
 - **Design docs** used by the agents: edit `docs/`, then run `pnpm plugin:sync`.
 - **A component added, or its evidence changed:** edit its row in `docs/components.json`, then run
   `pnpm registry`, which checks the row and rewrites `docs/component-status.md`, and `pnpm plugin:sync`.
+- **What a package exports changed, or a token:** run `pnpm api`, which rewrites `api/*.api.md`, the public
+  API of each published TypeScript package. Read the change: it is what a product's code sees.
 - **After a visual change,** look at it, then run `pnpm accept --update`. A comparison detects
   change; a reviewer decides whether it is right.
 
