@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Crosshair, Download, Play } from 'lucide-react';
+import { Crosshair, Download, Ellipsis, PanelsTopLeft, Play, Plus } from 'lucide-react';
 import { Button, type ButtonVariant } from '@assurance-forge/datum-react';
 import { Block, Matrix, type State } from '../../lib/specimen';
 
@@ -35,8 +35,29 @@ export function ButtonSpecimen() {
           ]),
           ['toggle on', (s) => <Button pressed disabled={s === 'disabled'}>Snap</Button>],
           ['icon only', (s) => <Button variant="ghost" iconOnly icon={<Crosshair />} aria-label="Recenter" disabled={s === 'disabled'} />],
+          // A menu button (decisions/0070): Select's chevron at its end, after the label and the icon. The
+          // attributes are the ones React Aria's MenuTrigger sets; the live menus are in the Menu block.
+          ['menu button', (s) => <Button aria-haspopup="true" aria-expanded={false} disabled={s === 'disabled'}>Arrange</Button>],
+          ['menu, open', (s) => <Button aria-haspopup="true" aria-expanded disabled={s === 'disabled'}>Arrange</Button>],
+          ['menu, icon', (s) => <Button variant="ghost" icon={<PanelsTopLeft />} aria-haspopup="true" aria-expanded={false} disabled={s === 'disabled'}>Layout</Button>],
+          ['menu, icon only', (s) => <Button variant="ghost" iconOnly icon={<Ellipsis />} aria-label="More actions" aria-haspopup="true" aria-expanded={false} disabled={s === 'disabled'} />],
         ]}
       />
+      <div className="wb-surface wb-row" data-menu-button-states="">
+        <Button aria-haspopup="true" aria-expanded={false} unavailable reason="The case is still being checked">Arrange</Button>
+        <Button aria-haspopup="true" aria-expanded={false} loading>Publish</Button>
+        <Button variant="primary" icon={<Plus />} aria-haspopup="true" aria-expanded={false}>Insert</Button>
+        <Button variant="primary" icon={<Plus />} aria-haspopup="true" aria-expanded>Insert</Button>
+        <Button variant="ghost" aria-haspopup="true" aria-expanded>Hidden kinds</Button>
+        <Button aria-haspopup="dialog" aria-expanded={false}>Open popover</Button>
+        <span className="datum-meta">Menu button: unavailable, loading, primary, primary open, ghost open; a popover's trigger draws none</span>
+      </div>
+      <div className="wb-surface wb-row" dir="rtl" data-menu-button-rtl="">
+        <Button icon={<PanelsTopLeft />} aria-haspopup="true" aria-expanded={false}>Layout</Button>
+        <Button aria-haspopup="true" aria-expanded>Arrange</Button>
+        <Button variant="ghost" iconOnly icon={<Ellipsis />} aria-label="More actions" aria-haspopup="true" aria-expanded={false} />
+        <span className="datum-meta">Right to left, the order a right-to-left language gets: the chevron at the end, the left, still pointing down</span>
+      </div>
       <div className="wb-surface wb-row">
         <Button variant="primary" loading>Create</Button>
         <Button loading>Export the case</Button>

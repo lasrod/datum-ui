@@ -13,6 +13,10 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
+- A menu button's chevron (#281, `decisions/0070`): checked in Chromium (Playwright), forced colours emulated. Not
+  decided: whether a `StatusBarButton` that opens a menu (the workbench's warning count) draws it; it draws none, as a
+  status that opens its detail. No real screen reader has been run on a menu button; the mark is drawn only, and
+  `aria-haspopup` already says it opens a menu.
 - A `FieldAction` at a list's end (#288, `decisions/0066`): checked in Chromium (Playwright) and jsdom only. No real
   screen reader has heard the new item's label as the announcement of an add, or the action's reason; Firefox, Safari,
   forced colours on the unavailable action's focus ring and right to left are unchecked. The focus rules on add,

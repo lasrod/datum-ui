@@ -277,6 +277,12 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A submenu is an item with a drawn chevron at its end (`Submenu`). It stays marked while its submenu
   is open, and the submenu shares its parent's boundary. Keep to two levels where you can. A shortcut
   on an item is text: binding the key is the application's.
+- A button that opens a menu (`aria-haspopup="menu"`, or `"true"`, which `Menu`'s trigger gets) draws `Select`'s
+  chevron at its end, after its label and after its own icon, pointing down, mirrored right to left. It does not
+  turn while the menu is open: the open button takes `surface.pressed`. An icon-only trigger (⋯) draws none; its
+  tooltip names it. A button that opens a popover or a dialog is not a menu button and draws none. A leading chevron
+  means expanded or collapsed (sections, tree rows) and is never a menu button's icon: give a trigger no chevron icon
+  of its own (`decisions/0070-a-menu-buttons-chevron.md`).
 - A menu bar (`MenuBar`) holds the application's commands under titles that stay in view, drawn in the
   page so it is the same in a browser and a desktop shell (`decisions/0025-menu-bar.md`). It sits on
   the frame and draws no surface; its titles wrap rather than scroll. A title is a menu row's height

@@ -92,7 +92,7 @@
     <header class="datum-panel-header">
       <h2 id="layers-title" class="datum-panel-title"><span class="datum-panel-subject" tabindex="-1">Shibuya station area</span><span class="datum-panel-meta">Area</span></h2>
       <div class="datum-panel-actions">
-        <button class="datum-button" data-variant="ghost" popovertarget="layers-menu" style="anchor-name: --options">Options</button>
+        <button class="datum-button" data-variant="ghost" aria-haspopup="menu" aria-expanded="false" popovertarget="layers-menu" style="anchor-name: --options">Options</button>
         <button class="datum-button" data-variant="ghost" aria-pressed="true">Pin</button>
       </div>
       <!-- Native popover: Escape, click-away and focus return come from the browser. -->
@@ -902,6 +902,10 @@
     pasteStyle.addEventListener('blur', closeReason);
     pasteStyle.addEventListener('pointerleave', () => { if (!reason.pinned) closeReason(); });
     layersMenu.addEventListener('toggle', (event) => { if (event.newState === 'closed') closeReason(); });
+    // A menu button: aria-expanded follows its menu, and draws the open button pressed (decisions/0070).
+    layersMenu.addEventListener('toggle', (event) => {
+      document.querySelector('[popovertarget="layers-menu"]').setAttribute('aria-expanded', String(event.newState === 'open'));
+    });
 
     // The toggletip: a click pins it, hover opens it after 300 ms and closes it 200 ms after the pointer
     // leaves the mark and the text. The popover gives Escape, a press outside, one at a time, and Tab

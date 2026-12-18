@@ -12,6 +12,7 @@ import { timeAfterMove } from './timing.mjs';
 import tableChecks from '../src/components/table/table.checks.mjs';
 import treeChecks from '../src/components/tree/tree.checks.mjs';
 import selectChecks from '../src/components/select/select.checks.mjs';
+import buttonChecks from '../src/components/button/button.checks.mjs';
 import noticeChecks from '../src/components/notice/notice.checks.mjs';
 import consequencePopoverChecks from '../src/components/consequence-popover/consequence-popover.checks.mjs';
 import toggletipChecks from '../src/components/toggletip/toggletip.checks.mjs';
@@ -1914,6 +1915,7 @@ await tableChecks({ open, hash, check, active, box, windowState, longestTask });
 
 // --- Select: keys, an unavailable option's reason, the cut value's tooltip, right to left, forced colours ---
 await selectChecks({ hash, check, open, active });
+await buttonChecks({ hash, check, open, chevronPoints });
 
 // --- A dialog's body: its paragraphs, and what follows them, are apart ---------------------------
 for (const density of ['compact', 'touch']) {

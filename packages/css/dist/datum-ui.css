@@ -392,7 +392,15 @@
  *   <button class="datum-button" data-variant="ghost" data-icon-only aria-label="Recenter">…svg…</button>
  *   <button class="datum-button" aria-pressed="true">Snap</button>      toggle
  *   <button class="datum-button" data-loading aria-busy="true">Save</button>
+ *   <button class="datum-button" aria-haspopup="menu" aria-expanded="false" popovertarget="m">Repair</button>
  *
+ * Menu button: a button that opens a menu, aria-haspopup="menu" or "true" (which ARIA defines as a
+ * menu, and React Aria's MenuTrigger sets), draws Select's chevron at its end, after its label and
+ * after its own icon (decisions/0070). The chevron does not turn while the menu is open; the open
+ * button takes the pressed surface. An icon-only trigger (⋯) draws none: its tooltip names it. A
+ * button that opens a dialog, a popover or a listbox is not a menu button and draws none. A leading
+ * chevron means expanded or collapsed (sections, tree rows), never a menu: give the trigger no
+ * chevron icon of its own. The page keeps aria-expanded with the menu.
  * Variants: secondary (default), primary (the main action of a task group, at
  * most one, and none where no action leads), ghost (toolbars, dense rows), danger (destructive: outlined error text; the status
  * colours are not validated as fills — VALIDATION.md).
@@ -527,11 +535,48 @@
     inline-size: var(--datum-control-height);
   }
 
+  /* --- Menu button (decisions/0070) --------------------------------------------
+   * Select's chevron, turned to point down and raised 2px (optical), in the last flex place, after the
+   * label and the icon. 2px each side holds the turned square's corners inside its box, so the label's
+   * gap and the end padding are measured to what is drawn. ::before, as ::after is the loading spinner. */
+  .datum-button:is([aria-haspopup="true"], [aria-haspopup="menu"]):not([data-icon-only])::before {
+    content: "";
+    order: 1;
+    flex: none;
+    inline-size: 7px;
+    block-size: 7px;
+    margin-inline: var(--datum-optical-offset-2);
+    border-inline-end: var(--datum-stroke-active) solid var(--_mark, var(--datum-text-secondary));
+    border-block-end: var(--datum-stroke-active) solid var(--_mark, var(--datum-text-secondary));
+    rotate: 45deg;
+    translate: 0 -2px;
+  }
+
+  /* Right to left the drawn sides are mirrored, so the turn is too. */
+  .datum-button:is([aria-haspopup="true"], [aria-haspopup="menu"]):not([data-icon-only]):dir(rtl)::before {
+    rotate: -45deg;
+  }
+
+  /* On the primary fill the secondary text colour is not validated; the chevron takes the label's. */
+  .datum-button[data-variant="primary"] {
+    --_mark: var(--_fg);
+  }
+
+  /* Open: the pressed surface, the press held while its menu is. The chevron does not turn. */
+  .datum-button:is([aria-haspopup="true"], [aria-haspopup="menu"])[aria-expanded="true"]:not(:disabled, [aria-disabled="true"]) {
+    --_bg: var(--datum-surface-pressed);
+  }
+
+  .datum-button[data-variant="primary"]:is([aria-haspopup="true"], [aria-haspopup="menu"])[aria-expanded="true"]:not(:disabled, [aria-disabled="true"]) {
+    --_bg: color-mix(in srgb, var(--datum-action-primary) 56%, var(--datum-text-primary));
+  }
+
   .datum-button:disabled,
   .datum-button[aria-disabled="true"] {
     --_bg: var(--datum-surface-panel);
     --_fg: var(--datum-text-disabled);
     --_border: var(--datum-line-divider);
+    --_mark: var(--datum-text-disabled);
     box-shadow: none;
     cursor: not-allowed;
   }
@@ -567,7 +612,8 @@
   }
 
   /* An icon, or words in an element of their own colour. Opacity keeps them in the name, as visibility would not. */
-  .datum-button[data-loading] > * {
+  .datum-button[data-loading] > *,
+  .datum-button[data-loading]::before {
     animation: datum-loading-hide 1ms linear 300ms forwards;
   }
 
@@ -636,6 +682,16 @@
 
     .datum-button[data-loading]:focus-visible {
       outline-color: Highlight;
+    }
+
+    /* The chevron is the button's text colour: ButtonText, GrayText when unavailable. */
+    .datum-button:is([aria-haspopup="true"], [aria-haspopup="menu"]):not([data-icon-only])::before {
+      border-color: currentColor;
+    }
+
+    /* Surfaces are gone, so the open menu button keeps its press as a system-coloured boundary. */
+    .datum-button:is([aria-haspopup="true"], [aria-haspopup="menu"])[aria-expanded="true"]:not(:disabled, [aria-disabled="true"]) {
+      border-color: Highlight;
     }
 
     /* Surfaces are gone, so an unavailable button says so with the system colour. */
