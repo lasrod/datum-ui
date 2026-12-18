@@ -3383,6 +3383,79 @@ const markGeometry = `(mark) => {
   await page.context().close();
 }
 
+// Diagram in forced colours: focus is one 2px CanvasText ring, the selection a doubled Highlight line, and a
+// selected shape too small for the inner line, with no fill to say so, a 2px outline (#290)
+{
+  const page = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+  const bands = await page.evaluate(() => {
+    // The runs of colour along the middle row of a cell's canvas, from the first mark off the ground.
+    const read = (head) => {
+      const cell = [...document.querySelectorAll('.wb-diagram-matrix .wb-diagram-cell')].find((c) => c.querySelector('.wb-matrix-head')?.textContent === head);
+      const canvas = cell.querySelector('canvas');
+      const y = Math.round(canvas.height / 2);
+      const row = canvas.getContext('2d').getImageData(0, y, canvas.width, 1).data;
+      const at = (x) => [row[x * 4], row[x * 4 + 1], row[x * 4 + 2]];
+      const differ = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 30;
+      const ground = at(1);
+      let edge = 1;
+      while (edge < canvas.width && !differ(at(edge), ground)) edge++;
+      const runs = [];
+      for (let x = edge; x < edge + Math.round(9 * window.devicePixelRatio); x++) {
+        const c = at(x);
+        if (!runs.length || differ(c, runs[runs.length - 1].c)) runs.push({ c, n: 1 });
+        else runs[runs.length - 1].n++;
+      }
+      return { ground: ground.join(','), dpr: window.devicePixelRatio, runs: runs.map((r) => ({ c: r.c.join(','), n: r.n })) };
+    };
+    return { focused: read('focused'), both: read('selected + focused') };
+  });
+  const near = (a, b) => a.split(',').map(Number).reduce((t, v, i) => t + Math.abs(v - b.split(',').map(Number)[i]), 0) <= 30;
+  const { focused, both } = bands;
+  const d = focused.dpr;
+  // Focused: the 2px ring, 3px of ground, the outline. Selected and focused: the ring, the ground, then Highlight,
+  // the fill (Canvas) and Highlight again, a colour that is not the ring's.
+  const ring = (b) => b.runs[0].n === 2 * d && near(b.runs[1].c, b.ground) && b.runs[1].n === 3 * d;
+  const doubled = both.runs.length >= 5 && near(both.runs[2].c, both.runs[4].c) && !near(both.runs[2].c, both.runs[0].c) && near(both.runs[3].c, both.ground);
+  check('diagram: in forced colours focus is one 2px ring, 3px clear, and a selection inside it stays doubled in another colour (#290)',
+    ring(focused) && ring(both) && doubled, JSON.stringify(bands));
+
+  // Far out, the live diagram's selected root is under 8px tall: too small for the inner line, and forced
+  // colours draw no selection fill, so its outline is 2px.
+  const live = page.getByRole('tree', { name: 'Assurance diagram' });
+  await live.scrollIntoViewIfNeeded();
+  await live.focus();
+  await page.keyboard.press('Home');
+  for (let i = 0; i < 40; i++) await page.keyboard.press('-');
+  await page.waitForTimeout(300);
+  const edge = await live.evaluate((el) => {
+    const item = document.getElementById(el.getAttribute('aria-activedescendant'));
+    const canvas = el.querySelector('canvas');
+    const host = canvas.getBoundingClientRect();
+    const r = item.getBoundingClientRect();
+    const dpr = window.devicePixelRatio;
+    // A column through the node's top edge, clear of the connector that leaves its centre.
+    const x = Math.round((r.left + r.width * 0.3 - host.left) * dpr);
+    const y0 = Math.round((r.top - host.top - 9) * dpr);
+    const g = canvas.getContext('2d');
+    const ground = [...g.getImageData(2, 2, 1, 1).data].slice(0, 3);
+    const col = g.getImageData(x, y0, 1, Math.round(12 * dpr)).data;
+    const off = [];
+    for (let i = 0; i < col.length / 4; i++) off.push(Math.abs(col[i * 4] - ground[0]) + Math.abs(col[i * 4 + 1] - ground[1]) + Math.abs(col[i * 4 + 2] - ground[2]) > 30);
+    // Runs from above: the focus ring, its space, then the outline.
+    const runs = [];
+    for (let i = 0; i < off.length; i++) {
+      if (!runs.length || runs.at(-1).on !== off[i]) runs.push({ on: off[i], n: 0 });
+      runs.at(-1).n++;
+    }
+    const on = runs.filter((run) => run.on);
+    const space = runs.find((run, i) => !run.on && i > runs.indexOf(on[0]));
+    return { height: r.height, dpr, ring: on[0]?.n, space: space?.n, n: on[1]?.n, column: off.map((o) => (o ? 1 : 0)).join('') };
+  });
+  check('diagram: in forced colours a selected node too small for the inner line has a 2px outline, and its focus ring keeps 3px of space (#290)',
+    edge.height <= 8 && edge.n === 2 * edge.dpr && edge.ring === 2 * edge.dpr && edge.space === 3 * edge.dpr, JSON.stringify(edge));
+  await page.context().close();
+}
+
 // Menu: a note that is an address is mono and wraps at the menu's widest (#123)
 {
   const page = await open(hash({ page: 'components' }));

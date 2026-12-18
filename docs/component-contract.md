@@ -797,11 +797,24 @@ the rules it draws to.
   `line.divider` cannot carry them. Hover `surface.hover`, never the only cue. Selected: the list's
   object treatment, `selection.surface` and an outline in `selection.indicator`, with the text kept in
   `text.primary`. Every member of a set looks selected; `active` drives focus and the details.
+- **A selected node's outline is doubled:** a second 1px `selection.indicator` line 1px inside the outline, so a
+  selection differs by pattern as well as colour (`decisions/0023`, #256).
+  - **A solid shape** (its outline its fill's colour, such as GSN's choice, a solid diamond) stays solid: the second
+    line goes 1px outside it, not knocked in, and the focus ring is 3px outside that line (#290).
+  - **A shape too small for the inner line** (8px or less on screen in either direction) keeps one line. Where a
+    selection fill shows, it is 1px; where nothing else says the node is selected (an exported viewer with no fill,
+    forced colours, whose fill is `Canvas`), it is 2px in `selection.indicator` (`Highlight`), only there (#290).
+  - **A badge on a node's corner,** such as a problem mark, over the selection or focus lines has a 1px
+    `surface.canvas` halo (`Canvas` in forced colours): the lines stop 1px short of it (#290).
+- **A selected connector** is 2.5px in `selection.indicator`, a hovered one 2px in `line.control`, so it differs by
+  weight as well as colour. A dotted connector keeps its dash pattern, and the selected one is drawn over the other
+  connectors. Its rows are 2.5 times the 1px line's, rounded up: 3 device rows at a ratio of 1, 5 at 1.5 and 2 (#290).
 - **Keyboard focus** is a `stroke.focus` ring of `focus.ring` 3px outside the outermost mark the product draws round
   the node (its outline, or a dashed or dotted mark outside it), following the shape. On a selected node the selection
   stays inside, so a focused selection still reads as selected. The ring is drawn beneath the connectors, so an
-  arrowhead that reaches the focused node stays whole. In forced colours it is `CanvasText`, not the selection's
-  `Highlight`.
+  arrowhead that reaches the focused node stays whole. In forced colours it is one 2px `CanvasText` ring, not the
+  selection's `Highlight`, so a focused selection is a solid ring round a doubled line, apart by pattern as well as
+  by colour (#290).
 - **A connector's focus** is a 2px `focus.ring` band 3px clear of each side of the connector along its whole route,
   drawn beneath the diagram, so nodes, other connectors and labels stay on top, its ends hidden under the nodes it
   joins; `CanvasText` in forced colours (`decisions/0068`).
@@ -838,7 +851,8 @@ the rules it draws to.
     (`noteMono`), and the node's details, where each is an `ExternalLink`.
   - **Opening** is the product's, inside the click, by `ExternalLink`'s rules. A double-click added to the
     canvas later must not begin with a click that opened an address.
-- **Lines keep their screen width.** Outlines and connectors are 1px at every zoom, the focus ring
+- **Lines keep their screen width.** Outlines and connectors are 1px at every zoom (a selected or hovered
+  connector, and a selected shape too small for the inner line, heavier, as above), the focus ring
   2px; shapes, text and arrowheads scale. Snap straight lines to whole device pixels: a 1px line is one CSS
   pixel rounded to whole device rows, at least one, and a line of n px is n times those rows, never rounded
   on its own. At a device pixel ratio of 1.5 that is 2 rows and 4, so a 2px line under the pointer is still

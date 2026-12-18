@@ -26,6 +26,14 @@ Known gaps, found while building v0.2. Highest value first.
   `aria-current` on a reference, and Firefox, Safari and right to left are unlooked-at. At touch density the items keep
   the text's rhythm (20px references, 4px apart), meeting WCAG 2.5.8 by spacing only. The row's accessible name still
   holds every item; a shorter one (the row header, the rest as a description) was raised in #261 and is not built.
+- Diagram canvas selection (#290, `decisions/0023`): the workbench's `DiagramCanvas` has no selectable or hovered
+  connector, no solid shape and no corner badge, so the selected connector's 2.5px line, the solid shape's line outside
+  and the badge's halo are the contract's only, drawn by no DATUM specimen and measured by no check. Its 2px outline on
+  a small selected shape is drawn in forced colours only (its one mode without a selection fill); both forced-colours
+  rules are measured at a device pixel ratio of 1 only. Assurance Forge has to replace its choice's 2px ring with the
+  1px `selection.indicator` line 1px outside the diamond, and add the 1px halo to its problem mark; its connector
+  weights and its exported viewer's 2px outline already match. Alt+↑ to a connector on the workbench canvas stays
+  open (below).
 - Tree row's part (`decisions/0068`, #257): checked in Chromium (Playwright), its forced-colours emulation and jsdom only.
   No real screen reader has heard the swap from row to part (a new element focused) or its name; speech input is
   unchecked, and axe's `label-content-name-mismatch` on the element standing for the part is accepted, not solved.

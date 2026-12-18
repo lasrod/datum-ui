@@ -87,6 +87,45 @@ claimed a canvas cannot read them.
   events for a pinch in Safari or a Tauri WebView, touch on a device, and moving a window to a screen
   with another scale: Chrome's emulation fires no resolution media query, which is what starts that
   redraw.
+- **Changed by #290.** Assurance Forge's move to the doubled outline (its #1391) kept two departures and left three
+  points 0023 did not settle. The owner chose 1 to 3 from screenshots of options; 4 and 5 differ by a pixel or a
+  system colour, so the lead settled them.
+  1. **A selected connector is a heavier line**, as in Figma, draw.io, yEd and Visio: 2.5px in `selection.indicator`,
+     snapped up to whole device rows from the 1px line's rows (3 at a ratio of 1, 5 at 1.5 and 2); a hovered one is
+     2px in `line.control`. A dotted connector keeps its dash pattern, and the selected one is drawn over the others.
+     It differs by weight as well as colour, so it reads in greyscale; rule 4's 1px is for a connector at rest. Not
+     chosen: **(ii) a cased double line** (3 device px in `selection.indicator` with 1px of `surface.canvas` along its
+     middle), which would match the node's pattern, but its core cuts a line it crosses, empties into a filled
+     arrowhead, and turns a dotted line into hollow dashes; and **no selected look**, the workbench's until now, where
+     a selected, a hovered and a plain connector look the same.
+  2. **A selected solid shape**, such as GSN's choice (a solid diamond), keeps its fill whole: the second 1px line of
+     the doubled outline goes 1px outside the shape, in `selection.indicator`, so the shape's own edge is the first
+     line and every line stays 1px. This replaces #256's knocked-out inner line for a solid shape. Not chosen: **the
+     knocked-out inner line**, which at 100% reads as a hollow diamond round a dot, close to GSN's hollow
+     "undeveloped" decorator, a different meaning; **a 2px ring outside** (Assurance Forge #1353), which keeps the
+     shape solid but is heavier than every other selection mark and doubles up with the focus ring. The focus ring is
+     3px outside this outer line, the outermost mark (#257).
+  3. **A shape too small for the inner line** (8px or less on screen in either direction), where nothing else says it
+     is selected, as in Assurance Forge's exported viewer with no selection fill, and in forced colours, whose fill is
+     `Canvas`: its one outline is 2px in `selection.indicator` (`Highlight`), only there. Where a selection fill shows,
+     the one 1px line stays. Not chosen: **one 1px line without a fill**, colour alone and lost in greyscale (WCAG
+     1.4.1); **a solid `selection.indicator` fill**, as maps and minimaps mark an overview, the strongest in greyscale,
+     but a solid shape means something else in GSN (a solid ball, a choice).
+  4. **A badge on a node's corner**, such as a problem mark, that sits over the selection or focus lines has a 1px
+     `surface.canvas` halo round it (`Canvas` in forced colours), as map labels and avatar badges carry one: the
+     badge keeps its edge, and the lines stop 1px short of it and read on past it. Not chosen: **no ground**
+     (Assurance Forge now), where up to four lines run into the badge, its edge is hard to find, and its colour meets
+     the accent with nothing between; **the badge moved inside the corner**, clear of every mark, but it takes room
+     from the text and moves where Assurance Forge puts its problem mark.
+  5. **Forced colours, focused:** the focus ring is a single 2px `CanvasText` ring 3px outside, as it is 2px
+     `focus.ring` otherwise; the selection stays the doubled 1px `Highlight` outline. Focus and selection then differ
+     by pattern, solid and doubled, as well as by system colour, as a tree row's part does (0068). Not chosen: the two
+     1px `CanvasText` lines drawn before, which made a selected and focused node four alike 1px lines told apart by
+     system colour and spacing only, and made focus alone look like a selection.
+
+  The workbench's `DiagramCanvas` draws 3 (in forced colours, its only mode without a selection fill) and 5, and
+  `interact.mjs` measures both. It has no selectable connector, no solid shape and no corner badge, so 1, 2 and 4 are
+  the contract's for a product to draw. Assurance Forge keeps its 2px ring on the choice until it adopts 2.
 - **Changed by #256.** A selected node differed from the others by colour alone: its fill is 1.24:1 against an
   unselected fill, and its outline 1.19:1 (dark) to 1.69:1 (light) against a normal one, so Assurance Forge's WCAG
   2.2 assessment found it failed 1.4.1. The selected outline is now doubled: a second 1px line in

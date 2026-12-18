@@ -29,6 +29,14 @@ break the contract, and this file says how to migrate. See
 
 ### Changed
 
+- The diagram canvas's rules settle five points from Assurance Forge (#290, `docs/decisions/0023`). A selected
+  connector is 2.5px in `selection.indicator`, snapped up to whole device rows, and a hovered one 2px in
+  `line.control`; a selected solid shape (GSN's choice) keeps its fill, with the second 1px line 1px outside it; a
+  selected shape too small for the inner line, where nothing else marks it, has a 2px outline; a corner badge over the
+  selection or focus lines has a 1px `surface.canvas` halo; in forced colours focus is one 2px `CanvasText` ring. The
+  workbench's `DiagramCanvas` now draws the last two that apply to it: focus in forced colours as one 2px ring, where
+  it drew two 1px lines, and a 2px outline on a selected node too small for the inner line in forced colours. A
+  product's renderer follows the contract; Assurance Forge moves its choice's 2px ring to the 1px line outside.
 - A `FieldAction`'s reach is padding, not margin: its box is a list row tall, so space is measured to it, and a
   neighbouring margin no longer collapses into it. The look and the layout are the same; its focus ring, still 1px
   round the words, is drawn on a pseudo-element (`::after`), and its `::before` hit area is gone (#288). CSS of a
