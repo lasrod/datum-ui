@@ -3435,19 +3435,24 @@ const markGeometry = `(mark) => {
     const dpr = window.devicePixelRatio;
     // A column through the node's top edge, clear of the connector that leaves its centre.
     const x = Math.round((r.left + r.width * 0.3 - host.left) * dpr);
-    const y0 = Math.round((r.top - host.top - 2) * dpr);
+    const y0 = Math.round((r.top - host.top - 9) * dpr);
     const g = canvas.getContext('2d');
     const ground = [...g.getImageData(2, 2, 1, 1).data].slice(0, 3);
-    const col = g.getImageData(x, y0, 1, Math.round(5 * dpr)).data;
+    const col = g.getImageData(x, y0, 1, Math.round(12 * dpr)).data;
     const off = [];
     for (let i = 0; i < col.length / 4; i++) off.push(Math.abs(col[i * 4] - ground[0]) + Math.abs(col[i * 4 + 1] - ground[1]) + Math.abs(col[i * 4 + 2] - ground[2]) > 30);
-    const start = off.indexOf(true);
-    let n = 0;
-    while (start >= 0 && off[start + n]) n++;
-    return { height: r.height, dpr, n, column: off.map((o) => (o ? 1 : 0)).join('') };
+    // Runs from above: the focus ring, its space, then the outline.
+    const runs = [];
+    for (let i = 0; i < off.length; i++) {
+      if (!runs.length || runs.at(-1).on !== off[i]) runs.push({ on: off[i], n: 0 });
+      runs.at(-1).n++;
+    }
+    const on = runs.filter((run) => run.on);
+    const space = runs.find((run, i) => !run.on && i > runs.indexOf(on[0]));
+    return { height: r.height, dpr, ring: on[0]?.n, space: space?.n, n: on[1]?.n, column: off.map((o) => (o ? 1 : 0)).join('') };
   });
-  check('diagram: in forced colours a selected node too small for the inner line has a 2px outline (#290)',
-    edge.height <= 8 && edge.n === 2 * edge.dpr, JSON.stringify(edge));
+  check('diagram: in forced colours a selected node too small for the inner line has a 2px outline, and its focus ring keeps 3px of space (#290)',
+    edge.height <= 8 && edge.n === 2 * edge.dpr && edge.ring === 2 * edge.dpr && edge.space === 3 * edge.dpr, JSON.stringify(edge));
   await page.context().close();
 }
 

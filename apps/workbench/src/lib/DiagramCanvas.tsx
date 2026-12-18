@@ -385,7 +385,9 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
     if (showFocus && active) {
       g.strokeStyle = ring;
       g.lineWidth = 2;
-      shapePath(active, 4, 2); // 3px of space, then the 2px ring
+      // 3px of space outside the outermost mark, then the 2px ring: a 2px selected outline reaches 1px further.
+      const outer = selectedMarks(selected.has(active.node.id), active.w * zoom, active.h * zoom, !f).outline - 1;
+      shapePath(active, 4 + outer, 2);
       g.stroke();
     }
   }, [style, type, size, view, boxes, byId, fixture.edges, selection, hovered, hoveredTerm, showFocus]);
