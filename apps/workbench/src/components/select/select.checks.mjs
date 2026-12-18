@@ -1,6 +1,6 @@
 // The Select's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function selectChecks({ hash, check, open, active }) {
+export default async function selectChecks({ hash, check, open }) {
   // Select: keys, an unavailable option's reason, the cut value's tooltip, right to left, forced colours
   {
     // The list that opened; the Components page also shows lists in place.

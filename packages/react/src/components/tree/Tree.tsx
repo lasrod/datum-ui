@@ -207,6 +207,7 @@ export function Tree<V extends string>({ label, nodes, selected, selectedPart = 
   const focusRow = (value: V) => {
     if (!reach(value, true)) setTarget({ value, focus: true });
   };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs after every render on purpose, and sets state only behind its guard
   useLayoutEffect(() => {
     if (!target) return;
     setTarget(null);
@@ -409,6 +410,7 @@ const TreeItem = memo(function TreeItem<V extends string>({ row, part, hasPart, 
   }, [onLost, value]);
   const active = part === 'active';
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- a press on the row; its keys are the tree's, on the treeitem
     <li
       ref={watch}
       role="treeitem"

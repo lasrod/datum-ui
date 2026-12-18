@@ -216,6 +216,7 @@ export function Tabs<V extends string>({
 
   const active = items.find((item) => item.value === selected);
   const list = (
+      // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- a composite: its one Tab stop is the selected tab
       <div ref={listRef} className="datum-tabs" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
         {items.map((item) => {
           const isSelected = item.value === selected;

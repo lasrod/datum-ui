@@ -560,7 +560,7 @@ export function Workspace({
   const [focusTarget, setFocusTarget] = useState<{ dock: WorkspaceDockId; view?: string } | null>(null);
   useEffect(() => {
     if (focusTarget) standsFor(focusTarget.dock, focusTarget.view)?.focus();
-  }, [focusTarget]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focusTarget]);
   /** The control that stands for a dock or a view in it: the view's Hide, the selected tab, the dock's Hide, or a rail button. */
   function standsFor(dock: WorkspaceDockId, view?: string): HTMLElement | null | undefined {
     const element = root.current;

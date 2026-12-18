@@ -197,7 +197,6 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
 // glyph, Escape and Tab close it, hover opens it after 300 ms and closes it after the pointer leaves.
 {
   const mark = page.getByRole('button', { name: 'More information: Ground' });
-  const tip = page.locator('#ground-help');
   const said = page.locator('[data-said-for="ground-help"]');
   const empty = { text: await said.textContent(), ...(await axOf('[data-said-for="ground-help"]')) };
   check("a toggletip's live region is in the accessibility tree, empty, before it opens", empty.text === '' && empty.role === 'status' && !empty.ignored, JSON.stringify(empty));

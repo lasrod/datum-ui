@@ -2,7 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 
 // The Tree's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function treeChecks({ open, hash, studio, check, active, box, windowState, longestTask }) {
+export default async function treeChecks({ open, hash, studio, check, active, windowState, longestTask }) {
   // Outliner tree
   {
     const page = await open(studio);

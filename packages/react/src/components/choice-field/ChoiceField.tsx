@@ -412,6 +412,7 @@ export function ChoiceField<V extends string>({
           {label}
         </label>
       )}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the field's keys and presses reach its own input and radios, which take them */}
       <div
         ref={group}
         className="datum-choice-field"

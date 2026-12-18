@@ -64,7 +64,7 @@ function StaticToggletipText({ warning, side = 'bottom', link, force, children }
   return (
     <div className="datum-toggletip-content wb-static-toggletip" data-open="" data-placement={side} data-variant={warning ? 'warning' : undefined}>
       <div className="datum-toggletip-caret" aria-hidden="true" />
-      <p className="datum-toggletip-text">{warning ? <><strong className="datum-help-lead">{c.warningLead}</strong>{/[\x00-\x7f]$/.test(c.warningLead) ? '\u00a0' : '\u2060'}</> : null}{children}</p>
+      <p className="datum-toggletip-text">{warning ? <><strong className="datum-help-lead">{c.warningLead}</strong>{/\p{ASCII}$/u.test(c.warningLead) ? '\u00a0' : '\u2060'}</> : null}{children}</p>
       {link ? <a className="datum-toggletip-link" href="#guideline" tabIndex={-1} data-force={force} onClick={(event) => event.preventDefault()}>{link}</a> : null}
     </div>
   );
@@ -128,6 +128,7 @@ function HelpDemo() {
           </Menu>
           <Button onClick={() => setDialog(true)}>{c.exportSettings}</Button>
         </div>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a stand-in for a canvas that takes the context-menu key */}
         <div className="wb-help-demo-board" tabIndex={0} role="group" aria-label={c.boardLabel} {...menu.triggerProps}>{c.board}</div>
         <p className="datum-meta">{c.nothingBehind} <span role="status">{c.last(last ?? c.none)}</span></p>
       </div>

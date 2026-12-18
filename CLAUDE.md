@@ -16,7 +16,8 @@ use.
 - `pnpm registry`: check `docs/components.json` and rebuild `docs/component-status.md` after adding a
   component or changing its evidence (matrix, plain-HTML example, keyboard checks, screen-reader records)
 - `pnpm css:lint`: no raw colour, radius or spacing value in component CSS. One that is right is disabled on its line, with the reason.
-- `pnpm check`: types, tests, `css:lint` and generated-file checks. Run it before saying work is done.
+- `pnpm lint`: ESLint, with the rules of hooks and jsx-a11y. A rule broken on purpose is disabled on its line, with the reason.
+- `pnpm check`: types, tests, `lint`, `css:lint` and generated-file checks. Run it before saying work is done.
 - `pnpm accept`: interaction, vanilla consumer, axe and visual comparison in a real browser.
   `--update` rewrites baselines, after a person or reviewer has looked at what changed.
 - `pnpm release:pack`, `pnpm release:verify`: versioned tarballs, and a clean-consumer install.

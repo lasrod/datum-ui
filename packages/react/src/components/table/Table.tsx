@@ -170,6 +170,7 @@ export function Table<R, K extends string>({
   const focusRow = (id: K) => {
     if (!reach(id, true)) setTarget({ id, focus: true });
   };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs after every render on purpose, and sets state only behind its guard
   useLayoutEffect(() => {
     if (!target) return;
     setTarget(null);
