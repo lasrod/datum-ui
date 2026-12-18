@@ -45,11 +45,11 @@ import {
 } from 'react-aria-components';
 import { leadSeparator } from './HelpLead';
 import { ariaKeyShortcuts } from './keyshortcuts';
-import { AnchoredTooltip, type AnchorRect } from './AnchoredTooltip';
+import { AnchoredTooltip, type AnchorRect } from './components/anchored-tooltip/AnchoredTooltip';
 import { useOverlayRoot } from './DatumRoot';
 import { focusableIn, useNextInteraction, useOneOpenTip } from './interaction';
 import { assignRef, cx, ids, isRtl, nextIndex, textOf } from './internal';
-import { Said, useSaid } from './Reason';
+import { Said, useSaid } from './components/unavailable-with-a-reason/Reason';
 import { nextTabStop } from './tabStops';
 
 /** One element that accepts a ref and its press or focus props, usually a DATUM Button. */

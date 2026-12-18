@@ -16,7 +16,7 @@ import {
 } from 'react';
 import { Button } from './components/button/Button';
 import { assignRef, cx, ids, isRtl, nextIndex, useUnavailableWarning } from './internal';
-import { ReasonTip } from './Reason';
+import { ReasonTip } from './components/unavailable-with-a-reason/Reason';
 
 /* --- Toolbar ---------------------------------------------------------------- */
 

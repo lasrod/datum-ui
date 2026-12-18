@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Button, Checkbox, DatumRoot, Dialog, SegmentedControl, StatusBar, StatusBarButton, Toggletip, Tooltip } from './index';
-import { TOOLTIP_CLOSE_DELAY } from './Overlay';
+import { Button, Checkbox, DatumRoot, Dialog, SegmentedControl, StatusBar, StatusBarButton, Toggletip, Tooltip } from '../../index';
+import { TOOLTIP_CLOSE_DELAY } from '../../Overlay';
 import { REASON_DELAY } from './Reason';
 
 const WHY = 'Connect a runtime first';

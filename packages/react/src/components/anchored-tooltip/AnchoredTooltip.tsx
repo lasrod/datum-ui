@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
-import { useOverlayRoot } from './DatumRoot';
-import { HelpLead } from './HelpLead';
-import { useNextInteraction } from './interaction';
-import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from './Overlay';
+import { useOverlayRoot } from '../../DatumRoot';
+import { HelpLead } from '../../HelpLead';
+import { useNextInteraction } from '../../interaction';
+import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../Overlay';
 
 /** A rectangle in client pixels, as `getBoundingClientRect` gives one. A `DOMRect` is one. */
 export type AnchorRect = { x: number; y: number; width: number; height: number };

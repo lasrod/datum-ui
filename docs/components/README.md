@@ -59,4 +59,7 @@ to the element are not listed.>
 
 Pages are added family by family, as each component moves to its own folder (#60).
 
+- [Anchored tooltip](anchored-tooltip.md)
 - [Button](button.md)
+- [Quantity](quantity.md)
+- [Unavailable, with a reason](unavailable-with-a-reason.md)

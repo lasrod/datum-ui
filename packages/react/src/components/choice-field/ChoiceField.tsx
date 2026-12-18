@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { FieldLabel } from '../../Field';
 import { cx, ids, useUnavailableWarning } from '../../internal';
-import { ReasonTip } from '../../Reason';
+import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
 import { OptionName, SegmentedControl, type Option } from '../../Selection';
 
 /** The value: a text and the option it carries, such as a name and its language. One value, committed whole. */
