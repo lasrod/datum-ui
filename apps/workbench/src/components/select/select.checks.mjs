@@ -1,5 +1,7 @@
 // The Select's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
+import { AxeBuilder } from '@axe-core/playwright';
+
 export default async function selectChecks({ hash, check, open }) {
   // Select: keys, an unavailable option's reason, the cut value's tooltip, right to left, forced colours
   {
@@ -21,6 +23,27 @@ export default async function selectChecks({ hash, check, open }) {
     check('select: the list carries the root\'s theme and density', popover.theme === 'light' && popover.density === 'touch', JSON.stringify(popover));
     check('select: the list is at least as wide as the field', popover.width >= fieldWidth - 0.5, `${popover.width} / ${fieldWidth}`);
     check('select: it opens on the chosen option', await page.evaluate(() => document.activeElement?.getAttribute('aria-selected')) === 'true');
+    // An option's reason and detail are drawn from data-text, so axe counts only its label as its visible text and
+    // finds the name, the label alone, matching it; the reason is still seen, and still the description (#315).
+    const listSelector = '.datum-popover[data-kind="listbox"]:not(.wb-static-overlay)';
+    const axe = await new AxeBuilder({ page }).include(listSelector).withRules(['label-content-name-mismatch']).analyze();
+    const mismatch = axe.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')));
+    const passed = axe.passes.flatMap((v) => v.nodes.map((n) => n.html)).filter((html) => html.includes('aria-disabled="true"')).length;
+    const reason = await list.evaluate((el) => {
+      const option = [...el.querySelectorAll('[role="option"]')].find((o) => o.querySelector('[slot="label"]')?.textContent === 'Front cameras');
+      const note = option.querySelector('.datum-select-option-note');
+      const box = note.getBoundingClientRect();
+      const words = (ids) => (ids ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim();
+      return {
+        drawn: getComputedStyle(note, '::before').content, shown: box.width > 0 && box.height > 0 && getComputedStyle(note).visibility === 'visible',
+        name: words(option.getAttribute('aria-labelledby')), description: words(option.getAttribute('aria-describedby')),
+        detail: getComputedStyle(el.querySelector('.datum-select-option-detail'), '::before').content,
+      };
+    });
+    check('select: axe finds each option\'s name matching its visible label, an unavailable one with its reason included (#315)',
+      mismatch.length === 0 && passed >= 1, JSON.stringify({ mismatch, passed }));
+    check('select: an unavailable option\'s reason is drawn under its name, named by its label alone and described by the reason',
+      reason.drawn === '"No goals"' && reason.shown && reason.name === 'Front cameras' && reason.description === 'No goals' && reason.detail === '"37 goals"', JSON.stringify(reason));
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     const reached = await page.evaluate(() => {

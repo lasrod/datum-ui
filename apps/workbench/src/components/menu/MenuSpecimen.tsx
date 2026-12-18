@@ -43,7 +43,9 @@ export function StaticItem({ role = 'menuitem', checked, disabled, danger, child
       {icon}
       <span className="datum-menu-item-label">
         <span id={nameId}>{children}</span>
-        {note ? <span className={noteMono ? 'datum-menu-item-note datum-mono' : 'datum-menu-item-note'} data-break={noteMono ? 'anywhere' : undefined} id={noteId}>{note}</span> : null}
+        {/* Drawn from data-text, not text in the item, and said in its description by id (#315). */}
+        {note ? <span className={noteMono ? 'datum-menu-item-note datum-mono' : 'datum-menu-item-note'} data-break={noteMono ? 'anywhere' : undefined} data-text={note} aria-hidden="true" /> : null}
+        {note ? <span className="datum-visually-hidden" id={noteId}>{note}</span> : null}
         {help && !note ? <span className="datum-visually-hidden" id={noteId}>{help.text}</span> : null}
         {reason && !note && !help ? <span className="datum-visually-hidden" id={noteId}>{reason}</span> : null}
       </span>

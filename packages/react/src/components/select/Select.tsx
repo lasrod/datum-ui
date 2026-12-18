@@ -27,6 +27,8 @@ export type SelectOption<V extends string> = Option<V> & {
   /**
    * Secondary text at the row's end, on one line, such as a count: "4 goals". Keep it short: the name wraps
    * around it. It is read after the name, as the option's description, and is not shown in the closed field.
+   * Give it as text: text is drawn, so a checker does not count it in the option's visible name (#315); other
+   * content is drawn as it is, and axe's label-content-name-mismatch then reports the option.
    */
   detail?: ReactNode;
   /** The plain text of the label, for typeahead, when the label is not a string. */
@@ -249,18 +251,27 @@ export function Select<V extends string>({
   const row = (option: SelectOption<V>) => {
     const out = !!option.disabled || !!option.unavailable;
     const detailId = option.detail != null ? `${detailBase}-${flat.indexOf(option)}` : undefined;
+    const detailText = typeof option.detail === 'string' || typeof option.detail === 'number' ? String(option.detail) : undefined;
     return (
       <ListBoxItem key={option.value} id={option.value} textValue={textOf(option)} className="datum-select-option"
         render={out || detailId ? ({ 'aria-describedby': reasonId, ...props }) => (
           <div {...(props as ComponentProps<'div'>)} aria-disabled={out || undefined} aria-describedby={ids(reasonId, detailId)} />
         ) : undefined}>
         {option.icon}
-        {/* The name is the label alone, as the closed field reads it; the reason and the detail describe it (#213). */}
+        {/* The name is the label alone, as the closed field reads it; the reason and the detail describe it (#213).
+            Both are drawn from data-text, so their characters are not text in the option and a checker does not
+            count them in its visible name, and said in a visually hidden description (#315, as a menu's shortcut, #241). */}
         <span className="datum-select-option-label">
           <Text slot="label">{option.label}</Text>
-          {option.unavailable ? <Text slot="description" className="datum-select-option-note">{option.unavailable}</Text> : null}
+          {option.unavailable ? <span className="datum-select-option-note" data-text={option.unavailable} aria-hidden="true" /> : null}
+          {option.unavailable ? <Text slot="description" className="datum-visually-hidden">{option.unavailable}</Text> : null}
         </span>
-        {option.detail != null ? <span id={detailId} className="datum-select-option-detail">{option.detail}</span> : null}
+        {detailId && detailText != null ? (
+          <>
+            <span className="datum-select-option-detail" data-text={detailText} aria-hidden="true" />
+            <span id={detailId} className="datum-visually-hidden">{detailText}</span>
+          </>
+        ) : detailId ? <span id={detailId} className="datum-select-option-detail">{option.detail}</span> : null}
       </ListBoxItem>
     );
   };

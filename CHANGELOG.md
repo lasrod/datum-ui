@@ -71,14 +71,28 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
+- An unavailable `Select` option's reason, a `Select` option's `detail` and a `MenuItem`'s `note` no longer fail
+  axe's `label-content-name-mismatch` (serious) (#315). Each is the element's description, not part of its name, but
+  its words were text inside the element that carries the role, so axe counted them in its visible label, and a
+  product with an axe gate failed with a Select's list or such a menu open.
+  Each is now drawn with CSS from `data-text` on its element, which is `aria-hidden`, and the same text, visually
+  hidden, is the description, as a menu's shortcut has been since #241. The look is the same, to the pixel, and the
+  name and the description are as before. A `detail` that is not text is drawn as it was, and axe still reports it.
+  Plain HTML: put the text in `data-text` with `aria-hidden="true"` on `.datum-select-option-note`,
+  `.datum-select-option-detail` and `.datum-menu-item-note`, and the text in a `.datum-visually-hidden` element that
+  `aria-describedby` names; the item is named with `aria-labelledby` (the headers of `select.css` and `menu.css`).
+  Markup with the text inside still draws as before. A `ListBox` item's second line is left as text, because it is
+  on the page, where drawn words could not be found in page or copied: axe still reports such an option when it
+  counts the line, WCAG 2.5.3 holds (the visible label is the name), and a product's axe gate excludes
+  `.datum-list-item[role="option"]:has(.datum-list-item-description)` from that rule (`docs/components/list.md`).
 - Right to left, an open `Section`'s chevron points down, and a closed one to the inline end, the left; it pointed
   sideways when open (#300). The drawn sides mirror, so `.datum-section-header::before` now turns the other way under
   `:dir(rtl)`, as the tree's and `Select`'s do. Nothing to migrate.
 - A `MenuItem` with a `note` is laid out as a list item with a second line: 4px block padding, at least a control
   tall (32, 40 or 48px by density), so the focus ring clears the note's descenders, and its icon, shortcut and marks
   on the label's first line, where they were centred on both lines (#281, `docs/decisions/0028`). Plain HTML gets it
-  from `.datum-menu-item-note` inside the label. The note stays the item's description, not part of its name: axe's
-  experimental `label-content-name-mismatch` reports that, and WCAG 2.5.3 holds. Nothing to migrate.
+  from `.datum-menu-item-note` inside the label. The note stays the item's description, not part of its name (see
+  #315 above for axe's `label-content-name-mismatch`). Nothing to migrate.
 - A windowed `Tree` or `Table` whose rows are of several heights in like numbers no longer forgets every row height
   each time its view moves, which kept End from settling (#261, `docs/decisions/0043`).
 

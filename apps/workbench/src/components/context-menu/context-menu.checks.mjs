@@ -1,5 +1,7 @@
 // The Context menu's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running dev
 // server. Its helpers come from there, so every check prints and counts as the others do.
+import { AxeBuilder } from '@axe-core/playwright';
+
 export default async function contextMenuChecks({ hash, check, open }) {
   {
     const page = await open(hash({ page: 'compositions' }));
@@ -77,6 +79,25 @@ export default async function contextMenuChecks({ hash, check, open }) {
     await page.waitForTimeout(100);
     check('context menu: the first Escape closes the reason and the menu stays', (await surface()) !== null && (await page.locator('.datum-tooltip[role="tooltip"]').count()) === 0);
     check('context menu: a right click on a node selects it', (await node('Sn1').getAttribute('aria-selected')) === 'true');
+
+    // A note is drawn from data-text, so axe counts only the item's label as its visible text, and the note is still
+    // seen and still the description: Sn2's Open evidence shows its web address (#315).
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+    const sn2 = await node('Sn2').boundingBox();
+    await page.mouse.click(sn2.x + sn2.width / 2, sn2.y + sn2.height / 2, { button: 'right' });
+    await page.waitForTimeout(250);
+    const openMenu = '.datum-popover[data-kind="menu"]:not(.wb-static-overlay)';
+    const noted = await page.locator(`${openMenu} [role=menuitem]`).first().evaluate((el) => {
+      const note = el.querySelector('.datum-menu-item-note');
+      const words = (ids) => (ids ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim();
+      return { name: words(el.getAttribute('aria-labelledby')), description: words(el.getAttribute('aria-describedby')),
+        drawn: note && getComputedStyle(note, '::before').content, height: note?.getBoundingClientRect().height };
+    });
+    const mismatch = (await new AxeBuilder({ page }).include(openMenu).withRules(['label-content-name-mismatch']).analyze()).violations;
+    check('context menu: an item\'s note is drawn, its description, and axe finds the item\'s name matching its visible label (#315)',
+      noted.name === 'Open evidence' && noted.description.startsWith('https://') && noted.drawn === `"${noted.description}"` && noted.height > 0 && mismatch.length === 0,
+      JSON.stringify({ ...noted, mismatch: mismatch.map((v) => v.nodes.length) }));
 
     // A right click elsewhere while it is open opens it there.
     const g1 = await node('G1').boundingBox();

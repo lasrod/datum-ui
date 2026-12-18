@@ -92,7 +92,7 @@ describe('Select', () => {
     expect(within(groups[0]!).getByRole('option')).toHaveAccessibleName('All modules');
     expect(groups.every((group) => group.classList.contains('datum-select-section'))).toBe(true);
     // The count is shown, at the row's end, and read after the name (#213).
-    expect(option('All modules').querySelector('.datum-select-option-detail')).toHaveTextContent('37 goals');
+    expect(option('All modules').querySelector('.datum-select-option-detail')).toHaveAttribute('data-text', '37 goals');
     expect(option('All modules')).toHaveAccessibleDescription('37 goals');
     expect(option('Braking')).toHaveAccessibleDescription('4 goals');
     expect(option('Braking')).not.toHaveAttribute('aria-disabled');
@@ -107,6 +107,33 @@ describe('Select', () => {
     await user.click(screen.getByRole('button', { name: 'English Language' }));
     expect(option('English')).not.toHaveAttribute('aria-describedby');
     expect(option('日本語')).toHaveAccessibleDescription('Already in use JA');
+  });
+
+  it('draws a reason and a detail from data-text, so the option\'s visible text is its name, and describes it with them (#315)', async () => {
+    const user = userEvent.setup();
+    render(<Select label="Language" value="en" onChange={() => {}} options={[
+      { value: 'en', label: 'English' },
+      { value: 'ja', label: '日本語', detail: 'JA', unavailable: 'Already in use' },
+      { value: 'de', label: 'Deutsch', detail: <b>DE</b> },
+    ]} />);
+    await user.click(screen.getByRole('button', { name: 'English Language' }));
+    const ja = screen.getByRole('option', { name: '日本語' });
+    expect(ja).toHaveAccessibleName('日本語');
+    expect(ja).toHaveAccessibleDescription('Already in use JA');
+    // The only text in the option is its label: the reason and the detail are drawn, hidden from assistive
+    // technology, and said in visually hidden descriptions.
+    const shown = [...ja.querySelectorAll('*')].filter((el) => !el.closest('.datum-visually-hidden') && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()));
+    expect(shown.map((el) => el.textContent)).toEqual(['日本語']);
+    const note = ja.querySelector('.datum-select-option-note')!;
+    expect(note).toHaveAttribute('data-text', 'Already in use');
+    expect(note).toHaveAttribute('aria-hidden', 'true');
+    expect(note).toBeEmptyDOMElement();
+    expect(ja.querySelector('.datum-select-option-detail')).toHaveAttribute('data-text', 'JA');
+    expect(ja.querySelector('.datum-select-option-detail')).toBeEmptyDOMElement();
+    // A detail that is not text is drawn as it is, and still describes the option.
+    const de = screen.getByRole('option', { name: 'Deutsch' });
+    expect(de.querySelector('.datum-select-option-detail')).toHaveTextContent('DE');
+    expect(de).toHaveAccessibleDescription('DE');
   });
 
   it('keeps an unavailable option in the arrow-key order, with its reason as its description, and skips a disabled one', async () => {

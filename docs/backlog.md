@@ -24,6 +24,18 @@ Known gaps, found while building v0.2. Highest value first.
 - `Dialog.test.tsx`, "a dialog that takes another's place inside a third returns to its `returnFocus`": failed once
   in a full `pnpm check` (the packages' tests run in parallel) and passed on its own and in the next two full runs. A
   timing flake, like those in #106.
+- Drawn descriptions (#315): a `Select` option's `detail` that is not text is drawn as it was, and axe's
+  `label-content-name-mismatch` still reports its option; only text can be drawn from `data-text`. The plain-HTML
+  consumer check (`vanilla.mjs`) does not run that rule on `vanilla.html`'s select; it was run by hand. No screen
+  reader has read a description held in a visually hidden element beside an `aria-hidden` drawn line; Chromium's
+  accessibility tree and jsdom have.
+- A `ListBox` option with a second line (#315): axe's `label-content-name-mismatch` (serious) reports it in plain HTML
+  (the three Saved places in `vanilla.html`), while WCAG 2.5.3 holds: the visible label is the name, the line its
+  description. Drawing the line from `data-text`, as a select's reason and a menu's note now are, was not taken: the
+  line is on the page, and drawn words cannot be found in page or copied. A product's axe gate excludes
+  `.datum-list-item[role="option"]:has(.datum-list-item-description)` from that rule (`docs/components/list.md`). On
+  the Components page axe counts no visible text in a React `ListBox` row with a second line (its `isVisibleOnScreen`
+  is false for the label; the cause is not found), so the rule does not apply to those rows there.
 - The overlays' folders (#60): a menu, a menu bar's menus, a context menu and a select's list are drawn on the popover's
   surface, so `components/menu.css` needs `components/popover.css` with it, and an item's reason or help
   `components/tooltip.css`; the Menu rows list them. The Select row lists `select.css` alone, as it did before the

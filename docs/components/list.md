@@ -63,6 +63,13 @@ group; if the item goes, the focus goes to the item now at its place, and only w
 - **Role and name:** a listbox named by `label`; groups named by their headings, which never take the focus.
 - **Items:** an option named by its label and meta, and described by its second line. An action list's options are
   all `aria-selected="false"`.
+- **axe and a second line:** axe's `label-content-name-mismatch` (serious) reports an option with a second line where it
+  counts the line's words as part of the option's visible label, as it does in `vanilla.html`. WCAG 2.5.3 holds: the
+  visible label is the name, and the line is its description. The line stays text, not drawn from `data-text` as a
+  select option's reason and a menu item's note are (#315): it is on the page, and drawn words could not be found in
+  page or copied, which costs more than the finding. A product's axe gate excludes
+  `.datum-list-item[role="option"]:has(.datum-list-item-description)` from that rule, for example with
+  `new AxeBuilder({ page }).exclude(…)`; that selector removes the three findings in `vanilla.html` and nothing else.
 - **Row action:** a button named for its row ("Actions for Sn1: Evidence is stale"), as its menu is; the row has
   `aria-expanded` while the menu is open. The context target is visual only.
 - **Checked so far:** in jsdom, the keys, selection and opening, groups, second lines, typeahead, focus when the items

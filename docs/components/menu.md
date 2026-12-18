@@ -10,7 +10,8 @@ for choosing a form value, a select; for a few modes, a segmented control.
 - `.datum-menu-item`: each `role="menuitem"`, `menuitemcheckbox` or `menuitemradio`; with `aria-haspopup="menu"`
   it opens a submenu, another `.datum-popover[data-kind="menu"]` beside it.
 - Inside an item, in order: an icon (`<svg>`, first), `.datum-menu-item-label` with the name and an optional
-  `.datum-menu-item-note` under it, `.datum-menu-shortcut` (a `<kbd>` drawn from `data-keys`), and
+  `.datum-menu-item-note` under it (drawn from `data-text`, its words a visually hidden description, #315),
+  `.datum-menu-shortcut` (a `<kbd>` drawn from `data-keys`), and
   `.datum-menu-item-help` (`toggletip.css`).
 - `.datum-menu-heading`, `.datum-menu-separator`, and `.datum-menu-section` or `role="group"` for a group of items.
 - A polite `role="status"` region after the menu, in its popover, and the `.datum-tooltip` beside the menu where an
@@ -65,7 +66,8 @@ becomes so while its menu is open closes it, and the focus goes back to it (#245
 - **Checked so far:** in jsdom, the keys, the choice, checkable items, the trigger's attributes, a submenu, an
   unavailable item, help, shortcuts and Tab (`Menu.test.tsx`, `MenuTab.test.tsx`, `TooltipName.test.tsx`, and the
   trigger's #225 tests in `datum.test.tsx`). In Chromium, the browser checks open, move, return focus, open a
-  submenu level with its item, find the shortcut not in the name with axe's `label-content-name-mismatch`, and
+  submenu level with its item, find the shortcut and a note not in the name with axe's `label-content-name-mismatch`
+  (#241, #315), and
   measure notes, icons and the address note; the plain-HTML menu in `vanilla.html` opens on its first item; axe
   runs on the Components page. No real screen reader has heard it
   ([screen-reader-passes.md](../screen-reader-passes.md)).

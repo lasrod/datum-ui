@@ -90,7 +90,10 @@ point the product chooses.
   starts with it. The note is not a label but a line about the item, as a list item's second line is
   ([0048](0048-list-second-line-and-groups.md)); putting it in the name would read it at every arrow press and
   make a voice command say it. No code change. An audit that enables axe's experimental rules will report it, and
-  can disregard it for a menu item with a note.
+  can disregard it for a menu item with a note. *Changed by #315*: the note is drawn from `data-text`, as a shortcut
+  is (#241, [0025](0025-menu-bar.md)), and its words are a visually hidden description, so axe no longer reports the
+  item. A `Select` option's reason and detail are drawn the same way. A `ListBox` item's second line is not: it is on
+  the page, where drawn words could not be found in page or copied.
 - **Also added by #281.** An item with a note is laid out as a list item with a second line
   ([0048](0048-list-second-line-and-groups.md)): 4px block padding, at least a control tall (32, 40 or 48px by
   density), so the focus ring, inset 2px, clears the note's descenders by 2px, and its icon, check mark, shortcut,

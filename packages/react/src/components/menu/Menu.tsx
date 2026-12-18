@@ -214,15 +214,16 @@ export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, d
       {({ isFocused }) => (
         <>
           {icon}
-          {/* The name is the label alone; the note, the reason or the help, and the shortcut describe it. */}
+          {/* The name is the label alone; the note, the reason or the help, and the shortcut describe it. The note
+              is drawn from data-text, as the shortcut is, so its characters are not text in the item and a checker
+              does not count them in its visible name; it is said in the visually hidden description (#315). */}
           <span className="datum-menu-item-label">
             <Text slot="label">{children}</Text>
-            {note || hidden ? (
-              <span id={textId} className={note ? cx('datum-menu-item-note', noteMono && 'datum-mono') : 'datum-visually-hidden'}
-                data-break={note && noteMono ? 'anywhere' : undefined}>
-                {note}{note && hidden ? <span className="datum-visually-hidden"> {hidden}</span> : null}{note ? null : hidden}
-              </span>
+            {note ? (
+              <span className={cx('datum-menu-item-note', noteMono && 'datum-mono')} data-break={noteMono ? 'anywhere' : undefined}
+                data-text={note} aria-hidden="true" />
             ) : null}
+            {note || hidden ? <span id={textId} className="datum-visually-hidden">{note && hidden ? `${note} ${hidden}` : note || hidden}</span> : null}
           </span>
           {/* The shortcut is drawn, from data-keys, and said in the item's description and aria-keyshortcuts. Its
               characters are not text in the item, so they are not counted in its visible name, which is the label
