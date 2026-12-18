@@ -85,6 +85,11 @@ export default async function treeChecks({ open, hash, studio, check, active, wi
     times.add = await longestTask(page, () => bar.getByRole('button', { name: 'Add a row after it' }).click());
     const added = await tree.getByRole('treeitem', { name: /^Added event 1/ }).getAttribute('aria-selected');
     check('long tree: an edit renames a row, and another adds one', renamed === 1 && added === 'true', `${renamed}, ${added}`);
+    // Adding, like opening, is measured three times and the best kept: one add alone measured 58 and 67 ms on
+    // a loaded machine for code that measured 20 to 44 ms otherwise (#286).
+    const adds = [times.add];
+    for (let i = 0; i < 2; i++) adds.push(await longestTask(page, () => bar.getByRole('button', { name: 'Add a row after it' }).click()));
+    times.add = Math.min(...adds);
     // Opening is the longest of them, and can be done again: the best of three is what it costs, and the
     // others are what else the machine was doing (#106).
     const opens = [];
