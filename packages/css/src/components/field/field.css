@@ -87,6 +87,26 @@
  *     <button type="button" class="datum-field-action" aria-describedby="d-en-label">Add a language…</button>
  *   </div>
  *
+ * A single command in its place, where a field has one and a menu of one would hide it (#309):
+ * the same button, drawn and hung as the menu's trigger is, with its own 16px icon as an <svg>
+ * child in place of the ellipsis, set at the same 1.5 stroke. It has no aria-haspopup or
+ * aria-expanded. Its name is the command ("Stop citing"), shown as its tooltip above it, and
+ * it is described by the field's label. One action per label row: a menu or a command, not both.
+ * Where it cannot run now it is unavailable and says why, keeping its place and its Tab stop
+ * (button.css, decisions/0038):
+ *
+ *   <div class="datum-field" role="group" aria-labelledby="e1-label">
+ *     <div class="datum-field-label-row"><span class="datum-field-label" id="e1-label">Brake test report</span><button
+ *         type="button" class="datum-field-label-action" aria-label="Stop citing" aria-describedby="e1-label"><svg
+ *         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+ *         aria-hidden="true">…</svg></button></div>
+ *     <p class="datum-field-value">reports/brake-test.pdf</p>
+ *   </div>
+ *
+ *   <button type="button" class="datum-field-label-action" aria-label="Stop citing" aria-disabled="true"
+ *     aria-describedby="e1-label e1-why">…svg…</button>
+ *   <span class="datum-visually-hidden" id="e1-why">A reviewed case keeps its citations</span>
+ *
  * The last line above is a text action under the field (decisions/0066): a command about the
  * field that opens something, as a <button>, its first letter on the field's edge, in the link
  * colour, underlined on hover, with its focus ring 1px round the words. Its box is its reach, a
@@ -232,7 +252,8 @@
   }
 
   .datum-field-label-action::before,
-  .datum-field-label-action::after {
+  .datum-field-label-action::after,
+  .datum-field-label-action > svg {
     content: "";
     position: absolute;
     inset-inline-start: calc(50% - var(--_size) / 2);
@@ -254,6 +275,18 @@
     mask: var(--_datum-glyph-more) center / contain no-repeat;
   }
 
+  /* A single command (#309): its own icon where the ellipsis is, the same size, place and stroke, so a command and a
+     menu on two fields' rows differ in their glyph alone. The stroke is the ellipsis's and the mark's, whatever the
+     icon set draws by default. */
+  .datum-field-label-action > svg {
+    --_size: var(--_glyph);
+    stroke-width: 1.5;
+  }
+
+  .datum-field-label-action:has(> svg)::after {
+    content: none;
+  }
+
   /* Beside its field, in a product's own label | field grid: there is no control under the row to end on, so the
      hit area is centred on the label's first line, which is centred in a control's height (decisions/0042), and
      stays inside the row. */
@@ -263,7 +296,8 @@
   }
 
   .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *) > .datum-field-label-action::before,
-  .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *) > .datum-field-label-action::after {
+  .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *) > .datum-field-label-action::after,
+  .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *) > .datum-field-label-action > svg {
     inset-block-end: calc(50% - var(--_size) / 2);
   }
 
@@ -287,12 +321,24 @@
     outline-offset: calc(-1 * var(--_datum-toggletip-ring-inset, var(--datum-focus-width)));
   }
 
-  .datum-field-label-action[data-quiet-focus]:focus-visible:not(:hover, [aria-expanded="true"]) {
+  .datum-field-label-action[data-quiet-focus]:focus-visible:not(:hover, [aria-expanded="true"], [aria-disabled="true"]) {
     color: var(--datum-text-secondary);
   }
 
   .datum-field-label-action[data-quiet-focus]:focus-visible::before {
     outline: none;
+  }
+
+  /* A single command that cannot run now (#309): the disabled colour, which is 3:1 on the panel, at rest, under the
+     pointer and with focus, and no chip under a press, which only says why. It keeps its focus ring and its Tab stop
+     (decisions/0038). A menu's trigger is never unavailable: its items say why (decisions/0066). */
+  .datum-field-label-action[aria-disabled="true"] {
+    color: var(--datum-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .datum-field-label-action[aria-disabled="true"]:is(:hover, :active)::before {
+    background: none;
   }
 
   /* A text action under a field, or at the end of a list of groups of fields (decisions/0066, #288). Set at the size
@@ -586,6 +632,10 @@
 
     .datum-field-label-action:focus-visible::before {
       outline: var(--datum-focus-width) solid Highlight;
+    }
+
+    .datum-field-label-action[aria-disabled="true"] {
+      color: GrayText;
     }
 
     /* Link colour and an underline at rest: without them the action reads as static text, where the secondary

@@ -33,6 +33,12 @@ break the contract, and this file says how to migrate. See
   the label row and `FieldAction`, the metadata size and line by default (#288). Nothing changes in DATUM's defaults. A
   product that raised its labels with a font of its own on `.datum-field-label` sets these instead, and its text
   actions follow.
+- `FieldCommand`: one command in a field label row's `action`, where a menu of one would hide it, such as "Stop citing"
+  (#309, `docs/decisions/0066`). It is `FieldMenu`'s trigger, `.datum-field-label-action`, with the command's own icon
+  in place of the ellipsis, at the same size and 1.5 stroke: quiet at rest, hung at the row's end, the chip and its
+  ring. Named by `label`, shown as its tooltip above it, described by the field's label; `unavailable` and `reason`
+  as on `FieldAction`. In plain HTML, an `<svg>` inside the button. One action per row: a menu or a command. Nothing
+  to migrate; a product that used a one-item `FieldMenu` for a single command can use this instead.
 
 ### Changed
 

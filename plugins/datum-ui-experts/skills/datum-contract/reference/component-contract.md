@@ -1150,6 +1150,12 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
   opens with its end on its end. The field's own commands come first; commands on the whole text follow a separator,
   in a section headed for it ("Description, all languages"). A command about the field that opens something, such as
   "Add a language…", is a `FieldAction` under it: a quiet text `<button>` on the field's edge, described by its label.
+- The label row's `action` slot takes one action: a `FieldMenu`, or, where the field has a single command, a
+  `FieldCommand` (#309), never both and never another control. A `FieldCommand` is the menu's trigger with the
+  command's own icon in place of the ellipsis, at the same 16px and 1.5 stroke, in the same place, quiet at rest,
+  with the same chip and ring. It is a plain `<button>` with no popup, named by the command ("Stop citing") with the
+  name as its tooltip above it, and described by the field's label. Where it cannot run now it is unavailable with its
+  reason and keeps its Tab stop (`decisions/0038`); a menu's trigger never is, since its items say why.
 - A `FieldAction` also ends a list of groups of fields, to add an item there inline ("Add a description", #288). It
   goes after the list, never in the last field's `after`; it is a plain `<button>` with no `aria-haspopup` or
   `aria-expanded`, described by the list's name where it has one, or by nothing where its words name the item. An

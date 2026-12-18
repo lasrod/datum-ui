@@ -384,6 +384,10 @@ const en = {
     removeItem: (name: string) => `Remove ${name}`,
     showInReport: 'Show in the report',
     noLanguageToAdd: 'Every language this case offers has a text',
+    evidence: 'Evidence',
+    stopCiting: 'Stop citing',
+    keepsCitations: 'A reviewed case keeps its citations',
+    copyName: 'Copy the name',
   },
 };
 
@@ -763,6 +767,10 @@ const ja: Copy = {
     removeItem: (name: string) => `${name}を削除`,
     showInReport: 'レポートに表示',
     noLanguageToAdd: 'このケースで使えるすべての言語にテキストがあります',
+    evidence: '証拠',
+    stopCiting: '引用をやめる',
+    keepsCitations: 'レビュー済みのケースは引用を保持します',
+    copyName: '名前をコピー',
   },
 };
 

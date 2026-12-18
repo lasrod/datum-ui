@@ -15,7 +15,8 @@ select; for a text whose value carries one of a few options, such as its languag
   `.datum-visually-hidden` piece after it says the code and the language.
 - A toggletip's mark after the label's last word, beside the `<label>`, never in it (`toggletip.css`).
 - `.datum-field-label-status`: a `Status` at the row's end, outside the `<label>`.
-- `.datum-field-label-action`: an icon-only menu trigger, the row's last child.
+- `.datum-field-label-action`: the row's one action, its last child: an icon-only menu trigger (the ellipsis), or a
+  single command with its own icon as an `<svg>` child in the ellipsis's place (#309).
 - `.datum-input-group` round an `<input class="datum-input">`, with `.datum-input-unit` after it; or a
   `<textarea class="datum-input">` with no group.
 - `.datum-field-value`: a read-only value's text, with `lang`.
@@ -34,11 +35,15 @@ are under [Editing](../component-contract.md#editing). Its own:
 - **In a language** (`lang` on the control): the code in the label; `lang=""` for no language.
 - **Mono** (`.datum-mono`): an identifier or a code.
 - **A label row's action open** (`aria-expanded="true"`): its chip on the pressed surface.
+- **A label row's command unavailable** (`aria-disabled="true"`): the disabled colour, no chip under the pointer or a
+  press, its ring and its Tab stop kept; it says why. A menu's trigger is never unavailable.
 - **A text action unavailable** (`aria-disabled="true"`): it keeps its Tab stop and says why (see
   [Unavailable, with a reason](unavailable-with-a-reason.md)).
 
 The Field, Multi-line field, Field in a language and Field action blocks on the Components page show each state
-in a matrix; the diagram workspace composition has a Description text area in its Details.
+in a matrix (the Field action block has the command's: rest, hover, focus, pressed, unavailable, beside a menu's
+trigger), and a panel of texts and citations with a menu and two commands; the diagram workspace composition has a
+Description text area in its Details.
 
 ## Keyboard
 
@@ -48,6 +53,7 @@ The native `<input>` and `<textarea>`: Tab reaches the control, and Enter in a t
 | --- | --- |
 | Tab | Goes from the label row's mark to its action, then to the control; a status and a read-only value are no Tab stop |
 | Enter, Space, ↓ on the action | Open its menu, after the APG menu button pattern (see Menu) |
+| Enter, Space on a command | Run it; an unavailable one only says why |
 | Escape in the menu | Closes it, and focus goes back to the action |
 | Enter, Space on a text action | Run it; an unavailable one only says why |
 
@@ -65,7 +71,9 @@ while it is empty removes it and puts focus back on the action (`decisions/0066`
 - **Live region:** an error that comes or changes while the field has focus is also said once in the field's
   polite region, since a changed description is not read (#251).
 - **The label row's action:** a button with `aria-haspopup="menu"` and `aria-expanded`, named from the label as it
-  is read ("Actions for Description EN, English"); its menu has the same name.
+  is read ("Actions for Description EN, English"); its menu has the same name. A command there is a button with no
+  popup, named by the command ("Stop citing"), its name shown as a tooltip that does not describe it, and described by
+  the field's label.
 - **Checked so far:** names, descriptions and the polite region in jsdom; in Chromium, the browser checks find it
   by role and name, follow its Tab order and its error region, and axe runs on the Components page. No real screen
   reader has heard it ([screen-reader-passes.md](../screen-reader-passes.md)).
@@ -89,7 +97,7 @@ read-only value, is the header of `packages/css/src/components/field/field.css`;
 
 ## React
 
-`Field`, `FieldLabel`, `ReadOnlyField`, `FieldMenu`, `FieldAction` and `LanguageLabel`, from
+`Field`, `FieldLabel`, `ReadOnlyField`, `FieldMenu`, `FieldCommand`, `FieldAction` and `LanguageLabel`, from
 `@assurance-forge/datum-react`:
 
 | Prop | What it changes |
@@ -99,11 +107,12 @@ read-only value, is the header of `packages/css/src/components/field/field.css`;
 | `multiline`, `rows`, `maxRows` | Prose: the lines it starts with and grows to |
 | `unit`, `numeric` | A single line's unit inside the boundary, and right-aligned tabular digits |
 | `mono` | Monospace, for an identifier or a code |
-| `toggletip`, `status`, `action` | The mark, the status and the menu trigger in the label row |
+| `toggletip`, `status`, `action` | The mark, the status and the one action in the label row: a `FieldMenu` or a `FieldCommand` |
 | `after` | A `FieldAction` under the field |
 | `language`, `languageName`, `locale`, `languageLabel`, `noLanguageLabel` | A value in a language, and the words that say it (copy) |
 | `actionLabel`, `label` on `FieldMenu` | The words round the field's name, or the whole name |
-| `unavailable`, `reason` on `FieldAction` | Focusable but unavailable, and why |
+| `label`, `icon` on `FieldCommand` | The command's name and tooltip (copy), and its 16px icon, set at the row's stroke |
+| `unavailable`, `reason` on `FieldAction` and `FieldCommand` | Focusable but unavailable, and why |
 
 `FieldLabel` is the label row on its own, for a product's grid, with `htmlFor`, `statusId` and `labelId`.
 
@@ -111,11 +120,14 @@ read-only value, is the header of `packages/css/src/components/field/field.css`;
 <Field label="Name" hint="Shown in the outliner" />
 <Field multiline label="Description" language="en" action={<FieldMenu>…</FieldMenu>}
   after={<FieldAction>Add a language…</FieldAction>} />
+<ReadOnlyField label="Evidence" action={<FieldCommand label="Stop citing" icon={<Unlink />} onClick={stop} />}>
+  reports/brake-test.pdf
+</ReadOnlyField>
 ```
 
 ## Records
 
-- `decisions/0066`: an action on a field, at its label row's end or under it (#250, #288, #289).
+- `decisions/0066`: an action on a field, at its label row's end or under it (#250, #288, #289, #309).
 - `decisions/0060`: a read-only value's lines, the gaps between fields, and Ctrl+Enter.
 - `decisions/0051`: a field in a language, and a status in the label row.
 - `decisions/0042`: a multi-line field grows to a limit, then scrolls; the label row stands on its own.

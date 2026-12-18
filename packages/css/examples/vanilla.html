@@ -442,6 +442,15 @@
         </div>
       </div>
     </div>
+    <!-- One command on a field, where a menu of one would hide it (#309): the menu's trigger, with the command's own
+         icon (Lucide's copy) where the ellipsis is. Named by the command, described by the label. Nothing is behind it. -->
+    <div class="datum-field" role="group" aria-labelledby="place-source-label" style="padding: 0 12px 12px">
+      <div class="datum-field-label-row"><span class="datum-field-label" id="place-source-label">Source</span><button
+          type="button" class="datum-field-label-action" aria-label="Copy the source" aria-describedby="place-source-label"><svg
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect
+          width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
+      <p class="datum-field-value">GSI standard map</p>
+    </div>
   </section>
 
   <!-- A table: records under named columns, sorted by one, one row selected. Without script

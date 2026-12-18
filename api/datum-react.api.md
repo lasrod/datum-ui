@@ -105,6 +105,10 @@ function FieldAction(props: FieldActionProps): JSX.Element;
 
 type FieldActionProps = ClassAttributes<HTMLButtonElement> & ButtonHTMLAttributes<HTMLButtonElement> & { unavailable?: boolean; reason?: string; };
 
+function FieldCommand(props: FieldCommandProps): JSX.Element;
+
+type FieldCommandProps = Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children" | "aria-label"> & { label: string; icon: ReactNode; unavailable?: boolean; reason?: string; };
+
 function FieldLabel(props: FieldLabelProps): JSX.Element;
 
 type FieldLabelProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>, "children"> & LanguageProps & { htmlFor: string; children: ReactNode; toggletip?: ReactNode; status?: ReactNode; statusId?: string; labelId?: string; action?: ReactNode; };

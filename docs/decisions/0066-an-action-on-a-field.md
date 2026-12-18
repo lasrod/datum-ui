@@ -103,6 +103,17 @@ text looked the same as one acting on one field. The product also needed "Add a 
     words' size, and the reach is what a person can hit); a fixed metadata size (the smallest interactive text in a
     panel whose labels are larger).
 
+- **Changed by #309.** The label row's `action` also takes a `FieldCommand`: one command, where a field has only one
+  and a menu of one would hide it behind "⋯" (Assurance Forge's "Stop citing" on a cited item,
+  lasrod/assurance-forge#1412). It is §2's trigger, the same class and the same CSS, with the command's own icon in
+  place of the ellipsis at the same size and stroke; so it looks as the menu's trigger does, and the owner was not
+  asked to choose. It opens nothing (no `aria-haspopup`), is named by the command, shown as its tooltip above it, and
+  is described by the field's label, as a `FieldAction` is. Unlike the menu's trigger (§7) it can be unavailable, with
+  its reason, since there is no menu to say why. One action per row: a menu or a command. Rejected: the slot taking only
+  a `FieldMenu`, so a product uses a menu of one (a command behind a press that shows nothing else, and the product's
+  stop-gap); the product's own icon `Button` in the slot (drawn in `text.primary` at stroke 2, inline, about 4px low,
+  and wrapping a two-word label).
+
 - **Changed by #289.** In forced colours a text action was drawn in `ButtonText` with nothing else, so it read as
   static text where the secondary button it replaced kept a boundary. It is now drawn in `LinkText` and underlined at
   rest, as it looks outside forced colours.
