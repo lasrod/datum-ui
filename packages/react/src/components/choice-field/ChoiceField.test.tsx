@@ -296,6 +296,70 @@ describe('ChoiceField', () => {
     expect(commit).toHaveBeenCalledTimes(2);
   });
 
+  it('withdraws a refusal when the owner’s question changes, and sends the same draft again (#278)', async () => {
+    const user = userEvent.setup();
+    const commit = vi.fn<(next: ChoiceFieldValue<Lang>) => string | void>(() => 'This language is neither of the case’s two.');
+    const field = (question: number) => (
+      <ChoiceField<Lang> label="Name" choiceLegend="Name language" options={OPTIONS} value={{ text: 'Old', choice: 'en' }}
+        question={question} onCommit={commit} />
+    );
+    const { rerender } = render(field(1));
+    const text = screen.getByRole('textbox', { name: 'Name' });
+    await user.click(text);
+    await user.type(text, '!{Enter}');
+    expect(text).toHaveAttribute('aria-invalid', 'true');
+    // The case changes elsewhere; the stored name does not. The refusal goes, the draft stays.
+    rerender(field(2));
+    expect(text).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByText('This language is neither of the case’s two.')).toBeNull();
+    expect(text).toHaveValue('Old!');
+    await user.keyboard('{Enter}');
+    expect(commit).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses nothing with an answer to a question since changed (#278)', async () => {
+    const user = userEvent.setup();
+    let answer: (reason: string) => void = () => {};
+    const commit = vi.fn(() => new Promise<string>((resolve) => { answer = resolve; }));
+    const field = (question: number) => (
+      <ChoiceField<Lang> label="Name" choiceLegend="Name language" options={OPTIONS} value={{ text: 'Old', choice: 'en' }}
+        question={question} onCommit={commit} />
+    );
+    const { rerender } = render(field(1));
+    const text = screen.getByRole('textbox', { name: 'Name' });
+    await user.click(text);
+    await user.type(text, '!{Enter}');
+    rerender(field(2));
+    await act(async () => { answer('Refused against the old case.'); });
+    expect(text).not.toHaveAttribute('aria-invalid');
+    await user.keyboard('{Enter}');
+    expect(commit).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends again on Enter under a new question while the old one is still unanswered (#278)', async () => {
+    const user = userEvent.setup();
+    const answers: Array<(reason: string) => void> = [];
+    const commit = vi.fn(() => new Promise<string>((resolve) => { answers.push(resolve); }));
+    const field = (question: number) => (
+      <ChoiceField<Lang> label="Name" choiceLegend="Name language" options={OPTIONS} value={{ text: 'Old', choice: 'en' }}
+        question={question} onCommit={commit} />
+    );
+    const { rerender } = render(field(1));
+    const text = screen.getByRole('textbox', { name: 'Name' });
+    await user.click(text);
+    await user.type(text, '!{Enter}');
+    rerender(field(2));
+    await user.keyboard('{Enter}{Enter}');
+    expect(commit).toHaveBeenCalledTimes(2);
+    // The old answer is no answer now; the new one is.
+    await act(async () => { answers[0]!('Refused against the old case.'); });
+    expect(text).not.toHaveAttribute('aria-invalid');
+    await act(async () => { answers[1]!('Refused against the case now.'); });
+    expect(text).toHaveAttribute('aria-invalid', 'true');
+    await user.keyboard('{Enter}');
+    expect(commit).toHaveBeenCalledTimes(2);
+  });
+
   it('takes a refusal that arrives later, from a promise', async () => {
     const user = userEvent.setup();
     let answer: (reason: string) => void = () => {};

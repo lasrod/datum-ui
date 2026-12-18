@@ -55,6 +55,14 @@ type ChoiceFieldCommon<V extends string> = {
   onDraftChange?: (draft: ChoiceFieldValue<V> | undefined) => void;
   /** Helper text below the field. */
   hint?: ReactNode;
+  /**
+   * What a refusal may depend on besides the stored value, as a key: the state of the document the draft is
+   * judged against. When it changes, a refusal shown is withdrawn, its mark and reason go, and the draft, still
+   * not applied, is sent again by the next Enter or leaving, not by itself (#278). An answer to a draft sent
+   * under an earlier key refuses nothing. Change it for a change made elsewhere, never as part of the commit
+   * it answers: that would withdraw the refusal as soon as it is given.
+   */
+  question?: string | number;
   /** The owner's refusal, for a reason that arrives some other way. Marks the field invalid and replaces the hint. */
   error?: ReactNode;
   /** The part `error` is about, the only one marked: `'both'` by default. */
@@ -135,6 +143,7 @@ export function ChoiceField<V extends string>({
   onCommit,
   draft: given,
   onDraftChange,
+  question,
   hint,
   error,
   errorPart = 'both',
@@ -181,8 +190,8 @@ export function ChoiceField<V extends string>({
   const [said, setSaid] = useState<{ text: string; key: number } | null>(null);
 
   const editable = !readOnly && !disabled && !unavailable;
-  const latest = useRef({ draft, value, controlled, onDraftChange, onCommit, editable });
-  latest.current = { draft, value, controlled, onDraftChange, onCommit, editable };
+  const latest = useRef({ draft, value, controlled, onDraftChange, onCommit, editable, question });
+  latest.current = { draft, value, controlled, onDraftChange, onCommit, editable, question };
   // Something was typed or chosen here, and has not been sent: not a refused draft, nor one the owner gave.
   const unsent = useRef(false);
 
@@ -210,6 +219,16 @@ export function ChoiceField<V extends string>({
     }
   }, [value.text, value.choice, setDraft]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The owner's question changed: a refusal of the old one no longer holds, and the draft is sent again (#278).
+  const asked = useRef(question);
+  useEffect(() => {
+    if (Object.is(asked.current, question)) return;
+    asked.current = question;
+    if (!refusedDraft.current) return;
+    clearRefusal();
+    unsent.current = true;
+  }, [question]);
+
   const offered = options.length >= 2;
   const chosen = options.find((option) => option.value === shown.choice);
 
@@ -220,24 +239,28 @@ export function ChoiceField<V extends string>({
     setSaid((last) => ({ text: refusal.reason, key: (last?.key ?? 0) + 1 }));
   };
 
-  // The value sent and not yet answered: Enter and then leaving the field send it once.
-  const sent = useRef<ChoiceFieldValue<V> | null>(null);
+  // The value sent and not yet answered, and the question it was sent under: Enter and then leaving the field
+  // send it once. Under a new question it is a new send.
+  const sent = useRef<{ draft: ChoiceFieldValue<V>; question: typeof question } | null>(null);
 
   /** Sends the draft, if there is one to send; true when the field has a commit in hand, or a refused draft. */
   const commit = () => {
-    const { draft: current, value: stored, onCommit: send } = latest.current;
+    const { draft: current, value: stored, onCommit: send, question: of } = latest.current;
     unsent.current = false;
     if (!current || same(current, stored)) return false;
-    if (sent.current && same(sent.current, current)) return true;
+    if (sent.current && same(sent.current.draft, current) && Object.is(sent.current.question, of)) return true;
     const held = refusedDraft.current;
     if (held && same(held.draft, current) && same(held.against, stored)) return true;
-    sent.current = current;
+    const ticket = { draft: current, question: of };
+    sent.current = ticket;
     const answer = (reply: Reply) => {
-      if (sent.current === current) sent.current = null;
+      if (sent.current === ticket) sent.current = null;
       // An answer to an entry since changed says nothing about the entry there now.
       if (!latest.current.draft || !same(latest.current.draft, current)) return;
       const refusal = refusalOf(reply);
-      if (refusal) refuse(refusal, current, stored);
+      // A refusal of a question since changed is no answer to the one there now: the draft waits to be sent again.
+      if (refusal && !Object.is(latest.current.question, of)) unsent.current = true;
+      else if (refusal) refuse(refusal, current, stored);
       else {
         clearRefusal();
         setDraft(undefined);
@@ -246,7 +269,7 @@ export function ChoiceField<V extends string>({
     // A commit that fails, by a throw or a rejected promise, applied nothing: the draft stays, not applied,
     // to be sent again by the next Enter or leaving, or when the field stops being editable. The failure is the owner's to report.
     const failed = () => {
-      if (sent.current !== current) return;
+      if (sent.current !== ticket) return;
       sent.current = null;
       unsent.current = true;
     };

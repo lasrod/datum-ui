@@ -111,6 +111,15 @@ drafts with two commits.
   Assurance Forge's Rename Case…, the reason for it does not hold: the button is the one commit, whatever the number
   of controls. The contract now has a `SegmentedControl` above a `Field` there. A form mode of `ChoiceField` was not
   added: without its draft, its Enter, its Escape and its commit on leaving, only the layout would be left of it.
+- **Added by #278.** A refusal can depend on more than the stored value: a name refused for the case as it stands
+  may be allowed once the case changes elsewhere. The owner passes what its answer depends on as `question`, a
+  key; when it changes, the refusal shown is withdrawn, its mark and reason go, and the same draft, still not
+  applied, is sent again by the next Enter or leaving, not by itself: only the user's own commit applies a draft.
+  An answer that arrives for a draft sent under an earlier key refuses nothing. The key changes for a change made
+  elsewhere, never as part of the commit it answers.
+  Clearing the refusal when `error` changes was not chosen: an owner that returns a reason and sets `error` in
+  the same render would then send the draft twice again (#255). A controlled refusal was not chosen either: a
+  key is all the owner needs to say, and it keeps the caret and the focus where a new `key` on the field did not.
 - **Added by #255.** A refused draft is not sent again until it changes, or until the stored value it was refused
   against changes. It was: Enter, then leaving the field, sent the same draft twice and said its refusal twice,
   though leaving is no new decision. Enter on it still takes the key, so a dialog's form is not submitted with a
