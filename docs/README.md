@@ -20,6 +20,7 @@ how to install and build it.
 | [decisions/](decisions/) | One record per decision, numbered, with its context, what was chosen, what was rejected and why. A rule in the contract cites the record behind it. New ones start from [decisions/template.md](decisions/template.md). |
 | [designs/](designs/) | Design notes written before something was built: the options, and what the reviews found. What was built is in the decision the note names. |
 | [backlog.md](backlog.md) | Known gaps, highest value first. |
+| [safety-tools.md](safety-tools.md) | What DATUM gives a safety or security tool, what it does not claim, and what was tested. |
 | [threat-model.md](threat-model.md) | What DATUM trusts, what could go wrong between this repository and a product that installs it, and the defence for each. |
 | [history/](history/) | The first draft (v0.1.0) and the research it rested on, kept as they were. Superseded by the documents above. |
 
