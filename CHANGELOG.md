@@ -17,6 +17,8 @@ break the contract, and this file says how to migrate. See
 - Tab and Shift+Tab in an open `Menu`, `MenuBarMenu` or `ContextMenu` close it and its submenus, run no item, and
   move the focus on from the trigger (from the element a context menu was opened on), as the WAI-ARIA menu button
   does. They did nothing (#273).
+- A `Tooltip`, or a `Menu`'s `tooltip`, that only repeats its trigger's name (its `aria-label` or text, case and
+  spacing aside) no longer describes the trigger, so a screen reader reads the name once (#268).
 
 ## 0.4.4
 

@@ -48,7 +48,7 @@ import { ariaKeyShortcuts } from './keyshortcuts';
 import { AnchoredTooltip, type AnchorRect } from './AnchoredTooltip';
 import { useOverlayRoot } from './DatumRoot';
 import { focusableIn, useNextInteraction, useOneOpenTip } from './interaction';
-import { assignRef, cx, ids, isRtl, nextIndex } from './internal';
+import { assignRef, cx, ids, isRtl, nextIndex, textOf } from './internal';
 import { Said, useSaid } from './Reason';
 import { nextTabStop } from './tabStops';
 
@@ -111,8 +111,9 @@ const PRESS_STARTS = ['onPointerDown', 'onMouseDown', 'onTouchStart', 'onKeyDown
  * ends in a DATUM button counts too. It is `Pressable`'s child: what React Aria gives it goes on to the trigger,
  * and the trigger's own handlers are called either way.
  */
-function Opener({ trigger, ref, ...given }: { trigger: PressableElement; ref?: Ref<HTMLElement> }) {
+function Opener({ trigger, tip, ref, ...given }: { trigger: PressableElement; tip?: string; ref?: Ref<HTMLElement> }) {
   const guarded: Record<string, unknown> = { ...given };
+  if (repeatsName(trigger, tip)) delete guarded['aria-describedby'];
   for (const name of PRESS_STARTS) {
     const open = guarded[name];
     if (typeof open !== 'function') continue;
@@ -126,6 +127,33 @@ function Opener({ trigger, ref, ...given }: { trigger: PressableElement; ref?: R
     assignRef(ref, node);
   }, [own, ref]);
   return cloneElement(trigger, { ...mergeProps(guarded, trigger.props as object), ref: setRef } as object);
+}
+
+/** Words as a screen reader compares them: case and spacing aside. */
+const spoken = (text: string) => text.replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+
+/**
+ * True when a tooltip says only its trigger's name, as an icon-only button's does: the trigger is then not
+ * described by it, or the name is read twice (#268). The name is the trigger's `aria-label`, or its text.
+ */
+function repeatsName(trigger: unknown, tip: string | undefined) {
+  if (!tip || !isValidElement(trigger)) return false;
+  const props = trigger.props as { 'aria-label'?: string; 'aria-labelledby'?: string; children?: ReactNode };
+  if (props['aria-labelledby']) return false;
+  const name = props['aria-label'] ?? textOf(props.children);
+  return !!name && spoken(name) === spoken(tip);
+}
+
+/** A tooltip's trigger, without the description React Aria gives it when the tooltip repeats its name. */
+function Undescribed({ child, tip, ref, ...given }: { child: FocusableElement; tip: string; ref?: Ref<HTMLElement> }) {
+  const props: Record<string, unknown> = { ...given };
+  if (repeatsName(child, tip)) delete props['aria-describedby'];
+  const own = (child.props as { ref?: Ref<HTMLElement> }).ref;
+  const setRef = useCallback((node: HTMLElement | null) => {
+    assignRef(own, node);
+    assignRef(ref, node);
+  }, [own, ref]);
+  return cloneElement(child, { ...mergeProps(props, child.props as object), ref: setRef } as object);
 }
 
 type Placement = 'top' | 'bottom' | 'start' | 'end' | 'top start' | 'top end' | 'bottom start' | 'bottom end';
@@ -207,7 +235,7 @@ export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAc
       <MenuTrigger isOpen={open} onOpenChange={change}>
         {tooltip ? (
           <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={saysWhy(trigger)}>
-            <Pressable ref={triggerRef}><Opener trigger={trigger} /></Pressable>
+            <Pressable ref={triggerRef}><Opener trigger={trigger} tip={tooltip} /></Pressable>
             <AriaTooltip {...root} className="datum-tooltip" data-react-aria-top-layer="" offset={TOOLTIP_OFFSET}>{tooltip}</AriaTooltip>
           </TooltipTrigger>
         ) : <Pressable ref={triggerRef}><Opener trigger={trigger} /></Pressable>}
@@ -1071,7 +1099,7 @@ export function Tooltip({ text, children, placement = 'bottom' }: TooltipProps) 
   const root = useOverlayRoot();
   return (
     <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={saysWhy(children)}>
-      <Focusable>{children}</Focusable>
+      <Focusable><Undescribed child={children} tip={text} /></Focusable>
       {/* Kept out of what React Aria makes inert behind a modal, as its own top-layer elements are: in
           a Dialog the pointer can reach the tooltip, so it stays while it is read (WCAG 1.4.13). */}
       <AriaTooltip {...root} className="datum-tooltip" data-react-aria-top-layer="" placement={placement} offset={TOOLTIP_OFFSET}>{text}</AriaTooltip>
