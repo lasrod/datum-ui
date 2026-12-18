@@ -263,7 +263,11 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   `help`.
 - A `note` is standing text on a line under an item's name, and its description: for a `disabled` item,
   which the arrow keys skip, so it has no other way to say why, or where the words should stand. Do not
-  use it for the reason of an unavailable item: a menu of them grows by a line each.
+  use it for the reason of an unavailable item: a menu of them grows by a line each. An item with a note is
+  two lines, laid out as a list item with a second line: 4px block padding, at least a control tall, its
+  icon, shortcut and marks on the label's first line (#281). The note is not part of the name, so the name
+  is the visible label, which meets WCAG 2.5.3, although axe's experimental `label-content-name-mismatch`
+  reports it (`decisions/0028-context-menu.md`).
 - A note that is an address or a path, such as the web address an "Open evidence" item opens, takes
   `noteMono`: it is in mono and breaks between any two characters, so it is whole before the item is chosen,
   and read as its description. A menu is at most 24rem wide, or the window less 8px each side, so a

@@ -1,5 +1,5 @@
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { CircleStop, Copy, Crosshair, PanelBottom, Pause, Play, RotateCcw, RotateCw, Trash2, Video } from 'lucide-react';
+import { CircleStop, Copy, Crosshair, EyeOff, PanelBottom, Pause, Play, RotateCcw, RotateCw, Trash2, Video } from 'lucide-react';
 import {
   Button,
   Checkbox,
@@ -209,7 +209,7 @@ function StaticItem({ role = 'menuitem', checked, disabled, danger, children, sh
   const keyId = useId();
   const described = [note || help || reason ? noteId : null, shortcut ? keyId : null].filter(Boolean).join(' ') || undefined;
   return (
-    <div className="datum-menu-item" role={role} aria-labelledby={help || reason || shortcut ? nameId : undefined} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
+    <div className="datum-menu-item" role={role} aria-labelledby={help || reason || shortcut || note ? nameId : undefined} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
       aria-haspopup={submenu ? 'menu' : undefined} aria-expanded={submenu ? submenu === 'open' : undefined}
       // The shortcut's ARIA form, as MenuItem gives it (#241); the specimen's are all Ctrl or Shift and a key.
       aria-keyshortcuts={shortcut?.replace(/^Ctrl\+/, 'Control+')}
@@ -1290,6 +1290,12 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
           <StaticMenu force="hover active"><StaticItem help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
           <StaticMenu force="focus"><StaticItem help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
           <StaticMenu><StaticItem disabled help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
+          <span className="wb-matrix-head">note and icon</span>
+          <StaticMenu><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
+          <StaticMenu force="hover"><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
+          <StaticMenu force="hover active"><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
+          <StaticMenu force="focus"><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
+          <StaticMenu><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems" disabled>Hide this kind</StaticItem></StaticMenu>
           <span className="wb-matrix-head">submenu open; standing note</span>
           <StaticMenu><StaticItem submenu="open">Export</StaticItem></StaticMenu>
           <span />
@@ -1316,6 +1322,17 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
                 <StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem>
                 <StaticItem role="menuitemcheckbox" checked={false}>Inspector</StaticItem>
                 <StaticItem role="menuitemcheckbox" checked icon={<PanelBottom aria-hidden="true" />}>Bottom dock</StaticItem>
+              </StaticMenu>
+            </div>
+          </Example>
+          <Example caption="Items with a note: two lines, at least a control tall, the icon, shortcut and marks on the first line">
+            <div className="datum-popover wb-static-overlay" data-kind="menu" data-menu-notes="">
+              <StaticMenu>
+                <StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems" force="focus">Hide this kind</StaticItem>
+                <StaticItem icon={<Copy aria-hidden="true" />} note="With its 4 children" shortcut="Ctrl+D">Duplicate</StaticItem>
+                <StaticItem submenu="closed" note="SVG, PNG or PDF">Export</StaticItem>
+                <hr className="datum-menu-separator" />
+                <StaticItem icon={<Trash2 aria-hidden="true" />} danger>Delete…</StaticItem>
               </StaticMenu>
             </div>
           </Example>

@@ -333,6 +333,7 @@ describe('ContextMenu', () => {
           <ContextMenu label="Solution Sn2" {...menu.menuProps}>
             <MenuItem id="open" note={address} noteMono>Open evidence</MenuItem>
             <MenuItem id="plain" note="Only a strategy or a goal takes one.">Add Context</MenuItem>
+            <MenuItem id="hide" icon={<svg aria-hidden="true" />} note="MULT-001 · 162 problems">Hide problems like this</MenuItem>
           </ContextMenu>
         </>
       );
@@ -352,6 +353,12 @@ describe('ContextMenu', () => {
     const plain = screen.getByRole('menuitem', { name: 'Add Context' }).querySelector('.datum-menu-item-note')!;
     expect(plain).not.toHaveClass('datum-mono');
     expect(plain).not.toHaveAttribute('data-break');
+    // With an icon: named by its label alone, described by its note, and in the structure the CSS lays out
+    // as two lines with the icon on the first (#281): the icon first, the note inside the label.
+    const hide = screen.getByRole('menuitem', { name: 'Hide problems like this' });
+    expect(hide).toHaveAccessibleDescription('MULT-001 · 162 problems');
+    expect(hide.firstElementChild?.tagName.toLowerCase()).toBe('svg');
+    expect(hide.querySelector(':scope > .datum-menu-item-label > .datum-menu-item-note')).not.toBeNull();
   });
 });
 
