@@ -10,7 +10,9 @@ import {
   type Ref,
 } from 'react';
 import { Button } from '../button/Button';
-import { Panel, PropertyGrid, PropertyRow, ToolbarSpacer } from '../../Layout';
+import { Panel } from '../../components/panel-and-section/PanelAndSection';
+import { PropertyGrid, PropertyRow } from '../../components/property-grid/PropertyGrid';
+import { ToolbarSpacer } from '../../components/toolbar/Toolbar';
 import { Tooltip } from '../../components/tooltip/Tooltip';
 import { Tabs } from '../../components/tabs/Tabs';
 import { tabbables } from '../../interaction';

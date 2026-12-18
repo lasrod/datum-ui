@@ -1,0 +1,55 @@
+/* Status bar: the window's or region's bottom edge, a row of standing states, a message and plain items.
+ *
+ *   <footer class="datum-statusbar">
+ *     <span class="datum-status" data-tone="success">Saved</span>
+ *     <button type="button" class="datum-statusbar-button" data-tone="warning" aria-expanded="false">
+ *       <span class="datum-statusbar-button-label">Review R3 stalled: agent quiet 4 min</span>
+ *     </button>
+ *     <button type="button" class="datum-statusbar-button" aria-expanded="false">
+ *       <span class="datum-statusbar-button-label">Review R2</span>
+ *       <span class="datum-progress-track" aria-hidden="true"><span class="datum-progress-fill" style="--datum-progress: 60%"></span></span>
+ *       <span class="datum-statusbar-button-count">
+ *         <span class="datum-statusbar-button-sizer" aria-hidden="true">5 of 5 checked</span>
+ *         <span>3 of 5 checked</span>
+ *       </span>
+ *     </button>
+ *     <span class="datum-statusbar-message">
+ *       <span class="datum-statusbar-message-text" role="status" tabindex="-1"></span>
+ *     </span>
+ *     <span>Attribution</span>
+ *   </footer>
+ * The status bar is the frame's bottom edge: it sits on the frame, below the
+ * regions, and owns no rule. A row is 24px at every density, and so is a button.
+ * Whole items wrap, and every row and every line of text in the bar is 24px, so a
+ * wrapped bar is a multiple of 24px. A notice rests above the bar by
+ * --datum-statusbar-block-size (notice.css): React's StatusBar sets it on its parent;
+ * a page without React sets it there when the bar wraps.
+ *
+ * Its items are status text (status.css), status-bar buttons (status-bar-button.css) and the message slot
+ * (status-bar-message.css), which is the bar's flexible middle in place of .datum-statusbar-spacer.
+ */
+@layer datum.components {
+  .datum-statusbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 var(--datum-space-16);
+    min-block-size: 24px;
+    padding-inline: var(--datum-space-12);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  /* Every item is a 24px row with its content centred, so a row of plain items is as
+   * tall as a row with a button and a wrapped bar is a multiple of 24px. A single row
+   * does not move: the bar already centred its items in 24px. */
+  .datum-statusbar > * {
+    min-block-size: 24px;
+    align-content: center;
+  }
+
+  .datum-statusbar-spacer {
+    flex: 1 1 auto;
+  }
+}

@@ -46,7 +46,7 @@
  * scroll of what holds the button. One open at a time, toggletips included. An icon-only
  * button shows its reason where its name tooltip would be; the name stays in aria-label.
  * vanilla.html has a script that does this. The same markup and rules serve a status-bar
- * button (layout.css) and a checkbox (checkbox.css).
+ * button (status-bar-button.css) and a checkbox (checkbox.css).
  */
 @layer datum.components {
   .datum-button {

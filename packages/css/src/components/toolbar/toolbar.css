@@ -1,0 +1,56 @@
+/* Toolbar
+ *
+ *   <div class="datum-toolbar" role="toolbar" aria-label="Scenario">
+ *     <div class="datum-toolbar-group">…buttons…</div>
+ *     <div class="datum-toolbar-spacer"></div>
+ *     <div class="datum-toolbar-group">…</div>
+ *   </div>
+ * Groups are separated by space, not rules. One Tab stop for the whole toolbar
+ * with arrow-key movement (WAI-ARIA toolbar) is supplied by the React component.
+ * When the groups do not fit, whole groups wrap onto another row: a toolbar never
+ * hides a control behind an invisible scroll.
+ *
+ * A toolbar is the head of a block, so it has the block's surface and no rule under
+ * it. The project bar above the regions belongs to the frame instead: data-frame
+ * puts it on the frame's surface.
+ */
+@layer datum.components {
+  .datum-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    /* The column gap separates groups, and a margin would indent a group that wraps. */
+    gap: var(--datum-space-4) var(--datum-space-12);
+    min-block-size: calc(var(--datum-control-height) + 2 * var(--datum-space-4));
+    padding: var(--datum-space-4) var(--datum-space-12);
+    background: var(--datum-surface-panel);
+  }
+
+  .datum-toolbar[data-frame] {
+    background: transparent;
+  }
+
+  .datum-toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-4);
+    flex: 0 1 auto;
+    min-inline-size: 0;
+  }
+
+  .datum-toolbar-spacer {
+    flex: 1 1 auto;
+  }
+
+  .datum-toolbar-label {
+    padding-inline: var(--datum-space-4);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    white-space: nowrap;
+  }
+
+  .datum-toolbar-group > .datum-toolbar-label:first-child {
+    padding-inline-start: 0;
+  }
+}

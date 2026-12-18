@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { DatumRoot, Panel, Section, Toggletip } from './index';
+import { DatumRoot, Panel, Section, Toggletip } from '../../index';
 
 /** An inspector with a section whose title has a mark, and a field in its body. Plain demonstration copy. */
 function Inspector({ defaultOpen }: { defaultOpen?: boolean }) {

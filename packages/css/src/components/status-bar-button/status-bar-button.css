@@ -1,0 +1,203 @@
+/* Status-bar button: a standing state in the status bar (status-bar.css) that opens the panel holding it
+ * (decisions/0037).
+ *
+ *   <button type="button" class="datum-statusbar-button" data-tone="warning" aria-expanded="false">
+ *     <span class="datum-statusbar-button-label">Review R3 stalled: agent quiet 4 min</span>
+ *   </button>
+ *
+ * With a count, the track and the count are its state, not its label:
+ *
+ *   <button type="button" class="datum-statusbar-button" aria-expanded="false">
+ *     <span class="datum-statusbar-button-label">Review R2</span>
+ *     <span class="datum-progress-track" aria-hidden="true"><span class="datum-progress-fill" style="--datum-progress: 60%"></span></span>
+ *     <span class="datum-statusbar-button-count">
+ *       <span class="datum-statusbar-button-sizer" aria-hidden="true">5 of 5 checked</span>
+ *       <span>3 of 5 checked</span>
+ *     </span>
+ *   </button>
+ *
+ * A tone repeats what the label says: write the condition in the words ("2 errors",
+ * "Review R3 stalled"), because the glyph is not in the accessibility tree.
+ */
+@layer datum.components {
+  /* A standing state that opens its panel: as quiet as its neighbours, and still a
+   * target. data-tone (warning, error, success) draws the status glyph inside the
+   * target; without it the button is neutral and draws none. The glyph is the first
+   * 8px of the content, 4px before the label, as in .datum-status. */
+  .datum-statusbar-button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--datum-space-4);
+    min-block-size: 24px;
+    /* A one-character label is still a 24px target (WCAG 2.5.8). */
+    min-inline-size: 24px;
+    margin: 0;
+    padding-inline: var(--datum-space-4);
+    border: 0;
+    border-radius: var(--datum-radius-control);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  /* It opens something, so it says so at rest: 1px of line.control under the label.
+   * The control-boundary colour is the mark that this text is a control, as a field's
+   * bottom line is, and the tone stays in the glyph and the words. The track and the
+   * count are the button's state, not its label, so they take no line. 3px clears the
+   * descenders, which a line at 2px runs through. */
+  .datum-statusbar-button > :not(.datum-progress-track, .datum-statusbar-button-count) {
+    text-decoration: underline;
+    text-decoration-thickness: var(--datum-stroke-structural);
+    text-decoration-color: var(--datum-line-control);
+    text-underline-offset: 3px;
+  }
+
+  /* A reserved slot: the longest count and the current one share a cell, so the
+   * button is the same width at every count. */
+  .datum-statusbar-button-count {
+    display: inline-grid;
+    justify-items: start;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .datum-statusbar-button-count > * {
+    grid-area: 1 / 1;
+  }
+
+  .datum-statusbar-button-sizer {
+    visibility: hidden;
+  }
+
+  /* The hover and pressed surfaces are under 1.2:1 on the frame in light, so neither
+   * state rests on its surface: the line under the label takes the text's colour. */
+  .datum-statusbar-button:hover {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-statusbar-button:is(:hover, :active) > :not(.datum-progress-track, .datum-statusbar-button-count) {
+    text-decoration-color: currentColor;
+  }
+
+  /* Open (aria-expanded): the selection family's edge, 1px of the selection indicator
+   * on the block end, on the hover surface, in place of the line under the label. The
+   * text keeps its tone: it does not take selection.text, as a toggle's does. The edge is a
+   * border, so forced colours keep it, and it runs between the corners: inset by the
+   * control radius, which is also the button's padding, so it is straight and as wide
+   * as the content. */
+  .datum-statusbar-button[aria-expanded="true"] {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-statusbar-button[aria-expanded="true"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--datum-radius-control);
+    inset-block-end: 0;
+    border-block-end: var(--datum-stroke-active) solid var(--datum-selection-indicator);
+    pointer-events: none;
+  }
+
+  .datum-statusbar-button[aria-expanded="true"] > :not(.datum-progress-track, .datum-statusbar-button-count) {
+    text-decoration: none;
+  }
+
+  .datum-statusbar-button:active {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-statusbar-button:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  /* Open and focused: the ring is inside the target, so the edge moves in to show
+   * just inside it, as a focused tab's does. */
+  .datum-statusbar-button[aria-expanded="true"]:focus-visible:not([data-quiet-focus])::after {
+    inset-block-end: var(--datum-focus-width);
+  }
+
+  .datum-statusbar-button[data-quiet-focus]:focus-visible {
+    outline: none;
+  }
+
+  /* Unavailable: the disabled colour for the words, the glyph and the fill, the
+   * decorative line for the rail and under the label, so nothing outranks the dimmed
+   * label, and no surface. aria-disabled keeps it focusable, to say why: the markup and
+   * the rules for the reason are button.css's (decisions/0038). */
+  .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) {
+    --_rail: var(--datum-line-divider);
+    background: transparent;
+    color: var(--datum-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) > :not(.datum-progress-track, .datum-statusbar-button-count) {
+    text-decoration-color: var(--datum-line-divider);
+  }
+
+  .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) .datum-progress-fill {
+    background: currentColor;
+  }
+
+  .datum-statusbar-button[data-tone]::before {
+    content: "";
+    flex: none;
+    inline-size: 8px;
+    block-size: 8px;
+    background: currentColor;
+  }
+
+  .datum-statusbar-button[data-tone="success"]:not(:disabled, [aria-disabled="true"]) {
+    color: var(--datum-status-success);
+  }
+
+  .datum-statusbar-button[data-tone="success"]::before {
+    border-radius: 50%;
+  }
+
+  .datum-statusbar-button[data-tone="warning"]:not(:disabled, [aria-disabled="true"]) {
+    color: var(--datum-status-warning);
+  }
+
+  .datum-statusbar-button[data-tone="warning"]::before {
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+
+  .datum-statusbar-button[data-tone="error"]:not(:disabled, [aria-disabled="true"]) {
+    color: var(--datum-status-error);
+  }
+
+  .datum-statusbar-button[data-tone="error"]::before {
+    rotate: 45deg;
+    scale: 0.85;
+  }
+
+  @media (forced-colors: active) {
+    .datum-statusbar-button[data-tone]::before {
+      background: ButtonText;
+    }
+
+    .datum-statusbar-button[aria-expanded="true"]::after {
+      border-block-end-color: Highlight;
+    }
+
+    .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) {
+      --_rail: GrayText;
+    }
+
+    /* Each element's colour is forced on its own, so the words inside are named too. */
+    .datum-statusbar-button:is(:disabled, [aria-disabled="true"]),
+    .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) * {
+      color: GrayText;
+    }
+
+    .datum-statusbar-button:is(:disabled, [aria-disabled="true"])::before {
+      background: GrayText;
+    }
+  }
+}

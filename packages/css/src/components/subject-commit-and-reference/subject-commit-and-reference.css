@@ -1,0 +1,100 @@
+/* Subject, commit and reference: what a panel is about, its pending changes, and a reference to the
+ * object that owns some data. The subject and its kind go in a panel's title (panel-and-section.css);
+ * a reference is a ghost button (button.css).
+ */
+@layer datum.components {
+  /* The object a panel shows outranks every other heading in the panel. */
+  .datum-panel-subject {
+    font-size: var(--datum-type-heading-size);
+    line-height: var(--datum-type-heading-line-height);
+  }
+
+  .datum-panel-subject:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: var(--datum-optical-offset-2);
+  }
+
+  .datum-panel-meta {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    font-weight: var(--datum-font-weight-regular);
+    white-space: nowrap;
+  }
+
+  /* Pending changes: what is pending, then the actions on it. The note takes the row
+   * beside them, and wraps above them when it must. */
+  .datum-commit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-8);
+    inline-size: 100%;
+  }
+
+  .datum-commit-note {
+    flex: 1 1 4rem;
+    margin: 0;
+  }
+
+  /* A reference to the object that owns some data: a link in the value column, flush
+   * with it. The colour stays the text's, because the accent already means selected in
+   * a property panel, and the underline carries the affordance. The row keeps the
+   * height of its neighbours: the list's row height, which is 48px at touch. */
+  .datum-reference {
+    min-block-size: var(--datum-list-row-height);
+    margin-inline-end: calc(-1 * var(--datum-control-pad-inline));
+    font-weight: var(--datum-font-weight-regular);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .datum-reference.datum-mono {
+    font-family: var(--datum-font-family-mono);
+  }
+
+  /* Inside a heading or a sentence (decisions/0059, #147): the text's own size, weight, colour and line
+   * height, so the line is no taller than without it. It is the text's height at every density (WCAG 2.5.8
+   * lets a target in a sentence be), so give a reference on a row of its own the other form.
+   * A browser lays a button out as one box: a long reference wraps in itself, and punctuation after it can
+   * start a line. Put a short reference and its punctuation in one <span style="white-space: nowrap">.
+   *   <h3>Details of <button type="button" class="datum-button datum-reference" data-variant="ghost" data-inline>G7</button></h3> */
+  .datum-reference[data-inline] {
+    display: inline-block;
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--datum-optical-offset-2);
+    background: none;
+    font-weight: inherit;
+    text-align: start;
+    text-decoration-thickness: var(--datum-stroke-structural);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    user-select: text; /* Copied with the sentence it is in. */
+  }
+
+  /* The monospace face has one weight, and another would be drawn as a synthetic bold. */
+  .datum-reference.datum-mono[data-inline] {
+    font-weight: var(--datum-font-weight-regular);
+  }
+
+  .datum-reference[data-inline]:not(:disabled, [aria-disabled="true"]) {
+    color: inherit;
+  }
+
+  .datum-reference[data-inline]:not(:disabled, [aria-disabled="true"]):is(:hover, :active) {
+    text-decoration-thickness: calc(2 * var(--datum-stroke-structural));
+  }
+
+  .datum-reference[data-inline]:not(:disabled, [aria-disabled="true"]):active {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-reference[data-inline]:focus-visible {
+    outline-offset: var(--datum-optical-offset-1);
+  }
+}

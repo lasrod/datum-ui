@@ -199,7 +199,7 @@
     --_datum-toggletip-hit-inline: min(var(--datum-list-row-height), var(--datum-icon-size-small) + 2 * var(--datum-space-8));
   }
 
-  /* The same narrow panel that stacks a property row (layout.css). The value starts right under the
+  /* The same narrow panel that stacks a property row (property-grid.css). The value starts right under the
      label's line, and the row gap above the label is 4px or more, so the 24px hit area is exactly the
      4px above the line and the line: hung from the line's top rather than centred on the text's middle,
      which varies with the font. The glyph is centred on the line, and the chip is 1px round it so it
@@ -244,7 +244,7 @@
     vertical-align: middle;
   }
 
-  /* A section's title, in the button form (layout.css): the header button under it is a target of its
+  /* A section's title, in the button form (panel-and-section.css): the header button under it is a target of its
      own too, so the hit area starts where the title ends, as after a <label>. */
   .datum-checkbox-group,
   .datum-field-label-row,
