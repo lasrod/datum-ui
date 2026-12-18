@@ -426,7 +426,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-menu" }
       ],
       "contract": ["Overlays", "Keyboard"],
-      "decisions": ["0009"],
+      "decisions": ["0009", "0028", "0048"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "menu: opening moves focus inside" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "menu: Escape returns focus to the trigger" },

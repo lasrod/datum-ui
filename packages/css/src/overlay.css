@@ -68,6 +68,16 @@
  *   <span class="datum-menu-item-label"><span>Delete</span>
  *     <span class="datum-menu-item-note" id="del-why">The ego vehicle cannot be deleted</span></span>
  *
+ * The note is the item's description, not part of its name: the item is aria-labelledby its name and
+ * aria-describedby its note. An item with a note is two lines, at least a control tall (32, 40 or 48px),
+ * with its icon, shortcut and marks on the first line:
+ *
+ *   <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-labelledby="hide" aria-describedby="hide-n">
+ *     <svg aria-hidden="true">…</svg>
+ *     <span class="datum-menu-item-label"><span id="hide">Hide problems like this</span>
+ *       <span class="datum-menu-item-note" id="hide-n">SACM-MULT-001 · 162 problems</span></span>
+ *   </div>
+ *
  * A note that is an address or a path, such as the web address an item opens, is in mono and breaks
  * between any two characters (data-break="anywhere"), so it is whole, before the item is chosen, and a
  * long one wraps at the menu's widest, 24rem (or the window less 8px each side), rather than widening it:
@@ -230,6 +240,41 @@
     word-break: break-all;
   }
 
+  /* An item with a note is two lines, laid out as a list item with a second line is (decisions/0048, #281):
+   * 4px block padding, so the focus ring, inset 2px, clears the note's descenders by 2px, and at least a
+   * control's height (32, 40 or 48px by density), as any control with two lines. Its label fills that
+   * height and centres in it, so at touch density it is centred, not top-aligned. Everything else in the
+   * item sits on the label's first line: the icon, the check mark, the shortcut, the help mark and the
+   * submenu mark, each moved down so its middle is the middle of the label's capitals, as an option's
+   * icon is in a list, so one mark has one geometry in lists and menus. */
+  .datum-menu-item:has(> .datum-menu-item-label > .datum-menu-item-note) {
+    align-items: baseline;
+    min-block-size: var(--datum-control-height);
+    padding-block: var(--datum-space-4);
+  }
+
+  .datum-menu-item:has(> .datum-menu-item-label > .datum-menu-item-note) > .datum-menu-item-label {
+    align-content: center;
+    min-block-size: calc(var(--datum-control-height) - 2 * var(--datum-space-4));
+  }
+
+  .datum-menu-item:has(> .datum-menu-item-label > .datum-menu-item-note) > :is(svg, .datum-menu-item-help) {
+    --_drop: calc(var(--datum-icon-size-small) / 2 - 0.5cap);
+    margin-block-start: calc(-1 * var(--_drop));
+    translate: 0 var(--_drop);
+  }
+
+  .datum-menu-item:has(> .datum-menu-item-label > .datum-menu-item-note)::before {
+    --_drop: calc(12px / 2 - 0.5cap); /* The check mark's size, above. */
+    margin-block-start: calc(-1 * var(--_drop));
+    translate: 0 var(--_drop);
+  }
+
+  /* Its own line height, so its smaller text on the label's baseline does not make the item taller. */
+  .datum-menu-item:has(> .datum-menu-item-label > .datum-menu-item-note) > .datum-menu-shortcut {
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
   /* A shortcut drawn from its data-keys: its characters are not text in the item, so a checker does not
    * count them in the item's visible name (#241). The text is said in a visually hidden description. */
   .datum-menu-shortcut[data-keys]::before {
@@ -260,6 +305,17 @@
   .datum-menu-item[aria-haspopup]:dir(rtl)::after {
     rotate: 45deg;
     translate: 2px 0;
+  }
+
+  /* With a note, on the label's first line, as the icon is (above). translate applies before rotate. */
+  .datum-menu-item[aria-haspopup]:has(> .datum-menu-item-label > .datum-menu-item-note)::after {
+    --_drop: calc(7px / 2 - 0.5cap); /* The mark's size, above. */
+    margin-block-start: calc(-1 * var(--_drop));
+    translate: -2px var(--_drop);
+  }
+
+  .datum-menu-item[aria-haspopup]:has(> .datum-menu-item-label > .datum-menu-item-note):dir(rtl)::after {
+    translate: 2px var(--_drop);
   }
 
   /* While its submenu is open the item stays marked, so the path to the submenu shows. */

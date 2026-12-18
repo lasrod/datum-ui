@@ -44,6 +44,11 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
+- A `MenuItem` with a `note` is laid out as a list item with a second line: 4px block padding, at least a control
+  tall (32, 40 or 48px by density), so the focus ring clears the note's descenders, and its icon, shortcut and marks
+  on the label's first line, where they were centred on both lines (#281, `docs/decisions/0028`). Plain HTML gets it
+  from `.datum-menu-item-note` inside the label. The note stays the item's description, not part of its name: axe's
+  experimental `label-content-name-mismatch` reports that, and WCAG 2.5.3 holds. Nothing to migrate.
 - A windowed `Tree` or `Table` whose rows are of several heights in like numbers no longer forgets every row height
   each time its view moves, which kept End from settling (#261, `docs/decisions/0043`).
 

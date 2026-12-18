@@ -3471,6 +3471,48 @@ const markGeometry = `(mark) => {
   await page.context().close();
 }
 
+// Menu: an item with a note is two lines, a control tall at least, its ring clear of the note, and its icon,
+// shortcut and submenu mark on the label's first line, as an option's icon is in a list (#281, decisions/0048)
+for (const [density, least] of [['compact', 32], ['touch', 48]]) {
+  const page = await open(hash({ page: 'components', density }));
+  const menu = page.locator('[data-menu-notes]');
+  await menu.scrollIntoViewIfNeeded();
+  const items = await menu.evaluate((el) => [...el.querySelectorAll('.datum-menu-item')].filter((item) => item.querySelector('.datum-menu-item-note')).map((item) => {
+    const b = item.getBoundingClientRect();
+    const name = document.createRange();
+    name.selectNodeContents(item.querySelector('.datum-menu-item-label > span:first-child'));
+    const first = name.getClientRects()[0];
+    const firstMiddle = first.top + first.height / 2;
+    const note = item.querySelector('.datum-menu-item-note').getBoundingClientRect();
+    const svg = item.querySelector(':scope > svg')?.getBoundingClientRect();
+    const kbd = item.querySelector('.datum-menu-shortcut')?.getBoundingClientRect();
+    // The submenu mark is a pseudo-element: its middle is where its own box's would be, from its computed offsets.
+    const after = item.hasAttribute('aria-haspopup') ? (() => {
+      const probe = document.createElement('span');
+      const style = getComputedStyle(item, '::after');
+      probe.style.cssText = `display:block;flex:none;inline-size:${style.inlineSize};block-size:${style.blockSize};margin-block-start:${style.marginBlockStart};translate:${style.translate}`;
+      item.append(probe);
+      const p = probe.getBoundingClientRect();
+      probe.remove();
+      return p.top + p.height / 2 - firstMiddle;
+    })() : null;
+    return {
+      height: Math.round(b.height * 100) / 100,
+      ring: parseFloat(getComputedStyle(item).getPropertyValue('--datum-focus-width')),
+      clear: Math.round((b.bottom - note.bottom) * 100) / 100,
+      icon: svg ? Math.round((svg.top + svg.height / 2 - firstMiddle) * 100) / 100 : null,
+      key: kbd ? Math.round((kbd.bottom - first.bottom) * 100) / 100 : null,
+      mark: after === null ? null : Math.round(after * 100) / 100,
+    };
+  }));
+  check(`menu: at ${density}, an item with a note is at least ${least}px tall, and the focus ring clears the note (#281)`,
+    items.length === 3 && items.every((i) => i.height >= least && i.height % 4 === 0 && i.clear - i.ring >= 2), JSON.stringify(items));
+  check(`menu: at ${density}, an item with a note has its icon, shortcut and submenu mark on the label's first line (#281)`,
+    items.filter((i) => i.icon !== null).length === 2 && items.every((i) => (i.icon === null || Math.abs(i.icon) <= 1) && (i.key === null || Math.abs(i.key) <= 1) && (i.mark === null || Math.abs(i.mark) <= 1.5)),
+    JSON.stringify(items));
+  await page.context().close();
+}
+
 // Menu: once any item has an icon, every label leaves its room, so labels share one start (#248, decisions/0064)
 {
   const page = await open(hash({ page: 'components' }));

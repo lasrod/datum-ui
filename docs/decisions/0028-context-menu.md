@@ -84,6 +84,18 @@ point the product chooses.
 - Render `ContextMenu` beside the element, not inside it: React sends events from a portal up its own
   tree, so the menu's keys would reach the element's handlers. The hook ignores them; the element's own
   handlers would not.
+- **Added by #281.** A note is the item's description, not part of its name, so axe's experimental
+  `label-content-name-mismatch` reports an item with one: it counts the note's visible text in the item's visible
+  name, which is then not in the name. WCAG 2.5.3 still holds: the visible label is the name, and the name
+  starts with it. The note is not a label but a line about the item, as a list item's second line is
+  ([0048](0048-list-second-line-and-groups.md)); putting it in the name would read it at every arrow press and
+  make a voice command say it. No code change. An audit that enables axe's experimental rules will report it, and
+  can disregard it for a menu item with a note.
+- **Also added by #281.** An item with a note is laid out as a list item with a second line
+  ([0048](0048-list-second-line-and-groups.md)): 4px block padding, at least a control tall (32, 40 or 48px by
+  density), so the focus ring, inset 2px, clears the note's descenders by 2px, and its icon, check mark, shortcut,
+  help mark and submenu mark on the label's first line, as an option's icon is in a list. It was 36px with DATUM's
+  type, its ring over the note, and its icon centred on both lines.
 - Not checked: a real screen reader (only Chromium's accessibility tree and the roles in tests), Firefox
   and Safari, a touch device, and iOS, which sends no `contextmenu` event for a long press, so there a
   product needs its own long-press handling.
