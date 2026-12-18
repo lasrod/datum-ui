@@ -586,6 +586,22 @@ for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['3
   await page.waitForTimeout(150);
   check('menu: Escape returns focus to the trigger', (await active(page)) === 'View', await active(page));
 
+  // Tab and Shift+Tab in an open menu close it, run nothing, and go where they go from the trigger (#273).
+  const where = () => page.evaluate(() => { const el = document.activeElement; return el ? el.outerHTML.slice(0, 120) : ''; });
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await view.focus();
+    await page.keyboard.press(key);
+    const natural = await where();
+    await view.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    await page.keyboard.press(key);
+    await page.waitForTimeout(150);
+    const open = await page.locator('.datum-popover:not(.wb-static-overlay) [role=menu]').count();
+    const now = await where();
+    check(`menu: ${key} closes it and goes where ${key} goes from the trigger (#273)`, open === 0 && now === natural, `${open} open; ${now} vs ${natural}`);
+  }
+
   await page.getByRole('treeitem', { name: /^Target 2/ }).click();
   await page.getByRole('button', { name: 'Object actions' }).click();
   await page.getByRole('menuitem', { name: 'Delete…' }).click();
@@ -1403,6 +1419,17 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   await page.mouse.click(1200, 800);
   await page.waitForTimeout(200);
   check('menu bar: a click away closes the menu', (await menus()) === 0);
+  // Tab in an open menu of the bar closes it and leaves the bar, as Tab from its title does (#273).
+  await titleOf('File').focus();
+  await page.keyboard.press('Tab');
+  const naturalTab = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120) ?? '');
+  await titleOf('File').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(150);
+  const afterTab = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120) ?? '');
+  check('menu bar: Tab in a menu closes it and leaves the bar (#273)', (await menus()) === 0 && afterTab === naturalTab, `${afterTab} vs ${naturalTab}`);
   await page.context().close();
 }
 

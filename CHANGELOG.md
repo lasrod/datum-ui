@@ -12,6 +12,12 @@ break the contract, and this file says how to migrate. See
   a refusal shown is withdrawn and the same draft is sent again by the next Enter or leaving; an answer to a draft
   sent under an earlier key refuses nothing (#278, `docs/decisions/0051`).
 
+### Fixed
+
+- Tab and Shift+Tab in an open `Menu`, `MenuBarMenu` or `ContextMenu` close it and its submenus, run no item, and
+  move the focus on from the trigger (from the element a context menu was opened on), as the WAI-ARIA menu button
+  does. They did nothing (#273).
+
 ## 0.4.4
 
 Since 0.4.3: the design changes chosen for issues found taking DATUM into Assurance Forge. A field's action, a "⋯"
