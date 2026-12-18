@@ -330,8 +330,9 @@ export function Table<R, K extends string>({
       if (event.repeat) return;
       // An unavailable row says why, and nothing else: neither the row's action nor, with none, a
       // default button of a dialog the table is in.
-      if (reasons.has(ids[current]!)) { explain(ids[current]!); event.preventDefault(); return; }
+      // With no action, Enter still goes into the row's links and buttons, as on any row.
       const first = onAction ? null : row!.querySelector<HTMLElement>(TABLE_CELL_WIDGETS);
+      if (reasons.has(ids[current]!) && !first) { explain(ids[current]!); event.preventDefault(); return; }
       if (onAction) act(ids[current]!);
       else if (first) first.focus();
       else {
@@ -468,6 +469,8 @@ export function Table<R, K extends string>({
     const close = () => {
       pending.current = null;
       setTip(null);
+      // A reason said is not left in the page once it closes (Said's contract).
+      say(null);
     };
     if (now) {
       window.clearTimeout(timer.current);
@@ -532,16 +535,17 @@ export function Table<R, K extends string>({
   // Enter on an unavailable row, or a double click where the rows have an action (#298): the row is selected, its
   // reason shows at once and is said in the polite region, since its description is not read again; nothing runs.
   const [reasonSaid, say] = useSaid();
-  const explainLatest = useRef<(id: K) => void>(() => {});
-  explainLatest.current = (id: K) => {
+  const explainLatest = useRef<(id: K, source: 'hover' | 'focus') => void>(() => {});
+  explainLatest.current = (id: K, source: 'hover' | 'focus') => {
     const reason = reasons.get(id);
     if (!reason) return;
     if (id !== latest.current.selected) latest.current.onSelect(id);
     say(reason);
     const element = rowElement(id);
-    if (element) showReason(element, 'focus', 0);
+    if (element) showReason(element, source, 0);
   };
-  const explain = useCallback((id: K) => explainLatest.current(id), []);
+  // Enter's reason is the focus's; a double click's the pointer's, so moving away closes it.
+  const explain = useCallback((id: K, source: 'hover' | 'focus' = 'focus') => explainLatest.current(id, source), []);
   // The description of each unavailable row that is rendered, outside the table, where a cell would read it.
   const described: ReactNode[] = [];
   const reasonIdBase = `${hintId}-why`;
@@ -745,22 +749,31 @@ type TableRowProps<R, K extends string> = {
   reason?: string;
   reasonId?: string;
   /** Says the reason: Enter, or a double click, on an unavailable row. */
-  onExplain: (id: K) => void;
+  onExplain: (id: K, source?: 'hover' | 'focus') => void;
 };
 
 /** Whether an event began in the row, not in what a control in it drew elsewhere in the page: React passes it on from there too. */
 const inRow = (event: MouseEvent<HTMLElement>) => event.currentTarget.contains(event.target as Node);
 
 const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns, selected, tabbable, rowIndex, onSelect, onAction, reason, reasonId, onExplain }: TableRowProps<R, K>) {
+  // aria-disabled on a row reaches everything in it, so its links and buttons, which still open what they
+  // name, say they are not disabled (#298).
+  const own = useRef<HTMLTableRowElement>(null);
+  useLayoutEffect(() => {
+    if (!reason) return;
+    own.current?.querySelectorAll(TABLE_CELL_WIDGETS).forEach((widget) => {
+      if (!widget.hasAttribute('aria-disabled')) widget.setAttribute('aria-disabled', 'false');
+    });
+  });
   return (
-    <tr className="datum-table-row" role="row" data-id={id} aria-rowindex={rowIndex} aria-selected={selected} tabIndex={tabbable ? 0 : -1}
+    <tr ref={own} className="datum-table-row" role="row" data-id={id} aria-rowindex={rowIndex} aria-selected={selected} tabIndex={tabbable ? 0 : -1}
       aria-disabled={reason ? true : undefined} aria-describedby={reasonId}
       // A click on a link selects the row and opens the link; a double click on one is not the row's action.
       onClick={(event) => { if (inRow(event)) onSelect(id); }}
       // An unavailable row's double click says why instead (#298).
       onDoubleClick={onAction ? (event) => {
         if (!inRow(event) || (event.target as Element).closest?.(TABLE_CELL_WIDGETS)) return;
-        if (reason) onExplain(id);
+        if (reason) onExplain(id, 'hover');
         else onAction(id);
       } : undefined}>
       {columns.map((column) => {

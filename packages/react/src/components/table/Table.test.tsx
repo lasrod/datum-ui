@@ -558,10 +558,11 @@ describe('Table', () => {
 
   describe('a row that is unavailable, with a reason (#298)', () => {
     const CITED = (r: Row) => (r.id === 'b' ? 'Already cited by Sn1' : null);
-    function Citable({ onAction, start = 'a', withAction = true }: { onAction?: (id: string) => void; start?: string; withAction?: boolean }) {
+    const LINKED: TableColumn<Row>[] = [...COLUMNS, { id: 'where', header: 'Where', cell: (r) => <ExternalLink href={`https://example.org/${r.id}`} /> }];
+    function Citable({ onAction, start = 'a', withAction = true, linked = false }: { onAction?: (id: string) => void; start?: string; withAction?: boolean; linked?: boolean }) {
       const [selected, setSelected] = useState<string | null>(start);
       return (
-        <Table label="Evidence" columns={COLUMNS} rows={ROWS} getRowId={(r) => r.id} selected={selected} onSelect={setSelected}
+        <Table label="Evidence" columns={linked ? LINKED : COLUMNS} rows={ROWS} getRowId={(r) => r.id} selected={selected} onSelect={setSelected}
           onAction={withAction ? onAction ?? (() => {}) : undefined} actionHint={withAction ? 'Enter cites it' : undefined} unavailable={CITED} />
       );
     }
@@ -633,6 +634,55 @@ describe('Table', () => {
       act(() => { row(/E2/).dispatchEvent(event); });
       expect(event.defaultPrevented).toBe(true);
       expect(said()).toContain('Already cited by Sn1');
+    });
+
+    it('its links say they are not disabled: aria-disabled on the row would reach them', () => {
+      render(<Citable linked />);
+      expect(within(row(/E2/)).getByRole('link')).toHaveAttribute('aria-disabled', 'false');
+      expect(within(row(/E1/)).getByRole('link')).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('with no row action, Enter goes into a row\'s links as on any row', async () => {
+      const user = userEvent.setup();
+      render(<Citable withAction={false} linked />);
+      await user.tab();
+      await user.keyboard('{ArrowDown}{Enter}');
+      expect(within(row(/E2/)).getByRole('link')).toHaveFocus();
+    });
+
+    it('the polite region empties when the reason closes', async () => {
+      const user = userEvent.setup();
+      render(<DatumRoot><Citable /></DatumRoot>);
+      await user.tab();
+      await user.keyboard('{ArrowDown}{Enter}');
+      expect(said()).toContain('Already cited by Sn1');
+      await user.keyboard('{Escape}');
+      expect(said()).not.toContain('Already cited by Sn1');
+    });
+
+    it('a double click\'s reason closes when the pointer leaves, and another row\'s shows on hover', () => {
+      const CITED_TWO = (r: Row) => (r.id === 'b' || r.id === 'c' ? `Already cited, ${r.id}` : null);
+      function Two() {
+        const [selected, setSelected] = useState<string | null>('a');
+        return <Table label="Evidence" columns={COLUMNS} rows={ROWS} getRowId={(r) => r.id} selected={selected} onSelect={setSelected}
+          onAction={() => {}} unavailable={CITED_TWO} />;
+      }
+      vi.useFakeTimers();
+      try {
+        render(<DatumRoot><Two /></DatumRoot>);
+        const cell = within(row(/E2/)).getAllByRole('gridcell')[1]!;
+        fireEvent.pointerOver(cell);
+        fireEvent.doubleClick(cell);
+        expect(screen.getByRole('tooltip')).toHaveTextContent('Already cited, b');
+        fireEvent.pointerOut(cell, { relatedTarget: document.body });
+        act(() => { vi.advanceTimersByTime(1000); });
+        expect(screen.queryByRole('tooltip')).toBeNull();
+        fireEvent.pointerOver(within(row(/E3/)).getAllByRole('gridcell')[1]!);
+        act(() => { vi.advanceTimersByTime(400); });
+        expect(screen.getByRole('tooltip')).toHaveTextContent('Already cited, c');
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('shows the reason in a tooltip when the pointer rests on the row, and on keyboard focus', () => {

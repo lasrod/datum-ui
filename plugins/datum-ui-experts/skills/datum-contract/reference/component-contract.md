@@ -533,6 +533,8 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   tooltip, under the row's name and from its start, after the pointer rests 300 ms on the row and on keyboard focus;
   it is one of the tips of which one is open at a time. Enter, and a double click where the table has an action,
   select the row, show the reason at once and say it in a polite region, and run nothing; Enter goes no further.
+  With no `onAction`, Enter goes into the row's links, as on any row. The row's links and buttons take
+  `aria-disabled="false"`: they still open what they name.
 - The heading row sticks in the region's scroller; the table has none of its own.
 
 ## A list whose items open something

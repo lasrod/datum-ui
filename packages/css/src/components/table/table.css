@@ -76,8 +76,9 @@
  * and the reason as its description. It stays selectable, and in the arrow keys' order, so the reason is read.
  * Its text is text.disabled, as an unavailable list item's is, on the selected surface too, which keeps its edge:
  * selected, unavailable and both are three looks. The reason's element is hidden, so browse mode does not read it
- * as text after the table. Without React the page shows the reason on hover and keyboard focus, under the row's
- * header, and Enter says it in a polite region and runs nothing:
+ * as text after the table. aria-disabled on a row reaches everything in it, so a link or button in the row, which
+ * still opens what it names, takes aria-disabled="false". Without React the page shows the reason on hover and
+ * keyboard focus, under the row's header, and Enter says it in a polite region and runs nothing:
  *
  *   <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1" aria-disabled="true"
  *       aria-describedby="e2-why">…</tr>

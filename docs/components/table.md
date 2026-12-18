@@ -56,7 +56,7 @@ The APG grid, as rows: one Tab stop, and selection follows the focus.
 | ← → (headings) | Move between the headings that sort; ↓ returns to the rows |
 | Enter, Space (heading) | Sort: a new column ascending, the same one flipped |
 | Enter (row) | The row's action, as a double click; with none, to the row's first link; with no link, it goes on |
-| Enter (unavailable row) | Selects it, shows its reason at once and says it; runs nothing and goes no further |
+| Enter (unavailable row) | Selects it, shows its reason at once and says it; runs nothing and goes no further. With no `onAction`, moves into the row's links, as on any row, and says the reason only on a row with none |
 | F2 (row) | To the row's first link, button or reference |
 | ← →, Home, End (in a row's links) | Along the row's links and references, in reading order, without wrapping |
 | Escape, F2 (in a row's links) | Back to the row; an Escape while a cut cell's tooltip shows closes only that |
@@ -73,8 +73,9 @@ never to the page's body, and only when it was in the table.
 - **Description:** `actionHint`, what Enter does, and `linksHint`, how to reach a cell's links, read once when the
   table is entered.
 - **Live region:** the result of a sort ("Sorted by Name, ascending"), once the product has made it.
-- **Unavailable row:** `aria-disabled="true"`, and its reason as its description. Enter, or a double click where there
-  is `onAction`, says the reason in a second polite region, as a new element each time.
+- **Unavailable row:** `aria-disabled="true"`, and its reason as its description; its links and buttons take
+  `aria-disabled="false"`, since they still open what they name. Enter, or a double click where there is `onAction`,
+  says the reason in a second polite region, as a new element each time, emptied when the reason closes.
 - **Long tables:** past `windowFrom` rows, `aria-rowcount` and `aria-rowindex` say the size and each row's place; find
   in page and browse mode reach only the rendered rows.
 - **A list in a cell:** a list a screen reader counts; a mark that means something is read by its meaning.

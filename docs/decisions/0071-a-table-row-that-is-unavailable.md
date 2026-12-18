@@ -20,7 +20,9 @@ unavailable items, which the keys skip; `Select` has unavailable options, which 
    there, as an unavailable `Select` option is reached: the user chose it to learn why. Only the table's action is
    refused.
 3. **`aria-disabled="true"` and the reason as its description**, in a `hidden` element after the table: read as the
-   row's description, and not as stray text after the table in browse mode.
+   row's description, and not as stray text after the table in browse mode. `aria-disabled` on a row reaches
+   everything in it (Chromium reports a link in it as disabled), so the row's links and buttons, which still open
+   what they name, take `aria-disabled="false"`.
 4. **The look is a list item's unavailable look:** the row's text in `text.disabled`, icons, marks and meta with it;
    on the selected surface too, which keeps its edge. Selected, unavailable and both are three looks. Links and
    references in the row keep their colour: they still open what they name. Forced colours: `GrayText`.
@@ -31,9 +33,11 @@ unavailable items, which the keys skip; `Select` has unavailable options, which 
    and stays as the pointer crosses the row; it opens on keyboard focus after 300 ms, so holding an arrow key does not
    flash it. While it shows a reason it is one of the tips of which one is open at a time.
 6. **Enter says it, and runs nothing**: the row is selected, the reason shows at once and is said in a polite region
-   (0038's `Said`), as a new element each time. Enter goes no further, also on a table with no `onAction`, where it
-   would otherwise reach a dialog's default button. A double click does the same where the table has `onAction`.
-   Escape closes the reason and keeps the focus on the row. F2 still reaches the row's links.
+   (0038's `Said`), as a new element each time, and the region empties when the reason closes. On a table with no
+   `onAction`, Enter goes into the row's links and buttons, as on any row; on a row with none, it says the reason
+   and goes no further, where it would otherwise reach a dialog's default button. A double click says it where the
+   table has `onAction`, as the pointer's reason, which closes when the pointer leaves the row. Escape closes the
+   reason and keeps the focus on the row. F2 still reaches the row's links.
 
 ## Rejected
 
