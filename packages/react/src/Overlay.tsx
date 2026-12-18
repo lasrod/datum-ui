@@ -50,6 +50,7 @@ import { useOverlayRoot } from './DatumRoot';
 import { focusableIn, useNextInteraction, useOneOpenTip } from './interaction';
 import { assignRef, cx, ids, isRtl, nextIndex } from './internal';
 import { Said, useSaid } from './Reason';
+import { nextTabStop } from './tabStops';
 
 /** One element that accepts a ref and its press or focus props, usually a DATUM Button. */
 type PressableElement = ComponentProps<typeof Pressable>['children'];
@@ -199,8 +200,10 @@ export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAc
     watch.observe(trigger, { attributes: true, attributeFilter: ['aria-disabled', 'aria-busy'] });
     return () => watch.disconnect();
   }, [open]);
+  const leave = useMemo(() => ({ close: () => change(false), from: () => triggerRef.current }), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <MenuActionContext.Provider value={action}>
+      <MenuLeaveContext.Provider value={leave}>
       <MenuTrigger isOpen={open} onOpenChange={change}>
         {tooltip ? (
           <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={saysWhy(trigger)}>
@@ -212,8 +215,55 @@ export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAc
           <MenuList label={label}>{children}</MenuList>
         </AriaPopover>
       </MenuTrigger>
+      </MenuLeaveContext.Provider>
     </MenuActionContext.Provider>
   );
+}
+
+/**
+ * How Tab leaves an open menu (#273): `close` shuts the menu and every submenu of it, and `from` is where Tab
+ * is counted from if the focus has gone nowhere once it closed, the trigger. With `fromFirst`, `from` counts
+ * whenever it is there: a context menu is about what it was opened on, not about what had the focus before.
+ */
+type MenuLeave = { close: () => void; from: () => Element | null; fromFirst?: boolean };
+const MenuLeaveContext = createContext<MenuLeave | null>(null);
+
+/**
+ * Tab and Shift+Tab in an open menu run no item: they close it and its submenus, and move the focus on from the
+ * element it went back to, as the WAI-ARIA menu button does. Escape is the key that stays. Past the page's last
+ * stop the focus stays on the trigger: React Aria gives the focus back after the key, so the browser's own Tab
+ * cannot be let through to leave the page.
+ */
+function useTabLeaves(menu: RefObject<HTMLDivElement | null>) {
+  const leave = useContext(MenuLeaveContext);
+  useEffect(() => {
+    const element = menu.current;
+    if (!element || !leave) return undefined;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const backward = event.shiftKey;
+      const fallback = leave.from();
+      leave.close();
+      // React Aria gives the focus back once the popover has gone, a frame or two later.
+      let frames = 0;
+      const step = () => {
+        const active = document.activeElement;
+        const back = !!active && active !== document.body && !active.closest('.datum-popover[data-kind="menu"]');
+        if (!back && frames++ < 6) {
+          requestAnimationFrame(step);
+          return;
+        }
+        const anchor = fallback?.isConnected ? fallback : null;
+        const at = leave.fromFirst && anchor ? anchor : back ? active : anchor;
+        if (at) nextTabStop(at, backward)?.focus();
+      };
+      requestAnimationFrame(step);
+    };
+    element.addEventListener('keydown', onKey, true);
+    return () => element.removeEventListener('keydown', onKey, true);
+  }, [menu, leave]);
 }
 
 /** Says an unavailable item's reason when it is chosen, in the menu's own polite region. */
@@ -226,9 +276,11 @@ const MenuSayContext = createContext<(text: string | null) => void>(() => {});
  */
 function MenuList({ label, autoFocus, children }: { label?: string; autoFocus?: boolean | 'first' | 'last'; children: ReactNode }) {
   const [said, say] = useSaid();
+  const menu = useRef<HTMLDivElement>(null);
+  useTabLeaves(menu);
   return (
     <MenuSayContext.Provider value={say}>
-      <AriaMenu aria-label={label} className="datum-menu" autoFocus={autoFocus}>
+      <AriaMenu ref={menu} aria-label={label} className="datum-menu" autoFocus={autoFocus}>
         {children}
       </AriaMenu>
       <Said said={said} />
@@ -679,8 +731,10 @@ export function MenuBarMenu({ id, label, onAction, onOpenChange, children }: Men
   }, [isOpen]);
   // A menu that leaves the bar while open does not leave the bar thinking one is open.
   useEffect(() => () => setOpen((current) => (current?.id === id ? null : current)), [id, setOpen]);
+  const leave = useMemo(() => ({ close: () => change(false), from: () => title.current }), [id, setOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <MenuActionContext.Provider value={action}>
+      <MenuLeaveContext.Provider value={leave}>
       <MenuTrigger isOpen={isOpen} onOpenChange={change}>
         <Pressable>
           <button ref={title} type="button" role="menuitem" className="datum-menubar-item" data-menu={id} tabIndex={-1}>{label}</button>
@@ -689,6 +743,7 @@ export function MenuBarMenu({ id, label, onAction, onOpenChange, children }: Men
           <MenuList label={label} autoFocus={isOpen ? bar.open?.focus : undefined}>{children}</MenuList>
         </AriaPopover>
       </MenuTrigger>
+      </MenuLeaveContext.Provider>
     </MenuActionContext.Provider>
   );
 }
@@ -806,8 +861,10 @@ export function ContextMenu({ label, open, position, onOpenChange, anchor = null
   }, [isOpen]);
 
   const action = useMemo(() => ({ onAction, anchor: () => ({ x, y, width: 0, height: 0 }) }), [onAction, x, y]);
+  const leave = useMemo(() => ({ close: () => change.current(false), from: () => opened.current, fromFirst: true }), []);
   return (
     <MenuActionContext.Provider value={action}>
+      <MenuLeaveContext.Provider value={leave}>
       {/* A new point is a new menu: React Aria places a menu once, when it opens. */}
       <MenuTrigger key={`${x} ${y}`} isOpen={isOpen} onOpenChange={onOpenChange}>
         {/* React Aria places a menu from its trigger, and a context menu has none in the page. This
@@ -819,6 +876,7 @@ export function ContextMenu({ label, open, position, onOpenChange, anchor = null
           <MenuList label={label} autoFocus={openedBy === 'keyboard' ? 'first' : undefined}>{children}</MenuList>
         </AriaPopover>
       </MenuTrigger>
+      </MenuLeaveContext.Provider>
     </MenuActionContext.Provider>
   );
 }
