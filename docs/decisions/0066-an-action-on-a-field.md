@@ -70,3 +70,9 @@ text looked the same as one acting on one field. The product also needed "Add a 
 - A `ConsequencePopover` for a command that changed several fields is anchored to the group of fields, by the product,
   so it covers none of them (lasrod/assurance-forge#1334). A placement prop on it is not added here.
 - Tab in an open `Menu` is unchanged here; it is filed separately.
+
+## Later changes
+
+- **Changed by #289.** In forced colours a text action was drawn in `ButtonText` with nothing else, so it read as
+  static text where the secondary button it replaced kept a boundary. It is now drawn in `LinkText` and underlined at
+  rest, as it looks outside forced colours.

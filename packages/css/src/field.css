@@ -668,8 +668,11 @@
       outline: var(--datum-focus-width) solid Highlight;
     }
 
+    /* Link colour and an underline at rest: without them the action reads as static text, where the secondary
+       button it replaced kept a boundary (#289). */
     .datum-field-action {
-      color: ButtonText;
+      color: LinkText;
+      text-decoration: underline;
     }
 
     .datum-input-group:has(.datum-input:disabled),

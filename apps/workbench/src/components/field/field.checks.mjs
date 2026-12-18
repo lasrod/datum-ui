@@ -145,4 +145,21 @@ export default async function fieldChecks({ hash, check, open }) {
       Math.abs(text.box[0] - text.words[0]) < 1 && Math.abs(text.box[1] - 16) < 0.5 && Math.abs(text.reach - 24) < 0.5 && Math.abs(text.start) < 0.5, JSON.stringify(text));
     await page.context().close();
   }
+  {
+    // In forced colours a text action is told from text by the link colour and an underline at rest (#289).
+    const page = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+    const action = page.getByTestId('text-action-states').locator('.datum-field-action').first();
+    await action.scrollIntoViewIfNeeded();
+    const look = await action.evaluate((el) => {
+      const probe = document.createElement('a');
+      probe.href = '#';
+      document.body.append(probe);
+      const link = getComputedStyle(probe).color;
+      probe.remove();
+      const style = getComputedStyle(el);
+      return { color: style.color, link, line: style.textDecorationLine };
+    });
+    check('text action, forced colours: link colour and an underline at rest (#289)', look.color === look.link && look.line === 'underline', JSON.stringify(look));
+    await page.context().close();
+  }
 }
