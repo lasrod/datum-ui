@@ -1,7 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { focusRowInView } from '../../interaction';
 import { CONTROLS, cx, nextIndex, shownText, textOf } from '../../internal';
-import { Menu, type MenuAnchor } from '../../Overlay';
+import { Menu } from '../../components/menu/Menu';
+import type { MenuAnchor } from '../../menuList';
 
 export type ListItem<V extends string> = {
   value: V;

@@ -421,7 +421,7 @@
  * is its description, always in the page, so arriving by Tab reads name, role, unavailable,
  * reason. The second is a polite region, empty until a press: a description is not read again
  * on a press, so the page puts the reason there as a new element, and empties it when the
- * reason closes. The third is what a sighted person sees, the tooltip surface (overlay.css),
+ * reason closes. The third is what a sighted person sees, the tooltip surface (tooltip.css),
  * hidden from assistive technology: centred under the button, 4px clear (8px while the button shows its focus ring), above where it does
  * not fit; one for the page will do, filled and placed for the control it is shown for.
  *
@@ -593,7 +593,7 @@
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
   }
 
-  /* A focus ring returned after a pointer closed an overlay (Overlay.tsx). */
+  /* A focus ring returned after a pointer closed an overlay (focusReturn.ts). */
   .datum-button[data-quiet-focus]:focus-visible {
     outline: none;
   }
@@ -1086,7 +1086,7 @@
     line-height: var(--datum-type-metadata-line-height);
   }
 
-  /* Japanese breaks between phrases where the browser can tell them apart, as in a dialog (overlay.css, #227). */
+  /* Japanese breaks between phrases where the browser can tell them apart, as in a dialog (dialog.css, #227). */
   .datum-field-message:lang(ja) {
     word-break: auto-phrase;
     overflow-wrap: anywhere; /* A phrase longer than the room still wraps. */
@@ -1328,7 +1328,7 @@
  *
  * aria-disabled does not stop a native checkbox: the page cancels the click on the label
  * (preventDefault), which keeps the box as it was, mixed included, and covers Space. The
- * surface is the tooltip (overlay.css), centred under the whole row, 4px clear (8px while the box shows its focus ring); when it shows
+ * surface is the tooltip (tooltip.css), centred under the whole row, 4px clear (8px while the box shows its focus ring); when it shows
  * and what closes it are button.css's, since an unavailable button says why the same way.
  */
 @layer datum.components {
@@ -3337,7 +3337,7 @@
     line-break: strict;
   }
 
-  /* Japanese breaks between phrases where the browser can tell them apart, as in a dialog (overlay.css). */
+  /* Japanese breaks between phrases where the browser can tell them apart, as in a dialog (dialog.css). */
   .datum-status:lang(ja) {
     word-break: auto-phrase;
     overflow-wrap: anywhere; /* A phrase longer than the room still wraps. */
@@ -4359,7 +4359,7 @@
     line-break: strict;
   }
 
-  /* As in a dialog's sentences (overlay.css): no break inside a word, in Chromium (#204). Text in the cell
+  /* As in a dialog's sentences (dialog.css): no break inside a word, in Chromium (#204). Text in the cell
    * with a lang of its own, too (decisions/0060), but not in an address, which breaks anywhere. */
   .datum-table-cell-text:lang(ja),
   .datum-table-cell-text [lang]:lang(ja):not([data-break="anywhere"], [data-break="anywhere"] *) {
@@ -4630,7 +4630,8 @@
     }
   }
 }
-/* Overlays: menu, menu bar, tooltip, popover, dialog.
+/* Popover: anchored, non-modal content that can hold controls. A menu (menu.css) and a select's list
+ * (select.css) are drawn on the same surface, a .datum-popover with a data-kind.
  *
  * Everything floating shares one surface: panel, with a line.control boundary and the
  * overlay radius. The boundary separates it from any surface under it, so there is no
@@ -4641,6 +4642,50 @@
  * carries data-datum, data-datum-theme, data-datum-density and lang itself (the
  * React wrappers do this). Without a framework, use the native popover attribute and
  * <dialog>: they stay in place in the DOM, so they inherit all of it.
+ *
+ *   <div class="datum-popover" popover id="p" role="dialog" aria-label="Sources offline" aria-describedby="p-why">
+ *     <div class="datum-popover-content"><p id="p-why">…</p></div>
+ *   </div>
+ *
+ * Native popover and <dialog> bring Escape and focus return.
+ */
+@layer datum.components {
+  /* The surface every overlay shares; tooltip.css and dialog.css give it to theirs. */
+  .datum-popover {
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-overlay);
+    background: var(--datum-surface-panel);
+    color: var(--datum-text-primary);
+  }
+
+  /* --- Popover and menu surface -------------------------------------------- */
+  .datum-popover {
+    max-inline-size: min(24rem, calc(100vw - 2 * var(--datum-space-8)));
+    max-block-size: calc(100dvh - 2 * var(--datum-space-8));
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+  }
+
+  .datum-popover-content {
+    display: grid;
+    gap: var(--datum-space-8);
+    padding: var(--datum-space-12);
+    outline: none;
+  }
+
+  :where(.datum-popover-content) > p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Japanese breaks between phrases, not inside a word, where the browser can tell them apart, as a dialog's
+     sentences do (dialog.css): #205. */
+  .datum-popover-content > p:lang(ja) {
+    word-break: auto-phrase;
+  }
+}
+/* Menu: commands and options in a popup, on the popover surface (popover.css).
  *
  *   <div class="datum-popover" popover id="m" data-kind="menu">
  *     <div class="datum-menu" role="menu" aria-label="View">
@@ -4722,74 +4767,10 @@
  * below the focused item for the context-menu key and Shift+F10. Keeping it in the viewport,
  * and closing it on a click outside, Escape, a scroll, a wheel and a window blur, are the page's.
  *
- *   <div class="datum-menubar" role="menubar" aria-label="Application">
- *     <button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu"
- *             aria-expanded="false" tabindex="0" popovertarget="file-menu">File</button>
- *     <button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu"
- *             aria-expanded="false" tabindex="-1" popovertarget="edit-menu">Edit</button>
- *   </div>
- *
- * The menu bar is the application's commands under titles that stay in view. It has no
- * surface of its own: it sits on the frame, above the regions, and its titles wrap rather
- * than scroll. One title has tabindex="0"; keep aria-expanded in step with its menu.
- *
- *   <dialog class="datum-dialog" aria-labelledby="t" aria-describedby="d1 d2">
- *     <div class="datum-dialog-content">
- *       <h2 class="datum-dialog-title" id="t">Delete Target 2?</h2>
- *       <div class="datum-dialog-body"><p id="d1">…</p><p id="d2">…</p></div>
- *       <div class="datum-dialog-actions">…</div>
- *     </div>
- *   </dialog>
- *
- * A toggletip's mark goes after the title, beside the heading, so it is in neither the dialog's name nor its
- * description (decisions/0056). The line does not wrap and the title in it does, so the mark stays with the
- * last word:
- *
- *       <div class="datum-dialog-title-row"><h2 class="datum-dialog-title" id="t">Add an away goal</h2>&#8288;<button
- *         type="button" class="datum-toggletip" aria-label="More information: Add an away goal" …></button></div>
- *
- * showModal() puts the focus on the first control, which is then the mark: give autofocus to where it should
- * start, such as the first field, or to the dialog itself. React does this.
- *
- * Its description (aria-describedby) is a sentence or two that says what it is for, or its message: a first
- * paragraph of the body, never the whole body where that holds controls, a list or a table, which would all
- * be read out as it opens. With no such sentence, leave the attribute out (decisions/0053).
- *
- * Menu and menu bar keyboard behaviour (arrows, typeahead, moving between menus) is
- * supplied by the React component or by the consumer. Native popover and <dialog> bring Escape and focus return.
+ * Menu keyboard behaviour (arrows, typeahead, submenus) is supplied by the React component or by the
+ * consumer.
  */
 @layer datum.components {
-  .datum-popover,
-  .datum-tooltip,
-  .datum-dialog {
-    border: var(--datum-stroke-structural) solid var(--datum-line-control);
-    border-radius: var(--datum-radius-overlay);
-    background: var(--datum-surface-panel);
-    color: var(--datum-text-primary);
-  }
-
-  /* --- Popover and menu surface -------------------------------------------- */
-  .datum-popover {
-    max-inline-size: min(24rem, calc(100vw - 2 * var(--datum-space-8)));
-    max-block-size: calc(100dvh - 2 * var(--datum-space-8));
-    margin: 0;
-    padding: 0;
-    overflow: auto;
-  }
-
-  .datum-popover-content {
-    display: grid;
-    gap: var(--datum-space-8);
-    padding: var(--datum-space-12);
-    outline: none;
-  }
-
-  :where(.datum-popover-content) > p {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-
-  /* --- Menu ----------------------------------------------------------------- */
   .datum-menu {
     min-inline-size: 11rem;
     padding: var(--datum-space-4);
@@ -4998,7 +4979,55 @@
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
   }
 
-  /* --- Menu bar ------------------------------------------------------------- */
+  @media (forced-colors: active) {
+    .datum-menu-item:hover,
+    .datum-menu-item:focus {
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+
+    .datum-menu-item[aria-disabled="true"] {
+      color: GrayText;
+      outline: none;
+    }
+
+    /* An unavailable item takes focus, so its reason is read: where focus is must still show. */
+    .datum-menu-item[aria-disabled="true"]:focus {
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+
+    .datum-menu-item[aria-haspopup]::after {
+      border-color: CanvasText;
+    }
+
+    .datum-menu-item[aria-expanded="true"] {
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+
+    .datum-menu-item::before {
+      background: CanvasText;
+    }
+  }
+}
+/* Menu bar: each title opens a menu (menu.css).
+ *
+ *   <div class="datum-menubar" role="menubar" aria-label="Application">
+ *     <button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu"
+ *             aria-expanded="false" tabindex="0" popovertarget="file-menu">File</button>
+ *     <button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu"
+ *             aria-expanded="false" tabindex="-1" popovertarget="edit-menu">Edit</button>
+ *   </div>
+ *
+ * The menu bar is the application's commands under titles that stay in view. It has no
+ * surface of its own: it sits on the frame, above the regions, and its titles wrap rather
+ * than scroll. One title has tabindex="0"; keep aria-expanded in step with its menu.
+ *
+ * Menu bar keyboard behaviour (arrows, typeahead, moving between menus) is supplied by the React
+ * component or by the consumer.
+ */
+@layer datum.components {
   /* The titles' text, not their edge, sits on the frame's 12px inset. A title is a menu
    * row's height, not a control's, and stands 4px clear of the bar's edges, so its hover
    * and open surface is a mark inside the bar and never a block that fills it. */
@@ -5049,7 +5078,28 @@
     outline: none;
   }
 
-  /* --- Tooltip -------------------------------------------------------------- */
+  @media (forced-colors: active) {
+    .datum-menubar-item[aria-expanded="true"] {
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+  }
+}
+/* Tooltip: a short text that names or explains a control, on the surface every overlay shares
+ * (popover.css). An unavailable control's reason, an anchored tooltip at a rectangle and a select's
+ * cut value are drawn on it too. Without a framework it is a native popover, placed by the page:
+ *
+ *   <div class="datum-tooltip" popover="manual" aria-hidden="true" id="reason-tip"></div>
+ */
+@layer datum.components {
+  /* The surface every overlay shares (popover.css). */
+  .datum-tooltip {
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-overlay);
+    background: var(--datum-surface-panel);
+    color: var(--datum-text-primary);
+  }
+
   .datum-tooltip {
     max-inline-size: 20rem;
     padding: var(--datum-space-4) var(--datum-space-8);
@@ -5065,8 +5115,43 @@
     margin: 0;
     overflow: visible;
   }
+}
+/* Dialog: modal, for work that must stop for a decision, on the surface every overlay shares
+ * (popover.css).
+ *
+ *   <dialog class="datum-dialog" aria-labelledby="t" aria-describedby="d1 d2">
+ *     <div class="datum-dialog-content">
+ *       <h2 class="datum-dialog-title" id="t">Delete Target 2?</h2>
+ *       <div class="datum-dialog-body"><p id="d1">…</p><p id="d2">…</p></div>
+ *       <div class="datum-dialog-actions">…</div>
+ *     </div>
+ *   </dialog>
+ *
+ * A toggletip's mark goes after the title, beside the heading, so it is in neither the dialog's name nor its
+ * description (decisions/0056). The line does not wrap and the title in it does, so the mark stays with the
+ * last word:
+ *
+ *       <div class="datum-dialog-title-row"><h2 class="datum-dialog-title" id="t">Add an away goal</h2>&#8288;<button
+ *         type="button" class="datum-toggletip" aria-label="More information: Add an away goal" …></button></div>
+ *
+ * showModal() puts the focus on the first control, which is then the mark: give autofocus to where it should
+ * start, such as the first field, or to the dialog itself. React does this.
+ *
+ * Its description (aria-describedby) is a sentence or two that says what it is for, or its message: a first
+ * paragraph of the body, never the whole body where that holds controls, a list or a table, which would all
+ * be read out as it opens. With no such sentence, leave the attribute out (decisions/0053).
+ *
+ * Native <dialog> brings Escape and focus return.
+ */
+@layer datum.components {
+  /* The surface every overlay shares (popover.css). */
+  .datum-dialog {
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-overlay);
+    background: var(--datum-surface-panel);
+    color: var(--datum-text-primary);
+  }
 
-  /* --- Dialog --------------------------------------------------------------- */
   .datum-dialog {
     inline-size: min(28rem, 100%);
     max-block-size: calc(100dvh - 2 * var(--datum-space-24));
@@ -5126,8 +5211,7 @@
 
   /* Japanese breaks between phrases, not inside a word, where the browser can tell them apart (Chromium;
      others break between any two characters, as before): #126, #133. A phrase longer than the line still wraps. The title and the sentences only, as
-     the property is inherited, and a field's text must wrap where the field does. A popover's sentences too (#205). */
-  .datum-popover-content > p:lang(ja),
+     the property is inherited, and a field's text must wrap where the field does. */
   .datum-dialog-title:lang(ja),
   .datum-dialog-body > p:lang(ja) {
     word-break: auto-phrase;
@@ -5167,37 +5251,6 @@
   }
 
   @media (forced-colors: active) {
-    .datum-menu-item:hover,
-    .datum-menu-item:focus {
-      outline: var(--datum-focus-width) solid Highlight;
-      outline-offset: calc(-1 * var(--datum-focus-width));
-    }
-
-    .datum-menu-item[aria-disabled="true"] {
-      color: GrayText;
-      outline: none;
-    }
-
-    /* An unavailable item takes focus, so its reason is read: where focus is must still show. */
-    .datum-menu-item[aria-disabled="true"]:focus {
-      outline: var(--datum-focus-width) solid Highlight;
-      outline-offset: calc(-1 * var(--datum-focus-width));
-    }
-
-    .datum-menu-item[aria-haspopup]::after {
-      border-color: CanvasText;
-    }
-
-    .datum-menu-item[aria-expanded="true"],
-    .datum-menubar-item[aria-expanded="true"] {
-      outline: var(--datum-focus-width) solid Highlight;
-      outline-offset: calc(-1 * var(--datum-focus-width));
-    }
-
-    .datum-menu-item::before {
-      background: CanvasText;
-    }
-
     .datum-dialog-scrim {
       forced-color-adjust: none;
       background: color-mix(in srgb, Canvas 72%, transparent);
@@ -5258,7 +5311,7 @@
  * rel="noopener noreferrer" in a browser, or, in a desktop shell, a click handler that prevents the
  * default and hands the address to the system, at once, inside the handler. A middle click is an
  * auxclick, which a shell must catch too. Where the text is cut, or is not the address that opens, a
- * tooltip (overlay.css) shows the address on hover and focus.
+ * tooltip (tooltip.css) shows the address on hover and focus.
  */
 @layer datum.components {
   .datum-external-link,
@@ -5498,7 +5551,7 @@
  * .datum-checkbox-group, after a field's in a .datum-field-label-row (a quantity field's too, and a
  * segmented control's shown legend, which is one: segmented-control.css), after a section's title in a
  * .datum-section-header-row (never inside its <summary> or button), after a dialog's in a
- * .datum-dialog-title-row (overlay.css). The layout sees only the glyph and
+ * .datum-dialog-title-row (dialog.css). The layout sees only the glyph and
  * the 8px before it, so the label's line never grows and nothing wraps for it. Its hit area is a list row
  * square (24/32/48px) round the glyph, overhanging: centred on it, except after a <label> (a checkbox's, a
  * field's) or a section's title, each a target of its own, where it starts at the text's end with the

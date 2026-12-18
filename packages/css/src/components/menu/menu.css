@@ -1,14 +1,4 @@
-/* Overlays: menu, menu bar, tooltip, popover, dialog.
- *
- * Everything floating shares one surface: panel, with a line.control boundary and the
- * overlay radius. The boundary separates it from any surface under it, so there is no
- * shadow, and panel keeps hover visible on the items in both themes. DATUM has no
- * shadow role.
- *
- * Overlays leave the themed tree when they are rendered in a portal, so each one
- * carries data-datum, data-datum-theme, data-datum-density and lang itself (the
- * React wrappers do this). Without a framework, use the native popover attribute and
- * <dialog>: they stay in place in the DOM, so they inherit all of it.
+/* Menu: commands and options in a popup, on the popover surface (popover.css).
  *
  *   <div class="datum-popover" popover id="m" data-kind="menu">
  *     <div class="datum-menu" role="menu" aria-label="View">
@@ -90,74 +80,10 @@
  * below the focused item for the context-menu key and Shift+F10. Keeping it in the viewport,
  * and closing it on a click outside, Escape, a scroll, a wheel and a window blur, are the page's.
  *
- *   <div class="datum-menubar" role="menubar" aria-label="Application">
- *     <button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu"
- *             aria-expanded="false" tabindex="0" popovertarget="file-menu">File</button>
- *     <button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu"
- *             aria-expanded="false" tabindex="-1" popovertarget="edit-menu">Edit</button>
- *   </div>
- *
- * The menu bar is the application's commands under titles that stay in view. It has no
- * surface of its own: it sits on the frame, above the regions, and its titles wrap rather
- * than scroll. One title has tabindex="0"; keep aria-expanded in step with its menu.
- *
- *   <dialog class="datum-dialog" aria-labelledby="t" aria-describedby="d1 d2">
- *     <div class="datum-dialog-content">
- *       <h2 class="datum-dialog-title" id="t">Delete Target 2?</h2>
- *       <div class="datum-dialog-body"><p id="d1">…</p><p id="d2">…</p></div>
- *       <div class="datum-dialog-actions">…</div>
- *     </div>
- *   </dialog>
- *
- * A toggletip's mark goes after the title, beside the heading, so it is in neither the dialog's name nor its
- * description (decisions/0056). The line does not wrap and the title in it does, so the mark stays with the
- * last word:
- *
- *       <div class="datum-dialog-title-row"><h2 class="datum-dialog-title" id="t">Add an away goal</h2>&#8288;<button
- *         type="button" class="datum-toggletip" aria-label="More information: Add an away goal" …></button></div>
- *
- * showModal() puts the focus on the first control, which is then the mark: give autofocus to where it should
- * start, such as the first field, or to the dialog itself. React does this.
- *
- * Its description (aria-describedby) is a sentence or two that says what it is for, or its message: a first
- * paragraph of the body, never the whole body where that holds controls, a list or a table, which would all
- * be read out as it opens. With no such sentence, leave the attribute out (decisions/0053).
- *
- * Menu and menu bar keyboard behaviour (arrows, typeahead, moving between menus) is
- * supplied by the React component or by the consumer. Native popover and <dialog> bring Escape and focus return.
+ * Menu keyboard behaviour (arrows, typeahead, submenus) is supplied by the React component or by the
+ * consumer.
  */
 @layer datum.components {
-  .datum-popover,
-  .datum-tooltip,
-  .datum-dialog {
-    border: var(--datum-stroke-structural) solid var(--datum-line-control);
-    border-radius: var(--datum-radius-overlay);
-    background: var(--datum-surface-panel);
-    color: var(--datum-text-primary);
-  }
-
-  /* --- Popover and menu surface -------------------------------------------- */
-  .datum-popover {
-    max-inline-size: min(24rem, calc(100vw - 2 * var(--datum-space-8)));
-    max-block-size: calc(100dvh - 2 * var(--datum-space-8));
-    margin: 0;
-    padding: 0;
-    overflow: auto;
-  }
-
-  .datum-popover-content {
-    display: grid;
-    gap: var(--datum-space-8);
-    padding: var(--datum-space-12);
-    outline: none;
-  }
-
-  :where(.datum-popover-content) > p {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-
-  /* --- Menu ----------------------------------------------------------------- */
   .datum-menu {
     min-inline-size: 11rem;
     padding: var(--datum-space-4);
@@ -366,174 +292,6 @@
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
   }
 
-  /* --- Menu bar ------------------------------------------------------------- */
-  /* The titles' text, not their edge, sits on the frame's 12px inset. A title is a menu
-   * row's height, not a control's, and stands 4px clear of the bar's edges, so its hover
-   * and open surface is a mark inside the bar and never a block that fills it. */
-  .datum-menubar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    min-inline-size: 0;
-    padding-block: var(--datum-space-4);
-    padding-inline: max(0px, calc(var(--datum-space-12) - var(--datum-control-pad-inline)));
-  }
-
-  .datum-menubar-item {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--datum-list-row-height);
-    margin: 0;
-    padding-block: 0;
-    padding-inline: var(--datum-control-pad-inline);
-    border: 0;
-    border-radius: var(--datum-radius-control);
-    background: transparent;
-    color: var(--datum-text-primary);
-    font: inherit;
-    font-weight: var(--datum-font-weight-regular);
-    white-space: nowrap;
-    cursor: default;
-    user-select: none;
-    transition: background-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
-  }
-
-  .datum-menubar-item:hover {
-    background: var(--datum-surface-hover);
-  }
-
-  /* Open: the title its menu hangs from. Not a selection, so it has no edge. */
-  .datum-menubar-item:active,
-  .datum-menubar-item[aria-expanded="true"] {
-    background: var(--datum-surface-pressed);
-  }
-
-  .datum-menubar-item:focus-visible {
-    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
-    outline-offset: calc(-1 * var(--datum-focus-width));
-  }
-
-  .datum-menubar-item[data-quiet-focus]:focus-visible {
-    outline: none;
-  }
-
-  /* --- Tooltip -------------------------------------------------------------- */
-  .datum-tooltip {
-    max-inline-size: 20rem;
-    padding: var(--datum-space-4) var(--datum-space-8);
-    font-size: var(--datum-type-metadata-size);
-    line-height: var(--datum-type-metadata-line-height);
-  }
-
-  /* As a native popover, for a page without React: the browser's own centring in the viewport
-   * is taken off, and the page places it (anchor positioning, or left and top). */
-  .datum-tooltip[popover] {
-    position: fixed;
-    inset: auto;
-    margin: 0;
-    overflow: visible;
-  }
-
-  /* --- Dialog --------------------------------------------------------------- */
-  .datum-dialog {
-    inline-size: min(28rem, 100%);
-    max-block-size: calc(100dvh - 2 * var(--datum-space-24));
-    margin: 0;
-    padding: 0;
-    overflow: auto;
-  }
-
-  dialog.datum-dialog {
-    inline-size: min(28rem, calc(100vw - 2 * var(--datum-space-24)));
-    margin: auto;
-  }
-
-  .datum-dialog-content {
-    display: grid;
-    gap: var(--datum-space-12);
-    padding: var(--datum-space-16);
-    outline: none;
-  }
-
-  .datum-dialog-title {
-    margin: 0;
-    font-size: var(--datum-type-prose-size);
-    line-height: var(--datum-type-prose-line-height);
-    font-weight: var(--datum-font-weight-medium);
-    overflow-wrap: anywhere;
-    word-break: normal;
-    line-break: strict;
-  }
-
-  /* The title and a toggletip's mark after its last word, on lines of the title's height. */
-  .datum-dialog-title-row {
-    font-size: var(--datum-type-prose-size);
-    line-height: var(--datum-type-prose-line-height);
-    white-space: nowrap;
-  }
-
-  .datum-dialog-title-row > .datum-dialog-title {
-    display: inline;
-    white-space: normal;
-  }
-
-  .datum-dialog-body {
-    /* No wider than the dialog, whatever is in it: a table scrolls in its own scroller, and the title and the
-     * actions stay in view (#203). */
-    min-inline-size: 0;
-  }
-
-  /* Paragraphs, and whatever follows them, such as a checkbox or a field, are 8px apart: less than
-     the 12px between the title, the body and the actions, so the body still reads as one part. Flow,
-     not a grid, so a button or a checkbox in the body keeps its own width. */
-  :where(.datum-dialog-body) > p {
-    margin: 0;
-    color: var(--datum-text-secondary);
-    overflow-wrap: anywhere;
-  }
-
-  /* Japanese breaks between phrases, not inside a word, where the browser can tell them apart (Chromium;
-     others break between any two characters, as before): #126, #133. A phrase longer than the line still wraps. The title and the sentences only, as
-     the property is inherited, and a field's text must wrap where the field does. A popover's sentences too (#205). */
-  .datum-popover-content > p:lang(ja),
-  .datum-dialog-title:lang(ja),
-  .datum-dialog-body > p:lang(ja) {
-    word-break: auto-phrase;
-  }
-
-  .datum-dialog-body > * + * {
-    margin-block-start: var(--datum-space-8);
-  }
-
-  /* What follows a subheading (layout.css) has the 4px under it, and no more. */
-  .datum-dialog-body > .datum-subheading + :not(.datum-subheading) {
-    margin-block-start: 0;
-  }
-
-  .datum-dialog-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--datum-space-8);
-    padding-block-start: var(--datum-space-4);
-  }
-
-  /* The page recedes behind a modal, and takes its colour from the theme's canvas. */
-  .datum-dialog-scrim,
-  .datum-dialog::backdrop {
-    background: color-mix(in srgb, var(--datum-surface-canvas) 72%, transparent);
-  }
-
-  .datum-dialog-scrim {
-    position: fixed;
-    inset: 0;
-    /* Above a frame's own layers, such as a splitter's grip. */
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    padding: var(--datum-space-24);
-  }
-
   @media (forced-colors: active) {
     .datum-menu-item:hover,
     .datum-menu-item:focus {
@@ -556,24 +314,13 @@
       border-color: CanvasText;
     }
 
-    .datum-menu-item[aria-expanded="true"],
-    .datum-menubar-item[aria-expanded="true"] {
+    .datum-menu-item[aria-expanded="true"] {
       outline: var(--datum-focus-width) solid Highlight;
       outline-offset: calc(-1 * var(--datum-focus-width));
     }
 
     .datum-menu-item::before {
       background: CanvasText;
-    }
-
-    .datum-dialog-scrim {
-      forced-color-adjust: none;
-      background: color-mix(in srgb, Canvas 72%, transparent);
-    }
-
-    /* The property is inherited, and the dialog in it takes the system's colours. */
-    .datum-dialog-scrim > * {
-      forced-color-adjust: auto;
     }
   }
 }

@@ -3,7 +3,7 @@ import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-c
 import { useOverlayRoot } from '../../DatumRoot';
 import { focusRowInView } from '../../interaction';
 import { cx, ids as describedBy, isRtl } from '../../internal';
-import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../Overlay';
+import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../components/tooltip/Tooltip';
 import { useRowWindow, WINDOW_FROM } from '../../windowing';
 
 export type TableColumn<R> = {

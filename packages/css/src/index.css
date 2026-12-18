@@ -21,7 +21,11 @@
 @import "./components/list/list.css";
 @import "./components/tree/tree.css";
 @import "./components/table/table.css";
-@import "./overlay.css";
+@import "./components/popover/popover.css";
+@import "./components/menu/menu.css";
+@import "./components/menu-bar/menu-bar.css";
+@import "./components/tooltip/tooltip.css";
+@import "./components/dialog/dialog.css";
 @import "./components/external-link/external-link.css";
 @import "./components/notice/notice.css";
 @import "./components/toggletip/toggletip.css";

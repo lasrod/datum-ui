@@ -518,13 +518,13 @@ type CommonProps = Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement
 // src/DatumRoot.tsx
 type DatumRootProps<T extends ElementType> = { as?: T; theme?: Theme; palette?: Palette; density?: Density; app?: boolean; } & Omit<ComponentPropsWithRef<T>, "as">;
 
-// src/Overlay.tsx
+// src/components/dialog/Dialog.tsx
 type DialogProps = { title: ReactNode; toggletip?: ReactNode; open: boolean; onOpenChange: (open: boolean) => void; actions: (close: () => void) => ReactNode; role?: "dialog" | "alertdialog"; description?: ReactNode; initialFocus?: RefObject<HTMLElement | null> | string; returnFocus?: () => HTMLElement | null; children?: ReactNode; className?: string; };
 
 // src/components/field/Field.tsx
 type FieldCommon = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; };
 
-// src/Overlay.tsx
+// src/components/tooltip/Tooltip.tsx
 type FocusableElement = ReactElement<DOMAttributes<FocusableElement>, string>;
 
 // src/components/time-series-chart/Chart.tsx
@@ -542,19 +542,19 @@ type ListBoxProps<V extends string> = ListBoxSelect<V> | ListBoxAction<V>;
 // src/components/list/List.tsx
 type ListBoxSelect<V extends string> = ListBoxCommon<V> & { value: V | null; onChange: (value: V) => void; onAction?: never; rowAction?: ListRowAction<V>; };
 
-// src/Overlay.tsx
+// src/components/menu-bar/MenuBar.tsx
 type MenuBarMenuProps = { id: string; label: string; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
 
-// src/Overlay.tsx
+// src/components/menu-bar/MenuBar.tsx
 type MenuBarProps = { label: string; children: ReactNode; className?: string; };
 
-// src/Overlay.tsx
+// src/components/menu/Menu.tsx
 type MenuItemProps = { id: string; children: ReactNode; icon?: ReactNode; shortcut?: string; keyshortcuts?: string; danger?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; note?: string; noteMono?: boolean; help?: string; helpVariant?: "info" | "warning"; warningLead?: string; onAction?: (anchor: MenuAnchor | null) => void; };
 
-// src/Overlay.tsx
-type MenuProps = { label: string; trigger: ReactElement<DOMAttributes<FocusableElement>, string>; tooltip?: string; placement?: Placement; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
+// src/components/menu/Menu.tsx
+type MenuProps = { label: string; trigger: PressableElement; tooltip?: string; placement?: Placement; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
 
-// src/Overlay.tsx
+// src/components/menu/Menu.tsx
 type MenuSectionProps = { title?: ReactNode; label?: string; selection?: "single" | "multiple"; selected?: readonly string[]; onSelectionChange?: (selected: string[]) => void; children: ReactNode; };
 
 // src/components/field/Field.tsx
@@ -566,13 +566,13 @@ type Orientation = "horizontal" | "vertical";
 // src/Layout.tsx
 type PanelProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>, "title"> & { title: ReactNode; actions?: ReactNode; level?: 2 | 3 | 4; bodyClassName?: string; footer?: ReactNode; };
 
-// src/Overlay.tsx
+// src/trigger.tsx
 type Placement = "bottom start" | "bottom" | "top start" | "top" | "start" | "end" | "top end" | "bottom end";
 
-// src/Overlay.tsx
-type PopoverProps = { label: string; trigger: ReactElement<DOMAttributes<FocusableElement>, string>; placement?: Placement; description?: ReactNode; children?: ReactNode | ((close: () => void) => ReactNode); };
+// src/components/popover/Popover.tsx
+type PopoverProps = { label: string; trigger: PressableElement; placement?: Placement; description?: ReactNode; children?: ReactNode | ((close: () => void) => ReactNode); };
 
-// src/Overlay.tsx
+// src/trigger.tsx
 type PressableElement = ReactElement<DOMAttributes<FocusableElement>, string>;
 
 // src/Layout.tsx
@@ -608,7 +608,7 @@ type StatusBarMessageProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLSpanEleme
 // src/Layout.tsx
 type SubjectProps = { name: ReactNode; kind?: ReactNode; ref?: Ref<HTMLSpanElement>; };
 
-// src/Overlay.tsx
+// src/components/menu/Menu.tsx
 type SubmenuProps = { id: string; label: ReactNode; icon?: ReactNode; disabled?: boolean; textValue?: string; children: ReactNode; };
 
 // src/components/tabs/Tabs.tsx
@@ -623,7 +623,7 @@ type TabsProps<V extends string> = { label: string; items: ReadonlyArray<TabItem
 // src/Layout.tsx
 type ToolbarProps = ClassAttributes<HTMLDivElement> & HTMLAttributes<HTMLDivElement> & { label: string; };
 
-// src/Overlay.tsx
+// src/components/tooltip/Tooltip.tsx
 type TooltipProps = { text: string; children: ReactElement<DOMAttributes<FocusableElement>, string>; placement?: Placement; };
 
 // src/components/tree/Tree.tsx

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   ContextMenu, DatumRoot, ListBox, MenuItem, MenuSection, MenuSeparator, Submenu, Tree, useContextMenu,
   type ContextMenuPosition, type ContextMenuRequest, type TreeNode,
-} from './index';
+} from '../../index';
 
 const LEAF = 'A Solution is a leaf: nothing goes under it.';
 

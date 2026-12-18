@@ -18,7 +18,9 @@ import {
 } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
 import { cx, ids, isRtl } from '../../internal';
-import { OVERLAY_OFFSET, TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY, TOOLTIP_OFFSET, quietFocusReturn, useInputTracking } from '../../Overlay';
+import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY, TOOLTIP_OFFSET } from '../../components/tooltip/Tooltip';
+import { quietFocusReturn, useInputTracking } from '../../focusReturn';
+import { OVERLAY_OFFSET } from '../../trigger';
 import type { Option } from '../../option';
 
 export type SelectOption<V extends string> = Option<V> & {

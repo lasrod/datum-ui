@@ -1,0 +1,55 @@
+/* Popover: anchored, non-modal content that can hold controls. A menu (menu.css) and a select's list
+ * (select.css) are drawn on the same surface, a .datum-popover with a data-kind.
+ *
+ * Everything floating shares one surface: panel, with a line.control boundary and the
+ * overlay radius. The boundary separates it from any surface under it, so there is no
+ * shadow, and panel keeps hover visible on the items in both themes. DATUM has no
+ * shadow role.
+ *
+ * Overlays leave the themed tree when they are rendered in a portal, so each one
+ * carries data-datum, data-datum-theme, data-datum-density and lang itself (the
+ * React wrappers do this). Without a framework, use the native popover attribute and
+ * <dialog>: they stay in place in the DOM, so they inherit all of it.
+ *
+ *   <div class="datum-popover" popover id="p" role="dialog" aria-label="Sources offline" aria-describedby="p-why">
+ *     <div class="datum-popover-content"><p id="p-why">…</p></div>
+ *   </div>
+ *
+ * Native popover and <dialog> bring Escape and focus return.
+ */
+@layer datum.components {
+  /* The surface every overlay shares; tooltip.css and dialog.css give it to theirs. */
+  .datum-popover {
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-overlay);
+    background: var(--datum-surface-panel);
+    color: var(--datum-text-primary);
+  }
+
+  /* --- Popover and menu surface -------------------------------------------- */
+  .datum-popover {
+    max-inline-size: min(24rem, calc(100vw - 2 * var(--datum-space-8)));
+    max-block-size: calc(100dvh - 2 * var(--datum-space-8));
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+  }
+
+  .datum-popover-content {
+    display: grid;
+    gap: var(--datum-space-8);
+    padding: var(--datum-space-12);
+    outline: none;
+  }
+
+  :where(.datum-popover-content) > p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Japanese breaks between phrases, not inside a word, where the browser can tell them apart, as a dialog's
+     sentences do (dialog.css): #205. */
+  .datum-popover-content > p:lang(ja) {
+    word-break: auto-phrase;
+  }
+}

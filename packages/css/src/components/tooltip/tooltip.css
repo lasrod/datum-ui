@@ -1,0 +1,31 @@
+/* Tooltip: a short text that names or explains a control, on the surface every overlay shares
+ * (popover.css). An unavailable control's reason, an anchored tooltip at a rectangle and a select's
+ * cut value are drawn on it too. Without a framework it is a native popover, placed by the page:
+ *
+ *   <div class="datum-tooltip" popover="manual" aria-hidden="true" id="reason-tip"></div>
+ */
+@layer datum.components {
+  /* The surface every overlay shares (popover.css). */
+  .datum-tooltip {
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: var(--datum-radius-overlay);
+    background: var(--datum-surface-panel);
+    color: var(--datum-text-primary);
+  }
+
+  .datum-tooltip {
+    max-inline-size: 20rem;
+    padding: var(--datum-space-4) var(--datum-space-8);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  /* As a native popover, for a page without React: the browser's own centring in the viewport
+   * is taken off, and the page places it (anchor positioning, or left and top). */
+  .datum-tooltip[popover] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    overflow: visible;
+  }
+}

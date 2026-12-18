@@ -34,7 +34,7 @@
  * is its description, always in the page, so arriving by Tab reads name, role, unavailable,
  * reason. The second is a polite region, empty until a press: a description is not read again
  * on a press, so the page puts the reason there as a new element, and empties it when the
- * reason closes. The third is what a sighted person sees, the tooltip surface (overlay.css),
+ * reason closes. The third is what a sighted person sees, the tooltip surface (tooltip.css),
  * hidden from assistive technology: centred under the button, 4px clear (8px while the button shows its focus ring), above where it does
  * not fit; one for the page will do, filled and placed for the control it is shown for.
  *
@@ -206,7 +206,7 @@
     box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
   }
 
-  /* A focus ring returned after a pointer closed an overlay (Overlay.tsx). */
+  /* A focus ring returned after a pointer closed an overlay (focusReturn.ts). */
   .datum-button[data-quiet-focus]:focus-visible {
     outline: none;
   }

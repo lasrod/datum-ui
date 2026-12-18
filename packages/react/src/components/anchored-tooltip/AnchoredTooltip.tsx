@@ -4,7 +4,7 @@ import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-c
 import { useOverlayRoot } from '../../DatumRoot';
 import { HelpLead } from '../../HelpLead';
 import { useNextInteraction } from '../../interaction';
-import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../Overlay';
+import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../components/tooltip/Tooltip';
 
 /** A rectangle in client pixels, as `getBoundingClientRect` gives one. A `DOMRect` is one. */
 export type AnchorRect = { x: number; y: number; width: number; height: number };

@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { assignRef, cx, ids, textOf, useUnavailableWarning } from '../../internal';
 import { useRootLang } from '../../DatumRoot';
 import { LanguageLabel, langOf, languageDetail, spokenLanguage, type LanguageProps } from './language';
-import { Menu, type MenuAction } from '../../Overlay';
+import { Menu } from '../../components/menu/Menu';
+import type { MenuAction } from '../../menuList';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
 
 type FieldCommon = LanguageProps & {

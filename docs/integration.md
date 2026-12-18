@@ -299,7 +299,7 @@ on `Checkbox` with its new `unavailable`, and on an unavailable `MenuItem`. To m
 
 Write a reason as the condition that would make the control available ("Connect a runtime first",
 "Nothing to undo"), in the product's language. A page without React writes the markup in `button.css`,
-`field.css`, `checkbox.css` and `overlay.css`, with one `.datum-tooltip` in a `popover="manual"` for the page, and does the
+`field.css`, `checkbox.css` and `menu.css`, with one `.datum-tooltip` (`tooltip.css`) in a `popover="manual"` for the page, and does the
 timing, the pin, the Escape order and the one-open rule itself, as `vanilla.html` does; give a menu item
 `aria-labelledby` on its label, so the hidden reason inside it is not part of its name.
 
