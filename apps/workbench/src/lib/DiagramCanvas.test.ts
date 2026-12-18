@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitView, zoomAbout, ZOOM_MAX, ZOOM_MIN } from './DiagramCanvas';
+import { fitView, selectedMarks, zoomAbout, ZOOM_MAX, ZOOM_MIN } from './DiagramCanvas';
 import { DIAGRAM, diagramOrder } from './diagramModel';
 
 describe('diagram view', () => {
@@ -28,5 +28,23 @@ describe('diagram view', () => {
 
   it('orders nodes depth first, as the keyboard moves', () => {
     expect(diagramOrder(DIAGRAM).map((r) => r.node.ident)).toEqual(['G1', 'C1', 'S1', 'G2', 'Sn1', 'Sn2', 'G3']);
+  });
+});
+
+describe('selected outline (decisions/0023)', () => {
+  it('draws one 1px line for a node that is not selected', () => {
+    expect(selectedMarks(false, 200, 60, true)).toEqual({ outline: 1, inner: false });
+    expect(selectedMarks(false, 4, 4, false)).toEqual({ outline: 1, inner: false });
+  });
+
+  it('doubles the outline inside a selected shape with room for it, fill or none (#256)', () => {
+    expect(selectedMarks(true, 200, 60, true)).toEqual({ outline: 1, inner: true });
+    expect(selectedMarks(true, 200, 60, false)).toEqual({ outline: 1, inner: true });
+  });
+
+  it('keeps one line on a shape too small for the inner one, 2px where no fill says it is selected (#290)', () => {
+    expect(selectedMarks(true, 24, 6, true)).toEqual({ outline: 1, inner: false });
+    expect(selectedMarks(true, 24, 6, false)).toEqual({ outline: 2, inner: false });
+    expect(selectedMarks(true, 8, 40, false)).toEqual({ outline: 2, inner: false });
   });
 });

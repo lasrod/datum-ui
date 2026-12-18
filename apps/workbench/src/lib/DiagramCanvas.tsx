@@ -96,6 +96,19 @@ export function zoomAbout(view: DiagramView, factor: number, px: number, py: num
   return { zoom, x: px - (px - view.x) * k, y: py - (py - view.y) * k };
 }
 
+/**
+ * How a node's outline is drawn, in multiples of the 1px line (decisions/0023). Selected, a second line
+ * 1px inside the outline (#256), where the shape on screen has room for it: over 8px each way (a
+ * negative inset radius would also stop the frame). Too small for it, the one line stays where a
+ * selection fill says the node is selected, and goes to 2px where nothing does, as in forced colours,
+ * so the selection is not colour alone (#290).
+ */
+export function selectedMarks(selected: boolean, width: number, height: number, hasFill: boolean): { outline: 1 | 2; inner: boolean } {
+  if (!selected) return { outline: 1, inner: false };
+  if (width > 8 && height > 8) return { outline: 1, inner: true };
+  return { outline: hasFill ? 1 : 2, inner: false };
+}
+
 export function DiagramCanvas(props: DiagramCanvasProps) {
   const { label, fixture, lang, selection, onSelectionChange, view, onViewChange, forced, interactive = true, onSize, fitAll, contextMenu, handle, onTermHover, className } = props;
   const hostRef = useRef<HTMLDivElement>(null);
@@ -293,19 +306,20 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       const isSelected = selected.has(b.node.id);
       const isHover = hovered === b.node.id;
       const surface = isSelected ? selectedFill : isHover ? hoverFill : fill;
-      shapePath(b, 0, contentWidth);
+      const marks = selectedMarks(isSelected, b.w * zoom, b.h * zoom, !f);
+      const outline = marks.outline * contentWidth;
+      shapePath(b, 0, outline);
       g.fillStyle = surface;
       g.fill();
       g.strokeStyle = isSelected ? accent : line;
-      g.lineWidth = contentWidth;
+      g.lineWidth = outline;
       g.stroke();
+      g.lineWidth = contentWidth;
       // Selected, the outline is doubled: a second 1px line 1px inside it, so a selection differs by
       // pattern and not by colour alone (WCAG 1.4.1, #256, decisions/0023). Every line stays 1px, the
       // footprint does not change, and the focus ring 3px outside stays apart. Forced colours draw no
       // fill, and the double line in Highlight is the selection there too.
-      // A shape too small on screen to hold a line inside it keeps the one: it is far out, and its fill
-      // still says it is selected (a negative inset radius would also stop the frame).
-      if (isSelected && b.w * zoom > 8 && b.h * zoom > 8) {
+      if (marks.inner) {
         shapePath(b, -2, contentWidth);
         g.stroke();
       }
@@ -364,19 +378,15 @@ export function DiagramCanvas(props: DiagramCanvasProps) {
       }
     }
 
-    // Keyboard focus: a ring outside the shape, the same width at every zoom.
+    // Keyboard focus: a 2px ring outside the shape, the same width at every zoom. In forced colours too,
+    // in CanvasText: a solid ring for focus against the selection's doubled Highlight line, so the two
+    // differ by pattern as well as by a system colour (#290, decisions/0023).
     const active = selection.active ? byId.get(selection.active) : undefined;
     if (showFocus && active) {
       g.strokeStyle = ring;
-      if (f) {
-        g.lineWidth = 1;
-        shapePath(active, 3, 1); g.stroke();
-        shapePath(active, 6, 1); g.stroke();
-      } else {
-        g.lineWidth = 2;
-        shapePath(active, 4, 2); // 3px of space, then the 2px ring
-        g.stroke();
-      }
+      g.lineWidth = 2;
+      shapePath(active, 4, 2); // 3px of space, then the 2px ring
+      g.stroke();
     }
   }, [style, type, size, view, boxes, byId, fixture.edges, selection, hovered, hoveredTerm, showFocus]);
 
