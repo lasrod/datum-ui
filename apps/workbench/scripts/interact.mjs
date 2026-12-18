@@ -12,6 +12,7 @@ import { timeAfterMove } from './timing.mjs';
 import tableChecks from '../src/components/table/table.checks.mjs';
 import treeChecks from '../src/components/tree/tree.checks.mjs';
 import selectChecks from '../src/components/select/select.checks.mjs';
+import buttonChecks from '../src/components/button/button.checks.mjs';
 import noticeChecks from '../src/components/notice/notice.checks.mjs';
 import consequencePopoverChecks from '../src/components/consequence-popover/consequence-popover.checks.mjs';
 import toggletipChecks from '../src/components/toggletip/toggletip.checks.mjs';
@@ -51,6 +52,23 @@ const active = (page) => page.evaluate(() => {
   return el?.getAttribute('aria-label') || el?.textContent?.trim().slice(0, 40) || el?.tagName;
 });
 const box = (page, selector) => page.locator(selector).first().boundingBox();
+
+/**
+ * Which way a drawn chevron points, run in the page on its element (`locator.evaluate(chevronPoints, '::after')`):
+ * the corner its two drawn sides meet at, as the browser computed them, turned by its computed `rotate`. One of
+ * up, down, left, right, or what it is between them.
+ */
+function chevronPoints(el, pseudo) {
+  const s = getComputedStyle(el, pseudo);
+  if (s.content === 'none' || s.display === 'none') return 'none';
+  const drawn = (side) => parseFloat(s[`border${side}Width`]) > 0 && s[`border${side}Style`] !== 'none';
+  const x = (drawn('Right') ? 1 : 0) - (drawn('Left') ? 1 : 0);
+  const y = (drawn('Bottom') ? 1 : 0) - (drawn('Top') ? 1 : 0);
+  const turn = s.rotate === 'none' ? 0 : (parseFloat(s.rotate) * Math.PI) / 180;
+  const px = Math.round(x * Math.cos(turn) - y * Math.sin(turn));
+  const py = Math.round(x * Math.sin(turn) + y * Math.cos(turn));
+  return { '0,1': 'down', '0,-1': 'up', '1,0': 'right', '-1,0': 'left' }[`${px},${py}`] ?? `${px},${py}`;
+}
 
 /**
  * The longest main-thread task while `action` runs and the page settles, in ms, from a Chromium
@@ -1897,6 +1915,7 @@ await tableChecks({ open, hash, check, active, box, windowState, longestTask });
 
 // --- Select: keys, an unavailable option's reason, the cut value's tooltip, right to left, forced colours ---
 await selectChecks({ hash, check, open, active });
+await buttonChecks({ hash, check, open, chevronPoints });
 
 // --- A dialog's body: its paragraphs, and what follows them, are apart ---------------------------
 for (const density of ['compact', 'touch']) {
@@ -3117,6 +3136,17 @@ const markGeometry = `(mark) => {
   const headerHover = await section.locator('button.datum-section-header').evaluate((el) => getComputedStyle(el).backgroundColor);
   check('section: hovering the mark does not light the header; hovering the row does',
     markHover === 'rgba(0, 0, 0, 0)' && headerHover !== 'rgba(0, 0, 0, 0)', `${markHover} | ${headerHover}`);
+
+  // Right to left, open points down and closed points to the inline end, the left (#300).
+  await section.evaluate((el) => el.setAttribute('dir', 'rtl'));
+  await page.waitForTimeout(300);
+  const rtlOpen = await header.evaluate(chevronPoints, '::before');
+  await header.click();
+  await page.waitForTimeout(300);
+  const rtlClosed = await header.evaluate(chevronPoints, '::before');
+  await header.click();
+  await section.evaluate((el) => el.removeAttribute('dir'));
+  check('section, right to left: the open chevron points down, the closed one to the left', rtlOpen === 'down' && rtlClosed === 'left', `${rtlOpen} | ${rtlClosed}`);
   await cdp.detach();
   await page.context().close();
 

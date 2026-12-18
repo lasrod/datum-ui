@@ -1,0 +1,102 @@
+// The Button's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
+// dev server. Its helpers come from there, so every check prints and counts as the others do.
+export default async function buttonChecks({ hash, check, open, chevronPoints }) {
+  // Menu button (decisions/0070): Select's chevron at the end, after the label and the icon; none on an
+  // icon-only trigger or a popover's; it does not turn while open; the open trigger is pressed; mirrored.
+  {
+    const page = await open(hash({ page: 'components', theme: 'light', density: 'touch' }));
+    // Where the chevron is, from what is drawn around it: the room between the last of the label and the
+    // content box's end (or start, right to left) is the gap, the chevron's 2px margins and its 7px box.
+    const layout = (el) => {
+      const s = getComputedStyle(el);
+      const b = el.getBoundingClientRect();
+      const text = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+      const range = document.createRange();
+      if (text) range.selectNodeContents(text);
+      const t = text ? range.getBoundingClientRect() : null;
+      const icon = el.querySelector(':scope > svg')?.getBoundingClientRect();
+      const rtl = s.direction === 'rtl';
+      const startEdge = rtl ? b.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight) : b.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft);
+      const endEdge = rtl ? b.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft) : b.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight);
+      const chevron = getComputedStyle(el, '::before');
+      return {
+        content: chevron.content,
+        after: t ? Math.round((rtl ? t.left - endEdge : endEdge - t.right) * 100) / 100 : null,
+        iconFirst: icon && t ? (rtl ? icon.left > t.right : icon.right < t.left) && Math.abs((rtl ? startEdge - icon.right : icon.left - startEdge)) < 1 : null,
+        colour: chevron.borderBottomColor,
+      };
+    };
+    const room = 8 + 2 + 7 + 2;
+    const byName = (scope, name) => page.locator(scope).getByRole('button', { name, exact: true });
+
+    const plain = page.locator('.wb-row', { hasText: 'Last action:' }).getByRole('button', { name: 'Actions', exact: true });
+    await plain.scrollIntoViewIfNeeded();
+    const closed = await plain.evaluate(layout);
+    const closedWay = await plain.evaluate(chevronPoints, '::before');
+    check('menu button: the chevron is drawn after the label, at the end, pointing down',
+      closed.content === '""' && Math.abs(closed.after - room) <= 0.5 && closedWay === 'down', JSON.stringify({ ...closed, closedWay }));
+
+    const pressed = await page.evaluate(() => {
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--datum-surface-pressed)';
+      document.querySelector('[data-datum]').append(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    });
+    await plain.click();
+    await page.locator('.datum-popover[data-kind="menu"] [role="menu"]').first().waitFor();
+    await page.waitForTimeout(150);
+    const opened = await plain.evaluate((el) => ({ expanded: el.getAttribute('aria-expanded'), haspopup: el.getAttribute('aria-haspopup'), bg: getComputedStyle(el).backgroundColor }));
+    const openWay = await plain.evaluate(chevronPoints, '::before');
+    check('menu button: open, it is pressed and its chevron has not turned (the pointer still on it)',
+      opened.expanded === 'true' && opened.bg === pressed && openWay === 'down', JSON.stringify({ ...opened, pressed, openWay }));
+    await page.keyboard.press('Escape');
+
+    // A trigger's own icon comes first; the chevron is still last.
+    const withIcon = await byName('[data-menu-button-rtl]', 'Layout').evaluate(layout);
+    const studioView = await page.locator('.wb-matrix .datum-button[aria-haspopup]', { hasText: 'Layout' }).first().evaluate(layout);
+    check('menu button: with an icon, the icon leads and the chevron is after the label',
+      studioView.iconFirst === true && Math.abs(studioView.after - room) <= 0.5, JSON.stringify(studioView));
+
+    // Right to left: the chevron at the end, the left, and still pointing down, closed and open.
+    const rtlWays = [];
+    for (const button of await page.locator('[data-menu-button-rtl] .datum-button:not([data-icon-only])').all()) rtlWays.push(await button.evaluate(chevronPoints, '::before'));
+    check('menu button, right to left: the icon leads, the chevron is at the end, the left, pointing down open or closed',
+      withIcon.iconFirst === true && Math.abs(withIcon.after - room) <= 0.5 && rtlWays.length === 2 && rtlWays.every((w) => w === 'down'),
+      JSON.stringify({ withIcon, rtlWays }));
+
+    // None on an icon-only trigger, nor on a popover's or a dialog's.
+    const iconOnly = await page.locator('.datum-button[data-icon-only][aria-haspopup]').evaluateAll((els) => els.map((el) => getComputedStyle(el, '::before').content));
+    const popoverTrigger = await page.getByRole('button', { name: 'Open popover', exact: true }).evaluateAll((els) => els.map((el) => ({ haspopup: el.getAttribute('aria-haspopup'), content: getComputedStyle(el, '::before').content })));
+    check('menu button: an icon-only trigger draws no chevron, nor does a button that opens a popover',
+      iconOnly.length >= 3 && iconOnly.every((c) => c === 'none') && popoverTrigger.length >= 2 && popoverTrigger.every((p) => p.content === 'none'),
+      JSON.stringify({ iconOnly, popoverTrigger }));
+
+    // Unavailable: the disabled text colour. Loading: the spinner alone after 300 ms.
+    const states = page.locator('[data-menu-button-states]');
+    const unavailable = await byName('[data-menu-button-states]', 'Arrange').first().evaluate((el) => ({
+      chevron: getComputedStyle(el, '::before').borderBottomColor, text: getComputedStyle(el).color,
+    }));
+    await page.waitForTimeout(350);
+    const loading = await states.getByRole('button', { name: 'Publish', exact: true }).evaluate((el) => ({
+      chevron: getComputedStyle(el, '::before').opacity, spinner: getComputedStyle(el, '::after').opacity,
+    }));
+    check('menu button: unavailable, its chevron is in the disabled text colour; loading, only the spinner shows',
+      unavailable.chevron === unavailable.text && loading.chevron === '0' && loading.spinner === '1', JSON.stringify({ unavailable, loading }));
+    await page.context().close();
+  }
+
+  // Forced colours: the chevron is the button's own text colour, and the open trigger keeps a boundary.
+  {
+    const page = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+    const marks = await page.locator('.wb-matrix .datum-button[aria-haspopup]:not([data-icon-only])').evaluateAll((els) => els.map((el) => ({
+      chevron: getComputedStyle(el, '::before').borderBottomColor, text: getComputedStyle(el).color,
+    })));
+    const open_ = await page.locator('[data-menu-button-states]').getByRole('button', { name: 'Hidden kinds', exact: true }).evaluate((el) => getComputedStyle(el).borderTopColor);
+    const highlight = await page.evaluate(() => { const probe = document.createElement('i'); probe.style.color = 'Highlight'; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; });
+    check('menu button, forced colours: the chevron follows the text colour, GrayText when unavailable; open has a Highlight boundary',
+      marks.length >= 15 && marks.every((m) => m.chevron === m.text) && open_ === highlight, JSON.stringify({ sample: marks.slice(0, 2), open_, highlight }));
+    await page.context().close();
+  }
+}

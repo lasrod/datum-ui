@@ -322,6 +322,16 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
     await page.waitForFunction(() => document.getElementById('layers-menu').contains(document.activeElement));
   };
   await openMenu();
+  // A menu button from its attributes alone (decisions/0070): the chevron after the label, and the open press.
+  await page.waitForTimeout(200); // the background's transition
+  const menuButton = await options.evaluate((el) => {
+    const chevron = getComputedStyle(el, '::before');
+    return { expanded: el.getAttribute('aria-expanded'), chevron: chevron.content, order: chevron.order,
+      open: getComputedStyle(el).backgroundColor, pressed: getComputedStyle(el).getPropertyValue('--datum-surface-pressed').trim() };
+  });
+  const pressedColour = await page.evaluate((value) => { const probe = document.createElement('i'); probe.style.color = value; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; }, menuButton.pressed);
+  check('plain HTML menu button: aria-expanded follows the menu, the chevron is drawn last, and the open button is pressed',
+    menuButton.expanded === 'true' && menuButton.chevron === '""' && menuButton.order === '1' && menuButton.open === pressedColour, JSON.stringify({ ...menuButton, pressedColour }));
   const first = await page.evaluate(() => ({ focus: document.activeElement.textContent, stops: [...document.querySelectorAll('#layers-menu [tabindex="0"]')].length }));
   await page.keyboard.press('ArrowDown');
   const moved = await page.evaluate(() => ({ focus: document.activeElement.textContent, stops: [...document.querySelectorAll('#layers-menu [tabindex="0"]')].map((el) => el.textContent) }));

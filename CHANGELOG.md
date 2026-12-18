@@ -29,6 +29,13 @@ break the contract, and this file says how to migrate. See
 
 ### Changed
 
+- A button that opens a menu draws `Select`'s chevron at its end, after its label and its own icon, pointing down and
+  mirrored right to left; the open button takes `surface.pressed`, and the chevron does not turn (#281,
+  `docs/decisions/0070`, option B, chosen by the owner). It comes from the attributes: `.datum-button` with
+  `aria-haspopup="menu"` or `"true"`, which `Menu`'s trigger already has, so no prop is added. An icon-only trigger and
+  a button that opens a popover or a dialog draw none. Migrate: remove any chevron icon a product put on a menu
+  trigger; Assurance Forge removes the leading `ChevronDown` from Repair and Hidden kinds. Plain HTML adds
+  `aria-haspopup="menu"` and keeps `aria-expanded` with the menu.
 - The diagram canvas's rules settle five points from Assurance Forge (#290, `docs/decisions/0023`). A selected
   connector is 2.5px in `selection.indicator`, snapped up to whole device rows, and a hovered one 2px in
   `line.control`; a selected solid shape (GSN's choice) keeps its fill, with the second 1px line 1px outside it; a
@@ -44,6 +51,9 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
+- Right to left, an open `Section`'s chevron points down, and a closed one to the inline end, the left; it pointed
+  sideways when open (#300). The drawn sides mirror, so `.datum-section-header::before` now turns the other way under
+  `:dir(rtl)`, as the tree's and `Select`'s do. Nothing to migrate.
 - A `MenuItem` with a `note` is laid out as a list item with a second line: 4px block padding, at least a control
   tall (32, 40 or 48px by density), so the focus ring clears the note's descenders, and its icon, shortcut and marks
   on the label's first line, where they were centred on both lines (#281, `docs/decisions/0028`). Plain HTML gets it

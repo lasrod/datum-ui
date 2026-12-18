@@ -272,6 +272,17 @@ describe('Menu', () => {
     );
   }
 
+  // The menu button's chevron and open surface are drawn from these attributes alone (decisions/0070).
+  it('gives its trigger aria-haspopup for a menu, and aria-expanded that follows it', async () => {
+    const user = userEvent.setup();
+    render(<Demo />);
+    const trigger = screen.getByRole('button', { name: 'View' });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'true');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('opens from the keyboard, skips disabled items and returns focus on Escape', async () => {
     const user = userEvent.setup();
     render(<Demo />);
@@ -438,6 +449,12 @@ describe('Tooltip', () => {
 });
 
 describe('Popover', () => {
+  it('gives its trigger no menu popup, so it draws no menu button chevron (decisions/0070)', () => {
+    render(<Popover label="Details" trigger={<Button>Details</Button>}><Button>Inside</Button></Popover>);
+    const haspopup = screen.getByRole('button', { name: 'Details' }).getAttribute('aria-haspopup');
+    expect(haspopup === 'true' || haspopup === 'menu').toBe(false);
+  });
+
   it('moves focus in, and Escape returns it to the trigger', async () => {
     const user = userEvent.setup();
     render(<Popover label="Details" trigger={<Button>Details</Button>}><Button>Inside</Button></Popover>);
