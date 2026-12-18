@@ -29,6 +29,10 @@ import menuChecks from '../src/components/menu/menu.checks.mjs';
 import menuBarChecks from '../src/components/menu-bar/menu-bar.checks.mjs';
 import contextMenuChecks from '../src/components/context-menu/context-menu.checks.mjs';
 import dialogChecks from '../src/components/dialog/dialog.checks.mjs';
+import toolbarChecks from '../src/components/toolbar/toolbar.checks.mjs';
+import subjectCommitAndReferenceChecks from '../src/components/subject-commit-and-reference/subject-commit-and-reference.checks.mjs';
+import statusChecks from '../src/components/status/status.checks.mjs';
+import panelAndSectionChecks from '../src/components/panel-and-section/panel-and-section.checks.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
@@ -109,23 +113,7 @@ const windowState = (list) => list.evaluate((el) => {
 });
 
 // --- Toolbar entry, before any arrow key -----------------------------------------
-{
-  const page = await open(studio);
-  const bar = page.locator('.scr-studio-project');
-  const buttons = bar.locator('.datum-button:not(:disabled)');
-  const stops = await buttons.evaluateAll((items) => items.filter((b) => b.tabIndex === 0).length);
-  check('project bar: one tab stop among its buttons, before any arrow key', stops === 1, `${stops}`);
-
-  await buttons.first().focus();
-  const first = await active(page);
-  await page.keyboard.press('ArrowRight');
-  const second = await active(page);
-  check('project bar: an arrow moves between buttons', first !== second, `${first} -> ${second}`);
-  await page.keyboard.press('Tab');
-  const after = await page.evaluate(() => document.activeElement?.closest('.datum-segmented') !== null);
-  check('project bar: Tab leaves the buttons for the mode control', after, await active(page));
-  await page.context().close();
-}
+await toolbarChecks({ open, studio, check, active });
 
 // --- A product's palette (#82, decisions/0063) -------------------------------------
 {
@@ -1490,103 +1478,9 @@ await tableChecks({ open, hash, check, active, box, windowState, longestTask });
 await selectChecks({ hash, check, open, active });
 await buttonChecks({ hash, check, open, chevronPoints });
 
-// --- A reference in running text, and subheadings (#147, #162, decisions/0059) -------------------
-for (const density of ['compact', 'touch']) {
-  const page = await open(hash({ page: 'components', density }));
-  const inline = await page.locator('[data-testid="reference-inline"]').evaluate((el) => {
-    // The same words with no reference in them: the text must not be taller or sit differently.
-    const heights = (box) => [...box.children].map((child) => child.getBoundingClientRect().height);
-    const plain = el.cloneNode(true);
-    el.after(plain);
-    const heading = plain.querySelector('h4');
-    heading.textContent = heading.textContent; // eslint-disable-line no-self-assign -- flattens the heading's elements to its text
-    const said = heights(plain)[0];
-    plain.remove();
-    const [h4, p] = el.children;
-    const lines = p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight);
-    const of = (button) => { const s = getComputedStyle(button); return { size: s.fontSize, weight: s.fontWeight, color: s.color }; };
-    const own = (box) => { const s = getComputedStyle(box); return { size: s.fontSize, weight: s.fontWeight, color: s.color }; };
-    // No gap of the button's own: its box is its text's, and the words around it are a space away.
-    const button = h4.querySelector('button');
-    const text = document.createRange();
-    text.selectNodeContents(button);
-    const style = getComputedStyle(button);
-    const spare = button.getBoundingClientRect().width - text.getBoundingClientRect().width + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
-    const chosen = getSelection();
-    chosen.selectAllChildren(h4);
-    const copied = chosen.toString();
-    chosen.removeAllRanges();
-    return { spare, line: style.textDecorationLine, copied, grown: heights(el)[0] - said, lines, same: JSON.stringify(of(h4.querySelector('button'))) === JSON.stringify(own(h4)) };
-  });
-  check(`inline reference (${density}): underlined, the text's size, weight and colour, no line taller, no gap round it, and copied with its sentence`,
-    Math.abs(inline.spare) < 0.1 && inline.line === 'underline' && inline.copied === 'Details of Ego vehicle' && Math.abs(inline.grown) < 0.1 && Math.abs(inline.lines - Math.round(inline.lines)) < 0.02 && inline.same, JSON.stringify(inline));
-  const parts = await page.evaluate(() => ['subheadings', 'dialog-subheadings'].map((id) => {
-    const heads = [...document.querySelectorAll(`[data-testid="${id}"] .datum-subheading`)];
-    return heads.map((h) => {
-      const r = h.getBoundingClientRect();
-      const before = h.previousElementSibling ?? (h.parentElement.matches('section') ? h.parentElement.previousElementSibling : null);
-      return { rule: getComputedStyle(h).borderBlockStartWidth, above: before ? Math.round(r.top - before.getBoundingClientRect().bottom) : 0, below: Math.round(h.nextElementSibling.getBoundingClientRect().top - r.bottom) };
-    });
-  }));
-  check(`subheadings (${density}): a rule 16px under the part before, none above the first, and 4px to the text, in a dialog and in a section element too`,
-    parts[0].length === 3 && parts[1].length === 2 && parts.every((heads) => heads.every((h, i) => h.below === 4 && h.rule === (i ? '1px' : '0px') && h.above === (i ? 16 : 0))), JSON.stringify(parts));
-  await page.context().close();
-}
+// --- A reference in running text (#147, decisions/0059) -------------------
+await subjectCommitAndReferenceChecks({ hash, check, open });
 
-// --- What a button in a dialog did, beside it (#156, decisions/0060) -----------------------------
-for (const [density, width] of [['compact', 1280], ['touch', 1280], ['touch', 320]]) {
-  const page = await open(hash({ page: 'components', density }), { viewport: { width, height: 800 } });
-  await page.getByRole('button', { name: 'Open dialog with a code' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Connect an agent' });
-  const button = dialog.getByRole('button', { name: 'Copy code' });
-  const region = dialog.getByRole('status');
-  const there = await region.count() === 1 && (await region.textContent()) === '';
-  const where = () => dialog.evaluate((el) => [el, ...el.querySelectorAll('button')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top]; }));
-  const answer = (fine) => page.evaluate((ok) => { navigator.clipboard.writeText = () => ok ? Promise.resolve() : Promise.reject(new Error('no')); }, fine);
-  const before = await where();
-  await answer(true);
-  await button.click();
-  await region.getByText('Code copied.').waitFor({ timeout: 2000 });
-  const after = await where();
-  const moved = Math.max(...after.flatMap(([x, y], i) => [Math.abs(x - before[i][0]), Math.abs(y - before[i][1])]));
-  check(`dialog result (${density}, ${width}px): the region is there from the start, and a result of one line moves nothing`, there && moved < 0.1, JSON.stringify({ there, moved }));
-  await region.locator('.datum-status').evaluate((el) => { el.dataset.seen = ''; });
-  await button.click();
-  await region.locator('.datum-status:not([data-seen])').waitFor({ timeout: 2000 }).catch(() => {});
-  check(`dialog result (${density}, ${width}px): the same result twice is a new element`, await region.locator('.datum-status:not([data-seen])').count() === 1);
-  await answer(false);
-  await button.click();
-  await region.getByText(/Could not copy/).waitFor({ timeout: 2000 });
-  const failed = await dialog.evaluate((el) => {
-    const box = el.getBoundingClientRect();
-    const text = el.querySelector('.datum-action-result').getBoundingClientRect();
-    return { wide: el.scrollWidth - el.clientWidth, inside: text.left >= box.left && text.right <= box.right, width: text.width, em: parseFloat(getComputedStyle(el).fontSize) };
-  });
-  check(`dialog result (${density}, ${width}px): a long one wraps inside the dialog, at least 8em wide`, failed.wide === 0 && failed.inside && failed.width >= 8 * failed.em - 0.1, JSON.stringify(failed));
-  await page.context().close();
-}
-
-for (const density of ['compact', 'touch']) {
-  // In a dialog's actions: the buttons stay together at the end, and a result of one line adds no height, on its own line above them.
-  const page = await open(hash({ page: 'components', density }));
-  const at = await page.getByTestId('dialog-results').evaluate((dialog) => {
-    const region = dialog.querySelector('.datum-dialog-actions > .datum-action-result');
-    const result = region.firstElementChild;
-    const buttons = [...dialog.querySelectorAll('.datum-dialog-actions .datum-button')];
-    const look = () => ({ height: dialog.getBoundingClientRect().height, tops: buttons.map((b) => Math.round(b.getBoundingClientRect().top - dialog.getBoundingClientRect().top)) });
-    return ['28rem', '24rem'].map((size) => {
-      dialog.style.inlineSize = size;
-      const filled = look();
-      result.remove();
-      const empty = look();
-      region.append(result);
-      return { size, filled, empty };
-    });
-  });
-  check(`dialog result in the actions (${density}): the buttons are on one line, with and without a result, and the dialog keeps its height`,
-    at.every(({ filled, empty }) => new Set(empty.tops).size === 1 && Math.abs(filled.height - empty.height) < 0.1 && JSON.stringify(filled.tops) === JSON.stringify(empty.tops)), JSON.stringify(at));
-  await page.context().close();
-}
 {
   // The base rule reaches pseudo-elements (#221): the spinner's 2px ring is inside its 16px.
   const page = await open(hash({ page: 'components' }));
@@ -1626,19 +1520,12 @@ await quantityChecks({ hash, check, open });
 // --- Dialog: its body's spacing, forced colours, and where its focus starts and returns (#125, #174) ---
 await dialogChecks({ hash, check, open, active });
 
-// --- A status that wraps keeps its glyph on its first line (#155); Japanese breaks between phrases (#126) ---
+// --- Status: a status that wraps keeps its glyph on its first line (#155), and what a button in a dialog did, beside it (#156) ---
+await statusChecks({ hash, check, open });
+
+// --- Japanese breaks between phrases (#126) in a dialog, a field message, a popover and a table ---
 for (const density of ['compact', 'touch']) {
   const page = await open(hash({ page: 'components', density }));
-  const at = await page.evaluate(() => [...document.querySelectorAll('[data-status-wrapped] .datum-status')].map((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const lines = [...range.getClientRects()];
-    const glyph = getComputedStyle(el, '::before');
-    const middle = el.getBoundingClientRect().top + parseFloat(glyph.marginBlockStart) + parseFloat(glyph.blockSize) / 2;
-    const over = Math.max(...lines.map((line) => line.right)) - el.parentElement.getBoundingClientRect().right;
-    return { tone: el.dataset.tone ?? 'neutral', lines: lines.length, over: Math.round(over), off: middle - (lines[0].top + lines[0].height / 2) };
-  }));
-  check(`status (${density}): wrapped, its glyph is on its first line in every tone, and no line is wider than its room`, at.length === 10 && at.every((s) => s.lines >= 2 && Math.abs(s.off) <= 1 && s.over <= 0), JSON.stringify(at));
   const breaks = await page.evaluate(() => ['[data-testid="dialog-ja"] .datum-dialog-title', '[data-testid="dialog-ja"] .datum-dialog-body > p', '[data-testid="dialog-ja"] .datum-field-message', '[data-testid="popover-ja"] p', '[lang="ja"] .datum-table-cell-text']
     .map((s) => getComputedStyle(document.querySelector(s)).wordBreak));
   // Japanese with its own lang in a cell of an interface in English (#196).
@@ -2083,159 +1970,8 @@ const markGeometry = `(mark) => {
 // --- Unavailable controls that say why (decisions/0038) -------------------------------------
 await unavailableWithAReasonChecks({ hash, studio, check, open, timeAfterMove });
 
-// --- Section: a toggletip after its title, and the button form it needs (decisions/0041, #56) -------
-{
-  const page = await open(studio);
-  const section = page.locator('.scr-studio-inspector .datum-section', { hasText: 'Requested behaviour' }).first();
-  const header = page.getByRole('button', { name: 'Requested behaviour', exact: true });
-  const mark = page.getByRole('button', { name: 'More information: Requested behaviour', exact: true });
-  await header.scrollIntoViewIfNeeded();
-
-  // What Chromium itself exposes: the accessibility tree, not a library's reading of the DOM.
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Accessibility.enable');
-  const axOf = async (locator) => {
-    await locator.evaluate((el) => el.setAttribute('data-ax-probe', ''));
-    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-ax-probe]' });
-    const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: true });
-    await locator.evaluate((el) => el.removeAttribute('data-ax-probe'));
-    return nodes;
-  };
-  const tree = await axOf(header);
-  const node = tree.find((n) => n.role?.value === 'button');
-  const parent = tree.find((n) => n.nodeId === node?.parentId);
-  const expanded = node?.properties?.find((p) => p.name === 'expanded')?.value.value;
-  check('section: Chromium names the header button by the title alone, expanded, inside a level 3 heading',
-    node?.name?.value === 'Requested behaviour' && expanded === true && parent?.role?.value === 'heading'
-      && parent?.properties?.find((p) => p.name === 'level')?.value.value === 3 && parent?.name?.value === 'Requested behaviour',
-    JSON.stringify({ name: node?.name?.value, expanded, parent: parent?.role?.value, heading: parent?.name?.value }));
-  const markNode = (await axOf(mark)).find((n) => n.role?.value === 'button');
-  check('section: Chromium names the mark by its label, as a collapsed disclosure',
-    markNode?.name?.value === 'More information: Requested behaviour' && markNode?.properties?.find((p) => p.name === 'expanded')?.value.value === false,
-    markNode?.name?.value);
-  check('section: the mark is not in the heading or the header button',
-    await mark.evaluate((el) => !el.closest('h1, h2, h3, h4, h5, h6, button.datum-section-header, summary')));
-
-  // Tab order: from the last control before the section, header, mark, then the body.
-  await section.evaluate((el) => {
-    const before = [...el.previousElementSibling.querySelectorAll('input, button, [tabindex="0"]')].filter((c) => !c.disabled && c.tabIndex >= 0).pop();
-    before.setAttribute('data-tab-start', '');
-  });
-  await page.locator('[data-tab-start]').focus();
-  const order = [];
-  for (let i = 0; i < 3; i += 1) {
-    await page.keyboard.press('Tab');
-    order.push(await page.evaluate(() => {
-      const el = document.activeElement;
-      return el.matches('button.datum-section-header') ? 'header' : el.matches('.datum-toggletip') ? 'mark' : el.closest('.datum-section-body') ? 'body' : el.outerHTML.slice(0, 60);
-    }));
-  }
-  check('section: Tab goes header, mark, body', order.join() === 'header,mark,body', order.join());
-
-  // The mark never toggles the section, and the header's own keys do.
-  await mark.click();
-  const markOpen = await mark.getAttribute('aria-expanded');
-  check('section: a click on the mark opens its text and leaves the section open',
-    markOpen === 'true' && await header.getAttribute('aria-expanded') === 'true', `${markOpen}`);
-  await page.keyboard.press('Escape');
-  await mark.focus();
-  await page.keyboard.press('Enter');
-  check('section: Enter on the mark opens its text and does not toggle the section',
-    await mark.getAttribute('aria-expanded') === 'true' && await header.getAttribute('aria-expanded') === 'true');
-  await page.keyboard.press('Escape');
-  await header.focus();
-  await page.keyboard.press('Enter');
-  const shut = await section.evaluate((el) => ({ expanded: el.querySelector('button.datum-section-header').getAttribute('aria-expanded'), hidden: el.querySelector('.datum-section-body').getAttribute('hidden') }));
-  check('section: Enter on the header closes it, and its body is hidden until found', shut.expanded === 'false' && shut.hidden === 'until-found', JSON.stringify(shut));
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  const nextOne = await page.evaluate(() => document.activeElement.closest('.datum-section')?.querySelector('.datum-section-header-label, summary')?.textContent);
-  check('section: closed, Tab goes header, mark, then the next section', nextOne === 'Observed at simulation time', nextOne);
-  await header.focus();
-  await page.keyboard.press('Space');
-  check('section: Space on the header opens it again', await header.getAttribute('aria-expanded') === 'true');
-
-  // A press on the title text, or at the row's empty end, is the header's.
-  const title = await section.locator('.datum-section-header-label').boundingBox();
-  await page.mouse.click(title.x + 4, title.y + title.height / 2);
-  const afterTitle = await header.getAttribute('aria-expanded');
-  const row = await section.locator('.datum-section-header-row').boundingBox();
-  await page.mouse.click(row.x + row.width - 6, row.y + row.height / 2);
-  check('section: a press on the title or at the row\'s end toggles it', afterTitle === 'false' && await header.getAttribute('aria-expanded') === 'true', afterTitle);
-
-  // The mark's hit area starts at the title's end; hovering it is not hovering the header.
-  const geometry = await section.evaluate((el) => {
-    const label = el.querySelector('.datum-section-header-label');
-    const range = document.createRange();
-    range.selectNodeContents(label);
-    const lines = [...range.getClientRects()];
-    const last = lines[lines.length - 1];
-    const m = el.querySelector('.datum-toggletip').getBoundingClientRect();
-    return { textEnd: last.right, hitStart: m.left, markMiddle: m.top + m.height / 2, lineMiddle: last.top + last.height / 2 };
-  });
-  check('section: the mark\'s hit area starts at the title\'s end, on its line',
-    Math.abs(geometry.hitStart - geometry.textEnd) <= 1 && Math.abs(geometry.markMiddle - geometry.lineMiddle) <= 2, JSON.stringify(geometry));
-  await mark.hover();
-  const markHover = await section.locator('button.datum-section-header').evaluate((el) => getComputedStyle(el).backgroundColor);
-  await page.mouse.move(row.x + row.width - 6, row.y + row.height / 2);
-  const headerHover = await section.locator('button.datum-section-header').evaluate((el) => getComputedStyle(el).backgroundColor);
-  check('section: hovering the mark does not light the header; hovering the row does',
-    markHover === 'rgba(0, 0, 0, 0)' && headerHover !== 'rgba(0, 0, 0, 0)', `${markHover} | ${headerHover}`);
-
-  // Right to left, open points down and closed points to the inline end, the left (#300).
-  await section.evaluate((el) => el.setAttribute('dir', 'rtl'));
-  await page.waitForTimeout(300);
-  const rtlOpen = await header.evaluate(chevronPoints, '::before');
-  await header.click();
-  await page.waitForTimeout(300);
-  const rtlClosed = await header.evaluate(chevronPoints, '::before');
-  await header.click();
-  await section.evaluate((el) => el.removeAttribute('dir'));
-  check('section, right to left: the open chevron points down, the closed one to the left', rtlOpen === 'down' && rtlClosed === 'left', `${rtlOpen} | ${rtlClosed}`);
-  await cdp.detach();
-  await page.context().close();
-
-  // Without a mark, a section looks as a <details> one does: the same title coordinates, at every density.
-  for (const density of ['compact', 'touch']) {
-    const p = await open(hash({ density }));
-    const same = await p.evaluate(() => {
-      const section = [...document.querySelectorAll('.scr-studio-inspector .datum-section')][0];
-      const text = (node) => { const r = document.createRange(); r.selectNodeContents(node); const b = r.getBoundingClientRect(); return [b.left, b.top, b.height].map((v) => Math.round(v * 100) / 100); };
-      const label = section.querySelector('.datum-section-header-label');
-      const row = section.querySelector('.datum-section-header-row').getBoundingClientRect();
-      const now = { text: text(label), row: [row.left, row.top, row.width, row.height] };
-      const details = document.createElement('details');
-      details.className = 'datum-section';
-      details.open = true;
-      details.innerHTML = `<summary class="datum-section-header">${label.textContent}</summary>`;
-      section.before(details);
-      section.style.display = 'none';
-      const summary = details.querySelector('summary');
-      const sb = summary.getBoundingClientRect();
-      const then = { text: text(summary), row: [sb.left, sb.top, sb.width, sb.height] };
-      return { now, then };
-    });
-    check(`section: the button form puts the title where a summary does (${density})`, JSON.stringify(same.now) === JSON.stringify(same.then), JSON.stringify(same));
-    await p.context().close();
-  }
-
-  // Japanese, a long title in a narrow section: the mark stays after the last word.
-  const ja = await open(hash({ page: 'components', locale: 'ja' }));
-  const wrapped = await ja.evaluate(() => [...document.querySelectorAll('[data-testid="section-help-states"] .datum-section-header-text')]
-    .filter((line) => line.querySelector('.datum-toggletip'))
-    .map((line) => {
-      const range = document.createRange();
-      range.selectNodeContents(line.querySelector('.datum-section-header-label'));
-      const lines = [...range.getClientRects()];
-      const last = lines[lines.length - 1];
-      const m = line.querySelector('.datum-toggletip').getBoundingClientRect();
-      return { lines: new Set(lines.map((l) => Math.round(l.top))).size, after: m.left >= last.right - 1 && Math.abs(m.top + m.height / 2 - (last.top + last.height / 2)) <= 2 };
-    }));
-  check('section, Japanese: the mark is after the last word on its line, also when the title wraps',
-    wrapped.some((w) => w.lines > 1) && wrapped.every((w) => w.after), JSON.stringify(wrapped));
-  await ja.context().close();
-}
+// --- Subheadings; Section: a toggletip after its title, and the button form it needs (decisions/0041, #56) -------
+await panelAndSectionChecks({ hash, studio, check, open, chevronPoints });
 
 // --- A segment's target is the control's full height, wrapped too (#246) -------------------
 await segmentedControlChecks({ hash, check, open });

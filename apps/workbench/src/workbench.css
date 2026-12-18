@@ -370,7 +370,7 @@
     grid-template-columns: 9rem repeat(var(--cols), minmax(10rem, 1fr));
   }
 
-  /* A cell as narrow as a dock: a property grid in it stacks its rows, as in a narrow panel (layout.css). */
+  /* A cell as narrow as a dock: a property grid in it stacks its rows, as in a narrow panel (property-grid.css). */
   .wb-toggletip-dock {
     container-type: inline-size;
   }
@@ -409,7 +409,7 @@
     padding: var(--datum-space-16);
   }
 
-  /* A product's own label | field grid, on the property grid's label column (layout.css). */
+  /* A product's own label | field grid, on the property grid's label column (property-grid.css). */
   .wb-label-grid {
     display: grid;
     grid-template-columns: minmax(var(--datum-property-label-width, 7rem), min-content) minmax(0, 1fr);

@@ -270,7 +270,7 @@ bar and change its text, so the live region is in the page first; pass the actio
 and replace the message when you withdraw it. When something went wrong, give it a `tone`
 (`decisions/0058-a-messages-tone-and-one-place-to-say-it.md`). Give each message a `messageKey` if the
 same words can come twice. Announce a changed count there, or in your own polite region, on the person's action or at a
-milestone, not on every tick. A page without React writes the markup in `layout.css`'s header, as
+milestone, not on every tick. A page without React writes the markup in the headers of `status-bar.css`, `status-bar-button.css` and `status-bar-message.css`, as
 `vanilla.html` does: it keeps the `role="status"` element empty, with no white space in it and with
 `tabindex="-1"`, says a message by replacing that element's child with a new element, sets or
 removes `data-tone` on the `role="status"` element with each message, and, when it removes the action while the action has focus, first calls `.focus()` on the message text.

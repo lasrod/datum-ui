@@ -54,7 +54,7 @@
  *     tabindex="-1">https://example.org/r/0412<span class="datum-visually-hidden"> (opens in a new tab)</span></a></span></td>
  *
  * A cell may list several items, one per line, each naming an object of the product (#261, decisions/0069): a
- * mark in a fixed slot (optional), a reference that opens the object (layout.css, inline), the item's text and
+ * mark in a fixed slot (optional), a reference that opens the object (subject-commit-and-reference.css, inline), the item's text and
  * its meta. The cell's text box is a span, so the list is spans with the list roles, which a screen reader counts.
  * A wrapped line starts under the text. The reference of the item the product has selected, while the row stays
  * chosen, has aria-current="true". The references are reached as the links are, ← and → going along every

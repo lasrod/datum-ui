@@ -263,8 +263,8 @@
     {
       "name": "Property grid",
       "exports": ["PropertyGrid", "PropertyRow"],
-      "react": ["packages/react/src/Layout.tsx"],
-      "css": ["packages/css/src/layout.css", "packages/css/src/components/quantity/quantity.css"],
+      "react": ["packages/react/src/components/property-grid/PropertyGrid.tsx"],
+      "css": ["packages/css/src/components/property-grid/property-grid.css", "packages/css/src/components/quantity/quantity.css"],
       "tests": ["packages/react/src/components/quantity/Quantity.test.tsx", "packages/react/src/components/list/List.test.tsx"],
       "matrix": ["Property grid"],
       "html": [
@@ -278,9 +278,9 @@
     {
       "name": "Subject, commit and reference",
       "exports": ["Subject", "CommitBar", "ReferenceLink"],
-      "react": ["packages/react/src/Layout.tsx"],
-      "css": ["packages/css/src/layout.css"],
-      "tests": ["packages/react/src/datum.test.tsx"],
+      "react": ["packages/react/src/components/subject-commit-and-reference/SubjectCommitAndReference.tsx"],
+      "css": ["packages/css/src/components/subject-commit-and-reference/subject-commit-and-reference.css"],
+      "tests": ["packages/react/src/components/subject-commit-and-reference/SubjectCommitAndReference.test.tsx"],
       "matrix": ["Subject, commit and reference"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-panel-subject" },
@@ -338,8 +338,8 @@
     {
       "name": "Status",
       "exports": ["Status"],
-      "react": ["packages/react/src/Layout.tsx"],
-      "css": ["packages/css/src/layout.css"],
+      "react": ["packages/react/src/components/status/Status.tsx"],
+      "css": ["packages/css/src/components/status/status.css"],
       "tests": [],
       "matrix": ["Status"],
       "html": [
@@ -518,7 +518,7 @@
       "exports": ["Popover"],
       "react": ["packages/react/src/components/popover/Popover.tsx"],
       "css": ["packages/css/src/components/popover/popover.css"],
-      "tests": ["packages/react/src/components/popover/Popover.test.tsx", "packages/react/src/datum.test.tsx", "packages/react/src/StatusBar.test.tsx"],
+      "tests": ["packages/react/src/components/popover/Popover.test.tsx", "packages/react/src/datum.test.tsx", "packages/react/src/components/status-bar-button/StatusBarButton.test.tsx"],
       "matrix": ["Popover"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-popover" }
@@ -650,9 +650,9 @@
     {
       "name": "Toolbar",
       "exports": ["Toolbar", "ToolbarGroup", "ToolbarSpacer"],
-      "react": ["packages/react/src/Layout.tsx"],
-      "css": ["packages/css/src/layout.css"],
-      "tests": ["packages/react/src/datum.test.tsx"],
+      "react": ["packages/react/src/components/toolbar/Toolbar.tsx"],
+      "css": ["packages/css/src/components/toolbar/toolbar.css"],
+      "tests": ["packages/react/src/components/toolbar/Toolbar.test.tsx"],
       "matrix": ["Toolbar and status bar"],
       "html": [
         { "in": "packages/css/examples/workspace.html", "contains": "datum-toolbar" }
@@ -660,16 +660,16 @@
       "contract": ["Keyboard"],
       "decisions": [],
       "keyboard": [
-        { "in": "packages/react/src/datum.test.tsx", "label": "keeps a single tab stop for its buttons" }
+        { "in": "packages/react/src/components/toolbar/Toolbar.test.tsx", "label": "keeps a single tab stop for its buttons" }
       ],
       "screenReaders": []
     },
     {
       "name": "Status bar",
       "exports": ["StatusBar", "StatusBarSpacer"],
-      "react": ["packages/react/src/Layout.tsx"],
-      "css": ["packages/css/src/layout.css"],
-      "tests": ["packages/react/src/StatusBar.test.tsx"],
+      "react": ["packages/react/src/components/status-bar/StatusBar.tsx"],
+      "css": ["packages/css/src/components/status-bar/status-bar.css"],
+      "tests": ["packages/react/src/components/status-bar/StatusBar.test.tsx"],
       "matrix": ["Toolbar and status bar"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-statusbar" }
@@ -682,9 +682,9 @@
     {
       "name": "Status-bar button",
       "exports": ["StatusBarButton"],
-      "react": ["packages/react/src/Layout.tsx"],
-      "css": ["packages/css/src/layout.css"],
-      "tests": ["packages/react/src/StatusBar.test.tsx"],
+      "react": ["packages/react/src/components/status-bar-button/StatusBarButton.tsx"],
+      "css": ["packages/css/src/components/status-bar-button/status-bar-button.css"],
+      "tests": ["packages/react/src/components/status-bar-button/StatusBarButton.test.tsx"],
       "matrix": ["Status-bar button"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-statusbar-button" }
@@ -694,16 +694,16 @@
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "status-bar button: Tab reaches it and Enter opens its popover" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "status-bar button: Escape closes it and returns focus" },
-        { "in": "packages/react/src/StatusBar.test.tsx", "label": "passes button props through: aria-expanded, a click, Enter and Space" }
+        { "in": "packages/react/src/components/status-bar-button/StatusBarButton.test.tsx", "label": "passes button props through: aria-expanded, a click, Enter and Space" }
       ],
       "screenReaders": []
     },
     {
       "name": "Status-bar message",
       "exports": ["StatusBarMessage"],
-      "react": ["packages/react/src/Layout.tsx"],
-      "css": ["packages/css/src/layout.css"],
-      "tests": ["packages/react/src/StatusBar.test.tsx"],
+      "react": ["packages/react/src/components/status-bar-message/StatusBarMessage.tsx"],
+      "css": ["packages/css/src/components/status-bar-message/status-bar-message.css", "packages/css/src/components/status-bar-button/status-bar-button.css"],
+      "tests": ["packages/react/src/components/status-bar-message/StatusBarMessage.test.tsx"],
       "matrix": ["Status-bar message"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-statusbar-message" }
@@ -718,9 +718,9 @@
     {
       "name": "Panel and section",
       "exports": ["Panel", "Section"],
-      "react": ["packages/react/src/Layout.tsx"],
-      "css": ["packages/css/src/layout.css"],
-      "tests": ["packages/react/src/Section.test.tsx"],
+      "react": ["packages/react/src/components/panel-and-section/PanelAndSection.tsx"],
+      "css": ["packages/css/src/components/panel-and-section/panel-and-section.css"],
+      "tests": ["packages/react/src/components/panel-and-section/Section.test.tsx"],
       "matrix": ["Panel and section"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-section" },
@@ -729,11 +729,11 @@
       "contract": ["Panels"],
       "decisions": ["0041", "0059"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "section: Tab goes header, mark, body" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "section: Enter on the mark opens its text" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "section: Enter on the header closes it" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "section: Space on the header opens it again" },
-        { "in": "packages/react/src/Section.test.tsx", "label": "toggles with a click, Enter and Space" }
+        { "in": "apps/workbench/src/components/panel-and-section/panel-and-section.checks.mjs", "label": "section: Tab goes header, mark, body" },
+        { "in": "apps/workbench/src/components/panel-and-section/panel-and-section.checks.mjs", "label": "section: Enter on the mark opens its text" },
+        { "in": "apps/workbench/src/components/panel-and-section/panel-and-section.checks.mjs", "label": "section: Enter on the header closes it" },
+        { "in": "apps/workbench/src/components/panel-and-section/panel-and-section.checks.mjs", "label": "section: Space on the header opens it again" },
+        { "in": "packages/react/src/components/panel-and-section/Section.test.tsx", "label": "toggles with a click, Enter and Space" }
       ],
       "screenReaders": []
     }

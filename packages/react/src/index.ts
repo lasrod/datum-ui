@@ -34,26 +34,14 @@ export {
   type ConsequencePopoverProps,
   type ConsequenceUndo,
 } from './components/consequence-popover/ConsequencePopover';
-export {
-  Toolbar,
-  ToolbarGroup,
-  ToolbarSpacer,
-  Panel,
-  Section,
-  Subject,
-  CommitBar,
-  ReferenceLink,
-  PropertyGrid,
-  PropertyRow,
-  Status,
-  StatusBar,
-  StatusBarSpacer,
-  StatusBarButton,
-  StatusBarMessage,
-  type StatusBarButtonProgress,
-  type StatusBarButtonTone,
-  type Tone,
-} from './Layout';
+export { Toolbar, ToolbarGroup, ToolbarSpacer } from './components/toolbar/Toolbar';
+export { Panel, Section } from './components/panel-and-section/PanelAndSection';
+export { Subject, CommitBar, ReferenceLink } from './components/subject-commit-and-reference/SubjectCommitAndReference';
+export { PropertyGrid, PropertyRow } from './components/property-grid/PropertyGrid';
+export { Status, type Tone } from './components/status/Status';
+export { StatusBar, StatusBarSpacer } from './components/status-bar/StatusBar';
+export { StatusBarButton, type StatusBarButtonProgress, type StatusBarButtonTone } from './components/status-bar-button/StatusBarButton';
+export { StatusBarMessage } from './components/status-bar-message/StatusBarMessage';
 export { ListBox, type ListGroup, type ListItem, type ListRowAction } from './components/list/List';
 export { Tree, treeRows, treeTarget, type TreeHandle, type TreeNode, type TreePart, type TreeRow, type TreeTarget } from './components/tree/Tree';
 export { Table, tableColumns, type TableColumn, type TableHandle, type TableSort, type TableSortDirection } from './components/table/Table';

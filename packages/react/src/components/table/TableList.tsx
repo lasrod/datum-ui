@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef, MouseEvent, ReactNode } from 'react';
 import { cx } from '../../internal';
-import { ReferenceLink } from '../../Layout';
+import { ReferenceLink } from '../../components/subject-commit-and-reference/SubjectCommitAndReference';
 
 export type TableListProps = Omit<ComponentPropsWithRef<'span'>, 'role'> & {
   /** The items, each a `TableListItem`. */

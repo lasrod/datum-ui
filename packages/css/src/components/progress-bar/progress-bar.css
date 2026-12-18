@@ -25,7 +25,7 @@
  *       <span>9 of 12 checked</span>
  *     </span>
  *
- * In a status-bar button (layout.css) the same rail is a bare track, hidden from
+ * In a status-bar button (status-bar-button.css) the same rail is a bare track, hidden from
  * assistive technology, with no role: a progressbar is not valid inside a button.
  *
  * The value is always text as well as a fill: the track is decorative.

@@ -13,6 +13,17 @@ Known gaps, found while building v0.2. Highest value first.
   panel sits in a named section. Possibly a rule quirk; a `div` would avoid it.
 
 ## Components
+- The Layout family's folders (#60): the status-bar browser checks are still one section in `interact.mjs`, a single
+  sequence over the status-bar button, its message, the bar and the progress bar's inline value; splitting it per
+  folder means opening its pages again for each part. The Status-bar button row lists `status-bar-button.css` alone,
+  although its count's rail is drawn by `progress-bar.css` and its reason by `tooltip.css`. The
+  `ui-component-engineer` agent's definition still says component CSS is `packages/css/src/*.css`.
+- Pages (#61): the rows that moved before the pages began have none yet: Choice field, Select, List, Tree, Table,
+  External link, Code block, Progress bar, Steps, Time-series chart, Notice, Toggletip, Consequence popover, Splitter
+  and rail, Workspace.
+- `Dialog.test.tsx`, "a dialog that takes another's place inside a third returns to its `returnFocus`": failed once
+  in a full `pnpm check` (the packages' tests run in parallel) and passed on its own and in the next two full runs. A
+  timing flake, like those in #106.
 - The overlays' folders (#60): a menu, a menu bar's menus, a context menu and a select's list are drawn on the popover's
   surface, so `components/menu.css` needs `components/popover.css` with it, and an item's reason or help
   `components/tooltip.css`; the Menu rows list them. The Select row lists `select.css` alone, as it did before the

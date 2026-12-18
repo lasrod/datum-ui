@@ -1,0 +1,90 @@
+/* Property grid
+ *
+ * Label | value | unit columns shared by every row in the grid, so values and
+ * units line up down the panel (DESIGN-SPEC §3, "stable value/unit columns").
+ *
+ *   <dl class="datum-property-grid">
+ *     <div class="datum-property-row">
+ *       <dt>Speed</dt>
+ *       <dd class="datum-quantity">
+ *         <span class="datum-quantity-value">42.0</span>
+ *         <span class="datum-quantity-unit">km/h</span>
+ *       </dd>
+ *     </div>
+ *   </dl>
+ * A quantity, read-only or editable, sits on these tracks (quantity.css). Any other
+ * control in the value cell spans value and unit.
+ * The label column has one width, so separate grids in a panel line up, and grows
+ * only for a single word too long for it. A composition with long labels and room to
+ * spare sets --datum-property-label-width. The unit column has a shared minimum for
+ * the same reason: past four characters, it grows for that group.
+ * data-values="text": the values are words, not quantities, so they start-align.
+ */
+@layer datum.components {
+  .datum-property-grid {
+    /* Four characters of unit, plus the inset and border its cell adds. */
+    --_unit: minmax(calc(var(--datum-quantity-unit-width, 4ch) + var(--datum-space-8) + var(--datum-stroke-structural)), max-content);
+    display: grid;
+    grid-template-columns: minmax(var(--datum-property-label-width, 7rem), min-content) minmax(min-content, 1fr) var(--_unit);
+    column-gap: var(--datum-space-8);
+    row-gap: var(--datum-row-gap);
+    align-items: center;
+    margin: 0;
+  }
+
+  .datum-property-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    min-block-size: calc(var(--datum-control-height) - var(--datum-space-8));
+  }
+
+  /* Labels wrap between words, never inside one: keep-all holds a Japanese word
+   * together, and the column grows to fit it. */
+  .datum-property-row > :is(dt, .datum-property-label) {
+    margin: 0;
+    color: var(--datum-text-secondary);
+    overflow-wrap: break-word;
+    word-break: keep-all;
+  }
+
+  .datum-property-row > :is(dd, .datum-property-value) {
+    margin: 0;
+    min-inline-size: 0;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .datum-property-grid[data-values="text"] > .datum-property-row > dd {
+    grid-column: 2 / -1;
+    text-align: start;
+    white-space: normal;
+  }
+
+  /* A control in the value cell spans value + unit columns; the control carries its own unit. */
+  .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented) {
+    grid-column: 2 / -1;
+    text-align: start;
+    white-space: normal;
+  }
+
+  /* A narrow panel stacks label over value, so controls keep their width. */
+  @container (max-width: 19.5rem) {
+    .datum-property-grid {
+      grid-template-columns: minmax(0, 1fr) var(--_unit);
+    }
+
+    .datum-property-row > :is(dt, .datum-property-label) {
+      grid-column: 1 / -1;
+    }
+
+    /* Words under their label too: in the stacked grid, column 2 is the unit's, and a long value placed
+     * there took the whole width from the label's column and stood a gap in from the label. */
+    .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented),
+    .datum-property-grid[data-values="text"] > .datum-property-row > dd {
+      grid-column: 1 / -1;
+    }
+  }
+}

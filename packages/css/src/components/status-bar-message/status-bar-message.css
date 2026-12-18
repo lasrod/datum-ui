@@ -1,0 +1,119 @@
+/* Status-bar message: what just happened, in the status bar's flexible middle (status-bar.css), with at
+ * most one action, a status-bar button (status-bar-button.css).
+ *
+ *   <span class="datum-statusbar-message">
+ *     <span class="datum-statusbar-message-text" role="status" tabindex="-1"></span>
+ *   </span>
+ *
+ * The message slot is the bar's flexible middle, in place of .datum-statusbar-spacer.
+ * It is in the page from the start, with its role="status" text empty, as above. Say
+ * something by putting a new element in it, and at most one action after it, outside
+ * the live region:
+ *
+ *     <span class="datum-statusbar-message">
+ *       <span class="datum-statusbar-message-text" role="status" tabindex="-1"><span>Moved G3 under S1</span></span>
+ *       <button type="button" class="datum-statusbar-button"><span class="datum-statusbar-button-label">Undo</span></button>
+ *     </span>
+ *
+ * What was refused or failed has data-tone="error" on the .datum-statusbar-message-text, and what was done with
+ * a loss has "warning": the status shape and colour. Set it with the text, and remove it with the next message. The words say what
+ * went wrong, as a button's do (decisions/0058).
+ *
+ * The next message replaces the last and nothing times out. A new element each time,
+ * not new text in the old one, so the same words said twice are announced twice. When
+ * you remove the action while it has focus, first call .focus() on the message text
+ * (that is what its tabindex is for), so focus does not fall to the body. A long
+ * message wraps onto its own row, and onto more lines there; the action is never cut
+ * (decisions/0037).
+ */
+@layer datum.components {
+  /* A message and at most one action, in the bar's flexible middle. Empty, it is the
+   * spacer. A message that does not fit beside the other items takes a row of its own,
+   * and wraps there if it is longer than the bar: it is never cut, since a cut message
+   * has no other route to its text. Each line is a 24px row. */
+  .datum-statusbar-message {
+    display: flex;
+    /* Beside a message of several lines, the action is on the last, after the words. */
+    align-items: end;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  /* What just happened ranks above the standing states beside it: primary text. It
+   * has a button's inset, so its focus ring is inside the row and clear of the words. */
+  .datum-statusbar-message-text {
+    min-inline-size: 0;
+    padding-inline: var(--datum-space-4);
+    border-radius: var(--datum-radius-control);
+    color: var(--datum-text-primary);
+    /* A line of a wrapped message is a row of the bar. */
+    line-height: 24px;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  /* A message with a tone (data-tone): the status shape 4px before the words, in the first line's middle, and
+   * every line of a long one clear of it. Empty, it draws none. */
+  .datum-statusbar-message-text[data-tone] {
+    position: relative;
+    padding-inline-start: calc(2 * var(--datum-space-4) + var(--datum-space-8));
+  }
+
+  .datum-statusbar-message-text[data-tone]::before {
+    position: absolute;
+    inset-inline-start: var(--datum-space-4);
+    inset-block-start: calc((1lh - 8px) / 2);
+  }
+
+  .datum-statusbar-message-text[data-tone]:empty::before {
+    display: none;
+  }
+
+  /* Empty, it takes no room: the slot's start is the next item's gap. */
+  .datum-statusbar-message-text:empty {
+    padding-inline: 0;
+  }
+
+  /* It takes focus when its action goes while focused (StatusBarMessage). */
+  .datum-statusbar-message-text:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .datum-statusbar-message > .datum-statusbar-button {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .datum-statusbar-message-text[data-tone]::before {
+    content: "";
+    flex: none;
+    inline-size: 8px;
+    block-size: 8px;
+    background: currentColor;
+  }
+
+  .datum-statusbar-message-text[data-tone="warning"] {
+    color: var(--datum-status-warning);
+  }
+
+  .datum-statusbar-message-text[data-tone="warning"]::before {
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+
+  .datum-statusbar-message-text[data-tone="error"] {
+    color: var(--datum-status-error);
+  }
+
+  .datum-statusbar-message-text[data-tone="error"]::before {
+    rotate: 45deg;
+    scale: 0.85;
+  }
+
+  @media (forced-colors: active) {
+    .datum-statusbar-message-text[data-tone]::before {
+      background: CanvasText;
+    }
+  }
+}

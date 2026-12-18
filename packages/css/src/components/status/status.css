@@ -1,0 +1,116 @@
+/* Status: text with a shape cue, so it never relies on colour alone, and what a button did, beside it.
+ *
+ *   <span class="datum-status" data-tone="success">Saved</span>
+ *
+ * data-tone is success, warning, error or info; without it the status is neutral. A tone repeats what the
+ * words say: write the condition in them, because the glyph is not in the accessibility tree.
+ */
+@layer datum.components {
+  /* Status is never colour alone: a shape glyph plus text. Brand accent is never "healthy". */
+  .datum-status {
+    /* One row, which stays centred where the status is made taller than it, as in a status bar; in the
+       row the glyph starts at the words' top, so it can sit on their first line. */
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-content: center;
+    align-items: start;
+    justify-content: start;
+    gap: var(--datum-space-4);
+    color: var(--datum-text-secondary);
+    line-break: strict;
+  }
+
+  /* Japanese breaks between phrases where the browser can tell them apart, as in a dialog (dialog.css). */
+  .datum-status:lang(ja) {
+    word-break: auto-phrase;
+    overflow-wrap: anywhere; /* A phrase longer than the room still wraps. */
+  }
+
+  /* On the first line when the words wrap, not between the lines (#155). */
+  .datum-status::before {
+    /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the 8px is the glyph's size, not a gap. */
+    margin-block-start: calc((1lh - var(--_datum-status-glyph, 8px)) / 2);
+  }
+
+  .datum-status::before {
+    content: "";
+    flex: none;
+    inline-size: 8px;
+    block-size: 8px;
+    background: currentColor;
+  }
+
+  /* What a button did, beside it, where the status bar cannot be seen, as in a modal dialog
+   * (decisions/0060, #156). The live region is in the page from the start, empty, and takes what the row
+   * leaves, so a result of one line moves nothing as it comes or goes. The same result again is a new element in it.
+   *   <div class="datum-action-row"><button type="button" class="datum-button">Copy code</button><span
+   *     class="datum-action-result" role="status"><span class="datum-status" data-tone="success">Pairing code copied.</span></span></div>
+   * For a button in a dialog's actions, the region comes first in them and the buttons are in a row after it:
+   *   <div class="datum-dialog-actions"><span class="datum-action-result" role="status"></span><div
+   *     class="datum-action-row"><button …>Copy packet</button><button …>Close</button></div></div> */
+  .datum-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-4) var(--datum-space-8);
+  }
+
+  .datum-dialog-actions > .datum-action-row {
+    justify-content: flex-end;
+  }
+
+  /* 8em is the least a message is read in. With less beside the buttons it has a line of its own, kept while
+   * it is empty. */
+  .datum-action-result {
+    flex: 1 1 8em;
+    min-block-size: 1lh;
+    align-self: center; /* In a dialog's actions, whose items stretch. */
+    min-inline-size: 0;
+  }
+
+  .datum-action-result > .datum-status {
+    vertical-align: top;
+  }
+
+  .datum-status[data-tone="success"] {
+    color: var(--datum-status-success);
+  }
+
+  .datum-status[data-tone="success"]::before {
+    border-radius: 50%;
+  }
+
+  .datum-status[data-tone="warning"] {
+    color: var(--datum-status-warning);
+  }
+
+  .datum-status[data-tone="warning"]::before {
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+
+  .datum-status[data-tone="error"] {
+    color: var(--datum-status-error);
+  }
+
+  .datum-status[data-tone="error"]::before {
+    rotate: 45deg;
+    scale: 0.85;
+  }
+
+  .datum-status[data-tone="info"] {
+    color: var(--datum-status-info);
+  }
+
+  .datum-status[data-tone="info"]::before {
+    --_datum-status-glyph: 10px;
+    border-radius: var(--datum-optical-offset-1);
+    inline-size: 3px;
+    block-size: var(--_datum-status-glyph);
+  }
+
+  @media (forced-colors: active) {
+    .datum-status::before {
+      background: CanvasText;
+    }
+  }
+}

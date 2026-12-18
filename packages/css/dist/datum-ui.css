@@ -433,7 +433,7 @@
  * scroll of what holds the button. One open at a time, toggletips included. An icon-only
  * button shows its reason where its name tooltip would be; the name stays in aria-label.
  * vanilla.html has a script that does this. The same markup and rules serve a status-bar
- * button (layout.css) and a checkbox (checkbox.css).
+ * button (status-bar-button.css) and a checkbox (checkbox.css).
  */
 @layer datum.components {
   .datum-button {
@@ -2536,33 +2536,23 @@
     outline-offset: calc(-1 * var(--datum-stroke-structural));
   }
 }
-/* Structure: toolbar, panel (dock), section, property grid, status bar, status text.
+/* Toolbar
  *
- * Regions are blocks of surface.panel on the frame (surface.frame), with the
- * structural radius and an 8px gap between them: the step in surface separates
- * them, so no rule runs between regions. Inside a region, where two neighbours need
- * separating, exactly one of them owns the 1px rule; where spacing already
- * separates them, there is no rule (DESIGN-SPEC §2, decisions/0018).
+ *   <div class="datum-toolbar" role="toolbar" aria-label="Scenario">
+ *     <div class="datum-toolbar-group">…buttons…</div>
+ *     <div class="datum-toolbar-spacer"></div>
+ *     <div class="datum-toolbar-group">…</div>
+ *   </div>
+ * Groups are separated by space, not rules. One Tab stop for the whole toolbar
+ * with arrow-key movement (WAI-ARIA toolbar) is supplied by the React component.
+ * When the groups do not fit, whole groups wrap onto another row: a toolbar never
+ * hides a control behind an invisible scroll.
  *
- * Every region starts and ends its content 12px from the frame (space.12): that
- * shared inset is the datum line the frame hangs from. Tabs reach it with their text.
+ * A toolbar is the head of a block, so it has the block's surface and no rule under
+ * it. The project bar above the regions belongs to the frame instead: data-frame
+ * puts it on the frame's surface.
  */
 @layer datum.components {
-  /* --- Toolbar --------------------------------------------------------------
-   *   <div class="datum-toolbar" role="toolbar" aria-label="Scenario">
-   *     <div class="datum-toolbar-group">…buttons…</div>
-   *     <div class="datum-toolbar-spacer"></div>
-   *     <div class="datum-toolbar-group">…</div>
-   *   </div>
-   * Groups are separated by space, not rules. One Tab stop for the whole toolbar
-   * with arrow-key movement (WAI-ARIA toolbar) is supplied by the React component.
-   * When the groups do not fit, whole groups wrap onto another row: a toolbar never
-   * hides a control behind an invisible scroll.
-   *
-   * A toolbar is the head of a block, so it has the block's surface and no rule under
-   * it. The project bar above the regions belongs to the frame instead: data-frame
-   * puts it on the frame's surface.
-   */
   .datum-toolbar {
     display: flex;
     align-items: center;
@@ -2601,24 +2591,37 @@
   .datum-toolbar-group > .datum-toolbar-label:first-child {
     padding-inline-start: 0;
   }
-
-  /* --- Panel (dock) ---------------------------------------------------------
-   *   <section class="datum-panel" aria-labelledby="insp-title">
-   *     <header class="datum-panel-header">
-   *       <h2 id="insp-title" class="datum-panel-title">Inspector</h2>
-   *       <div class="datum-panel-actions">…</div>
-   *     </header>
-   *     <div class="datum-panel-body">…</div>
-   *     <footer class="datum-panel-footer">…</footer>     optional, never scrolls
-   *   </section>
-   * The title is the region's name, or the object it shows: put a
-   * .datum-panel-subject and a .datum-panel-meta inside it for the second.
-   * The header owns no rule: the title and spacing separate it from the body.
-   *
-   * One type anchor per region (decisions/0018): the subject at heading size, a
-   * region's name at prose size, section headers at control size, all semibold, so
-   * each ranks above the regular, secondary labels under it.
-   */
+}
+/* Panel and section: a docked region, the collapsible groups inside it, and the subheadings between
+ * parts that do not collapse.
+ *
+ * Regions are blocks of surface.panel on the frame (surface.frame), with the
+ * structural radius and an 8px gap between them: the step in surface separates
+ * them, so no rule runs between regions. Inside a region, where two neighbours need
+ * separating, exactly one of them owns the 1px rule; where spacing already
+ * separates them, there is no rule (DESIGN-SPEC §2, decisions/0018).
+ *
+ * Every region starts and ends its content 12px from the frame (space.12): that
+ * shared inset is the datum line the frame hangs from. Tabs reach it with their text.
+ *
+ *   <section class="datum-panel" aria-labelledby="insp-title">
+ *     <header class="datum-panel-header">
+ *       <h2 id="insp-title" class="datum-panel-title">Inspector</h2>
+ *       <div class="datum-panel-actions">…</div>
+ *     </header>
+ *     <div class="datum-panel-body">…</div>
+ *     <footer class="datum-panel-footer">…</footer>     optional, never scrolls
+ *   </section>
+ * The title is the region's name, or the object it shows: put a
+ * .datum-panel-subject and a .datum-panel-meta inside it for the second
+ * (subject-commit-and-reference.css).
+ * The header owns no rule: the title and spacing separate it from the body.
+ *
+ * One type anchor per region (decisions/0018): the subject at heading size, a
+ * region's name at prose size, section headers at control size, all semibold, so
+ * each ranks above the regular, secondary labels under it.
+ */
+@layer datum.components {
   .datum-panel {
     display: flex;
     flex-direction: column;
@@ -2653,25 +2656,6 @@
     font-weight: var(--datum-font-weight-semibold);
   }
 
-  /* The object a panel shows outranks every other heading in the panel. */
-  .datum-panel-subject {
-    font-size: var(--datum-type-heading-size);
-    line-height: var(--datum-type-heading-line-height);
-  }
-
-  .datum-panel-subject:focus-visible {
-    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
-    outline-offset: var(--datum-optical-offset-2);
-  }
-
-  .datum-panel-meta {
-    color: var(--datum-text-secondary);
-    font-size: var(--datum-type-metadata-size);
-    line-height: var(--datum-type-metadata-line-height);
-    font-weight: var(--datum-font-weight-regular);
-    white-space: nowrap;
-  }
-
   .datum-panel-actions {
     display: flex;
     align-items: center;
@@ -2696,82 +2680,6 @@
     flex: none;
     padding: var(--datum-space-8) var(--datum-space-12);
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
-  }
-
-  /* Pending changes: what is pending, then the actions on it. The note takes the row
-   * beside them, and wraps above them when it must. */
-  .datum-commit {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--datum-space-8);
-    inline-size: 100%;
-  }
-
-  .datum-commit-note {
-    flex: 1 1 4rem;
-    margin: 0;
-  }
-
-  /* A reference to the object that owns some data: a link in the value column, flush
-   * with it. The colour stays the text's, because the accent already means selected in
-   * a property panel, and the underline carries the affordance. The row keeps the
-   * height of its neighbours: the list's row height, which is 48px at touch. */
-  .datum-reference {
-    min-block-size: var(--datum-list-row-height);
-    margin-inline-end: calc(-1 * var(--datum-control-pad-inline));
-    font-weight: var(--datum-font-weight-regular);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-
-  .datum-reference.datum-mono {
-    font-family: var(--datum-font-family-mono);
-  }
-
-  /* Inside a heading or a sentence (decisions/0059, #147): the text's own size, weight, colour and line
-   * height, so the line is no taller than without it. It is the text's height at every density (WCAG 2.5.8
-   * lets a target in a sentence be), so give a reference on a row of its own the other form.
-   * A browser lays a button out as one box: a long reference wraps in itself, and punctuation after it can
-   * start a line. Put a short reference and its punctuation in one <span style="white-space: nowrap">.
-   *   <h3>Details of <button type="button" class="datum-button datum-reference" data-variant="ghost" data-inline>G7</button></h3> */
-  .datum-reference[data-inline] {
-    display: inline-block;
-    min-inline-size: 0;
-    min-block-size: 0;
-    max-inline-size: 100%;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: var(--datum-optical-offset-2);
-    background: none;
-    font-weight: inherit;
-    text-align: start;
-    text-decoration-thickness: var(--datum-stroke-structural);
-    white-space: normal;
-    overflow-wrap: anywhere;
-    user-select: text; /* Copied with the sentence it is in. */
-  }
-
-  /* The monospace face has one weight, and another would be drawn as a synthetic bold. */
-  .datum-reference.datum-mono[data-inline] {
-    font-weight: var(--datum-font-weight-regular);
-  }
-
-  .datum-reference[data-inline]:not(:disabled, [aria-disabled="true"]) {
-    color: inherit;
-  }
-
-  .datum-reference[data-inline]:not(:disabled, [aria-disabled="true"]):is(:hover, :active) {
-    text-decoration-thickness: calc(2 * var(--datum-stroke-structural));
-  }
-
-  .datum-reference[data-inline]:not(:disabled, [aria-disabled="true"]):active {
-    background: var(--datum-surface-pressed);
-  }
-
-  .datum-reference[data-inline]:focus-visible {
-    outline-offset: var(--datum-optical-offset-1);
   }
 
   /* --- Subheading ------------------------------------------------------------
@@ -2977,28 +2885,130 @@
   .datum-section-body[hidden] {
     padding: 0;
   }
+}
+/* Subject, commit and reference: what a panel is about, its pending changes, and a reference to the
+ * object that owns some data. The subject and its kind go in a panel's title (panel-and-section.css);
+ * a reference is a ghost button (button.css).
+ */
+@layer datum.components {
+  /* The object a panel shows outranks every other heading in the panel. */
+  .datum-panel-subject {
+    font-size: var(--datum-type-heading-size);
+    line-height: var(--datum-type-heading-line-height);
+  }
 
-  /* --- Property grid --------------------------------------------------------
-   * Label | value | unit columns shared by every row in the grid, so values and
-   * units line up down the panel (DESIGN-SPEC §3, "stable value/unit columns").
-   *
-   *   <dl class="datum-property-grid">
-   *     <div class="datum-property-row">
-   *       <dt>Speed</dt>
-   *       <dd class="datum-quantity">
-   *         <span class="datum-quantity-value">42.0</span>
-   *         <span class="datum-quantity-unit">km/h</span>
-   *       </dd>
-   *     </div>
-   *   </dl>
-   * A quantity, read-only or editable, sits on these tracks (quantity.css). Any other
-   * control in the value cell spans value and unit.
-   * The label column has one width, so separate grids in a panel line up, and grows
-   * only for a single word too long for it. A composition with long labels and room to
-   * spare sets --datum-property-label-width. The unit column has a shared minimum for
-   * the same reason: past four characters, it grows for that group.
-   * data-values="text": the values are words, not quantities, so they start-align.
-   */
+  .datum-panel-subject:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: var(--datum-optical-offset-2);
+  }
+
+  .datum-panel-meta {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    font-weight: var(--datum-font-weight-regular);
+    white-space: nowrap;
+  }
+
+  /* Pending changes: what is pending, then the actions on it. The note takes the row
+   * beside them, and wraps above them when it must. */
+  .datum-commit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-8);
+    inline-size: 100%;
+  }
+
+  .datum-commit-note {
+    flex: 1 1 4rem;
+    margin: 0;
+  }
+
+  /* A reference to the object that owns some data: a link in the value column, flush
+   * with it. The colour stays the text's, because the accent already means selected in
+   * a property panel, and the underline carries the affordance. The row keeps the
+   * height of its neighbours: the list's row height, which is 48px at touch. */
+  .datum-reference {
+    min-block-size: var(--datum-list-row-height);
+    margin-inline-end: calc(-1 * var(--datum-control-pad-inline));
+    font-weight: var(--datum-font-weight-regular);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .datum-reference.datum-mono {
+    font-family: var(--datum-font-family-mono);
+  }
+
+  /* Inside a heading or a sentence (decisions/0059, #147): the text's own size, weight, colour and line
+   * height, so the line is no taller than without it. It is the text's height at every density (WCAG 2.5.8
+   * lets a target in a sentence be), so give a reference on a row of its own the other form.
+   * A browser lays a button out as one box: a long reference wraps in itself, and punctuation after it can
+   * start a line. Put a short reference and its punctuation in one <span style="white-space: nowrap">.
+   *   <h3>Details of <button type="button" class="datum-button datum-reference" data-variant="ghost" data-inline>G7</button></h3> */
+  .datum-reference[data-inline] {
+    display: inline-block;
+    min-inline-size: 0;
+    min-block-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--datum-optical-offset-2);
+    background: none;
+    font-weight: inherit;
+    text-align: start;
+    text-decoration-thickness: var(--datum-stroke-structural);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    user-select: text; /* Copied with the sentence it is in. */
+  }
+
+  /* The monospace face has one weight, and another would be drawn as a synthetic bold. */
+  .datum-reference.datum-mono[data-inline] {
+    font-weight: var(--datum-font-weight-regular);
+  }
+
+  .datum-reference[data-inline]:not(:disabled, [aria-disabled="true"]) {
+    color: inherit;
+  }
+
+  .datum-reference[data-inline]:not(:disabled, [aria-disabled="true"]):is(:hover, :active) {
+    text-decoration-thickness: calc(2 * var(--datum-stroke-structural));
+  }
+
+  .datum-reference[data-inline]:not(:disabled, [aria-disabled="true"]):active {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-reference[data-inline]:focus-visible {
+    outline-offset: var(--datum-optical-offset-1);
+  }
+}
+/* Property grid
+ *
+ * Label | value | unit columns shared by every row in the grid, so values and
+ * units line up down the panel (DESIGN-SPEC §3, "stable value/unit columns").
+ *
+ *   <dl class="datum-property-grid">
+ *     <div class="datum-property-row">
+ *       <dt>Speed</dt>
+ *       <dd class="datum-quantity">
+ *         <span class="datum-quantity-value">42.0</span>
+ *         <span class="datum-quantity-unit">km/h</span>
+ *       </dd>
+ *     </div>
+ *   </dl>
+ * A quantity, read-only or editable, sits on these tracks (quantity.css). Any other
+ * control in the value cell spans value and unit.
+ * The label column has one width, so separate grids in a panel line up, and grows
+ * only for a single word too long for it. A composition with long labels and room to
+ * spare sets --datum-property-label-width. The unit column has a shared minimum for
+ * the same reason: past four characters, it grows for that group.
+ * data-values="text": the values are words, not quantities, so they start-align.
+ */
+@layer datum.components {
   .datum-property-grid {
     /* Four characters of unit, plus the inset and border its cell adds. */
     --_unit: minmax(calc(var(--datum-quantity-unit-width, 4ch) + var(--datum-space-8) + var(--datum-stroke-structural)), max-content);
@@ -3065,57 +3075,38 @@
       grid-column: 1 / -1;
     }
   }
-
-  /* --- Status bar & status text ---------------------------------------------
-   *   <footer class="datum-statusbar">
-   *     <span class="datum-status" data-tone="success">Saved</span>
-   *     <button type="button" class="datum-statusbar-button" data-tone="warning" aria-expanded="false">
-   *       <span class="datum-statusbar-button-label">Review R3 stalled: agent quiet 4 min</span>
-   *     </button>
-   *     <button type="button" class="datum-statusbar-button" aria-expanded="false">
-   *       <span class="datum-statusbar-button-label">Review R2</span>
-   *       <span class="datum-progress-track" aria-hidden="true"><span class="datum-progress-fill" style="--datum-progress: 60%"></span></span>
-   *       <span class="datum-statusbar-button-count">
-   *         <span class="datum-statusbar-button-sizer" aria-hidden="true">5 of 5 checked</span>
-   *         <span>3 of 5 checked</span>
-   *       </span>
-   *     </button>
-   *     <span class="datum-statusbar-message">
-   *       <span class="datum-statusbar-message-text" role="status" tabindex="-1"></span>
-   *     </span>
-   *     <span>Attribution</span>
-   *   </footer>
-   * The status bar is the frame's bottom edge: it sits on the frame, below the
-   * regions, and owns no rule. A row is 24px at every density, and so is a button.
-   * Whole items wrap, and every row and every line of text in the bar is 24px, so a
-   * wrapped bar is a multiple of 24px. A notice rests above the bar by
-   * --datum-statusbar-block-size (notice.css): React's StatusBar sets it on its parent;
-   * a page without React sets it there when the bar wraps.
-   *
-   * A tone repeats what the label says: write the condition in the words ("2 errors",
-   * "Review R3 stalled"), because the glyph is not in the accessibility tree.
-   *
-   * The message slot is the bar's flexible middle, in place of .datum-statusbar-spacer.
-   * It is in the page from the start, with its role="status" text empty, as above. Say
-   * something by putting a new element in it, and at most one action after it, outside
-   * the live region:
-   *
-   *     <span class="datum-statusbar-message">
-   *       <span class="datum-statusbar-message-text" role="status" tabindex="-1"><span>Moved G3 under S1</span></span>
-   *       <button type="button" class="datum-statusbar-button"><span class="datum-statusbar-button-label">Undo</span></button>
-   *     </span>
-   *
-   * What was refused or failed has data-tone="error" on the .datum-statusbar-message-text, and what was done with
-   * a loss has "warning": the status shape and colour. Set it with the text, and remove it with the next message. The words say what
-   * went wrong, as a button's do (decisions/0058).
-   *
-   * The next message replaces the last and nothing times out. A new element each time,
-   * not new text in the old one, so the same words said twice are announced twice. When
-   * you remove the action while it has focus, first call .focus() on the message text
-   * (that is what its tabindex is for), so focus does not fall to the body. A long
-   * message wraps onto its own row, and onto more lines there; the action is never cut
-   * (decisions/0037).
-   */
+}
+/* Status bar: the window's or region's bottom edge, a row of standing states, a message and plain items.
+ *
+ *   <footer class="datum-statusbar">
+ *     <span class="datum-status" data-tone="success">Saved</span>
+ *     <button type="button" class="datum-statusbar-button" data-tone="warning" aria-expanded="false">
+ *       <span class="datum-statusbar-button-label">Review R3 stalled: agent quiet 4 min</span>
+ *     </button>
+ *     <button type="button" class="datum-statusbar-button" aria-expanded="false">
+ *       <span class="datum-statusbar-button-label">Review R2</span>
+ *       <span class="datum-progress-track" aria-hidden="true"><span class="datum-progress-fill" style="--datum-progress: 60%"></span></span>
+ *       <span class="datum-statusbar-button-count">
+ *         <span class="datum-statusbar-button-sizer" aria-hidden="true">5 of 5 checked</span>
+ *         <span>3 of 5 checked</span>
+ *       </span>
+ *     </button>
+ *     <span class="datum-statusbar-message">
+ *       <span class="datum-statusbar-message-text" role="status" tabindex="-1"></span>
+ *     </span>
+ *     <span>Attribution</span>
+ *   </footer>
+ * The status bar is the frame's bottom edge: it sits on the frame, below the
+ * regions, and owns no rule. A row is 24px at every density, and so is a button.
+ * Whole items wrap, and every row and every line of text in the bar is 24px, so a
+ * wrapped bar is a multiple of 24px. A notice rests above the bar by
+ * --datum-statusbar-block-size (notice.css): React's StatusBar sets it on its parent;
+ * a page without React sets it there when the bar wraps.
+ *
+ * Its items are status text (status.css), status-bar buttons (status-bar-button.css) and the message slot
+ * (status-bar-message.css), which is the bar's flexible middle in place of .datum-statusbar-spacer.
+ */
+@layer datum.components {
   .datum-statusbar {
     display: flex;
     align-items: center;
@@ -3139,7 +3130,29 @@
   .datum-statusbar-spacer {
     flex: 1 1 auto;
   }
-
+}
+/* Status-bar button: a standing state in the status bar (status-bar.css) that opens the panel holding it
+ * (decisions/0037).
+ *
+ *   <button type="button" class="datum-statusbar-button" data-tone="warning" aria-expanded="false">
+ *     <span class="datum-statusbar-button-label">Review R3 stalled: agent quiet 4 min</span>
+ *   </button>
+ *
+ * With a count, the track and the count are its state, not its label:
+ *
+ *   <button type="button" class="datum-statusbar-button" aria-expanded="false">
+ *     <span class="datum-statusbar-button-label">Review R2</span>
+ *     <span class="datum-progress-track" aria-hidden="true"><span class="datum-progress-fill" style="--datum-progress: 60%"></span></span>
+ *     <span class="datum-statusbar-button-count">
+ *       <span class="datum-statusbar-button-sizer" aria-hidden="true">5 of 5 checked</span>
+ *       <span>3 of 5 checked</span>
+ *     </span>
+ *   </button>
+ *
+ * A tone repeats what the label says: write the condition in the words ("2 errors",
+ * "Review R3 stalled"), because the glyph is not in the accessibility tree.
+ */
+@layer datum.components {
   /* A standing state that opens its panel: as quiet as its neighbours, and still a
    * target. data-tone (warning, error, success) draws the status glyph inside the
    * target; without it the button is neutral and draws none. The glyph is the first
@@ -3264,6 +3277,92 @@
     background: currentColor;
   }
 
+  .datum-statusbar-button[data-tone]::before {
+    content: "";
+    flex: none;
+    inline-size: 8px;
+    block-size: 8px;
+    background: currentColor;
+  }
+
+  .datum-statusbar-button[data-tone="success"]:not(:disabled, [aria-disabled="true"]) {
+    color: var(--datum-status-success);
+  }
+
+  .datum-statusbar-button[data-tone="success"]::before {
+    border-radius: 50%;
+  }
+
+  .datum-statusbar-button[data-tone="warning"]:not(:disabled, [aria-disabled="true"]) {
+    color: var(--datum-status-warning);
+  }
+
+  .datum-statusbar-button[data-tone="warning"]::before {
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+
+  .datum-statusbar-button[data-tone="error"]:not(:disabled, [aria-disabled="true"]) {
+    color: var(--datum-status-error);
+  }
+
+  .datum-statusbar-button[data-tone="error"]::before {
+    rotate: 45deg;
+    scale: 0.85;
+  }
+
+  @media (forced-colors: active) {
+    .datum-statusbar-button[data-tone]::before {
+      background: ButtonText;
+    }
+
+    .datum-statusbar-button[aria-expanded="true"]::after {
+      border-block-end-color: Highlight;
+    }
+
+    .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) {
+      --_rail: GrayText;
+    }
+
+    /* Each element's colour is forced on its own, so the words inside are named too. */
+    .datum-statusbar-button:is(:disabled, [aria-disabled="true"]),
+    .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) * {
+      color: GrayText;
+    }
+
+    .datum-statusbar-button:is(:disabled, [aria-disabled="true"])::before {
+      background: GrayText;
+    }
+  }
+}
+/* Status-bar message: what just happened, in the status bar's flexible middle (status-bar.css), with at
+ * most one action, a status-bar button (status-bar-button.css).
+ *
+ *   <span class="datum-statusbar-message">
+ *     <span class="datum-statusbar-message-text" role="status" tabindex="-1"></span>
+ *   </span>
+ *
+ * The message slot is the bar's flexible middle, in place of .datum-statusbar-spacer.
+ * It is in the page from the start, with its role="status" text empty, as above. Say
+ * something by putting a new element in it, and at most one action after it, outside
+ * the live region:
+ *
+ *     <span class="datum-statusbar-message">
+ *       <span class="datum-statusbar-message-text" role="status" tabindex="-1"><span>Moved G3 under S1</span></span>
+ *       <button type="button" class="datum-statusbar-button"><span class="datum-statusbar-button-label">Undo</span></button>
+ *     </span>
+ *
+ * What was refused or failed has data-tone="error" on the .datum-statusbar-message-text, and what was done with
+ * a loss has "warning": the status shape and colour. Set it with the text, and remove it with the next message. The words say what
+ * went wrong, as a button's do (decisions/0058).
+ *
+ * The next message replaces the last and nothing times out. A new element each time,
+ * not new text in the old one, so the same words said twice are announced twice. When
+ * you remove the action while it has focus, first call .focus() on the message text
+ * (that is what its tabindex is for), so focus does not fall to the body. A long
+ * message wraps onto its own row, and onto more lines there; the action is never cut
+ * (decisions/0037).
+ */
+@layer datum.components {
   /* A message and at most one action, in the bar's flexible middle. Empty, it is the
    * spacer. A message that does not fit beside the other items takes a row of its own,
    * and wraps there if it is longer than the bar: it is never cut, since a cut message
@@ -3323,6 +3422,45 @@
     white-space: nowrap;
   }
 
+  .datum-statusbar-message-text[data-tone]::before {
+    content: "";
+    flex: none;
+    inline-size: 8px;
+    block-size: 8px;
+    background: currentColor;
+  }
+
+  .datum-statusbar-message-text[data-tone="warning"] {
+    color: var(--datum-status-warning);
+  }
+
+  .datum-statusbar-message-text[data-tone="warning"]::before {
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+
+  .datum-statusbar-message-text[data-tone="error"] {
+    color: var(--datum-status-error);
+  }
+
+  .datum-statusbar-message-text[data-tone="error"]::before {
+    rotate: 45deg;
+    scale: 0.85;
+  }
+
+  @media (forced-colors: active) {
+    .datum-statusbar-message-text[data-tone]::before {
+      background: CanvasText;
+    }
+  }
+}
+/* Status: text with a shape cue, so it never relies on colour alone, and what a button did, beside it.
+ *
+ *   <span class="datum-status" data-tone="success">Saved</span>
+ *
+ * data-tone is success, warning, error or info; without it the status is neutral. A tone repeats what the
+ * words say: write the condition in them, because the glyph is not in the accessibility tree.
+ */
+@layer datum.components {
   /* Status is never colour alone: a shape glyph plus text. Brand accent is never "healthy". */
   .datum-status {
     /* One row, which stays centred where the status is made taller than it, as in a status bar; in the
@@ -3349,9 +3487,7 @@
     margin-block-start: calc((1lh - var(--_datum-status-glyph, 8px)) / 2);
   }
 
-  .datum-status::before,
-  .datum-statusbar-button[data-tone]::before,
-  .datum-statusbar-message-text[data-tone]::before {
+  .datum-status::before {
     content: "";
     flex: none;
     inline-size: 8px;
@@ -3391,37 +3527,27 @@
     vertical-align: top;
   }
 
-  .datum-status[data-tone="success"],
-  .datum-statusbar-button[data-tone="success"]:not(:disabled, [aria-disabled="true"]) {
+  .datum-status[data-tone="success"] {
     color: var(--datum-status-success);
   }
 
-  .datum-status[data-tone="success"]::before,
-  .datum-statusbar-button[data-tone="success"]::before {
+  .datum-status[data-tone="success"]::before {
     border-radius: 50%;
   }
 
-  .datum-status[data-tone="warning"],
-  .datum-statusbar-button[data-tone="warning"]:not(:disabled, [aria-disabled="true"]),
-  .datum-statusbar-message-text[data-tone="warning"] {
+  .datum-status[data-tone="warning"] {
     color: var(--datum-status-warning);
   }
 
-  .datum-status[data-tone="warning"]::before,
-  .datum-statusbar-button[data-tone="warning"]::before,
-  .datum-statusbar-message-text[data-tone="warning"]::before {
+  .datum-status[data-tone="warning"]::before {
     clip-path: polygon(50% 0, 100% 100%, 0 100%);
   }
 
-  .datum-status[data-tone="error"],
-  .datum-statusbar-button[data-tone="error"]:not(:disabled, [aria-disabled="true"]),
-  .datum-statusbar-message-text[data-tone="error"] {
+  .datum-status[data-tone="error"] {
     color: var(--datum-status-error);
   }
 
-  .datum-status[data-tone="error"]::before,
-  .datum-statusbar-button[data-tone="error"]::before,
-  .datum-statusbar-message-text[data-tone="error"]::before {
+  .datum-status[data-tone="error"]::before {
     rotate: 45deg;
     scale: 0.85;
   }
@@ -3438,31 +3564,8 @@
   }
 
   @media (forced-colors: active) {
-    .datum-status::before,
-    .datum-statusbar-message-text[data-tone]::before {
+    .datum-status::before {
       background: CanvasText;
-    }
-
-    .datum-statusbar-button[data-tone]::before {
-      background: ButtonText;
-    }
-
-    .datum-statusbar-button[aria-expanded="true"]::after {
-      border-block-end-color: Highlight;
-    }
-
-    .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) {
-      --_rail: GrayText;
-    }
-
-    /* Each element's colour is forced on its own, so the words inside are named too. */
-    .datum-statusbar-button:is(:disabled, [aria-disabled="true"]),
-    .datum-statusbar-button:is(:disabled, [aria-disabled="true"]) * {
-      color: GrayText;
-    }
-
-    .datum-statusbar-button:is(:disabled, [aria-disabled="true"])::before {
-      background: GrayText;
     }
   }
 }
@@ -4248,7 +4351,7 @@
  *     tabindex="-1">https://example.org/r/0412<span class="datum-visually-hidden"> (opens in a new tab)</span></a></span></td>
  *
  * A cell may list several items, one per line, each naming an object of the product (#261, decisions/0069): a
- * mark in a fixed slot (optional), a reference that opens the object (layout.css, inline), the item's text and
+ * mark in a fixed slot (optional), a reference that opens the object (subject-commit-and-reference.css, inline), the item's text and
  * its meta. The cell's text box is a span, so the list is spans with the list roles, which a screen reader counts.
  * A wrapped line starts under the text. The reference of the item the product has selected, while the row stays
  * chosen, has aria-current="true". The references are reached as the links are, ← and → going along every
@@ -5221,7 +5324,7 @@
     margin-block-start: var(--datum-space-8);
   }
 
-  /* What follows a subheading (layout.css) has the 4px under it, and no more. */
+  /* What follows a subheading (panel-and-section.css) has the 4px under it, and no more. */
   .datum-dialog-body > .datum-subheading + :not(.datum-subheading) {
     margin-block-start: 0;
   }
@@ -5725,7 +5828,7 @@
     --_datum-toggletip-hit-inline: min(var(--datum-list-row-height), var(--datum-icon-size-small) + 2 * var(--datum-space-8));
   }
 
-  /* The same narrow panel that stacks a property row (layout.css). The value starts right under the
+  /* The same narrow panel that stacks a property row (property-grid.css). The value starts right under the
      label's line, and the row gap above the label is 4px or more, so the 24px hit area is exactly the
      4px above the line and the line: hung from the line's top rather than centred on the text's middle,
      which varies with the font. The glyph is centred on the line, and the chip is 1px round it so it
@@ -5770,7 +5873,7 @@
     vertical-align: middle;
   }
 
-  /* A section's title, in the button form (layout.css): the header button under it is a target of its
+  /* A section's title, in the button form (panel-and-section.css): the header button under it is a target of its
      own too, so the hit area starts where the title ends, as after a <label>. */
   .datum-checkbox-group,
   .datum-field-label-row,
@@ -6775,7 +6878,7 @@
  *       <span>9 of 12 checked</span>
  *     </span>
  *
- * In a status-bar button (layout.css) the same rail is a bare track, hidden from
+ * In a status-bar button (status-bar-button.css) the same rail is a bare track, hidden from
  * assistive technology, with no role: a progressbar is not valid inside a button.
  *
  * The value is always text as well as a fill: the track is decorative.

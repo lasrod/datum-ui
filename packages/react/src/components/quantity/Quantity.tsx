@@ -19,7 +19,7 @@ import {
   type QuantityValue,
 } from '@assurance-forge/datum-quantity';
 import { FieldLabel } from '../../components/field/Field';
-import { PropertyRow } from '../../Layout';
+import { PropertyRow } from '../../components/property-grid/PropertyGrid';
 import { cx } from '../../internal';
 
 export interface QuantityFieldProps {

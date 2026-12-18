@@ -1,4 +1,4 @@
-import { Status, type Tone } from '../../Layout';
+import { Status, type Tone } from '../../components/status/Status';
 import { cx } from '../../internal';
 
 /** `skipped`: will not run, because an earlier step failed. */

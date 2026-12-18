@@ -20,7 +20,6 @@
     },
     "./base.css": "./src/base.css",
     "./components/*.css": "./src/components/*/*.css",
-    "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
   "files": [

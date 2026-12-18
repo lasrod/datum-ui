@@ -506,7 +506,7 @@ type CheckboxProps = Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement
 // src/components/choice-field/ChoiceField.tsx
 type ChoiceFieldCommon<V extends string> = { choiceLegend: ReactNode; options: ReadonlyArray<ChoiceFieldOption<V>>; value: ChoiceFieldValue<V>; onCommit: (next: ChoiceFieldValue<V>) => Reply | Promise<Reply>; draft?: ChoiceFieldValue<V>; onDraftChange?: (draft: ChoiceFieldValue<V> | undefined) => void; hint?: ReactNode; question?: string | number; error?: ReactNode; errorPart?: ChoiceFieldPart; errorLabel?: ReactNode; pendingLabel?: string; readOnly?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; 'aria-describedby'?: string; choiceRef?: Ref<HTMLFieldSetElement>; inputProps?: InputHTMLAttributes<HTMLInputElement> & { [data: `data-${string}`]: string | undefined; }; className?: string; };
 
-// src/Layout.tsx
+// src/components/subject-commit-and-reference/SubjectCommitAndReference.tsx
 type CommitBarProps = { note: ReactNode; applyLabel: ReactNode; revertLabel: ReactNode; canApply: boolean; canRevert: boolean; onApply: () => void; onRevert: () => void; };
 
 // src/components/consequence-popover/ConsequencePopover.tsx
@@ -563,7 +563,7 @@ type MultiLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boole
 // src/internal.ts
 type Orientation = "horizontal" | "vertical";
 
-// src/Layout.tsx
+// src/components/panel-and-section/PanelAndSection.tsx
 type PanelProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>, "title"> & { title: ReactNode; actions?: ReactNode; level?: 2 | 3 | 4; bodyClassName?: string; footer?: ReactNode; };
 
 // src/trigger.tsx
@@ -575,19 +575,19 @@ type PopoverProps = { label: string; trigger: PressableElement; placement?: Plac
 // src/trigger.tsx
 type PressableElement = ReactElement<DOMAttributes<FocusableElement>, string>;
 
-// src/Layout.tsx
+// src/components/property-grid/PropertyGrid.tsx
 type PropertyRowProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>, "children"> & { label: ReactNode; value?: ReactNode; unit?: ReactNode; mono?: boolean; missingLabel?: string; children?: ReactNode; };
 
 // src/components/splitter-and-rail/Splitter.tsx
 type RailProps = ClassAttributes<HTMLDivElement> & HTMLAttributes<HTMLDivElement> & { label: string; orientation?: "vertical" | "horizontal"; };
 
-// src/Layout.tsx
+// src/components/subject-commit-and-reference/SubjectCommitAndReference.tsx
 type ReferenceLinkProps = Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { children: ReactNode; mono?: boolean; inline?: boolean; };
 
 // src/components/choice-field/ChoiceField.tsx
 type Reply = string | void | ChoiceFieldRefusal;
 
-// src/Layout.tsx
+// src/components/panel-and-section/PanelAndSection.tsx
 type SectionProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>, "title"> & { title: ReactNode; defaultOpen?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void; toggletip?: ReactNode; level?: 2 | 3 | 4 | 5 | 6; };
 
 // src/components/segmented-control/SegmentedControl.tsx
@@ -599,13 +599,13 @@ type SingleLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: bool
 // src/components/splitter-and-rail/Splitter.tsx
 type SplitterProps = { [data: `data-${string}`]: string | undefined; label: string; orientation: "vertical" | "horizontal"; value: number; min: number; max: number; grow?: "forward" | "backward"; onChange: (value: number) => void; onCollapse?: () => void; onReset?: () => void; controls?: string; hint?: string; className?: string; };
 
-// src/Layout.tsx
+// src/components/status-bar-button/StatusBarButton.tsx
 type StatusBarButtonProps = Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { children: ReactNode; tone?: StatusBarButtonTone; progress?: StatusBarButtonProgress; unavailable?: boolean; reason?: string; };
 
-// src/Layout.tsx
+// src/components/status-bar-message/StatusBarMessage.tsx
 type StatusBarMessageProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLSpanElement>, HTMLSpanElement>, "children"> & { children?: ReactNode; messageKey?: string | number; tone?: "warning" | "error"; action?: Omit<StatusBarButtonProps, "children" | "tone" | "progress"> & { label: ReactNode; }; };
 
-// src/Layout.tsx
+// src/components/subject-commit-and-reference/SubjectCommitAndReference.tsx
 type SubjectProps = { name: ReactNode; kind?: ReactNode; ref?: Ref<HTMLSpanElement>; };
 
 // src/components/menu/Menu.tsx
@@ -620,7 +620,7 @@ type TableProps<R, K extends string> = { label: string; columns: ReadonlyArray<T
 // src/components/tabs/Tabs.tsx
 type TabsProps<V extends string> = { label: string; items: ReadonlyArray<TabItem<V>>; value?: V; defaultValue?: V; onChange?: (value: V) => void; actions?: ReactNode; className?: string; panelClassName?: string; };
 
-// src/Layout.tsx
+// src/components/toolbar/Toolbar.tsx
 type ToolbarProps = ClassAttributes<HTMLDivElement> & HTMLAttributes<HTMLDivElement> & { label: string; };
 
 // src/components/tooltip/Tooltip.tsx
