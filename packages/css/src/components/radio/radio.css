@@ -1,0 +1,358 @@
+/* Radio: one choice among several, each choice a native <input type="radio">, one name for the group
+ * (decisions/0072). For a few modes side by side, a segmented control (segmented-control.css).
+ *
+ * The plain row, the label round the radio and its text:
+ *
+ *   <label class="datum-radio"><input type="radio" name="scope" value="node"><span>This node</span></label>
+ *
+ * A choice with a description, a toggletip's mark, or both: the row is a <div>, the <label> holds the name
+ * alone, the mark follows the label's last word with a word joiner, outside the <label> (decisions/0056),
+ * and the description is under the label, where the label starts. The label's ::before covers the whole
+ * row, description included, so a press anywhere on it chooses; the mark is drawn over it.
+ *
+ *   <div class="datum-radio">
+ *     <input type="radio" id="when-asked" name="challenge" value="asked" aria-describedby="when-asked-d">
+ *     <span class="datum-radio-label"><label for="when-asked">When asked</label>&#8288;<button type="button"
+ *         class="datum-toggletip" aria-label="More information: When asked" …></button></span>
+ *     <span class="datum-radio-description" id="when-asked-d">An agent challenges the nodes of a review request.</span>
+ *   </div>
+ *
+ * The radio sits on the label's first line. The row's block padding is (control height − line) / 2, so a
+ * choice without a description is one control tall, and a description adds its lines, tight under the label at
+ * every density. The mark's hit area keeps to the label's line and the padding above it, so it never covers the
+ * description (toggletip.css).
+ *
+ * The focus ring is drawn on :focus-visible, or on data-focus-visible, which the page sets on the radio while
+ * focus came by keyboard: WebKit drops :focus-visible from a radio that an arrow key moved to. React's Radio and
+ * SegmentedControl set it; vanilla.html has the few lines a page needs.
+ *
+ * A group: a <fieldset role="radiogroup"> whose legend is a field's label, or a label row with a mark
+ * after it, as a segmented control's (segmented-control.css). Required and invalid are said on the group;
+ * invalid also draws the open radios' rings in status.error, with a prefixed message under the choices.
+ *
+ *   <fieldset class="datum-radio-group" role="radiogroup" aria-required="true" aria-invalid="true"
+ *       aria-describedby="challenge-message">
+ *     <legend class="datum-field-label">When may an agent challenge?</legend>
+ *     <div class="datum-radio">…</div>
+ *     <p class="datum-field-message" id="challenge-message" data-tone="error"><strong>Error:</strong> Choose one.</p>
+ *   </fieldset>
+ *
+ * A long list: one choice across several groups. One element with role="radiogroup", named by the list's
+ * label, holds a scroll area (.datum-scroll-area, base.css) of fieldsets, one per group, each legend drawn
+ * as a list's group heading. Every radio has the one name, so the arrows cross the groups. A group with
+ * no choices is left out; when no group has any, one sentence the product gives says so.
+ *
+ *   <div class="datum-radio-list" role="radiogroup" aria-labelledby="guideline-label">
+ *     <span class="datum-field-label" id="guideline-label">Guideline</span>
+ *     <div class="datum-radio-list-frame">
+ *       <div class="datum-radio-list-body datum-scroll-area" tabindex="-1">
+ *         <fieldset class="datum-radio-list-group"><legend>Pass 1 · Structure</legend>
+ *           <div class="datum-radio">…</div>
+ *         </fieldset>
+ *       </div>
+ *     </div>
+ *   </div>
+ *
+ * With no choice to show, the body holds one sentence the product gives:
+ *
+ *       <div class="datum-radio-list-body datum-scroll-area" tabindex="-1">
+ *         <p class="datum-radio-list-empty">No guideline matches “brake”.</p>
+ *       </div>
+ *
+ * tabindex="-1" on the body: Firefox makes a scroll container a Tab stop of its own, which here would have no
+ * name. Required and invalid are said on the list, with a .datum-field-message after the frame, as a group's.
+ *
+ * The list takes the block size it is given and scrolls inside it: bound it, as a dialog's body does, and fix
+ * it where a filter changes what it holds, so what follows it does not move. Where a key moves focus to a
+ * choice near an edge, the page scrolls the choice's whole row into view (scrollIntoView, block: "nearest"):
+ * the browser brings in the radio alone, and its description would be cut.
+ *
+ * The frame draws a 1px line.divider at its top while content is scrolled past the top, and at its bottom
+ * while there is more below (decisions/0072), level with the content around the list, not with the scroll
+ * area's pull-out. Scroll-driven animation shows them; where a browser has none, no line shows.
+ *
+ * None chosen is a state of its own: no radio is checked, and none looks chosen. A radio never shows a
+ * mixed state. Unavailable (aria-disabled, decisions/0038) looks as disabled does, with a ring that can be
+ * seen; it keeps its place in the arrows' order, and the page cancels a click on its row (preventDefault),
+ * which puts the choice back, and says why, as an unavailable checkbox does (checkbox.css).
+ */
+@layer datum.components {
+  /* --- The row ---------------------------------------------------------------- */
+  .datum-radio {
+    /* The space over the label's first line and under the row's last: a row of one line is a control tall. */
+    --_datum-radio-pad: calc((var(--datum-control-height) - var(--datum-type-control-line-height)) / 2);
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--datum-icon-size-small) minmax(0, 1fr);
+    column-gap: var(--datum-space-8);
+    align-items: start;
+    padding-block: var(--_datum-radio-pad);
+    font-size: var(--datum-type-control-size);
+    line-height: var(--datum-type-control-line-height);
+    cursor: pointer;
+  }
+
+  .datum-radio > :not(input) {
+    grid-column: 2;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* --- The radio: the checkbox's box, round ----------------------------------- */
+  .datum-radio > input {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    grid-column: 1;
+    grid-row: 1;
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-icon-size-small);
+    /* On the label's first line, centred on it. */
+    margin: calc((var(--datum-type-control-line-height) - var(--datum-icon-size-small)) / 2) 0 0;
+    border: var(--datum-stroke-structural) solid var(--datum-line-control);
+    border-radius: 50%;
+    background: var(--datum-surface-canvas);
+    cursor: inherit;
+  }
+
+  /* The dot, half the box. */
+  .datum-radio > input::before {
+    content: "";
+    inline-size: calc(var(--datum-icon-size-small) / 2);
+    block-size: calc(var(--datum-icon-size-small) / 2);
+    border-radius: 50%;
+    background: var(--datum-action-primary);
+    scale: 0;
+  }
+
+  /* Chosen: the ring and the dot in the accent, on the canvas (decisions/0072). */
+  .datum-radio > input:checked {
+    border-color: var(--datum-action-primary);
+  }
+
+  .datum-radio > input:checked::before {
+    scale: 1;
+  }
+
+  .datum-radio:hover > input:not(:disabled, [aria-disabled="true"], :checked) {
+    border-color: var(--datum-text-primary);
+  }
+
+  .datum-radio > input:is(:focus-visible, [data-focus-visible]) {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: var(--datum-optical-offset-2);
+  }
+
+  /* --- The label, its mark and the description -------------------------------- */
+  /* The line never wraps at the mark; the label in it wraps. */
+  .datum-radio-label {
+    white-space: nowrap;
+  }
+
+  .datum-radio-label > label {
+    white-space: normal;
+    cursor: inherit;
+  }
+
+  /* The whole row answers a press on it: the label reaches over the radio, the gap, the padding and the
+     description. A toggletip's mark comes later and is positioned, so it is drawn, and pressed, over it. */
+  .datum-radio-label > label::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .datum-radio-description {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  /* Japanese breaks between phrases, not inside a word, where the browser can tell them apart, as a dialog's
+     text and a field's message do (#126, #133). A phrase longer than the line still wraps. */
+  .datum-radio-description:lang(ja) {
+    word-break: auto-phrase;
+    overflow-wrap: anywhere; /* A phrase longer than the room still wraps. */
+  }
+
+  /* --- Disabled and unavailable ----------------------------------------------- */
+  /* Unavailable (aria-disabled) looks as disabled does, but for its ring, below: it keeps its place in the
+   * arrows' order and its focus ring, and says why (decisions/0038). Both keep their dot. The whole choice
+   * dims together, label and description: the text rests on WCAG 1.4.3's exemption for an inactive control, as
+   * an unavailable checkbox's and button's do, and the ring keeps 3:1. */
+  .datum-radio:has(> input:is(:disabled, [aria-disabled="true"])),
+  .datum-radio:has(> input:is(:disabled, [aria-disabled="true"])) > .datum-radio-description {
+    color: var(--datum-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .datum-radio > input:is(:disabled, [aria-disabled="true"]) {
+    border-color: var(--datum-line-divider);
+    background: var(--datum-surface-panel);
+  }
+
+  .datum-radio > input:is(:disabled, [aria-disabled="true"])::before {
+    background: var(--datum-text-disabled);
+  }
+
+  /* The ring of an unavailable one can be seen, 3:1 or more on the panel: it takes focus and says why. */
+  .datum-radio > input[aria-disabled="true"] {
+    border-color: var(--datum-text-disabled);
+  }
+
+  /* --- A group ---------------------------------------------------------------- */
+  .datum-radio-group {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* A label is 4px over its control. */
+  .datum-radio-group > legend:not(.datum-visually-hidden) {
+    margin-block-end: var(--datum-space-4);
+    padding: 0;
+  }
+
+  /* Invalid: the product found it unanswered. The rings that can still be chosen say so, with the message. */
+  .datum-radio-group[aria-invalid="true"] > .datum-radio > input:not(:checked, :disabled, [aria-disabled="true"]) {
+    border-color: var(--datum-status-error);
+  }
+
+  /* --- A long list across groups ---------------------------------------------- */
+  .datum-radio-list {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  .datum-radio-list > .datum-field-label {
+    margin-block-end: var(--datum-space-4);
+  }
+
+  /* The frame is the list's own width, so its edge lines start and end with the field above; the body inside
+     it is pulled out by the focus ring's reach (.datum-scroll-area). */
+  .datum-radio-list-frame {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+    timeline-scope: --_datum-radio-list-scroll;
+  }
+
+  .datum-radio-list-body {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    scroll-timeline: --_datum-radio-list-scroll block;
+    /* Focus moved by a key stops clear of an edge line as well as of the edge. */
+    scroll-padding-block: calc(var(--datum-focus-reach) + var(--datum-stroke-structural));
+  }
+
+  /* The edge lines: hidden, unless content is scrolled past their edge. A border, so forced colours keep it. */
+  .datum-radio-list-frame::before,
+  .datum-radio-list-frame::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .datum-radio-list-frame::before {
+    inset-block-start: 0;
+  }
+
+  .datum-radio-list-frame::after {
+    inset-block-end: 0;
+  }
+
+  /* Over the first pixel of scroll the top line comes in; over the last the bottom line goes. A list that does
+     not scroll has no timeline, and shows neither. */
+  @supports (animation-timeline: --a) {
+    .datum-radio-list-frame::before,
+    .datum-radio-list-frame::after {
+      animation: datum-radio-list-edge linear both;
+      animation-timeline: --_datum-radio-list-scroll;
+    }
+
+    .datum-radio-list-frame::before {
+      animation-range: 0 1px;
+    }
+
+    .datum-radio-list-frame::after {
+      animation-direction: reverse;
+      animation-range: calc(100% - 1px) 100%;
+    }
+  }
+
+  @keyframes datum-radio-list-edge {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* A message under the list, as under a group: invalid draws the rings that can still be chosen in the error
+     colour. */
+  .datum-radio-list > .datum-field-message {
+    margin-block-start: var(--datum-space-4);
+  }
+
+  .datum-radio-list[aria-invalid="true"] .datum-radio > input:not(:checked, :disabled, [aria-disabled="true"]) {
+    border-color: var(--datum-status-error);
+  }
+
+  .datum-radio-list-group {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* A list's group heading (list.css), not sticky: the space over it parts the groups, with no rule. */
+  .datum-radio-list-group > legend {
+    padding: var(--datum-space-12) 0 var(--datum-space-4);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    font-weight: var(--datum-font-weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  .datum-radio-list-group:first-child > legend {
+    padding-block-start: 0;
+  }
+
+  /* Nothing to choose from: one sentence, a control tall, never a blank area. */
+  .datum-radio-list-empty {
+    margin: 0;
+    padding-block: calc((var(--datum-control-height) - var(--datum-type-control-line-height)) / 2);
+    color: var(--datum-text-secondary);
+  }
+
+  @media (forced-colors: active) {
+    .datum-radio > input::before {
+      background: CanvasText;
+    }
+
+    .datum-radio:has(> input:is(:disabled, [aria-disabled="true"])),
+    .datum-radio:has(> input:is(:disabled, [aria-disabled="true"])) > .datum-radio-description {
+      color: GrayText;
+    }
+
+    /* A disabled or unavailable one that is chosen keeps its dot, in GrayText, and its ring. */
+    .datum-radio > input:is(:disabled, [aria-disabled="true"]) {
+      border-color: GrayText;
+    }
+
+    .datum-radio > input:is(:disabled, [aria-disabled="true"])::before {
+      background: GrayText;
+    }
+  }
+}

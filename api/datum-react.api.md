@@ -247,6 +247,16 @@ interface QuantityRowProps {
 
 type QuantityValue = { state: "value"; value: number; } | { state: "text"; text: string; } | { state: "missing"; } | { state: "unavailable"; reason?: string; } | { state: "mixed"; };
 
+function Radio(props: RadioProps): JSX.Element;
+
+type RadioChoice<V extends string> = { value: V; label: ReactNode; description?: ReactNode; toggletip?: ReactNode; disabled?: boolean; unavailable?: string; };
+
+function RadioGroup<V extends string>(props: RadioGroupProps<V>): JSX.Element;
+
+function RadioList<V extends string>(props: RadioListProps<V>): JSX.Element;
+
+type RadioListGroup<V extends string> = { id?: string; legend: ReactNode; choices: ReadonlyArray<RadioChoice<V>>; };
+
 function Rail(props: RailProps): JSX.Element;
 
 function ReadOnlyField(props: ReadOnlyFieldProps): JSX.Element;
@@ -584,6 +594,15 @@ type PressableElement = ReactElement<DOMAttributes<FocusableElement>, string>;
 
 // src/components/property-grid/PropertyGrid.tsx
 type PropertyRowProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>, "children"> & { label: ReactNode; value?: ReactNode; unit?: ReactNode; mono?: boolean; missingLabel?: string; children?: ReactNode; };
+
+// src/components/radio/RadioGroup.tsx
+type RadioGroupProps<V extends string> = { legend: ReactNode; showLegend?: boolean; toggletip?: ReactNode; choices: ReadonlyArray<RadioChoice<V>>; value: V | null; onChange: (value: V) => void; name?: string; disabled?: boolean; required?: boolean; hint?: ReactNode; error?: ReactNode; invalid?: boolean; errorLabel?: ReactNode; 'aria-describedby'?: string; className?: string; ref?: Ref<HTMLFieldSetElement>; };
+
+// src/components/radio/RadioList.tsx
+type RadioListProps<V extends string> = { label: ReactNode; hideLabel?: boolean; groups: ReadonlyArray<RadioListGroup<V>>; value: V | null; onChange: (value: V) => void; name?: string; emptyLabel?: ReactNode; required?: boolean; hint?: ReactNode; error?: ReactNode; invalid?: boolean; errorLabel?: ReactNode; 'aria-describedby'?: string; className?: string; ref?: Ref<HTMLDivElement>; };
+
+// src/components/radio/Radio.tsx
+type RadioProps = Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, "type"> & { label: ReactNode; description?: ReactNode; toggletip?: ReactNode; unavailable?: boolean; reason?: string; rowRef?: Ref<HTMLDivElement>; };
 
 // src/components/splitter-and-rail/Splitter.tsx
 type RailProps = ClassAttributes<HTMLDivElement> & HTMLAttributes<HTMLDivElement> & { label: string; orientation?: "vertical" | "horizontal"; };

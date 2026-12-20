@@ -52,6 +52,13 @@ Known gaps, found while building v0.2. Highest value first.
   where focus had nowhere else to go; a Tab out of it is not undone. `vanilla.html` has no list-end example: its
   markup is in `field.css`'s header. `--datum-field-label-size` is not read by a label row's status, which stays at the
   metadata size.
+- Radio and radio list (`decisions/0072`, #325): checked in jsdom and in Chromium (Playwright), with one check each in
+  WebKit (the ring after an arrow) and Firefox (the list's scroll area as no Tab stop); no screen reader has heard a
+  list's groups or a choice's description, and a `role="radiogroup"` holding fieldsets is unverified (the fallback
+  is an outer `role="group"`). Safari's and Firefox's edge lines, WebKit's Tab stops between (?)s and right to left are
+  unlooked-at; forced colours were not emulated. axe cannot tell an unavailable choice's description belongs to an
+  inactive control (1.4.3 exempt). A `RadioList` does not windowed-render: a list of hundreds renders every row. The
+  (?)'s popover in `vanilla.html` is placed under its hit area, not from the glyph as React's is.
 - A table row that is unavailable (`decisions/0071`, #298): checked in jsdom and in Chromium (Playwright), forced
   colours emulated. No screen reader has heard the row's description or the reason said on Enter; Firefox, Safari and
   right to left are unlooked-at. A row that becomes unavailable while it has focus does not say so, as a control does

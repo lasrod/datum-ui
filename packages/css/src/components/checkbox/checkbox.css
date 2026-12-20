@@ -61,17 +61,20 @@
     scale: 1;
   }
 
-  .datum-checkbox > input:indeterminate {
+  /* Mixed is a checkbox's alone. A radio of a group with none checked matches :indeterminate too, and
+     would draw the mark as if chosen, where a product puts one in a checkbox's row (#325): a radio is
+     .datum-radio (radio.css). The type test is in :where(), so the rule weighs what it did and disabled still wins. */
+  .datum-checkbox > input:where([type="checkbox"]):indeterminate {
     border-color: var(--datum-action-primary);
     background: var(--datum-action-primary);
   }
 
-  .datum-checkbox > input:indeterminate::before {
+  .datum-checkbox > input:where([type="checkbox"]):indeterminate::before {
     clip-path: inset(40% 10%);
     scale: 1;
   }
 
-  .datum-checkbox:hover > input:not(:disabled, [aria-disabled="true"], :checked, :indeterminate) {
+  .datum-checkbox:hover > input:not(:disabled, [aria-disabled="true"], :checked, :where([type="checkbox"]):indeterminate) {
     border-color: var(--datum-text-primary);
   }
 

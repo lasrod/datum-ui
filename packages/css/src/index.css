@@ -11,6 +11,7 @@
 @import "./components/button/button.css";
 @import "./components/field/field.css";
 @import "./components/checkbox/checkbox.css";
+@import "./components/radio/radio.css";
 @import "./components/quantity/quantity.css";
 @import "./components/segmented-control/segmented-control.css";
 @import "./components/tabs/tabs.css";

@@ -64,6 +64,19 @@ for (const page of pages) {
     await tab.screenshot({ path: file, fullPage });
     if (args.crop) await tab.locator(args.crop).first().screenshot({ path: file.replace('.png', '-crop.png') });
     const axe = await new AxeBuilder({ page: tab }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    // An unavailable radio's description is an inactive control's text, exempt from 1.4.3 as its label is
+    // (decisions/0072, 0038). axe exempts a disabled control's label but cannot tell that a description is one's:
+    // that node alone is left out of color-contrast, and every other node stays.
+    for (const v of axe.violations.filter((x) => x.id === 'color-contrast')) {
+      const kept = [];
+      for (const node of v.nodes) {
+        const exempt = await tab.evaluate((selector) => !!document.querySelector(selector)
+          ?.matches('.datum-radio:has(> input[aria-disabled="true"]) > .datum-radio-description'), node.target.join(' ')).catch(() => false);
+        if (!exempt) kept.push(node);
+      }
+      v.nodes = kept;
+    }
+    axe.violations = axe.violations.filter((v) => v.nodes.length > 0);
     const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     console.log(`${page} ${theme}: ${file}`);
     for (const v of axe.violations) {

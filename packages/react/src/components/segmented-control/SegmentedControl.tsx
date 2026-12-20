@@ -1,4 +1,5 @@
 import { useId, useRef, type ReactNode, type Ref } from 'react';
+import { useFocusRing } from 'react-aria';
 import { cx, ids } from '../../internal';
 import { OptionName, type Option } from '../../option';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
@@ -102,6 +103,8 @@ function Segment<V extends string>({ option, group, checked, onChange }: { optio
   const input = useRef<HTMLInputElement>(null);
   const reasonId = useId();
   const reason = option.unavailable;
+  // WebKit drops :focus-visible from a radio an arrow key moved to: the ring is also drawn from data-focus-visible.
+  const { focusProps, isFocusVisible } = useFocusRing();
   return (
     <label ref={label} data-unavailable={reason ? '' : undefined}>
       <input
@@ -114,6 +117,8 @@ function Segment<V extends string>({ option, group, checked, onChange }: { optio
         aria-disabled={reason ? true : undefined}
         aria-labelledby={reason ? `${reasonId}-name` : undefined}
         aria-describedby={reason ? reasonId : undefined}
+        data-focus-visible={isFocusVisible || undefined}
+        {...focusProps}
         onChange={() => { if (!reason) onChange(option.value); }}
       />
       <span id={reason ? `${reasonId}-name` : undefined}>

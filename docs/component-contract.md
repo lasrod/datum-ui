@@ -136,6 +136,13 @@ shows several focused rows at once, which cannot happen and hides the real state
   playback controls.
 - List rows are `--datum-list-row-height`: control height less 8px when compact or
   comfortable, the full 48px at touch.
+- A scroll area whose content takes focus is `.datum-scroll-area` (`decisions/0072`, #325). A scroller clips at its
+  padding box, so a focus ring flush with its edge is cut. The area is padded on every side by the ring's reach,
+  `--datum-focus-reach` (the focus width and the 2px the ring stands off: 4px), and pulled out by as much inline, so
+  its content still starts and ends with the content around it and every ring stays whole; focus moved by a key stops
+  that far clear of its block edges. What holds it needs that much inline padding. A list, a tree or a table that
+  fills its region draws its own focus inside its rows and does not need it. Give it `tabindex="-1"` where its content
+  takes focus: Firefox makes a scrolling element a Tab stop of its own, with no name.
 - Rows indent 16px per level, at any depth, through `--datum-level`. A tree's mark takes a 16px column
   then the row's gap, so a child's mark sits under the start of its parent's name or icon; a leaf keeps
   the column empty. The mark's target is 24px wide and the row's height.
@@ -154,6 +161,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Toolbar | one for its buttons from the first Tab, before any arrow key; it returns to the last focused | ←/→, Home/End (mirrored in RTL) |
 | Tabs | one | ←/→ move and select (automatic activation), Home/End; disabled skipped |
 | Segmented | one per group (native radios); with no value, Tab reaches the first radio, Shift+Tab the last | arrows (native) move and choose. An `unavailable` option stays in the order, shows its reason on focus and after the pointer rests 300 ms, as an unavailable button does, and choosing it does nothing but say the reason in a polite region; an arrow key that arrives on it opens the reason and says nothing; the first Escape dismisses the reason and goes no further, in a dialog too. One that is on keeps its edge, in the disabled colour |
+| Radio, radio list | one per group (native radios with one `name`, across a list's groups too); with none chosen, arriving chooses nothing. The keys are the browser's and differ by engine: Firefox's Shift+Tab reaches the first radio, Chromium's the last; in WebKit, with none chosen, radios separated by a (?) are each a Tab stop | arrows (native) move and choose, across a list's groups (WebKit does not wrap); nothing clears a choice; a choice the keyboard reaches in a list is scrolled into view whole. An `unavailable` choice stays in the order: arriving shows its reason and says nothing; a press, Space or an arrow onto it is cancelled, puts the choice back and says the reason in a polite region; the first Escape dismisses the reason and goes no further (`decisions/0072`) |
 | Unavailable button or checkbox with a `reason` | its own: it stays in the Tab order | focus shows the reason under it; Enter or Space on a button, Space on a checkbox (Enter does nothing on a native checkbox), a click or a tap pins it, says it, and does nothing else (a checkbox keeps its state). The first Escape closes the reason and goes no further, in a dialog too; Tab moves on and closes it (`decisions/0038-unavailable-controls-say-why.md`) |
 | ListBox | one, on the first item when none is available | ↑/↓ move and select, Home/End; with nothing selected, ↓ selects the first available item and ↑ the last, as a native list box does (`decisions/0049`), and Enter or Space the focused one. Typing a name goes to the next available item whose label starts with it, and selects it in a selection list (`decisions/0052`). A key or a click on a control inside an item is the control's. With `onAction` (a list whose items open something): ↑/↓, Home/End move only and nothing is selected; Enter, or Space on its release, with no modifier, or a click, opens the focused item, once while held and once for a double click; the Tab stop is the item last focused (`decisions/0047`). With `groups`, one Tab stop and the keys cross the groups, past their headings (`decisions/0048`). When the items change under the focus, it stays on its item, also in another group, or goes to the item at its place (`decisions/0050`) |
 | Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
@@ -225,7 +233,7 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   popover without one has none. Plain HTML points its `aria-describedby` at that paragraph.
 - A dialog's body is no wider than the dialog. What is wider, such as a `Table`, goes in a scroller of its own in the
   body, so the title and the actions stay in view (#203).
-- Japanese in a dialog's title and sentences, a popover's sentences (the `<p>`s straight in it), a field's hint or error, a `Table`'s cells and a `Status`
+- Japanese in a dialog's title and sentences, a popover's sentences (the `<p>`s straight in it), a field's hint or error, a radio's description, a `Table`'s cells and a `Status`
   breaks between phrases, not inside a word, where the browser can tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root, or in a cell on the text itself.
 - **What a button in a modal dialog did** ("Pairing code copied.", "Could not copy.") is said beside it, in the dialog
   (`decisions/0060`, #156): the status bar is behind the scrim. The buttons and a `.datum-action-result` go in a
@@ -420,14 +428,15 @@ inside the specimen at that moment, so it never takes back focus someone had mov
 - A gesture with a threshold previews its result: past the point where letting go closes the
   panel, the seam shows it. Say how a splitter works in its `hint`.
 - A control that exists but cannot act now says why: `unavailable` with a `reason` on a button, a
-  status-bar button, a checkbox, a segment or a menu item, and on a table row (`decisions/0071`). The reason is reachable by keyboard, by
+  status-bar button, a checkbox, a radio, a segment or a menu item, and on a table row (`decisions/0071`). The reason is reachable by keyboard, by
   pointer and by touch, and is the control's description. Prefer that to removing it when it will
   become available. Never a native `title`: a keyboard or touch user does not get one.
 - An unavailable button's border and an unavailable checkbox's box are `text.disabled`, 3:1 or more on
   the panel, where a disabled one's are `line.divider`: it takes focus, so its edge can be seen. Otherwise
   an unavailable checkbox looks as a disabled one, keeps its Tab stop, its focus ring and its
   mark, and a click or Space leaves it as it was, mixed included. Its whole row is the target, and the
-  reason shows under the row.
+  reason shows under the row. An unavailable radio is drawn as an unavailable checkbox is, with a ring for a box,
+  and its label and description are both `text.disabled` (`decisions/0072`).
 - A menu of only disabled items leaves focus nowhere. Make the trigger unavailable, and say why. An unavailable
   trigger of a `Menu` or a `Popover` opens nothing, by pointer, touch or key: a press says the reason, and the focus
   stays on it (#225). A `Menu` open when its trigger becomes unavailable or loading closes, and the focus goes back
@@ -1172,6 +1181,41 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
   is (#247). The legend is the label row, and the group is named by the legend's text (`aria-labelledby`), since
   a legend names its group with everything in it, a mark's name too. In the first legend the mark stays usable
   when the group is disabled.
+
+## Radio
+
+One choice among several, each a native `<input type="radio">` (`decisions/0072`, #325). For a few short modes side
+by side, a segmented control; for a long or changing list of options that need not all be seen, a select.
+
+- **The radio** (`Radio`, `.datum-radio`) is the checkbox's 16px box, round, on the label's first line: a
+  `line.control` ring on the canvas; chosen, the ring and an 8px dot in `action.primary`. Hover, focus, disabled and
+  unavailable are the checkbox's. A radio never shows a mixed state, and is never put in a checkbox's row: the
+  checkbox's mixed mark is for `input[type="checkbox"]` alone. Its ring is drawn from `:focus-visible` or from
+  `data-focus-visible`, set while focus came by keyboard, because WebKit drops `:focus-visible` from a radio an arrow
+  moved to; a segmented control's segment likewise.
+- **A choice with a description:** the description sits directly under the label, where the label starts, at every
+  density, in the metadata size and line and `text.secondary`, and wraps; it is never cut. It is the radio's
+  description, never part of its name. A row of one line is one control tall, and the whole row, description
+  included, is the target. Unavailable, the label and the description are both `text.disabled`.
+- **A (?) on a choice** follows the label's last word, outside the `<label>` (`decisions/0056`). Its hit area is the
+  label's line and the padding over it (26px compact, 34px at touch), a list row wide, ending where the description
+  starts and short of the row's end. It meets WCAG 2.5.8; at touch it is under DATUM's 48px in height, by the owner's
+  choice, so the description stays with its label (`decisions/0072`).
+- **A group** (`RadioGroup`) is a `<fieldset role="radiogroup">` named by its legend, with required, invalid and a
+  message as a segmented control's. Invalid draws the rings that can still be chosen in `status.error`.
+- **None chosen is a state**: no radio is checked, none looks chosen, and nothing chooses for the person. A choice
+  cannot be cleared; offer a choice that means none where that is an answer.
+- **A long list across groups** (`RadioList`) is one `role="radiogroup"` named by its label, holding a
+  `.datum-scroll-area` of `<fieldset>`s, one per group, its legend drawn as a list's group heading, 12px over each
+  group but the first, no rule, not sticky. One `name` across the groups, so one Tab stop and the arrows cross them;
+  no fieldset is a radio group of its own, and no group is disabled whole. A group with no choices is left out; when
+  none has any, the list says so in one sentence the product gives, never a blank area. Filtering is the product's,
+  and it keeps the chosen choice in its group while it does not match. Bound the list's block size: its groups
+  scroll inside what it is given. Fix it where a filter changes what it holds, so what follows does not move. Its
+  scroll area is no Tab stop (`tabindex="-1"`), and a choice the keyboard reaches is scrolled into view with its
+  description. A 1px `line.divider` shows at the list's top while content is scrolled past it, and at its bottom while
+  there is more below, level with the content around the list; where scroll-driven animation is missing, none shows.
+  Required, invalid and a message are a group's.
 
 ## Pending changes
 
