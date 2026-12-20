@@ -6,7 +6,7 @@
 //
 // Prints one line per check and exits 1 if any fail. It does not judge how anything
 // looks; read the screenshots from shoot.mjs for that.
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { timeAfterMove } from './timing.mjs';
 import tableChecks from '../src/components/table/table.checks.mjs';
 import treeChecks from '../src/components/tree/tree.checks.mjs';
@@ -49,11 +49,17 @@ const check = (name, ok, detail = '') => {
   if (!ok) failed += 1;
 };
 
-async function open(hash, options = {}) {
-  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, ...options });
+// Most checks run in Chromium. A check of layout that engines draw differently also passes `engine: 'webkit'`
+// or `'firefox'` (#326, where WebKit laid a fieldset's legend out of the grid); each is launched once, when asked.
+const engines = { chromium: browser };
+async function open(hash, { engine = 'chromium', ...options } = {}) {
+  engines[engine] ??= await { firefox, webkit }[engine].launch();
+  const context = await engines[engine].newContext({ viewport: { width: 1600, height: 1000 }, ...options });
   const page = await context.newPage();
   await page.goto(hash);
-  await page.waitForLoadState('networkidle');
+  // WebKit's network-idle does not come against the dev server, with nothing pending: there, the first render.
+  if (engine === 'chromium') await page.waitForLoadState('networkidle');
+  else await page.waitForFunction(() => document.querySelector('#root')?.childElementCount > 0, null, { timeout: 60000 });
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
@@ -2102,6 +2108,6 @@ await segmentedControlChecks({ hash, check, open });
 // --- Menu: a note that is an address, an item with a note, and labels' one start (#123, #281, #248) ---
 await menuChecks({ hash, check, open });
 
-await browser.close();
+await Promise.all(Object.values(engines).map((b) => b.close()));
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

@@ -160,6 +160,18 @@ export default async function toggletipChecks({ hash, check, open, active, timeA
     await page.context().close();
   }
 
+  // The same in WebKit and Firefox (#326): WebKit lays a fieldset's rendered legend out of the grid, so a segmented
+  // control's rows are parted by margins, and a shown legend's mark must still end on the segments, not over them.
+  for (const engine of ['webkit', 'firefox']) {
+    const page = await open(hash({ page: 'components', density: 'compact' }), { engine });
+    await page.locator('[data-testid="toggletip-states"]').scrollIntoViewIfNeeded();
+    const marks = await overControl(page);
+    check(`toggletip over a control (${engine}): the 24px hit area ends on the control's top edge, and none of it is on the control`,
+      new Set(marks.map((m) => m.host)).size === 3 && marks.every((m) => m.hit === 24 && m.toControl >= 0 && m.toControl <= 0.5 && !m.onControl),
+      JSON.stringify(marks.filter((m, i) => i % 2 === 0)));
+    await page.context().close();
+  }
+
   // A quantity field and a segmented choice with a mark (#242, #247): one label each, named by its text alone.
   {
     const page = await open(hash({ page: 'components' }));

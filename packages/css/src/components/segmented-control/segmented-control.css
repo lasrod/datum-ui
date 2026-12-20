@@ -54,9 +54,11 @@
  * truncating or breaking words: localisation grows the control, never clips it.
  */
 @layer datum.components {
+  /* The rows are 4px apart, but by margins, not by the grid's gap: WebKit lays a fieldset's rendered
+     legend out of the grid, so a gap would not part the legend from the segments there, and a shown
+     legend's toggletip target, hung 4px under its line (#247), would overlap the segments (#326). */
   .datum-segmented-group {
     display: inline-grid;
-    gap: var(--datum-space-4);
     max-inline-size: 100%;
     min-inline-size: 0;
     margin: 0;
@@ -67,7 +69,12 @@
   .datum-segmented-group > legend:not(.datum-visually-hidden) {
     float: inline-start;
     inline-size: 100%;
+    margin-block-end: var(--datum-space-4);
     padding: 0;
+  }
+
+  .datum-segmented-group > .datum-segmented ~ * {
+    margin-block-start: var(--datum-space-4);
   }
 
   /* A message under the control wraps to the control's width rather than widening it. */
