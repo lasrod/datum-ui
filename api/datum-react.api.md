@@ -316,7 +316,9 @@ function TableList(props: TableListProps): JSX.Element;
 
 function TableListItem(props: TableListItemProps): JSX.Element;
 
-type TableListItemProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLSpanElement>, HTMLSpanElement>, "children" | "role"> & { reference: ReactNode; onOpen: (event: MouseEvent<HTMLButtonElement>) => void; referenceLabel?: string; mono?: boolean; children?: ReactNode; meta?: ReactNode; mark?: ReactNode; markLabel?: string; selected?: boolean; };
+type TableListItemProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLSpanElement>, HTMLSpanElement>, "children" | "role"> & { reference: ReactNode; onOpen: (event: MouseEvent<HTMLButtonElement>) => void; referenceLabel?: string; mono?: boolean; children?: ReactNode; meta?: ReactNode; mark?: ReactNode; markLabel?: string; marks?: readonly TableListMark[]; selected?: boolean; };
+
+type TableListMark = { mark: ReactNode; label?: string; };
 
 type TableListProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLSpanElement>, HTMLSpanElement>, "role"> & { children: ReactNode; marks?: boolean; };
 

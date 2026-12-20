@@ -47,7 +47,7 @@ export { StatusBarMessage } from './components/status-bar-message/StatusBarMessa
 export { ListBox, type ListGroup, type ListItem, type ListRowAction } from './components/list/List';
 export { Tree, treeRows, treeTarget, type TreeHandle, type TreeNode, type TreePart, type TreeRow, type TreeTarget } from './components/tree/Tree';
 export { Table, tableColumns, type TableColumn, type TableHandle, type TableSort, type TableSortDirection } from './components/table/Table';
-export { TableList, TableListItem, type TableListItemProps, type TableListProps } from './components/table/TableList';
+export { TableList, TableListItem, type TableListItemProps, type TableListMark, type TableListProps } from './components/table/TableList';
 export { Menu, MenuItem, MenuSection, MenuSeparator, Submenu } from './components/menu/Menu';
 export type { MenuAction, MenuAnchor } from './menuList';
 export { MenuBar, MenuBarMenu } from './components/menu-bar/MenuBar';

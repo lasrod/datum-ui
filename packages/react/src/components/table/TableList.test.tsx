@@ -66,6 +66,31 @@ describe('TableList', () => {
     expect(within(row(/G1/)).getAllByRole('listitem')[0]!.querySelector('.datum-table-list-mark')).toBeNull();
   });
 
+  it('describes each reference by its item\'s mark and text, so the arrow keys read each item whole (#322)', () => {
+    render(<Register />);
+    expect(reference('Sn3')).toHaveAccessibleDescription('Counter-evidence Field incident record');
+    expect(reference('Sn1')).toHaveAccessibleDescription('Brake test report Test result');
+  });
+
+  it('carries several marks, each read by its meaning in one list, and the reference described by them (#322)', () => {
+    render(
+      <DatumRoot lang="en">
+        <TableList>
+          <TableListItem reference="CE2" onOpen={() => {}} mark="⊖" markLabel="Counter-evidence"
+            marks={[{ mark: '✕', label: 'Defeated' }, { mark: '•' }]}>Rig not representative</TableListItem>
+        </TableList>
+      </DatumRoot>,
+    );
+    const item = screen.getByRole('listitem');
+    const slot = item.querySelector('.datum-table-list-mark')!;
+    expect(within(slot as HTMLElement).getByText('⊖')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(slot as HTMLElement).getByText('✕')).toHaveAttribute('aria-hidden', 'true');
+    // A mark without a meaning is read as it is, as one mark alone is.
+    expect(within(slot as HTMLElement).getByText('•')).not.toHaveAttribute('aria-hidden');
+    expect(slot.querySelector('.datum-visually-hidden')).toHaveTextContent(/^Counter-evidence, Defeated$/);
+    expect(screen.getByRole('button', { name: 'CE2' })).toHaveAccessibleDescription('Counter-evidence, Defeated Rig not representative');
+  });
+
   it('says which item the product has selected with aria-current on its reference', () => {
     render(<Register current="Sn3" />);
     expect(reference('Sn3')).toHaveAttribute('aria-current', 'true');

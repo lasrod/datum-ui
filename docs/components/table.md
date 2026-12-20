@@ -78,7 +78,8 @@ never to the page's body, and only when it was in the table.
   says the reason in a second polite region, as a new element each time, emptied when the reason closes.
 - **Long tables:** past `windowFrom` rows, `aria-rowcount` and `aria-rowindex` say the size and each row's place; find
   in page and browse mode reach only the rendered rows.
-- **A list in a cell:** a list a screen reader counts; a mark that means something is read by its meaning.
+- **A list in a cell:** a list a screen reader counts; a mark that means something is read by its meaning. Each
+  reference is described by its item's marks and text, so moving along the references reads each item whole (#322).
 - **Checked so far:** in jsdom, the grid's roles, the keys, sorting, the row action, empty tables, focus when rows go,
   links, cut cells' tooltips and their languages, unavailable rows (`Table.test.tsx`), the list in a cell
   (`TableList.test.tsx`), and windowing (`windowing.test.tsx`). In Chromium, `table.checks.mjs` measures the columns, the sticky heading row and
@@ -135,6 +136,7 @@ and an unavailable row with a script that shows and says its reason.
 | `TableList` `marks` | Keeps the mark's slot on every item |
 | `TableListItem` `reference`, `referenceLabel`, `mono`, `onOpen` | The reference that opens the item's object, its name |
 | `TableListItem` `meta`, `mark`, `markLabel`, `selected` | Text after it; a mark and its meaning (copy); the current item |
+| `TableListItem` `marks` | More marks, each `{ mark, label }` (copy); the list's slot widens to the widest (#322) |
 
 ```tsx
 <Table label="Evidence" rows={rows} getRowId={(row) => row.id} selected={selected} onSelect={select}

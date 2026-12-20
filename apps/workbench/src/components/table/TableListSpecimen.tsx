@@ -1,10 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Table, TableList, TableListItem, type TableColumn } from '@assurance-forge/datum-react';
 import { COPY, useCopy } from '../../lib/copy';
 import { Block, Example } from '../../lib/specimen';
 
-// Claims and the evidence each rests on: plain demonstration data. A piece marked `counter` is counter-evidence.
-type Piece = { ref: string; text: string; meta: string; counter?: boolean; lang?: string };
+// Claims and the evidence each rests on: plain demonstration data. A piece marked `counter` is counter-evidence, and
+// one marked `defeated` carries GSN's defeated cross as well (#322).
+type Piece = { ref: string; text: string; meta: string; counter?: boolean; defeated?: boolean; lang?: string };
 type Claim = { id: string; ident: string; claim: string; pieces: Piece[] };
 const CLAIMS: Claim[] = [
   { id: 'g1', ident: 'G1', claim: 'The vehicle stops within the required distance', pieces: [
@@ -27,6 +28,13 @@ const CLAIMS_JA: Claim[] = [
   ] },
   { id: 'j2', ident: 'G2', claim: 'ハザードが特定されている', pieces: [{ ref: 'Sn4', text: 'ハザードログ', meta: '分析' }] },
 ];
+const CLAIMS_MARKS: Claim[] = [
+  { id: 'k1', ident: 'G1', claim: 'The vehicle stops within the required distance', pieces: [
+    { ref: 'Sn1', text: 'Brake test report', meta: 'Test result' },
+    { ref: 'CE2', text: 'Rig not representative', meta: 'Counter-evidence', counter: true, defeated: true },
+    { ref: 'Sn3', text: 'Field incident record', meta: 'Observation', counter: true },
+  ] },
+];
 
 /** The mark for counter-evidence: Lucide's circle-minus, under the ISC licence quoted in toggletip.css. */
 const COUNTER_MARK = (
@@ -35,9 +43,16 @@ const COUNTER_MARK = (
   </svg>
 );
 
-type Words = { id: string; claim: string; evidence: string; none: string; counter: string };
-const EN: Words = { id: 'ID', claim: 'Claim', evidence: 'Evidence', none: 'None yet', counter: 'Counter-evidence' };
-const JA: Words = { id: 'ID', claim: 'クレーム', evidence: 'エビデンス', none: 'まだありません', counter: '反証' };
+/** GSN's defeated cross: Lucide's x, under the ISC licence quoted in toggletip.css. */
+const DEFEATED_MARK = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+  </svg>
+);
+
+type Words = { id: string; claim: string; evidence: string; none: string; counter: string; defeated: string };
+const EN: Words = { id: 'ID', claim: 'Claim', evidence: 'Evidence', none: 'None yet', counter: 'Counter-evidence', defeated: 'Defeated' };
+const JA: Words = { id: 'ID', claim: 'クレーム', evidence: 'エビデンス', none: 'まだありません', counter: '反証', defeated: '無効化済み' };
 
 /** The pieces of a claim, one per line; the one the product has selected, while its row stays chosen, says so. */
 function pieces(claim: Claim, words: Words, current: string | null, open: (claim: Claim, piece: Piece) => void): ReactNode {
@@ -47,6 +62,7 @@ function pieces(claim: Claim, words: Words, current: string | null, open: (claim
       {claim.pieces.map((piece) => (
         <TableListItem key={piece.ref} reference={piece.ref} mono onOpen={() => open(claim, piece)} meta={piece.meta}
           mark={piece.counter ? COUNTER_MARK : undefined} markLabel={piece.counter ? words.counter : undefined}
+          marks={piece.defeated ? [{ mark: DEFEATED_MARK, label: words.defeated }] : undefined}
           selected={current === piece.ref}>
           {piece.lang ? <span lang={piece.lang}>{piece.text}</span> : piece.text}
         </TableListItem>
@@ -101,6 +117,7 @@ function ClaimTable({ label, claims, words, start, truncate = false, windowFrom,
 
 /** One row of a table whose list has one item in one state, written as plain HTML would be. */
 function StaticListRow({ label, rowSelected, state }: { label: string; rowSelected: boolean; state: 'default' | 'hover' | 'pressed' | 'focus' | 'current' | 'current focus' }) {
+  const id = useId();
   const current = state.startsWith('current');
   const force = state === 'hover' ? 'hover' : state === 'pressed' ? 'hover active' : state.endsWith('focus') ? 'focus' : undefined;
   return (
@@ -111,14 +128,15 @@ function StaticListRow({ label, rowSelected, state }: { label: string; rowSelect
           <td className="datum-table-cell" role="gridcell"><span className="datum-table-cell-text">
             <span className="datum-table-list" role="list" data-marks="">
               <span className="datum-table-list-item" role="listitem">
-                <button type="button" className="datum-button datum-reference datum-mono" data-variant="ghost" data-inline="" tabIndex={-1}>Sn1</button>
-                <span className="datum-table-list-text">Brake test report <span className="datum-meta">Test result</span></span>
+                <button type="button" className="datum-button datum-reference datum-mono" data-variant="ghost" data-inline="" tabIndex={-1}
+                  aria-describedby={`${id}-sn1-text`}>Sn1</button>
+                <span id={`${id}-sn1-text`} className="datum-table-list-text">Brake test report <span className="datum-meta">Test result</span></span>
               </span>
               <span className="datum-table-list-item" role="listitem">
-                <span className="datum-table-list-mark"><span aria-hidden="true">{COUNTER_MARK}</span><span className="datum-visually-hidden">Counter-evidence</span></span>
+                <span className="datum-table-list-mark"><span aria-hidden="true">{COUNTER_MARK}</span><span id={`${id}-sn3-marks`} className="datum-visually-hidden">Counter-evidence</span></span>
                 <button type="button" className="datum-button datum-reference datum-mono" data-variant="ghost" data-inline="" tabIndex={-1}
-                  data-force={force} aria-current={current ? 'true' : undefined}>Sn3</button>
-                <span className="datum-table-list-text">Field incident record <span className="datum-meta">Observation</span></span>
+                  data-force={force} aria-current={current ? 'true' : undefined} aria-describedby={`${id}-sn3-marks ${id}-sn3-text`}>Sn3</button>
+                <span id={`${id}-sn3-text`} className="datum-table-list-text">Field incident record <span className="datum-meta">Observation</span></span>
               </span>
             </span>
           </span></td>
@@ -139,7 +157,7 @@ export function TableListSpecimen({ fixture }: { fixture: string }) {
   const [said, setSaid] = useState<string | null>(null);
   const many = useMemo(() => (fixture === 'stress' ? manyClaims() : null), [fixture]);
   return (
-    <Block title="Table, a list in a cell" note="A cell that lists several items, one per line, each with a reference that opens what it names: a mark in a slot of its own (here counter-evidence), the reference, its text and its meta. A wrapped line starts under the text. F2 on the row goes to its first reference, ← and → along every reference of the row in reading order, Escape back; a click on one selects its row as well. The item the product has selected keeps a 1px edge once the focus has gone (decisions/0069).">
+    <Block title="Table, a list in a cell" note="A cell that lists several items, one per line, each with a reference that opens what it names: a mark in a slot of its own (here counter-evidence), the reference, its text and its meta. A wrapped line starts under the text; an item with several marks widens the slot for the whole list. Each reference is described by its item's marks and text, so ← and → read each item whole. F2 on the row goes to its first reference, ← and → along every reference of the row in reading order, Escape back; a click on one selects its row as well. The item the product has selected keeps a 1px edge once the focus has gone (decisions/0069).">
       <div className="wb-surface" data-table-list="live" style={{ maxInlineSize: '44rem', blockSize: many ? '24rem' : undefined, overflow: 'auto', padding: 0 }}>
         <ClaimTable key={fixture} label={ja ? 'クレームとエビデンス' : 'Claims and evidence'} claims={many ?? (ja ? CLAIMS_JA : CLAIMS)} words={ja ? JA : EN}
           start={many ? { row: 'm2', piece: null } : { row: ja ? 'j1' : 'g1', piece: 'Sn3' }} onSaid={setSaid} />
@@ -149,6 +167,11 @@ export function TableListSpecimen({ fixture }: { fixture: string }) {
         <Example caption="Narrow, the evidence cut: each item one line, the tooltip lists them all">
           <div className="wb-surface" data-table-list="cut" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>
             <ClaimTable label="Claims, cut" claims={CLAIMS.slice(0, 3)} words={EN} start={{ row: 'g1', piece: null }} truncate />
+          </div>
+        </Example>
+        <Example caption="Several marks on one item: the slot widens for the whole list, so the references still line up (#322)">
+          <div className="wb-surface" data-table-list="marks" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>
+            <ClaimTable label="Claims, several marks" claims={CLAIMS_MARKS} words={EN} start={{ row: 'k1', piece: null }} />
           </div>
         </Example>
         <Example caption="日本語, one text in English">

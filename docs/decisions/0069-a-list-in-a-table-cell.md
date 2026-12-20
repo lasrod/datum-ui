@@ -1,6 +1,6 @@
 # 0069: A list in a table cell, and the item the product has selected
 
-Status: accepted (2026-12-18). Issue #261, from the design review and accessibility audit of Assurance Forge's Claims
+Status: accepted (2026-12-18); items 2 and 3 amended 20 December 2026 (#322). Issue #261, from the design review and accessibility audit of Assurance Forge's Claims
 and evidence register (lasrod/assurance-forge#1330). The layout, semantics and keys are the issue's; the API is the
 component engineer's; the owner chose the look of the selected item (A, a 1px edge before it) from screenshots of
 three options and today's state.
@@ -21,10 +21,18 @@ run of text with no count, and once the product selected the piece an item names
    (0059): a button to an object inside the product, the text's colour and an underline, so it reads in the chosen
    row's selection text in both themes. The meta is `datum-meta`. The mark is a glyph or a small icon in a slot as
    wide as a small icon plus 4px; `markLabel` says what it means in hidden text, and the glyph is hidden.
+   *Amended 20 December 2026 (#322): an item may carry several marks (`marks`, each with its label), such as
+   counter-evidence and GSN's defeated cross, 4px apart, each as wide as a small icon; one hidden text after them
+   names them all, a list in the interface's language. The reference is described (`aria-describedby`) by that text
+   and the item's text, so moving along a row's references with ← and → reads each item whole, not its identifier
+   alone (WCAG 1.3.1).*
 3. **One grid, items as its rows (subgrid).** The references share a column and the texts another, so a wrapped line
    starts under the text, past the mark and the reference (a hanging indent), and the identifiers of items with and
    without a mark line up. The slot is kept on every item once one has a mark; `marks` (`data-marks`) keeps it on a
    list with none, so a column's identifiers line up from row to row.
+   *Amended 20 December 2026 (#322): the slot is at least a small icon plus 4px, and as wide as the widest marks of
+   the list, so the references of a list still share a column when an item has two. Lists without such an item keep
+   the one-icon slot, and so still line up from row to row.*
 4. **4px between items** (`space-4`, the module). The reference's ring sits on its box (`outline-offset: 0`), so it
    reaches 2px: off the line above, and inside a compact row, whose cell keeps 2px above its first line and whose
    row clips what it paints. The ring is round the reference, never the cell, a cut cell too.
