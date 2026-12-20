@@ -4,6 +4,41 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## 0.6.0
+
+Since 0.5.1. Added: a radio, a radio group and a grouped long radio list (#325, `docs/decisions/0072`). Fixed: a radio
+in a checkbox's row with none chosen drew the checkbox's mixed mark (#325); in WebKit a radio's and a segment's focus
+ring went after an arrow key. Nothing to migrate. Published from the tag `v0.6.0` under the `latest` dist-tag.
+
+### Added
+
+- `Radio`, `RadioGroup` and `RadioList`, and `radio.css` for plain HTML (#325, `docs/decisions/0072`). A native radio
+  drawn as a 1px ring and an 8px dot in the accent on the canvas. A choice has an optional description, directly under
+  its label and never cut, and an optional toggletip after its label; the whole row chooses it. A group may start with
+  none chosen. `RadioGroup` takes `hint`, `error`, `invalid` and `required`, as `SegmentedControl` does. An unavailable
+  choice keeps its place in the arrows' order, dims as a whole, and says why (`docs/decisions/0038`). `RadioList` is
+  one choice across several groups, each a fieldset under a list heading, in a scroll area that keeps focus rings
+  whole, with a line at an edge only while content is scrolled past it; a group with no choices is left out, and
+  `emptyLabel` says when none is left. Bound its height, and fix it where a filter changes what it holds.
+- `.datum-scroll-area` and `--datum-focus-reach` (`base.css`): a scroll area inset by a focus ring's reach, so a ring
+  at its edge is not cut and its content still lines up with what is round it. Give it `tabindex="-1"`, or Firefox
+  makes it a Tab stop.
+
+### Fixed
+
+- A radio in a `.datum-checkbox` row, in a group with none chosen, matched `:indeterminate` and drew the checkbox's
+  mixed mark (#325). The mixed mark is now a checkbox's only. Assurance Forge's stand-in override can go.
+- In WebKit, a radio's or a `SegmentedControl` segment's focus ring went after an arrow key, which drops
+  `:focus-visible`. The ring is now drawn from `data-focus-visible` too, which the React components set; in plain HTML,
+  set it while focus arrived by keyboard (`packages/css/examples/vanilla.html`).
+
+### For a product that runs axe
+
+- An unavailable radio's dimmed description relies on WCAG 1.4.3's exemption for an inactive control's text, as its
+  label does. axe cannot tell that a description is an inactive control's, so leave
+  `.datum-radio:has(> input[aria-disabled="true"]) > .datum-radio-description` out of `color-contrast`, as
+  `apps/workbench/scripts/shoot.mjs` does (`docs/decisions/0072`).
+
 ## 0.5.1
 
 Since 0.5.0. Added: several marks on a table list item, and its reference described by the item (#322). Fixed: a
