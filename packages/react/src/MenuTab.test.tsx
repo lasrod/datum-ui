@@ -104,6 +104,49 @@ describe('Tab in an open menu (#273)', () => {
   });
 });
 
+describe('Tab in an open context menu opened on an element inside its own Tab stop (#324)', () => {
+  function Host() {
+    const menu = useContextMenu({ keyboardPosition: () => ({ x: 40, y: 40 }) });
+    const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+    return (
+      <>
+        <button type="button">Before</button>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a product's focusable canvas host, which opens its menu itself (#324) */}
+        <div tabIndex={0} role="application" aria-label="Diagram"
+          onKeyDown={(event) => { if (event.key === 'F10' && event.shiftKey) menu.openAt({ x: 40, y: 40 }, 'keyboard', canvas); }}>
+          <canvas ref={setCanvas} tabIndex={-1} />
+        </div>
+        <ContextMenu label="Goal G3" {...menu.menuProps}><MenuItem id="goal">Add Goal</MenuItem></ContextMenu>
+        <button type="button">After</button>
+      </>
+    );
+  }
+  const open = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: 'Before' }));
+    await user.tab();
+    await user.keyboard('{Shift>}{F10}{/Shift}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Add Goal' })).toHaveFocus());
+  };
+
+  it('with Shift moves to the stop before the one that holds it, not to that one', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    await open(user);
+    await user.tab({ shift: true });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus());
+  });
+
+  it('forward moves to the stop after it', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    await open(user);
+    await user.tab();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'After' })).toHaveFocus());
+  });
+});
+
 describe('Tab in an open menu, where the focus came from elsewhere (#273)', () => {
   it('counts from what a context menu was opened on, not from what had the focus before', async () => {
     const user = userEvent.setup();
@@ -152,6 +195,16 @@ describe('nextTabStop', () => {
     expect(nextTabStop(from)).toBe(b);
     expect(nextTabStop(b)).toBe(screen.getByRole('button', { name: 'Last' }));
     expect(nextTabStop(b, true)).toBe(from);
+  });
+
+  it('going backward from inside a Tab stop, skips the stop that holds it (#324)', () => {
+    render(
+      <>
+        <button type="button">Before</button>
+        <div tabIndex={0} aria-label="Host"><span data-testid="inner">Inner</span></div>
+      </>,
+    );
+    expect(nextTabStop(screen.getByTestId('inner'), true)).toBe(screen.getByRole('button', { name: 'Before' }));
   });
 
   it('wraps inside a modal dialog, as its focus trap does, and finds none past the page', () => {

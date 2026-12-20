@@ -288,10 +288,19 @@
   }
 
   /* Beside its field, in a product's own label | field grid: there is no control under the row to end on, so the
-     hit area is centred on the label's first line, which is centred in a control's height (decisions/0042), and
-     stays inside the row. */
+     hit area is centred on the label's first line, and stays inside the row. It is placed from that line itself,
+     marked by an empty block at the start of the row's content, so it holds however the row is put on its field's
+     line: by DATUM's padding (decisions/0042), or by a product's grid that centres the row and takes the padding
+     off (#323). A browser without anchor() keeps the first value, which assumes DATUM's padding. */
+  .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *):has(> .datum-field-label-action)::before {
+    content: "";
+    display: block;
+    anchor-name: --_datum-field-label-line;
+  }
+
   .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *) > .datum-field-label-action {
     inset-block-start: calc((var(--datum-control-height) - 1lh) / 2 + 0.5lh - var(--_hit) / 2);
+    inset-block-start: calc(anchor(--_datum-field-label-line start) + 0.5lh - var(--_hit) / 2);
     inset-block-end: auto;
   }
 

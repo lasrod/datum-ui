@@ -1,5 +1,6 @@
-import type { ComponentPropsWithRef, MouseEvent, ReactNode } from 'react';
+import { useId, type ComponentPropsWithRef, type MouseEvent, type ReactNode } from 'react';
 import { cx } from '../../internal';
+import { useRootLang } from '../../DatumRoot';
 import { ReferenceLink } from '../../components/subject-commit-and-reference/SubjectCommitAndReference';
 
 export type TableListProps = Omit<ComponentPropsWithRef<'span'>, 'role'> & {
@@ -42,24 +43,47 @@ export type TableListItemProps = Omit<ComponentPropsWithRef<'span'>, 'role' | 'c
   /** What the mark means, read in its place; the mark itself is then not read. Localise it. */
   markLabel?: string;
   /**
+   * More marks, after `mark`, each with what it means (#322): such as GSN's defeated cross on an item that is also
+   * counter-evidence. The slot is as wide as the widest marks of the list, so the references still line up.
+   */
+  marks?: readonly TableListMark[];
+  /**
    * The product has selected the object this item names while the row stays chosen. Its reference takes
    * `aria-current="true"`, the item among the list's that is the current one, and the item a 1px edge.
    */
   selected?: boolean;
 };
 
-/** One item of a `TableList`: a mark in a fixed slot, a reference, its text and its meta. */
-export function TableListItem({ reference, onOpen, referenceLabel, mono, children, meta, mark, markLabel, selected, className, ...rest }: TableListItemProps) {
+/** One mark of a `TableListItem`: a glyph or a small icon, and what it means, read in its place. Localise the label. */
+export type TableListMark = { mark: ReactNode; label?: string };
+
+/**
+ * One item of a `TableList`: its marks in a slot, a reference, its text and its meta. The reference is described by
+ * the marks' meanings and the text, so moving along a row's references with ← and → reads each item whole (#322).
+ */
+export function TableListItem({
+  reference, onOpen, referenceLabel, mono, children, meta, mark, markLabel, marks = [], selected, className, ...rest
+}: TableListItemProps) {
+  const id = useId();
+  const lang = useRootLang();
+  const all: TableListMark[] = [...(mark !== undefined || markLabel ? [{ mark, label: markLabel }] : []), ...marks];
+  // The marks' meanings, in one hidden text after the glyphs, a list in the interface's language: "A, B", 「A B」.
+  const labels = all.flatMap((m) => (m.label ? [m.label] : []));
+  const said = labels.length > 0 ? new Intl.ListFormat(lang, { type: 'unit' }).format(labels) : null;
+  const hasText = children !== undefined || meta !== undefined;
+  const describedBy = [said ? `${id}-marks` : null, hasText ? `${id}-text` : null].filter(Boolean).join(' ') || undefined;
   return (
     <span role="listitem" className={cx('datum-table-list-item', className)} {...rest}>
-      {mark !== undefined || markLabel ? (
+      {all.length > 0 ? (
         <span className="datum-table-list-mark">
-          {markLabel ? <><span aria-hidden="true">{mark}</span><span className="datum-visually-hidden">{markLabel}</span></> : mark}
+          {all.map((m, i) => (m.label ? <span key={i} aria-hidden="true">{m.mark}</span> : <span key={i}>{m.mark}</span>))}
+          {said ? <span id={`${id}-marks`} className="datum-visually-hidden">{said}</span> : null}
         </span>
       ) : null}
-      <ReferenceLink inline mono={mono} aria-label={referenceLabel} aria-current={selected ? 'true' : undefined} onClick={onOpen}>{reference}</ReferenceLink>
-      {children !== undefined || meta !== undefined ? (
-        <span className="datum-table-list-text">
+      <ReferenceLink inline mono={mono} aria-label={referenceLabel} aria-describedby={describedBy}
+        aria-current={selected ? 'true' : undefined} onClick={onOpen}>{reference}</ReferenceLink>
+      {hasText ? (
+        <span id={`${id}-text`} className="datum-table-list-text">
           {children}
           {children !== undefined && meta !== undefined ? ' ' : null}
           {meta !== undefined ? <span className="datum-meta">{meta}</span> : null}

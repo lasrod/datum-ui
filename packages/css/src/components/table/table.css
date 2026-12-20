@@ -59,17 +59,20 @@
  * A wrapped line starts under the text. The reference of the item the product has selected, while the row stays
  * chosen, has aria-current="true". The references are reached as the links are, ← and → going along every
  * reference of the row in reading order. A mark that means something says so in hidden text, and the glyph is
- * not read:
+ * not read. An item may have several marks, each glyph in its own span, and one hidden text after them naming
+ * them all. The reference is described by the item's hidden mark text and its text (aria-describedby), so moving
+ * along the references reads each item whole (#322):
  *
  *   <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text"><span class="datum-table-list"
  *     role="list" data-marks>
  *       <span class="datum-table-list-item" role="listitem"><button type="button" class="datum-button datum-reference
- *         datum-mono" data-variant="ghost" data-inline tabindex="-1">Sn1</button><span class="datum-table-list-text"
- *         >Brake test report <span class="datum-meta">Test result</span></span></span>
+ *         datum-mono" data-variant="ghost" data-inline tabindex="-1" aria-describedby="sn1-text">Sn1</button><span
+ *         class="datum-table-list-text" id="sn1-text">Brake test report <span class="datum-meta">Test result</span></span></span>
  *       <span class="datum-table-list-item" role="listitem"><span class="datum-table-list-mark"><span
- *         aria-hidden="true">⊖</span><span class="datum-visually-hidden">Counter-evidence</span></span><button
+ *         aria-hidden="true">⊖</span><span class="datum-visually-hidden" id="sn3-marks">Counter-evidence</span></span><button
  *         type="button" class="datum-button datum-reference datum-mono" data-variant="ghost" data-inline tabindex="-1"
- *         aria-current="true">Sn3</button><span class="datum-table-list-text">Field incident record</span></span>
+ *         aria-current="true" aria-describedby="sn3-marks sn3-text">Sn3</button><span class="datum-table-list-text"
+ *         id="sn3-text">Field incident record</span></span>
  *   </span></span></td>
  *
  * A row whose action cannot run now, with a reason (#298), such as a record already cited: aria-disabled="true"
@@ -225,10 +228,11 @@
    * list is one grid and each item a row of it (subgrid), so the references share a column and the texts another:
    * an item's wrapped line starts under its text, past the mark and the reference, and the identifiers of items
    * with and without a mark line up. The mark's slot is kept on every item once one has a mark; data-marks keeps
-   * it on a list with none, so a column's identifiers line up from row to row too. */
+   * it on a list with none, so a column's identifiers line up from row to row too. An item with several marks
+   * widens the slot for the whole list, so its references still share a column (#322). */
   .datum-table-list {
     display: grid;
-    grid-template-columns: [mark] var(--_datum-table-mark-slot, 0px) [reference] auto [text] minmax(0, 1fr);
+    grid-template-columns: [mark] minmax(var(--_datum-table-mark-slot, 0px), auto) [reference] auto [text] minmax(0, 1fr);
     /* The space between items keeps a reference's focus ring off the line above (the ring reaches 2px). */
     row-gap: var(--datum-space-4);
     min-inline-size: 0;
@@ -247,15 +251,23 @@
     min-inline-size: 0;
   }
 
-  /* As high as the item's first line, and as wide as a small icon: a glyph or an icon, centred in it. */
+  /* As high as the item's first line, each mark as wide as a small icon: a glyph or an icon, centred in it, 4px
+   * apart, and 4px before the reference. */
   .datum-table-list-mark {
     grid-column: mark;
+    justify-self: start;
+    display: flex;
+    gap: var(--datum-space-4);
+    margin-inline-end: var(--datum-space-4);
+    block-size: var(--datum-type-control-line-height);
+    color: var(--datum-text-secondary);
+  }
+
+  .datum-table-list-mark > :not(.datum-visually-hidden) {
     display: flex;
     align-items: center;
     justify-content: center;
-    inline-size: var(--datum-icon-size-small);
-    block-size: var(--datum-type-control-line-height);
-    color: var(--datum-text-secondary);
+    min-inline-size: var(--datum-icon-size-small);
   }
 
   .datum-table-list-mark svg {
