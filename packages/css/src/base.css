@@ -14,6 +14,8 @@
     --datum-focus-width: var(--datum-stroke-focus);
     --datum-list-row-height: calc(var(--datum-control-height) - var(--datum-space-8));
     --datum-splitter-hit: var(--datum-space-8);
+    /* How far a focus ring reaches past its control: its width and the 2px it stands off (decisions/0072). */
+    --datum-focus-reach: calc(var(--datum-focus-width) + var(--datum-optical-offset-2));
 
     font-family: var(--datum-font-family-ui);
     font-size: var(--datum-type-control-size);
@@ -79,6 +81,17 @@
     clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
+  }
+
+  /* A scroll area whose content takes focus (decisions/0072, #325). It clips at its padding box, so a
+   * focus ring flush with its edge would be cut: it is inset by the ring's reach on every side, and pulled
+   * out by as much inline, so its content still starts and ends with the content around it. Focus moved
+   * by a key stops the reach clear of its block edges too. What holds it needs that much inline padding. */
+  :where(.datum-scroll-area) {
+    overflow: auto;
+    margin-inline: calc(-1 * var(--datum-focus-reach));
+    padding: var(--datum-focus-reach);
+    scroll-padding-block: var(--datum-focus-reach);
   }
 
   /* Quantities: aligned digits without making labels monospaced (DESIGN-SPEC §3). */

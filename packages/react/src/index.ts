@@ -18,6 +18,9 @@ export {
   type ReadOnlyFieldProps,
 } from './components/field/Field';
 export { Checkbox } from './components/checkbox/Checkbox';
+export { Radio } from './components/radio/Radio';
+export { RadioGroup, type RadioChoice } from './components/radio/RadioGroup';
+export { RadioList, type RadioListGroup } from './components/radio/RadioList';
 export { LanguageLabel, langOf, languageCode, languageName, type LanguageProps } from './components/field/language';
 export { ChoiceField, type ChoiceFieldOption, type ChoiceFieldPart, type ChoiceFieldProps, type ChoiceFieldRefusal, type ChoiceFieldValue } from './components/choice-field/ChoiceField';
 export { QuantityField, QuantityRow, type QuantityFieldProps, type QuantityRowProps } from './components/quantity/Quantity';

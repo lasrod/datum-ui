@@ -184,6 +184,7 @@
         <p class="datum-toggletip-text">Higher quality loads more tiles and draws more buildings.</p>
       </template>
 
+
       <!-- A select: a field-like button and a listbox in a native popover, placed under the field
            by anchor positioning. Escape, click-away and focus return come from the browser; arrow
            keys and choosing are the page's (the script below chooses on a click). An option that
@@ -451,6 +452,38 @@
           width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
       <p class="datum-field-value">GSI standard map</p>
     </div>
+    <!-- A radio group (decisions/0072): native radios with one name, so one Tab stop and the arrows. A plain
+         choice is the label round its radio; one with a description or a mark is a row, its <label> the name
+         alone, the description under it and the mark after it, outside the <label>. The label reaches over the
+         whole row, so a press on the description chooses too. An unavailable choice (aria-disabled) keeps its
+         place in the arrows' order: the script cancels a click on its row, which puts the choice back, and says
+         why, as for the unavailable checkbox in the layers. Its reason is the last of its descriptions. -->
+    <fieldset class="datum-radio-group" role="radiogroup" style="padding: 0 12px 12px">
+      <legend class="datum-field-label">Show its label</legend>
+      <label class="datum-radio"><input type="radio" name="place-label" value="always"><span>Always</span></label>
+      <div class="datum-radio">
+        <input type="radio" id="label-zoomed" name="place-label" value="zoomed" checked aria-describedby="label-zoomed-d">
+        <span class="datum-radio-label"><label for="label-zoomed">When zoomed in</label>&#8288;<button type="button" class="datum-toggletip"
+            aria-label="More information: When zoomed in" aria-expanded="false" aria-controls="label-zoomed-help"
+            popovertarget="label-zoomed-help" style="anchor-name: --label-zoomed-help"></button></span>
+        <span class="datum-radio-description" id="label-zoomed-d">From 1:25 000, where labels no longer overlap.</span>
+      </div>
+      <div class="datum-radio" style="anchor-name: --label-route">
+        <input type="radio" id="label-route" name="place-label" value="route" aria-disabled="true" aria-describedby="label-route-d label-route-why">
+        <span class="datum-radio-label"><label for="label-route">On the route</label></span>
+        <span class="datum-radio-description" id="label-route-d">Only while a route passes through it.</span>
+        <span class="datum-visually-hidden" id="label-route-why">No route is planned through this place</span>
+        <span class="datum-visually-hidden" role="status" data-said-for="label-route"></span>
+      </div>
+    </fieldset>
+    <!-- Under the mark's hit area, which ends where the description starts. -->
+    <div class="datum-toggletip-content" id="label-zoomed-help" popover="auto"
+         style="position-anchor: --label-zoomed-help; inset-block-start: calc(anchor(bottom) + 6px); inset-inline-start: calc(anchor(start) + 2px); position-try-fallbacks: flip-block"></div>
+    <p class="datum-visually-hidden" role="status" data-said-for="label-zoomed-help"></p>
+    <template data-for="label-zoomed-help">
+      <div class="datum-toggletip-caret" aria-hidden="true"></div>
+      <p class="datum-toggletip-text">The scale is the map's at the place's latitude.</p>
+    </template>
   </section>
 
   <!-- A table: records under named columns, sorted by one, one row selected. Without script
@@ -592,6 +625,20 @@
   <script type="module">
     import { createTimeSeriesChart, formatClock, formatNumber } from '../../charts/dist/datum-charts.js';
     import { bindQuantityInput, describeQuantityProblem } from '../../quantity/dist/datum-quantity.js';
+
+    // Keyboard focus on a radio or a segment is marked data-focus-visible, which draws its ring as
+    // :focus-visible does: WebKit drops :focus-visible from a radio an arrow key moved to (decisions/0072).
+    // Set in the capture phase, before the control's own focus listeners read it.
+    let byKeyboard = false;
+    document.addEventListener('keydown', (event) => { if (!event.metaKey && !event.ctrlKey && !event.altKey) byKeyboard = true; }, true);
+    document.addEventListener('pointerdown', () => { byKeyboard = false; }, true);
+    const RING_MARKED = '.datum-radio > input, .datum-segmented > label > input';
+    document.addEventListener('focus', (event) => {
+      if (event.target.matches?.(RING_MARKED)) event.target.toggleAttribute('data-focus-visible', byKeyboard || event.target.matches(':focus-visible'));
+    }, true);
+    document.addEventListener('blur', (event) => {
+      if (event.target.matches?.(RING_MARKED)) event.target.removeAttribute('data-focus-visible');
+    }, true);
 
     // What Copy copies: the block's text as the page was written, read once.
     const POSITION = document.getElementById('position').textContent;
@@ -782,7 +829,7 @@
     // a tap pins it, says it in the control's polite region, and does nothing else. Escape closes it
     // and goes no further; focus leaving, a press outside, a wheel and a scroll close it too.
     const reasonTip = document.getElementById('reason-tip');
-    const reason = { control: null, pinned: false, timer: 0, closedAt: -Infinity, said: null, pressOnTip: false };
+    const reason = { control: null, pinned: false, timer: 0, closedAt: -Infinity, said: null, pressOnTip: false, hit: null, at: 0 };
     // An older browser: without the popover attribute the tip is shown and hidden with `hidden`, and
     // without anchor positioning the script places it. The reason is still the control's description.
     const canPopover = typeof reasonTip.showPopover === 'function';
@@ -830,19 +877,22 @@
       reason.said?.replaceChildren();
       hideTip();
     };
-    // `hit` is what the pointer rests on and the reason is placed under: the control, or a checkbox's
-    // whole row. `beside` places it beside the menu the control is in, level with the control.
+    // `hit` is what the pointer rests on and the reason is placed under: the control, or a checkbox's or a
+    // radio's whole row. `beside` places it beside the menu the control is in, level with the control.
     const openReason = (control, { hit = control, pinned = false, beside = false, start = false } = {}) => {
       clearTimeout(reason.timer);
       if (canPopover) for (const tip of document.querySelectorAll('.datum-toggletip-content:popover-open')) tip.hidePopover();
-      const text = document.getElementById(control.getAttribute('aria-describedby')).textContent;
+      // The reason is the control's last description: a radio's own description comes before it.
+      const text = document.getElementById(control.getAttribute('aria-describedby').split(' ').at(-1)).textContent;
       reason.control = control;
+      reason.hit = hit;
+      reason.at = hit.getBoundingClientRect().top;
       reason.pinned = reason.pinned || pinned;
       reasonTip.textContent = text;
       reasonTip.toggleAttribute('data-beside', beside);
       reasonTip.toggleAttribute('data-start', start);
       // Clear of the focus ring, where the control shows one.
-      reasonTip.toggleAttribute('data-ringed', !beside && control.matches(':focus-visible'));
+      reasonTip.toggleAttribute('data-ringed', !beside && control.matches(':focus-visible, [data-focus-visible]'));
       if (canAnchor) reasonTip.style.positionAnchor = getComputedStyle(hit).anchorName;
       reasonTip.style.translate = '';
       showTip();
@@ -861,14 +911,24 @@
       reason.said.replaceChildren(said);
     };
     const unavailable = (control) => control.getAttribute('aria-disabled') === 'true';
-    for (const control of [document.getElementById('export'), document.getElementById('flood')]) {
-      const hit = control.closest('.datum-checkbox') ?? control;
-      // On the row, so a checkbox's label is covered; cancelling it keeps the box as it was.
+    // Focus by keyboard, as the ring shows it: :focus-visible, or the mark the page sets (below) where WebKit
+    // drops it from a radio an arrow key moved to.
+    const keyboardFocus = (control) => control.matches(':focus-visible, [data-focus-visible]');
+    for (const control of [document.getElementById('export'), document.getElementById('flood'), document.getElementById('label-route')]) {
+      const hit = control.closest('.datum-checkbox, .datum-radio') ?? control;
+      // A press of Space or Enter that the click comes from. An arrow key also clicks a radio, with no key press
+      // on it first: focus already showed the reason, so that click shows it and does not say it again.
+      let pressed = false;
+      control.addEventListener('keydown', (event) => { if (event.key === ' ' || event.key === 'Enter') pressed = true; });
+      // On the row, so a checkbox's or a radio's label is covered; cancelling it keeps the box as it was, and
+      // puts a radio's choice back.
       hit.addEventListener('click', (event) => {
+        const keyed = pressed;
+        pressed = false;
         if (!unavailable(control)) return;
         event.preventDefault();
         control.focus();
-        openReason(control, { hit, pinned: true });
+        openReason(control, { hit, pinned: event.detail !== 0 || keyed });
       });
       const rest = (event) => {
         if (event.pointerType === 'touch' || !unavailable(control)) return;
@@ -879,11 +939,11 @@
       const leave = (event) => {
         if (event.pointerType === 'touch') return;
         clearTimeout(reason.timer);
-        if (reason.control === control && !reason.pinned && !control.matches(':focus-visible')) reason.timer = setTimeout(closeReason, 200);
+        if (reason.control === control && !reason.pinned && !keyboardFocus(control)) reason.timer = setTimeout(closeReason, 200);
       };
       hit.addEventListener('pointerenter', rest);
       hit.addEventListener('pointerleave', leave);
-      control.addEventListener('focus', () => { if (unavailable(control) && control.matches(':focus-visible')) openReason(control, { hit }); });
+      control.addEventListener('focus', () => { if (unavailable(control) && keyboardFocus(control)) openReason(control, { hit }); });
       // Focus that leaves for somewhere else closes it; a window losing focus does not.
       // Nor does a press on the reason's own text, to select it or, by touch, to keep it.
       control.addEventListener('blur', () => { if (document.hasFocus() && reason.control === control && !reason.pressOnTip) closeReason(); });
@@ -910,12 +970,15 @@
     }, true);
     document.addEventListener('pointerdown', (event) => {
       if (!reason.control || reasonTip.contains(event.target)) return;
-      const hit = reason.control.closest('.datum-checkbox') ?? reason.control;
+      const hit = reason.control.closest('.datum-checkbox, .datum-radio') ?? reason.control;
       if (!hit.contains(event.target)) closeReason();
     }, true);
     document.addEventListener('wheel', () => { if (!reasonTip.hasAttribute('data-beside')) closeReason(); }, { capture: true, passive: true });
+    // A scroll that moves the control closes its reason. Chromium sends a scroll event as an arrow key moves focus
+    // to a radio, though nothing moved: that one leaves the reason open.
     document.addEventListener('scroll', (event) => {
-      if (reason.control && (event.target === document || event.target.contains?.(reason.control))) closeReason();
+      if (!reason.control || !(event.target === document || event.target.contains?.(reason.control))) return;
+      if (Math.abs(reason.hit.getBoundingClientRect().top - reason.at) > 0.5) closeReason();
     }, true);
 
     // The unavailable table row (#298): selectable, so a click selects it; resting the pointer on it 300 ms, or

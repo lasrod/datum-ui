@@ -22,7 +22,7 @@
  * The button draws its glyph (Lucide circle-help, or triangle-alert for data-variant="warning"): leave
  * it empty. It goes straight after the label's last word with a word joiner (&#8288;, U+2060); a browser
  * may still wrap before an inline-block, so its host keeps it with the label by not wrapping its line. Never inside a <label>, whose name it would join: after a checkbox's label in a
- * .datum-checkbox-group, after a field's in a .datum-field-label-row (a quantity field's too, and a
+ * .datum-checkbox-group, after a radio's in its .datum-radio-label (radio.css), after a field's in a .datum-field-label-row (a quantity field's too, and a
  * segmented control's shown legend, which is one: segmented-control.css), after a section's title in a
  * .datum-section-header-row (never inside its <summary> or button), after a dialog's in a
  * .datum-dialog-title-row (dialog.css). The layout sees only the glyph and
@@ -194,8 +194,8 @@
 
   /* Beside its field, in a product's own label | field grid (field.css): the hit area reaches across the
      column gap and no further, as in a property label. Over its control (a field's, a quantity field's,
-     or a segmented control's legend) it is not beside one. */
-  .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group) > *) {
+     or a segmented control's or a radio group's legend) it is not beside one. */
+  .datum-field-label-row:not(:is(.datum-field, .datum-quantity-cell, .datum-segmented-group, .datum-radio-group) > *) {
     --_datum-toggletip-hit-inline: min(var(--datum-list-row-height), var(--datum-icon-size-small) + 2 * var(--datum-space-8));
   }
 
@@ -244,9 +244,38 @@
     vertical-align: middle;
   }
 
+  /* A radio's choice (radio.css): after its <label>, so the hit area starts where the label ends, as after a
+     checkbox's, and is a list row wide (48px at touch). In block it keeps to the label's line and the row's
+     padding over it, so it never covers the description under the line: the row's height where there is none,
+     and with one, from the row's top to the description (26px compact, 34px at touch). That meets WCAG 2.5.8 and
+     is under DATUM's 48px touch minimum in height, by the owner's choice: the description stays tight under its
+     label (decisions/0072). The chip is 2px round the glyph with the focus ring on its edge, so neither reaches
+     the description. */
+  .datum-radio-label {
+    --_datum-toggletip-hit-block: calc(2 * var(--_datum-radio-pad) + var(--datum-type-control-line-height));
+    --_datum-toggletip-chip-inset: 2px;
+    --_datum-toggletip-ring-inset: var(--datum-focus-width);
+  }
+
+  .datum-radio-label:has(+ .datum-radio-description) {
+    --_datum-toggletip-hit-block: calc(var(--_datum-radio-pad) + var(--datum-type-control-line-height));
+  }
+
+  /* With vertical-align: top the box's centre (its margin box has no height) is on the line's top. The lift
+     puts the area's top on the row's padding edge, and the glyph is centred on the line (1lh), the label's
+     last line where it wraps. */
+  .datum-radio-label .datum-toggletip {
+    vertical-align: top;
+    font-size: inherit;
+    line-height: inherit;
+    --_datum-toggletip-lift: calc(var(--_datum-radio-pad) - var(--_hit-block) / 2);
+    --_datum-toggletip-glyph-dy: calc(var(--_lift) + 1lh / 2);
+  }
+
   /* A section's title, in the button form (panel-and-section.css): the header button under it is a target of its
      own too, so the hit area starts where the title ends, as after a <label>. */
   .datum-checkbox-group,
+  .datum-radio-label,
   .datum-field-label-row,
   .datum-section-header-row {
     --_datum-toggletip-glyph-x: calc(var(--datum-space-8) + var(--datum-icon-size-small) / 2);

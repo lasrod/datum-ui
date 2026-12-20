@@ -25,6 +25,7 @@ import quantityChecks from '../src/components/quantity/quantity.checks.mjs';
 import unavailableWithAReasonChecks from '../src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs';
 import anchoredTooltipChecks from '../src/components/anchored-tooltip/anchored-tooltip.checks.mjs';
 import segmentedControlChecks from '../src/components/segmented-control/segmented-control.checks.mjs';
+import radioChecks from '../src/components/radio/radio.checks.mjs';
 import menuChecks from '../src/components/menu/menu.checks.mjs';
 import menuBarChecks from '../src/components/menu-bar/menu-bar.checks.mjs';
 import contextMenuChecks from '../src/components/context-menu/context-menu.checks.mjs';
@@ -1981,6 +1982,9 @@ await panelAndSectionChecks({ hash, studio, check, open, chevronPoints });
 
 // --- A segment's target is the control's full height, wrapped too (#246) -------------------
 await segmentedControlChecks({ hash, check, open });
+
+// --- Radio: none chosen, the arrows across a list's groups, the (?)'s target, rings at a scroll area's edges (#325) ---
+await radioChecks({ hash, check, open });
 
 // Diagram: a selected node's outline is doubled, a second 1px line 1px inside, so it is not colour alone (#256)
 {

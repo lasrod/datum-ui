@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { PropertyGrid, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@assurance-forge/datum-react';
 import { useCopy } from '../lib/copy';
 import { AwayGoalSpecimen } from '../lib/awayGoal';
+import { GuidelinePickerSpecimen } from '../lib/guidelinePicker';
 import { UsePatternSpecimen } from '../lib/usePattern';
 import { DiagramWorkspace } from '../lib/diagramDemo';
 import { CameraControls, PlaybackStrip, SimProvider, StartupPanel, Telemetry, TelemetryCharts } from '../lib/parts';
@@ -124,6 +125,13 @@ export function CompositionsPage() {
 
       <Block title="Choosing from a long list" note="Assurance Forge's Add an away goal dialog, as it opens, with plain fixture data: a hint, which alone is the dialog's description so the table is not read out as it opens, then a module from a list of twelve, a filter beside it, and the goals that match in a table. All modules is set apart from the modules by a rule. A module with nothing to cite stays in the list, and says why on a line under its name that a keyboard reaches; choosing it does nothing. A goal cited here already stays in the table, drawn unavailable, and says why on hover, on keyboard focus and on Enter; chosen, Add says it too (#298). A module name too long for the field ends in an ellipsis, and shows whole in a tooltip on hover and keyboard focus. The same dialog opens from the Diagram workspace's Edit menu, where Add has nothing behind it.">
         <div className="wb-surface wb-row"><AwayGoalSpecimen /></div>
+      </Block>
+
+      <Block title="One choice from a long list" note="Assurance Forge's finding dialog, with plain fixture data: a finding cites one guideline, and this one cited several before that rule, so none is chosen for the person. The guidelines are one radio list across the passes of a review, each pass a group under its heading, filtered by typing; one Tab stop, and the arrows cross the passes. A pass with no match is left out; the chosen guideline stays while it does not match, so a choice is never hidden. A retired guideline stays in the list, drawn unavailable, and says why. The list's radios start where the filter field does, and their focus rings stay whole at the scroll area's edges. The second copy is filtered to nothing, and says so in one sentence. Save has nothing behind it.">
+        <div className="wb-surface wb-row" style={{ alignItems: 'flex-start' }}>
+          <GuidelinePickerSpecimen />
+          <GuidelinePickerSpecimen filter="brake" />
+        </div>
       </Block>
 
       <Block title="Questions with no answer yet" note="Assurance Forge's Use pattern dialog, with plain fixture data: each optional element of a pattern asks whether to include it, and neither answer is chosen for the person. Each question is a segmented control with no value, required, and described by the statement it is about. Unanswered stays neutral: the control's box, as every segmented control has. Apply marks the questions still open as invalid, with the error boundary and a prefixed message, moves focus to the first, and says how many are open; an answer clears its own error. The second copy is after an Apply with two questions open. Apply has nothing behind it.">

@@ -78,6 +78,7 @@ Pages are added family by family, as each component moves to its own folder (#60
 - [Progress bar](progress-bar.md)
 - [Property grid](property-grid.md)
 - [Quantity](quantity.md)
+- [Radio](radio.md)
 - [Segmented control](segmented-control.md)
 - [Select](select.md)
 - [Splitter and rail](splitter-and-rail.md)

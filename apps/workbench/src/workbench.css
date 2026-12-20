@@ -1504,6 +1504,35 @@
     inline-size: min(28rem, 100%);
   }
 
+  /* Edit finding, its guideline: the filter over the list, a field's distance apart, and the list in a
+     bounded block, where its groups scroll. */
+  .wb-guideline {
+    display: grid;
+    gap: var(--datum-space-16);
+    margin-block-start: var(--datum-space-8);
+  }
+
+  /* Fixed, not bounded: the filter changes what the list holds, and Cancel and Save stay where they are. */
+  .wb-guideline-list {
+    block-size: 16rem;
+  }
+
+  .wb-guideline-specimen {
+    inline-size: min(28rem, 100%);
+  }
+
+  /* The Radio block's examples: groups apart by more than a group's own spacing, and the described group as
+     wide as it may be, narrower where the page is. */
+  .wb-radio-examples {
+    align-items: flex-start;
+    column-gap: var(--datum-space-48);
+  }
+
+  .wb-radio-examples > :first-child {
+    flex: 0 1 22rem;
+    min-inline-size: 0;
+  }
+
   /* Use pattern: one question per optional element, the statement over its answer. Each answer
      takes the dialog's width, as its other fields would, so its message has a line to itself. */
   .wb-use-pattern {

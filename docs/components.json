@@ -80,6 +80,29 @@
       "screenReaders": []
     },
     {
+      "name": "Radio",
+      "exports": ["Radio", "RadioGroup", "RadioList"],
+      "react": ["packages/react/src/components/radio/Radio.tsx", "packages/react/src/components/radio/RadioGroup.tsx", "packages/react/src/components/radio/RadioList.tsx"],
+      "css": ["packages/css/src/components/radio/radio.css"],
+      "tests": ["packages/react/src/components/radio/Radio.test.tsx"],
+      "matrix": ["Radio"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-radio" }
+      ],
+      "contract": ["Radio", "Geometry"],
+      "decisions": ["0072"],
+      "keyboard": [
+        { "in": "apps/workbench/src/components/radio/radio.checks.mjs", "label": "radio: with none chosen, Tab reaches the first radio and chooses nothing" },
+        { "in": "apps/workbench/src/components/radio/radio.checks.mjs", "label": "radio: the group is one Tab stop" },
+        { "in": "apps/workbench/src/components/radio/radio.checks.mjs", "label": "radio (WebKit): after an arrow, the focused radio still shows its focus ring" },
+        { "in": "apps/workbench/src/components/radio/radio.checks.mjs", "label": "radio list: the arrows cross from one pass to the next, and choose" },
+        { "in": "apps/workbench/src/components/radio/radio.checks.mjs", "label": "radio list: Space on an unavailable guideline says why, and chooses nothing" },
+        { "in": "apps/workbench/src/components/radio/radio.checks.mjs", "label": "radio list (Firefox): Tab from the filter reaches a guideline, and the next Tab leaves the list; the scroll area is no Tab stop" },
+        { "in": "packages/react/src/components/radio/Radio.test.tsx", "label": "is one Tab stop, and the arrows cross the groups" }
+      ],
+      "screenReaders": []
+    },
+    {
       "name": "Quantity",
       "exports": ["QuantityField", "QuantityRow"],
       "react": ["packages/react/src/components/quantity/Quantity.tsx"],

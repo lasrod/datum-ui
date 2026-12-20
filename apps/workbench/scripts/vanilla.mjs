@@ -594,6 +594,23 @@ check('the fonts load with no build step, including the semibold title', faces.i
     nightTip?.text === 'Licence not accepted yet' && Math.abs(nightTip.left - nightName.left) <= 1 && nightTip.top >= nightName.bottom && nightSaid === 'Licence not accepted yet' && (await tip()) === null,
     JSON.stringify({ nightTip, nightName, nightSaid }));
 
+  // The unavailable radio (decisions/0072): an arrow onto it focuses it and shows its reason, which its
+  // description already says, so the polite region stays quiet; Space says it. The choice stays where it was.
+  // In view first: a scroll that moves it closes its reason, as for any control.
+  await page.locator('fieldset:has(#label-route)').scrollIntoViewIfNeeded();
+  await page.locator('#label-zoomed').focus();
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(100);
+  const arrowed = { focus: await page.evaluate(() => document.activeElement.id), tip: (await tip())?.text, said: await said('label-route'),
+    zoomed: await page.evaluate(() => document.getElementById('label-zoomed').checked) };
+  await page.keyboard.press(' ');
+  await page.waitForTimeout(100);
+  const spaced = { said: await said('label-route'), route: await page.evaluate(() => document.getElementById('label-route').checked) };
+  await page.keyboard.press('Escape');
+  check('an arrow onto an unavailable radio shows its reason and does not say it again; Space says it; the choice stays',
+    arrowed.focus === 'label-route' && arrowed.tip === 'No route is planned through this place' && arrowed.said === '' && arrowed.zoomed
+      && spaced.said === 'No route is planned through this place' && !spaced.route, JSON.stringify({ arrowed, spaced }));
+
   // One at a time: a toggletip opening closes the reason, and a reason opening closes the toggletip.
   await page.locator('[aria-controls="ground-help"]').click();
   await page.waitForTimeout(100);

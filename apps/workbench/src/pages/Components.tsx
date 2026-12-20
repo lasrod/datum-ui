@@ -32,6 +32,7 @@ import { CodeBlockSpecimen } from '../components/code-block/CodeBlockSpecimen';
 import { ExternalLinkSpecimen } from '../components/external-link/ExternalLinkSpecimen';
 import { FieldSpecimen } from '../components/field/FieldSpecimen';
 import { CheckboxSpecimen } from '../components/checkbox/CheckboxSpecimen';
+import { RadioSpecimen } from '../components/radio/RadioSpecimen';
 import { QuantitySpecimen } from '../components/quantity/QuantitySpecimen';
 import { UnavailableWithAReasonSpecimen } from '../components/unavailable-with-a-reason/UnavailableWithAReasonSpecimen';
 import { SegmentedControlSpecimen } from '../components/segmented-control/SegmentedControlSpecimen';
@@ -74,6 +75,8 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
       <CodeBlockSpecimen />
 
       <CheckboxSpecimen />
+
+      <RadioSpecimen />
 
       <UnavailableWithAReasonSpecimen />
 
