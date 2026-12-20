@@ -4,6 +4,39 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## 0.5.1
+
+Since 0.5.0. Added: several marks on a table list item, and its reference described by the item (#322). Fixed: a
+segmented control's legend in WebKit (#326), a label row's command beside its field in a grid that centres the row
+(#323), and Shift+Tab out of a context menu opened inside its own Tab stop (#324). Nothing to migrate. Published from
+the tag `v0.5.1` under the `latest` dist-tag.
+
+### Added
+
+- `TableListItem` takes `marks`, more marks after `mark`, each `{ mark, label }` (#322, `docs/decisions/0069`,
+  amended), such as counter-evidence and GSN's defeated cross on one item. They are 4px apart, and one hidden text
+  after them names them all, as a list in the interface's language. The mark's slot widens to the list's widest marks,
+  so its references still share a column. Plain HTML: each glyph in its own span in `.datum-table-list-mark`, then one
+  `.datum-visually-hidden` text (`table.css`).
+
+### Changed
+
+- A `TableListItem`'s reference is described (`aria-describedby`) by its marks' meanings and its text, so moving along
+  a row's references with ← and → reads each item whole, not its identifier alone (#322, WCAG 1.3.1). Plain HTML: the
+  same, by ids (`table.css`).
+
+### Fixed
+
+- In WebKit a `SegmentedControl`'s shown legend had no gap before the segments, so its toggletip's 24px target
+  overlapped them by 4px (#326, WCAG 2.5.8). WebKit lays a fieldset's legend out of the grid; the rows are now parted
+  by margins, which every engine keeps. Chromium and Firefox draw it as before. The browser checks now measure this in
+  WebKit and Firefox too.
+- A `FieldCommand` or `FieldMenu` trigger beside its field, in a product's grid that centres the label row and takes
+  DATUM's padding off, sat 4px below the label's line (#323). It is now placed from the label's first line itself,
+  with CSS anchor positioning; a browser without it keeps the former placement, right for DATUM's own padding.
+- Shift+Tab in an open `ContextMenu` whose `anchor` is inside a focusable element (a canvas in its host) went back to
+  that element; it now goes to the Tab stop before it (#324).
+
 ## 0.5.0
 
 Since 0.4.4. **Breaking:** `@assurance-forge/datum-css/src/*` is gone; every component's styles now have a folder of
