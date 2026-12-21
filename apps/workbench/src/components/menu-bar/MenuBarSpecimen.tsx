@@ -3,11 +3,17 @@ import { Trash2 } from 'lucide-react';
 import { MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Submenu } from '@assurance-forge/datum-react';
 import { Block } from '../../lib/specimen';
 
-/** A menu bar as plain HTML: the CSS contract, one forced state per cell. */
-function StaticBar({ force, open }: { force?: string; open?: boolean }) {
+/**
+ * A menu bar as plain HTML: the CSS contract, one forced state per cell. With `mnemonic`, a Japanese title and its
+ * mnemonic drawn after it, as ファイル(F) (decisions/0073).
+ */
+function StaticBar({ force, open, mnemonic }: { force?: string; open?: boolean; mnemonic?: boolean }) {
   return (
     <div className="datum-menubar" role="menubar" aria-label="Example" data-force={force}>
-      <button type="button" className="datum-menubar-item" role="menuitem" aria-haspopup="menu" aria-expanded={!!open} tabIndex={-1}>File</button>
+      <button type="button" className="datum-menubar-item" role="menuitem" aria-haspopup="menu" aria-expanded={!!open} tabIndex={-1}
+        data-mnemonic={mnemonic ? 'F' : undefined}>
+        {mnemonic ? <>ファイル<span className="datum-menu-mnemonic" data-key="F" aria-hidden="true" /></> : 'File'}
+      </button>
     </div>
   );
 }
@@ -21,24 +27,24 @@ function MenuBarDemo() {
   return (
     <div className="wb-menubar-demo">
       <MenuBar label="Application">
-        <MenuBarMenu id="file" label="File" onAction={setLast}>
-          <MenuItem id="new" shortcut="Ctrl+N">New case…</MenuItem>
-          <MenuItem id="open" shortcut="Ctrl+O">Open…</MenuItem>
-          <MenuItem id="save" shortcut="Ctrl+S" unavailable reason="Nothing has changed">Save</MenuItem>
+        <MenuBarMenu id="file" label="File" mnemonic="F" onAction={setLast}>
+          <MenuItem id="new" mnemonic="N" shortcut="Ctrl+N">New case…</MenuItem>
+          <MenuItem id="open" mnemonic="O" shortcut="Ctrl+O">Open…</MenuItem>
+          <MenuItem id="save" mnemonic="S" shortcut="Ctrl+S" unavailable reason="Nothing has changed">Save</MenuItem>
           <MenuSeparator />
-          <Submenu id="export" label="Export">
+          <Submenu id="export" label="Export" mnemonic="E">
             <MenuItem id="export-pdf">PDF…</MenuItem>
             <MenuItem id="export-svg">SVG…</MenuItem>
             <MenuItem id="export-gsn">GSN exchange file…</MenuItem>
           </Submenu>
         </MenuBarMenu>
-        <MenuBarMenu id="edit" label="Edit" onAction={setLast}>
+        <MenuBarMenu id="edit" label="Edit" mnemonic="E" onAction={setLast}>
           <MenuItem id="undo" shortcut="Ctrl+Z" unavailable reason="Nothing to undo">Undo</MenuItem>
           <MenuItem id="redo" shortcut="Ctrl+Y" unavailable reason="Nothing to redo">Redo</MenuItem>
           <MenuSeparator />
           <MenuItem id="delete" icon={<Trash2 />} danger>Delete…</MenuItem>
         </MenuBarMenu>
-        <MenuBarMenu id="view" label="View" onAction={setLast}>
+        <MenuBarMenu id="view" label="View" mnemonic="V" onAction={setLast}>
           <MenuSection title="Panels" selection="multiple" selected={panels} onSelectionChange={setPanels}>
             <MenuItem id="cases">Cases</MenuItem>
             <MenuItem id="outline">Outline</MenuItem>
@@ -69,7 +75,7 @@ function MenuBarDemo() {
 /** The Menu bar block on the Components page. */
 export function MenuBarSpecimen() {
   return (
-    <Block title="Menu bar" note="The application's commands under titles that stay in view, drawn in the page so it is the same in a browser and a desktop shell. One Tab stop: ← and → move between titles, Enter, Space or ↓ opens a menu on its first item, and Escape returns to the title. In an open menu ← and → open the neighbouring menu, → on an item with a mark opens its submenu, and pointing at another title opens that one. An unavailable item keeps its place and says why; a shortcut is text only. An open title takes the pressed surface: it is not a selection, so it has no edge.">
+    <Block title="Menu bar" note="The application's commands under titles that stay in view, drawn in the page so it is the same in a browser and a desktop shell. One Tab stop: ← and → move between titles, Enter, Space or ↓ opens a menu on its first item, and Escape returns to the title. In an open menu ← and → open the neighbouring menu, → on an item with a mark opens its submenu, and pointing at another title opens that one. An unavailable item keeps its place and says why; a shortcut is text only. A mnemonic moves to its title or item by the physical key, under any layout or input method, and is drawn after a label that does not start with it, as ファイル(F). An open title takes the pressed surface: it is not a selection, so it has no edge.">
       <div className="wb-surface"><MenuBarDemo /></div>
       <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
         <span />
@@ -84,6 +90,12 @@ export function MenuBarSpecimen() {
         <StaticBar force="hover active" />
         <StaticBar force="focus" />
         <StaticBar open />
+        <span className="wb-matrix-head">title with a mnemonic</span>
+        <StaticBar mnemonic />
+        <StaticBar mnemonic force="hover" />
+        <StaticBar mnemonic force="hover active" />
+        <StaticBar mnemonic force="focus" />
+        <StaticBar mnemonic open />
       </div>
     </Block>
   );

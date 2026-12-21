@@ -105,4 +105,69 @@ export default async function menuBarChecks({ hash, check, open }) {
     check('menu bar: Tab in a menu closes it and leaves the bar (#273)', (await menus()) === 0 && afterTab === naturalTab, `${afterTab} vs ${naturalTab}`);
     await page.context().close();
   }
+
+  // Mnemonics (#333, decisions/0073): a Japanese title and item that typeahead cannot reach are reached by their
+  // letter, by the physical key, in the Japanese Diagram workspace. Engines deliver keys and composition flags
+  // their own way, so all three run it.
+  for (const engine of ['chromium', 'webkit', 'firefox']) {
+    const page = await open(hash({ page: 'compositions', locale: 'ja' }), { engine });
+    const bar = page.locator('.wb-diagram-workspace .datum-menubar');
+    await bar.scrollIntoViewIfNeeded();
+    const focused = () => page.evaluate(() => {
+      const el = document.activeElement;
+      const label = el?.querySelector('.datum-menu-item-label > span:first-child') ?? el;
+      return `${el?.getAttribute('role')}:${label?.textContent?.trim()}:${el?.getAttribute('aria-expanded') ?? ''}`;
+    });
+    const menus = () => page.locator('.datum-popover:not(.wb-static-overlay) [role=menu]').count();
+    const drawn = await bar.locator('.datum-menubar-item').evaluateAll((titles) => titles.map((title) => {
+      const mark = title.querySelector('.datum-menu-mnemonic');
+      // WebKit and Firefox give the computed content as its parts, "(" "F" ")".
+      return `${title.textContent}${mark ? getComputedStyle(mark, '::before').content.replace(/["\s]/g, '') : ''}`;
+    }));
+    const named = await page.getByRole('menuitem', { name: 'ファイル', exact: true }).count();
+    check(`menu bar, ${engine}: a Japanese title draws its mnemonic after it, and is named by its text alone (#333)`,
+      drawn.join(' ') === 'ファイル(F) 編集(E) 表示(V)' && named === 1, `${drawn.join(' ')}, named ${named}`);
+
+    await bar.locator('.datum-menubar-item[data-menu="edit"]').focus();
+    await page.keyboard.press('KeyV');
+    const toView = await focused();
+    // An input method's composition is not a mnemonic.
+    await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', isComposing: true, bubbles: true })));
+    const composing = await focused();
+    await page.keyboard.press('KeyF');
+    const toFile = await focused();
+    await page.keyboard.press('Control+KeyE');
+    const withCtrl = await focused();
+    check(`menu bar, ${engine}: a title's mnemonic moves to it and opens nothing; Ctrl and a composition do not (#333)`,
+      toView === 'menuitem:表示:false' && composing === toView && toFile === 'menuitem:ファイル:false' && withCtrl === toFile && (await menus()) === 0,
+      [toView, composing, toFile, withCtrl].join(', '));
+
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+    await page.keyboard.press('KeyO');
+    await page.waitForTimeout(50);
+    const toOpen = await focused();
+    const stillOpen = await menus();
+    await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', isComposing: true, bubbles: true })));
+    const itemComposing = await focused();
+    await page.keyboard.press('KeyS');
+    const toSave = await focused();
+    await page.keyboard.press('KeyO');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+    check(`menu bar, ${engine}: an item's mnemonic moves to it and runs nothing, and Enter runs it (#333)`,
+      toOpen === 'menuitem:開く…:' && stillOpen === 1 && itemComposing === toOpen && toSave === 'menuitem:保存:' && (await menus()) === 0,
+      [toOpen, stillOpen, itemComposing, toSave].join(', '));
+    if (engine === 'chromium') {
+      await bar.locator('.datum-menubar-item[data-menu="file"]').focus();
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(200);
+      const openMenu = '.datum-popover:not(.wb-static-overlay) [role=menu]';
+      const marks = await page.locator(`${openMenu} .datum-menu-mnemonic`).count();
+      const mismatch = (await new AxeBuilder({ page }).include(openMenu).withRules(['label-content-name-mismatch']).analyze()).violations;
+      check('menu bar: axe counts no mnemonic in an item\'s visible name (#333)', marks >= 4 && mismatch.length === 0,
+        JSON.stringify({ marks, mismatch: mismatch.map((v) => v.nodes.map((n) => n.target.join(' '))) }));
+    }
+    await page.context().close();
+  }
 }

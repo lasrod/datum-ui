@@ -211,7 +211,10 @@ that way, because no product loaded 600. Use only the weight tokens.
 ### Docks
 
 A product with a menu bar uses `MenuBar` (`decisions/0025-menu-bar.md`), drawn in the page in a
-browser and in a desktop shell alike; bind the shortcuts its items show yourself. A dock that shows two
+browser and in a desktop shell alike; bind the shortcuts its items show yourself, and F10 to focus the bar's
+current title: a lone Alt and Alt+letter are not reliable in a browser ([menu bar](components/menu-bar.md)). Give a
+Japanese title or item a `mnemonic`, the English label's first letter, so it can be reached by a key
+(`decisions/0073-a-menu-mnemonic.md`). A dock that shows two
 panels at once, one above the other, is `arrangement: 'stacked'` (`decisions/0024-stacked-dock-views.md`).
 A View menu that checks and toggles panels reads each view's `shown` from `onMeasure` and calls
 `ref.showView` and `ref.hideView` (`decisions/0026-workspace-view-placement.md`): do not copy the tier

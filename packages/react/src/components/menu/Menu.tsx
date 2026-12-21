@@ -22,7 +22,8 @@ import { useOverlayRoot } from '../../DatumRoot';
 import { quietFocusReturn, useInputTracking } from '../../focusReturn';
 import { useOneOpenTip } from '../../interaction';
 import { cx, ids, isRtl } from '../../internal';
-import { MenuActionContext, MenuLeaveContext, MenuList, MenuSayContext, type MenuAction, type MenuAnchor } from '../../menuList';
+import { MenuActionContext, MenuLeaveContext, MenuList, MenuSayContext, MnemonicMark, type MenuAction, type MenuAnchor } from '../../menuList';
+import { mnemonicOf } from '../../mnemonic';
 import { OVERLAY_OFFSET, Opener, saysWhy, type Placement, type PressableElement } from '../../trigger';
 
 type MenuProps = {
@@ -141,6 +142,13 @@ type MenuItemProps = {
   /** Reads the plain text of the item, for items with icons or a shortcut. */
   textValue?: string;
   /**
+   * One letter or digit that moves the focus to the item while its menu is open, matched by the physical key
+   * (`KeyF` for "F"), so it works under any keyboard layout and with an input method on: a label typeahead cannot
+   * reach, such as 開く, is reached by O. It runs nothing, as typeahead does; Enter runs it. Drawn after a label
+   * that does not start with it, as 開く(O), and not part of the name (decisions/0073).
+   */
+  mnemonic?: string;
+  /**
    * Standing text on the item, a line under its name, and its accessible description, read after the
    * name and not as part of it. For a `disabled` item, which takes no focus and so has no other way
    * to say why, or where a product wants the text to stand. An `unavailable` item says why with `reason`.
@@ -170,7 +178,7 @@ type MenuItemProps = {
   onAction?: (anchor: MenuAnchor | null) => void;
 };
 
-export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, disabled, unavailable, textValue, note, noteMono, reason, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
+export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, disabled, unavailable, textValue, mnemonic, note, noteMono, reason, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
   const menu = useContext(MenuActionContext);
   const say = useContext(MenuSayContext);
   const item = useRef<HTMLDivElement>(null);
@@ -193,6 +201,8 @@ export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, d
   const keyId = useId();
   const describedBy = ids(note || hidden ? textId : null, shortcut ? keyId : null);
   const keys = keyshortcuts ?? ariaKeyShortcuts(shortcut);
+  const text = textValue ?? (typeof children === 'string' ? children : undefined);
+  const key = mnemonicOf(mnemonic);
   const run = () => {
     const anchor = menu.anchor();
     onAction?.(anchor);
@@ -205,11 +215,11 @@ export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, d
   } : undefined;
   return (
     <AriaMenuItem ref={item} id={id} className="datum-menu-item" data-tone={danger ? 'error' : undefined} isDisabled={disabled}
-      aria-describedby={describedBy}
+      data-mnemonic={key} aria-describedby={describedBy}
       shouldCloseOnSelect={unavailable ? false : undefined}
       // React Aria passes neither attribute on, so the item's element takes them here.
       render={unavailable || keys ? (props) => <div {...(props as ComponentProps<'div'>)} aria-disabled={unavailable ? 'true' : (props as ComponentProps<'div'>)['aria-disabled']} aria-keyshortcuts={keys} /> : undefined}
-      textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
+      textValue={text}
       onAction={unavailable ? explain : run}>
       {({ isFocused }) => (
         <>
@@ -219,6 +229,7 @@ export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, d
               does not count them in its visible name; it is said in the visually hidden description (#315). */}
           <span className="datum-menu-item-label">
             <Text slot="label">{children}</Text>
+            <MnemonicMark label={text} mnemonic={key} />
             {note ? (
               <span className={cx('datum-menu-item-note', noteMono && 'datum-mono')} data-break={noteMono ? 'anywhere' : undefined}
                 data-text={note} aria-hidden="true" />
@@ -352,6 +363,8 @@ type SubmenuProps = {
   disabled?: boolean;
   /** The plain text of the label, when it is not a string. */
   textValue?: string;
+  /** Moves the focus to the item that opens it, as `MenuItem`'s does. */
+  mnemonic?: string;
   /** The submenu's items, sections and further submenus. */
   children: ReactNode;
 };
@@ -362,13 +375,15 @@ type SubmenuProps = {
  * same `onAction` as the menu's own. Keep to two levels where you can: each is a step further
  * from the command.
  */
-export function Submenu({ id, label, icon, disabled, textValue, children }: SubmenuProps) {
+export function Submenu({ id, label, icon, disabled, textValue, mnemonic, children }: SubmenuProps) {
   const root = useOverlayRoot();
+  const text = textValue ?? (typeof label === 'string' ? label : undefined);
+  const key = mnemonicOf(mnemonic);
   return (
     <SubmenuTrigger>
-      <AriaMenuItem id={id} className="datum-menu-item" isDisabled={disabled} textValue={textValue ?? (typeof label === 'string' ? label : undefined)}>
+      <AriaMenuItem id={id} className="datum-menu-item" isDisabled={disabled} textValue={text} data-mnemonic={key}>
         {icon}
-        <span className="datum-menu-item-label">{label}</span>
+        <span className="datum-menu-item-label">{label}<MnemonicMark label={text} mnemonic={key} /></span>
       </AriaMenuItem>
       <AriaPopover {...root} className="datum-popover" data-kind="menu" offset={SUBMENU_OFFSET} crossOffset={SUBMENU_CROSS_OFFSET}>
         <MenuList>{children}</MenuList>

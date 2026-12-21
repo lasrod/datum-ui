@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Button, DatumRoot, Dialog, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Submenu } from '../../index';
@@ -372,5 +372,80 @@ describe('MenuBar', () => {
       expect(surface).toHaveAttribute('data-datum-theme', 'light');
       expect(surface).toHaveAttribute('data-datum-density', 'touch');
     }
+  });
+
+  describe('with mnemonics (#333)', () => {
+    function JaBar() {
+      return (
+        <MenuBar label="アプリケーション">
+          <MenuBarMenu id="file" label="ファイル" mnemonic="F"><MenuItem id="open" mnemonic="O">開く…</MenuItem></MenuBarMenu>
+          <MenuBarMenu id="edit" label="編集" mnemonic="E"><MenuItem id="undo" mnemonic="U">元に戻す</MenuItem></MenuBarMenu>
+          <MenuBarMenu id="element" label="要素" mnemonic="L"><MenuItem id="add">追加</MenuItem></MenuBarMenu>
+          <MenuBarMenu id="export" label="エクスポート" mnemonic="E"><MenuItem id="pdf">PDF…</MenuItem></MenuBarMenu>
+          <MenuBarMenu id="view" label="View" mnemonic="V"><MenuItem id="zoom">Zoom</MenuItem></MenuBarMenu>
+          <MenuBarMenu id="help" label="Help"><MenuItem id="about">About</MenuItem></MenuBarMenu>
+        </MenuBar>
+      );
+    }
+
+    it('draws "(F)" after a title that does not start with it, hidden, and names the title and its menu by the label', async () => {
+      const user = userEvent.setup();
+      render(<JaBar />);
+      const file = screen.getByRole('menuitem', { name: 'ファイル' });
+      expect(file).toHaveAttribute('data-mnemonic', 'F');
+      expect(file.querySelector('.datum-menu-mnemonic')).toHaveAttribute('data-key', 'F');
+      expect(file.querySelector('.datum-menu-mnemonic')).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getByRole('menuitem', { name: 'View' }).querySelector('.datum-menu-mnemonic')).toBeNull();
+      await user.tab();
+      await user.keyboard('{Enter}');
+      expect(screen.getByRole('menu', { name: 'ファイル' })).toBeInTheDocument();
+    });
+
+    it('moves to a title by the physical key, opening nothing, under any layout', async () => {
+      const user = userEvent.setup();
+      render(<JaBar />);
+      await user.tab();
+      await user.keyboard('l');
+      expect(title('要素')).toHaveFocus();
+      expect(title('要素')).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      // The key in the place of F, on a Russian layout.
+      fireEvent.keyDown(document.activeElement!, { key: 'а', code: 'KeyF' });
+      expect(title('ファイル')).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
+      await waitFor(() => expect(screen.getByRole('menuitem', { name: '開く…' })).toHaveFocus());
+    });
+
+    it('cycles through titles that share a key', async () => {
+      const user = userEvent.setup();
+      render(<JaBar />);
+      await user.tab();
+      await user.keyboard('e');
+      expect(title('編集')).toHaveFocus();
+      await user.keyboard('e');
+      expect(title('エクスポート')).toHaveFocus();
+      await user.keyboard('e');
+      expect(title('編集')).toHaveFocus();
+    });
+
+    it('ignores the key with Ctrl, Alt or Meta, and while an input method composes', async () => {
+      const user = userEvent.setup();
+      render(<JaBar />);
+      await user.tab();
+      await user.keyboard('{Control>}l{/Control}{Alt>}l{/Alt}{Meta>}l{/Meta}');
+      expect(title('ファイル')).toHaveFocus();
+      fireEvent.keyDown(document.activeElement!, { key: 'Process', code: 'KeyL', keyCode: 229 });
+      expect(title('ファイル')).toHaveFocus();
+      fireEvent.keyDown(document.activeElement!, { key: 'l', code: 'KeyL', isComposing: true });
+      expect(title('ファイル')).toHaveFocus();
+    });
+
+    it('keeps typeahead for a letter no title has as a mnemonic', async () => {
+      const user = userEvent.setup();
+      render(<JaBar />);
+      await user.tab();
+      await user.keyboard('h');
+      expect(title('Help')).toHaveFocus();
+    });
   });
 });

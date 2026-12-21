@@ -82,12 +82,27 @@
  *           data-text="https://wiki.example.org/display/SAF/HIL-run-0412"></span>
  *     <span class="datum-visually-hidden" id="open-n">https://wiki.example.org/display/SAF/HIL-run-0412</span></span>
  *
+ * A mnemonic is one letter or digit that moves to its item while the menu is open, matched by the physical key
+ * (event.code, KeyO for "O"), so it is the same key under any layout and with an input method on, and alongside
+ * typeahead: a label typeahead cannot reach, such as 開く, is reached by O. It is the item's data-mnemonic. After a
+ * label that does not start with it, a .datum-menu-mnemonic draws "(O)" from its data-key, as Windows does, so its
+ * characters are not text in the item and the name stays the label (#333, decisions/0073). It follows the name's
+ * element, after an ellipsis too, so the name is one run of text:
+ *
+ *   <div class="datum-menu-item" role="menuitem" tabindex="-1" data-mnemonic="O" aria-labelledby="open">
+ *     <span class="datum-menu-item-label"><span id="open">開く…</span><span class="datum-menu-mnemonic"
+ *       data-key="O" aria-hidden="true"></span></span>
+ *   </div>
+ *
+ * The key moves the focus and runs nothing, as typeahead does; a disabled item is skipped, and pressed again the
+ * key goes to the next item with it. A menu bar's title takes the same mark (menu-bar.css).
+ *
  * A context menu is the same menu, opened at a point: a popover="manual" placed by the page with
  * position: fixed at the pointer (inset: auto, then left and top from clientX and clientY), or
  * below the focused item for the context-menu key and Shift+F10. Keeping it in the viewport,
  * and closing it on a click outside, Escape, a scroll, a wheel and a window blur, are the page's.
  *
- * Menu keyboard behaviour (arrows, typeahead, submenus) is supplied by the React component or by the
+ * Menu keyboard behaviour (arrows, typeahead, mnemonics, submenus) is supplied by the React component or by the
  * consumer.
  */
 @layer datum.components {
@@ -160,6 +175,16 @@
     overflow-wrap: anywhere;
     word-break: normal;
     line-break: strict;
+  }
+
+  /* A mnemonic after its label, "開く(O)", drawn from data-key (decisions/0073): the label's colour, no underline, never
+   * broken from its parentheses. */
+  .datum-menu-mnemonic[data-key]::before {
+    content: "(" attr(data-key) ")";
+  }
+
+  .datum-menu-mnemonic {
+    white-space: nowrap;
   }
 
   .datum-menu-item-note {
