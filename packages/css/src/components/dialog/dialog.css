@@ -138,9 +138,13 @@
       background: color-mix(in srgb, Canvas 72%, transparent);
     }
 
-    /* The property is inherited, and the dialog in it takes the system's colours. */
+    /* The property is inherited, and the dialog in it takes the system's colours. Named, not left to the
+     * engine: Firefox forces only colours set on an element, so the text kept the colour it inherits from the
+     * unforced scrim, light on the forced light ground, and could not be read (#63). */
     .datum-dialog-scrim > * {
       forced-color-adjust: auto;
+      color: CanvasText;
+      background-color: Canvas;
     }
   }
 }

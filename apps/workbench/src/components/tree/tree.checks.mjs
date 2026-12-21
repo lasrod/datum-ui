@@ -2,7 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 
 // The Tree's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function treeChecks({ open, hash, studio, check, active, windowState, longestTask }) {
+export default async function treeChecks({ open, hash, studio, check, active, windowState, longestTask, chromiumOnly, TRACE }) {
   // Outliner tree
   {
     const page = await open(studio);
@@ -102,7 +102,7 @@ export default async function treeChecks({ open, hash, studio, check, active, wi
     const summary = Object.entries(times).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ');
     // Assurance Forge's budget is 50 ms a task. The development build measured 8 to 22 ms here, the
     // production build 9 to 18 ms (decisions/0043), so 50 ms leaves more than twice the margin.
-    check('long tree: no task over 50 ms, even in the development build: open, a key, End, typing, a branch of 490 rows, an edit',
+    chromiumOnly(TRACE)('long tree: no task over 50 ms, even in the development build: open, a key, End, typing, a branch of 490 rows, an edit',
       Object.values(times).every((t) => t < 50), `${summary} ms`);
     await page.context().close();
   }
@@ -175,8 +175,21 @@ export default async function treeChecks({ open, hash, studio, check, active, wi
       check('tree part: Shift+F10 opens the line\'s menu, named for the line', label === 'Supported by line, Strategy S1 to Goal G3', label);
       await page.keyboard.press('Escape');
       await menu.waitFor({ state: 'detached' });
+      // The menu gives the focus back after it is gone, in a later task in WebKit (#63): the key goes where the
+      // focus is, so it is pressed once the line has it again, and what it says is read once React has said it.
+      await part.evaluate((el) => new Promise((done) => {
+        const until = performance.now() + 2000;
+        const wait = () => (el === document.activeElement || performance.now() > until ? done() : requestAnimationFrame(wait));
+        wait();
+      }));
       await page.keyboard.press('Delete');
-      const said = await demo.locator('xpath=following-sibling::p[@data-row-menu-said]').first().textContent();
+      const saying = demo.locator('xpath=following-sibling::p[@data-row-menu-said]').first();
+      await saying.evaluate((el) => new Promise((done) => {
+        const until = performance.now() + 2000;
+        const wait = () => (el.textContent.startsWith('Delete') || performance.now() > until ? done() : requestAnimationFrame(wait));
+        wait();
+      }));
+      const said = await saying.textContent();
       check('tree part: Delete on the line names the line', said.startsWith('Delete Supported by line, Strategy S1 to Goal G3'), said);
       // One finding is expected, and only on the line: label-content-name-mismatch (WCAG 2.5.3), because the line
       // stands in its row's place and the row's words are inside it, while its name is the product's. The line has no

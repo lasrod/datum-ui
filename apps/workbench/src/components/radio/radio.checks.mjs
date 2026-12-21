@@ -1,11 +1,11 @@
 // The radio's checks in a real browser (decisions/0072, #325), run by apps/workbench/scripts/interact.mjs against a
 // running dev server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function radioChecks({ hash, check, open }) {
+export default async function radioChecks({ hash, check, open, engine: run, skip, enginesToCompare }) {
   // Keyboard with none chosen: one Tab stop, Tab reaches the first, choosing nothing; the arrows choose. The keys
   // are the browser's, and DATUM promises no more (decisions/0072): Chromium's Shift+Tab to the last and its wrap
   // are checked as Chromium's. A button is put either side of a group, so Tab comes from just outside it. Each
   // way on a page of its own: Chromium goes back to the radio of a group focused last.
-  const plainGroup = async (engine = 'chromium') => {
+  const plainGroup = async (engine = run) => {
     const page = await open(hash({ page: 'components' }), { engine });
     const group = page.locator('[data-radio-demo="plain"] fieldset');
     await group.scrollIntoViewIfNeeded();
@@ -26,7 +26,11 @@ export default async function radioChecks({ hash, check, open }) {
     }));
     return { page, state };
   };
-  {
+  if (run !== 'chromium') {
+    const why = 'a native group\'s Shift+Tab and wrap are each browser\'s own, and these record Chromium\'s (decisions/0072)';
+    skip('radio (Chromium): with none chosen, Shift+Tab reaches the last radio and chooses nothing', why);
+    skip('radio (Chromium): an arrow chooses, and Down from the last wraps to the first', why);
+  } else {
     const { page, state } = await plainGroup();
     await page.locator('#radio-after').focus();
     await page.keyboard.press('Shift+Tab');
@@ -107,7 +111,7 @@ export default async function radioChecks({ hash, check, open }) {
   // WebKit drops :focus-visible from a radio an arrow key moved to. The ring is drawn from data-focus-visible
   // too, set while focus came by keyboard: after an arrow the focused radio, and the focused segment of a
   // segmented control, still show a ring.
-  {
+  if (enginesToCompare.includes('webkit')) {
     const { page, state } = await plainGroup('webkit');
     await page.locator('#radio-before').focus();
     await page.keyboard.press('Tab');
@@ -277,7 +281,7 @@ export default async function radioChecks({ hash, check, open }) {
 
   // Firefox makes a scrolling element a Tab stop of its own: the list's scroll area is not one (tabindex="-1"),
   // so Tab from the filter reaches a guideline, and Tab from there leaves the list.
-  {
+  if (enginesToCompare.includes('firefox')) {
     const page = await open(hash({ page: 'compositions' }), { engine: 'firefox' });
     const dialog = page.locator('.wb-guideline-specimen').first();
     await dialog.scrollIntoViewIfNeeded();

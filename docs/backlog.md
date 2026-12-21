@@ -254,8 +254,19 @@ Known gaps, found while building v0.2. Highest value first.
   callback to say so; add one if a product needs it.
 
 ## Known defects
-- **List and tree rows right to left:** the selected edge is drawn with a physical x offset, so right to
-  left it is on the inline end. The table's rows mirror it (`decisions/0029`); `list.css` does not yet.
+- **Radio list edge lines in WebKit (#63):** WebKit leaves the scroll timeline the list names through `timeline-scope`
+  unresolved, so the 1px lines at a scrolling list's edges never show there; the list scrolls with neither line.
+  A known failure of `interact.mjs` in WebKit. A timeline WebKit resolves (the lines inside the scroller, with
+  `scroll()`) would need the lines redrawn and their geometry checked again.
+- **Focus ring after a context menu in Firefox (#63):** Firefox draws no `:focus-visible` on a row focused after a
+  pointer press, nor on the menu item Shift+F10 then focuses, nor on the row Escape gives the focus back to, where
+  Chromium draws all three. A person who clicks a list or tree row and opens its menu by key sees no ring in Firefox.
+  Known failures of `interact.mjs` in Firefox. A fix draws the ring from the input's modality as well
+  (`data-focus-visible`, as the radio and segmented control do for WebKit) in the menu, the list and the tree.
+- **Numbers in other text, right to left (#63):** a quantity's value and input and a chart's values are left-to-right
+  isolates (decisions/0074), so a sign and digit groups keep their order. A number drawn as plain text elsewhere is
+  not: a table cell such as "1 280" on the Components page has its groups reordered in a right-to-left page. The same
+  isolate on a numeric table cell, and a check that walks every page for a reordered number, would cover it.
 - **Primary pressed state:** it looks almost the same as hover (`color-mix` derived); it
   should get its own token or a clearer step.
 
@@ -337,7 +348,14 @@ Known gaps, found while building v0.2. Highest value first.
   menu is open), in Firefox and Safari, and in right-to-left text.
 - A `QuantityField` on a real iPhone set to a comma locale such as Swedish, and iOS radio focus on tap.
 - Real screen readers: NVDA and VoiceOver on charts (slider value text), progress and live
-  regions. Only Chromium's accessibility tree has been checked so far.
+  regions. Only Chromium's accessibility tree has been checked so far: Playwright reads no other engine's.
+- Browsers (#63): the interaction checks, the plain-HTML consumer and axe run in Playwright's Chromium, Firefox and
+  WebKit on Windows, and every page right to left and in emulated forced colours. Still to do by hand: Safari on
+  macOS and iOS (Playwright's WebKit is not Safari), WebKitGTK, the geodata viewer's Linux WebView, a touch
+  device, Windows' own contrast themes on a real machine (emulation forces colours from the engine's own palette,
+  and WebKit forces none), and real right-to-left text: the checks lay out English and Japanese right to left, so
+  how Arabic or Hebrew runs, and icons that point (undo, redo, arrows), are unchecked. The longest-task budgets and
+  the accessibility-tree checks are Chromium's alone.
 - Touch-drag inspection on a real device, and charts in Firefox and Safari. Everything was
   tested in Chromium.
 - Selecting in the viewport: the stand-in canvas only shows the selection. Real picking, and a

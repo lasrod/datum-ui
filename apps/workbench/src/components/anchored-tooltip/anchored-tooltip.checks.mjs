@@ -25,7 +25,10 @@ export default async function anchoredTooltipChecks({ hash, check, open, timeAft
       const found = [];
       for (let x = b.x + 4; x < b.x + b.width - 4; x += 1) {
         await page.mouse.move(x, y);
-        const id = await term();
+        // Read after a frame: WebKit can mark the term under the pointer a frame after the move, so a read at once
+        // gives the term one move late, and its edge 1px off (#63).
+        const id = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done())))
+          .then(() => term());
         const last = found[found.length - 1];
         if (id && last?.id === id) last.right = x;
         else if (id) found.push({ id, left: x, right: x, y, lineBottom: b.y + (8 + 16 + 20) * zoom, lineTop: b.y + (8 + 16) * zoom });

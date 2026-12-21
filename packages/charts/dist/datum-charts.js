@@ -406,6 +406,7 @@ function createTimeSeriesChart(plot, initial) {
     const yTicks = { step: allTicks.step, values: allTicks.values.filter((_, i) => i % tickStride === 0) };
     const tickDecimals = decimalsFor(yTicks.step);
     g.font = style.font;
+    g.direction = "ltr";
     g.textBaseline = "middle";
     const tickLabels = yTicks.values.map((v) => formatNumber(v, tickDecimals));
     const natural = Math.ceil(Math.max(...tickLabels.map((s) => g.measureText(s).width))) + 8;

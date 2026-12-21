@@ -9,7 +9,13 @@ export default async function consequencePopoverChecks({ hash, check, open, acti
     const box = live.getByRole('checkbox', { name: 'Show hidden nodes' });
     const inform = page.locator('.datum-consequence[data-mode="inform"]:not(.wb-static-consequence)');
     const isOpen = (loc) => loc.evaluate((el) => el.hasAttribute('data-open'));
-    await box.click();
+    // Space on the focused box, not a click: WebKit focuses no checkbox on a click, as Safari does not, and what is
+    // checked here is that the popover leaves the focus on its control, and F6 between them (#63).
+    const toggle = async () => {
+      await box.focus();
+      await page.keyboard.press('Space');
+    };
+    await toggle();
     const shown = await page.evaluate(() => {
       const pop = document.querySelector('.datum-consequence[data-mode="inform"]:not(.wb-static-consequence)');
       const row = document.querySelector('[data-help-demo="live"] .wb-help-demo-row');
@@ -28,13 +34,13 @@ export default async function consequencePopoverChecks({ hash, check, open, acti
     const held = await isOpen(inform);
     await page.keyboard.press('ArrowDown');
     check('consequence: a modifier alone leaves it; the next key closes it', held && !(await isOpen(inform)));
-    await box.click();
-    await box.click();
+    await toggle();
+    await toggle();
     await page.mouse.wheel(0, 40);
     await page.waitForTimeout(50);
     check('consequence: a wheel closes it', !(await isOpen(inform)));
-    await box.click();
-    await box.click();
+    await toggle();
+    await toggle();
     await page.keyboard.press('F6');
     await page.keyboard.press('Enter');
     const undone = await live.evaluate((host) => ({ checked: host.querySelector('input[type="checkbox"]').checked, said: host.querySelector('.wb-help-demo-panel > .datum-meta').textContent }));
@@ -46,7 +52,9 @@ export default async function consequencePopoverChecks({ hash, check, open, acti
     await wall.click();
     const item = page.locator('.datum-popover').getByRole('menuitem', { name: 'Detach from template' });
     await item.hover();
-    await page.waitForTimeout(450);
+    // Up to 2 s, as timeAfterMove allows: WebKit's timers and frames run slower headless, and showed it at 510 ms
+    // for a 300 ms delay that Chromium meets at 330 ms (#63).
+    await page.waitForFunction(() => [...document.querySelectorAll('.datum-tooltip')].some((t) => t.textContent.includes('template')), null, { timeout: 2000 }).catch(() => {});
     const help = await page.evaluate(() => {
       const tip = [...document.querySelectorAll('.datum-tooltip')].find((t) => t.textContent.includes('template'));
       const live = '.datum-popover:not(.wb-static-overlay)';
@@ -102,6 +110,23 @@ export default async function consequencePopoverChecks({ hash, check, open, acti
 
   // Consequence popover inside its anchor's region (#53, decisions/0036 D15)
   /** The open, live confirming popover, its anchor's region, its buttons and focus, in client pixels. */
+  // Waits until the open popover has kept its box for five frames, or 2s. It moves when a ResizeObserver
+  // reports its region's new size, which WebKit delivers later than Chromium does (#63): a fixed wait read it
+  // mid-way there.
+  const popoverStill = (page) => page.evaluate(() => new Promise((done) => {
+    const until = performance.now() + 2000;
+    let last = '';
+    let same = 0;
+    const look = () => {
+      const pop = document.querySelector('.datum-consequence[data-mode="confirm"][data-open]:not(.wb-static-consequence)');
+      const box = pop ? JSON.stringify(pop.getBoundingClientRect()) : '';
+      same = box === last ? same + 1 : 0;
+      last = box;
+      if (same >= 5 || performance.now() > until) done();
+      else requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }));
   const regionGeometry = `(regionSelector) => {
     const r = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width }; };
     const pop = document.querySelector('.datum-consequence[data-mode="confirm"][data-open]:not(.wb-static-consequence)');
@@ -124,7 +149,10 @@ export default async function consequencePopoverChecks({ hash, check, open, acti
         await frame.evaluate((f) => f.scrollIntoView({ block: 'center' }));
         const drawn = await frame.evaluate((f) => f.querySelector('.wb-region-consequence').getBoundingClientRect().toJSON());
         const anchor = frame.locator('.wb-region-anchored :is(.datum-panel-actions, .datum-panel-footer) > .datum-button');
-        await anchor.click();
+        // Pressed by keyboard: WebKit focuses no button on a click, as Safari does not, so the focus would stay on the
+        // last region's control, which the popover then keeps clear of and gives the focus back to (#63).
+        await anchor.focus();
+        await page.keyboard.press('Enter');
         await page.waitForTimeout(100);
         const g = await page.evaluate(`(${regionGeometry})('[data-region-demo="${at}"] .wb-region-anchored')`);
         const a = await anchor.boundingBox();
@@ -159,7 +187,7 @@ export default async function consequencePopoverChecks({ hash, check, open, acti
             style.textContent = '[data-region-demo="foot"] .wb-region-anchored .datum-panel-body { min-block-size: 0 !important; block-size: 0; padding-block: 0; overflow: hidden; }';
             document.head.append(style);
           });
-          await page.waitForTimeout(200);
+          await popoverStill(page);
           const k = await page.evaluate(`(${regionGeometry})('[data-region-demo="${at}"] .wb-region-anchored')`);
           const ka = await anchor.boundingBox();
           const height = k.pop.bottom - k.pop.top;
@@ -169,7 +197,7 @@ export default async function consequencePopoverChecks({ hash, check, open, acti
             regionTooShort && windowBoth && Math.round(k.pop.top - (ka.y + ka.height)) === 4 && k.pop.bottom > k.region.bottom && k.focus === g.focus,
             JSON.stringify({ ...k, anchor: ka, regionTooShort, windowBoth }));
           await page.evaluate(() => document.getElementById('wb-check-shrink')?.remove());
-          await page.waitForTimeout(200);
+          await popoverStill(page);
           const kb = await page.evaluate(`(${regionGeometry})('[data-region-demo="${at}"] .wb-region-anchored')`);
           const kba = await anchor.boundingBox();
           check(`consequence region${tag}: the region tall enough again, it is above its control inside the region again, 4px clear`,

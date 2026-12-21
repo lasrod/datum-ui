@@ -37,7 +37,7 @@ const overControl = (page) => page.evaluate(() => [...document.querySelectorAll(
       onControl: !!document.elementFromPoint(x, c.top + 0.5)?.closest('.datum-toggletip'),
     };
   }));
-export default async function toggletipChecks({ hash, check, open, active, timeAfterMove }) {
+export default async function toggletipChecks({ hash, check, open, active, timeAfterMove, engine, chromiumOnly, AX_TREE, enginesToCompare }) {
   // Toggletip: keys, focus, what closes it, hover timing, its caret, the flip, its hit area
   {
     const page = await open(hash({ page: 'components' }));
@@ -162,11 +162,11 @@ export default async function toggletipChecks({ hash, check, open, active, timeA
 
   // The same in WebKit and Firefox (#326): WebKit lays a fieldset's rendered legend out of the grid, so a segmented
   // control's rows are parted by margins, and a shown legend's mark must still end on the segments, not over them.
-  for (const engine of ['webkit', 'firefox']) {
-    const page = await open(hash({ page: 'components', density: 'compact' }), { engine });
+  for (const other of enginesToCompare.filter((e) => e !== 'chromium')) {
+    const page = await open(hash({ page: 'components', density: 'compact' }), { engine: other });
     await page.locator('[data-testid="toggletip-states"]').scrollIntoViewIfNeeded();
     const marks = await overControl(page);
-    check(`toggletip over a control (${engine}): the 24px hit area ends on the control's top edge, and none of it is on the control`,
+    check(`toggletip over a control (${other}): the 24px hit area ends on the control's top edge, and none of it is on the control`,
       new Set(marks.map((m) => m.host)).size === 3 && marks.every((m) => m.hit === 24 && m.toControl >= 0 && m.toControl <= 0.5 && !m.onControl),
       JSON.stringify(marks.filter((m, i) => i % 2 === 0)));
     await page.context().close();
@@ -179,11 +179,11 @@ export default async function toggletipChecks({ hash, check, open, active, timeA
     await live.scrollIntoViewIfNeeded();
     const input = live.locator('.datum-quantity-cell .datum-quantity-input');
     const labels = await input.evaluate((el) => [...el.labels].map((l) => l.textContent));
-    const quantityName = await nameOf(page, '[data-help-demo="live"] .datum-quantity-cell .datum-quantity-input');
-    const groupName = await nameOf(page, '[data-help-demo="live"] .datum-segmented-group');
-    check('toggletip on a quantity field: the input has one label, and its name is the label\'s text',
-      labels.length === 1 && labels[0] === 'Grid step' && quantityName === 'Grid step', JSON.stringify({ labels, quantityName }));
-    check('toggletip on a segmented legend: the group\'s name is the legend\'s text, without the mark\'s',
+    check('toggletip on a quantity field: the input has one label', labels.length === 1 && labels[0] === 'Grid step', JSON.stringify(labels));
+    const quantityName = engine === 'chromium' ? await nameOf(page, '[data-help-demo="live"] .datum-quantity-cell .datum-quantity-input') : null;
+    const groupName = engine === 'chromium' ? await nameOf(page, '[data-help-demo="live"] .datum-segmented-group') : null;
+    chromiumOnly(AX_TREE)('toggletip on a quantity field: the input\'s name is the label\'s text', quantityName === 'Grid step', String(quantityName));
+    chromiumOnly(AX_TREE)('toggletip on a segmented legend: the group\'s name is the legend\'s text, without the mark\'s',
       groupName === 'Format', String(groupName));
     const axe = await new AxeBuilder({ page }).include('[data-help-demo="live"]').include('[data-testid="toggletip-states"]')
       .withRules(['form-field-multiple-labels', 'label', 'aria-allowed-attr', 'nested-interactive']).analyze();

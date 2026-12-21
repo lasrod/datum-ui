@@ -2,10 +2,12 @@
 // the two committed ES modules, with no React and no bundler. This is the geodata
 // viewer's situation, so what it checks is the route that product depends on.
 //
-//   node apps/workbench/scripts/vanilla.mjs [--out dir]
+//   node apps/workbench/scripts/vanilla.mjs [--out dir] [--engine chromium|firefox|webkit]
 //
+// --engine runs it in Firefox or WebKit (the geodata viewer's Linux WebView is WebKitGTK). A check of Chromium's own
+// accessibility tree, read through CDP, prints `skip` with why there.
 // It serves packages/ itself, and exits 1 if any check fails.
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { timeAfterMove } from './timing.mjs';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -29,7 +31,8 @@ const server = createServer((request, response) => {
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const url = `http://127.0.0.1:${server.address().port}/css/examples/vanilla.html`;
 
-const browser = await chromium.launch();
+const engine = args.engine ?? 'chromium';
+const browser = await { chromium, firefox, webkit }[engine].launch();
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 const errors = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -39,10 +42,17 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'pass' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
   if (!ok) failed += 1;
 };
+let skipped = 0;
+/** A check of Chromium's own accessibility tree: in another engine it is listed as skipped, with why. */
+const axCheck = engine === 'chromium' ? check : (name) => {
+  console.log(`skip  ${name}  (reads Chromium's own accessibility tree through CDP; Firefox and WebKit give Playwright no access to theirs)`);
+  skipped += 1;
+};
 
 /** How the accessibility tree has an element: its role, and whether it is left out. */
-const cdp = await page.context().newCDPSession(page);
+const cdp = engine === 'chromium' ? await page.context().newCDPSession(page) : null;
 async function axOf(selector) {
+  if (!cdp) return {};
   const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
   const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
   const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
@@ -206,8 +216,24 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
   const mark = page.getByRole('button', { name: 'More information: Ground' });
   const said = page.locator('[data-said-for="ground-help"]');
   const empty = { text: await said.textContent(), ...(await axOf('[data-said-for="ground-help"]')) };
-  check("a toggletip's live region is in the accessibility tree, empty, before it opens", empty.text === '' && empty.role === 'status' && !empty.ignored, JSON.stringify(empty));
-  await mark.click();
+  check("a toggletip's live region is empty before it opens", empty.text === '', JSON.stringify(empty));
+  axCheck("a toggletip's live region is in the accessibility tree before it opens", empty.role === 'status' && !empty.ignored, JSON.stringify(empty));
+  // WebKit focuses no button on a click, as Safari on macOS does not, and a press takes the focus off one that has
+  // it (#63). There a click is checked to open it and take no focus into it, and it is then opened by its key, so
+  // where Escape and Tab leave the focus is checked in every engine.
+  if (engine === 'webkit') {
+    await mark.click();
+    await page.waitForSelector('#ground-help[data-open]');
+    const clicked = await page.evaluate(() => ({ expanded: document.querySelector('[aria-controls="ground-help"]').getAttribute('aria-expanded'),
+      intoTip: document.getElementById('ground-help').contains(document.activeElement) }));
+    check('in WebKit a click opens it and takes no focus into it', clicked.expanded === 'true' && !clicked.intoTip, JSON.stringify(clicked));
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('ground-help').matches(':popover-open'));
+  }
+  const open = async () => {
+    if (engine === 'webkit') { await mark.focus(); await page.keyboard.press('Enter'); } else await mark.click();
+  };
+  await open();
   await page.waitForSelector('#ground-help[data-open]');
   check('opening says its text in that region', (await said.textContent()).startsWith('Ground height'), await said.textContent());
   const opened = await page.evaluate(() => {
@@ -221,14 +247,14 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
       // The caret's tip, the top corner of the turned square, 2px under the 24px chip.
       caretTip: caret.top - glyph.y };
   });
-  check('a click opens and fills it, and focus stays on the mark', opened.expanded === 'true' && opened.focus && opened.text.startsWith('Ground height'), JSON.stringify(opened));
+  check(`${engine === 'webkit' ? 'Enter' : 'a click'} opens and fills it, and focus stays on the mark`, opened.expanded === 'true' && opened.focus && opened.text.startsWith('Ground height'), JSON.stringify(opened));
   check("its caret is under the glyph's centre, 2px clear of the chip", opened.placement === 'bottom' && Math.abs(opened.caretX) <= 1 && Math.abs(opened.caretTip - 14) <= 0.5, JSON.stringify(opened));
   await page.keyboard.press('Escape');
   // The popover's toggle event comes a task later.
   await page.waitForTimeout(50);
   const escaped = await page.evaluate(() => ({ text: document.getElementById('ground-help').textContent + document.querySelector('[data-said-for="ground-help"]').textContent, focus: document.activeElement.getAttribute('aria-controls') }));
   check('Escape closes and empties it, with focus on the mark', escaped.text === '' && escaped.focus === 'ground-help', JSON.stringify(escaped));
-  await mark.click();
+  await open();
   await page.waitForSelector('#ground-help[data-open]');
   await page.keyboard.press('Tab');
   const tabbed = await page.evaluate(() => ({ open: document.getElementById('ground-help').matches(':popover-open'), focus: document.activeElement.id }));
@@ -259,8 +285,13 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
   await page.waitForSelector('#notice[data-open]');
   const box = page.locator('#buildings');
   const before = await axOf('#informing-said');
-  check("an informing consequence's live region is in the accessibility tree before it opens", before.role === 'status' && !before.ignored, JSON.stringify(before));
-  await box.click();
+  axCheck("an informing consequence's live region is in the accessibility tree before it opens", before.role === 'status' && !before.ignored, JSON.stringify(before));
+  // WebKit focuses no checkbox on a click, as Safari on macOS does not (#63): there it is turned over by Space,
+  // with the focus on it, so F6, Tab and the next key start from it in every engine.
+  const click = async () => {
+    if (engine === 'webkit') { await box.focus(); await page.keyboard.press('Space'); } else await box.click();
+  };
+  await click();
   await page.waitForFunction(() => document.getElementById('informing-said').textContent !== '');
   const shown = await page.evaluate(() => {
     const pop = document.getElementById('informing').getBoundingClientRect();
@@ -284,8 +315,8 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
   await page.keyboard.press('a');
   const gone = await page.evaluate(() => document.getElementById('informing').hasAttribute('data-open'));
   check('a modifier alone does not close it; the next key does', held && !gone, `${held} ${gone}`);
-  await box.click();
-  await box.click();
+  await click();
+  await click();
   await page.waitForSelector('#informing[data-open]');
   await page.keyboard.press('F6');
   await page.keyboard.press('Enter');
@@ -293,23 +324,23 @@ check('a table\'s sort buttons are Tab stops without script', await page.evaluat
   check('Undo puts it back, closes, and returns focus', undone.checked && !undone.open && undone.focus === 'buildings', JSON.stringify(undone));
   // Tab and Shift+Tab from Undo go back where F6 came from, and close it.
   for (const key of ['Tab', 'Shift+Tab']) {
-    await box.click();
+    await click();
     await page.waitForSelector('#informing[data-open]');
     await page.keyboard.press('F6');
     await page.keyboard.press(key);
     const left = await page.evaluate(() => ({ focus: document.activeElement.id, open: document.getElementById('informing').hasAttribute('data-open') }));
     check(`${key} from Undo goes back to the checkbox, and closes it`, left.focus === 'buildings' && !left.open, JSON.stringify(left));
-    await box.click();
+    await click();
   }
   // Closed, the region keeps the message a moment, then lets it go.
-  await box.click();
+  await click();
   await page.waitForFunction(() => document.getElementById('informing-said').textContent !== '');
   await page.keyboard.press('Escape');
   const kept = await page.locator('#informing-said').textContent();
   await page.waitForTimeout(5200);
   const cleared = await page.locator('#informing-said').textContent();
   check('a closed message stays in its region a moment, then is cleared', kept !== '' && cleared === '', `${kept} | ${cleared}`);
-  await box.click();
+  await click();
   await page.keyboard.press('Escape');
 
   // The menu by keyboard: one Tab stop, focus on its first item, arrows move, Space turns a checkbox
@@ -474,8 +505,8 @@ check('the fonts load with no build step, including the semibold title', faces.i
   const empty = await fresh.evaluate(() => ({ text: document.getElementById('status-message').textContent, action: !!document.querySelector('.datum-statusbar-message > .datum-statusbar-button') }));
   await fresh.close();
   const region = await axOf('#status-message');
-  check("a status bar's message region is in the accessibility tree, empty, with no action, before anything is said",
-    empty.text === '' && !empty.action && region.role === 'status' && !region.ignored, JSON.stringify({ empty, region }));
+  check("a status bar's message region is empty, with no action, before anything is said", empty.text === '' && !empty.action, JSON.stringify(empty));
+  axCheck("a status bar's message region is in the accessibility tree before anything is said", region.role === 'status' && !region.ignored, JSON.stringify(region));
   const bar = () => page.evaluate(() => {
     const el = document.getElementById('statusbar');
     const tilesButton = document.getElementById('tiles-button');
@@ -522,6 +553,7 @@ check('the fonts load with no build step, including the semibold title', faces.i
 {
   /** Name, description and disabled, as Chromium's accessibility tree has them. */
   const axAll = async (selector) => {
+    if (!cdp) return {};
     const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
     const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
     const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
@@ -537,7 +569,7 @@ check('the fonts load with no build step, including the semibold title', faces.i
   const rect = (selector) => page.evaluate((selector) => document.querySelector(selector).getBoundingClientRect().toJSON(), selector);
 
   const exportAx = await axAll('#export');
-  check('an unavailable button is disabled in the accessibility tree, named by its label and described by its reason',
+  axCheck('an unavailable button is disabled in the accessibility tree, named by its label and described by its reason',
     exportAx.role === 'button' && exportAx.name === 'Export view…' && exportAx.description === 'Wait for the tiles to finish loading' && exportAx.disabled === true, JSON.stringify(exportAx));
   check('its polite region is in the page, empty, and nothing shows', (await said('export')) === '' && (await tip()) === null);
 
@@ -573,7 +605,7 @@ check('the fonts load with no build step, including the semibold title', faces.i
   const box = await page.evaluate(() => ({ checked: document.getElementById('flood').checked, focus: document.activeElement.id }));
   const under = await tip();
   const row = await rect('label:has(> #flood)');
-  check('an unavailable checkbox is a disabled, checked checkbox described by its reason', flood.role === 'checkbox' && flood.disabled === true && flood.description.startsWith('Flood depth cannot'), JSON.stringify(flood));
+  axCheck('an unavailable checkbox is a disabled, checked checkbox described by its reason', flood.role === 'checkbox' && flood.disabled === true && flood.description.startsWith('Flood depth cannot'), JSON.stringify(flood));
   check('a click on its label leaves it checked, moves focus to the box, and says why under the row',
     box.checked && box.focus === 'flood' && under?.text.startsWith('Flood depth cannot') && Math.abs(under.top - row.bottom - (await page.locator('#flood').evaluate((el) => el.matches(':focus-visible')) ? 8 : 4)) <= 0.5 && (await said('flood')).startsWith('Flood depth cannot'), JSON.stringify({ box, under, row }));
   check('the reason stays inside the window', under.left >= 0 && under.right <= 1280, `${under.left} ${under.right}`);
@@ -583,7 +615,7 @@ check('the fonts load with no build step, including the semibold title', faces.i
   // A table row that cannot be used now (#298): disabled in the tree, described by its reason; keyboard focus shows the
   // reason under the row's name, from its start; Enter says it in the polite region; Escape closes it.
   const night = await axAll('#night-lights');
-  check('an unavailable table row is a disabled row described by its reason', night.role === 'row' && night.disabled === true && night.description === 'Licence not accepted yet', JSON.stringify(night));
+  axCheck('an unavailable table row is a disabled row described by its reason', night.role === 'row' && night.disabled === true && night.description === 'Licence not accepted yet', JSON.stringify(night));
   await page.locator('#night-lights').focus();
   const nightTip = await tip();
   const nightName = await rect('#night-lights [role="rowheader"]');
@@ -631,6 +663,7 @@ check('the fonts load with no build step, including the semibold title', faces.i
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
+  const reached = await page.evaluate(() => document.activeElement?.id);
   const item = await axAll('#paste-style');
   const region = await axAll('#layers-menu-said');
   const atOnce = await tip();
@@ -640,7 +673,8 @@ check('the fonts load with no build step, including the semibold title', faces.i
   const menu = await rect('#layers-menu');
   const itemBox = await rect('#paste-style');
   const menuSaid = await page.locator('#layers-menu-said').textContent();
-  check('an unavailable menu item is reached by the arrows, named by its label alone and described by its reason',
+  check('an unavailable menu item is reached by the arrows', reached === 'paste-style', reached);
+  axCheck('an unavailable menu item is named by its label alone and described by its reason, and its region is in the tree',
     item.role === 'menuitem' && item.name === 'Paste layer style' && item.description === 'No layer style has been copied' && item.disabled === true && region.role === 'status' && !region.ignored, JSON.stringify({ item, region }));
   // The menu is at the window's end, so the reason goes to its start side, on one line, not squeezed.
   check('chosen, it shows its reason beside the menu, level with the item, 4px clear, inside the window, and the menu stays',
@@ -752,13 +786,16 @@ check('the fonts load with no build step, including the semibold title', faces.i
   // A press at the row's end: in this narrow panel the mark is at the header's centre, and takes a press there.
   const pressHeader = async () => { const b = await header.boundingBox(); await plainPage.mouse.click(b.x + b.width - 8, b.y + b.height / 2); };
   const mark = plainPage.getByRole('button', { name: 'More information: Saved views' });
-  const session = await plainPage.context().newCDPSession(plainPage);
-  const { root } = await session.send('DOM.getDocument', { depth: 0 });
-  const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'button.datum-section-header[aria-controls="views-body"]' });
-  const { nodes } = await session.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: true });
+  let nodes = [];
+  if (engine === 'chromium') {
+    const session = await plainPage.context().newCDPSession(plainPage);
+    const { root } = await session.send('DOM.getDocument', { depth: 0 });
+    const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'button.datum-section-header[aria-controls="views-body"]' });
+    ({ nodes } = await session.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: true }));
+  }
   const button = nodes.find((n) => n.role?.value === 'button');
   const heading = nodes.find((n) => n.nodeId === button?.parentId);
-  check('a button-form section: a level 3 heading holding a button named by the title alone, expanded',
+  axCheck('a button-form section: a level 3 heading holding a button named by the title alone, expanded',
     button?.name?.value === 'Saved views' && heading?.role?.value === 'heading' && heading?.name?.value === 'Saved views'
       && button?.properties?.find((p) => p.name === 'expanded')?.value.value === true, JSON.stringify({ button: button?.name?.value, heading: heading?.name?.value }));
   const same = await plainPage.evaluate(() => {
@@ -843,13 +880,16 @@ check('the fonts load with no build step, including the semibold title', faces.i
     const box = button.closest('fieldset').querySelector('.datum-segmented').getBoundingClientRect();
     return { hitToBox: Math.round((box.top - b.bottom) * 100) / 100, hit: b.height };
   });
-  const cdp = await prose.context().newCDPSession(prose);
-  await cdp.send('DOM.enable');
-  const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'fieldset[aria-labelledby="quality-label"]' });
-  const groupName = nodeId ? (await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false })).nodes[0]?.name?.value : null;
-  check("a segmented control's legend mark ends on the choice's top edge, and the group's name is the legend's text",
-    legend.hitToBox >= 0 && legend.hitToBox <= 0.5 && legend.hit === 24 && groupName === 'Quality', JSON.stringify({ ...legend, groupName }));
+  let groupName = null;
+  if (engine === 'chromium') {
+    const session = await prose.context().newCDPSession(prose);
+    await session.send('DOM.enable');
+    const { root } = await session.send('DOM.getDocument', { depth: 0 });
+    const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'fieldset[aria-labelledby="quality-label"]' });
+    groupName = nodeId ? (await session.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false })).nodes[0]?.name?.value : null;
+  }
+  check("a segmented control's legend mark ends on the choice's top edge", legend.hitToBox >= 0 && legend.hitToBox <= 0.5 && legend.hit === 24, JSON.stringify(legend));
+  axCheck("a segmented control's group is named by the legend's text", groupName === 'Quality', String(groupName));
   await prose.context().close();
 }
 
@@ -905,11 +945,32 @@ check('the fonts load with no build step, including the semibold title', faces.i
     return { name, under, shown, body: el === document.body, inside: notice.contains(el), lift: notice.style.getPropertyValue('--datum-notice-lift') || '0' };
   });
   const walk = async () => {
-    await short.evaluate(() => { for (const e of document.querySelectorAll('[data-walked]')) e.removeAttribute('data-walked'); document.activeElement?.blur?.(); });
+    // From the top: Firefox starts the next Tab where the focus last was, blurred or not, so the selection is put
+    // at the page's start, which every engine starts from (#63).
+    await short.evaluate(() => {
+      for (const e of document.querySelectorAll('[data-walked]')) e.removeAttribute('data-walked');
+      document.activeElement?.blur?.();
+      getSelection().collapse(document.body, 0);
+    });
     const hidden = [];
     let stops = 0;
     for (let k = 0; k < 80; k += 1) {
       await short.keyboard.press('Tab');
+      // WebKit scrolls the focused control into view a frame or more after the key (#63), and the notice follows
+      // it: measured once the control has kept its box for three frames, or 1s.
+      await short.evaluate(() => new Promise((done) => {
+        const until = performance.now() + 1000;
+        let last = '';
+        let same = 0;
+        const look = () => {
+          const box = JSON.stringify(document.activeElement.getBoundingClientRect());
+          same = box === last ? same + 1 : 0;
+          last = box;
+          if (same >= 3 || performance.now() > until) done();
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }));
       const again = await short.evaluate(() => { const e = document.activeElement; if (e.hasAttribute('data-walked')) return true; e.setAttribute('data-walked', ''); return false; });
       if (again) break;
       const c = await coverage();
@@ -941,8 +1002,14 @@ check('the fonts load with no build step, including the semibold title', faces.i
   // A press on the empty map, then Tab: Options is the page's first Tab stop.
   await short.mouse.click(5, 300);
   await short.keyboard.press('Tab');
-  const seen = { ...(await coverage()), focused: await short.evaluate(() => document.activeElement.id === 'short-options') };
-  check('in a short window, Tab to a control the capped lift would hide leaves the notice where it covers less', seen.focused && seen.under > 0 && seen.under < 81 && !(await short.evaluate(() => document.getElementById('notice').hasAttribute('data-lift'))), JSON.stringify(seen));
+  // The 1px it covers is measured from the two boxes: the 9 by 9 grid samples no point in so thin a strip, and
+  // Chromium and WebKit hit the notice a pixel above its box where Firefox does not (#63).
+  const seen = { ...(await coverage()), ...(await short.evaluate(() => {
+    const n = document.getElementById('notice').getBoundingClientRect();
+    const o = document.activeElement.getBoundingClientRect();
+    return { focused: document.activeElement.id === 'short-options', overlap: Math.min(n.bottom, o.bottom) - Math.max(n.top, o.top), height: o.height };
+  })) };
+  check('in a short window, Tab to a control the capped lift would hide leaves the notice where it covers less', seen.focused && seen.overlap > 0 && seen.overlap < seen.height && seen.under < 81 && !(await short.evaluate(() => document.getElementById('notice').hasAttribute('data-lift'))), JSON.stringify(seen));
   await short.context().close();
 }
 
@@ -1021,5 +1088,6 @@ check('no console errors', errors.length === 0, errors.join('; '));
 
 await browser.close();
 server.close();
-console.log(failed ? `\n${failed} failed` : '\nall passed');
+const skips = skipped ? `, ${skipped} skipped in ${engine} (each says why)` : '';
+console.log(failed ? `\n${failed} failed in ${engine}${skips}` : `\nall passed in ${engine}${skips}`);
 process.exit(failed ? 1 : 0);

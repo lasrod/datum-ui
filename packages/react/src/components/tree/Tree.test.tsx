@@ -113,6 +113,21 @@ describe('Tree', () => {
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
   });
 
+  it('gives the Tab stop back to the selection when the focus leaves for no element, as a button click in WebKit does (#63)', () => {
+    function Outside() {
+      const [selected, setSelected] = useState<string | null>('g2');
+      return <><Tree label="Argument" nodes={NODES} selected={selected} expanded={new Set(['g1', 's1'])} onExpandedChange={() => {}} onSelect={setSelected} />
+        <button type="button" onClick={() => setSelected('g9')}>Select G9</button></>;
+    }
+    render(<Outside />);
+    item(/^C1/).focus();
+    // WebKit focuses no button on a click: the focus goes to <body>, with no related target.
+    act(() => item(/^C1/).blur());
+    act(() => screen.getByRole('button', { name: 'Select G9' }).click());
+    expect(item(/^G9/).tabIndex).toBe(0);
+    expect(item(/^C1/).tabIndex).toBe(-1);
+  });
+
   it('moves focus to the Tab stop when new data removes the focused row and its ancestors', () => {
     const other: TreeNode<string>[] = [{ value: 'g9', label: 'G9 Hazards are complete', meta: 'goal' }];
     const props = { label: 'Argument', selected: null, onSelect: () => {}, expanded: new Set(['g1']), onExpandedChange: () => {} };

@@ -59,7 +59,10 @@ export default async function selectChecks({ hash, check, open }) {
     check('select: ↓ goes on past a disabled option', skipped === 'Sensor fusion and object tracking', String(skipped));
     await page.keyboard.press('Escape');
     await list.waitFor({ state: 'detached' });
-    check('select: Escape closes it, and the field has the focus', await page.evaluate(() => document.activeElement?.classList.contains('datum-select')));
+    // The focus comes back after the list is gone, in a later task in WebKit (#63): waited for, up to 2s.
+    const back = await page.waitForFunction(() => document.activeElement?.classList.contains('datum-select'), null, { timeout: 2000 })
+      .then(() => true, () => false);
+    check('select: Escape closes it, and the field has the focus', back);
     // The cut value: whole in one tooltip on keyboard focus, and Escape dismisses it.
     const narrow = page.locator('[data-select-demo="narrow"] .datum-select');
     const cut = await narrow.evaluate((el) => { const t = el.querySelector('.datum-select-value-text'); return t.scrollWidth > t.clientWidth; });

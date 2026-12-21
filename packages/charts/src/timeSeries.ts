@@ -359,6 +359,9 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     const tickDecimals = decimalsFor(yTicks.step);
 
     g.font = style.font;
+    // Numbers and times read left to right in a right-to-left page too, and the plot is drawn on physical
+    // coordinates: the canvas's inherited direction would put a minus sign after its digits (#63).
+    g.direction = 'ltr';
     g.textBaseline = 'middle';
     const tickLabels = yTicks.values.map((v) => formatNumber(v, tickDecimals));
     const natural = Math.ceil(Math.max(...tickLabels.map((s) => g.measureText(s).width))) + 8;

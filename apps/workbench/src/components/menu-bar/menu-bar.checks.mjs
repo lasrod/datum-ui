@@ -2,7 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 
 // The Menu bar's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running dev
 // server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function menuBarChecks({ hash, check, open }) {
+export default async function menuBarChecks({ hash, check, open, engine: run, enginesToCompare }) {
   {
     const page = await open(hash({ page: 'components' }));
     const bar = page.locator('.wb-menubar-demo');
@@ -109,7 +109,7 @@ export default async function menuBarChecks({ hash, check, open }) {
   // Mnemonics (#333, decisions/0073): a Japanese title and item that typeahead cannot reach are reached by their
   // letter, by the physical key, in the Japanese Diagram workspace. Engines deliver keys and composition flags
   // their own way, so all three run it.
-  for (const engine of ['chromium', 'webkit', 'firefox']) {
+  for (const engine of enginesToCompare) {
     const page = await open(hash({ page: 'compositions', locale: 'ja' }), { engine });
     const bar = page.locator('.wb-diagram-workspace .datum-menubar');
     await bar.scrollIntoViewIfNeeded();
@@ -158,7 +158,7 @@ export default async function menuBarChecks({ hash, check, open }) {
     check(`menu bar, ${engine}: an item's mnemonic moves to it and runs nothing, and Enter runs it (#333)`,
       toOpen === 'menuitem:開く…:' && stillOpen === 1 && itemComposing === toOpen && toSave === 'menuitem:保存:' && (await menus()) === 0,
       [toOpen, stillOpen, itemComposing, toSave].join(', '));
-    if (engine === 'chromium') {
+    if (engine === run) {
       await bar.locator('.datum-menubar-item[data-menu="file"]').focus();
       await page.keyboard.press('Enter');
       await page.waitForTimeout(200);
