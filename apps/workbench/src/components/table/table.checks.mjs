@@ -355,6 +355,61 @@ export default async function tableChecks({ open, hash, check, windowState, long
     check('table list: a cut cell\'s tooltip lists every item, one a line', lines.length === 3 && lines[1].startsWith('Sn2 Brake model checked') && lines[2].includes('Sn3 Field incident record'), JSON.stringify(lines));
     await page.context().close();
   }
+  // A reference too long to sit beside its text in a 190px column (#330): only its item stacks, its text under it on
+  // one line and its identifier whole, and the short items keep their column; cut, every item stays one line, the
+  // reference at most half the list. Engines size a subgrid's spanning items each in their own code.
+  for (const engine of ['chromium', 'webkit', 'firefox']) {
+    const page = await open(hash({ page: 'components' }), { engine });
+    const narrow = page.locator('[data-table-list="narrow"]');
+    await narrow.scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.fonts.ready);
+    // The lines a piece of text takes: the distinct tops of its rects.
+    const geometry = await narrow.evaluate((surface) => {
+      const lines = (element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top))).size;
+      };
+      const list = surface.querySelector('tbody [role="row"] .datum-table-list');
+      const items = [...list.querySelectorAll(':scope > [role="listitem"]')].map((item) => {
+        const ref = item.querySelector('.datum-reference');
+        const text = item.querySelector('.datum-table-list-text');
+        const r = ref.getBoundingClientRect();
+        const t = text.getBoundingClientRect();
+        return { ref: ref.textContent, refLeft: r.left, refRight: r.right, refBottom: r.bottom, refLines: lines(ref), textLeft: t.left, textTop: t.top, textWidth: t.width, textLines: lines(text) };
+      });
+      return { cell: list.getBoundingClientRect().width, items };
+    });
+    const long = geometry.items.find((item) => item.ref.startsWith('ACP2'));
+    const short = geometry.items.filter((item) => item !== long);
+    check(`table list narrow (${engine}): a long reference's text goes under it, on one line, and the identifier stays whole`,
+      Math.abs(geometry.cell - 190) <= 1 && long.textTop >= long.refBottom - 0.5 && Math.abs(long.textLeft - long.refLeft) <= 1
+      && long.textWidth > 40 && long.textLines === 1 && long.refLines === 1, JSON.stringify({ cell: geometry.cell, long }));
+    check(`table list narrow (${engine}): the short items keep their shared columns, not pushed past the long reference`,
+      short.length === 2 && short.every((item) => Math.abs(item.refLeft - long.refLeft) <= 0.5 && Math.abs(item.textLeft - short[0].textLeft) <= 0.5
+        && item.textLeft < long.refRight - 40 && item.textTop < item.refBottom), JSON.stringify(short));
+    const cut = page.locator('[data-table-list="narrow-cut"]');
+    await cut.scrollIntoViewIfNeeded();
+    const cutGeometry = await cut.evaluate((surface) => {
+      const list = surface.querySelector('tbody [role="row"] .datum-table-list');
+      const line = parseFloat(getComputedStyle(list).lineHeight);
+      return {
+        list: list.getBoundingClientRect().width, line,
+        stacked: list.querySelectorAll('[data-stack]').length,
+        items: [...list.querySelectorAll(':scope > [role="listitem"]')].map((item) => {
+          const ref = item.querySelector('.datum-reference');
+          const text = item.querySelector('.datum-table-list-text');
+          return { ref: ref.textContent, height: item.getBoundingClientRect().height, refWidth: ref.getBoundingClientRect().width,
+            refCut: ref.scrollWidth > ref.clientWidth, textWidth: text.getBoundingClientRect().width };
+        }),
+      };
+    });
+    const cutLong = cutGeometry.items.find((item) => item.ref.startsWith('ACP2'));
+    check(`table list narrow, cut (${engine}): one line per item, the identifier at most half the list and cut, every text kept`,
+      cutGeometry.stacked === 0 && cutGeometry.items.every((item) => item.height <= cutGeometry.line + 1 && item.textWidth > 40)
+      && cutLong.refWidth <= cutGeometry.list / 2 + 0.5 && cutLong.refCut, JSON.stringify(cutGeometry));
+    await page.context().close();
+  }
   {
     // A thousand claims of one to four pieces each: rows of different heights, windowed (decisions/0043).
     const page = await open(hash({ page: 'components', fixture: 'stress' }));

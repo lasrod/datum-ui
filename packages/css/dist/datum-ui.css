@@ -4826,6 +4826,18 @@
  *         id="sn3-text">Field incident record</span></span>
  *   </span></span></td>
  *
+ * An item whose reference is too long to sit beside its text (#330): when the mark's slot, the reference's whole
+ * width and the text's floor (--_datum-table-list-text-floor, 6ch and the 8px before the text) are wider than the
+ * list, the item takes data-stack, and its text goes on the next line, under its reference. The item no longer
+ * widens the references' column, so the others keep theirs. React measures it; without React the page sets it,
+ * measuring the reference at inline-size: max-content, so its state does not change what it measures. Without
+ * data-stack the text still keeps its floor, at most half the list, and the reference wraps. A cut column never
+ * stacks: its references take at most half the list, cut with an ellipsis.
+ *
+ *   <span class="datum-table-list-item" role="listitem" data-stack><button type="button" class="datum-button
+ *     datum-reference datum-mono" data-variant="ghost" data-inline tabindex="-1" aria-describedby="acp2-text"
+ *     >ACP2[FmeaConfidence]</button><span class="datum-table-list-text" id="acp2-text">on Sn1</span></span>
+ *
  * A row whose action cannot run now, with a reason (#298), such as a record already cited: aria-disabled="true"
  * and the reason as its description. It stays selectable, and in the arrow keys' order, so the reason is read.
  * Its text is text.disabled, as an unavailable list item's is, on the selected surface too, which keeps its edge:
@@ -4980,10 +4992,15 @@
    * an item's wrapped line starts under its text, past the mark and the reference, and the identifiers of items
    * with and without a mark line up. The mark's slot is kept on every item once one has a mark; data-marks keeps
    * it on a list with none, so a column's identifiers line up from row to row too. An item with several marks
-   * widens the slot for the whole list, so its references still share a column (#322). */
+   * widens the slot for the whole list, so its references still share a column (#322). The text keeps a floor of
+   * 6ch and the space before it, at most half the list, so a long reference never squeezes it to a character a
+   * line (#330). */
   .datum-table-list {
+    --_datum-table-list-text-floor: calc(6ch + var(--datum-space-8));
     display: grid;
-    grid-template-columns: [mark] minmax(var(--_datum-table-mark-slot, 0px), auto) [reference] auto [text] minmax(0, 1fr);
+    grid-template-columns:
+      [mark] minmax(var(--_datum-table-mark-slot, 0px), auto) [reference] auto
+      [text] minmax(min(var(--_datum-table-list-text-floor), 50%), 1fr);
     /* The space between items keeps a reference's focus ring off the line above (the ring reaches 2px). */
     row-gap: var(--datum-space-4);
     min-inline-size: 0;
@@ -5044,11 +5061,36 @@
     padding-inline-start: var(--datum-space-8);
   }
 
-  /* In a cut column each item is one line, its text cut with an ellipsis; the tooltip lists every item whole. */
-  .datum-table-cell[data-truncate] .datum-table-list-text {
+  /* An item whose reference and the text's floor do not fit beside each other (#330): the reference and the text
+   * take the rest of the item, the text on the next line under the reference, the mark still in its slot. An item
+   * that spans the flexible text track does not size the references' track, so the other items keep their column,
+   * and the identifier is not broken where a line has room for it. */
+  .datum-table-cell:not([data-truncate]) .datum-table-list-item[data-stack] > :is(.datum-reference, .datum-table-list-text) {
+    grid-column: reference / -1;
+  }
+
+  .datum-table-cell:not([data-truncate]) .datum-table-list-item[data-stack] > .datum-table-list-text {
+    padding-inline-start: 0;
+  }
+
+  /* In a cut column each item is one line, its text cut with an ellipsis; the tooltip lists every item whole. Its
+   * references take at most half the list and are cut too, so the text keeps its floor (#330). */
+  .datum-table-cell[data-truncate] .datum-table-list {
+    grid-template-columns:
+      [mark] minmax(var(--_datum-table-mark-slot, 0px), auto) [reference] fit-content(50%)
+      [text] minmax(min(var(--_datum-table-list-text-floor), 50%), 1fr);
+  }
+
+  .datum-table-cell[data-truncate] .datum-table-list-text,
+  .datum-table-cell[data-truncate] .datum-table-list-item > .datum-reference {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .datum-table-cell[data-truncate] .datum-table-list-item > .datum-reference {
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   /* The item the product has selected, inside the chosen row (aria-current on its reference): a 1px edge on its

@@ -68,6 +68,9 @@ Known gaps, found while building v0.2. Highest value first.
   `aria-current` on a reference, and Firefox, Safari and right to left are unlooked-at. At touch density the items keep
   the text's rhythm (20px references, 4px apart), meeting WCAG 2.5.8 by spacing only. The row's accessible name still
   holds every item; a shorter one (the row header, the rest as a description) was raised in #261 and is not built.
+  A long reference (#330): stacking and the cut column are measured in Chromium, WebKit and Firefox, left to right
+  only; the measurement right to left is in the code, unchecked. A stacked reference wider than the whole list still
+  breaks where it must. The tooltip now shows when only a cut reference is cut, unchecked by a test.
 - Diagram canvas selection (#290, `decisions/0023`): the workbench's `DiagramCanvas` has no selectable or hovered
   connector, no solid shape and no corner badge, so the selected connector's 2.5px line, the solid shape's line outside
   and the badge's halo are the contract's only, drawn by no DATUM specimen and measured by no check. Its 2px outline on
