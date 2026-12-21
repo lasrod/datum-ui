@@ -11,7 +11,15 @@
  * surface of its own: it sits on the frame, above the regions, and its titles wrap rather
  * than scroll. One title has tabindex="0"; keep aria-expanded in step with its menu.
  *
- * Menu bar keyboard behaviour (arrows, typeahead, moving between menus) is supplied by the React
+ * A title with a mnemonic, a letter that moves to it whatever the layout or input method (menu.css), has it in
+ * data-mnemonic, and draws "(F)" after a title that does not start with it from a .datum-menu-mnemonic, so the
+ * title is still named by its text alone (decisions/0073):
+ *
+ *   <button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu"
+ *           aria-expanded="false" tabindex="0" popovertarget="file-menu"
+ *           data-mnemonic="F">ファイル<span class="datum-menu-mnemonic" data-key="F" aria-hidden="true"></span></button>
+ *
+ * Menu bar keyboard behaviour (arrows, typeahead, mnemonics, moving between menus) is supplied by the React
  * component or by the consumer.
  */
 @layer datum.components {

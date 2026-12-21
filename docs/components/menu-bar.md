@@ -7,6 +7,8 @@ and a desktop shell (the WAI-ARIA menu bar). For the commands of one object or r
 
 - `.datum-menubar`: the `role="menubar"`, named by `aria-label`. It draws no surface: it sits on the frame.
 - `.datum-menubar-item`: each title, a `<button role="menuitem" aria-haspopup="menu">`, a menu row's height.
+- `.datum-menu-mnemonic`: a title's mnemonic, drawn as "(F)" from its `data-key` after a title that does not start with
+  it, as ファイル(F) (`decisions/0073`).
 - Each title's menu: a [menu](menu.md) in a `.datum-popover[data-kind="menu"]`, below the title.
 
 ## States
@@ -32,6 +34,7 @@ The WAI-ARIA menu bar pattern: one Tab stop for the titles, the last focused. Th
 | --- | --- |
 | ← → | Move between titles, wrapping; mirrored right to left |
 | Home, End, a letter | The first or last title; the next title that starts with the letter |
+| A title's mnemonic | The next title that has it, by the physical key under any layout or input method; opens nothing (#333) |
 | Enter, Space, ↓ | Open the title's menu on its first item; ↑ on its last |
 | ← → in an open menu | Open the neighbouring menu on its first item, from a submenu too |
 | Escape | Closes the menu; focus returns to the title of the menu that was open, unless a command moved it |
@@ -39,15 +42,34 @@ The WAI-ARIA menu bar pattern: one Tab stop for the titles, the last focused. Th
 
 With one menu open, pointing at another title opens that one; a tap on another title opens it at once.
 
+A mnemonic is matched by `event.code` (`KeyF` for "F"), so a Japanese title that typeahead cannot reach is reached by
+its letter. It comes before typeahead, only for its own keys; a key with Ctrl, Alt or Meta, or during an input
+method's composition, is not one. Pressed again, it cycles through the titles that share it. In an open menu, an
+item's mnemonic moves to the item as a [menu](menu.md)'s does.
+
+### Reaching the bar: F10, not Alt
+
+The bar is one Tab stop, and the application binds **F10** to focus the bar's current title, the one last focused
+(the first, before any has been): the key Windows and GNOME give the menu bar. The bar does not bind it, because
+F10 is the page's: bind it on the document, call `focus()` on `.datum-menubar-item[tabindex="0"]`, and
+`preventDefault()` so the browser does nothing more. From there, a title's mnemonic, Enter and an item's mnemonic
+reach a command: F10, F, Enter, O, Enter for ファイル(F) and 開く(O).
+
+A lone Alt and Alt+letter are not reliable in a browser: browsers take Alt+F and Alt+E for their own menus, and a lone
+Alt can move the focus to the browser's own menu instead of the page's. The bar uses neither (`decisions/0025`, `decisions/0073`).
+
 ## Assistive technology
 
 - **Role and name:** a menu bar named by `label`; each title a `menuitem` with `aria-haspopup` and `aria-expanded`,
-  named by its text, which also names its menu.
+  named by its text, which also names its menu. A mnemonic's "(F)" is `aria-hidden` and not text in the title, so the
+  name is the title alone; it has no `aria-keyshortcuts`, as the key works only while the bar has the focus.
 - **Menus:** as a [menu](menu.md)'s, unavailable items and their reasons included.
 - **Checked so far:** in jsdom, the bar's role, Tab stop, keys, opening and closing, submenus, checkable items,
-  unavailable items, a dialog a command opened, and the menu's `onOpenChange` (`MenuBar.test.tsx`), and Tab out of
-  a menu (`MenuTab.test.tsx`). In Chromium, the browser checks run the bar by keyboard and pointer on the
-  Components page, axe finds a shortcut not counted in an item's name, and axe runs on the Components page. No real
+  unavailable items, a dialog a command opened, the menu's `onOpenChange` and mnemonics (`MenuBar.test.tsx`,
+  `mnemonic.test.ts`), and Tab out of a menu (`MenuTab.test.tsx`). In Chromium, the browser checks run the bar by
+  keyboard and pointer on the Components page, axe finds a shortcut not counted in an item's name, and axe runs on the
+  Components page. In Chromium, WebKit and Firefox, a check reaches ファイル(F) and 開く(O) by their mnemonics in the
+  Japanese Diagram workspace. No real
   screen reader has heard it ([screen-reader-passes.md](../screen-reader-passes.md)).
 
 ## Plain HTML
@@ -61,7 +83,15 @@ With one menu open, pointing at another title opens that one; a tap on another t
 </div>
 ```
 
-The keys, the one `tabindex="0"` and `aria-expanded` are the page's. The recipe is the header of
+A title with a mnemonic has it in `data-mnemonic`, and draws it after a title that does not start with it:
+
+```html
+<button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu" aria-expanded="false"
+        tabindex="0" popovertarget="file-menu" data-mnemonic="F">ファイル<span class="datum-menu-mnemonic"
+        data-key="F" aria-hidden="true"></span></button>
+```
+
+The keys, mnemonics included, the one `tabindex="0"` and `aria-expanded` are the page's. The recipe is the header of
 `packages/css/src/components/menu-bar/menu-bar.css`; `packages/css/examples/workspace.html` has a bar with its menus.
 
 ## React
@@ -72,21 +102,23 @@ The keys, the one `tabindex="0"` and `aria-expanded` are the page's. The recipe 
 | --- | --- |
 | `MenuBar` `label` | The bar's name |
 | `MenuBarMenu` `id`, `label` | The title, which names its menu |
+| `MenuBarMenu` `mnemonic` | A letter that moves to the title by its physical key; drawn as ファイル(F) where the title does not start with it |
 | `MenuBarMenu` `onAction` | Every item's id, and the title, to anchor a consequence |
 | `MenuBarMenu` `onOpenChange` | Its menu opened or closed, to ask what an item's availability needs (#215) |
 
 A menu's items are `MenuItem`, `MenuSection`, `MenuSeparator` and `Submenu`, as in a [menu](menu.md).
 
 ```tsx
-<MenuBar label="Application">
-  <MenuBarMenu id="file" label="File" onAction={run}>
-    <MenuItem id="open" shortcut="Ctrl+O">Open…</MenuItem>
-    <MenuItem id="save" unavailable reason="Nothing has changed">Save</MenuItem>
+<MenuBar label="アプリケーション">
+  <MenuBarMenu id="file" label="ファイル" mnemonic="F" onAction={run}>
+    <MenuItem id="open" mnemonic="O" shortcut="Ctrl+O">開く…</MenuItem>
+    <MenuItem id="save" mnemonic="S" unavailable reason="変更はありません">保存</MenuItem>
   </MenuBarMenu>
 </MenuBar>
 ```
 
 ## Records
 
+- `decisions/0073`: a mnemonic on a title or an item, and F10 rather than Alt (#333).
 - `decisions/0025`: a menu bar, submenus, and unavailable menu items.
 - #273 Tab leaves the bar from an open menu; #215 an item whose availability is asked as its menu opens.

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Button, DatumRoot, Menu, MenuBar, MenuBarMenu, MenuItem, MenuSection, Submenu } from '../../index';
@@ -354,5 +354,104 @@ describe('MenuItem, unavailable with a reason', () => {
     const detach = screen.getByRole('menuitem', { name: 'Detach' });
     expect(detach).toHaveAccessibleDescription('It has no template');
     expect(detach.querySelector('.datum-menu-item-help')).toBeNull();
+  });
+});
+
+describe('MenuItem with a mnemonic (#333)', () => {
+  function Demo({ onAction }: { onAction?: (id: string) => void }) {
+    return (
+      <Menu label="ファイル" onAction={onAction} trigger={<Button>ファイル</Button>}>
+        <MenuItem id="new" mnemonic="N">新規…</MenuItem>
+        <MenuItem id="open" mnemonic="o">開く…</MenuItem>
+        <MenuItem id="close" mnemonic="C" disabled>閉じる</MenuItem>
+        <MenuItem id="copy" mnemonic="C">コピー</MenuItem>
+        <MenuItem id="clear" mnemonic="C" unavailable reason="Nothing is selected">クリア</MenuItem>
+        <MenuItem id="rename">Rename</MenuItem>
+        <MenuItem id="print" mnemonic="P">Print…</MenuItem>
+        <Submenu id="export" label="エクスポート" mnemonic="E"><MenuItem id="pdf">PDF…</MenuItem></Submenu>
+      </Menu>
+    );
+  }
+  const item = (name: string) => screen.getByRole('menuitem', { name });
+  const opened = async (onAction?: (id: string) => void) => {
+    const user = userEvent.setup();
+    render(<Demo onAction={onAction} />);
+    await user.click(screen.getByRole('button', { name: 'ファイル' }));
+    await waitFor(() => expect(screen.getByRole('menu', { name: 'ファイル' })).toBeInTheDocument());
+    return user;
+  };
+
+  it('draws "(O)" after a label that does not start with it, hidden, and keeps the name to the label', async () => {
+    await opened();
+    const open = item('開く…');
+    expect(open).toHaveAttribute('data-mnemonic', 'O');
+    const mark = open.querySelector('.datum-menu-mnemonic');
+    expect(mark).toHaveAttribute('data-key', 'O');
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
+    expect(mark).toBeEmptyDOMElement();
+    // After the whole label, outside the element that names the item.
+    expect(mark?.previousElementSibling).toHaveTextContent('開く…');
+    // A label that starts with its letter draws nothing more: "Print…", not "Print…(P)".
+    expect(item('Print…').querySelector('.datum-menu-mnemonic')).toBeNull();
+    expect(item('エクスポート').querySelector('.datum-menu-mnemonic')).toHaveAttribute('data-key', 'E');
+    // No aria-keyshortcuts: the key works only while the menu is open, as typeahead does.
+    expect(open).not.toHaveAttribute('aria-keyshortcuts');
+  });
+
+  it('moves the focus by the physical key and runs nothing; Enter runs it', async () => {
+    const chosen: string[] = [];
+    const user = await opened((id) => chosen.push(id));
+    await user.keyboard('o');
+    expect(item('開く…')).toHaveFocus();
+    expect(chosen).toEqual([]);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    // Another layout: the key in the place of O types щ, and its code is still KeyO.
+    await user.keyboard('n');
+    expect(item('新規…')).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'щ', code: 'KeyO' });
+    expect(item('開く…')).toHaveFocus();
+    // A submenu's item is reached as well, and its submenu stays closed.
+    await user.keyboard('e');
+    expect(item('エクスポート')).toHaveFocus();
+    expect(screen.queryByRole('menuitem', { name: 'PDF…' })).not.toBeInTheDocument();
+    await user.keyboard('o{Enter}');
+    expect(chosen).toEqual(['open']);
+  });
+
+  it('cycles through the items that share a key, skipping a disabled one and reaching an unavailable one', async () => {
+    const user = await opened();
+    await user.keyboard('c');
+    expect(item('コピー')).toHaveFocus();
+    await user.keyboard('c');
+    expect(item('クリア')).toHaveFocus();
+    await user.keyboard('c');
+    expect(item('コピー')).toHaveFocus();
+  });
+
+  it('ignores the key with Ctrl, Alt or Meta, and while an input method composes', async () => {
+    const user = await opened();
+    await user.keyboard('n');
+    expect(item('新規…')).toHaveFocus();
+    await user.keyboard('{Control>}o{/Control}{Alt>}o{/Alt}{Meta>}o{/Meta}');
+    expect(item('新規…')).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Process', code: 'KeyO', keyCode: 229 });
+    expect(item('新規…')).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'o', code: 'KeyO', isComposing: true });
+    expect(item('新規…')).toHaveFocus();
+    // Shift is not a modifier here, as typeahead allows it.
+    await user.keyboard('{Shift>}o{/Shift}');
+    expect(item('開く…')).toHaveFocus();
+  });
+
+  it('leaves a key no item has to typeahead, which still reaches a label by its first letter', async () => {
+    const user = await opened();
+    await user.keyboard('r');
+    expect(item('Rename')).toHaveFocus();
+    // P is Print's mnemonic: the key goes to Print, which typeahead also would.
+    await user.keyboard('p');
+    expect(item('Print…')).toHaveFocus();
+    // A key that is neither moves nothing.
+    await user.keyboard('z');
+    expect(item('Print…')).toHaveFocus();
   });
 });

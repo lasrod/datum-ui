@@ -453,14 +453,16 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-menu" }
       ],
       "contract": ["Overlays", "Keyboard"],
-      "decisions": ["0009", "0028", "0048"],
+      "decisions": ["0009", "0028", "0048", "0073"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "menu: opening moves focus inside" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "menu: Escape returns focus to the trigger" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "submenu: → opens it on its first item" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "submenu: ← returns to its item" },
         { "in": "apps/workbench/scripts/vanilla.mjs", "label": "a menu opens on its first item" },
-        { "in": "packages/react/src/components/menu/Menu.test.tsx", "label": "opens from the keyboard, skips disabled items and returns focus on Escape" }
+        { "in": "packages/react/src/components/menu/Menu.test.tsx", "label": "opens from the keyboard, skips disabled items and returns focus on Escape" },
+        { "in": "packages/react/src/components/menu/Menu.test.tsx", "label": "moves the focus by the physical key and runs nothing; Enter runs it" },
+        { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "menu bar, ${engine}: an item's mnemonic moves to it and runs nothing, and Enter runs it" }
       ],
       "screenReaders": []
     },
@@ -475,13 +477,15 @@
         { "in": "packages/css/examples/workspace.html", "contains": "datum-menubar" }
       ],
       "contract": ["Overlays"],
-      "decisions": ["0025"],
+      "decisions": ["0025", "0073"],
       "keyboard": [
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "menu bar: one Tab stop among its titles" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "menu bar: → moves between titles" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "menu bar: in a menu, → opens the neighbouring menu" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "menu bar: Escape returns to the title" },
-        { "in": "packages/react/src/components/menu-bar/MenuBar.test.tsx", "label": "moves between titles with the arrow keys, Home, End and a letter" }
+        { "in": "packages/react/src/components/menu-bar/MenuBar.test.tsx", "label": "moves between titles with the arrow keys, Home, End and a letter" },
+        { "in": "packages/react/src/components/menu-bar/MenuBar.test.tsx", "label": "moves to a title by the physical key, opening nothing, under any layout" },
+        { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "menu bar, ${engine}: a title's mnemonic moves to it and opens nothing" }
       ],
       "screenReaders": []
     },

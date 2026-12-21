@@ -3,7 +3,8 @@ import { MenuTrigger, Popover as AriaPopover, Pressable } from 'react-aria-compo
 import { useOverlayRoot } from '../../DatumRoot';
 import { quietFocusReturn, useInputTracking } from '../../focusReturn';
 import { cx, isRtl, nextIndex } from '../../internal';
-import { MenuActionContext, MenuLeaveContext, MenuList, type MenuAction } from '../../menuList';
+import { MenuActionContext, MenuLeaveContext, MenuList, MnemonicMark, type MenuAction } from '../../menuList';
+import { mnemonicKey, mnemonicOf, nextMnemonic } from '../../mnemonic';
 import { OVERLAY_OFFSET } from '../../trigger';
 
 type MenuBarState = {
@@ -29,7 +30,7 @@ type MenuBarProps = {
 /**
  * WAI-ARIA menu bar: the application's commands, grouped under titles that are always in
  * view. One Tab stop; ← and → move between titles, Home and End jump, and a letter moves to
- * the next title that starts with it. Enter, Space or ↓ opens a menu on its first item, ↑ on
+ * the next title that starts with it, or a title's mnemonic to that title. Enter, Space or ↓ opens a menu on its first item, ↑ on
  * its last. Inside an open menu, ← and → open the neighbouring menu, and Escape returns to
  * the title. With one menu open, pointing at another title opens that one instead.
  *
@@ -119,7 +120,12 @@ export function MenuBar({ label, children, className }: MenuBarProps) {
     const current = all.indexOf(event.target as HTMLElement);
     if (current < 0) return;
     let index = nextIndex(event.key, current, all.length, 'horizontal', () => true, isRtl(bar));
-    if (index === null && event.key.length === 1 && event.key !== ' ') {
+    // A mnemonic: the next title that has it, by the physical key, before typeahead (decisions/0073).
+    const code = index === null ? mnemonicKey(event.nativeEvent) : undefined;
+    const marked = code ? nextMnemonic(all, all[current]!, code) : undefined;
+    if (marked) index = all.indexOf(marked);
+    const composing = event.nativeEvent.isComposing || event.keyCode === 229;
+    if (index === null && !composing && event.key.length === 1 && event.key !== ' ') {
       // A letter: the next title that starts with it, after this one.
       const letter = event.key.toLocaleLowerCase();
       const order = all.map((_, i) => (current + 1 + i) % all.length);
@@ -144,6 +150,13 @@ type MenuBarMenuProps = {
   id: string;
   /** The title in the bar. It also names the menu. */
   label: string;
+  /**
+   * One letter or digit that moves the focus to the title, matched by the physical key (`KeyF` for "F"), so it
+   * works under any keyboard layout and with an input method on: a title typeahead cannot reach, such as ファイル,
+   * is reached by F. It opens nothing, as typeahead does. Drawn after a title that does not start with it, as
+   * ファイル(F), and not part of the name (decisions/0073).
+   */
+  mnemonic?: string;
   /** Every item's id, and the title, to anchor a consequence of the command. */
   onAction?: MenuAction;
   /**
@@ -157,7 +170,7 @@ type MenuBarMenuProps = {
 };
 
 /** One title in a `MenuBar`, and the menu it opens. */
-export function MenuBarMenu({ id, label, onAction, onOpenChange, children }: MenuBarMenuProps) {
+export function MenuBarMenu({ id, label, mnemonic, onAction, onOpenChange, children }: MenuBarMenuProps) {
   const bar = useContext(MenuBarContext);
   if (!bar) throw new Error('MenuBarMenu must be inside a MenuBar.');
   const root = useOverlayRoot();
@@ -188,7 +201,8 @@ export function MenuBarMenu({ id, label, onAction, onOpenChange, children }: Men
       <MenuLeaveContext.Provider value={leave}>
       <MenuTrigger isOpen={isOpen} onOpenChange={change}>
         <Pressable>
-          <button ref={title} type="button" role="menuitem" className="datum-menubar-item" data-menu={id} tabIndex={-1}>{label}</button>
+          <button ref={title} type="button" role="menuitem" className="datum-menubar-item" data-menu={id}
+            data-mnemonic={mnemonicOf(mnemonic)} tabIndex={-1}>{label}<MnemonicMark label={label} mnemonic={mnemonicOf(mnemonic)} /></button>
         </Pressable>
         <AriaPopover {...root} className="datum-popover" data-kind="menu" placement="bottom start" offset={OVERLAY_OFFSET}>
           <MenuList label={label} autoFocus={isOpen ? bar.open?.focus : undefined}>{children}</MenuList>

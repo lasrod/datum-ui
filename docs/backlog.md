@@ -52,6 +52,12 @@ Known gaps, found while building v0.2. Highest value first.
   where focus had nowhere else to go; a Tab out of it is not undone. `vanilla.html` has no list-end example: its
   markup is in `field.css`'s header. `--datum-field-label-size` is not read by a label row's status, which stays at the
   metadata size.
+- Menu mnemonics (`decisions/0073`, #333): checked in jsdom and in Chromium, WebKit and Firefox (Playwright), with
+  synthetic keys: no real input method on a real keyboard, no screen reader, and the vanilla example has no mnemonic or
+  its keys. The mark follows a closing ellipsis (開く…(O)) where Windows writes 開く(O)…: the owner may prefer Windows'
+  order, which puts an element boundary in the item's name that jsdom reads as a space. A mnemonic does not run its
+  item; whether a unique one should, as on Windows, is open. The F10 binding is the product's and is not shown in the
+  workbench.
 - Radio and radio list (`decisions/0072`, #325): checked in jsdom and in Chromium (Playwright), with one check each in
   WebKit (the ring after an arrow) and Firefox (the list's scroll area as no Tab stop); no screen reader has heard a
   list's groups or a choice's description, and a `role="radiogroup"` holding fieldsets is unverified (the fallback

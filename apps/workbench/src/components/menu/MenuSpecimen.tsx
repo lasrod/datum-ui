@@ -11,8 +11,10 @@ function StaticMenu({ force, children }: { force?: string; children: ReactNode }
   return <div className="datum-menu" role="menu" aria-label="Example" data-force={force}>{children}</div>;
 }
 
-export function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, submenu, note, noteMono, reason, chosen, help, force, icon }: {
+export function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, mnemonic, submenu, note, noteMono, reason, chosen, help, force, icon }: {
   role?: string; checked?: boolean; disabled?: boolean; danger?: boolean; children: ReactNode; shortcut?: string;
+  /** A mnemonic drawn after the label, as 開く(O) (decisions/0073): give it only where the label does not start with it. */
+  mnemonic?: string;
   /** An icon before the label, as `MenuItem`'s: decorative. */
   icon?: ReactNode;
   /** A help mark at the end (decisions/0036): its text is the item's description, and a tooltip beside the menu. */
@@ -35,7 +37,7 @@ export function StaticItem({ role = 'menuitem', checked, disabled, danger, child
   const keyId = useId();
   const described = [note || help || reason ? noteId : null, shortcut ? keyId : null].filter(Boolean).join(' ') || undefined;
   return (
-    <div className="datum-menu-item" role={role} aria-labelledby={help || reason || shortcut || note ? nameId : undefined} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
+    <div className="datum-menu-item" role={role} aria-labelledby={help || reason || shortcut || note || mnemonic ? nameId : undefined} data-mnemonic={mnemonic} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
       aria-haspopup={submenu ? 'menu' : undefined} aria-expanded={submenu ? submenu === 'open' : undefined}
       // The shortcut's ARIA form, as MenuItem gives it (#241); the specimen's are all Ctrl or Shift and a key.
       aria-keyshortcuts={shortcut?.replace(/^Ctrl\+/, 'Control+')}
@@ -43,6 +45,7 @@ export function StaticItem({ role = 'menuitem', checked, disabled, danger, child
       {icon}
       <span className="datum-menu-item-label">
         <span id={nameId}>{children}</span>
+        {mnemonic ? <span className="datum-menu-mnemonic" data-key={mnemonic} aria-hidden="true" /> : null}
         {/* Drawn from data-text, not text in the item, and said in its description by id (#315). */}
         {note ? <span className={noteMono ? 'datum-menu-item-note datum-mono' : 'datum-menu-item-note'} data-break={noteMono ? 'anywhere' : undefined} data-text={note} aria-hidden="true" /> : null}
         {note ? <span className="datum-visually-hidden" id={noteId}>{note}</span> : null}
@@ -165,7 +168,7 @@ function MenuDemo() {
 /** The Menu block on the Components page. */
 export function MenuSpecimen() {
   return (
-    <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, and once any item has an icon every label leaves its room, so labels still share one start. Arrow keys and typeahead move; Escape closes and returns focus to the trigger. An unavailable item has no line under it: chosen, or rested on, its reason shows beside the menu, level with it, and the menu stays open; the first Escape closes the reason.">
+    <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, and once any item has an icon every label leaves its room, so labels still share one start. Arrow keys, typeahead and an item's mnemonic move, the mnemonic by the physical key and drawn after a label that does not start with it, as 開く(O); Escape closes and returns focus to the trigger. An unavailable item has no line under it: chosen, or rested on, its reason shows beside the menu, level with it, and the menu stays open; the first Escape closes the reason.">
       <div className="wb-surface"><MenuDemo /></div>
       <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
         <span />
@@ -216,6 +219,12 @@ export function MenuSpecimen() {
         <StaticMenu force="hover active"><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
         <StaticMenu force="focus"><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
         <StaticMenu><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems" disabled>Hide this kind</StaticItem></StaticMenu>
+        <span className="wb-matrix-head">mnemonic</span>
+        <StaticMenu><StaticItem mnemonic="O" shortcut="Ctrl+O">開く…</StaticItem></StaticMenu>
+        <StaticMenu force="hover"><StaticItem mnemonic="O" shortcut="Ctrl+O">開く…</StaticItem></StaticMenu>
+        <StaticMenu force="hover active"><StaticItem mnemonic="O" shortcut="Ctrl+O">開く…</StaticItem></StaticMenu>
+        <StaticMenu force="focus"><StaticItem mnemonic="O" shortcut="Ctrl+O">開く…</StaticItem></StaticMenu>
+        <StaticMenu><StaticItem mnemonic="O" shortcut="Ctrl+O" disabled>開く…</StaticItem></StaticMenu>
         <span className="wb-matrix-head">submenu open; standing note</span>
         <StaticMenu><StaticItem submenu="open">Export</StaticItem></StaticMenu>
         <span />

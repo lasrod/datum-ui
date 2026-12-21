@@ -74,6 +74,9 @@ screen reader user never met the reason it gave.
   workspace's layout. Its other commands have nothing behind them, and its status bar says so.
 - Not checked: a real screen reader (only Chromium's accessibility tree and the roles in tests), touch
   on a device, Firefox and Safari, and right-to-left beyond the mirrored arrow keys in `nextIndex`.
+- **Added by #333.** A title, an item and a submenu's item can have a mnemonic: one letter that moves the focus to
+  it by the physical key, alongside typeahead, drawn as ファイル(F) after a label that does not start with it
+  ([0073](0073-a-menu-mnemonic.md)). It takes no Alt: the reason access keys were not chosen still holds.
 - **Added by #241.** A shortcut is a hint, not part of its item's label (WCAG 2.5.3's understanding says so of
   keyboard shortcuts), so the item's name stays the label alone. axe 4.14 still counted the shortcut's visible
   characters in the item's visible name and reported `label-content-name-mismatch` (serious) on every item with

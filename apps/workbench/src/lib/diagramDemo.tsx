@@ -521,42 +521,44 @@ export function DiagramWorkspace() {
 
   return (
     <div className="wb-diagram-workspace">
+      {/* Mnemonics are the English labels' first letters in both languages, as a Japanese Windows application's are:
+          drawn as ファイル(F) in Japanese, and not at all where the label starts with its letter (decisions/0073). */}
       <MenuBar label={w.application}>
-        <MenuBarMenu id="file" label={w.file}>
-          <MenuItem id="new" shortcut="Ctrl+N" onAction={() => say(w.newCase)}>{w.newCase}</MenuItem>
-          <MenuItem id="open" shortcut="Ctrl+O" onAction={() => say(w.open)}>{w.open}</MenuItem>
-          <MenuItem id="save" shortcut="Ctrl+S" unavailable reason={w.saveNote}>{w.save}</MenuItem>
+        <MenuBarMenu id="file" label={w.file} mnemonic="F">
+          <MenuItem id="new" mnemonic="N" shortcut="Ctrl+N" onAction={() => say(w.newCase)}>{w.newCase}</MenuItem>
+          <MenuItem id="open" mnemonic="O" shortcut="Ctrl+O" onAction={() => say(w.open)}>{w.open}</MenuItem>
+          <MenuItem id="save" mnemonic="S" shortcut="Ctrl+S" unavailable reason={w.saveNote}>{w.save}</MenuItem>
           <MenuSeparator />
-          <Submenu id="export" label={w.exportAs}>
+          <Submenu id="export" label={w.exportAs} mnemonic="E">
             <MenuItem id="pdf" onAction={() => say(`${w.exportAs}: ${w.pdf}`)}>{w.pdf}</MenuItem>
             <MenuItem id="svg" onAction={() => say(`${w.exportAs}: ${w.svg}`)}>{w.svg}</MenuItem>
             <MenuItem id="gsn" onAction={() => say(`${w.exportAs}: ${w.gsn}`)}>{w.gsn}</MenuItem>
           </Submenu>
           <MenuSeparator />
-          <MenuItem id="agent" onAction={() => setConnecting(true)}>{agentSetupWords[lang].open}</MenuItem>
+          <MenuItem id="agent" mnemonic="C" onAction={() => setConnecting(true)}>{agentSetupWords[lang].open}</MenuItem>
         </MenuBarMenu>
-        <MenuBarMenu id="edit" label={w.edit}>
-          <MenuItem id="undo" shortcut="Ctrl+Z" unavailable reason={w.undoNote}>{w.undo}</MenuItem>
-          <MenuItem id="redo" shortcut="Ctrl+Y" unavailable reason={w.redoNote}>{w.redo}</MenuItem>
+        <MenuBarMenu id="edit" label={w.edit} mnemonic="E">
+          <MenuItem id="undo" mnemonic="U" shortcut="Ctrl+Z" unavailable reason={w.undoNote}>{w.undo}</MenuItem>
+          <MenuItem id="redo" mnemonic="R" shortcut="Ctrl+Y" unavailable reason={w.redoNote}>{w.redo}</MenuItem>
           <MenuSeparator />
-          <MenuItem id="all" shortcut="Ctrl+A" onAction={() => say(w.selectAll)}>{w.selectAll}</MenuItem>
+          <MenuItem id="all" mnemonic="S" shortcut="Ctrl+A" onAction={() => say(w.selectAll)}>{w.selectAll}</MenuItem>
           <MenuSeparator />
-          <MenuItem id="away" onAction={() => setAway(true)}>{awayGoalWords[lang].open}</MenuItem>
+          <MenuItem id="away" mnemonic="A" onAction={() => setAway(true)}>{awayGoalWords[lang].open}</MenuItem>
         </MenuBarMenu>
-        <MenuBarMenu id="view" label={w.view}>
+        <MenuBarMenu id="view" label={w.view} mnemonic="V">
           <MenuSection title={w.panels} selection="multiple" selected={panels.filter((panel) => showing.includes(panel.id)).map((panel) => panel.id)} onSelectionChange={setPanels}>
             {panels.map((panel) => <MenuItem key={panel.id} id={panel.id}>{panel.name}</MenuItem>)}
           </MenuSection>
           <MenuSeparator />
-          <Submenu id="appearance" label={w.appearance}>
-            <Submenu id="theme" label={w.theme}>
+          <Submenu id="appearance" label={w.appearance} mnemonic="A">
+            <Submenu id="theme" label={w.theme} mnemonic="T">
               <MenuSection label={w.theme} selection="single" selected={theme}
                 onSelectionChange={(next) => { if (next[0]) { setTheme(next); say(`${w.theme}: ${next[0] === 'dark' ? w.dark : w.light}`); } }}>
                 <MenuItem id="dark">{w.dark}</MenuItem>
                 <MenuItem id="light">{w.light}</MenuItem>
               </MenuSection>
             </Submenu>
-            <Submenu id="language" label={w.language}>
+            <Submenu id="language" label={w.language} mnemonic="L">
               <MenuSection label={w.language} selection="single" selected={language}
                 onSelectionChange={(next) => { if (next[0]) { setLanguage(next); say(`${w.language}: ${next[0] === 'en' ? 'English' : '日本語'}`); } }}>
                 <MenuItem id="en">English</MenuItem>

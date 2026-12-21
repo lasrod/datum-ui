@@ -560,13 +560,13 @@ type ListBoxProps<V extends string> = ListBoxSelect<V> | ListBoxAction<V>;
 type ListBoxSelect<V extends string> = ListBoxCommon<V> & { value: V | null; onChange: (value: V) => void; onAction?: never; rowAction?: ListRowAction<V>; };
 
 // src/components/menu-bar/MenuBar.tsx
-type MenuBarMenuProps = { id: string; label: string; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
+type MenuBarMenuProps = { id: string; label: string; mnemonic?: string; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
 
 // src/components/menu-bar/MenuBar.tsx
 type MenuBarProps = { label: string; children: ReactNode; className?: string; };
 
 // src/components/menu/Menu.tsx
-type MenuItemProps = { id: string; children: ReactNode; icon?: ReactNode; shortcut?: string; keyshortcuts?: string; danger?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; note?: string; noteMono?: boolean; help?: string; helpVariant?: "info" | "warning"; warningLead?: string; onAction?: (anchor: MenuAnchor | null) => void; };
+type MenuItemProps = { id: string; children: ReactNode; icon?: ReactNode; shortcut?: string; keyshortcuts?: string; danger?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; mnemonic?: string; note?: string; noteMono?: boolean; help?: string; helpVariant?: "info" | "warning"; warningLead?: string; onAction?: (anchor: MenuAnchor | null) => void; };
 
 // src/components/menu/Menu.tsx
 type MenuProps = { label: string; trigger: PressableElement; tooltip?: string; placement?: Placement; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
@@ -635,7 +635,7 @@ type StatusBarMessageProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLSpanEleme
 type SubjectProps = { name: ReactNode; kind?: ReactNode; ref?: Ref<HTMLSpanElement>; };
 
 // src/components/menu/Menu.tsx
-type SubmenuProps = { id: string; label: ReactNode; icon?: ReactNode; disabled?: boolean; textValue?: string; children: ReactNode; };
+type SubmenuProps = { id: string; label: ReactNode; icon?: ReactNode; disabled?: boolean; textValue?: string; mnemonic?: string; children: ReactNode; };
 
 // src/components/tabs/Tabs.tsx
 type TabItem<V extends string> = Option<V> & { panel: ReactNode; };
