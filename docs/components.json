@@ -1,6 +1,6 @@
 {
   "about": "The DATUM component registry (#59). One row per component, with the files that make it and the evidence for it. scripts/component-registry.mjs checks every row against the repository, computes each status, and writes component-status.md. Status is computed, never set: draft until the row has a workbench matrix, a plain-HTML example, axe on the Components page and keyboard evidence; candidate with all four; stable when a screen-reader record is added as well. Deprecated is the one state set by hand. Paths are from the repository root.",
-  "browsersChecked": "Chromium only: axe and the interaction checks run in Playwright's Chromium, and its accessibility tree is the only one checked. No Firefox or WebKit run yet.",
+  "browsersChecked": "Playwright's Chromium, Firefox and WebKit on Windows: the interaction checks, the plain-HTML consumer and axe run in all three (pnpm accept --engine), each page also right to left and, in Chromium and Firefox, in emulated forced colours, which WebKit does not apply (axe's colour contrast is not asked there: the system colours set it). Chromium alone: the accessibility tree read (Playwright reads no other engine's), main-thread task timing, and the visual baselines. Known failures in one engine are listed in interact.mjs and docs/backlog.md. Not checked: real screen readers, Safari on macOS and iOS, WebKitGTK, a touch device, Windows contrast themes on a real machine, and real right-to-left text beyond a number's order.",
   "support": [
     { "exports": ["DatumRoot"], "react": "packages/react/src/DatumRoot.tsx", "purpose": "Sets theme, density and language on a subtree; not a control." },
     { "exports": ["safeHref", "TOGGLETIP_DELAY"], "react": "packages/react/src/components/toggletip/Toggletip.tsx", "purpose": "The Toggletip's link filter and its delay, for products that time their own." },
@@ -113,7 +113,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-quantity" }
       ],
       "contract": ["Quantities", "Editing"],
-      "decisions": ["0011", "0017", "0054"],
+      "decisions": ["0011", "0017", "0054", "0074"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "an arrow key steps by the quantity" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "Escape returns to the text at focus" },
@@ -314,7 +314,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-reference" }
       ],
       "contract": ["Selection and subject", "Pending changes"],
-      "decisions": ["0059"],
+      "decisions": ["0059", "0074"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "reference: focus moves to the new subject" }
       ],
@@ -435,7 +435,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-chart" }
       ],
       "contract": ["Charts", "Data inspection and time context"],
-      "decisions": ["0005", "0006", "0012", "0014", "0016"],
+      "decisions": ["0005", "0006", "0012", "0014", "0016", "0074"],
       "keyboard": [
         { "in": "packages/react/src/components/time-series-chart/TimeSeriesChart.test.tsx", "label": "speaks the latest values as soon as it has focus, and steps earlier by key" },
         { "in": "packages/react/src/components/time-series-chart/TimeSeriesChart.test.tsx", "label": "keeps the same moment when Tab moves between charts in a group" }

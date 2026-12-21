@@ -1,10 +1,11 @@
 // The UnavailableWithAReason's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function unavailableWithAReasonChecks({ hash, studio, check, open, timeAfterMove }) {
+export default async function unavailableWithAReasonChecks({ hash, studio, check, open, timeAfterMove, engine, chromiumOnly, AX_TREE }) {
   // Unavailable controls that say why (decisions/0038)
   {
     /** How Chromium's accessibility tree has an element: role, name, description, and whether it is left out. */
     const axOf = async (page, selector) => {
+      if (engine !== 'chromium') return {};
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('DOM.enable');
       const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
@@ -29,7 +30,7 @@ export default async function unavailableWithAReasonChecks({ hash, studio, check
 
     await run.evaluate((el) => el.setAttribute('data-ax', 'run'));
     const ax = await axOf(page, '[data-ax="run"]');
-    check('reason: in the accessibility tree the button is disabled, named by its label and described by its reason',
+    chromiumOnly(AX_TREE)('reason: in the accessibility tree the button is disabled, named by its label and described by its reason',
       ax.role === 'button' && ax.name === 'Run on device' && ax.description === 'Connect a runtime first' && ax.disabled === true, JSON.stringify(ax));
     check('reason: its polite region is in the page, empty, before any press', (await inRegion(run)) === 'status' && (await saidBy(run)) === '');
 
@@ -102,7 +103,7 @@ export default async function unavailableWithAReasonChecks({ hash, studio, check
     check('checkbox: a mixed one stays mixed through Space and a click', mixed.mixed && !mixed.checked && mixed.focus, JSON.stringify(mixed));
     await layers.evaluate((el) => el.setAttribute('data-ax', 'layers'));
     const axBox = await axOf(page, '[data-ax="layers"]');
-    check('checkbox: in the accessibility tree it is a mixed, disabled checkbox described by its reason',
+    chromiumOnly(AX_TREE)('checkbox: in the accessibility tree it is a mixed, disabled checkbox described by its reason',
       axBox.role === 'checkbox' && axBox.name === 'All layers' && axBox.description === 'The layers are still loading' && axBox.disabled === true, JSON.stringify(axBox));
     const look = await page.evaluate(() => {
       const boxes = [...document.querySelectorAll('.wb-reason-states .datum-checkbox')];
@@ -180,13 +181,12 @@ export default async function unavailableWithAReasonChecks({ hash, studio, check
     check('menu reason: Enter shows it at once, beside the menu, level with the item, 4px clear, and the menu stays',
       chosen?.text === 'The clipboard is empty' && Math.abs(chosen.left - (pop.x + pop.width) - 4) <= 0.5 && Math.abs(chosen.top - item.y) <= 0.5 && (await openMenus.count()) === 1, JSON.stringify({ chosen, item, pop }));
     check('menu reason: the choice says it in the menu\'s polite region', (await region()) === 'The clipboard is empty', await region());
-    const cdpMenu = await page.context().newCDPSession(page);
-    const tree = (await cdpMenu.send('Accessibility.getFullAXTree')).nodes.filter((n) => !n.ignored);
+    const tree = engine === 'chromium' ? (await (await page.context().newCDPSession(page)).send('Accessibility.getFullAXTree')).nodes.filter((n) => !n.ignored) : [];
     const status = tree.find((n) => n.role?.value === 'status' && n.name?.value !== undefined && tree.some((c) => c.parentId === n.nodeId || true) && (n.childIds ?? []).length > 0
       && JSON.stringify(tree.filter((c) => n.childIds.includes(c.nodeId)).map((c) => c.name?.value)).includes('The clipboard is empty'));
     const itemNode = tree.find((n) => n.role?.value === 'menuitem' && n.name?.value === 'Paste');
     const tooltipNode = tree.find((n) => n.role?.value === 'tooltip');
-    check('menu reason: Chromium\'s accessibility tree has the region with its text and the item described by its reason; the tooltip is left out',
+    chromiumOnly(AX_TREE)('menu reason: Chromium\'s accessibility tree has the region with its text and the item described by its reason; the tooltip is left out',
       !!status && /The clipboard is empty/.test(itemNode?.description?.value ?? '') && !tooltipNode, JSON.stringify({ status: !!status, item: itemNode?.description?.value, tooltip: !!tooltipNode }));
     await page.keyboard.press('Escape');
     await page.waitForTimeout(60);
@@ -343,7 +343,9 @@ export default async function unavailableWithAReasonChecks({ hash, studio, check
     // Touch density: a row is taller than one line of the reason, which is centred on it.
     const touch = await open(hash({ page: 'components', density: 'touch' }));
     const touchMenu = touch.locator('.wb-block', { has: touch.getByRole('heading', { name: 'Menu', exact: true }) });
-    await touchMenu.scrollIntoViewIfNeeded();
+    // The button itself is brought into view: the block is taller than the window, and WebKit's focus() from a
+    // script does not scroll a scroller to what it focuses, as Tab does (#63).
+    await touchMenu.getByRole('button', { name: 'Actions' }).scrollIntoViewIfNeeded();
     await touchMenu.getByRole('button', { name: 'Actions' }).focus();
     await touch.keyboard.press('Enter');
     await touch.keyboard.press('ArrowDown');

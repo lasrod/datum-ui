@@ -1,7 +1,7 @@
 // The Table's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
 // Table: one Tab stop, rows, headings, sort, the sticky head, cut cells
-export default async function tableChecks({ open, hash, check, windowState, longestTask }) {
+export default async function tableChecks({ open, hash, check, windowState, longestTask, chromiumOnly, TRACE, AX_TREE, engine, enginesToCompare }) {
   {
     const page = await open(hash({ page: 'components' }));
     const surface = page.locator('[data-table-demo="live"]');
@@ -159,7 +159,7 @@ export default async function tableChecks({ open, hash, check, windowState, long
     // The development build measured up to 47 ms for End alone and 83 ms within a full accept run, too
     // near 50 ms to hold it to the budget;
     // the production build is under 20 ms (decisions/0043).
-    check('long table: no task over 100 ms in the development build: open, a key, End, PageUp',
+    chromiumOnly(TRACE)('long table: no task over 100 ms in the development build: open, a key, End, PageUp',
       Object.values(bounded).every((t) => t < 100), `${Object.entries(tableTimes).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')} ms (opens ${opens.map((t) => t.toFixed(0)).join(', ')}); a sort includes the page's own sort of 3,000 records`);
     await stress.context().close();
     // Links in a cell (#122): not a Tab stop; F2 reaches them from the row, Escape returns, a focused
@@ -358,7 +358,7 @@ export default async function tableChecks({ open, hash, check, windowState, long
   // A reference too long to sit beside its text in a 190px column (#330): only its item stacks, its text under it on
   // one line and its identifier whole, and the short items keep their column; cut, every item stays one line, the
   // reference at most half the list. Engines size a subgrid's spanning items each in their own code.
-  for (const engine of ['chromium', 'webkit', 'firefox']) {
+  for (const engine of enginesToCompare) {
     const page = await open(hash({ page: 'components' }), { engine });
     const narrow = page.locator('[data-table-list="narrow"]');
     await narrow.scrollIntoViewIfNeeded();
@@ -450,12 +450,14 @@ export default async function tableChecks({ open, hash, check, windowState, long
     });
     check('table unavailable: ↓ moves onto the unavailable row and selects it', onIt.name.includes('Hazard log') && onIt.selected === 'true' && onIt.disabled === 'true', JSON.stringify(onIt));
     // The description as Chromium computes it, from its accessibility tree.
-    const cdp = await page.context().newCDPSession(page);
-    const node = await cdp.send('DOM.getDocument').then(() => cited.evaluate((row) => row.dataset.id));
-    const tree = await cdp.send('Accessibility.getFullAXTree');
-    const rowNode = tree.nodes.find((n) => n.role?.value === 'row' && n.name?.value?.includes('Hazard log') && (n.properties ?? []).some((p) => p.name === 'disabled'));
-    const description = rowNode?.description?.value ?? null;
-    check('table unavailable: the row is aria-disabled and described by its reason', description === 'Already cited by Sn1', `${node} ${description}`);
+    if (engine === 'chromium') {
+      const cdp = await page.context().newCDPSession(page);
+      const node = await cdp.send('DOM.getDocument').then(() => cited.evaluate((row) => row.dataset.id));
+      const tree = await cdp.send('Accessibility.getFullAXTree');
+      const rowNode = tree.nodes.find((n) => n.role?.value === 'row' && n.name?.value?.includes('Hazard log') && (n.properties ?? []).some((p) => p.name === 'disabled'));
+      const description = rowNode?.description?.value ?? null;
+      check('table unavailable: the row is aria-disabled and described by its reason', description === 'Already cited by Sn1', `${node} ${description}`);
+    } else chromiumOnly(AX_TREE)('table unavailable: the row is aria-disabled and described by its reason');
     // Keyboard focus shows the reason in the tooltip, under the row's name.
     await page.waitForTimeout(450);
     const tip = await page.evaluate(() => {

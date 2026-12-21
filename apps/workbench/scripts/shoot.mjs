@@ -5,8 +5,12 @@
 //   node apps/workbench/scripts/shoot.mjs [--url http://localhost:5180] [--out dir]
 //        [--pages components,screen-studio] [--themes dark,light] [--density compact]
 //        [--locale en] [--width 1600] [--height 1000] [--query 'fixture=stress&view=specimen']
-//        [--scale 3] [--crop '.wb-states']
+//        [--scale 3] [--crop '.wb-states'] [--engine chromium|firefox|webkit] [--dir rtl] [--forced-colors active]
 //
+// --engine runs it in Firefox or WebKit instead of Chromium: axe-core runs in all three. --dir rtl lays the
+// workbench out right to left, and --forced-colors active emulates forced colours (Chromium and Firefox apply
+// them; WebKit matches the media query and forces nothing, as Safari has no such mode). File names carry neither,
+// so give each its own --out.
 // --query adds workbench hash settings, such as a fixture or the specimen view. Use
 // a separate --out per width or query: file names carry page, theme, density and
 // locale only, so a second run in one directory overwrites the first.
@@ -16,7 +20,7 @@
 //
 // Prints one line per shot plus axe violations, and exits 1 if any page logged a
 // console error or axe found a serious/critical violation.
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -34,10 +38,13 @@ const width = Number(args.width ?? 1600);
 const height = Number(args.height ?? 1000);
 const query = args.query ? `&${args.query}` : '';
 const scale = Number(args.scale ?? 1);
+const engine = args.engine ?? 'chromium';
+const dir = args.dir === 'rtl' ? '&dir=rtl' : '';
+const forcedColors = args['forced-colors'] ?? 'none';
 
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale });
+const browser = await { chromium, firefox, webkit }[engine].launch();
+const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, forcedColors });
 let failed = false;
 
 for (const page of pages) {
@@ -46,8 +53,10 @@ for (const page of pages) {
     const errors = [];
     tab.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     tab.on('pageerror', (e) => errors.push(String(e)));
-    await tab.goto(`${url}/#page=${page}&theme=${theme}&density=${density}&locale=${locale}${query}`);
-    await tab.waitForLoadState('networkidle');
+    await tab.goto(`${url}/#page=${page}&theme=${theme}&density=${density}&locale=${locale}${dir}${query}`);
+    // WebKit's network-idle does not come against the dev server, with nothing pending: there, the first render.
+    if (engine === 'chromium') await tab.waitForLoadState('networkidle');
+    else await tab.waitForFunction(() => document.querySelector('#root')?.childElementCount > 0, null, { timeout: 60000 });
     await tab.evaluate(() => document.fonts.ready);
     const file = resolve(out, `${page}-${theme}-${density}-${locale}.png`);
     // Pages scroll inside <main>, and so do stacked theme comparisons of a screen:
@@ -61,9 +70,21 @@ for (const page of pages) {
       const stage = await tab.evaluate(() => document.querySelector('.wb-main').clientHeight);
       await tab.addStyleTag({ content: `body,#root,.wb{height:auto!important;overflow:visible!important} .wb-main{overflow:visible!important;--wb-stage-height:${stage}px} .wb-main[data-specimen] .wb-compare{block-size:auto!important}` });
     }
-    await tab.screenshot({ path: file, fullPage });
+    // WebKit takes no screenshot over 32767 device pixels on a side, and the Components page is taller: there the
+    // image is the page's top 32767 pixels, and says so. axe below reads the whole page either way.
+    const tall = fullPage && engine !== 'chromium'
+      ? await tab.evaluate(() => document.documentElement.scrollHeight) * scale > 32767 : false;
+    if (tall) {
+      const viewWidth = await tab.evaluate(() => document.documentElement.scrollWidth);
+      await tab.screenshot({ path: file, fullPage: true, clip: { x: 0, y: 0, width: viewWidth, height: Math.floor(32767 / scale) } });
+    } else await tab.screenshot({ path: file, fullPage });
     if (args.crop) await tab.locator(args.crop).first().screenshot({ path: file.replace('.png', '-crop.png') });
-    const axe = await new AxeBuilder({ page: tab }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    // In forced colours the user's system colours set the contrast, not the page's, so color-contrast is not asked
+    // (#63): Chromium's emulation also leaves -webkit-text-fill-color, which axe reads for the text, at the colour the
+    // page would have drawn, and axe then measures a colour never painted. Every other rule runs, and interact.mjs
+    // checks that each state is drawn in a system colour.
+    const axe = await new AxeBuilder({ page: tab }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+      .disableRules(forcedColors === 'active' ? ['color-contrast'] : []).analyze();
     // An unavailable radio's description is an inactive control's text, exempt from 1.4.3 as its label is
     // (decisions/0072, 0038). axe exempts a disabled control's label but cannot tell that a description is one's:
     // that node alone is left out of color-contrast, and every other node stays.
@@ -78,7 +99,7 @@ for (const page of pages) {
     }
     axe.violations = axe.violations.filter((v) => v.nodes.length > 0);
     const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-    console.log(`${page} ${theme}: ${file}`);
+    console.log(`${page} ${theme} (${engine}${dir ? ', rtl' : ''}${forcedColors === 'active' ? ', forced colours' : ''}): ${file}${tall ? ` (its top ${Math.floor(32767 / scale)}px: ${engine} takes no taller image)` : ''}`);
     for (const v of axe.violations) {
       console.log(`  axe ${v.impact} ${v.id}: ${v.help} (${v.nodes.length}) e.g. ${v.nodes[0]?.target.join(' ')}`);
     }

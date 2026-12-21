@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Maximize2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import {
   Button,
@@ -125,6 +125,9 @@ export function App() {
   const [locale, setLocale] = useHashState<Locale>('locale', 'en', ['en', 'ja']);
   const [view, setView] = useHashState<View>('view', 'workbench', ['workbench', 'specimen']);
   const [nav, setNav] = useHashState<NavState>('nav', 'auto', ['auto', 'open', 'closed']);
+  // Right to left for checks and review (#63): the whole page, chrome and stage, as a product's root would set it.
+  // Only in the address, as the copy has no right-to-left language to switch to.
+  const [dir] = useHashState<'ltr' | 'rtl'>('dir', 'ltr', ['ltr', 'rtl']);
   const [fixtureParam, setFixture] = useHashState<FixtureId>('fixture', 'reference', ['reference', 'validation', 'stress', 'running', 'failed', 'english']);
   const navRoom = useNavRoom();
   const current = PAGES.find((p) => p.value === page) ?? PAGES[0]!;
@@ -136,6 +139,10 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = locale === 'ja' ? 'ja' : 'en';
   }, [locale]);
+  // Before the first paint, so a page opened right to left is drawn so from the start, not turned with its transitions.
+  useLayoutEffect(() => {
+    document.documentElement.dir = dir;
+  }, [dir]);
 
   const themes: Theme[] = theme === 'both' ? ['dark', 'light'] : [theme];
   const navLabel = navOpen ? 'Hide page list' : 'Show page list';

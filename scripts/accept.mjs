@@ -1,9 +1,15 @@
 // The repeatable browser acceptance run: everything a machine can say about a change,
 // in one command. It does not say whether the change is good. Read the screens.
 //
-//   pnpm accept                 interaction, vanilla, axe and visual comparison
+//   pnpm accept                 interaction, vanilla, axe and visual comparison, in Chromium
 //   pnpm accept --update        also rewrite the visual baselines, after a reviewer has
 //                               looked at what changed
+//   pnpm accept --engine firefox
+//   pnpm accept --engine webkit interaction, vanilla and axe in that engine. No visual comparison: the
+//                               baselines are Chromium's, on Windows
+//
+// Every engine also renders the pages right to left and, but in WebKit, which has no such mode, in
+// forced colours: axe on each, and the checks of both in interaction (rtl-and-forced-colours.mjs).
 //
 // Starts a dev server of its own on a free port, and stops it again. It never uses one that is
 // already running: that one may serve another checkout, or a path from before a file moved (#120).
@@ -18,6 +24,15 @@ import { createServer } from 'node:net';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const workbench = resolve(root, 'apps/workbench');
 const update = process.argv.includes('--update');
+const engine = process.argv.includes('--engine') ? process.argv[process.argv.indexOf('--engine') + 1] : 'chromium';
+if (!['chromium', 'firefox', 'webkit'].includes(engine)) {
+  console.error(`--engine is chromium, firefox or webkit, not ${engine}`);
+  process.exit(1);
+}
+if (update && engine !== 'chromium') {
+  console.error('--update rewrites the visual baselines, which are Chromium\'s: run it without --engine');
+  process.exit(1);
+}
 const shell = process.platform === 'win32';
 
 const port = await new Promise((done, fail) => {
@@ -52,9 +67,10 @@ if (ended || !(await running())) {
   process.exit(1);
 }
 
-const { chromium } = createRequire(resolve(workbench, 'package.json'))('playwright');
-const browser = await chromium.launch();
-console.log(`Environment: Chromium ${browser.version()}, ${platform()} ${release()}, node ${process.version}`);
+const playwright = createRequire(resolve(workbench, 'package.json'))('playwright');
+const browser = await playwright[engine].launch();
+const ENGINE = { chromium: 'Chromium', firefox: 'Firefox', webkit: 'WebKit' }[engine];
+console.log(`Environment: ${ENGINE} ${browser.version()}, ${platform()} ${release()}, node ${process.version}`);
 await browser.close();
 
 const results = [];
@@ -64,8 +80,9 @@ function step(name, command, args, cwd = root) {
   results.push([name, status === 0]);
 }
 
-step('Interaction', 'node', ['apps/workbench/scripts/interact.mjs', '--url', url]);
-step('Vanilla consumer', 'node', ['apps/workbench/scripts/vanilla.mjs']);
+step('Interaction', 'node', ['apps/workbench/scripts/interact.mjs', '--url', url, '--engine', engine]);
+step('Vanilla consumer', 'node', ['apps/workbench/scripts/vanilla.mjs', '--engine', engine]);
+const SCREENS = 'components,compositions,screen-studio,screen-geo,screen-translation';
 const AXE = [
   ['--pages', 'components,compositions,foundations,screen-studio,screen-geo,screen-translation,screen-startup,screen-languages', '--themes', 'dark,light'],
   ['--pages', 'screen-studio', '--themes', 'dark', '--density', 'touch', '--locale', 'ja'],
@@ -74,9 +91,15 @@ const AXE = [
   ['--pages', 'screen-studio', '--themes', 'dark', '--query', 'fixture=stress'],
   // The blue palette (decisions/0063): every contrast axe measures, in both themes.
   ['--pages', 'components,compositions,foundations,screen-languages', '--themes', 'dark,light', '--query', 'palette=blue'],
+  // Right to left, and forced colours (#63): WebKit forces no colour, so it has no forced-colours run.
+  ['--pages', SCREENS, '--themes', 'dark,light', '--dir', 'rtl'],
+  ...(engine === 'webkit' ? [] : [['--pages', SCREENS, '--themes', 'dark', '--forced-colors', 'active']]),
 ];
-AXE.forEach((args, i) => step(`Screens and axe ${i + 1} of ${AXE.length}`, 'node', ['apps/workbench/scripts/shoot.mjs', '--url', url, '--out', `apps/workbench/screenshots/accept-${i}`, ...args]));
-step('Visual comparison', 'pnpm', ['exec', 'playwright', 'test', ...(update ? ['--update-snapshots'] : [])], workbench);
+// Each engine's screenshots go to a folder of their own, so a run in one does not overwrite another's.
+const shots = engine === 'chromium' ? 'accept' : `accept-${engine}`;
+AXE.forEach((args, i) => step(`Screens and axe ${i + 1} of ${AXE.length}`, 'node',
+  ['apps/workbench/scripts/shoot.mjs', '--url', url, '--engine', engine, '--out', `apps/workbench/screenshots/${shots}-${i}`, ...args]));
+if (engine === 'chromium') step('Visual comparison', 'pnpm', ['exec', 'playwright', 'test', ...(update ? ['--update-snapshots'] : [])], workbench);
 
 stopServer();
 

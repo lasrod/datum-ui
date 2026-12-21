@@ -357,7 +357,11 @@ export function Tree<V extends string>({ label, nodes, selected, selectedPart = 
         if (partOf !== null && focused.current !== partOf) setPartOf(null);
       }}
       onBlur={(event) => {
-        if (event.relatedTarget && !ref.current?.contains(event.relatedTarget as Node)) {
+        // Focus that leaves the tree forgets the row it was on, so the Tab stop shows the selection again: for
+        // another element, and for none, as a click on a button leaves it in WebKit, which focuses no button
+        // (#63). A row removed with the focus on it is not left: onLost moves the focus to the Tab stop.
+        const next = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+        if (next ? !ref.current?.contains(next) : (event.target as Element).isConnected) {
           focused.current = null;
           setWithin(null);
         }

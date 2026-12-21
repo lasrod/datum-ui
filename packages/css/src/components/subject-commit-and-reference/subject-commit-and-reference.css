@@ -49,6 +49,13 @@
     text-underline-offset: 2px;
   }
 
+  /* Right to left, its end is the page's left, also in a quantity's value, which is left to right itself
+     (decisions/0074): the sides are physical so the overhang follows the page, not the value. */
+  .datum-reference:dir(rtl) {
+    margin-right: 0;
+    margin-left: calc(-1 * var(--datum-control-pad-inline));
+  }
+
   .datum-reference.datum-mono {
     font-family: var(--datum-font-family-mono);
   }

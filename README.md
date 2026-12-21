@@ -64,6 +64,7 @@ pnpm install
 pnpm dev            # the workbench: every component in every state, at http://localhost:5180
 pnpm check          # types, tests, lint, docs and generated-file checks
 pnpm accept         # interaction, plain-HTML consumer, axe and visual comparison in a real browser
+                    # (--engine firefox or webkit: the same in that engine, without visual comparison)
 ```
 
 [docs/development.md](docs/development.md) covers the workbench, changing the design and the UI agents.

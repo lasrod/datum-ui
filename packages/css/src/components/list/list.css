@@ -280,6 +280,15 @@
     box-shadow: inset calc(var(--datum-focus-width) + var(--datum-stroke-active)) 0 0 var(--datum-selection-indicator);
   }
 
+  /* Right to left, the inline-start edge is on the right, as a table row's is (#63). */
+  .datum-list-item[aria-selected="true"]:dir(rtl) {
+    box-shadow: inset calc(-1 * var(--datum-stroke-active)) 0 0 var(--datum-selection-indicator);
+  }
+
+  .datum-list-item[aria-selected="true"]:dir(rtl):focus-visible {
+    box-shadow: inset calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 0 var(--datum-selection-indicator);
+  }
+
   /* The row a context menu is open for, when it is not the selected row (decisions/0065, #252): a 1px outline
    * in the control line, inside the row, following its corners in an inset list. A selected row needs
    * nothing more: the selection already shows it. Written as the row marked, then the focused one restated,

@@ -88,6 +88,16 @@
     text-align: end;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    /* A number reads left to right in a right-to-left page too: isolated, a minus sign stays before its digits
+       and a grouped number's groups stay in order (#63, decisions/0074). Its end is still the page's. */
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  /* The value's end is the page's end, next to the unit, though its own direction is left to right. */
+  .datum-quantity-value:dir(rtl),
+  .datum-quantity-input:dir(rtl) {
+    text-align: left;
   }
 
   .datum-quantity-input {
@@ -104,6 +114,13 @@
     font: inherit;
     font-variant-numeric: tabular-nums;
     outline: none;
+  }
+
+  /* Its own direction is left to right, so its inline sides are physical ones: in a right-to-left page the
+     target still reaches out on the page's start side, the right, and the text keeps its coordinate. */
+  .datum-quantity-input:dir(rtl) {
+    margin-inline: 0 calc(-1 * var(--_inset));
+    padding-inline: 0 var(--_inset);
   }
 
   .datum-quantity-input::placeholder {
@@ -224,6 +241,9 @@
     grid-column: 1 / -1;
     text-align: start;
     white-space: normal;
+    /* Text, not a number: it takes the page's direction, and its start is the page's (decisions/0074). */
+    direction: inherit;
+    unicode-bidi: normal;
   }
 
   /* A narrow panel stacks label over value; the value keeps both tracks. */

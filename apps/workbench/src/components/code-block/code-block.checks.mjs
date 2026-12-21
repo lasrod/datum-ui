@@ -1,6 +1,6 @@
 // The Code block's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running dev
 // server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function codeBlockChecks({ hash, check, open }) {
+export default async function codeBlockChecks({ hash, check, open, engine }) {
   for (const density of ['compact', 'touch']) {
     const page = await open(hash({ page: 'components', density }));
     const states = page.getByTestId('code-block-states');
@@ -62,7 +62,10 @@ export default async function codeBlockChecks({ hash, check, open }) {
   // In a dialog, where a long line must not widen it, at the usual width and at 320px.
   for (const [width, locale, item] of [[1280, 'en', 'Connect an agent…'], [320, 'ja', 'エージェントを接続…']]) {
     const page = await open(hash({ page: 'compositions', locale }), { viewport: { width, height: 800 } });
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    // Chromium lets the page read what was copied. Playwright grants no clipboard in Firefox or WebKit: there the
+    // page's writeText is recorded instead, which is what Copy hands the browser (#63).
+    if (engine === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    else await page.evaluate(() => { navigator.clipboard.writeText = (text) => { window.datumCopied = text; return Promise.resolve(); }; });
     const file = page.locator('.wb-diagram-workspace .datum-menubar-item').first();
     await file.scrollIntoViewIfNeeded();
     await file.click();
@@ -77,7 +80,7 @@ export default async function codeBlockChecks({ hash, check, open }) {
     await dialog.getByRole('button').nth(1).click();
     const status = dialog.getByRole('status').nth(1);
     await status.locator('.datum-status').waitFor();
-    const pasted = await page.evaluate(() => navigator.clipboard.readText());
+    const pasted = await page.evaluate(() => window.datumCopied ?? navigator.clipboard.readText());
     check(`code block in a dialog: Copy copies the whole text with its line breaks, and says so beside it (${width}px, ${locale})`,
       pasted.replaceAll('\r\n', '\n').split('\n').length === 10 && pasted.trimEnd() === pasted && (await status.textContent()).length > 0, JSON.stringify({ lines: pasted.split('\n').length }));
     await page.context().close();

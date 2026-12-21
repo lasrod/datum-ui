@@ -1,6 +1,6 @@
 // The Panel and section checks in a real browser, run by apps/workbench/scripts/interact.mjs against a
 // running dev server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function panelAndSectionChecks({ hash, studio, check, open, chevronPoints }) {
+export default async function panelAndSectionChecks({ hash, studio, check, open, chevronPoints, engine, chromiumOnly, AX_TREE }) {
   // --- Subheadings (#162, decisions/0059) -------------------
   for (const density of ['compact', 'touch']) {
     const page = await open(hash({ page: 'components', density }));
@@ -26,9 +26,10 @@ export default async function panelAndSectionChecks({ hash, studio, check, open,
     await header.scrollIntoViewIfNeeded();
 
     // What Chromium itself exposes: the accessibility tree, not a library's reading of the DOM.
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Accessibility.enable');
+    const cdp = engine === 'chromium' ? await page.context().newCDPSession(page) : null;
+    await cdp?.send('Accessibility.enable');
     const axOf = async (locator) => {
+      if (!cdp) return [];
       await locator.evaluate((el) => el.setAttribute('data-ax-probe', ''));
       const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
       const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-ax-probe]' });
@@ -40,12 +41,12 @@ export default async function panelAndSectionChecks({ hash, studio, check, open,
     const node = tree.find((n) => n.role?.value === 'button');
     const parent = tree.find((n) => n.nodeId === node?.parentId);
     const expanded = node?.properties?.find((p) => p.name === 'expanded')?.value.value;
-    check('section: Chromium names the header button by the title alone, expanded, inside a level 3 heading',
+    chromiumOnly(AX_TREE)('section: Chromium names the header button by the title alone, expanded, inside a level 3 heading',
       node?.name?.value === 'Requested behaviour' && expanded === true && parent?.role?.value === 'heading'
         && parent?.properties?.find((p) => p.name === 'level')?.value.value === 3 && parent?.name?.value === 'Requested behaviour',
       JSON.stringify({ name: node?.name?.value, expanded, parent: parent?.role?.value, heading: parent?.name?.value }));
     const markNode = (await axOf(mark)).find((n) => n.role?.value === 'button');
-    check('section: Chromium names the mark by its label, as a collapsed disclosure',
+    chromiumOnly(AX_TREE)('section: Chromium names the mark by its label, as a collapsed disclosure',
       markNode?.name?.value === 'More information: Requested behaviour' && markNode?.properties?.find((p) => p.name === 'expanded')?.value.value === false,
       markNode?.name?.value);
     check('section: the mark is not in the heading or the header button',
@@ -127,7 +128,7 @@ export default async function panelAndSectionChecks({ hash, studio, check, open,
     await header.click();
     await section.evaluate((el) => el.removeAttribute('dir'));
     check('section, right to left: the open chevron points down, the closed one to the left', rtlOpen === 'down' && rtlClosed === 'left', `${rtlOpen} | ${rtlClosed}`);
-    await cdp.detach();
+    await cdp?.detach();
     await page.context().close();
 
     // Without a mark, a section looks as a <details> one does: the same title coordinates, at every density.

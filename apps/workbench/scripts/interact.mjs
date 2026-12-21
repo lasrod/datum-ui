@@ -2,7 +2,11 @@
 // browser, against a running dev server, and checks what unit tests cannot: real
 // focus order, layout at sizes, playback staying in step, and emulated preferences.
 //
-//   node apps/workbench/scripts/interact.mjs [--url http://localhost:5180]
+//   node apps/workbench/scripts/interact.mjs [--url http://localhost:5180] [--engine chromium|firefox|webkit]
+//
+// --engine is the browser every check opens its pages in (Chromium by default). A check that only Chromium can
+// make (a CDP trace, Chromium's own accessibility tree) prints `skip` with why in another engine; a defect known
+// in one engine and not fixed yet is listed in KNOWN below with its reason, prints `known`, and is not counted.
 //
 // Prints one line per check and exits 1 if any fail. It does not judge how anything
 // looks; read the screenshots from shoot.mjs for that.
@@ -34,6 +38,7 @@ import toolbarChecks from '../src/components/toolbar/toolbar.checks.mjs';
 import subjectCommitAndReferenceChecks from '../src/components/subject-commit-and-reference/subject-commit-and-reference.checks.mjs';
 import statusChecks from '../src/components/status/status.checks.mjs';
 import panelAndSectionChecks from '../src/components/panel-and-section/panel-and-section.checks.mjs';
+import rtlAndForcedColoursChecks from './rtl-and-forced-colours.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
@@ -43,26 +48,96 @@ const hash = (settings = {}) =>
   `${url}/#${new URLSearchParams({ page: 'screen-studio', theme: 'dark', density: 'compact', locale: 'en', ...settings })}`;
 const studio = hash();
 
-const browser = await chromium.launch();
+const engine = args.engine ?? 'chromium';
+if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error(`--engine is chromium, firefox or webkit, not ${engine}`);
+
+const FIREFOX_RING = 'Firefox draws no :focus-visible on a row focused after a pointer press, nor on the menu item Shift+F10 then focuses, '
+  + 'nor on the row Escape gives the focus back to: a person who clicks a row and opens its menu by key sees no ring there (docs/backlog.md)';
+/**
+ * Defects known in one engine and left there, each with why (#63): the check still runs and prints `known`, and is
+ * not counted as failed. Matched by the start of a check's name. One that passes again fails the run, so this list
+ * is emptied as they are fixed.
+ */
+const KNOWN = {
+  chromium: {},
+  firefox: {
+    'tree: back from the menu, the row has the ring': FIREFOX_RING,
+    'list: on a marked row with the focus, the 2px focus ring wins': FIREFOX_RING,
+  },
+  webkit: {
+    'radio list: the top line shows only while content is scrolled past the top': 'WebKit leaves a scroll timeline named through timeline-scope unresolved, so the radio list\'s edge lines never show there: the list scrolls with no line at either edge (docs/backlog.md)',
+  },
+};
+/**
+ * What an engine cannot be asked at all, by a pattern in a check's name, with why: the check runs, and is listed as
+ * skipped whatever it finds.
+ */
+const NOT_IN = {
+  chromium: [],
+  firefox: [],
+  webkit: [[/forced colou?rs/i, 'WebKit matches (forced-colors: active) when it is emulated but forces no colour: Safari has no forced-colours mode']],
+};
 let failed = 0;
 const check = (name, ok, detail = '') => {
+  const cannot = NOT_IN[engine].find(([pattern]) => pattern.test(name));
+  if (cannot) return skip(name, cannot[1]);
+  const known = Object.entries(KNOWN[engine]).find(([start]) => name.startsWith(start));
+  if (known) {
+    console.log(`${ok ? 'FAIL' : 'known'}  ${name}${ok ? '  (passes now: take it out of KNOWN)' : `  (${known[1]})${detail ? `  (${detail})` : ''}`}`);
+    if (ok) failed += 1;
+    return;
+  }
   console.log(`${ok ? 'pass' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
   if (!ok) failed += 1;
 };
+let skipped = 0;
+/** A check this engine cannot make, said with why rather than left out. */
+const skip = (name, reason) => {
+  console.log(`skip  ${name}  (${reason})`);
+  skipped += 1;
+};
+/** `check` in Chromium; elsewhere the same check is listed as skipped, with `reason`. */
+const chromiumOnly = (reason) => (engine === 'chromium' ? check : (name) => skip(name, reason));
+const TRACE = 'a main-thread task is timed from a Chromium trace, through CDP; Firefox and WebKit give Playwright none';
+const AX_TREE = 'reads Chromium\'s own accessibility tree through CDP; Firefox and WebKit give Playwright no access to theirs';
+/**
+ * The engines a check that compares engines, or one about a single engine's behaviour, runs in: all three in a
+ * Chromium run, which stays the whole of what one run can say, and in another run only that engine.
+ */
+const enginesToCompare = engine === 'chromium' ? ['chromium', 'webkit', 'firefox'] : [engine];
+/** What every component's checks are given about the engine they run in. */
+const inEngine = { engine, skip, chromiumOnly, TRACE, AX_TREE, enginesToCompare };
+/**
+ * Runs one component's checks with the helpers they ask for. One that throws counts as a failed check and the
+ * others still run, so a run in another engine says everything that is wrong there, not only the first thing.
+ */
+async function guard(checks, helpers) {
+  try {
+    await checks({ ...inEngine, ...helpers });
+  } catch (error) {
+    check(`${checks.name}: ran to the end`, false, String(error.message ?? error).split('\n')[0]);
+  }
+}
 
-// Most checks run in Chromium. A check of layout that engines draw differently also passes `engine: 'webkit'`
-// or `'firefox'` (#326, where WebKit laid a fieldset's legend out of the grid); each is launched once, when asked.
-const engines = { chromium: browser };
-async function open(hash, { engine = 'chromium', ...options } = {}) {
-  engines[engine] ??= await { firefox, webkit }[engine].launch();
-  const context = await engines[engine].newContext({ viewport: { width: 1600, height: 1000 }, ...options });
+// Every check opens its pages in `--engine`. A check of layout that engines draw differently also runs in the
+// other two in a Chromium run (#326, where WebKit laid a fieldset's legend out of the grid); each engine is
+// launched once, when first asked.
+const browser = await { chromium, firefox, webkit }[engine].launch();
+const engines = { [engine]: browser };
+async function open(hash, { engine: wanted = engine, ...options } = {}) {
+  engines[wanted] ??= await { chromium, firefox, webkit }[wanted].launch();
+  const context = await engines[wanted].newContext({ viewport: { width: 1600, height: 1000 }, ...options });
   const page = await context.newPage();
   await page.goto(hash);
+  await settle(page, wanted);
+  return page;
+}
+/** Waits for a page to load: its network quiet in Chromium, and its first render with its fonts in all. */
+async function settle(page, name = engine) {
   // WebKit's network-idle does not come against the dev server, with nothing pending: there, the first render.
-  if (engine === 'chromium') await page.waitForLoadState('networkidle');
+  if (name === 'chromium') await page.waitForLoadState('networkidle');
   else await page.waitForFunction(() => document.querySelector('#root')?.childElementCount > 0, null, { timeout: 60000 });
   await page.evaluate(() => document.fonts.ready);
-  return page;
 }
 
 const active = (page) => page.evaluate(() => {
@@ -94,6 +169,10 @@ function chevronPoints(el, pseudo) {
  * build, where React checks and logs more; the production build is recorded in decisions/0043.
  */
 async function longestTask(page, action) {
+  if (engine !== 'chromium') {
+    await action();
+    return NaN;
+  }
   await browser.startTracing(page, { categories: ['toplevel', 'disabled-by-default-devtools.timeline'] });
   await action();
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 200)))));
@@ -120,7 +199,7 @@ const windowState = (list) => list.evaluate((el) => {
 });
 
 // --- Toolbar entry, before any arrow key -----------------------------------------
-await toolbarChecks({ open, studio, check, active });
+await guard(toolbarChecks, { open, studio, check, active });
 
 // --- A product's palette (#82, decisions/0063) -------------------------------------
 {
@@ -229,7 +308,7 @@ await toolbarChecks({ open, studio, check, active });
 }
 
 // --- Tree: the outliner, and a long tree of 5,010 rows (decisions/0043) ----------------------
-await treeChecks({ open, hash, studio, check, active, box, windowState, longestTask });
+await guard(treeChecks, { open, hash, studio, check, active, box, windowState, longestTask });
 
 // --- Long names in narrow rows -------------------------------------------------------
 {
@@ -1134,7 +1213,14 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
 // --- A late font reaches a paused chart ----------------------------------------------------------
 {
   // It changes the labels and the plot's inset without moving the layout, so no resize redraws it.
-  const plots = (page) => page.evaluate(() => [...document.querySelectorAll('.datum-chart-plot canvas')].map((canvas) => canvas.toDataURL()));
+  // The pixels, not toDataURL(): Firefox encodes the same pixels differently from one browser context to another
+  // (#63). Firefox also draws a canvas a few pixels differently, by up to 5 levels, from one draw to the next, so
+  // there each channel may differ by 8; a chart left in the fallback font differs in thousands of pixels, by up
+  // to 255. Chromium and WebKit draw the same pixels again, and must.
+  const plots = (page) => page.evaluate(() => [...document.querySelectorAll('.datum-chart-plot canvas')]
+    .map((canvas) => Array.from(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data)));
+  const levels = engine === 'firefox' ? 8 : 0;
+  const differing = (a, b) => (a.length === b.length ? a.filter((x, i) => Math.abs(x - b[i]) > levels).length : Infinity);
   const quick = await open(studio);
   await quick.waitForTimeout(600);
   const expected = await plots(quick);
@@ -1146,11 +1232,12 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
     await route.continue();
   });
   await page.goto(studio);
-  await page.waitForLoadState('networkidle');
-  await page.evaluate(() => document.fonts.ready);
+  await settle(page);
   await page.waitForTimeout(2000);
   const late = await plots(page);
-  check('charts: a font that arrives late redraws them', late.length > 0 && late.every((plot, i) => plot === expected[i]), `${late.length} plots`);
+  const off = late.map((plot, i) => differing(plot, expected[i] ?? []));
+  check('charts: a font that arrives late redraws them', late.length > 0 && late.length === expected.length && off.every((n) => n === 0),
+    `${late.length} plots, channels more than ${levels} off: ${off.join(', ')}`);
   await context.close();
 }
 
@@ -1326,31 +1413,36 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   });
   const dark = await ground();
   await page.evaluate(() => { location.hash = location.hash.replace('theme=dark', 'theme=light'); });
-  await page.waitForFunction(() => {
-    const canvas = document.querySelector('.wb-diagram-main canvas');
-    return canvas?.getContext('2d').getImageData(2, 2, 1, 1).data[3] === 255;
-  }, undefined, { timeout: 3000 }).catch(() => {});
+  // Until the ground is drawn again, opaque and no longer the dark one: the canvas is still the dark one for a
+  // moment after the hash changes, which a slower engine (WebKit) showed as an unchanged ground (#63).
+  await page.waitForFunction((before) => {
+    const data = document.querySelector('.wb-diagram-main canvas')?.getContext('2d').getImageData(2, 2, 1, 1).data;
+    return data?.[3] === 255 && `${data[0]},${data[1]},${data[2]}` !== before;
+  }, dark, { timeout: 3000 }).catch(() => {});
   const light = await ground();
   check('diagram: a theme change redraws the canvas in the new theme', dark === '21,24,25' && light === '243,243,236', `${dark} → ${light}`);
 
   // A redraw after the pixel ratio changes uses the new ratio, not the one read at the last theme
   // change. Chrome's emulation fires no resolution media query, so the event that starts a redraw
   // when a window moves to another screen is not reached here: a scroll starts this one.
-  const cdp = await page.context().newCDPSession(page);
-  const width = () => page.evaluate(() => document.querySelector('.wb-diagram-main canvas').width);
-  const one = await width();
-  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, deviceScaleFactor: 2, mobile: false });
-  const host = await page.locator('.wb-diagram-main').boundingBox();
-  await page.mouse.move(host.x + host.width / 2, host.y + host.height / 2);
-  await page.mouse.wheel(0, 10);
-  await page.waitForFunction((before) => document.querySelector('.wb-diagram-main canvas').width !== before, one, { timeout: 3000 }).catch(() => {});
-  const two = await width();
-  check('diagram: a redraw after a pixel ratio change sizes the backing store for it', two === one * 2, `${one} → ${two}`);
+  const ratioCheck = 'diagram: a redraw after a pixel ratio change sizes the backing store for it';
+  if (engine === 'chromium') {
+    const cdp = await page.context().newCDPSession(page);
+    const width = () => page.evaluate(() => document.querySelector('.wb-diagram-main canvas').width);
+    const one = await width();
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, deviceScaleFactor: 2, mobile: false });
+    const host = await page.locator('.wb-diagram-main').boundingBox();
+    await page.mouse.move(host.x + host.width / 2, host.y + host.height / 2);
+    await page.mouse.wheel(0, 10);
+    await page.waitForFunction((before) => document.querySelector('.wb-diagram-main canvas').width !== before, one, { timeout: 3000 }).catch(() => {});
+    const two = await width();
+    check(ratioCheck, two === one * 2, `${one} → ${two}`);
+  } else skip(ratioCheck, 'changes an open page\'s pixel ratio through CDP; Firefox and WebKit set it only when a page is made');
   await page.context().close();
 }
 
 // --- Menu bar: titles, menus, submenus and unavailable items, by keyboard and pointer ----------------
-await menuBarChecks({ hash, check, open });
+await guard(menuBarChecks, { hash, check, open });
 
 // --- Stacked dock: the seam, hiding a view to a rail, and the View menu on the same layout ----------
 {
@@ -1440,7 +1532,7 @@ await menuBarChecks({ hash, check, open });
 }
 
 // --- Three stacked views: a seam moves only the end of its view -------------------------------------
-await workspaceChecks({ hash, check, open });
+await guard(workspaceChecks, { hash, check, open });
 
 // --- A View menu asks the workspace: right at the wide tier and below it ---------------------------
 {
@@ -1473,20 +1565,20 @@ await workspaceChecks({ hash, check, open });
 }
 
 // --- Context menu: at the pointer, from the keyboard at the node, near the edges, what closes it, the light theme and forced colours ---
-await contextMenuChecks({ hash, check, open });
+await guard(contextMenuChecks, { hash, check, open });
 
 // --- A definition on a canvas: a tooltip at a rectangle, its timing, and what closes it ---------
-await anchoredTooltipChecks({ hash, check, open, timeAfterMove });
+await guard(anchoredTooltipChecks, { hash, check, open, timeAfterMove });
 
 // --- Table: one Tab stop, rows, headings, sort, the sticky head, cut cells ----------------------
-await tableChecks({ open, hash, check, active, box, windowState, longestTask });
+await guard(tableChecks, { open, hash, check, active, box, windowState, longestTask });
 
 // --- Select: keys, an unavailable option's reason, the cut value's tooltip, right to left, forced colours ---
-await selectChecks({ hash, check, open, active });
-await buttonChecks({ hash, check, open, chevronPoints });
+await guard(selectChecks, { hash, check, open, active });
+await guard(buttonChecks, { hash, check, open, chevronPoints });
 
 // --- A reference in running text (#147, decisions/0059) -------------------
-await subjectCommitAndReferenceChecks({ hash, check, open });
+await guard(subjectCommitAndReferenceChecks, { hash, check, open });
 
 {
   // The base rule reaches pseudo-elements (#221): the spinner's 2px ring is inside its 16px.
@@ -1522,13 +1614,13 @@ await subjectCommitAndReferenceChecks({ hash, check, open });
 }
 
 // --- A count: whole, with no unit column, and its Escape in a dialog (#171, #172) ---------------
-await quantityChecks({ hash, check, open });
+await guard(quantityChecks, { hash, check, open });
 
 // --- Dialog: its body's spacing, forced colours, and where its focus starts and returns (#125, #174) ---
-await dialogChecks({ hash, check, open, active });
+await guard(dialogChecks, { hash, check, open, active });
 
 // --- Status: a status that wraps keeps its glyph on its first line (#155), and what a button in a dialog did, beside it (#156) ---
-await statusChecks({ hash, check, open });
+await guard(statusChecks, { hash, check, open });
 
 // --- Japanese breaks between phrases (#126) in a dialog, a field message, a popover and a table ---
 for (const density of ['compact', 'touch']) {
@@ -1547,7 +1639,11 @@ for (const density of ['compact', 'touch']) {
   const latin = await page.evaluate(() => ['[data-testid="dialog-paragraphs"] p', '.datum-field-message:not(:lang(ja))', '.datum-popover-content[role="dialog"] > p', '[data-table-demo="live"] .datum-table-cell-text']
     .map((s) => getComputedStyle(document.querySelector(s)).wordBreak));
   await page.keyboard.press('Escape');
-  check(`dialog, field message, popover and table (${density}): Japanese breaks between phrases, and other text as before`, breaks.every((b) => b === 'auto-phrase') && latin.every((b) => b === 'normal'), `${breaks.join(' ')} ${latin.join(' ')}`);
+  // auto-phrase is Chromium's: an engine without it (Firefox, WebKit) drops the declaration and breaks Japanese as
+  // it always has, which is the fallback DATUM accepts (#126, #63).
+  const phrase = await page.evaluate(() => (CSS.supports('word-break', 'auto-phrase') ? 'auto-phrase' : 'normal'));
+  check(`dialog, field message, popover and table (${density}): Japanese breaks between phrases where the engine can, and other text as before`,
+    breaks.every((b) => b === phrase) && latin.every((b) => b === 'normal'), `${phrase}: ${breaks.join(' ')} ${latin.join(' ')}`);
   // #203: a wide table in a narrow dialog scrolls by itself.
   const wide = await page.evaluate(() => {
     const dialog = document.querySelector('[data-testid="dialog-table"]');
@@ -1559,18 +1655,18 @@ for (const density of ['compact', 'touch']) {
 }
 
 // --- Notice: arrives without focus, F6 in and back, Escape, and inside its corner ------------------
-await noticeChecks({ hash, check, open, active });
+await guard(noticeChecks, { hash, check, open, active });
 
 // --- Toggletip: keys, focus, what closes it, hover timing, its caret, the flip, its hit area ------
-await toggletipChecks({ hash, check, open, active, box, timeAfterMove });
-await externalLinkChecks({ hash, check, open, active });
-await listChecks({ hash, check, open });
-await fieldChecks({ hash, check, open });
-await codeBlockChecks({ hash, check, open });
-await choiceFieldChecks({ hash, check, open });
+await guard(toggletipChecks, { hash, check, open, active, box, timeAfterMove });
+await guard(externalLinkChecks, { hash, check, open, active });
+await guard(listChecks, { hash, check, open });
+await guard(fieldChecks, { hash, check, open });
+await guard(codeBlockChecks, { hash, check, open });
+await guard(choiceFieldChecks, { hash, check, open });
 
 // --- Consequence popover: informing with Undo, confirming after a menu command, and the menu's help ---
-await consequencePopoverChecks({ hash, check, open, active, box });
+await guard(consequencePopoverChecks, { hash, check, open, active, box });
 
 // --- In the Studio: a toggletip on each start position label, and an Undo for a dropped selection ---
 {
@@ -1699,8 +1795,9 @@ const markGeometry = `(mark) => {
     await frame();
     const kept = mark.getAttribute('aria-expanded');
     scroller.scrollBy(0, -1);
-    await frame();
-    await frame();
+    // Closed within ten frames: WebKit dispatches the scroll in the next frame as Chromium does, and draws the
+    // closed state a few frames after it (#63).
+    for (let i = 0; i < 10 && mark.getAttribute('aria-expanded') === 'true'; i++) await frame();
     return { kept, after: mark.getAttribute('aria-expanded') };
   });
   check('toggletip: a scroll its opening caused leaves it open; the next scroll closes it', scrolled.kept === 'true' && scrolled.after === 'false', JSON.stringify(scrolled));
@@ -1975,20 +2072,26 @@ const markGeometry = `(mark) => {
 }
 
 // --- Unavailable controls that say why (decisions/0038) -------------------------------------
-await unavailableWithAReasonChecks({ hash, studio, check, open, timeAfterMove });
+await guard(unavailableWithAReasonChecks, { hash, studio, check, open, timeAfterMove });
 
 // --- Subheadings; Section: a toggletip after its title, and the button form it needs (decisions/0041, #56) -------
-await panelAndSectionChecks({ hash, studio, check, open, chevronPoints });
+await guard(panelAndSectionChecks, { hash, studio, check, open, chevronPoints });
 
 // --- A segment's target is the control's full height, wrapped too (#246) -------------------
-await segmentedControlChecks({ hash, check, open });
+await guard(segmentedControlChecks, { hash, check, open });
 
 // --- Radio: none chosen, the arrows across a list's groups, the (?)'s target, rings at a scroll area's edges (#325) ---
-await radioChecks({ hash, check, open });
+await guard(radioChecks, { hash, check, open });
 
 // Diagram: a selected node's outline is doubled, a second 1px line 1px inside, so it is not colour alone (#256)
+/** Brings the diagram's state matrix into view and lets it draw: WebKit sizes and draws a canvas out of view only once it is in view (#63). */
+async function diagramMatrixInView(page) {
+  await page.locator('.wb-diagram-matrix').scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.querySelectorAll('.wb-diagram-matrix canvas')].every((c) => c.width !== 300 || c.height !== 150), null, { timeout: 5000 }).catch(() => {});
+}
 {
   const page = await open(hash({ page: 'components' }));
+  await diagramMatrixInView(page);
   const bands = await page.evaluate(() => {
     // The colours met along the middle row of a cell's canvas, from the ground through the node's left edge.
     const read = (head) => {
@@ -2040,6 +2143,7 @@ await radioChecks({ hash, check, open });
 // selected shape too small for the inner line, with no fill to say so, a 2px outline (#290)
 {
   const page = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+  await diagramMatrixInView(page);
   const bands = await page.evaluate(() => {
     // The runs of colour along the middle row of a cell's canvas, from the first mark off the ground.
     const read = (head) => {
@@ -2110,8 +2214,12 @@ await radioChecks({ hash, check, open });
 }
 
 // --- Menu: a note that is an address, an item with a note, and labels' one start (#123, #281, #248) ---
-await menuChecks({ hash, check, open });
+await guard(menuChecks, { hash, check, open });
+
+// --- Right to left and forced colours across the page and screens (#63) ----------------------------
+await guard(rtlAndForcedColoursChecks, { hash, check, open, chevronPoints });
 
 await Promise.all(Object.values(engines).map((b) => b.close()));
-console.log(failed ? `\n${failed} failed` : '\nall passed');
+const skips = skipped ? `, ${skipped} skipped in ${engine} (each says why)` : '';
+console.log(failed ? `\n${failed} failed in ${engine}${skips}` : `\nall passed in ${engine}${skips}`);
 process.exit(failed ? 1 : 0);

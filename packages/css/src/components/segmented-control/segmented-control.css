@@ -135,7 +135,11 @@
     cursor: pointer;
   }
 
+  /* The radio covers its whole segment, so its box is the segment's: what focus and a press reach, and what a
+     page measures to keep the focus in view. Without appearance: none WebKit keeps a radio its own 12px, which
+     inset does not stretch (#63). */
   .datum-segmented > label > input {
+    appearance: none;
     position: absolute;
     inset: 0;
     margin: 0;

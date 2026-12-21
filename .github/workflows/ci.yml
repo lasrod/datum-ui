@@ -108,6 +108,34 @@ jobs:
             apps/workbench/test-results
           retention-days: 14
 
+  # The same checks in Firefox and WebKit (#63), each its own job beside the Chromium one, so neither makes that
+  # one longer. No visual comparison: the baselines are Chromium's. Windows, as the checks were made there; WebKit
+  # on Linux would be WebKitGTK, the geodata viewer's own, and is not run yet.
+  browser-engines:
+    runs-on: windows-latest
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    env:
+      ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @assurance-forge/datum-workbench exec playwright install $env:ENGINE
+      - run: pnpm accept --engine $env:ENGINE
+
   release:
     runs-on: windows-latest
     needs: check

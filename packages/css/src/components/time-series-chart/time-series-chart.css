@@ -168,6 +168,13 @@
   .datum-chart-value {
     text-align: end;
     font-variant-numeric: tabular-nums;
+    /* Left to right in a right-to-left page too, so a minus sign stays before its digits (#63, decisions/0074). */
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  .datum-chart-value:dir(rtl) {
+    text-align: left;
   }
 
   /* Live values reserve their width so the header never jumps. */

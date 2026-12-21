@@ -156,8 +156,14 @@ export default async function listChecks({ open, hash, check }) {
         stops: el.querySelectorAll('[tabindex="0"]').length,
       };
     });
+    // The demo's buttons are pressed by keyboard: WebKit focuses no button on a click, as Safari does not, and the
+    // checks below are about the focus going from such a button back to the list, and staying on it (#63).
+    const press = async (button) => {
+      await button.focus();
+      await page.keyboard.press('Enter');
+    };
     await list.getByRole('option', { name: target }).click();
-    await changes.getByRole('button', { name: 'Move it in 2 seconds' }).click();
+    await press(changes.getByRole('button', { name: 'Move it in 2 seconds' }));
     await page.keyboard.press('Shift+Tab');
     const before = await read();
     await status.filter({ hasText: 'moved' }).waitFor();
@@ -169,7 +175,7 @@ export default async function listChecks({ open, hash, check }) {
     check('grouped list: the keys go on from the moved option, in its new place',
       (await read()).focused === 'No evidence is linked, so the claim stands unsupported.', JSON.stringify(await read()));
     await page.keyboard.press('ArrowDown');
-    await changes.getByRole('button', { name: 'Withdraw it in 2 seconds' }).click();
+    await press(changes.getByRole('button', { name: 'Withdraw it in 2 seconds' }));
     await list.locator('[tabindex="0"]').focus();
     await status.filter({ hasText: 'withdrawn' }).waitFor();
     const gone = await read();
@@ -180,18 +186,18 @@ export default async function listChecks({ open, hash, check }) {
       (el.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim());
     check('grouped list demo: after a withdrawal, the changes say the selected finding was withdrawn', reason === 'The selected finding was withdrawn', reason);
     // With the focus outside the list, a change takes nothing from it.
-    await changes.getByRole('button', { name: 'Restore' }).click();
+    await press(changes.getByRole('button', { name: 'Restore' }));
     await list.getByRole('option', { name: target }).click();
     const move = changes.getByRole('button', { name: 'Move it in 2 seconds' });
-    await move.click();
+    await press(move);
     await status.filter({ hasText: 'moved' }).waitFor();
     check('grouped list: a change while the focus is outside the list leaves the focus where it is',
       await move.evaluate((el) => document.activeElement === el), await page.evaluate(() => document.activeElement?.textContent));
     // What moves is the finding selected when the change arrives, not when its button was pressed: the arrows
     // in the list during the wait choose another.
-    await changes.getByRole('button', { name: 'Restore' }).click();
+    await press(changes.getByRole('button', { name: 'Restore' }));
     await list.getByRole('option', { name: target }).click();
-    await move.click();
+    await press(move);
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('ArrowUp');
     const chosen = (await read()).focused;
@@ -468,7 +474,10 @@ export default async function listChecks({ open, hash, check }) {
     check('list row action: Enter opens the row\'s menu, named for it, focus on its first item, and the row is marked',
       marked && (await page.evaluate(() => document.activeElement?.getAttribute('role'))) === 'menuitem');
     await page.keyboard.press('Escape');
-    check('list row action: Escape returns the focus to it', (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Actions for S2: No context for the strategy');
+    // The menu gives the focus back after it is gone, in a later task in WebKit (#63): waited for, up to 2s.
+    const returned = await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Actions for S2: No context for the strategy', null, { timeout: 2000 })
+      .then(() => true, () => false);
+    check('list row action: Escape returns the focus to it', returned);
 
     // A mouse on another row: its own action, not a Tab stop, which opens that row's menu without selecting it.
     const g3 = list.getByRole('option', { name: /G3/ });

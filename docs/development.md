@@ -11,7 +11,8 @@ Requires Node 22+, pnpm 10 and Python 3.9+.
 pnpm install
 pnpm dev            # workbench at http://localhost:5180
 pnpm check          # types, tests, lint, docs, CSS lint, and the generated files and plugin copies
-pnpm accept         # interaction, vanilla consumer, axe and visual comparison in a real browser
+pnpm accept         # interaction, vanilla consumer, axe and visual comparison in a real browser (Chromium)
+pnpm accept --engine firefox  # the same in Firefox, or webkit, without the visual comparison
 pnpm release:pack   # versioned tarballs and a manifest, in release/<version>/
 pnpm release:verify # install them outside the repository: Vite, Next.js, no build step
 ```
@@ -38,14 +39,24 @@ To screenshot pages and run axe-core with the dev server running:
 ```sh
 node apps/workbench/scripts/shoot.mjs --out ./screens --pages components,screen-studio --themes dark,light --locale ja
 node apps/workbench/scripts/shoot.mjs --out ./screens/stress --pages screen-studio --query 'fixture=stress&view=specimen'
+node apps/workbench/scripts/shoot.mjs --out ./screens/rtl --pages components --dir rtl --engine firefox
+node apps/workbench/scripts/shoot.mjs --out ./screens/forced --pages components --forced-colors active
 ```
+
+`--engine` is `chromium` (the default), `firefox` or `webkit`. `--dir rtl` lays the page out right to left, as `dir=rtl`
+in the workbench's address does; there is no switch for it in the bar, as the copy has no right-to-left language.
+`--forced-colors active` emulates forced colours, which WebKit matches but does not apply.
 
 To drive the specimens in a real browser (keyboard entry, selection, editing, playback, layout
 at sizes, forced colours):
 
 ```sh
-node apps/workbench/scripts/interact.mjs
+node apps/workbench/scripts/interact.mjs [--engine firefox]
 ```
+
+Every check runs in the engine given, Chromium by default. One only Chromium can make (a CDP trace of a task's
+length, Chromium's own accessibility tree) prints `skip` with why in the others, and so do the checks of forced
+colours in WebKit. A defect known in one engine and not fixed yet is listed in the script's `KNOWN`, with why.
 
 ## Change the design
 
