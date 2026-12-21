@@ -4,6 +4,28 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## 0.6.1
+
+Since 0.6.0. Added: a mnemonic key on menu-bar titles and menu items, for labels typeahead cannot reach (#333,
+`docs/decisions/0073`). Fixed: in a table list a long reference squeezed its text to a character a line (#330). Nothing
+to migrate. Published from the tag `v0.6.1` under the `latest` dist-tag.
+
+### Added
+
+- `mnemonic` on `MenuBarMenu`, `MenuItem` and `Submenu` (#333, `docs/decisions/0073`): one Latin letter or digit,
+  matched by `event.code`, so it works under any keyboard layout and with an input method on. It is drawn as "(F)" after
+  a label that does not start with it, as in ファイル(F), and the accessible name stays the label. Like typeahead, it
+  moves focus and runs or opens nothing; duplicates cycle; Ctrl, Alt, Meta and IME composition are ignored. In plain
+  HTML: `data-mnemonic` and a `.datum-menu-mnemonic[data-key]` span. `docs/components/menu-bar.md` says to bind F10 to
+  focus the bar, and why Alt+letter is not reliable in browsers.
+
+### Fixed
+
+- `TableList`: a reference too long to sit beside its text, in a narrow cell, took the whole cell and its text wrapped
+  one character per line (#330, `docs/decisions/0069`). Such an item now takes `data-stack`, measured by React, and its
+  text goes under its reference; the other items keep their column. Without `data-stack` (plain HTML that does not set
+  it) the text keeps a floor of 6ch. In a cut column a reference takes at most half the cell and is cut with an ellipsis.
+
 ## 0.6.0
 
 Since 0.5.1. Added: a radio, a radio group and a grouped long radio list (#325, `docs/decisions/0072`). Fixed: a radio
