@@ -6,7 +6,7 @@ export function PopoverSpecimen() {
   return (
     <Block title="Popover" note="Anchored and non-modal, and it can hold controls. Focus moves in and returns to the trigger; Escape or a click outside closes it. Its description, a sentence or two drawn first, is read as focus moves in.">
       <div className="wb-surface wb-row">
-        <Popover label="Example" trigger={<Button>Open popover</Button>}>
+        <Popover label="Findings on this scene" trigger={<Button>Open popover</Button>}>
           {(close) => (
             <>
               <h3 className="datum-dialog-title">Findings on this scene</h3>

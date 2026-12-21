@@ -7,9 +7,10 @@ application's commands under titles, use a menu bar; for a choice among modes, a
 
 - `.datum-toolbar`: `role="toolbar"`, named by `aria-label`. It heads a block, on the block's surface; with
   `data-frame` it sits on the frame instead, as the project bar does (`decisions/0018`).
-- `.datum-toolbar-group`: `role="group"`, buttons and other controls 4px apart. Groups are separated by 12px of
+- `.datum-toolbar-group`: buttons and other controls 4px apart. Groups are separated by 12px of
   space, never a rule.
-- `.datum-toolbar-label`: a group's label, in secondary metadata type.
+- `.datum-toolbar-label`: a group's label, in secondary metadata type. A group with one is a `role="group"`
+  named by it (`aria-labelledby`); a group with no name has no role.
 - `.datum-toolbar-spacer`: takes the room between groups, so the groups after it sit at the end.
 
 ## States
@@ -37,10 +38,11 @@ keep their own keys and their own Tab stop.
 
 ## Assistive technology
 
-- **Role and name:** `toolbar`, named by `label`; each group a `group`.
+- **Role and name:** `toolbar`, named by `label`; a named group (`aria-label`, or `aria-labelledby` its
+  `.datum-toolbar-label`) a `group`, said as focus enters it; an unnamed group no role, as it would say only "group".
 - **Checked so far:** in jsdom, one Tab stop from the start, arrow keys, the first available button, a tooltip
   wrapper that sets `tabindex`, returning to the last focused button and a button enabled after mount
-  (`Toolbar.test.tsx`). In Chromium, the browser checks find one Tab stop in the Studio's project bar before any
+  (`Toolbar.test.tsx`), and a group's role only with a name. In Chromium, the browser checks find one Tab stop in the Studio's project bar before any
   arrow key, move with an arrow and leave with Tab (`toolbar.checks.mjs`); axe runs on the Components page. No real
   screen reader has heard it ([screen-reader-passes.md](../screen-reader-passes.md)).
 
@@ -48,13 +50,13 @@ keep their own keys and their own Tab stop.
 
 ```html
 <div class="datum-toolbar" role="toolbar" aria-label="Scenario">
-  <div class="datum-toolbar-group" role="group">
-    <span class="datum-toolbar-label">Playback</span>
+  <div class="datum-toolbar-group" role="group" aria-labelledby="playback-label">
+    <span class="datum-toolbar-label" id="playback-label">Playback</span>
     <button type="button" class="datum-button" tabindex="0">Play</button>
     <button type="button" class="datum-button" tabindex="-1">Stop</button>
   </div>
   <div class="datum-toolbar-spacer"></div>
-  <div class="datum-toolbar-group" role="group">…</div>
+  <div class="datum-toolbar-group">…</div>
 </div>
 ```
 

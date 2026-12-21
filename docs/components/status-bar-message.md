@@ -38,12 +38,14 @@ An empty message takes no focus: with nothing to move to, where the focus goes i
 
 - **Live region:** `role="status"`, polite, in the page before its first text. A new element each time, so the same
   words twice are said twice (`messageKey`). The action is outside it. While a modal dialog is open, the region
-  stays in the accessibility tree and the action stays behind the modal (#131).
+  stays in the accessibility tree and the action stays behind the modal (#131). The message the focus moves to after
+  its action went is said by the focus, so the region is quiet for it (`aria-live="off"`) until the next message, and
+  it is not said twice.
 - **Tone:** the shape and colour are not in the accessibility tree; the words say what went wrong.
 - **Checked so far:** in jsdom, the region from the start, empty, with no action; the message in it and the action
   outside; replacing the message and moving the focus when the focused action goes, and leaving it when it is
   elsewhere or the message is empty; the tone with a message and none with news; the action kept, with its focus,
-  when news arrives; a new element for a new key; the region and its action while a modal dialog is open
+  when news arrives; a new element for a new key; the region quiet for the message focus moves to, and live for the next; the region and its action while a modal dialog is open
   (`StatusBarMessage.test.tsx`). In Chromium, the browser checks find the empty region first, the message and Undo
   after a status-bar button's action, the focus on the message after Undo, a long message wrapped and not cut, and
   the tone's shape on the first line (the status-bar section of `interact.mjs`); the plain-HTML region in
@@ -60,7 +62,8 @@ An empty message takes no focus: with nothing to move to, where the focus goes i
 ```
 
 The page keeps the region empty at first, with no white space in it, says a message by replacing its child, sets or
-removes `data-tone` with each message, and calls `.focus()` on the text before it removes a focused action. The
+removes `data-tone` with each message, and calls `.focus()` on the text before it removes a focused action, setting
+`aria-live="off"` on the region before it puts that message in, and taking it off before the next. The
 recipe is the header of `packages/css/src/components/status-bar-message/status-bar-message.css`;
 `packages/css/examples/vanilla.html` has one with its script.
 

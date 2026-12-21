@@ -22,7 +22,9 @@
  * The next message replaces the last and nothing times out. A new element each time,
  * not new text in the old one, so the same words said twice are announced twice. When
  * you remove the action while it has focus, first call .focus() on the message text
- * (that is what its tabindex is for), so focus does not fall to the body. A long
+ * (that is what its tabindex is for), so focus does not fall to the body; set
+ * aria-live="off" on it before that message goes in, since the focus says it, and take
+ * it off before the next, so it is said once. A long
  * message wraps onto its own row, and onto more lines there; the action is never cut
  * (decisions/0037).
  */

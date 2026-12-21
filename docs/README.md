@@ -23,6 +23,7 @@ how to install and build it.
 | [style.md](style.md) | How the documents are written: the point first, only what was checked, plain words. |
 | [development.md](development.md) | How to run the workbench, check a change, change the design and use the UI agents. |
 | [screen-reader-passes.md](screen-reader-passes.md) | How to run a component with NVDA or VoiceOver, what to listen for in each, and how to record the pass that makes it stable. |
+| [screen-readers/](screen-readers/) | A listening script per component, in [scripts/](screen-readers/scripts/README.md) with the order to run them in, and the record of each pass beside them. |
 | [backlog.md](backlog.md) | Known gaps, highest value first. |
 | [safety-tools.md](safety-tools.md) | What DATUM gives a safety or security tool, what it does not claim, and what was tested. |
 | [threat-model.md](threat-model.md) | What DATUM trusts, what could go wrong between this repository and a product that installs it, and the defence for each. |

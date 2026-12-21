@@ -92,7 +92,7 @@
 
   <section class="overlay datum-panel" data-datum data-datum-theme="dark" data-datum-density="compact" aria-labelledby="layers-title" style="anchor-name: --layers-panel">
     <header class="datum-panel-header">
-      <h2 id="layers-title" class="datum-panel-title"><span class="datum-panel-subject" tabindex="-1">Shibuya station area</span><span class="datum-panel-meta">Area</span></h2>
+      <h2 id="layers-title" class="datum-panel-title"><span class="datum-panel-subject" tabindex="-1">Shibuya station area</span> <span class="datum-panel-meta">Area</span></h2>
       <div class="datum-panel-actions">
         <button class="datum-button" data-variant="ghost" aria-haspopup="menu" aria-expanded="false" popovertarget="layers-menu" style="anchor-name: --options">Options</button>
         <button class="datum-button" data-variant="ghost" aria-pressed="true">Pin</button>
@@ -402,7 +402,8 @@
     </template>
     <!-- A choice field: a name and its language, one value (decisions/0051). The choice comes first, at
          the field's height, and wraps above the text where the panel is narrow. Each option shows a code
-         and is named by the language. The script below keeps one draft for both: the text takes the
+         and is named by the code, then the language: "JA Japanese", so the name starts with what is seen
+         (WCAG 2.5.3), as React's option names are. The script below keeps one draft for both: the text takes the
          chosen lang, a draft dashes both boundaries, Escape puts both back, and Enter or leaving the
          whole field applies both at once. -->
     <div class="datum-field" style="padding: 0 12px 12px">
@@ -411,8 +412,8 @@
         <fieldset class="datum-segmented-group" role="radiogroup" aria-describedby="place-name-pending">
           <legend class="datum-visually-hidden">Name language</legend>
           <div class="datum-segmented">
-            <label><input type="radio" name="place-name-lang" value="ja" checked><span><span aria-hidden="true">JA</span><span class="datum-visually-hidden">Japanese</span></span></label>
-            <label><input type="radio" name="place-name-lang" value="en"><span><span aria-hidden="true">EN</span><span class="datum-visually-hidden">English</span></span></label>
+            <label><input type="radio" name="place-name-lang" value="ja" checked><span><span aria-hidden="true">JA</span><span class="datum-visually-hidden">JA Japanese</span></span></label>
+            <label><input type="radio" name="place-name-lang" value="en"><span><span aria-hidden="true">EN</span><span class="datum-visually-hidden">EN English</span></span></label>
           </div>
         </fieldset>
         <div class="datum-input-group"><input id="place-name" class="datum-input" lang="ja" value="渋谷駅" autocomplete="off" aria-describedby="place-name-pending"></div>
@@ -686,9 +687,13 @@
       const slot = statusMessage.parentElement;
       const said = document.createElement('span');
       said.textContent = text;
-      statusMessage.replaceChildren(said);
       const old = slot.querySelector('.datum-statusbar-button');
-      if (old && document.activeElement === old) statusMessage.focus();
+      // The message focus moves to is said by the focus, so the region is quiet for it, and live again for the next.
+      const landing = old && document.activeElement === old;
+      if (landing) statusMessage.setAttribute('aria-live', 'off');
+      else statusMessage.removeAttribute('aria-live');
+      statusMessage.replaceChildren(said);
+      if (landing) statusMessage.focus();
       old?.remove();
       if (!undo) return;
       const action = document.createElement('button');

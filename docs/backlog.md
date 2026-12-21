@@ -368,6 +368,12 @@ Known gaps, found while building v0.2. Highest value first.
   Firefox and Safari not run: in Safari a click on a radio does not focus it, which the field handles by
   focusing the radio chosen; check it there, and with a Japanese input method on macOS and Windows (the
   Enter that confirms a conversion must not commit). Voice control with the code ("click DE").
+- Screen-reader markup fixed before the first passes (#63), from code and Chromium's tree only: a status-bar
+  message that focus moves to is quiet as a live region (`aria-live="off"`) until the next one, and the role word said
+  for the focused region is not known; `RadioList` says its empty sentence after a one-second pause, from a hidden
+  region beside the drawn copy. A `TableList` mark's meaning and an item's text are in the reading order and also its
+  reference's description (`decisions/0069`): a reader that reports descriptions in browse mode may say them twice.
+  Each is a step in its script in [screen-readers/scripts/](screen-readers/scripts/README.md).
 - `ChoiceField` in a product's pending mode, with a `CommitBar` holding its draft (`draft`, `onDraftChange`):
   only immediate commit was composed.
 

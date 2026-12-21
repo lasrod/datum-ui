@@ -7,7 +7,8 @@ link to another page is an external link; an action on the selection is a button
 ## Anatomy
 
 - `.datum-panel-subject`: in a [panel](panel-and-section.md)'s title, the object's name at heading size, with
-  `tabindex="-1"` so focus can move to it; `.datum-panel-meta` after it, its kind, in secondary metadata type.
+  `tabindex="-1"` so focus can move to it; `.datum-panel-meta` after it and a space, its kind, in secondary metadata type. The space
+  keeps the two apart when the title is read or copied; the title's flex row does not draw it.
 - `.datum-commit`: in the panel's footer, `.datum-commit-note` (what is pending, or what blocks it), then Revert and
   Apply, as [buttons](button.md); the note wraps above them when it must.
 - `.datum-reference`: a ghost `.datum-button` in the text's colour, underlined, as tall as a list row; `.datum-mono`
@@ -53,7 +54,7 @@ The subject takes no Tab stop: an action that replaces the control that was pres
 ## Plain HTML
 
 ```html
-<h2 class="datum-panel-title"><span class="datum-panel-subject" tabindex="-1">Ego vehicle</span><span class="datum-panel-meta">Vehicle</span></h2>
+<h2 class="datum-panel-title"><span class="datum-panel-subject" tabindex="-1">Ego vehicle</span> <span class="datum-panel-meta">Vehicle</span></h2>
 <button type="button" class="datum-button datum-reference datum-mono" data-variant="ghost">road_0412</button>
 <h3>Details of <button type="button" class="datum-button datum-reference" data-variant="ghost" data-inline>G7</button></h3>
 ```

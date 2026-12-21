@@ -1,9 +1,21 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { Button, Toolbar, Tooltip } from '../../index';
+import { Button, Toolbar, ToolbarGroup, Tooltip } from '../../index';
 
 describe('Toolbar', () => {
+  it('makes a named group a group, by its label, and leaves an unnamed one without a role', () => {
+    render(
+      <Toolbar label="Playback">
+        <ToolbarGroup aria-labelledby="speed"><span id="speed" className="datum-toolbar-label">Speed</span><Button>Slower</Button></ToolbarGroup>
+        <ToolbarGroup><Button>Play</Button></ToolbarGroup>
+      </Toolbar>,
+    );
+    expect(screen.getAllByRole('group')).toHaveLength(1);
+    expect(screen.getByRole('group', { name: 'Speed' })).toContainElement(screen.getByRole('button', { name: 'Slower' }));
+    expect(screen.getByRole('button', { name: 'Play' }).parentElement).not.toHaveAttribute('role');
+  });
+
   it('keeps a single tab stop for its buttons', async () => {
     const user = userEvent.setup();
     render(

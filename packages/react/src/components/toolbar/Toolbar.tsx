@@ -67,8 +67,14 @@ export function Toolbar({ label, className, children, onKeyDown, onFocus, ...res
   );
 }
 
+/**
+ * A run of a toolbar's controls, parted from the next by space. Named (`aria-label`, or `aria-labelledby` naming a
+ * `.datum-toolbar-label` in it), it is a group a screen reader says as focus enters it; unnamed, it is only layout,
+ * with no role, since a group with no name says nothing but "group".
+ */
 export function ToolbarGroup({ className, ...rest }: ComponentPropsWithRef<'div'>) {
-  return <div role="group" className={cx('datum-toolbar-group', className)} {...rest} />;
+  const named = Boolean(rest['aria-label'] || rest['aria-labelledby']);
+  return <div role={named ? 'group' : undefined} className={cx('datum-toolbar-group', className)} {...rest} />;
 }
 
 export function ToolbarSpacer() {

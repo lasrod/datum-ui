@@ -547,6 +547,12 @@ check('the fonts load with no build step, including the semibold title', faces.i
   const undone = await bar();
   check('Undo puts the count back, is replaced by the next message, and focus moves to the message',
     undone.count === '182 of 240 loaded' && undone.said === 'Undone' && undone.action === null && undone.focus === 'status-message', JSON.stringify(undone));
+  const quiet = await page.evaluate(() => document.getElementById('status-message').getAttribute('aria-live'));
+  await page.locator('#tiles-button').click();
+  await page.locator('#tiles-more').click();
+  const live = await page.evaluate(() => document.getElementById('status-message').getAttribute('aria-live'));
+  check('the message focus moves to is not said by the region as well (aria-live off), and the next one is',
+    quiet === 'off' && live === null, JSON.stringify({ quiet, live }));
 }
 
 // --- Unavailable controls that say why (decisions/0038), with the page's own script ---
@@ -1082,6 +1088,12 @@ check('the fonts load with no build step, including the semibold title', faces.i
     Math.abs(above.anchor.top - 4 - above.pop.bottom) <= 1 && above.pop.top < above.panel.top && above.pop.top >= 12 - 0.5 && above.pop.right <= above.panel.right - 7.5, JSON.stringify({ ...above, menu: undefined }));
   await moved.context().close();
 }
+
+// The choice field's options are named by the code they show, then the language, as React's are (WCAG 2.5.3).
+check('plain HTML choice field: each option\'s name starts with the code it shows: "JA Japanese", "EN English"',
+  (await page.getByRole('radio', { name: 'JA Japanese', exact: true }).count()) === 1
+  && (await page.getByRole('radio', { name: 'EN English', exact: true }).count()) === 1,
+  JSON.stringify(await page.locator('#place-name-field input[type="radio"]').evaluateAll((inputs) => inputs.map((i) => i.labels[0]?.textContent))));
 
 if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla.png') });
 check('no console errors', errors.length === 0, errors.join('; '));

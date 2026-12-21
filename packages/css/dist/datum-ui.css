@@ -1563,10 +1563,13 @@
  *     </div>
  *   </div>
  *
- * With no choice to show, the body holds one sentence the product gives:
+ * With no choice to show, the body holds one sentence the product gives, drawn and hidden from assistive
+ * technology, and the same words in a polite region that is in the body from the start (empty while there are
+ * choices). Put them in the region once the filter has held for a pause, so typing is not read key by key:
  *
  *       <div class="datum-radio-list-body datum-scroll-area" tabindex="-1">
- *         <p class="datum-radio-list-empty">No guideline matches “brake”.</p>
+ *         <p class="datum-radio-list-empty" aria-hidden="true">No guideline matches “brake”.</p>
+ *         <span role="status" class="datum-visually-hidden">No guideline matches “brake”.</span>
  *       </div>
  *
  * tabindex="-1" on the body: Firefox makes a scroll container a Tab stop of its own, which here would have no
@@ -2531,18 +2534,19 @@
  *         <legend class="datum-visually-hidden">Name language</legend>
  *         <div class="datum-segmented">
  *           <label><input type="radio" name="name-lang" value="en" checked><span><span
- *               aria-hidden="true">EN</span><span class="datum-visually-hidden">English</span></span></label>
+ *               aria-hidden="true">EN</span><span class="datum-visually-hidden">EN English</span></span></label>
  *           <label><input type="radio" name="name-lang" value="ja"><span><span
- *               aria-hidden="true">JA</span><span class="datum-visually-hidden">Japanese</span></span></label>
+ *               aria-hidden="true">JA</span><span class="datum-visually-hidden">JA Japanese</span></span></label>
  *         </div>
  *       </fieldset>
  *       <div class="datum-input-group"><input id="name" class="datum-input" lang="en" value="Braking is safe"></div>
  *     </div>
  *   </div>
  *
- * Each option shows a code and is named by the language's name, in the interface's language. The
- * text's lang follows the chosen option. The choice comes first, so Tab reaches it (one stop, arrow
- * keys) before the text.
+ * Each option shows a code and is named by the code, then the language's name in the interface's
+ * language ("EN English"), so the name starts with what is seen (WCAG 2.5.3). The text's lang
+ * follows the chosen option. The choice comes first, so Tab reaches it (one stop, arrow keys)
+ * before the text.
  *
  * States, on .datum-choice-field and its parts:
  *   data-state="pending"         a draft of text, choice or both: both boundaries dashed. Put the
@@ -3021,6 +3025,11 @@
  *     <div class="datum-toolbar-spacer"></div>
  *     <div class="datum-toolbar-group">…</div>
  *   </div>
+ * A group is layout alone; one with a .datum-toolbar-label first takes role="group" and
+ * aria-labelledby that label, so the label names what follows it:
+ *     <div class="datum-toolbar-group" role="group" aria-labelledby="speed-label">
+ *       <span class="datum-toolbar-label" id="speed-label">Speed</span>…buttons…
+ *     </div>
  * Groups are separated by space, not rules. One Tab stop for the whole toolbar
  * with arrow-key movement (WAI-ARIA toolbar) is supplied by the React component.
  * When the groups do not fit, whole groups wrap onto another row: a toolbar never
@@ -3843,7 +3852,9 @@
  * The next message replaces the last and nothing times out. A new element each time,
  * not new text in the old one, so the same words said twice are announced twice. When
  * you remove the action while it has focus, first call .focus() on the message text
- * (that is what its tabindex is for), so focus does not fall to the body. A long
+ * (that is what its tabindex is for), so focus does not fall to the body; set
+ * aria-live="off" on it before that message goes in, since the focus says it, and take
+ * it off before the next, so it is said once. A long
  * message wraps onto its own row, and onto more lines there; the action is never cut
  * (decisions/0037).
  */

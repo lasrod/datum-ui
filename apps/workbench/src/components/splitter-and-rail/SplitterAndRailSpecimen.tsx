@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronUp, PanelLeftOpen } from 'lucide-react';
 import { Button, Rail, Splitter, ToolbarSpacer } from '@assurance-forge/datum-react';
 import { Block } from '../../lib/specimen';
@@ -6,18 +6,32 @@ import { Block } from '../../lib/specimen';
 function SplitterDemo() {
   const [size, setSize] = useState(12);
   const [open, setOpen] = useState(true);
+  // Closing takes away the control that had the focus (Close, or the splitter on Enter), and opening takes away the
+  // rail's button: the focus goes to what took its place, the rail's button or the panel's Close, not to the page.
+  const moved = useRef(false);
+  const railButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const toggle = (next: boolean) => {
+    moved.current = true;
+    setOpen(next);
+  };
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    (open ? closeButton : railButton).current?.focus();
+  }, [open]);
   return (
     <div className="wb-split-demo">
       {open ? (
         <>
           <div className="wb-split-pane" style={{ inlineSize: `${size}rem` }}>
             <span className="datum-meta">Panel: {Math.round(size)} rem</span>
-            <Button onClick={() => setOpen(false)}>Close</Button>
+            <Button ref={closeButton} onClick={() => toggle(false)}>Close</Button>
           </div>
-          <Splitter label="Resize panel" orientation="vertical" value={size} min={8} max={24} onChange={setSize} onCollapse={() => setOpen(false)} onReset={() => setSize(12)} />
+          <Splitter label="Resize panel" orientation="vertical" value={size} min={8} max={24} onChange={setSize} onCollapse={() => toggle(false)} onReset={() => setSize(12)} />
         </>
       ) : (
-        <Rail label="Panels"><Button variant="ghost" icon={<PanelLeftOpen />} aria-expanded={false} onClick={() => setOpen(true)}>Panel</Button></Rail>
+        <Rail label="Panels"><Button ref={railButton} variant="ghost" icon={<PanelLeftOpen />} aria-expanded={false} onClick={() => toggle(true)}>Panel</Button></Rail>
       )}
       <div className="wb-split-rest"><span className="datum-meta">Drag the grip, or focus it and use the arrow keys. Shift for bigger steps, Enter to close, double-click to reset. Drag well past the minimum and the panel closes.</span></div>
     </div>

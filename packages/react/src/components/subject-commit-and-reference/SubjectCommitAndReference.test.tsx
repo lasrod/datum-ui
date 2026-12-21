@@ -8,6 +8,13 @@ describe('the shared editing patterns', () => {
     expect(screen.getByText('3 vehicles')).toHaveAttribute('tabindex', '-1');
   });
 
+  it('Subject and its kind are two words in the title, not one run of text', () => {
+    // jsdom's name puts a space between any two elements; a browser does not between two inline spans, and
+    // neither does copying. The text itself must hold the space.
+    render(<h2><Subject name="Ego vehicle" kind="Vehicle" /></h2>);
+    expect(screen.getByRole('heading').textContent).toBe('Ego vehicle Vehicle');
+  });
+
   it('CommitBar keeps unavailable actions focusable, and says why', async () => {
     const user = userEvent.setup();
     const onApply = vi.fn();

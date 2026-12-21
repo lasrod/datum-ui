@@ -20,7 +20,9 @@ export function Subject({ name, kind, ref }: SubjectProps) {
   return (
     <>
       <span ref={ref} tabIndex={-1} data-tier-focus="" className="datum-panel-subject">{name}</span>
-      {kind ? <span className="datum-panel-meta">{kind}</span> : null}
+      {/* A space between them, so the title is read and copied as two words where it is not a flex row: a flex
+          title does not draw it. */}
+      {kind ? <>{' '}<span className="datum-panel-meta">{kind}</span></> : null}
     </>
   );
 }

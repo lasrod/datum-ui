@@ -1,6 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { vi } from 'vitest';
 import { Radio, RadioGroup, RadioList, Toggletip, type RadioChoice, type RadioListGroup } from '../../index';
 
 type Challenge = 'never' | 'asked' | 'always';
@@ -170,9 +171,32 @@ describe('RadioList', () => {
     expect(screen.getByRole('radio', { name: 'G1.1 Goal states one claim' })).not.toHaveAttribute('data-focus-visible');
   });
 
-  it('says so in one sentence when no group has a choice', () => {
+  it('says so in one sentence when no group has a choice, read once', () => {
     render(<List groups={PASSES.map((pass) => ({ ...pass, choices: [] }))} />);
-    expect(screen.getByText('No guideline matches “brake”.')).toBeInTheDocument();
+    // Drawn, and hidden from assistive technology; the region beside it holds the same words, so they are met once.
+    const drawn = document.querySelector('.datum-radio-list-empty');
+    expect(drawn).toHaveTextContent('No guideline matches “brake”.');
+    expect(drawn).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('No guideline matches “brake”.');
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  });
+
+  it('says a filter typed to nothing politely, once it holds for a pause, from a region there from the start', () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = render(<List />);
+      const region = screen.getByRole('status');
+      expect(region).toBeEmptyDOMElement();
+      rerender(<List groups={PASSES.map((pass) => ({ ...pass, choices: [] }))} />);
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(region).toBeEmptyDOMElement();
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(screen.getByRole('status')).toBe(region);
+      expect(region).toHaveTextContent('No guideline matches “brake”.');
+      rerender(<List />);
+      expect(region).toBeEmptyDOMElement();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
