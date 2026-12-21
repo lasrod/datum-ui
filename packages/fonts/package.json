@@ -38,7 +38,7 @@
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/ibm-plex-sans-jp": "^5.3.2",
-    "@ibm/plex-mono": "1.1.0",
+    "@ibm/plex-mono": "2.5.0",
     "@ibm/plex-sans": "1.1.0",
     "@ibm/plex-sans-jp": "3.0.0"
   }
