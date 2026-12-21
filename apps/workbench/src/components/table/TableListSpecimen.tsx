@@ -5,7 +5,7 @@ import { Block, Example } from '../../lib/specimen';
 
 // Claims and the evidence each rests on: plain demonstration data. A piece marked `counter` is counter-evidence, and
 // one marked `defeated` carries GSN's defeated cross as well (#322).
-type Piece = { ref: string; text: string; meta: string; counter?: boolean; defeated?: boolean; lang?: string };
+type Piece = { ref: string; text: string; meta?: string; counter?: boolean; defeated?: boolean; lang?: string };
 type Claim = { id: string; ident: string; claim: string; pieces: Piece[] };
 const CLAIMS: Claim[] = [
   { id: 'g1', ident: 'G1', claim: 'The vehicle stops within the required distance', pieces: [
@@ -34,6 +34,23 @@ const CLAIMS_MARKS: Claim[] = [
     { ref: 'CE2', text: 'Rig not representative', meta: 'Counter-evidence', counter: true, defeated: true },
     { ref: 'Sn3', text: 'Field incident record', meta: 'Observation', counter: true },
   ] },
+];
+// A narrow Argument column, as Assurance Forge's register has (#330): one identifier too long to sit beside its text.
+const CLAIMS_NARROW: Claim[] = [
+  { id: 'n1', ident: 'G1', claim: '', pieces: [
+    { ref: 'Sn1', text: 'Brake test report' },
+    { ref: 'ACP2[FmeaConfidence]', text: 'on Sn1' },
+    { ref: 'Sn3', text: 'Field incident record', counter: true },
+  ] },
+  { id: 'n2', ident: 'G2', claim: '', pieces: [{ ref: 'Sn4', text: 'Hazard log' }, { ref: 'Sn12', text: 'Unit test results' }] },
+];
+const CLAIMS_NARROW_JA: Claim[] = [
+  { id: 'n1', ident: 'G1', claim: '', pieces: [
+    { ref: 'Sn1', text: 'ブレーキ試験報告書' },
+    { ref: 'ACP2[FmeaConfidence]', text: 'Sn1 について' },
+    { ref: 'Sn3', text: '現場の事故記録', counter: true },
+  ] },
+  { id: 'n2', ident: 'G2', claim: '', pieces: [{ ref: 'Sn4', text: 'ハザードログ' }, { ref: 'Sn12', text: '単体試験結果' }] },
 ];
 
 /** The mark for counter-evidence: Lucide's circle-minus, under the ISC licence quoted in toggletip.css. */
@@ -71,7 +88,12 @@ function pieces(claim: Claim, words: Words, current: string | null, open: (claim
   );
 }
 
-function claimColumns(words: Words, current: string | null, open: (claim: Claim, piece: Piece) => void, truncate = false): TableColumn<Claim>[] {
+function claimColumns(words: Words, current: string | null, open: (claim: Claim, piece: Piece) => void, truncate = false, narrow?: string): TableColumn<Claim>[] {
+  // A narrow table: the identifier and the evidence in a column of a fixed width (#330).
+  if (narrow) return [
+    { id: 'ident', header: words.id, cell: (r) => r.ident, width: '3rem', className: 'datum-mono', rowHeader: true },
+    { id: 'evidence', header: words.evidence, cell: (r) => pieces(r, words, current, open), width: narrow, links: true, truncate },
+  ];
   return [
     { id: 'ident', header: words.id, cell: (r) => r.ident, width: '3rem', className: 'datum-mono' },
     { id: 'claim', header: words.claim, cell: (r) => r.claim, share: 2, minWidth: '6rem', rowHeader: true },
@@ -98,8 +120,8 @@ function manyClaims(): Claim[] {
  * A register of claims with the product's selection: a row, and the piece of it the product shows. A reference
  * selects its piece and its row; another row clears the piece, as choosing a claim selects only its goal.
  */
-function ClaimTable({ label, claims, words, start, truncate = false, windowFrom, onSaid }: {
-  label: string; claims: Claim[]; words: Words; start: { row: string; piece: string | null }; truncate?: boolean; windowFrom?: number; onSaid?: (text: string) => void;
+function ClaimTable({ label, claims, words, start, truncate = false, narrow, windowFrom, onSaid }: {
+  label: string; claims: Claim[]; words: Words; start: { row: string; piece: string | null }; truncate?: boolean; narrow?: string; windowFrom?: number; onSaid?: (text: string) => void;
 }) {
   const [selected, setSelected] = useState<string | null>(start.row);
   const [piece, setPiece] = useState<{ row: string; ref: string } | null>(start.piece ? { row: start.row, ref: start.piece } : null);
@@ -107,7 +129,7 @@ function ClaimTable({ label, claims, words, start, truncate = false, windowFrom,
   const columns = useMemo(() => claimColumns(words, current, (claim, p) => {
     setPiece({ row: claim.id, ref: p.ref });
     onSaid?.(`Selected ${p.ref} of ${claim.ident} on the diagram (demonstration: nothing behind it here).`);
-  }, truncate), [words, current, truncate, onSaid]);
+  }, truncate, narrow), [words, current, truncate, narrow, onSaid]);
   return (
     <Table label={label} columns={columns} rows={claims} getRowId={(r) => r.id} selected={selected} windowFrom={windowFrom}
       onSelect={(id) => { setSelected(id); setPiece((held) => (held && held.row !== id ? null : held)); }}
@@ -157,7 +179,7 @@ export function TableListSpecimen({ fixture }: { fixture: string }) {
   const [said, setSaid] = useState<string | null>(null);
   const many = useMemo(() => (fixture === 'stress' ? manyClaims() : null), [fixture]);
   return (
-    <Block title="Table, a list in a cell" note="A cell that lists several items, one per line, each with a reference that opens what it names: a mark in a slot of its own (here counter-evidence), the reference, its text and its meta. A wrapped line starts under the text; an item with several marks widens the slot for the whole list. Each reference is described by its item's marks and text, so ← and → read each item whole. F2 on the row goes to its first reference, ← and → along every reference of the row in reading order, Escape back; a click on one selects its row as well. The item the product has selected keeps a 1px edge once the focus has gone (decisions/0069).">
+    <Block title="Table, a list in a cell" note="A cell that lists several items, one per line, each with a reference that opens what it names: a mark in a slot of its own (here counter-evidence), the reference, its text and its meta. A wrapped line starts under the text; an item with several marks widens the slot for the whole list; an item whose reference is too long to sit beside its text puts its text under the reference, and a cut column cuts that reference instead. Each reference is described by its item's marks and text, so ← and → read each item whole. F2 on the row goes to its first reference, ← and → along every reference of the row in reading order, Escape back; a click on one selects its row as well. The item the product has selected keeps a 1px edge once the focus has gone (decisions/0069).">
       <div className="wb-surface" data-table-list="live" style={{ maxInlineSize: '44rem', blockSize: many ? '24rem' : undefined, overflow: 'auto', padding: 0 }}>
         <ClaimTable key={fixture} label={ja ? 'クレームとエビデンス' : 'Claims and evidence'} claims={many ?? (ja ? CLAIMS_JA : CLAIMS)} words={ja ? JA : EN}
           start={many ? { row: 'm2', piece: null } : { row: ja ? 'j1' : 'g1', piece: 'Sn3' }} onSaid={setSaid} />
@@ -167,6 +189,16 @@ export function TableListSpecimen({ fixture }: { fixture: string }) {
         <Example caption="Narrow, the evidence cut: each item one line, the tooltip lists them all">
           <div className="wb-surface" data-table-list="cut" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>
             <ClaimTable label="Claims, cut" claims={CLAIMS.slice(0, 3)} words={EN} start={{ row: 'g1', piece: null }} truncate />
+          </div>
+        </Example>
+        <Example caption="A narrow column: an identifier too long to sit beside its text puts its text under itself; the others keep their column (#330)">
+          <div className="wb-surface" data-table-list="narrow" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>
+            <ClaimTable label="Claims, narrow" claims={ja ? CLAIMS_NARROW_JA : CLAIMS_NARROW} words={ja ? JA : EN} start={{ row: 'n2', piece: null }} narrow="190px" />
+          </div>
+        </Example>
+        <Example caption="The same, cut: one line each, the identifier at most half the column, the tooltip lists them all (#330)">
+          <div className="wb-surface" data-table-list="narrow-cut" style={{ inlineSize: '100%', padding: 0, overflow: 'auto' }}>
+            <ClaimTable label="Claims, narrow and cut" claims={ja ? CLAIMS_NARROW_JA : CLAIMS_NARROW} words={ja ? JA : EN} start={{ row: 'n2', piece: null }} narrow="190px" truncate />
           </div>
         </Example>
         <Example caption="Several marks on one item: the slot widens for the whole list, so the references still line up (#322)">

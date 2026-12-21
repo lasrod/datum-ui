@@ -527,7 +527,9 @@
           <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">Terrain</span></th>
           <td class="datum-table-cell" role="gridcell" data-align="end"><span class="datum-table-cell-text">48</span></td>
           <!-- A list in a cell (table.css, #261): one item a line, each a reference to a layer, reached by F2 as a link is.
-               Cut, each item is one line; the page's tooltip lists them whole. -->
+               Cut, each item is one line, a reference at most half the list; the page's tooltip lists them whole. In
+               a column that is not cut, the page gives data-stack to an item whose reference is too long to sit
+               beside its text (#330), and its text goes under the reference; without it the text keeps 6ch. -->
           <td class="datum-table-cell" role="gridcell" data-truncate><span class="datum-table-cell-text"><span class="datum-table-list" role="list" data-marks>
             <span class="datum-table-list-item" role="listitem"><button type="button" class="datum-button datum-reference datum-mono" data-variant="ghost" data-inline tabindex="-1">L4</button><span class="datum-table-list-text">Elevation, 5 m grid <span class="datum-meta">Survey</span></span></span>
             <span class="datum-table-list-item" role="listitem"><span class="datum-table-list-mark"><span aria-hidden="true">!</span><span class="datum-visually-hidden">Out of date</span></span><button type="button" class="datum-button datum-reference datum-mono" data-variant="ghost" data-inline tabindex="-1">L7</button><span class="datum-table-list-text">Elevation, 10 m grid <span class="datum-meta">Survey</span></span></span>

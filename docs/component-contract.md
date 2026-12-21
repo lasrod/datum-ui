@@ -532,7 +532,9 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   without a mark and a wrapped line starts under the text. Spans with the list roles, which a screen reader counts;
   4px between items; the ring round the reference, never the cell. The references are reached as links are. Cut,
   each item is one line and the tooltip lists every item whole. The item the product has selected while the row
-  stays chosen has `aria-current="true"` on its reference and a 1px edge before it.
+  stays chosen has `aria-current="true"` on its reference and a 1px edge before it. An item whose reference is too
+  long to sit beside its text stacks (`data-stack`, #330), its text under the reference, and the others keep their
+  columns; cut, a reference takes at most half the list instead.
 - **An unavailable row** (`unavailable`, `decisions/0071`, #298): a row whose action cannot run now, such as a record
   already cited, stays selectable and in the arrows' order, with `aria-disabled="true"` and its reason as its
   description. Its text is `text.disabled`, as an unavailable list item's is, on the selected surface too, which

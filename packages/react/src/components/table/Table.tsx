@@ -427,8 +427,8 @@ export function Table<R, K extends string>({
     timer.current = window.setTimeout(then, ms);
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  // A list's items are cut each on its own line, inside a text box that is not (#261).
-  const cut = (cell: Element) => [...cell.querySelectorAll<HTMLElement>('.datum-table-cell-text, .datum-table-list-text')]
+  // A list's items are cut each on its own line, inside a text box that is not (#261), and so may their references (#330).
+  const cut = (cell: Element) => [...cell.querySelectorAll<HTMLElement>('.datum-table-cell-text, .datum-table-list-text, .datum-table-list-item > .datum-reference')]
     .some((text) => text.scrollWidth > text.clientWidth);
   const show = (at: HTMLElement, cells: HTMLElement[], labelled: boolean, source: 'hover' | 'focus',
     { link = null, reason, delay = TOOLTIP_DELAY }: { link?: Element | null; reason?: string; delay?: number } = {}) => {

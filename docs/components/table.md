@@ -33,6 +33,11 @@ rows in view is [Long lists](../component-contract.md#long-lists). Its own:
   focused row.
 - **A link focused in a cut cell:** the ring round the cell's text and the link's 2px underline (#135).
 - **A list item the product has selected** (`aria-current="true"` on its reference): a 1px edge before it.
+- **A list item that stacks** (`data-stack`, #330): its reference is too long to sit beside its text, so its text goes
+  on the next line, under the reference, and the list's other items keep their columns. `TableList` sets it by
+  measuring; a plain-HTML page sets it itself. Without it the text keeps a floor of 6ch and the space before it, at
+  most half the list, and the reference wraps. In a cut column no item stacks: a reference takes at most half the
+  list, cut with an ellipsis, and the tooltip shows it whole.
 - **Unavailable** (`aria-disabled="true"` on a row, `decisions/0071`, #298): the row's action cannot run now. Its text
   is `text.disabled`, as an unavailable list item's is, on the selected surface too, so selected, unavailable and
   both are three looks; links keep their colour. It stays selectable and in the arrows' order. Its reason is the
@@ -80,11 +85,12 @@ never to the page's body, and only when it was in the table.
   in page and browse mode reach only the rendered rows.
 - **A list in a cell:** a list a screen reader counts; a mark that means something is read by its meaning. Each
   reference is described by its item's marks and text, so moving along the references reads each item whole (#322).
+  A stacked item (#330) changes the layout only: the reading order and the names stay.
 - **Checked so far:** in jsdom, the grid's roles, the keys, sorting, the row action, empty tables, focus when rows go,
   links, cut cells' tooltips and their languages, unavailable rows (`Table.test.tsx`), the list in a cell
   (`TableList.test.tsx`), and windowing (`windowing.test.tsx`). In Chromium, `table.checks.mjs` measures the columns, the sticky heading row and
   the edge right to left, follows the keys, links, a (?) on a row, a long table of 3,000 rows within a 100 ms task
-  budget, a long list in cells, and an unavailable row (its description in Chromium's accessibility tree, the keys,
+  budget, a long list in cells, a long reference in a 190px column and in a cut one (in WebKit and Firefox too, #330), and an unavailable row (its description in Chromium's accessibility tree, the keys,
   its tooltip, Enter in a table and in a dialog), and checks forced colours; axe runs on the Components page.
   `vanilla.mjs` checks the plain-HTML row. No real screen reader
   has heard it ([screen-reader-passes.md](../screen-reader-passes.md)). Open in `docs/backlog.md`: NVDA and VoiceOver
@@ -115,7 +121,9 @@ never to the page's body, and only when it was in the table.
 ```
 
 Selection, the keys and a cut cell's tooltip are the page's without React; without script the sort buttons are
-ordinary Tab stops. Links, a list in a cell, an unavailable row, an empty table and a long table's spacers are in the
+ordinary Tab stops. So is a list item's `data-stack` (#330): give it to an item whose mark slot, reference at
+`inline-size: max-content` and the text's floor (6ch and `--datum-space-8`) are wider than the list, and
+measure again when the list's width changes or a font loads. Links, a list in a cell, an unavailable row, an empty table and a long table's spacers are in the
 header of `packages/css/src/components/table/table.css`; `packages/css/examples/vanilla.html` has a table with a link,
 and an unavailable row with a script that shows and says its reason.
 
@@ -133,7 +141,7 @@ and an unavailable row with a script that shows and says its reason.
 | `unavailable` | A row's reason it cannot be acted on now (copy), or nothing: the row says why instead |
 | `linksHint`, `emptyLabel` | How to reach the links, and an empty table's row (copy) |
 | `windowFrom`, `ref` | Past this many rows (200), only those in view are rendered; `scrollToRow(id)` |
-| `TableList` `marks` | Keeps the mark's slot on every item |
+| `TableList` `marks` | Keeps the mark's slot on every item. It measures which items stack (#330) |
 | `TableListItem` `reference`, `referenceLabel`, `mono`, `onOpen` | The reference that opens the item's object, its name |
 | `TableListItem` `meta`, `mark`, `markLabel`, `selected` | Text after it; a mark and its meaning (copy); the current item |
 | `TableListItem` `marks` | More marks, each `{ mark, label }` (copy); the list's slot widens to the widest (#322) |

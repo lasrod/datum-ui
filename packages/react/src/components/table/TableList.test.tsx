@@ -165,3 +165,114 @@ describe('TableList', () => {
     }
   });
 });
+
+// Which items stack (#330): measured in the browser; here the geometry is given. The list is `width` wide, a
+// reference starts 20px in (the mark's slot) and is 8px a character at its whole width, but only 30px while it
+// wraps, and the text's floor is 50px. The lists share one observer, made once: the module is loaded afresh here, after
+// the observer that reports is in place.
+describe('TableList, a reference too long to sit beside its text (#330)', () => {
+  let Fresh: typeof import('./TableList');
+  const before = globalThis.ResizeObserver;
+  let width = 190;
+  let deliver: () => void = () => {};
+  const loaded: Array<() => void> = [];
+  const watched = new Set<Element>();
+  const rect = (left: number, w: number) => ({ left, right: left + w, width: w, top: 0, bottom: 20, height: 20, x: left, y: 0 }) as DOMRect;
+  beforeAll(async () => {
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        deliver = () => act(() => callback([...watched].map((target) => ({ target }) as ResizeObserverEntry), this as unknown as ResizeObserver));
+      }
+      observe(element: Element) { watched.add(element); }
+      unobserve(element: Element) { watched.delete(element); }
+      disconnect() { watched.clear(); }
+    } as unknown as typeof ResizeObserver;
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { ready: new Promise(() => {}), addEventListener: (_type: string, then: () => void) => loaded.push(then) },
+    });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('datum-table-list')) return rect(0, width);
+      if (this.classList.contains('datum-reference')) {
+        const whole = (this.textContent ?? '').length * 8;
+        return rect(20, this.style.inlineSize === 'max-content' ? whole : Math.min(whole, 30));
+      }
+      if (this.style.visibility === 'hidden') return rect(0, 50);
+      return rect(0, 0);
+    });
+    vi.resetModules();
+    Fresh = await import('./TableList');
+  });
+  afterAll(() => {
+    vi.restoreAllMocks();
+    globalThis.ResizeObserver = before;
+    Reflect.deleteProperty(document, 'fonts');
+  });
+  beforeEach(() => { width = 190; });
+
+  const List = ({ cut = false }: { cut?: boolean }) => {
+    const { TableList: FreshList, TableListItem: FreshItem } = Fresh;
+    return (
+      <span data-truncate={cut ? '' : undefined}>
+        <FreshList>
+          <FreshItem reference="Sn1" mono onOpen={() => {}}>Brake test report</FreshItem>
+          <FreshItem reference="ACP2[FmeaConfidence]" mono onOpen={() => {}}>on Sn1</FreshItem>
+          <FreshItem reference="Sn3" mono onOpen={() => {}} mark="⊖" markLabel="Counter-evidence">Field incident record</FreshItem>
+        </FreshList>
+      </span>
+    );
+  };
+  const stacked = () => screen.getAllByRole('listitem').filter((item) => item.hasAttribute('data-stack')).map((item) => item.querySelector('.datum-reference')!.textContent);
+
+  it('stacks only the item whose slot, whole reference and text floor are wider than the list, and leaves nothing behind', () => {
+    render(<List />);
+    deliver();
+    // ACP2: 20 + 160 + 50 = 230 > 190; Sn1: 20 + 24 + 50 = 94.
+    expect(stacked()).toEqual(['ACP2[FmeaConfidence]']);
+    for (const button of screen.getAllByRole('button')) expect(button.style.inlineSize).toBe('');
+    expect(screen.getByRole('list').children).toHaveLength(3);
+  });
+
+  it('measures the reference\'s whole width, not its wrapped one, so an item at the threshold does not flip', () => {
+    width = 230;
+    const { rerender } = render(<List />);
+    deliver();
+    expect(stacked()).toEqual([]);
+    width = 229.5;
+    rerender(<List />);
+    deliver();
+    expect(stacked()).toEqual(['ACP2[FmeaConfidence]']);
+    // Measured again, stacked: the same answer.
+    rerender(<List />);
+    deliver();
+    deliver();
+    expect(stacked()).toEqual(['ACP2[FmeaConfidence]']);
+  });
+
+  it('measures again when the list changes width', () => {
+    render(<List />);
+    deliver();
+    expect(stacked()).toEqual(['ACP2[FmeaConfidence]']);
+    width = 400;
+    deliver();
+    expect(stacked()).toEqual([]);
+    width = 190;
+    deliver();
+    expect(stacked()).toEqual(['ACP2[FmeaConfidence]']);
+  });
+
+  it('measures again when a font has loaded', () => {
+    render(<List />);
+    deliver();
+    expect(stacked()).toEqual(['ACP2[FmeaConfidence]']);
+    width = 400;
+    act(() => loaded.forEach((then) => then()));
+    expect(stacked()).toEqual([]);
+  });
+
+  it('never stacks an item in a cut column', () => {
+    render(<List cut />);
+    deliver();
+    expect(stacked()).toEqual([]);
+  });
+});
