@@ -5,6 +5,11 @@
  *     <div class="datum-toolbar-spacer"></div>
  *     <div class="datum-toolbar-group">…</div>
  *   </div>
+ * A group is layout alone; one with a .datum-toolbar-label first takes role="group" and
+ * aria-labelledby that label, so the label names what follows it:
+ *     <div class="datum-toolbar-group" role="group" aria-labelledby="speed-label">
+ *       <span class="datum-toolbar-label" id="speed-label">Speed</span>…buttons…
+ *     </div>
  * Groups are separated by space, not rules. One Tab stop for the whole toolbar
  * with arrow-key movement (WAI-ARIA toolbar) is supplied by the React component.
  * When the groups do not fit, whole groups wrap onto another row: a toolbar never

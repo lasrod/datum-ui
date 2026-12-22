@@ -33,13 +33,20 @@ type StatusBarMessageProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
  *
  * When the action goes while it has focus, focus moves to the message that replaced it. So replace
  * the message when you withdraw an action ("Undone"): with no message there is nothing to move
- * to, and focus is left to the product.
+ * to, and focus is left to the product. That message is said by the focus moving there, so the
+ * region is quiet for it (`aria-live="off"`) and it is not said twice; the next message is
+ * announced as before.
  */
 export function StatusBarMessage({ children, messageKey, tone, action, className, ...rest }: StatusBarMessageProps) {
   const text = useRef<HTMLSpanElement>(null);
   const focused = useRef(false);
   const has = Boolean(action);
   const empty = children === undefined || children === null || children === false || children === '';
+  // The message focus is about to move to: the focus says it, so the region does not as well. It stays quiet
+  // until the message changes, so a later render does not announce it either.
+  const landed = useRef<{ key: unknown; text: ReactNode } | null>(null);
+  if (!has && !empty && focused.current) landed.current = { key: messageKey, text: children };
+  const quiet = landed.current !== null && landed.current.key === messageKey && landed.current.text === children;
   useLayoutEffect(() => {
     if (has || !focused.current) return;
     focused.current = false;
@@ -51,7 +58,7 @@ export function StatusBarMessage({ children, messageKey, tone, action, className
     <span className={cx('datum-statusbar-message', className)} {...rest}>
       {/* Said also while a modal dialog is open (#131): React Aria hides the rest of the page from assistive
           technology, but not what carries this. On the text alone, so the action stays behind the modal. */}
-      <span ref={text} role="status" data-live-announcer="" tabIndex={-1} className="datum-statusbar-message-text" data-tone={empty ? undefined : tone}>
+      <span ref={text} role="status" aria-live={quiet ? 'off' : undefined} data-live-announcer="" tabIndex={-1} className="datum-statusbar-message-text" data-tone={empty ? undefined : tone}>
         {empty ? null : <span key={messageKey}>{children}</span>}
       </span>
       {action ? (

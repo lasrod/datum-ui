@@ -174,8 +174,8 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
       <Block title="Toolbar and status bar" note="Groups are separated by space, and neither bar owns a rule: a toolbar heads a block, or sits on the frame with data-frame, and the status bar is the frame's bottom edge. The toolbar's buttons are one Tab stop from the first Tab, on the first available button, with arrow keys inside. When the groups do not fit, whole groups wrap: drag the window narrower. Neither hides anything behind a scroll.">
         <div className="wb-surface">
           <Toolbar label="Example">
-            <ToolbarGroup>
-              <span className="datum-toolbar-label">Group label</span>
+            <ToolbarGroup aria-labelledby="wb-toolbar-group-label">
+              <span className="datum-toolbar-label" id="wb-toolbar-group-label">Group label</span>
               <Button variant="ghost" iconOnly icon={<Play />} aria-label="Play" />
               <Button variant="ghost" iconOnly icon={<Pause />} aria-label="Pause" unavailable reason="Nothing is playing" />
             </ToolbarGroup>

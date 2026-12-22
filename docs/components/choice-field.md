@@ -73,9 +73,9 @@ back, the group's one Tab stop (#183).
       <legend class="datum-visually-hidden">Name language</legend>
       <div class="datum-segmented">
         <label><input type="radio" name="name-lang" value="en" checked><span><span
-            aria-hidden="true">EN</span><span class="datum-visually-hidden">English</span></span></label>
+            aria-hidden="true">EN</span><span class="datum-visually-hidden">EN English</span></span></label>
         <label><input type="radio" name="name-lang" value="ja"><span><span
-            aria-hidden="true">JA</span><span class="datum-visually-hidden">Japanese</span></span></label>
+            aria-hidden="true">JA</span><span class="datum-visually-hidden">JA Japanese</span></span></label>
       </div>
     </fieldset>
     <div class="datum-input-group"><input id="name" class="datum-input" lang="en" value="Braking is safe"></div>

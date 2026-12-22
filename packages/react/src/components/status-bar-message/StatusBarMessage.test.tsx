@@ -76,6 +76,29 @@ describe('StatusBarMessage', () => {
     expect(screen.getByRole('status')).toHaveFocus();
   });
 
+  it('says the message focus moves to once: the region is quiet for it, and the next message is announced', async () => {
+    const { rerender } = render(<StatusBar><StatusBarMessage messageKey={1} action={{ label: 'Undo', onClick: () => {} }}>Moved G3 under S1</StatusBarMessage></StatusBar>);
+    const region = screen.getByRole('status');
+    expect(region).not.toHaveAttribute('aria-live');
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+    rerender(<StatusBar><StatusBarMessage messageKey={2}>Undone</StatusBarMessage></StatusBar>);
+    expect(region).toHaveFocus();
+    expect(region).toHaveAttribute('aria-live', 'off');
+    rerender(<StatusBar><StatusBarMessage messageKey={2}>Undone</StatusBarMessage></StatusBar>);
+    expect(region).toHaveAttribute('aria-live', 'off');
+    rerender(<StatusBar><StatusBarMessage messageKey={3}>Saved</StatusBarMessage></StatusBar>);
+    expect(region).not.toHaveAttribute('aria-live');
+    expect(region).toHaveTextContent('Saved');
+  });
+
+  it('keeps the region live when the action goes while focus is elsewhere', () => {
+    const { rerender } = render(<StatusBar><button type="button">Other</button><StatusBarMessage action={{ label: 'Undo', onClick: () => {} }}>Moved</StatusBarMessage></StatusBar>);
+    screen.getByRole('button', { name: 'Other' }).focus();
+    rerender(<StatusBar><button type="button">Other</button><StatusBarMessage>Undone</StatusBarMessage></StatusBar>);
+    expect(screen.getByRole('status')).not.toHaveAttribute('aria-live');
+  });
+
   it('leaves focus alone when the action goes while focus is elsewhere', async () => {
     const { rerender } = render(<StatusBar><button type="button">Other</button><StatusBarMessage action={{ label: 'Undo', onClick: () => {} }}>Moved</StatusBarMessage></StatusBar>);
     const other = screen.getByRole('button', { name: 'Other' });

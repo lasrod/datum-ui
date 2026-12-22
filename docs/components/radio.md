@@ -18,8 +18,8 @@ that is on or off on its own, a checkbox; for a long list that need not all be s
   `.datum-field-label-row` with a mark), the rows and a `.datum-field-message`.
 - `.datum-radio-list`: the `role="radiogroup"` of a long list, its label (`.datum-field-label`), a
   `.datum-radio-list-frame` that draws the edge lines, holding `.datum-radio-list-body.datum-scroll-area`
-  (`tabindex="-1"`) with a `.datum-radio-list-group` fieldset per group, or a `.datum-radio-list-empty` sentence, and
-  a `.datum-field-message` after the frame.
+  (`tabindex="-1"`) with a `.datum-radio-list-group` fieldset per group, or a `.datum-radio-list-empty` sentence
+  (`aria-hidden`), then a visually hidden `role="status"` that says it, and a `.datum-field-message` after the frame.
 
 ## States
 
@@ -76,8 +76,11 @@ puts the choice back and says the reason, and the first Escape closes the reason
   radio.
 - **Description:** the choice's description, then an unavailable one's reason, which a press or Space also puts in a
   polite region (an arrow onto it does not); a group's or a list's message.
+- **Messages:** a list filtered to nothing says its sentence in a polite region that is in the list from the start,
+  once the sentence has held for a second, so typing is not read key by key. The drawn sentence is hidden from
+  assistive technology and the region holds the same words, so browse mode meets it once.
 - **Checked so far:** names, descriptions, groups, the keys with none chosen and across a list's groups, an
-  unavailable choice and a list's message in jsdom; in Chromium, the browser checks take Tab into a group with none
+  unavailable choice, a list's message and its empty sentence's region in jsdom; in Chromium, the browser checks take Tab into a group with none
   chosen, the arrows across a list's groups, Space on an unavailable choice, the row's and the mark's targets at
   compact and touch in English and Japanese, the focus ring at the scroll area's edges, each choice the arrows reach
   shown whole, and the edge lines; in WebKit, the ring after an arrow; in Firefox, the scroll area as no Tab stop. axe

@@ -29,7 +29,9 @@ Write what was heard, word for word where it matters, not a verdict.
 
 ## What to listen for, by component
 
-Taken from the open items in [backlog.md](backlog.md). A component not listed gets the five checks above.
+Each component has a listening script: where to find it in the workbench, the steps, what each should make a reader
+say, and a Results table. They are in [screen-readers/scripts/](screen-readers/scripts/README.md), with the order to
+run them in. The table below is their summary, taken from the open items in [backlog.md](backlog.md).
 
 | Component | Listen for |
 | --- | --- |
@@ -50,10 +52,14 @@ Taken from the open items in [backlog.md](backlog.md). A component not listed ge
 
 ## Recording a pass
 
-1. Write the record as `docs/screen-readers/<component>-<reader>-<yyyy-mm-dd>.md` (for example
-   `docs/screen-readers/list-nvda-2026-12-18.md`), from the template below. The first record also adds a row
-   for the `screen-readers/` folder to the map, [README.md](README.md).
-2. Add it to the component's row in [components.json](components.json):
+1. Copy the component's script from [screen-readers/scripts/](screen-readers/scripts/README.md), fill in its Results
+   (what was said, word for word where it matters), and add the two sections of the template below at its end.
+2. Save it as `docs/screen-readers/<component>-<readers>-<yyyy-mm-dd>.md`: `<component>` the registry folder (as the
+   script is named), `<readers>` the readers heard, joined by `-`. For example
+   `docs/screen-readers/list-nvda-2026-12-18.md`, or `docs/screen-readers/button-nvda-voiceover-2026-12-22.md` for a
+   file that holds several pairs.
+3. Add it to the component's row in [components.json](components.json), one entry for each reader and browser pair,
+   each pointing at the record:
 
    ```json
    "screenReaders": [
@@ -61,26 +67,16 @@ Taken from the open items in [backlog.md](backlog.md). A component not listed ge
    ]
    ```
 
-3. Run `pnpm registry` and `pnpm docs:check`.
-4. A problem heard is filed as an issue and linked from the record. A component with an open problem keeps its
+4. Run `pnpm registry` and `pnpm docs:check`.
+5. A problem heard is filed as an issue and linked from the record. A component with an open problem keeps its
    record: the record says what was heard, not that it passed.
 
 ### Template
 
+What a record adds after the script's Results (the script already asks for the readers, browsers, system, date,
+tester and language):
+
 ```markdown
-# <Component>, <reader> <version>, <browser> <version>
-
-- Date: <yyyy-mm-dd>
-- System: <Windows 11 / macOS version>
-- Where: <workbench page and state, or screen>
-- Language: <English / Japanese>
-
-## Heard
-
-| Action | Said |
-| --- | --- |
-| Tab to … | "…" |
-
 ## Problems
 
 - <what, and the issue it is filed as>, or "None heard."

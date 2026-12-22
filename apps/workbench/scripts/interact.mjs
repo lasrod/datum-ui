@@ -51,8 +51,6 @@ const studio = hash();
 const engine = args.engine ?? 'chromium';
 if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error(`--engine is chromium, firefox or webkit, not ${engine}`);
 
-const FIREFOX_RING = 'Firefox draws no :focus-visible on a row focused after a pointer press, nor on the menu item Shift+F10 then focuses, '
-  + 'nor on the row Escape gives the focus back to: a person who clicks a row and opens its menu by key sees no ring there (docs/backlog.md)';
 /**
  * Defects known in one engine and left there, each with why (#63): the check still runs and prints `known`, and is
  * not counted as failed. Matched by the start of a check's name. One that passes again fails the run, so this list
@@ -60,13 +58,8 @@ const FIREFOX_RING = 'Firefox draws no :focus-visible on a row focused after a p
  */
 const KNOWN = {
   chromium: {},
-  firefox: {
-    'tree: back from the menu, the row has the ring': FIREFOX_RING,
-    'list: on a marked row with the focus, the 2px focus ring wins': FIREFOX_RING,
-  },
-  webkit: {
-    'radio list: the top line shows only while content is scrolled past the top': 'WebKit leaves a scroll timeline named through timeline-scope unresolved, so the radio list\'s edge lines never show there: the list scrolls with no line at either edge (docs/backlog.md)',
-  },
+  firefox: {},
+  webkit: {},
 };
 /**
  * What an engine cannot be asked at all, by a pattern in a check's name, with why: the check runs, and is listed as

@@ -133,7 +133,7 @@ function MenuDemo() {
   const [last, setLast] = useState('none yet');
   return (
     <div className="wb-row">
-      <Menu label="Example" onAction={setLast} trigger={<Button>Actions</Button>}>
+      <Menu label="Actions" onAction={setLast} trigger={<Button>Actions</Button>}>
         <MenuItem id="duplicate" icon={<Copy />} shortcut="Ctrl+D">Duplicate</MenuItem>
         <MenuItem id="locked" disabled>Disabled: skipped</MenuItem>
         <MenuItem id="paste" shortcut="Ctrl+V" unavailable reason="The clipboard is empty">Paste</MenuItem>

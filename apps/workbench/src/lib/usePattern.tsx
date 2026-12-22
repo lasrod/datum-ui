@@ -74,7 +74,12 @@ export function UsePatternSpecimen({ answered = {}, applied = false }: { answere
               </div>
             ))}
           </div>
-          <p role="status" className="datum-field-message">{tried ? (open.length ? w.open(open.length) : w.done) : ''}</p>
+          {/* Questions still open: focus moves to the first, which says its error, so the count is shown and not
+              announced as well. None open: the region says so, a new element each Apply, so a repeat is said. */}
+          <p className="datum-field-message">
+            <span role="status"><span key={attempt}>{tried && !open.length ? w.done : ''}</span></span>
+            {tried && open.length ? w.open(open.length) : null}
+          </p>
         </div>
         <div className="datum-dialog-actions">
           <Button>{w.cancel}</Button>

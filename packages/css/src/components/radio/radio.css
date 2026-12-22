@@ -53,10 +53,13 @@
  *     </div>
  *   </div>
  *
- * With no choice to show, the body holds one sentence the product gives:
+ * With no choice to show, the body holds one sentence the product gives, drawn and hidden from assistive
+ * technology, and the same words in a polite region that is in the body from the start (empty while there are
+ * choices). Put them in the region once the filter has held for a pause, so typing is not read key by key:
  *
  *       <div class="datum-radio-list-body datum-scroll-area" tabindex="-1">
- *         <p class="datum-radio-list-empty">No guideline matches “brake”.</p>
+ *         <p class="datum-radio-list-empty" aria-hidden="true">No guideline matches “brake”.</p>
+ *         <span role="status" class="datum-visually-hidden">No guideline matches “brake”.</span>
  *       </div>
  *
  * tabindex="-1" on the body: Firefox makes a scroll container a Tab stop of its own, which here would have no

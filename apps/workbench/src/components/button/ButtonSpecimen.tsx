@@ -70,8 +70,8 @@ export function ButtonSpecimen() {
       <LoadingDemo />
       <div className="wb-surface wb-row">
         <Button unavailable reason="Connect a runtime first">Run on device</Button>
-        <Button pressed={toggle} onClick={() => setToggle(!toggle)}>Toggle: {toggle ? 'on' : 'off'}</Button>
-        <span className="datum-meta">Unavailable, with its reason on hover, focus and a press · live toggle</span>
+        <Button pressed={toggle} onClick={() => setToggle(!toggle)}>Wireframe</Button>
+        <span className="datum-meta">Unavailable, with its reason on hover, focus and a press · live toggle: its name stays, its pressed state changes</span>
       </div>
     </Block>
   );

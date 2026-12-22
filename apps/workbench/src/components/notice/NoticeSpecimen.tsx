@@ -4,7 +4,9 @@ import { Block } from '../../lib/specimen';
 
 /**
  * A notice arrives on its own, two seconds after the button, so there is time to be typing in the
- * field: it takes no focus. F6 moves to it and back. What it reports is demonstration only.
+ * field: it takes no focus. F6 moves to it and back. What it reports is demonstration only. The page's
+ * own line says what to expect as the button is pressed, not as the notice arrives, so the notice's
+ * announcement is the only one then.
  */
 function NoticeDemo() {
   const [open, setOpen] = useState(false);
@@ -12,7 +14,8 @@ function NoticeDemo() {
   const [said, setSaid] = useState('Nothing has arrived yet.');
   const arrive = () => {
     setWaiting(true);
-    window.setTimeout(() => { setWaiting(false); setOpen(true); setSaid('A notice arrived. F6 moves to it, and back.'); }, 2000);
+    setSaid('A notice arrives in 2 seconds. F6 moves to it, and back.');
+    window.setTimeout(() => { setWaiting(false); setOpen(true); }, 2000);
   };
   const close = (what: string) => { setOpen(false); setSaid(what); };
   return (
