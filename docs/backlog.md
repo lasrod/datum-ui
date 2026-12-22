@@ -254,15 +254,6 @@ Known gaps, found while building v0.2. Highest value first.
   callback to say so; add one if a product needs it.
 
 ## Known defects
-- **Radio list edge lines in WebKit (#63):** WebKit leaves the scroll timeline the list names through `timeline-scope`
-  unresolved, so the 1px lines at a scrolling list's edges never show there; the list scrolls with neither line.
-  A known failure of `interact.mjs` in WebKit. A timeline WebKit resolves (the lines inside the scroller, with
-  `scroll()`) would need the lines redrawn and their geometry checked again.
-- **Focus ring after a context menu in Firefox (#63):** Firefox draws no `:focus-visible` on a row focused after a
-  pointer press, nor on the menu item Shift+F10 then focuses, nor on the row Escape gives the focus back to, where
-  Chromium draws all three. A person who clicks a list or tree row and opens its menu by key sees no ring in Firefox.
-  Known failures of `interact.mjs` in Firefox. A fix draws the ring from the input's modality as well
-  (`data-focus-visible`, as the radio and segmented control do for WebKit) in the menu, the list and the tree.
 - **Numbers in other text, right to left (#63):** a quantity's value and input and a chart's values are left-to-right
   isolates (decisions/0074), so a sign and digit groups keep their order. A number drawn as plain text elsewhere is
   not: a table cell such as "1 280" on the Components page has its groups reordered in a right-to-left page. The same
