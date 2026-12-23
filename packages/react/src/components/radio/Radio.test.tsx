@@ -199,4 +199,38 @@ describe('RadioList', () => {
       vi.useRealTimers();
     }
   });
+
+  it('scrolls the chosen choice into view when it opens, when the value is set and when a filter is cleared, not when it narrows (#351)', () => {
+    // jsdom has no layout: rows 40px tall in a 60px area, moved by its scrollTop.
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const area = this.closest('.datum-scroll-area');
+      const row = area ? [...area.querySelectorAll('.datum-radio')].indexOf(this) : -1;
+      const top = row < 0 ? 0 : row * 40 - area!.scrollTop;
+      const height = row < 0 ? 60 : 40;
+      return { x: 0, y: top, left: 0, right: 100, width: 100, top, bottom: top + height, height, toJSON() {} } as DOMRect;
+    });
+    const tall = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(60);
+    try {
+      const list = (value: Guideline | null, groups = PASSES) => <RadioList label="Guideline" groups={groups} value={value} onChange={() => {}} />;
+      const { container, rerender } = render(list('G2.2'));
+      const area = container.querySelector<HTMLElement>('.datum-scroll-area')!;
+      expect(area.scrollTop).toBe(100);
+      expect(document.body).toHaveFocus();
+      rerender(list('G1.1'));
+      expect(area.scrollTop).toBe(0);
+      // Scrolled by the person: the same choices in new arrays move nothing.
+      area.scrollTop = 70;
+      rerender(list('G1.1', PASSES.map((pass) => ({ ...pass }))));
+      expect(area.scrollTop).toBe(70);
+      rerender(list('G2.2'));
+      area.scrollTop = 0;
+      rerender(list('G2.2', PASSES.map((pass) => ({ ...pass, choices: pass.choices.filter((choice) => choice.value !== 'G1.2') }))));
+      expect(area.scrollTop).toBe(0);
+      rerender(list('G2.2'));
+      expect(area.scrollTop).toBe(100);
+    } finally {
+      rect.mockRestore();
+      tall.mockRestore();
+    }
+  });
 });

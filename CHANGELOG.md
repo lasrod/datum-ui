@@ -11,6 +11,18 @@ break the contract, and this file says how to migrate. See
 - `DownloadLink`, and `.datum-download-link` for plain HTML (#338, `docs/decisions/0075`): a real `<a href download>` in
   the look of a button, with its variants, states and densities. The file's name is its description, and an unavailable
   one says why and has no address.
+- `RadioList` scrolls the chosen choice into view, without moving focus, when it opens, when the value is set and when a
+  filter gives choices back (#351). A product that did this itself can stop.
+- `WorkspaceMeasure`'s docks have `fitsContent`, and `WorkspaceSizes` has `copy.fitsContent`, with an English default:
+  give the translation (#353).
+
+### Fixed
+
+- `ExternalLink`: in WebKit, Tab no longer scrolls a focused link out of sight in a long dialog (#352).
+- `RadioList`: no edge line stays after a filter leaves nothing to scroll (#350).
+- A field label's language: the dot before the code never starts a line (#349).
+- `WorkspaceSizes`: a dock that takes its content's height, in a narrow and short window, is no longer stepped, which
+  stored a size that showed later; its buttons say why. Its rows fit a dialog at 320px, 8px apart (#353).
 
 ## 0.6.1
 

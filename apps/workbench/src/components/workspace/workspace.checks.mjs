@@ -121,4 +121,37 @@ export default async function workspaceChecks({ hash, check, open }) {
       JSON.stringify(closed));
     await page.context().close();
   }
+
+  // #353: a short narrow window gives the lower dock its content's height, so its steps say why they cannot be used
+  // and store nothing; and the rows stay inside the dialog, apart from each other.
+  for (const [density, viewport, fits] of [['compact', { width: 320, height: 640 }, true], ['touch', { width: 320, height: 640 }, true], ['compact', { width: 1600, height: 1000 }, false]]) {
+    const page = await open(hash({ density }), { viewport });
+    await page.getByRole('button', { name: 'View', exact: true }).or(page.getByRole('menuitem', { name: 'View', exact: true })).first().click();
+    await page.getByRole('menuitem', { name: /Panel sizes/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Panel sizes' });
+    const buttons = dialog.locator('.datum-workspace-stepper > button');
+    await buttons.first().waitFor();
+    const m = await dialog.evaluate((el) => {
+      const grid = el.querySelector('.datum-workspace-sizes');
+      const box = grid.parentElement.getBoundingClientRect();
+      const rows = [...grid.children].map((row) => ({ row: row.getBoundingClientRect(), label: row.querySelector('dt').getBoundingClientRect(), step: row.querySelector('.datum-workspace-stepper').getBoundingClientRect() }));
+      return { over: Math.max(...rows.map((r) => r.step.right - box.right)), gap: Math.min(99, ...rows.slice(1).map((r, i) => r.row.top - rows[i].row.bottom)),
+        level: rows.every((r) => r.label.bottom <= r.step.top + 0.5 || Math.abs((r.label.top + r.label.bottom) / 2 - (r.step.top + r.step.bottom) / 2) <= 1), rows: rows.length };
+    });
+    check(`panel sizes at ${viewport.width}, ${density}: the steppers stay inside the dialog, level with their labels or under them, 8px apart (#353)`,
+      m.over <= 0.5 && m.gap >= 8 && m.level, JSON.stringify(m));
+    const larger = buttons.nth(1);
+    const size = dialog.locator('.datum-workspace-stepper > output').first();
+    const before = await size.textContent();
+    const why = await larger.evaluate((b) => (b.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim());
+    if (fits) {
+      // Playwright takes aria-disabled for not clickable: the press is the point here.
+      await larger.click({ force: true });
+      check(`panel sizes at ${viewport.width}, ${density}: a dock that takes its content's height is not stepped, and says why (#353)`,
+        why === 'Its height follows its content in a window this short' && await larger.getAttribute('aria-disabled') === 'true' && await size.textContent() === before, JSON.stringify({ why, before }));
+    } else {
+      check('panel sizes in a wide window: no dock is said to follow its content', !why.includes('follows its content'), why);
+    }
+    await page.context().close();
+  }
 }

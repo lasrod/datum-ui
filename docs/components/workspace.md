@@ -106,7 +106,7 @@ with tabs, a stacked dock and every custom property, is the header of
 | `layout`, `onLayoutChange` | Which docks are open, their sizes, hidden views and view sizes; every change, with its dock and view |
 | `bottomSpan` | `centre` (default) or `full` |
 | `centreMin`, `stackedMin`, `tiers` | The centre's minimum, the narrow tier's bottom dock, and the tier widths, in rem |
-| `onMeasure`, `onCentreSize` | Each dock's bounds and views at this tier; the surface's pixels and pixel ratio |
+| `onMeasure`, `onCentreSize` | Each dock's bounds and views at this tier, and `fitsContent` where it cannot be sized; the surface's pixels and pixel ratio |
 | `copy` | Hide, Show, Resize, the splitter's hint and the side dock's name (copy) |
 | `ref` | `focus(dock)`, `showView(id)`, `hideView(id)` |
 | `WorkspaceSizes` `measure`, `layout`, `onLayoutChange`, `step`, `icons`, `copy` | Steppers for each open dock and view |

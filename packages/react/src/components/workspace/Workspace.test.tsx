@@ -466,6 +466,19 @@ describe('WorkspaceSizes', () => {
     expect(onChange).toHaveBeenLastCalledWith({ open: ALL_OPEN.open, size: { bottom: 15 } }, { dock: 'bottom', kind: 'resize' });
   });
 
+  it('says why a dock that takes its content\'s height cannot be sized, and steps nothing (#353)', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const short: WorkspaceMeasure = { ...measure, tier: 'narrow', docks: [{ ...measure.docks[2]!, size: 49.88, min: 49.88, max: 49.88, fitsContent: true }] };
+    render(<WorkspaceSizes measure={short} layout={ALL_OPEN} onLayoutChange={onChange} icons={{ smaller: <svg />, larger: <svg /> }} />);
+    for (const name of ['Make Bottom dock smaller', 'Make Bottom dock larger']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveAccessibleDescription('Its height follows its content in a window this short');
+      await user.click(button);
+    }
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('steps a stacked dock\'s views too, after their dock', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

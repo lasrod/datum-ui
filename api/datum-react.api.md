@@ -474,7 +474,7 @@ interface WorkspaceLayout {
 
 interface WorkspaceMeasure {
   centre: { inline: number; block: number; };
-  docks: Array<{ id: WorkspaceDockId; name: string; open: boolean; size: number; min: number; max: number; views: Array<{ id: string; shown: boolean; }>; resizable?: WorkspaceViewMeasure[]; }>;
+  docks: Array<{ id: WorkspaceDockId; name: string; open: boolean; size: number; min: number; max: number; fitsContent?: true; views: Array<{ id: string; shown: boolean; }>; resizable?: WorkspaceViewMeasure[]; }>;
   tier: WorkspaceTier;
 }
 
@@ -483,6 +483,7 @@ type WorkspaceProps = { centreLabel: string; children: ReactNode; centreHeader?:
 function WorkspaceSizes(props: WorkspaceSizesProps): JSX.Element;
 
 interface WorkspaceSizesCopy {
+  fitsContent: string;
   larger: (name: string) => string;
   largest: string;
   size: (rem: number) => string;

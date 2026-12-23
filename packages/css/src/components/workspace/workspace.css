@@ -428,6 +428,27 @@
 
   /* --- Sizes without dragging ------------------------------------------------ */
   /* − value + per dock: the route that needs no dragging (WCAG 2.5.7). */
+  .datum-workspace-sizes {
+    row-gap: var(--datum-space-8);
+  }
+
+  /* The label takes what the stepper leaves, and stands over it where that is under 5rem, as in a dialog at 320px
+     and touch density. There is no unit, so no unit column (#353). */
+  .datum-workspace-sizes > .datum-property-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-4) var(--datum-space-8);
+  }
+
+  .datum-workspace-sizes > .datum-property-row > dt {
+    flex: 1 1 5rem;
+  }
+
+  .datum-workspace-sizes > .datum-property-row > dd {
+    margin-inline-start: auto;
+  }
+
   .datum-workspace-stepper {
     display: inline-flex;
     align-items: center;

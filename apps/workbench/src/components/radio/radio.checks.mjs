@@ -298,4 +298,39 @@ export default async function radioChecks({ hash, check, open, engine: run, skip
       stops[0] === 'radio' && !stops[1].startsWith('in list') && stops[1] !== 'radio', stops.join(' → '));
     await page.context().close();
   }
+
+  // #350: a list scrolled, then filtered so short that nothing scrolls, keeps neither edge line; and #351: once the
+  // filter is cleared, the chosen guideline is in view again, with the focus still in the filter.
+  for (const name of enginesToCompare) {
+    const page = await open(hash({ page: 'compositions' }), { engine: name });
+    const dialog = page.locator('.wb-guideline-specimen').first();
+    await dialog.scrollIntoViewIfNeeded();
+    const filter = dialog.getByRole('textbox', { name: 'Filter guidelines' });
+    const state = () => dialog.evaluate(async (el) => {
+      await new Promise((done) => setTimeout(done, 150));
+      const frame = el.querySelector('.datum-radio-list-frame');
+      const area = frame.querySelector('.datum-scroll-area');
+      const a = area.getBoundingClientRect();
+      const r = el.querySelector('input:checked')?.closest('.datum-radio').getBoundingClientRect();
+      return { lines: ['::before', '::after'].map((p) => getComputedStyle(frame, p).opacity).join(), scrolls: area.scrollHeight > area.clientHeight,
+        top: area.scrollTop, inView: r ? r.top >= a.top - 0.5 && r.bottom <= a.bottom + 0.5 : null };
+    });
+    const got = {};
+    for (const [where, part] of [['middle', 0.5], ['end', 1]]) {
+      await dialog.locator('.datum-scroll-area').evaluate((el, p) => { el.scrollTop = (el.scrollHeight - el.clientHeight) * p; }, part);
+      await page.waitForTimeout(100);
+      await filter.fill('G1.1');
+      got[where] = await state();
+      await filter.fill('');
+    }
+    check(`radio list (${name}): scrolled, then filtered until nothing scrolls, it shows no edge line (#350)`,
+      Object.values(got).every((g) => !g.scrolls && g.lines === '0,0'), JSON.stringify(got));
+    await dialog.locator('.datum-radio:has(input:not([aria-disabled="true"])) label').last().click();
+    await filter.fill('G1');
+    await filter.fill('');
+    const cleared = await state();
+    check(`radio list (${name}): the filter cleared, the chosen guideline is in view and the focus stays in the filter (#351)`,
+      cleared.scrolls && cleared.top > 0 && cleared.inView === true && await filter.evaluate((el) => el === document.activeElement), JSON.stringify(cleared));
+    await page.context().close();
+  }
 }

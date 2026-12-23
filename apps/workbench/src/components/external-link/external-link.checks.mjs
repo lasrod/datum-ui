@@ -27,7 +27,7 @@ export const ARROW_SWEEP = (link) => {
   return wrong;
 };
 
-export default async function externalLinkChecks({ hash, check, open, active }) {
+export default async function externalLinkChecks({ hash, check, open, active, enginesToCompare }) {
   // External link: its name, the arrow's room on the last line, the tooltip, keys, and opening
   for (const density of ['compact', 'touch']) {
     const page = await open(hash({ page: 'components', density }));
@@ -100,4 +100,39 @@ export default async function externalLinkChecks({ hash, check, open, active }) 
   check('read-only field: a monospace value breaks between any two characters, and prose as before (#239)', breaks[0] === 'break-all' && breaks[1] === 'normal', breaks.join(' '));
   check('external link: its text is its address, then the hidden words for where it opens', name === 'https://xn--pple-43d.example/login (opens in the note below)', name);
   await page.context().close();
+
+  // #352: many links in a scroller that is not positioned, as a dialog's body is not. WebKit scrolls a focused link
+  // with all its boxes into view, so hidden words left behind by the scroll would take the link out of sight.
+  for (const name of enginesToCompare) {
+    const long = await open(hash({ page: 'components' }), { engine: name });
+    await long.evaluate(() => {
+      // The long address, which wraps: the short links do not show the defect.
+      const link = document.querySelector('[data-external-link-demo] a.datum-external-link');
+      const outer = Object.assign(document.createElement('div'), { id: 'long-links', style: 'position: fixed; inset: 20px auto auto 20px; z-index: 9; display: flex; inline-size: 260px; block-size: 120px' });
+      const body = Object.assign(document.createElement('div'), { style: 'flex: 1; overflow: auto' });
+      for (let i = 0; i < 24; i += 1) {
+        const line = Object.assign(document.createElement('p'), { textContent: 'A change, described in a few words, ' });
+        const copy = link.cloneNode(true);
+        copy.tabIndex = 0;
+        line.append(copy);
+        body.append(line);
+      }
+      outer.append(body);
+      document.body.append(outer);
+      body.querySelector('a').focus();
+    });
+    const lost = [];
+    for (let i = 1; i < 24; i += 1) {
+      await long.keyboard.press('Tab');
+      const seen = await long.evaluate(() => new Promise((done) => requestAnimationFrame(() => {
+        const body = document.querySelector('#long-links > div');
+        const area = body.getBoundingClientRect();
+        const link = document.activeElement;
+        done(body.contains(link) && [...link.getClientRects()].some((r) => r.bottom > area.top && r.top < area.bottom));
+      })));
+      if (!seen) lost.push(i);
+    }
+    check(`external link (${name}): in a long scroller, Tab never leaves the focused link out of sight (#352)`, lost.length === 0, `out of sight: ${lost.join(' ') || 'none'}`);
+    await long.context().close();
+  }
 }

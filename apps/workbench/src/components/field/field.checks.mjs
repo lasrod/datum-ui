@@ -1,6 +1,6 @@
 // Field's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running dev
 // server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function fieldChecks({ hash, check, open }) {
+export default async function fieldChecks({ hash, check, open, enginesToCompare }) {
   // Field in a language: the name a browser computes, lang, and a status that drops when there is no room.
   {
     const page = await open(hash({ page: 'components' }));
@@ -518,6 +518,46 @@ export default async function fieldChecks({ hash, check, open }) {
     const description = page.getByRole('textbox', { name: 'Description', exact: true });
     const said = await description.evaluate((el) => ({ tag: el.tagName, hint: document.getElementById(el.getAttribute('aria-describedby'))?.textContent, help: !!el.closest('.datum-field').querySelector('.datum-field-label-row .datum-toggletip') }));
     check('diagram details: a Description text area, with its hint as its description and a mark after its label', said.tag === 'TEXTAREA' && said.hint?.startsWith('Plain text') && said.help, JSON.stringify(said));
+    await page.context().close();
+  }
+
+  // #349: a label too long for its column breaks after its language's dot, never before it, and an English one still
+  // breaks between its words.
+  for (const name of enginesToCompare) {
+    const page = await open(hash({ page: 'components' }), { engine: name });
+    const wrong = await page.evaluate(() => {
+      const row = document.querySelector('.datum-field-label-row:has(.datum-field-language)').cloneNode(true);
+      const label = row.querySelector('.datum-field-label');
+      const language = label.querySelector('.datum-field-language');
+      const box = document.createElement('div');
+      box.append(row);
+      document.querySelector('.wb-surface').append(box);
+      const bad = [];
+      const last = document.createRange();
+      const code = document.createRange();
+      for (const text of ['成果物名', '説明', 'Artifact name']) {
+        label.replaceChildren(document.createTextNode(text), language);
+        last.setStart(label.firstChild, text.length - 1);
+        last.setEnd(label.firstChild, text.length);
+        code.selectNodeContents(language);
+        for (let width = 200; width >= 64; width -= 4) {
+          box.style.inlineSize = `${width}px`;
+          const end = last.getBoundingClientRect().top;
+          const dot = language.getClientRects()[0].top;
+          if (Math.abs(end - dot) > 4) bad.push(`${text} at ${width}: the dot starts a line`);
+          // Where the word and the code fit on one line together, they stay together.
+          const word = Object.assign(document.createElement('span'), { style: 'white-space: nowrap; position: absolute' });
+          word.append(text.split(' ').at(-1), language.cloneNode(true));
+          label.append(word);
+          const fits = word.getBoundingClientRect().width <= label.parentElement.clientWidth - parseFloat(getComputedStyle(label.parentElement).paddingRight) - 40;
+          word.remove();
+          if (fits && Math.abs(code.getClientRects()[0].top - dot) > 4) bad.push(`${text} at ${width}: broken with room`);
+        }
+      }
+      box.remove();
+      return bad;
+    });
+    check(`field label (${name}): a language's dot never starts a line, at any width (#349)`, wrong.length === 0, wrong.slice(0, 4).join('; '));
     await page.context().close();
   }
 }

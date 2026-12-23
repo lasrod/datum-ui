@@ -896,7 +896,9 @@
   }
 
   /* The language's code after the label's text, with a middle dot before it that is not read even
-     where the code is (decisions/0051). The code is a word of the label: it stays with the dot. */
+     where the code is (decisions/0051). The code is a word of the label: it stays with the dot. Where the last
+     word and the code do not fit on one line, the line breaks after the dot, never before it (#349): the word
+     joiners hold the dot to the word, and give the forced break a place after it. */
   .datum-field-language {
     white-space: nowrap;
   }
@@ -907,9 +909,11 @@
   }
 
   .datum-field-language::before {
-    content: "\00B7";
-    content: "\00B7" / "";
+    content: "\2060\00B7\2060";
+    content: "\2060\00B7\2060" / "";
     padding-inline: var(--datum-space-4);
+    white-space: normal;
+    overflow-wrap: break-word;
   }
 
   /* A status at the label row's end (decisions/0051): on the label's last line where it fits, on a line
@@ -1783,31 +1787,45 @@
   }
 
   /* Over the first pixel of scroll the top line comes in; over the last the bottom line goes. A list that does
-     not scroll has no timeline, and shows neither. */
+     not scroll has no timeline, and shows neither. An animation that has finished keeps its last value when its
+     timeline goes, so a list filtered short would keep a line (#350): the top line's never finishes, and the
+     bottom line's finishes hidden. */
   @supports (animation-timeline: --a) {
     .datum-radio-list-frame::before,
     .datum-radio-list-frame::after {
-      animation: datum-radio-list-edge linear both;
+      animation: datum-radio-list-edge-top linear both;
       animation-timeline: --_datum-radio-list-scroll;
     }
 
     .datum-radio-list-frame::before {
-      animation-range: 0 1px;
+      animation-range: 0 calc(100% + 1px);
     }
 
     .datum-radio-list-frame::after {
-      animation-direction: reverse;
-      animation-range: calc(100% - 1px) 100%;
+      animation-name: datum-radio-list-edge-bottom;
+      animation-range: 0 100%;
     }
   }
 
-  @keyframes datum-radio-list-edge {
-    from {
+  @keyframes datum-radio-list-edge-top {
+    0% {
       opacity: 0;
     }
 
-    to {
+    0.01%,
+    100% {
       opacity: 1;
+    }
+  }
+
+  @keyframes datum-radio-list-edge-bottom {
+    0%,
+    99.99% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
     }
   }
 
@@ -6061,13 +6079,14 @@
   }
 
   .datum-external-link {
+    /* It holds the hidden words: in a scroller that is not positioned they would stay behind as it scrolls, and
+       WebKit, which scrolls a focused link with all its boxes into view, would put the link out of sight (#352). */
     position: relative;
     /* Without the piece: the glyph's room, on the last line only (an inline box's end padding is on its last fragment). */
     padding-inline-end: 1em;
   }
 
   .datum-external-link[data-end] {
-    position: static;
     padding-inline-end: 0;
   }
 
@@ -7497,6 +7516,27 @@
 
   /* --- Sizes without dragging ------------------------------------------------ */
   /* − value + per dock: the route that needs no dragging (WCAG 2.5.7). */
+  .datum-workspace-sizes {
+    row-gap: var(--datum-space-8);
+  }
+
+  /* The label takes what the stepper leaves, and stands over it where that is under 5rem, as in a dialog at 320px
+     and touch density. There is no unit, so no unit column (#353). */
+  .datum-workspace-sizes > .datum-property-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-4) var(--datum-space-8);
+  }
+
+  .datum-workspace-sizes > .datum-property-row > dt {
+    flex: 1 1 5rem;
+  }
+
+  .datum-workspace-sizes > .datum-property-row > dd {
+    margin-inline-start: auto;
+  }
+
   .datum-workspace-stepper {
     display: inline-flex;
     align-items: center;

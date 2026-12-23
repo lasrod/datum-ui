@@ -214,7 +214,7 @@ function StudioFrame() {
 
       <Dialog title={c.panelSizesTitle} open={sizingOpen} onOpenChange={setSizingOpen} actions={(close) => <Button variant="primary" onClick={close}>{c.done}</Button>}>
         <WorkspaceSizes measure={measure} layout={layout} onLayoutChange={setLayout}
-          icons={{ smaller: <Minus />, larger: <Plus /> }} copy={{ smaller: c.smaller, larger: c.larger, smallest: c.smallest, largest: c.largest }} />
+          icons={{ smaller: <Minus />, larger: <Plus /> }} copy={{ smaller: c.smaller, larger: c.larger, smallest: c.smallest, largest: c.largest, fitsContent: c.fitsContent }} />
       </Dialog>
     </div>
   );
