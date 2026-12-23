@@ -91,6 +91,10 @@ type Density = "compact" | "comfortable" | "touch";
 
 function Dialog(props: DialogProps): JSX.Element;
 
+function DownloadLink(props: DownloadLinkProps): JSX.Element | null;
+
+type DownloadLinkProps = (Omit<DetailedHTMLProps<AnchorHTMLAttributes<HTMLAnchorElement>, HTMLAnchorElement>, "children" | "tabIndex" | "role" | "target" | "href" | "download"> & { href: string; fileName: string; variant?: ButtonVariant; unavailable?: boolean; reason?: string; } & { icon?: ReactNode; children: ReactNode; iconOnly?: false; }) | (Omit<DetailedHTMLProps<AnchorHTMLAttributes<HTMLAnchorElement>, HTMLAnchorElement>, "children" | "tabIndex" | "role" | "target" | "href" | "download"> & { href: string; fileName: string; variant?: ButtonVariant; unavailable?: boolean; reason?: string; } & { icon: ReactNode; iconOnly: true; 'aria-label': string; children?: never; });
+
 const EXTERNAL_SCHEMES: ReadonlyArray<string>;
 
 function externalHref(text: string, schemes?: ReadonlyArray<string>): string | null;
@@ -531,6 +535,9 @@ type Common = { open: boolean; anchor: ConsequenceAnchor | null; message: ReactN
 
 // src/components/button/Button.tsx
 type CommonProps = Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { variant?: ButtonVariant; loading?: boolean; pressed?: boolean; unavailable?: boolean; reason?: string; };
+
+// src/components/download-link/DownloadLink.tsx
+type CommonProps = Omit<DetailedHTMLProps<AnchorHTMLAttributes<HTMLAnchorElement>, HTMLAnchorElement>, "children" | "tabIndex" | "role" | "target" | "href" | "download"> & { href: string; fileName: string; variant?: ButtonVariant; unavailable?: boolean; reason?: string; };
 
 // src/DatumRoot.tsx
 type DatumRootProps<T extends ElementType> = { as?: T; theme?: Theme; palette?: Palette; density?: Density; app?: boolean; } & Omit<ComponentPropsWithRef<T>, "as">;

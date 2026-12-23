@@ -29,6 +29,7 @@ import { TimeSeriesChartSpecimen } from '../components/time-series-chart/TimeSer
 import { WorkspaceSpecimen } from '../components/workspace/WorkspaceSpecimen';
 import { ButtonSpecimen } from '../components/button/ButtonSpecimen';
 import { CodeBlockSpecimen } from '../components/code-block/CodeBlockSpecimen';
+import { DownloadLinkSpecimen } from '../components/download-link/DownloadLinkSpecimen';
 import { ExternalLinkSpecimen } from '../components/external-link/ExternalLinkSpecimen';
 import { FieldSpecimen } from '../components/field/FieldSpecimen';
 import { CheckboxSpecimen } from '../components/checkbox/CheckboxSpecimen';
@@ -71,6 +72,8 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
       <SubjectCommitAndReferenceSpecimen />
 
       <ExternalLinkSpecimen />
+
+      <DownloadLinkSpecimen />
 
       <CodeBlockSpecimen />
 

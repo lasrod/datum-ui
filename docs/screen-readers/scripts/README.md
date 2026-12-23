@@ -71,6 +71,7 @@ your reader orders name, role, state and description, which the others rely on.
 | 36 | [progress-bar.md](progress-bar.md) | Studio startup, inline progress |
 | 37 | [steps.md](steps.md) | Studio startup |
 | 38 | [time-series-chart.md](time-series-chart.md) | Studio telemetry |
+| 39 | [download-link.md](download-link.md) | Connect an agent |
 
 Tabs, Context menu and Anchored tooltip are **draft** (no plain-HTML example yet): a record is still worth keeping,
 but it will not make them stable until that gate is met (`docs/component-status.md`).

@@ -4,6 +4,14 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Added
+
+- `DownloadLink`, and `.datum-download-link` for plain HTML (#338, `docs/decisions/0075`): a real `<a href download>` in
+  the look of a button, with its variants, states and densities. The file's name is its description, and an unavailable
+  one says why and has no address.
+
 ## 0.6.1
 
 Since 0.6.0. Added: a mnemonic key on menu-bar titles and menu items, for labels typeahead cannot reach (#333,

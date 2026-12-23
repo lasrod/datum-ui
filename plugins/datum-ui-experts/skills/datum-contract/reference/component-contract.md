@@ -1057,6 +1057,17 @@ the text, which WCAG 2.5.8 allows in a sentence only: a reference alone in a row
 browser lays a button out as one box, so punctuation after it can start a line: keep a short reference and its
 punctuation together in a `white-space: nowrap` span.
 
+## Download link
+
+A link that downloads a file, in the look of a button (`DownloadLink`, `.datum-button.datum-download-link`,
+`decisions/0075`). Not `ExternalLink`, which leaves the product, and not a `Button` that the page follows.
+
+- **A real `<a href download>`,** so its address can be copied and "Save link as…" works. The button's variants, states
+  and densities; no new tab and no external-link arrow. It counts as a button where one primary leads a task group.
+- **The file's name** is in its label, or is its description.
+- **Unavailable, it has no `href`:** `role="link"`, `tabindex="0"`, `aria-disabled` and a reason, as a button's
+  (`decisions/0038`). No loading state: the page is not told when a download ends.
+
 ## External link
 
 A way out of the product to an address, with the address as its text (`ExternalLink`,

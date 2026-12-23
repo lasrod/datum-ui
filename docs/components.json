@@ -321,6 +321,24 @@
       "screenReaders": []
     },
     {
+      "name": "Download link",
+      "exports": ["DownloadLink"],
+      "react": ["packages/react/src/components/download-link/DownloadLink.tsx"],
+      "css": ["packages/css/src/components/download-link/download-link.css"],
+      "tests": ["packages/react/src/components/download-link/DownloadLink.test.tsx"],
+      "matrix": ["Download link"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-download-link" }
+      ],
+      "contract": ["Download link"],
+      "decisions": ["0075"],
+      "keyboard": [
+        { "in": "apps/workbench/src/components/download-link/download-link.checks.mjs", "label": "download link: Enter downloads the file under its name" },
+        { "in": "apps/workbench/src/components/download-link/download-link.checks.mjs", "label": "download link: unavailable, Tab reaches it, and Enter says why" }
+      ],
+      "screenReaders": []
+    },
+    {
       "name": "External link",
       "exports": ["ExternalLink"],
       "react": ["packages/react/src/components/external-link/ExternalLink.tsx"],

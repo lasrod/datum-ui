@@ -35,6 +35,7 @@
 @import "./components/tooltip/tooltip.css";
 @import "./components/dialog/dialog.css";
 @import "./components/external-link/external-link.css";
+@import "./components/download-link/download-link.css";
 @import "./components/notice/notice.css";
 @import "./components/toggletip/toggletip.css";
 @import "./components/consequence-popover/consequence-popover.css";
