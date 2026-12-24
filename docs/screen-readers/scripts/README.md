@@ -72,6 +72,8 @@ your reader orders name, role, state and description, which the others rely on.
 | 37 | [steps.md](steps.md) | Studio startup |
 | 38 | [time-series-chart.md](time-series-chart.md) | Studio telemetry |
 | 39 | [download-link.md](download-link.md) | Connect an agent |
+| 40 | [disclosure-list.md](disclosure-list.md) | About dialog's components |
+| 41 | [document-block.md](document-block.md) | About dialog's licences |
 
 Tabs, Context menu and Anchored tooltip are **draft** (no plain-HTML example yet): a record is still worth keeping,
 but it will not make them stable until that gate is met (`docs/component-status.md`).

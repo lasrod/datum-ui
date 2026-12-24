@@ -230,9 +230,10 @@
     --_datum-toggletip-ring-inset: var(--datum-focus-width);
   }
 
-  /* A dialog's title line has its body 12px under it: the hit area is 8px above and below the line at most. */
+  /* A dialog's title line has its body 12px under it, whose scroll area starts 5px higher (dialog.css): the hit area
+     is 4px above and below the line at most, clear of it also where the glyph sits low on the line. */
   .datum-dialog-title-row {
-    --_datum-toggletip-hit-block: min(var(--datum-list-row-height), var(--datum-type-prose-line-height) + 2 * var(--datum-space-8));
+    --_datum-toggletip-hit-block: min(var(--datum-list-row-height), var(--datum-type-prose-line-height) + 2 * var(--datum-space-4));
   }
 
   /* A checkbox: after its label, which is a target of its own, so the hit area starts where the label

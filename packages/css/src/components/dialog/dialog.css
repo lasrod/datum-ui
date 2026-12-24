@@ -24,6 +24,12 @@
  * be read out as it opens. With no such sentence, leave the attribute out (decisions/0053).
  *
  * Native <dialog> brings Escape and focus return.
+ *
+ * Taller than the window, its body scrolls between the title and the actions, which stay in view
+ * (decisions/0077); in a window under 30rem tall the whole dialog scrolls instead. Where the body can be long,
+ * make it a Tab stop with a name, so a key can scroll it in every browser. React does this while it scrolls:
+ *
+ *       <div class="datum-dialog-body" tabindex="0" role="group" aria-labelledby="t">…</div>
  */
 @layer datum.components {
   /* The surface every overlay shares (popover.css). */
@@ -108,6 +114,75 @@
     margin-block-start: 0;
   }
 
+  /* The title and the actions keep their place, and the body between them scrolls (decisions/0077). Not in a
+   * window so low, or zoomed so far, that they would leave it no room: there the whole dialog scrolls. */
+  @media (min-height: 30rem) {
+    /* On the content, never `display` on the dialog itself: that would show a closed <dialog>. */
+    .datum-dialog-content:has(> .datum-dialog-body) {
+      display: flex;
+      flex-direction: column;
+      max-block-size: calc(100dvh - 2 * var(--datum-space-24) - 2 * var(--datum-stroke-structural));
+    }
+
+    .datum-dialog-content > :not(.datum-dialog-body) {
+      flex: none;
+    }
+
+    /* Out to the dialog's edges and 5px into the gaps, given back as padding, so a control's focus ring at the
+     * body's edge is not cut and nothing in a short dialog moves. Its edge line is there always, unseen until
+     * content is hidden past it. */
+    .datum-dialog-content > .datum-dialog-body {
+      --_datum-dialog-edge-off: transparent;
+      --_datum-dialog-edge-on: var(--datum-line-divider);
+      --_datum-dialog-reach: calc(var(--datum-focus-reach) + var(--datum-stroke-structural));
+      position: relative; /* What it places absolutely, such as hidden text, scrolls with it (#151, #352). */
+      flex: 0 1 auto;
+      min-block-size: 0;
+      margin: calc(-1 * var(--_datum-dialog-reach)) calc(-1 * var(--datum-space-16));
+      padding: var(--datum-focus-reach) var(--datum-space-16);
+      overflow: auto;
+      scroll-padding-block: var(--_datum-dialog-reach);
+      border-block: var(--datum-stroke-structural) solid var(--_datum-dialog-edge-off);
+    }
+
+    .datum-dialog-body:focus-visible {
+      outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+
+    /* The lines, as a radio list's are (radio.css): neither keeps its last value when there is nothing left to
+     * scroll (#350). Without scroll-driven animation no line shows. */
+    @supports (animation-timeline: scroll()) {
+      .datum-dialog-content > .datum-dialog-body {
+        animation: datum-dialog-edge-top linear both, datum-dialog-edge-bottom linear both;
+        animation-timeline: scroll(self block), scroll(self block);
+        animation-range: 0 calc(100% + 1px), 0 100%;
+      }
+    }
+  }
+
+  @keyframes datum-dialog-edge-top {
+    0% {
+      border-block-start-color: var(--_datum-dialog-edge-off);
+    }
+
+    0.01%,
+    100% {
+      border-block-start-color: var(--_datum-dialog-edge-on);
+    }
+  }
+
+  @keyframes datum-dialog-edge-bottom {
+    0%,
+    99.99% {
+      border-block-end-color: var(--_datum-dialog-edge-on);
+    }
+
+    100% {
+      border-block-end-color: var(--_datum-dialog-edge-off);
+    }
+  }
+
   .datum-dialog-actions {
     display: flex;
     flex-wrap: wrap;
@@ -133,6 +208,12 @@
   }
 
   @media (forced-colors: active) {
+    /* A transparent border is drawn there: the ground's own colour hides it instead. */
+    .datum-dialog-content > .datum-dialog-body {
+      --_datum-dialog-edge-off: Canvas;
+      --_datum-dialog-edge-on: CanvasText;
+    }
+
     .datum-dialog-scrim {
       forced-color-adjust: none;
       background: color-mix(in srgb, Canvas 72%, transparent);

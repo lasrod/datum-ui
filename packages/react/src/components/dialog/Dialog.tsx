@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Dialog as AriaDialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
 import { quietFocusReturn, useInputTracking } from '../../focusReturn';
@@ -93,7 +93,8 @@ function useReturnFocus(open: boolean, returnFocus: DialogProps['returnFocus']) 
 
 /**
  * Modal: focus is held inside, Escape closes it, and focus returns to what opened
- * it. Use it when work must stop for a decision; otherwise prefer a Popover.
+ * it. Use it when work must stop for a decision; otherwise prefer a Popover. Taller than the window, its body
+ * scrolls between the title and the actions, which stay in view (decisions/0077).
  */
 export function Dialog({ title, toggletip, open, onOpenChange, actions, role = 'dialog', description, initialFocus, returnFocus, children, className }: DialogProps) {
   const root = useOverlayRoot();
@@ -159,6 +160,42 @@ function DialogActions({ initialFocus, page, alert, children }: { initialFocus: 
   return <div ref={ref} className="datum-dialog-actions">{children}</div>;
 }
 
+/**
+ * The name a dialog's body has while it scrolls, which makes it a Tab stop, so a key can scroll it in every
+ * browser (WCAG 2.1.1, decisions/0077); null while all of it shows. It is the dialog's own name. A body that has
+ * the focus stays a stop until it loses it, so content that gets shorter never takes the focus away.
+ */
+function useScrollStop(ref: RefObject<HTMLDivElement | null>) {
+  const [name, setName] = useState<string | null>(null);
+  const measure = useRef(() => {});
+  measure.current = () => {
+    const body = ref.current;
+    if (!body) return;
+    const scrolls = body.scrollHeight > body.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(body).overflowY);
+    if (scrolls || document.activeElement !== body) setName(scrolls ? body.closest('.datum-dialog-content')?.getAttribute('aria-labelledby') ?? null : null);
+  };
+  useEffect(() => {
+    const body = ref.current;
+    if (!body || typeof ResizeObserver === 'undefined') return undefined;
+    // At its full height the body keeps its size whatever is in it, so its children are watched too.
+    const sizes = new ResizeObserver(() => measure.current());
+    const watch = () => {
+      sizes.disconnect();
+      for (const element of [body, ...body.children]) sizes.observe(element);
+    };
+    watch();
+    // At once, not when the observer first tells: a Tab pressed as it opens finds the stop.
+    measure.current();
+    const children = new MutationObserver(watch);
+    children.observe(body, { childList: true });
+    return () => {
+      sizes.disconnect();
+      children.disconnect();
+    };
+  }, [ref]);
+  return { name, onBlur: () => requestAnimationFrame(() => measure.current()) };
+}
+
 /** A paragraph's words, without the controls in it, or the joiner a toggletip puts before its mark. A link's are words. */
 function wordsOf(paragraph: Element) {
   const copy = paragraph.cloneNode(true) as Element;
@@ -183,6 +220,7 @@ function DialogBody({ alert, children }: { alert: boolean; children: ReactNode }
   const words = useRef<HTMLSpanElement>(null);
   const id = useId();
   const given = useRef(0);
+  const { name, onBlur } = useScrollStop(ref);
   useLayoutEffect(() => {
     const body = ref.current;
     const dialog = body?.closest('[role="alertdialog"]');
@@ -208,7 +246,8 @@ function DialogBody({ alert, children }: { alert: boolean; children: ReactNode }
   });
   return (
     <>
-      <div ref={ref} className="datum-dialog-body">{children}</div>
+      <div ref={ref} className="datum-dialog-body" onBlur={name ? onBlur : undefined}
+        {...(name ? { role: 'group', tabIndex: 0, 'aria-labelledby': name } : null)}>{children}</div>
       {alert ? <span ref={words} hidden /> : null}
     </>
   );

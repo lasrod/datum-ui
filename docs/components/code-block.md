@@ -1,7 +1,8 @@
 # Code block
 
 A command or a configuration to read and copy, not to edit. For one value among others, use a read-only field with
-`mono`; for text to edit, a field with `multiline`.
+`mono`; for text to edit, a field with `multiline`; for a long text to read, such as a licence, a
+[Document block](document-block.md).
 
 ## Anatomy
 

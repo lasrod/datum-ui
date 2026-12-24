@@ -10,6 +10,16 @@ break the contract, and this file says how to migrate. See
 
 - `data-narrow="beside"` on a `PropertyGrid`: in a narrow panel its rows stay beside their labels, for controls known to
   be short (#361). Stacking stays the default.
+- `DisclosureList` and `Disclosure`: a list where each item unfolds, quieter than a `Section` each (#339,
+  `docs/decisions/0078`).
+- `DocumentBlock`: a long text to read, such as a licence, whose lines wrap (#339, `docs/decisions/0079`).
+
+### Changed
+
+- `Dialog`, and `.datum-dialog-body` in plain HTML: taller than the window, the body scrolls between the title and the
+  actions, which stay in view (#339, `docs/decisions/0077`). A dialog that fits looks as it did. While it scrolls the body
+  is a Tab stop, so an arrow key scrolls a tall dialog after one Tab. Plain HTML gives a body that can be long
+  `tabindex="0"`, `role="group"` and `aria-labelledby`.
 
 ### Fixed
 

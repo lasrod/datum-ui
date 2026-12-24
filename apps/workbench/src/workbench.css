@@ -1471,6 +1471,24 @@
     gap: var(--datum-space-16);
   }
 
+  .wb-disclosure-states {
+    grid-template-columns: 6rem repeat(3, minmax(9rem, 16rem));
+    align-items: start;
+  }
+
+  .wb-disclosure-cell {
+    padding-inline: var(--datum-space-8);
+  }
+
+  .wb-disclosure-examples {
+    align-items: flex-start;
+  }
+
+  .wb-disclosure-panel {
+    inline-size: 26rem;
+    max-inline-size: 100%;
+  }
+
   .wb-code-states {
     grid-template-columns: 6rem repeat(2, minmax(11rem, 26rem));
     align-items: start;

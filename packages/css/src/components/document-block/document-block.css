@@ -1,0 +1,41 @@
+/* Document block: a long text to read, such as a licence, as it was given (decisions/0079). A command or a
+ * configuration is a code block (code-block.css), whose lines never wrap.
+ *
+ *   <div class="datum-field">
+ *     <span class="datum-field-label" id="l-label">Licence text</span>
+ *     <div class="datum-document-block" role="group" tabindex="0" aria-labelledby="l-label" lang="en" dir="ltr" translate="no">…</div>
+ *   </div>
+ *
+ * Its line breaks and leading spaces are the text's own, and a line too long for the box wraps, so it never scrolls
+ * sideways (WCAG 1.4.10). It grows to 16 lines, or what --datum-document-max-rows says, then scrolls: one Tab stop
+ * with a name, so the arrow keys can scroll it. With data-whole it is as tall as its text, and takes no tabindex.
+ */
+@layer datum.components {
+  .datum-document-block {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    /* Never most of a low window, where what holds it scrolls too. */
+    max-block-size: min(var(--datum-document-max-rows, 16) * 1lh + 2 * var(--datum-space-8) + 2 * var(--datum-stroke-structural), 60dvh);
+    padding: var(--datum-space-8);
+    overflow: auto;
+    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    border-radius: var(--datum-radius-control);
+    background: var(--datum-surface-canvas);
+    color: var(--datum-text-primary);
+    font-size: var(--datum-type-control-size);
+    line-height: var(--datum-type-control-line-height);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+    scrollbar-color: var(--datum-line-control) transparent;
+  }
+
+  .datum-document-block[data-whole] {
+    max-block-size: none;
+  }
+
+  .datum-document-block:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-stroke-structural));
+  }
+}

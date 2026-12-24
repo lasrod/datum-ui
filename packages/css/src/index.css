@@ -18,8 +18,10 @@
 @import "./components/choice-field/choice-field.css";
 @import "./components/select/select.css";
 @import "./components/code-block/code-block.css";
+@import "./components/document-block/document-block.css";
 @import "./components/toolbar/toolbar.css";
 @import "./components/panel-and-section/panel-and-section.css";
+@import "./components/disclosure-list/disclosure-list.css";
 @import "./components/subject-commit-and-reference/subject-commit-and-reference.css";
 @import "./components/property-grid/property-grid.css";
 @import "./components/status-bar/status-bar.css";

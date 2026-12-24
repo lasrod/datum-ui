@@ -1095,6 +1095,20 @@ check('plain HTML choice field: each option\'s name starts with the code it show
   && (await page.getByRole('radio', { name: 'EN English', exact: true }).count()) === 1,
   JSON.stringify(await page.locator('#place-name-field input[type="radio"]').evaluateAll((inputs) => inputs.map((i) => i.labels[0]?.textContent))));
 
+// A list whose items unfold, and a document in it, work with no script (decisions/0078, 0079).
+{
+  const row = page.locator('#sources summary').first();
+  await row.focus();
+  await page.keyboard.press('Enter');
+  const opened = await row.evaluate((el) => el.parentElement.open);
+  await page.keyboard.press('Tab');
+  const reached = await page.evaluate(() => document.activeElement.matches('#sources .datum-document-block'));
+  await row.focus();
+  await page.keyboard.press('Space');
+  check('plain HTML disclosure list: Enter opens a row, Tab reaches its document, Space closes it',
+    opened && reached && !(await row.evaluate((el) => el.parentElement.open)), JSON.stringify({ opened, reached }));
+}
+
 if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla.png') });
 check('no console errors', errors.length === 0, errors.join('; '));
 

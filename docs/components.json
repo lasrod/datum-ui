@@ -415,6 +415,42 @@
       "screenReaders": []
     },
     {
+      "name": "Document block",
+      "exports": ["DocumentBlock"],
+      "react": ["packages/react/src/components/document-block/DocumentBlock.tsx"],
+      "css": ["packages/css/src/components/document-block/document-block.css"],
+      "tests": ["packages/react/src/components/document-block/DocumentBlock.test.tsx"],
+      "matrix": ["Document block"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-document-block" }
+      ],
+      "contract": ["Document block"],
+      "decisions": ["0079"],
+      "keyboard": [
+        { "in": "packages/react/src/components/document-block/DocumentBlock.test.tsx", "label": "is one Tab stop, and none when it is as tall as its text" },
+        { "in": "apps/workbench/src/components/document-block/document-block.checks.mjs", "label": "document block: the arrow keys scroll it, with the focus ring" }
+      ],
+      "screenReaders": []
+    },
+    {
+      "name": "Disclosure list",
+      "exports": ["DisclosureList", "Disclosure"],
+      "react": ["packages/react/src/components/disclosure-list/DisclosureList.tsx"],
+      "css": ["packages/css/src/components/disclosure-list/disclosure-list.css"],
+      "tests": ["packages/react/src/components/disclosure-list/DisclosureList.test.tsx"],
+      "matrix": ["Disclosure list"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-disclosure-list" }
+      ],
+      "contract": ["Panels"],
+      "decisions": ["0078"],
+      "keyboard": [
+        { "in": "apps/workbench/src/components/disclosure-list/disclosure-list.checks.mjs", "label": "disclosure list: Tab reaches the first row" },
+        { "in": "apps/workbench/src/components/disclosure-list/disclosure-list.checks.mjs", "label": "disclosure list: Enter opens it, Tab goes into it, and Space closes it" }
+      ],
+      "screenReaders": []
+    },
+    {
       "name": "Progress bar",
       "exports": ["ProgressBar"],
       "react": ["packages/react/src/components/progress-bar/Progress.tsx"],
@@ -590,13 +626,14 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-dialog" }
       ],
       "contract": ["Overlays"],
-      "decisions": ["0009", "0053", "0055", "0056", "0060"],
+      "decisions": ["0009", "0053", "0055", "0056", "0060", "0077"],
       "keyboard": [
         { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: starts on the safe choice" },
         { "in": "apps/workbench/src/components/dialog/dialog.checks.mjs", "label": "dialog focus: starts on the field it names" },
         { "in": "apps/workbench/src/components/dialog/dialog.checks.mjs", "label": "dialog focus: when the control has gone, focus goes where the product says, with a ring after a key" },
         { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: Tab stays inside" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: Escape returns focus to the menu trigger" }
+        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: Escape returns focus to the menu trigger" },
+        { "in": "apps/workbench/src/components/disclosure-list/disclosure-list.checks.mjs", "label": "about dialog: a key scrolls it, with the title and the actions in view" }
       ],
       "screenReaders": []
     },

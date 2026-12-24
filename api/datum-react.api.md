@@ -91,6 +91,18 @@ type Density = "compact" | "comfortable" | "touch";
 
 function Dialog(props: DialogProps): JSX.Element;
 
+function Disclosure(props: DisclosureProps): JSX.Element;
+
+function DisclosureList(props: DisclosureListProps): JSX.Element;
+
+type DisclosureListProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLUListElement>, HTMLUListElement>, "aria-label"> & { label?: string; children: ReactNode; };
+
+type DisclosureProps = Omit<DetailedHTMLProps<DetailsHTMLAttributes<HTMLDetailsElement>, HTMLDetailsElement>, "open" | "onToggle"> & { label: ReactNode; meta?: ReactNode; defaultOpen?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void; children?: ReactNode; };
+
+function DocumentBlock(props: DocumentBlockProps): JSX.Element;
+
+type DocumentBlockProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>, "children" | "lang" | "tabIndex" | "role" | "aria-label" | "aria-labelledby"> & { label: ReactNode; hideLabel?: boolean; language?: string; dir?: "ltr" | "rtl" | "auto"; maxRows?: number | null; children: string; };
+
 function DownloadLink(props: DownloadLinkProps): JSX.Element | null;
 
 type DownloadLinkProps = (Omit<DetailedHTMLProps<AnchorHTMLAttributes<HTMLAnchorElement>, HTMLAnchorElement>, "children" | "tabIndex" | "role" | "target" | "href" | "download"> & { href: string; fileName: string; variant?: ButtonVariant; unavailable?: boolean; reason?: string; } & { icon?: ReactNode; children: ReactNode; iconOnly?: false; }) | (Omit<DetailedHTMLProps<AnchorHTMLAttributes<HTMLAnchorElement>, HTMLAnchorElement>, "children" | "tabIndex" | "role" | "target" | "href" | "download"> & { href: string; fileName: string; variant?: ButtonVariant; unavailable?: boolean; reason?: string; } & { icon: ReactNode; iconOnly: true; 'aria-label': string; children?: never; });
