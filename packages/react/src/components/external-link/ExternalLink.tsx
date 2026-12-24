@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ComponentPropsWith
 import { Focusable, Tooltip as AriaTooltip, TooltipTrigger } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
 import { assignRef, cx } from '../../internal';
+import { langOf } from '../../components/field/language';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY, TOOLTIP_OFFSET } from '../../components/tooltip/Tooltip';
 
 /** The schemes an external link opens unless a product gives its own: http and https. */
@@ -60,6 +61,12 @@ export type ExternalLinkProps = Omit<ComponentPropsWithRef<'a'>, 'href' | 'child
    * which is what a product shows wherever the person must see where a link goes before using it.
    */
   children?: ReactNode;
+  /**
+   * The language of the text, as a BCP 47 tag ("ja"), where it is not the interface's; `null` for a text that has
+   * none. Its `lang` goes on the text alone: `opensLabel` stays in the interface's language, and the arrow stays
+   * with the last character, which it does not for a `<span lang>` given as the children (#352).
+   */
+  textLanguage?: string | null;
   /** The schemes that open, without the colon. http and https by default. */
   schemes?: readonly string[];
   /**
@@ -104,6 +111,7 @@ function lastCharacter(text: string): [string, string] {
 export function ExternalLink({
   href: given,
   children,
+  textLanguage,
   schemes = EXTERNAL_SCHEMES,
   onOpen,
   opensLabel = '(opens in a new tab)',
@@ -116,6 +124,7 @@ export function ExternalLink({
   ...rest
 }: ExternalLinkProps) {
   const href = externalHref(given, schemes);
+  const lang = langOf(textLanguage);
   const anywhere = breakAnywhere ?? children === undefined;
   const root = useOverlayRoot();
   const own = useRef<HTMLAnchorElement | null>(null);
@@ -161,7 +170,7 @@ export function ExternalLink({
     // the ref. What only a link has goes, and so do onClick and onAuxClick, which are about opening.
     const { download: _download, hrefLang: _hrefLang, media: _media, ping: _ping, referrerPolicy: _referrerPolicy, type: _type, ...span } = rest;
     return (
-      <span ref={ref as Ref<HTMLSpanElement>} {...(span as ComponentPropsWithoutRef<'span'>)}
+      <span ref={ref as Ref<HTMLSpanElement>} {...(span as ComponentPropsWithoutRef<'span'>)} {...(lang === undefined ? {} : { lang })}
         className={cx('datum-external-link-text', mono && 'datum-mono', className)} data-break={anywhere ? 'anywhere' : undefined}>
         {children ?? given}
       </span>
@@ -174,6 +183,7 @@ export function ExternalLink({
   // no known display for a block, and would put a space in the link's name.
   const text = children ?? href;
   const [head, end] = typeof text === 'string' && text ? lastCharacter(text) : ['', ''];
+  const shown = end ? <>{head}<span className="datum-external-link-end" style={{ display: 'inline' }}>{end}</span></> : text;
   const gap = /^\p{ASCII}/u.test(opensLabel) ? ' ' : '';
   return (
     <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={inCell || (!differs && !cut)}>
@@ -200,7 +210,7 @@ export function ExternalLink({
           }}
           {...rest}
         >
-          {end ? <>{head}<span className="datum-external-link-end" style={{ display: 'inline' }}>{end}</span></> : text}
+          {lang === undefined ? shown : <span lang={lang} style={{ display: 'inline' }}>{shown}</span>}
           <span className="datum-visually-hidden">{gap}{opensLabel}</span>
         </a>
       </Focusable>

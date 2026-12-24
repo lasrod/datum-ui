@@ -87,6 +87,14 @@ export default async function externalLinkChecks({ hash, check, open, active, en
   // #238: at every width, the arrow is straight after the last character, on its line.
   const sweep = await page.evaluate(`(${ARROW_SWEEP.toString()})(document.querySelector('[data-external-link-demo] a.datum-external-link.datum-mono'))`);
   check('external link: narrowed a pixel at a time, the arrow never stands alone or covers the text (#238)', sweep.length === 0, sweep.slice(0, 8).join(' '));
+  // #352: a text in a language of its own keeps its arrow so too, and its hidden words are the interface's.
+  const own = await page.evaluate(`(() => {
+    const link = document.querySelector('[data-external-link-language] a');
+    const langOf = (element) => element.closest('[lang]')?.lang;
+    return { text: langOf(link.querySelector('.datum-external-link-end')), words: langOf(link.querySelector('.datum-visually-hidden')), wrong: (${ARROW_SWEEP.toString()})(link) };
+  })()`);
+  check('external link: a text with a textLanguage has its lang alone, and its arrow stays with its last character at every width (#352)',
+    own.text === 'ja' && own.words !== 'ja' && own.wrong.length === 0, JSON.stringify(own));
   // #239: a monospace read-only value breaks as an address does.
   const breaks = await page.evaluate(() => {
     const value = Object.assign(document.createElement('p'), { className: 'datum-field-value datum-mono', textContent: 'berichte/bremsen-nass.pdf' });

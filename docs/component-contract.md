@@ -1301,7 +1301,8 @@ copy and at a narrow width (`--width 1024` in the screenshot script).
 
 **Text in a language of its own** (WCAG 3.1.2), such as a case's names in a tree, a list, a table, a menu or a link, has
 its `lang` on the text alone: `<span lang={langOf(language)}>`, given as the label, the cell or the link's children
-(`decisions/0060`, #196). Never on the row or round the component, whose other words are the interface's: a `meta`, an
+(`decisions/0060`, #196). An `ExternalLink` takes `textLanguage` instead, which keeps its arrow with the last character
+(#352). Never on the row or round the component, whose other words are the interface's: a `meta`, an
 identifier, a status, a link's "(opens in a new tab)". A `TreeNode`, `MenuItem`, `Submenu` or `Select` option
 whose label is then not a string also takes `textValue`, the same text, or typing its name does not find it. A
 `ListBox` reads its own text.

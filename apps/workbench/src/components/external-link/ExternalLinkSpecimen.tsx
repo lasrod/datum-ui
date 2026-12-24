@@ -49,6 +49,11 @@ export function ExternalLinkSpecimen() {
             <ExternalLink href={WIKI} onOpen={open} opensLabel="（下の注記で開きます）">HIL試験結果（第0412回）</ExternalLink>
           </div>
         </Example>
+        <Example caption="A text in a language of its own">
+          <div className="wb-surface" data-external-link-language="" style={{ inlineSize: '100%' }}>
+            <ExternalLink href={WIKI} textLanguage="ja" onOpen={open} opensLabel={opens}>ブレーキ系統の濡れた路面でのHIL試験結果</ExternalLink>
+          </div>
+        </Example>
       </div>
       <p className="wb-note" data-external-link-opened="">{opened ? `Opened ${opened} (demonstration: nothing leaves the workbench).` : 'A click, Enter or a middle click opens a link; here the note says which.'}</p>
     </Block>

@@ -101,7 +101,7 @@ function externalHref(text: string, schemes?: ReadonlyArray<string>): string | n
 
 function ExternalLink(props: ExternalLinkProps): JSX.Element;
 
-type ExternalLinkProps = Omit<DetailedHTMLProps<AnchorHTMLAttributes<HTMLAnchorElement>, HTMLAnchorElement>, "children" | "ref" | "rel" | "target" | "href"> & { ref?: Ref<HTMLAnchorElement | HTMLSpanElement>; href: string; children?: ReactNode; schemes?: readonly string[]; onOpen?: (href: string, event: MouseEvent<HTMLAnchorElement>) => void; opensLabel?: string; mono?: boolean; breakAnywhere?: boolean; };
+type ExternalLinkProps = Omit<DetailedHTMLProps<AnchorHTMLAttributes<HTMLAnchorElement>, HTMLAnchorElement>, "children" | "ref" | "rel" | "target" | "href"> & { ref?: Ref<HTMLAnchorElement | HTMLSpanElement>; href: string; children?: ReactNode; textLanguage?: string | null; schemes?: readonly string[]; onOpen?: (href: string, event: MouseEvent<HTMLAnchorElement>) => void; opensLabel?: string; mono?: boolean; breakAnywhere?: boolean; };
 
 function Field(props: FieldProps): JSX.Element;
 

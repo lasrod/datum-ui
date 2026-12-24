@@ -13,6 +13,8 @@ break the contract, and this file says how to migrate. See
   one says why and has no address.
 - `RadioList` scrolls the chosen choice into view, without moving focus, when it opens, when the value is set and when a
   filter gives choices back (#351). A product that did this itself can stop.
+- `ExternalLink` has `textLanguage`, for a text that is not in the interface's language: `lang` goes on the text alone,
+  and the arrow stays with its last character (#352). It replaces a `<span lang>` given as the children, which still works.
 - `WorkspaceMeasure`'s docks have `fitsContent`, and `WorkspaceSizes` has `copy.fitsContent`, with an English default:
   give the translation (#353).
 

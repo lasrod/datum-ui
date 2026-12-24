@@ -349,7 +349,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-external-link" }
       ],
       "contract": ["External link"],
-      "decisions": ["0045"],
+      "decisions": ["0045", "0060"],
       "keyboard": [
         { "in": "packages/react/src/components/external-link/ExternalLink.test.tsx", "label": "opens with Enter, and a middle click goes to onOpen too" },
         { "in": "apps/workbench/src/components/external-link/external-link.checks.mjs", "label": "external link: Enter opens it, through the product" }
