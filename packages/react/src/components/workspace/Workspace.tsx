@@ -112,6 +112,11 @@ export interface WorkspaceMeasure {
     min: number;
     max: number;
     /**
+     * The dock takes its content's height and cannot be sized, as at the narrow tier in a short workspace: it has no
+     * splitter, and `min` and `max` are its `size` (#353).
+     */
+    fitsContent?: true;
+    /**
      * The views this tier puts in the dock, in order, and whether each shows now: its dock is
      * open, and it is the selected tab, a stacked view that is not hidden, or the only view.
      */
@@ -265,7 +270,8 @@ const OVERLAYS = '.datum-popover, .datum-dialog-scrim';
 
 interface Box { size: number; min: number }
 interface Measured {
-  docks: Partial<Record<WorkspaceDockId, Box>>;
+  /** `fits`: the CSS gives the dock its content's height and hides its splitter. */
+  docks: Partial<Record<WorkspaceDockId, Box & { fits?: true }>>;
   /** The views showing in stacked docks, by id, along their dock. */
   views: Record<string, Box>;
   surface: { inline: number; block: number; minInline: number; minBlock: number };
@@ -463,7 +469,12 @@ export function Workspace({
         const box = dock.getBoundingClientRect();
         const style = getComputedStyle(dock);
         const min = lengthOf(block ? style.minHeight : style.minWidth, rem);
-        docks[id] = { size: round((block ? box.height : box.width) / rem), min: round(Number.isFinite(min) ? min : fallbackMin.current[id] ?? 0) };
+        const splitter = element.querySelector(`:scope > .datum-splitter[data-dock="${id}"]`);
+        docks[id] = {
+          size: round((block ? box.height : box.width) / rem),
+          min: round(Number.isFinite(min) ? min : fallbackMin.current[id] ?? 0),
+          ...(splitter && getComputedStyle(splitter).display === 'none' ? { fits: true as const } : {}),
+        };
       });
       const views: Measured['views'] = {};
       element.querySelectorAll<HTMLElement>(STACK_VIEWS).forEach((view) => {
@@ -512,6 +523,7 @@ export function Workspace({
   const boundsOf = (position: Position, host: Host) => {
     const box = measured.docks[host.id];
     const size = box?.size ?? 0;
+    if (box?.fits) return { size, min: size, max: size, fitsContent: true as const };
     const min = box?.min ?? fallbackMin.current[host.id] ?? 0;
     return { size, min, max: size + spare[axisOf(position)] };
   };
@@ -873,6 +885,8 @@ export interface WorkspaceSizesCopy {
   smallest: string;
   /** Why the larger button cannot be used: the size is at its most. */
   largest: string;
+  /** Why neither button can be used: the dock takes its content's height, in a window too short to size it (#353). */
+  fitsContent: string;
   /** The size as shown between the buttons. */
   size: (rem: number) => string;
 }
@@ -882,6 +896,7 @@ const SIZES_COPY: WorkspaceSizesCopy = {
   larger: (name) => `Make ${name} larger`,
   smallest: 'Already at its smallest',
   largest: 'Already at its largest',
+  fitsContent: 'Its height follows its content in a window this short',
   size: (rem) => `${rem} rem`,
 };
 
@@ -905,15 +920,15 @@ export function WorkspaceSizes({ measure, layout, onLayoutChange, step = 2, icon
   const copy = { ...SIZES_COPY, ...copyProp };
   const docks = measure?.docks.filter((dock) => dock.open) ?? [];
   return (
-    <PropertyGrid>
+    <PropertyGrid className="datum-workspace-sizes">
       {docks.flatMap((dock) => {
         const to = (item: { size: number; min: number; max: number }, by: number) => Math.max(item.min, Math.min(item.max, item.size + by));
-        const row = (key: string, item: { name: string; size: number; min: number; max: number }, set: (by: number) => void) => (
+        const row = (key: string, item: { name: string; size: number; min: number; max: number; fitsContent?: true }, set: (by: number) => void) => (
           <PropertyRow key={key} label={item.name}>
             <span className="datum-workspace-stepper">
-              <Button iconOnly icon={icons.smaller} aria-label={copy.smaller(item.name)} unavailable={item.size <= item.min} reason={copy.smallest} onClick={() => set(-step)} />
+              <Button iconOnly icon={icons.smaller} aria-label={copy.smaller(item.name)} unavailable={item.size <= item.min} reason={item.fitsContent ? copy.fitsContent : copy.smallest} onClick={() => set(-step)} />
               <output className="datum-num">{copy.size(Math.round(item.size))}</output>
-              <Button iconOnly icon={icons.larger} aria-label={copy.larger(item.name)} unavailable={item.size >= item.max} reason={copy.largest} onClick={() => set(step)} />
+              <Button iconOnly icon={icons.larger} aria-label={copy.larger(item.name)} unavailable={item.size >= item.max} reason={item.fitsContent ? copy.fitsContent : copy.largest} onClick={() => set(step)} />
             </span>
           </PropertyRow>
         );

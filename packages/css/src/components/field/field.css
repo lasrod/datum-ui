@@ -179,7 +179,9 @@
   }
 
   /* The language's code after the label's text, with a middle dot before it that is not read even
-     where the code is (decisions/0051). The code is a word of the label: it stays with the dot. */
+     where the code is (decisions/0051). The code is a word of the label: it stays with the dot. Where the last
+     word and the code do not fit on one line, the line breaks after the dot, never before it (#349): the word
+     joiners hold the dot to the word, and give the forced break a place after it. */
   .datum-field-language {
     white-space: nowrap;
   }
@@ -190,9 +192,11 @@
   }
 
   .datum-field-language::before {
-    content: "\00B7";
-    content: "\00B7" / "";
+    content: "\2060\00B7\2060";
+    content: "\2060\00B7\2060" / "";
     padding-inline: var(--datum-space-4);
+    white-space: normal;
+    overflow-wrap: break-word;
   }
 
   /* A status at the label row's end (decisions/0051): on the label's last line where it fits, on a line

@@ -483,7 +483,8 @@ Docks at the start, end and bottom of a centre surface, for any product that has
   surface, and `onCentreSize` gives its pixels and pixel ratio.
 - **Bounds are measured.** A splitter states what the grid gave, never more than the centre can give
   up. `onMeasure` reports it, for `WorkspaceSizes`, the steppers that are the route without dragging,
-  which the product hosts in its own dialog or menu.
+  which the product hosts in its own dialog or menu. In a narrow workspace under 40rem tall the dock takes its
+  content's height: it is reported with `fitsContent`, its `min` and `max` its size, and its steppers say why.
 - **Tiers.** Wide, both side docks; medium, one side dock of tabs at the end; narrow, every view in
   one dock below. Nothing is removed. Thresholds and minimums are props and custom properties in rem.
 - **Focus.** Closing moves to the rail button of the view that was on; opening to the selected tab, or Hide for one view; a tier
@@ -1228,7 +1229,8 @@ by side, a segmented control; for a long or changing list of options that need n
   and it keeps the chosen choice in its group while it does not match. Bound the list's block size: its groups
   scroll inside what it is given. Fix it where a filter changes what it holds, so what follows does not move. Its
   scroll area is no Tab stop (`tabindex="-1"`), and a choice the keyboard reaches is scrolled into view with its
-  description. A 1px `line.divider` shows at the list's top while content is scrolled past it, and at its bottom while
+  description. The chosen one is scrolled into view, without moving focus, when the list opens, when the product sets
+  the value and when a filter gives choices back; not when a filter narrows. A 1px `line.divider` shows at the list's top while content is scrolled past it, and at its bottom while
   there is more below, level with the content around the list; where scroll-driven animation is missing, none shows.
   Required, invalid and a message are a group's.
 

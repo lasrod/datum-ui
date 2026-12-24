@@ -56,13 +56,14 @@
   }
 
   .datum-external-link {
+    /* It holds the hidden words: in a scroller that is not positioned they would stay behind as it scrolls, and
+       WebKit, which scrolls a focused link with all its boxes into view, would put the link out of sight (#352). */
     position: relative;
     /* Without the piece: the glyph's room, on the last line only (an inline box's end padding is on its last fragment). */
     padding-inline-end: 1em;
   }
 
   .datum-external-link[data-end] {
-    position: static;
     padding-inline-end: 0;
   }
 

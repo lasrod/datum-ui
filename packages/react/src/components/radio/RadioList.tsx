@@ -1,9 +1,21 @@
-import { useEffect, useId, useState, type FocusEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode, type Ref } from 'react';
 import { cx, ids } from '../../internal';
 import { Choice, type RadioChoice } from './RadioGroup';
 
 /** A pause in typing a filter: how long the empty sentence must hold before it is spoken, as `CommitBar`'s note. */
 const SPOKEN_AFTER = 1000;
+
+/** Scrolls `area`, and nothing round it, by the least that shows `row` whole, clear of its edges' scroll padding. */
+function showRow(area: HTMLElement, row: Element) {
+  const style = getComputedStyle(area);
+  const box = area.getBoundingClientRect();
+  const { top, bottom } = row.getBoundingClientRect();
+  const start = box.top + area.clientTop + (parseFloat(style.scrollPaddingTop) || 0);
+  const end = box.top + area.clientTop + area.clientHeight - (parseFloat(style.scrollPaddingBottom) || 0);
+  // A row taller than the area shows its start.
+  if (top < start || bottom - top > end - start) area.scrollTop += top - start;
+  else if (bottom > end) area.scrollTop += bottom - end;
+}
 
 /** One group of a `RadioList`: a legend and its choices. A group with no choices is left out. */
 export type RadioListGroup<V extends string> = {
@@ -19,7 +31,10 @@ type RadioListProps<V extends string> = {
   /** The label is not shown, where something else on the screen says what the list is for. It still names it. */
   hideLabel?: boolean;
   groups: ReadonlyArray<RadioListGroup<V>>;
-  /** The chosen value, or `null` for none: none is chosen for the person. */
+  /**
+   * The chosen value, or `null` for none: none is chosen for the person. The list scrolls it into view, without
+   * moving focus, when it opens, when the value changes, and when a filter gives choices back (#351).
+   */
   value: V | null;
   /** Called with a choice that can be chosen. An unavailable one never arrives. */
   onChange: (value: V) => void;
@@ -87,6 +102,22 @@ export function RadioList<V extends string>({
     const row = (event.target as Element).closest('.datum-radio');
     if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
   };
+  // The chosen row is brought into view when the list opens, when the product sets the value, and when choices come
+  // back, as when a filter is cleared (#351). Not when a filter narrows: the person is reading what it found.
+  const area = useRef<HTMLDivElement>(null);
+  const before = useRef<{ value: V | null; choices: readonly V[] } | null>(null);
+  const choices = shown.flatMap((group) => group.choices.map((choice) => choice.value));
+  const choicesKey = JSON.stringify(choices);
+  useLayoutEffect(() => {
+    const last = before.current;
+    before.current = { value, choices };
+    if (value === null || !area.current) return;
+    const now = new Set(choices);
+    const back = !!last && choices.length > last.choices.length && last.choices.every((choice) => now.has(choice));
+    if (last && last.value === value && !back) return;
+    const row = area.current.querySelector('input:checked')?.closest('.datum-radio');
+    if (row) showRow(area.current, row);
+  }, [value, choicesKey]); // eslint-disable-line react-hooks/exhaustive-deps -- choicesKey is choices, compared by what they are
   return (
     <div ref={ref} className={cx('datum-radio-list', className)} role="radiogroup" aria-labelledby={labelId}
       aria-required={required ? true : undefined} aria-invalid={error || invalid ? true : undefined}
@@ -94,7 +125,7 @@ export function RadioList<V extends string>({
       <span id={labelId} className={hideLabel ? 'datum-visually-hidden' : 'datum-field-label'}>{label}</span>
       <div className="datum-radio-list-frame">
       {/* tabIndex -1: Firefox makes a scrolling element a Tab stop of its own, with no name. The radios are the stop. */}
-      <div className="datum-radio-list-body datum-scroll-area" tabIndex={-1} onFocus={reveal}>
+      <div ref={area} className="datum-radio-list-body datum-scroll-area" tabIndex={-1} onFocus={reveal}>
         {!empty ? shown.map((group, index) => (
           <fieldset key={group.id ?? (typeof group.legend === 'string' ? group.legend : index)} className="datum-radio-list-group">
             <legend>{group.legend}</legend>

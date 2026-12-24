@@ -273,31 +273,45 @@
   }
 
   /* Over the first pixel of scroll the top line comes in; over the last the bottom line goes. A list that does
-     not scroll has no timeline, and shows neither. */
+     not scroll has no timeline, and shows neither. An animation that has finished keeps its last value when its
+     timeline goes, so a list filtered short would keep a line (#350): the top line's never finishes, and the
+     bottom line's finishes hidden. */
   @supports (animation-timeline: --a) {
     .datum-radio-list-frame::before,
     .datum-radio-list-frame::after {
-      animation: datum-radio-list-edge linear both;
+      animation: datum-radio-list-edge-top linear both;
       animation-timeline: --_datum-radio-list-scroll;
     }
 
     .datum-radio-list-frame::before {
-      animation-range: 0 1px;
+      animation-range: 0 calc(100% + 1px);
     }
 
     .datum-radio-list-frame::after {
-      animation-direction: reverse;
-      animation-range: calc(100% - 1px) 100%;
+      animation-name: datum-radio-list-edge-bottom;
+      animation-range: 0 100%;
     }
   }
 
-  @keyframes datum-radio-list-edge {
-    from {
+  @keyframes datum-radio-list-edge-top {
+    0% {
       opacity: 0;
     }
 
-    to {
+    0.01%,
+    100% {
       opacity: 1;
+    }
+  }
+
+  @keyframes datum-radio-list-edge-bottom {
+    0%,
+    99.99% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
     }
   }
 
