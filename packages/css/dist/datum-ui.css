@@ -5948,6 +5948,50 @@
  * component or by the consumer.
  */
 @layer datum.components {
+  /* What stands at the bar's end, outside the menu bar: a standing state that opens its dialog, a file's name
+   * (decisions/0080). Text on the titles' baseline, in the secondary colour. It drops whole under the titles where
+   * both do not fit.
+   *
+   *   <div class="datum-menubar-row">
+   *     <div class="datum-menubar" role="menubar" aria-label="Application">…</div>
+   *     <div class="datum-menubar-end">
+   *       <span class="datum-meta">braking.sacm</span>
+   *       <button type="button" class="datum-statusbar-button" aria-haspopup="dialog"><span class="datum-statusbar-button-label">Agents: on</span></button>
+   *     </div>
+   *   </div>
+   */
+  .datum-menubar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    min-inline-size: 0;
+  }
+
+  .datum-menubar-row > .datum-menubar {
+    flex: 0 1 auto;
+  }
+
+  .datum-menubar-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 0 var(--datum-space-16);
+    min-inline-size: 0;
+    margin-inline-start: auto;
+    padding: var(--datum-space-4) var(--datum-space-12);
+    color: var(--datum-text-secondary);
+  }
+
+  /* A title's height, not the status bar's 24px; its text, not its box, on the 12px inset and 16px apart. */
+  .datum-menubar-end > .datum-statusbar-button {
+    min-block-size: var(--datum-list-row-height);
+    min-inline-size: var(--datum-list-row-height);
+    /* WebKit's own padding would make it 25px. */
+    padding-block: 0;
+    margin-inline: calc(-1 * var(--datum-space-4));
+  }
+
   /* The titles' text, not their edge, sits on the frame's 12px inset. A title is a menu
    * row's height, not a control's, and stands 4px clear of the bar's edges, so its hover
    * and open surface is a mark inside the bar and never a block that fills it. */

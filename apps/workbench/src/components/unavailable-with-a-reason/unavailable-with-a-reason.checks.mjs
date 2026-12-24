@@ -265,7 +265,7 @@ export default async function unavailableWithAReasonChecks({ hash, studio, check
       onBusy.before === 1 && onBusy.after === 0 && onBusy.focus, JSON.stringify(onBusy));
 
     // A menu-bar menu: the reason is 4px clear of it too.
-    const fileBar = page.locator('.wb-menubar-demo');
+    const fileBar = page.locator('.wb-menubar-demo').first();
     await fileBar.evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await fileBar.locator('.datum-menubar-item', { hasText: 'File' }).focus();
     await page.keyboard.press('Enter');

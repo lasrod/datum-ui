@@ -35,7 +35,9 @@ Japanese: add `&locale=ja`. Also the Diagram workspace's bar (http://localhost:5
 9. **Do:** Tab from the bar. **Expect:** focus leaves the bar in one step.
 10. **Do:** with `&locale=ja`, Tab to the bar. **Expect:** "ファイル" said once, not "ファイル F" (the (F) is drawn only).
     Press F with a Japanese input method on. **Expect:** File's title gets focus or opens: note which.
-11. **iOS:** double-tap File, then tap Edit. **Expect:** File closes and Edit opens; VoiceOver reads its first item.
+11. **Do:** in the Diagram workspace, Tab from the bar. **Expect:** "Agents: on, button", and that it opens a dialog where
+    the reader says so; "braking.sacm" only in browse mode. Enter, then Escape: focus back on it.
+12. **iOS:** double-tap File, then tap Edit. **Expect:** File closes and Edit opens; VoiceOver reads its first item.
 
 ## Results
 
@@ -58,3 +60,4 @@ Write what was said, word for word where it matters, then pass / fail.
 | 9 | | | | | |
 | 10 | | | | | |
 | 11 | | | | | |
+| 12 | | | | | |

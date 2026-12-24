@@ -24,9 +24,13 @@
 </head>
 <body>
   <div class="frame" data-datum data-datum-theme="dark" data-datum-density="compact">
+    <div class="datum-menubar-row">
     <div class="datum-menubar" role="menubar" aria-label="Application">
       <button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="0" popovertarget="file-menu">File</button>
       <button type="button" class="datum-menubar-item" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">View</button>
+    </div>
+    <!-- At the bar's end, outside the menu bar (decisions/0080). -->
+    <div class="datum-menubar-end"><span class="datum-meta">Shibuya</span></div>
     </div>
     <div class="datum-popover" popover id="file-menu" data-kind="menu" style="position: fixed; inset: 32px auto auto 4px">
       <div class="datum-menu" role="menu" aria-label="File">

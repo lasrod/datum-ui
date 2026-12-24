@@ -14,13 +14,13 @@ const SETUP = JSON.stringify({ mcpServers: { 'assurance-forge': { command: 'C:\\
 
 export const agentSetupWords = {
   en: {
-    open: 'Connect an agent…', title: 'Connect an agent', hint: 'Download or copy what your agent needs. This is a demonstration: no agent is behind it.', close: 'Close',
+    state: 'Agents: on', open: 'Connect an agent…', title: 'Connect an agent', hint: 'Download or copy what your agent needs. This is a demonstration: no agent is behind it.', close: 'Close',
     download: 'Download for Claude Desktop',
     command: 'Command for Claude Code', setup: 'Setup for other clients',
     copy: 'Copy', copyWhat: (label: string) => `Copy: ${label}`, copied: 'Copied.', failed: 'Could not copy. Select the text and copy it yourself.',
   },
   ja: {
-    open: 'エージェントを接続…', title: 'エージェントを接続', hint: 'エージェントに必要なものをダウンロードまたはコピーしてください。これはデモで、エージェントは接続されません。', close: '閉じる',
+    state: 'エージェント：オン', open: 'エージェントを接続…', title: 'エージェントを接続', hint: 'エージェントに必要なものをダウンロードまたはコピーしてください。これはデモで、エージェントは接続されません。', close: '閉じる',
     download: 'Claude Desktop用をダウンロード',
     command: 'Claude Code用のコマンド', setup: '他のクライアント用の設定',
     copy: 'コピー', copyWhat: (label: string) => `コピー：${label}`, copied: 'コピーしました。', failed: 'コピーできませんでした。テキストを選択してコピーしてください。',

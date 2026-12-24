@@ -1972,7 +1972,7 @@ const markGeometry = `(mark) => {
 
   // Open and focused, as a button that opens a panel is: the edge moves in, to show inside the ring.
   const comp = await open(hash({ page: 'compositions', theme: 'light' }));
-  const problems = comp.locator('.wb-diagram-workspace .datum-statusbar-button').first();
+  const problems = comp.locator('.wb-diagram-workspace .datum-statusbar .datum-statusbar-button').first();
   await problems.scrollIntoViewIfNeeded();
   await problems.focus();
   await comp.keyboard.press('Shift');
@@ -2019,7 +2019,7 @@ const markGeometry = `(mark) => {
     };
     return {
       long: read(document.querySelector('[data-statusbar-long]')), narrow: read(document.querySelector('[data-statusbar-narrow] .datum-statusbar')),
-      heights: [...new Set([...document.querySelectorAll('.datum-statusbar-button')].map((b) => b.getBoundingClientRect().height))],
+      heights: [...new Set([...document.querySelectorAll('.datum-statusbar-button:not(.datum-menubar-end *)')].map((b) => b.getBoundingClientRect().height))],
     };
   });
   const cut = await rows(touch);

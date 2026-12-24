@@ -9,6 +9,8 @@ and a desktop shell (the WAI-ARIA menu bar). For the commands of one object or r
 - `.datum-menubar-item`: each title, a `<button role="menuitem" aria-haspopup="menu">`, a menu row's height.
 - `.datum-menu-mnemonic`: a title's mnemonic, drawn as "(F)" from its `data-key` after a title that does not start with
   it, as ファイル(F) (`decisions/0073`).
+- `.datum-menubar-row`, `.datum-menubar-end`: with something at the bar's end, the row that holds both, and the region
+  beside the menu bar: a `.datum-statusbar-button`, a `.datum-meta` (`decisions/0080`).
 - Each title's menu: a [menu](menu.md) in a `.datum-popover[data-kind="menu"]`, below the title.
 
 ## States
@@ -20,6 +22,8 @@ Rest, hover, pressed and focus are the contract's [States](../component-contract
 - **Open** (`aria-expanded="true"`) and **pressed:** `surface.pressed` and no edge: an open title is not a selection.
 - **Focus:** a ring inside the title after a key; none when focus returns after a pointer (`data-quiet-focus`).
 - **Wrapped:** titles that do not fit go onto another row; nothing scrolls.
+- **With an end:** its words on the titles' baseline, in `text.secondary`; where both do not fit it drops whole under the
+  titles.
 - **Forced colours:** an open title has a `Highlight` outline.
 
 The Menu bar block on the Components page has a working bar and a title's matrix: default, hover, pressed, focus and
@@ -38,7 +42,7 @@ The WAI-ARIA menu bar pattern: one Tab stop for the titles, the last focused. Th
 | Enter, Space, ↓ | Open the title's menu on its first item; ↑ on its last |
 | ← → in an open menu | Open the neighbouring menu on its first item, from a submenu too |
 | Escape | Closes the menu; focus returns to the title of the menu that was open, unless a command moved it |
-| Tab | Closes the menu and leaves the bar (#273) |
+| Tab | Closes the menu and leaves the bar (#273), for the first control at its end where there is one |
 
 With one menu open, pointing at another title opens that one; a tap on another title opens it at once.
 
@@ -69,7 +73,7 @@ Alt can move the focus to the browser's own menu instead of the page's. The bar 
   `mnemonic.test.ts`), and Tab out of a menu (`MenuTab.test.tsx`). In Chromium, the browser checks run the bar by
   keyboard and pointer on the Components page, axe finds a shortcut not counted in an item's name, and axe runs on the
   Components page. In Chromium, WebKit and Firefox, a check reaches ファイル(F) and 開く(O) by their mnemonics in the
-  Japanese Diagram workspace. No real
+  Japanese Diagram workspace. In all three, checks measure the end's height and baseline, and Tab to it. No real
   screen reader has heard it ([screen-reader-passes.md](../screen-reader-passes.md)).
 
 ## Plain HTML
@@ -101,6 +105,7 @@ The keys, mnemonics included, the one `tabindex="0"` and `aria-expanded` are the
 | Prop | What it changes |
 | --- | --- |
 | `MenuBar` `label` | The bar's name |
+| `MenuBar` `end` | What stands at its end, outside the menu bar: a `StatusBarButton`, a `.datum-meta` |
 | `MenuBarMenu` `id`, `label` | The title, which names its menu |
 | `MenuBarMenu` `mnemonic` | A letter that moves to the title by its physical key; drawn as ファイル(F) where the title does not start with it |
 | `MenuBarMenu` `onAction` | Every item's id, and the title, to anchor a consequence |
@@ -119,6 +124,7 @@ A menu's items are `MenuItem`, `MenuSection`, `MenuSeparator` and `Submenu`, as 
 
 ## Records
 
+- `decisions/0080`: what stands at its end (#337).
 - `decisions/0073`: a mnemonic on a title or an item, and F10 rather than Alt (#333).
 - `decisions/0025`: a menu bar, submenus, and unavailable menu items.
 - #273 Tab leaves the bar from an open menu; #215 an item whose availability is asked as its menu opens.
