@@ -2,6 +2,10 @@
 
 Known gaps, found while building v0.2. Highest value first.
 
+An item that says Firefox, Safari or WebKit is unchecked was written when its part was. Since #63 every change runs all the
+interaction checks in Playwright's Chromium, Firefox and WebKit, so what a check measures is measured in all three, but for
+those listed in `interact.mjs`'s `NOT_IN`. What such an item still asks for is a look by a person, and real Safari.
+
 ## Next, from the Simulation Studio pilot
 
 - **Rewrite the pilot's adapter on `QuantityField`'s owner props** (`decisions/0017`). It should mostly
@@ -255,9 +259,11 @@ Known gaps, found while building v0.2. Highest value first.
 
 ## Known defects
 - **Numbers in other text, right to left (#63):** a quantity's value and input and a chart's values are left-to-right
-  isolates (decisions/0074), so a sign and digit groups keep their order. A number drawn as plain text elsewhere is
-  not: a table cell such as "1 280" on the Components page has its groups reordered in a right-to-left page. The same
-  isolate on a numeric table cell, and a check that walks every page for a reordered number, would cover it.
+  isolates (decisions/0074), so a sign and digit groups keep their order, as is a number in an end-aligned table cell.
+  A grouped number inside a sentence is not: the product isolates it with `<bdi dir="ltr">`.
+- **A `Select`'s open list where only the page's `dir` is right to left (#63):** the list takes its direction from the
+  interface locale, so an Arabic interface is right, and `dir="rtl"` with an English locale has it left to right. A
+  `Field`'s suggestions take the field's direction.
 - **Primary pressed state:** it looks almost the same as hover (`color-mix` derived); it
   should get its own token or a clearer step.
 

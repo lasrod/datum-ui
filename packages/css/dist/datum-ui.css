@@ -5407,8 +5407,13 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* A number reads left to right in a right-to-left page too, as a quantity does (decisions/0074); its lines still end
+   * at the page's end. */
   .datum-table-cell[data-align="end"] > .datum-table-cell-text {
     flex: 0 1 auto;
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: match-parent;
   }
 
   .datum-table-cell > svg {

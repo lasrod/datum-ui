@@ -37,6 +37,9 @@ no answer yet (`value={null}`, `required`, `error`). An option can be disabled o
    "Format More information: Format". Then browse mode over the legend: note how the legend and its mark are read
    (backlog: unchecked by any reader).
 10. **iOS:** swipe through Camera. **Expect:** each segment as a radio button with its state; double-tap chooses.
+11. **Do:** under "Segmented selector", Tab to "Language" in the first property grid (`SegmentedRow`). **Expect:** "Language,
+    grouping", then the checked choice. **Listen for:** "Language" said twice, once as the row's label and once as the
+    group's name; in browse mode, whether the label is read on its own before the group. Write down which.
 
 ## Results
 
@@ -58,3 +61,4 @@ Write what was said, word for word where it matters, then pass / fail.
 | 8 | | | | | |
 | 9 | | | | | |
 | 10 | | | | | |
+| 11 | | | | | |

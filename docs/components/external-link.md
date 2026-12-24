@@ -53,11 +53,11 @@ Focus stays on the link when it opens. In a table cell, a link is reached as the
   its own `lang` (`textLanguage`).
 - **Not openable:** plain text, with no role.
 - **Checked so far:** in jsdom, the name, the schemes and addresses refused, punycode, the tooltip, `onOpen` on
-  Enter and a middle click (`ExternalLink.test.tsx`). In Chromium, the browser checks
+  Enter and a middle click (`ExternalLink.test.tsx`). In Chromium, Firefox and WebKit, the browser checks
   (`external-link.checks.mjs`) find the link's text and hidden words, the tooltip on keyboard focus, Enter through
   `onOpen`, Escape, and the arrow's place at every width; axe runs on the Components page. No real screen reader has
-  read the "(opens …)" words ([screen-reader-passes.md](../screen-reader-passes.md)); Firefox and WebKit are
-  unchecked, and a path is shown percent-encoded (`docs/backlog.md`).
+  read the "(opens …)" words ([screen-reader-passes.md](../screen-reader-passes.md)), and a path is shown
+  percent-encoded (`docs/backlog.md`).
 
 ## Plain HTML
 
