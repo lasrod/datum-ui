@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Submenu } from '@assurance-forge/datum-react';
-import { Block } from '../../lib/specimen';
+import { MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, StatusBarButton, Submenu } from '@assurance-forge/datum-react';
+import { Block, Example } from '../../lib/specimen';
 
 /**
  * A menu bar as plain HTML: the CSS contract, one forced state per cell. With `mnemonic`, a Japanese title and its
@@ -72,11 +72,28 @@ function MenuBarDemo() {
   );
 }
 
+/** A bar with something at its end (decisions/0080): a file's name, and a standing state that would open its dialog. */
+function EndBar({ ja, label }: { ja?: boolean; label: string }) {
+  const titles = ja ? ['ファイル', '編集', '表示'] : ['File', 'Edit', 'View'];
+  return (
+    <div className="wb-menubar-demo" lang={ja ? 'ja' : undefined}>
+      <MenuBar label={label} end={<><span className="datum-meta">braking.sacm</span><StatusBarButton aria-haspopup="dialog">{ja ? 'エージェント：オン' : 'Agents: on'}</StatusBarButton></>}>
+        {titles.map((title) => <MenuBarMenu key={title} id={title} label={title}><MenuItem id="one">{ja ? '開く…' : 'Open…'}</MenuItem></MenuBarMenu>)}
+      </MenuBar>
+    </div>
+  );
+}
+
 /** The Menu bar block on the Components page. */
 export function MenuBarSpecimen() {
   return (
     <Block title="Menu bar" note="The application's commands under titles that stay in view, drawn in the page so it is the same in a browser and a desktop shell. One Tab stop: ← and → move between titles, Enter, Space or ↓ opens a menu on its first item, and Escape returns to the title. In an open menu ← and → open the neighbouring menu, → on an item with a mark opens its submenu, and pointing at another title opens that one. An unavailable item keeps its place and says why; a shortcut is text only. A mnemonic moves to its title or item by the physical key, under any layout or input method, and is drawn after a label that does not start with it, as ファイル(F). An open title takes the pressed surface: it is not a selection, so it has no edge.">
       <div className="wb-surface"><MenuBarDemo /></div>
+      <div className="wb-row wb-menubar-ends" data-testid="menubar-ends">
+        <Example caption="With a standing state at its end"><div style={{ inlineSize: '34rem', maxInlineSize: '100%' }}><EndBar label="Application, with an end" /></div></Example>
+        <Example caption="Narrow: the end drops whole"><div style={{ inlineSize: '15rem' }}><EndBar label="Application, narrow" /></div></Example>
+        <Example caption="日本語"><div style={{ inlineSize: '15rem' }}><EndBar ja label="アプリケーション" /></div></Example>
+      </div>
       <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
         <span />
         <span className="wb-matrix-head">default</span>

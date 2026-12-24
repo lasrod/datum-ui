@@ -473,7 +473,7 @@ interface WorkspaceDock {
   views: Array<WorkspaceView>;
 }
 
-type WorkspaceDockId = "bottom" | "start" | "end";
+type WorkspaceDockId = "bottom" | "end" | "start";
 
 interface WorkspaceHandle {
   focus: (dock: WorkspaceDockId) => void;
@@ -587,7 +587,7 @@ type ListBoxSelect<V extends string> = ListBoxCommon<V> & { value: V | null; onC
 type MenuBarMenuProps = { id: string; label: string; mnemonic?: string; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
 
 // src/components/menu-bar/MenuBar.tsx
-type MenuBarProps = { label: string; children: ReactNode; className?: string; };
+type MenuBarProps = { label: string; children: ReactNode; end?: ReactNode; className?: string; };
 
 // src/components/menu/Menu.tsx
 type MenuItemProps = { id: string; children: ReactNode; icon?: ReactNode; shortcut?: string; keyshortcuts?: string; danger?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; mnemonic?: string; note?: string; noteMono?: boolean; help?: string; helpVariant?: "info" | "warning"; warningLead?: string; onAction?: (anchor: MenuAnchor | null) => void; };
@@ -608,7 +608,7 @@ type Orientation = "horizontal" | "vertical";
 type PanelProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>, "title"> & { title: ReactNode; actions?: ReactNode; level?: 2 | 3 | 4; bodyClassName?: string; footer?: ReactNode; };
 
 // src/trigger.tsx
-type Placement = "bottom start" | "bottom" | "top start" | "top" | "start" | "end" | "top end" | "bottom end";
+type Placement = "bottom start" | "bottom" | "top start" | "top" | "end" | "start" | "top end" | "bottom end";
 
 // src/components/popover/Popover.tsx
 type PopoverProps = { label: string; trigger: PressableElement; placement?: Placement; description?: ReactNode; children?: ReactNode | ((close: () => void) => ReactNode); };

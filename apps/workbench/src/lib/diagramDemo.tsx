@@ -525,7 +525,10 @@ export function DiagramWorkspace() {
     <div className="wb-diagram-workspace">
       {/* Mnemonics are the English labels' first letters in both languages, as a Japanese Windows application's are:
           drawn as ファイル(F) in Japanese, and not at all where the label starts with its letter (decisions/0073). */}
-      <MenuBar label={w.application}>
+      <MenuBar label={w.application} end={<>
+        <span className="datum-meta">braking.sacm</span>
+        <StatusBarButton aria-haspopup="dialog" onClick={() => setConnecting(true)}>{agentSetupWords[lang].state}</StatusBarButton>
+      </>}>
         <MenuBarMenu id="file" label={w.file} mnemonic="F">
           <MenuItem id="new" mnemonic="N" shortcut="Ctrl+N" onAction={() => say(w.newCase)}>{w.newCase}</MenuItem>
           <MenuItem id="open" mnemonic="O" shortcut="Ctrl+O" onAction={() => say(w.open)}>{w.open}</MenuItem>

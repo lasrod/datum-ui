@@ -13,6 +13,8 @@ break the contract, and this file says how to migrate. See
 - `DisclosureList` and `Disclosure`: a list where each item unfolds, quieter than a `Section` each (#339,
   `docs/decisions/0078`).
 - `DocumentBlock`: a long text to read, such as a licence, whose lines wrap (#339, `docs/decisions/0079`).
+- `MenuBar` `end`: a standing state such as "Agents: on" at the bar's end, outside the menu bar, as tall as the titles and on
+  their baseline (#337, `docs/decisions/0080`).
 
 ### Changed
 

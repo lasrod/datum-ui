@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { Button, DatumRoot, Dialog, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, Submenu } from '../../index';
+import { Button, DatumRoot, Dialog, MenuBar, MenuBarMenu, MenuItem, MenuSection, MenuSeparator, StatusBarButton, Submenu } from '../../index';
 
 /** A File, Edit, View bar, as a desktop application has: plain demonstration commands. */
 function Bar({ onAction }: { onAction?: (id: string) => void }) {
@@ -60,6 +60,30 @@ describe('MenuBar', () => {
     expect(title('File')).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+
+  it('holds what is at its end outside the menu bar, after the titles in the Tab order (#337)', async () => {
+    const user = userEvent.setup();
+    const bar = (end?: string) => (
+      <MenuBar label="Application" className="mine" end={end ? <StatusBarButton>{end}</StatusBarButton> : undefined}>
+        <MenuBarMenu id="file" label="File"><MenuItem id="open">Open…</MenuItem></MenuBarMenu>
+        <MenuBarMenu id="edit" label="Edit"><MenuItem id="undo">Undo</MenuItem></MenuBarMenu>
+      </MenuBar>
+    );
+    const { rerender, container } = render(bar());
+    expect(container.firstElementChild).toBe(screen.getByRole('menubar'));
+    expect(screen.getByRole('menubar')).toHaveClass('mine');
+    rerender(bar('Agents: on'));
+    const agents = screen.getByRole('button', { name: 'Agents: on' });
+    expect(screen.getByRole('menubar')).not.toContainElement(agents);
+    expect(container.firstElementChild).toHaveClass('datum-menubar-row', 'mine');
+    await user.tab();
+    await user.keyboard('{End}{ArrowRight}');
+    expect(screen.getByRole('menuitem', { name: 'File' })).toHaveFocus();
+    await user.keyboard('a');
+    expect(screen.getByRole('menuitem', { name: 'File' })).toHaveFocus();
+    await user.tab();
+    expect(agents).toHaveFocus();
   });
 
   it('moves between titles with the arrow keys, Home, End and a letter, and returns to the last one', async () => {

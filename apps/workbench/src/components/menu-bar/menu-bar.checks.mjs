@@ -3,9 +3,63 @@ import { AxeBuilder } from '@axe-core/playwright';
 // The Menu bar's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running dev
 // server. Its helpers come from there, so every check prints and counts as the others do.
 export default async function menuBarChecks({ hash, check, open, engine: run, enginesToCompare }) {
+  // --- What stands at its end (decisions/0080, #337) ---------------------------------------------
+  for (const [density, dir, height] of [['compact', 'ltr', 24], ['comfortable', 'ltr', 32], ['touch', 'ltr', 48], ['compact', 'rtl', 24]]) {
+    const page = await open(hash({ page: 'components', density, dir }));
+    const ends = page.getByTestId('menubar-ends');
+    await ends.scrollIntoViewIfNeeded();
+    const at = `${density}, ${dir}`;
+    const bars = await ends.evaluate((el) => [...el.querySelectorAll('.datum-menubar-row')].map((row) => {
+      // The baseline of an element's text: an empty inline box beside it has its foot there. Both go in one inline box of
+      // their own, since a title is a flex box, where the probe would be an item and stand in the middle.
+      const baseline = (e) => {
+        const line = document.createElement('span');
+        const probe = Object.assign(document.createElement('span'), { style: 'display:inline-block' });
+        const text = [...e.childNodes];
+        e.append(line);
+        line.append(probe, ...text);
+        const y = probe.getBoundingClientRect().bottom;
+        e.append(...text);
+        line.remove();
+        return y;
+      };
+      const title = row.querySelector('.datum-menubar-item');
+      const button = row.querySelector('.datum-statusbar-button');
+      const [t, b, r] = [title, button, row].map((e) => e.getBoundingClientRect());
+      const end = row.querySelector('.datum-menubar-end').getBoundingClientRect();
+      const rtl = getComputedStyle(row).direction === 'rtl';
+      const label = button.querySelector('.datum-statusbar-button-label').getBoundingClientRect();
+      return { heights: [t.height, b.height], under: end.top >= row.querySelector('.datum-menubar').getBoundingClientRect().bottom - 0.5, off: baseline(button.firstElementChild) - baseline(title),
+        meta: baseline(button.firstElementChild) - baseline(row.querySelector('.datum-meta')), inset: rtl ? label.left - r.left : r.right - label.right, over: row.scrollWidth - row.clientWidth };
+    }));
+    check(`menu bar end: its button is a title's height (${at})`, bars.every((b) => b.heights.every((h) => Math.abs(h - height) < 0.6)), JSON.stringify(bars));
+    check(`menu bar end: its words are on the titles' baseline, 12px from the end (${at})`,
+      !bars[0].under && Math.abs(bars[0].off) < 0.6 && Math.abs(bars[0].meta) < 0.6 && bars.every((b) => Math.abs(b.inset - 12) < 0.6), JSON.stringify(bars));
+    check(`menu bar end: narrow, it drops whole under the titles (${at})`, bars[1].under && bars[2].under && bars.every((b) => b.over <= 0), JSON.stringify(bars));
+    await page.context().close();
+  }
+  {
+    const page = await open(hash({ page: 'compositions' }));
+    const row = page.locator('.wb-diagram-workspace .datum-menubar-row');
+    await row.scrollIntoViewIfNeeded();
+    await row.locator('.datum-menubar-item').first().focus();
+    await page.keyboard.press('ArrowDown');
+    await page.getByRole('menu').first().waitFor();
+    await page.keyboard.press('Tab');
+    const agents = row.getByRole('button', { name: 'Agents: on' });
+    const reached = await agents.evaluate((el) => new Promise((done) => { setTimeout(() => done(el === document.activeElement), 200); }));
+    await page.keyboard.press('Enter');
+    await page.getByRole('dialog', { name: 'Connect an agent' }).waitFor();
+    // Shown a frame before it takes the focus: an Escape in between goes to the page, which a person cannot do.
+    await page.waitForFunction(() => document.activeElement?.closest('[role="dialog"]'));
+    await page.keyboard.press('Escape');
+    const back = await page.waitForFunction((el) => el === document.activeElement, await agents.elementHandle(), { timeout: 3000 }).then(() => true, () => false);
+    check('menu bar end: Tab from an open menu reaches it, Enter opens its dialog, and Escape returns to it', reached && back, JSON.stringify({ reached, back }));
+    await page.context().close();
+  }
   {
     const page = await open(hash({ page: 'components' }));
-    const bar = page.locator('.wb-menubar-demo');
+    const bar = page.locator('.wb-menubar-demo').first();
     await bar.evaluate((el) => el.scrollIntoView({ block: 'start' }));
     const said = () => page.evaluate(() => {
       const el = document.activeElement;

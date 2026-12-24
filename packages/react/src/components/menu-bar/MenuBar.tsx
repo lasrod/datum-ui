@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type F
 import { MenuTrigger, Popover as AriaPopover, Pressable } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
 import { quietFocusReturn, useInputTracking } from '../../focusReturn';
-import { cx, isRtl, nextIndex } from '../../internal';
+import { cx, isGiven, isRtl, nextIndex } from '../../internal';
 import { MenuActionContext, MenuLeaveContext, MenuList, MnemonicMark, type MenuAction } from '../../menuList';
 import { mnemonicKey, mnemonicOf, nextMnemonic } from '../../mnemonic';
 import { OVERLAY_OFFSET } from '../../trigger';
@@ -24,6 +24,13 @@ type MenuBarProps = {
   label: string;
   /** `MenuBarMenu`s, in order. */
   children: ReactNode;
+  /**
+   * What stands at the bar's end, outside the menu bar (decisions/0080): a `StatusBarButton` whose standing state opens
+   * its dialog, such as "Agents: on", and a `.datum-meta` such as a file's name. Tab reaches it after the titles, whose
+   * keys never do. It says nothing by itself: a change is said in the product's own polite region.
+   */
+  end?: ReactNode;
+  /** A class on the bar, or with `end` on the row that holds both. */
   className?: string;
 };
 
@@ -37,7 +44,7 @@ type MenuBarProps = {
  * It is drawn in the page, not by the platform, so it is the same in a browser and in a
  * desktop shell. A shortcut on an item is text: binding the key is the application's.
  */
-export function MenuBar({ label, children, className }: MenuBarProps) {
+export function MenuBar({ label, children, end, className }: MenuBarProps) {
   const ref = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState<MenuBarState['open']>(null);
@@ -136,14 +143,15 @@ export function MenuBar({ label, children, className }: MenuBarProps) {
     all[index]?.focus();
   };
 
-  return (
+  const bar = (
     <MenuBarContext.Provider value={{ open, setOpen }}>
       {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- a composite: its one Tab stop is a title */}
-      <div ref={ref} role="menubar" aria-label={label} className={cx('datum-menubar', className)} onKeyDown={onKeyDown} onFocus={onFocus}>
+      <div ref={ref} role="menubar" aria-label={label} className={cx('datum-menubar', !isGiven(end) && className)} onKeyDown={onKeyDown} onFocus={onFocus}>
         {children}
       </div>
     </MenuBarContext.Provider>
   );
+  return isGiven(end) ? <div className={cx('datum-menubar-row', className)}>{bar}<div className="datum-menubar-end">{end}</div></div> : bar;
 }
 
 type MenuBarMenuProps = {
