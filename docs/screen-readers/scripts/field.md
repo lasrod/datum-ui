@@ -43,6 +43,10 @@ language", "Field action". Also the screen http://localhost:5180/#page=screen-la
 13. **Do:** press Escape while the new item is empty. **Expect:** the item goes and focus is back on "Add a
     description". In "the list cannot grow": "Add a description, button, unavailable, Descriptions, This specimen
     holds up to 2 descriptions"; Enter says the reason, adds nothing.
+14. **Do:** under "Field with suggestions", Tab to the live "Approval status". **Expect:** "Approval status, combo box,
+    editable, Draft, collapsed". Down: "expanded", then "Draft, selected, 1 of 4"; Down: "In review, 2 of 4".
+15. **Do:** Enter. **Expect:** the list closes and the new text is read, or is read with NVDA+Up: note which. Then type a
+    word of your own: the letters are read, and nothing about the list.
 
 ## Results
 
@@ -67,3 +71,5 @@ Write what was said, word for word where it matters, then pass / fail.
 | 11 | | | | |
 | 12 | | | | |
 | 13 | | | | |
+| 14 | | | | |
+| 15 | | | | |

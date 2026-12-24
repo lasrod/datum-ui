@@ -186,6 +186,32 @@ check('a table\'s list in a cell: items a screen reader counts, references at on
 check('a table\'s sort buttons are Tab stops without script', await page.evaluate(() =>
   [...document.querySelectorAll('#sources .datum-table-sort')].every((button) => button.tabIndex === 0)));
 
+// Suggestions in plain HTML (decisions/0081): the list under the field, the keys in the input, a press that keeps the focus.
+{
+  const field = page.locator('#approval');
+  const now = () => field.evaluate((el) => ({ value: el.value, open: document.getElementById('approval-list').matches(':popover-open'), expanded: el.getAttribute('aria-expanded'), active: document.getElementById(el.getAttribute('aria-activedescendant'))?.textContent ?? null, focused: el === document.activeElement }));
+  await field.focus();
+  const before = await now();
+  await page.keyboard.press('ArrowDown');
+  const opened = await now();
+  const placed = await page.evaluate(() => {
+    const group = document.getElementById('approval-group').getBoundingClientRect();
+    const list = document.getElementById('approval-list').getBoundingClientRect();
+    return { gap: list.top - group.bottom, start: list.left - group.left, wider: list.width >= group.width - 0.5 };
+  });
+  check('suggestions open under the field on ↓, not on focus, on the value it has', !before.open && opened.open && opened.expanded === 'true' && opened.active === 'Draft' && opened.focused && Math.abs(placed.gap - 4) <= 1 && Math.abs(placed.start) <= 1 && placed.wider, JSON.stringify({ opened, placed }));
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const chosen = await now();
+  await page.keyboard.press('ControlOrMeta+z');
+  const undone = await now();
+  check('a suggestion is typed in by Enter, and undo takes it back', chosen.value === 'In review' && !chosen.open && undone.value === 'Draft', JSON.stringify({ chosen, undone }));
+  await page.locator('#approval-group .datum-input-suggest').click();
+  await page.locator('#approval-list [role="option"]', { hasText: 'Approved' }).click();
+  const pressed = await now();
+  check('a press on the chevron and on a suggestion keeps the focus in the field', pressed.value === 'Approved' && pressed.focused && !pressed.open, JSON.stringify(pressed));
+}
+
 // The select in plain HTML: the field is a field, its list opens under it at least as wide,
 // a click chooses, and an option that cannot be chosen does nothing.
 {

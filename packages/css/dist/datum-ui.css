@@ -1324,6 +1324,60 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The usual values a text may take, offered from a chevron at the field's end (decisions/0081). The field keeps the
+   * focus and its keys; the list is a select's (select.css). The chevron is a select's too, in the same place, so the
+   * two line up down a form.
+   *
+   *   <div class="datum-input-group">
+   *     <input class="datum-input" id="s" role="combobox" aria-autocomplete="none" aria-haspopup="listbox"
+   *            aria-expanded="false" autocomplete="off">
+   *     <button type="button" class="datum-input-suggest" tabindex="-1" aria-labelledby="s-label"
+   *             aria-haspopup="listbox" aria-expanded="false"></button>
+   *   </div>
+   *
+   * Open, the input has aria-controls (the listbox) and aria-activedescendant (its option with data-active). */
+  .datum-input-suggest {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: none;
+    inline-size: var(--datum-control-height);
+    margin: 0;
+    padding: 0 var(--datum-space-8);
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    cursor: pointer;
+  }
+
+  .datum-input-suggest::after {
+    content: "";
+    flex: none;
+    inline-size: 7px;
+    block-size: 7px;
+    margin-inline: var(--datum-space-4);
+    border-inline-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
+    border-block-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
+    rotate: 45deg;
+    translate: 0 -2px;
+  }
+
+  .datum-input-suggest:dir(rtl)::after {
+    rotate: -45deg;
+  }
+
+  .datum-input-suggest:is(:hover, [aria-expanded="true"])::after {
+    border-color: var(--datum-text-primary);
+  }
+
+  .datum-input-suggest:disabled {
+    cursor: not-allowed;
+  }
+
+  .datum-input-suggest:disabled::after {
+    border-color: var(--datum-text-disabled);
+  }
+
   .datum-input-unit {
     display: flex;
     align-items: center;
@@ -1336,6 +1390,14 @@
   }
 
   @media (forced-colors: active) {
+    .datum-input-suggest::after {
+      border-color: CanvasText;
+    }
+
+    .datum-input-suggest:disabled::after {
+      border-color: GrayText;
+    }
+
     .datum-input:disabled {
       color: GrayText;
     }
@@ -2943,8 +3005,8 @@
     text-align: end;
   }
 
-  .datum-select-option:hover,
-  .datum-select-option:focus {
+  /* data-active: the option a field's keys are on, while the focus stays in the field (field.css). */
+  .datum-select-option:is(:hover, :focus, [data-active]) {
     background: var(--datum-surface-hover);
   }
 
@@ -2952,7 +3014,7 @@
     background: var(--datum-surface-pressed);
   }
 
-  .datum-select-option:focus-visible {
+  .datum-select-option:is(:focus-visible, [data-active]) {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: calc(-1 * var(--datum-focus-width));
   }
@@ -2984,8 +3046,7 @@
       border-color: GrayText;
     }
 
-    .datum-select-option:hover,
-    .datum-select-option:focus {
+    .datum-select-option:is(:hover, :focus, [data-active]) {
       outline: var(--datum-focus-width) solid Highlight;
       outline-offset: calc(-1 * var(--datum-focus-width));
     }
@@ -5346,8 +5407,13 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* A number reads left to right in a right-to-left page too, as a quantity does (decisions/0074); its lines still end
+   * at the page's end. */
   .datum-table-cell[data-align="end"] > .datum-table-cell-text {
     flex: 0 1 auto;
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: match-parent;
   }
 
   .datum-table-cell > svg {

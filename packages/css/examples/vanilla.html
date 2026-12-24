@@ -241,6 +241,25 @@
           </dd>
         </div>
       </dl>
+      <!-- A field that offers a few usual values beside any text (decisions/0081). The focus stays in the input; the list
+           is a select's, in a manual popover, so that the script, not the browser, says when it closes. -->
+      <div class="datum-field" style="margin-block-start: 8px">
+        <label class="datum-field-label" id="approval-label" for="approval">Approval status</label>
+        <div class="datum-input-group" id="approval-group" style="anchor-name: --approval">
+          <input class="datum-input" id="approval" value="Draft" role="combobox" aria-autocomplete="none" aria-haspopup="listbox"
+                 aria-expanded="false" autocomplete="off">
+          <button type="button" class="datum-input-suggest" tabindex="-1" aria-labelledby="approval-label"
+                  aria-haspopup="listbox" aria-expanded="false"></button>
+        </div>
+      </div>
+      <div class="datum-popover" popover="manual" id="approval-list" data-kind="listbox"
+           style="position: fixed; position-anchor: --approval; position-area: block-end span-inline-end; inset: auto; margin: 4px 0 0; min-inline-size: anchor-size(inline)">
+        <div class="datum-select-list" role="listbox" id="approval-options" aria-labelledby="approval-label">
+          <div class="datum-select-option" role="option" id="approval-1" aria-selected="true"><span class="datum-select-option-label">Draft</span></div>
+          <div class="datum-select-option" role="option" id="approval-2" aria-selected="false"><span class="datum-select-option-label">In review</span></div>
+          <div class="datum-select-option" role="option" id="approval-3" aria-selected="false"><span class="datum-select-option-label">Approved</span></div>
+        </div>
+      </div>
       <!-- The one surface every reason on this page shows on: a tooltip in a manual popover, hidden
            from assistive technology, which has the reason as the control's description. The script
            fills it and anchors it to the control it is shown for. -->
@@ -746,6 +765,59 @@
 
     // The select: aria-expanded follows the popover, and a click on an option that can be chosen
     // chooses it. Arrow keys and typeahead would be the page's too.
+    // Suggestions: the keys are the input's, and choosing types the value in, so undo takes it back.
+    {
+      const field = document.getElementById('approval');
+      const chevron = field.nextElementSibling;
+      const list = document.getElementById('approval-list');
+      const options = [...list.querySelectorAll('[role="option"]')];
+      let active = -1;
+      const point = (index) => {
+        active = index;
+        options.forEach((option, i) => option.toggleAttribute('data-active', i === index));
+        if (index < 0) field.removeAttribute('aria-activedescendant');
+        else field.setAttribute('aria-activedescendant', options[index].id);
+      };
+      const isOpen = () => list.matches(':popover-open');
+      const show = (open, index = -1) => {
+        if (open !== isOpen()) list.togglePopover(open);
+        for (const el of [field, chevron]) el.setAttribute('aria-expanded', String(open));
+        if (open) field.setAttribute('aria-controls', 'approval-options');
+        else field.removeAttribute('aria-controls');
+        point(open ? index : -1);
+      };
+      const mark = () => options.forEach((option) => option.setAttribute('aria-selected', String(option.textContent === field.value)));
+      const choose = (option) => {
+        show(false);
+        field.focus();
+        field.select();
+        document.execCommand('insertText', false, option.textContent);
+      };
+      field.addEventListener('keydown', (event) => {
+        if (event.isComposing || event.keyCode === 229) return;
+        const down = event.key === 'ArrowDown';
+        if (down || event.key === 'ArrowUp') {
+          const match = options.findIndex((option) => option.textContent === field.value);
+          if (event.altKey) show(down);
+          else if (!isOpen()) show(true, match >= 0 ? match : down ? 0 : options.length - 1);
+          else point(active < 0 ? (down ? 0 : options.length - 1) : (active + (down ? 1 : options.length - 1)) % options.length);
+        } else if (event.key === 'Escape' && isOpen()) show(false);
+        else if (event.key === 'Enter' && active >= 0) choose(options[active]);
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+      });
+      field.addEventListener('input', () => { mark(); point(-1); });
+      field.addEventListener('blur', () => show(false));
+      // A press never takes the focus from the field, so a text half typed is not committed on the way.
+      for (const el of [chevron, list]) el.addEventListener('mousedown', (event) => event.preventDefault());
+      chevron.addEventListener('click', () => { field.focus(); show(!isOpen()); });
+      list.addEventListener('click', (event) => {
+        const option = event.target.closest('[role="option"]');
+        if (option) choose(option);
+      });
+    }
+
     const sky = document.getElementById('sky');
     const skyList = document.getElementById('sky-list');
     skyList.addEventListener('toggle', (event) => {

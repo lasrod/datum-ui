@@ -44,4 +44,7 @@ right-to-left language yet; the products may.
 
 - The right-to-left run of `interact.mjs` (`rtl-and-forced-colours.mjs`) checks that a negative and a grouped value
   in a quantity are drawn in their characters' order, so this cannot silently come back.
-- A number drawn as plain text elsewhere, such as a table cell, is not covered: it is listed in `docs/backlog.md`.
+- A number drawn as plain text elsewhere is not covered: it is listed in `docs/backlog.md`.
+
+**Added by #63 (2026-12-24).** The text of an end-aligned table cell (`data-align="end"`) is the same isolate: such a
+column holds numbers. The check walks every page of the workbench, not the Studio screen alone.

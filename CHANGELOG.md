@@ -13,6 +13,8 @@ break the contract, and this file says how to migrate. See
 - `DisclosureList` and `Disclosure`: a list where each item unfolds, quieter than a `Section` each (#339,
   `docs/decisions/0078`).
 - `DocumentBlock`: a long text to read, such as a licence, whose lines wrap (#339, `docs/decisions/0079`).
+- `Field` `suggestions`: a few usual values offered beside any text a person types, from a chevron in the field (#359,
+  `docs/decisions/0081`).
 - `MenuBar` `end`: a standing state such as "Agents: on" at the bar's end, outside the menu bar, as tall as the titles and on
   their baseline (#337, `docs/decisions/0080`).
 
@@ -27,6 +29,8 @@ break the contract, and this file says how to migrate. See
 
 - `RadioList`: correcting a search no longer scrolls to the chosen choice, away from what the search finds. It scrolls
   there when the filter is cleared (#360).
+- `Table`: a signed or grouped number in an end-aligned cell keeps its characters' order in a right-to-left page, where
+  "1 280" was drawn with its groups exchanged (#63).
 
 ## 0.6.2
 

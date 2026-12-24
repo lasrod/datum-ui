@@ -1,9 +1,76 @@
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Copy, Trash2, Unlink } from 'lucide-react';
-import { Field, FieldAction, FieldCommand, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, languageName } from '@assurance-forge/datum-react';
-import { useCopy } from '../../lib/copy';
+import { Button, Dialog, Field, FieldAction, FieldCommand, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, languageName } from '@assurance-forge/datum-react';
+import { COPY, useCopy } from '../../lib/copy';
 import { Block, Example, Matrix } from '../../lib/specimen';
 import { FieldActionList } from './FieldActionListSpecimen';
+
+/* --- Field with suggestions (decisions/0081) ------------------------------------ */
+
+const APPROVAL = {
+  en: { label: 'Approval status', values: ['Draft', 'In review', 'Approved', 'Released'], hint: 'Your own words, or one of the usual ones.', error: 'Enter a status.', free: 'Signed off by the board',
+    none: 'Nothing committed yet.', committed: (text: string) => `Committed: ${text || '(empty)'}`, open: 'Edit status…', close: 'Close' },
+  ja: { label: '承認状況', values: ['下書き', 'レビュー中', '承認済み', 'リリース済み'], hint: '自由に入力するか、よく使う値から選びます。', error: '状況を入力してください。', free: '委員会で承認',
+    none: 'まだ確定していません。', committed: (text: string) => `確定：${text || '（空）'}`, open: '状況を編集…', close: '閉じる' },
+};
+const useApproval = () => APPROVAL[useCopy() === COPY.ja ? 'ja' : 'en'];
+
+/** Forces a state on the field's box, which draws it, once it has rendered. */
+function ForcedBox({ force, children }: { force?: string; children: ReactNode }) {
+  return <div ref={(el) => { if (force) el?.querySelector('.datum-input-group')?.setAttribute('data-force', force); }}>{children}</div>;
+}
+
+function SuggestionStates() {
+  const c = useCopy();
+  const w = useApproval();
+  const rows: Array<[string, (disabled?: boolean) => ReactNode]> = [
+    ['a usual value', (disabled) => <Field label={w.label} suggestions={w.values} defaultValue={w.values[1]} disabled={disabled} />],
+    ['any other text', (disabled) => <Field label={w.label} suggestions={w.values} defaultValue={w.free} hint={w.hint} disabled={disabled} />],
+    ['invalid', (disabled) => <Field label={w.label} suggestions={w.values} error={w.error} errorLabel={c.levels.error} disabled={disabled} />],
+  ];
+  return (
+    <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: PROSE_STATES.length }} data-testid="suggestion-states">
+      <span />
+      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {rows.map(([name, field]) => (
+        <Fragment key={name}><span className="wb-matrix-head">{name}</span>{PROSE_STATES.map(([state, how]) => <ForcedBox key={state} force={how.force}>{field(how.disabled)}</ForcedBox>)}</Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** A product's own commit: Enter or leaving takes the text, Escape puts the last one back. */
+function SuggestionDemo({ id }: { id?: string }) {
+  const w = useApproval();
+  const [stored, setStored] = useState(w.values[0]!);
+  const [draft, setDraft] = useState(stored);
+  const [times, setTimes] = useState(0);
+  const commit = () => { if (draft !== stored) { setStored(draft); setTimes((n) => n + 1); } };
+  return (
+    <div data-testid={id ? undefined : 'suggestion-demo'} style={{ inlineSize: '16rem', maxInlineSize: '100%' }}>
+      <Field id={id} label={w.label} suggestions={w.values} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Enter') commit();
+          if (event.key === 'Escape' && draft !== stored) { event.stopPropagation(); setDraft(stored); }
+        }} />
+      <p className="datum-meta" data-times={times}>{times ? w.committed(stored) : w.none}</p>
+    </div>
+  );
+}
+
+function SuggestionDialog() {
+  const w = useApproval();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{w.open}</Button>
+      <Dialog title={w.label} open={open} onOpenChange={setOpen} initialFocus="suggestion-in-dialog" actions={(close) => <Button onClick={close}>{w.close}</Button>}>
+        <SuggestionDemo id="suggestion-in-dialog" />
+      </Dialog>
+    </>
+  );
+}
 
 /* --- Multi-line field (decisions/0042) ------------------------------------------ */
 
@@ -357,6 +424,13 @@ export function FieldSpecimen() {
         </Example>
       </Block>
 
+      <Block title="Field with suggestions" note="A text that may be anything, with a few usual values offered (decisions/0081). A select's chevron in the field says that values are here; ↓ or a press on it opens the list, and typing or focus alone never does. All of them are offered whatever is typed. One chosen is typed for the person, so Ctrl+Z takes it back, and Enter and leaving commit it as they do any text. Where only these values are allowed, use a select.">
+        <SuggestionStates />
+        <div className="wb-row">
+          <Example caption="live: what the product hears"><SuggestionDemo /></Example>
+          <Example caption="in a dialog: Escape closes the list first"><SuggestionDialog /></Example>
+        </div>
+      </Block>
       <Block title="Multi-line field" note="Prose: Field with multiline. It keeps its box, and grows with its text from 3 lines to 10, then scrolls inside the box, so a long text never pushes the hint and the next field out of reach. No resize grip: a box widened by hand would leave its dock. Its first line sits where a single-line field's text sits, so one line is one control tall. Where the browser cannot size a field to its content it keeps 3 lines and scrolls. Below it, FieldLabel as the label cell of a product's own label | field grid: each label's line is on its field's first line, and the mark's hit area stays in the label column.">
         <MultilineMatrix />
         <FieldLabelGrid />

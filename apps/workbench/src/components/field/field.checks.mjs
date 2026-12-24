@@ -1,6 +1,91 @@
 // Field's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running dev
 // server. Its helpers come from there, so every check prints and counts as the others do.
 export default async function fieldChecks({ hash, check, open, enginesToCompare }) {
+  // Suggestions right to left, by `dir` alone: the list reads and hangs as its field does.
+  {
+    const page = await open(hash({ page: 'components', dir: 'rtl' }));
+    const field = page.getByTestId('suggestion-demo').getByRole('combobox');
+    await field.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await field.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.getByRole('listbox', { name: 'Approval status' }).waitFor();
+    const drawn = await page.evaluate(() => {
+      const group = document.activeElement.closest('.datum-input-group').getBoundingClientRect();
+      const option = document.querySelector('.datum-select-option[data-active]');
+      const list = option.closest('.datum-popover').getBoundingClientRect();
+      const label = option.querySelector('.datum-select-option-label');
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      return { edge: list.right - group.right, start: list.right - text.getBoundingClientRect().right, direction: getComputedStyle(option).direction };
+    });
+    check('suggestions: right to left the list hangs from the field\'s right edge and its words start there', Math.abs(drawn.edge) < 1 && drawn.start < 48 && drawn.direction === 'rtl', JSON.stringify(drawn));
+    await page.context().close();
+  }
+  // Suggestions (decisions/0081, #359): the keys, the pointer, undo, and what the product hears.
+  for (const [density, width] of [['compact', 1280], ['touch', 390]]) {
+    const page = await open(hash({ page: 'components', density }), { viewport: { width, height: 800 } });
+    const at = `${density}, ${width}px`;
+    const demo = page.getByTestId('suggestion-demo');
+    await demo.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const field = demo.getByRole('combobox', { name: 'Approval status' });
+    const times = () => demo.locator('[data-times]').getAttribute('data-times');
+    const now = () => field.evaluate((el) => ({ value: el.value, open: el.getAttribute('aria-expanded'), active: document.getElementById(el.getAttribute('aria-activedescendant') ?? '')?.textContent ?? null, focused: el === document.activeElement }));
+    await field.focus();
+    check(`suggestions: focus opens nothing (${at})`, (await now()).open === 'false');
+    await page.keyboard.press('ArrowDown');
+    const list = page.getByRole('listbox', { name: 'Approval status' });
+    await list.waitFor();
+    const opened = await now();
+    const place = await page.evaluate(() => {
+      const box = document.querySelector('.datum-popover[data-kind="listbox"]:not(.wb-static-overlay)').getBoundingClientRect();
+      const group = document.activeElement.closest('.datum-input-group').getBoundingClientRect();
+      const chevron = document.activeElement.nextElementSibling.getBoundingClientRect();
+      const active = getComputedStyle(document.querySelector('.datum-select-option[data-active]'));
+      return { left: box.left - group.left, wide: box.width - group.width, gap: box.top - group.bottom, inside: box.right <= innerWidth && box.bottom <= innerHeight, chevron: [chevron.width, chevron.height], group: group.height, ring: active.outlineStyle };
+    });
+    check(`suggestions: ↓ opens the list on the value it has, under the field and as wide (${at})`,
+      opened.open === 'true' && opened.active === 'Draft' && opened.focused && Math.abs(place.left) < 1 && place.wide > -1 && Math.abs(place.gap - 4) < 1.5 && place.inside && place.ring === 'solid', JSON.stringify({ opened, place }));
+    check(`suggestions: the chevron is a control's height across (${at})`, place.chevron[0] >= { compact: 32, touch: 48 }[density] - 0.5 && place.chevron[1] >= 24, JSON.stringify(place));
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    const chosen = await now();
+    check(`suggestions: Enter types the value, closes, and commits nothing yet (${at})`, chosen.value === 'In review' && chosen.open === 'false' && chosen.focused && await times() === '0', JSON.stringify(chosen));
+    await page.keyboard.press('ControlOrMeta+z');
+    const undone = await now();
+    check(`suggestions: undo takes a chosen value back (${at})`, undone.value === 'Draft', JSON.stringify(undone));
+    // By the pointer, from a text half typed: nothing is committed until the field is left.
+    await field.fill('half ty');
+    await demo.locator('.datum-input-suggest').click();
+    await list.getByRole('option', { name: 'Released' }).click();
+    const pressed = await now();
+    check(`suggestions: a press on the chevron and on a value keeps the focus and commits nothing (${at})`, pressed.value === 'Released' && pressed.focused && await times() === '0', JSON.stringify(pressed));
+    await page.keyboard.press('Enter');
+    check(`suggestions: the next Enter commits it, as typed (${at})`, await times() === '1' && (await demo.locator('[data-times]').textContent()) === 'Committed: Released');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Tab');
+    const left = await now();
+    check(`suggestions: Tab closes the list and chooses nothing (${at})`, left.value === 'Released' && left.open === 'false' && !left.focused, JSON.stringify(left));
+    // In a dialog: one Escape each for the list, the text and the dialog.
+    await page.getByRole('button', { name: 'Edit status…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Approval status' });
+    const inside = dialog.getByRole('combobox');
+    await inside.waitFor();
+    await page.waitForFunction(() => document.activeElement?.id === 'suggestion-in-dialog');
+    await page.keyboard.type('x');
+    await page.keyboard.press('ArrowDown');
+    await list.waitFor();
+    const reachable = await list.evaluate((el) => !el.closest('[aria-hidden="true"], [inert]'));
+    await page.keyboard.press('Escape');
+    const first = [await list.count(), await dialog.count(), await inside.inputValue()];
+    await page.keyboard.press('Escape');
+    const second = [await dialog.count(), await inside.inputValue()];
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+    const order = JSON.stringify([first, second, await dialog.count()]);
+    check(`suggestions: in a dialog Escape closes the list, then puts the text back, then closes the dialog (${at})`, reachable && order === JSON.stringify([[0, 1, 'Draftx'], [1, 'Draft'], 0]), order);
+    await page.context().close();
+  }
   // Field in a language: the name a browser computes, lang, and a status that drops when there is no room.
   {
     const page = await open(hash({ page: 'components' }));

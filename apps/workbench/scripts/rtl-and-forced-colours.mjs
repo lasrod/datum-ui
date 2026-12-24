@@ -243,35 +243,43 @@ export default async function rtlAndForcedColoursChecks({ hash, check, open, che
 
   // --- Right to left: a number keeps its characters' order (decisions/0074) -------------------------------------
   {
-    const page = await open(hash({ page: 'screen-studio', dir: 'rtl' }));
-    const numbers = await page.evaluate(() => {
-      // A value with a sign or a group space is what the bidi algorithm reorders in a right-to-left paragraph.
-      const reorderable = /^[−-]|\d[\s\u2009\u202f]\d/;
-      const drawn = [...document.querySelectorAll('.datum-quantity-value, .datum-chart-value')]
-        .filter((el) => reorderable.test(el.textContent.trim()) && el.getClientRects().length)
-        .map((el) => {
-          // Its text, also where it is inside a reference's button.
-          const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) }).nextNode();
-          if (!text) return { text: el.textContent.trim(), inOrder: false };
-          const at = (i) => { const r = document.createRange(); r.setStart(text, i); r.setEnd(text, i + 1); return r.getBoundingClientRect().left; };
-          const value = text.textContent;
-          const first = value.search(/\S/);
-          const last = value.length - 1 - [...value].reverse().join('').search(/\S/);
-          return { text: value.trim(), inOrder: at(first) < at(last) };
+    const seen = { values: 0, cells: 0, inputs: 0 };
+    const out = [];
+    const loose = [];
+    for (const name of PAGES) {
+      const page = await open(hash({ page: name, dir: 'rtl' }));
+      const numbers = await page.evaluate(() => {
+        // A value with a sign or a group space is what the bidi algorithm reorders in a right-to-left paragraph.
+        const reorderable = /^[−-]|\d[\s\u2009\u202f]\d/;
+        const drawn = [...document.querySelectorAll('.datum-quantity-value, .datum-chart-value, .datum-table-cell[data-align="end"]')]
+          .filter((el) => reorderable.test(el.textContent.trim()) && el.getClientRects().length)
+          .map((el) => {
+            // Its text, also where it is inside a reference's button.
+            const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) }).nextNode();
+            if (!text) return { text: el.textContent.trim(), inOrder: false };
+            const at = (i) => { const r = document.createRange(); r.setStart(text, i); r.setEnd(text, i + 1); return r.getBoundingClientRect().left; };
+            const value = text.textContent;
+            const first = value.search(/\S/);
+            const last = value.length - 1 - [...value].reverse().join('').search(/\S/);
+            return { text: value.trim(), cell: el.matches('.datum-table-cell'), inOrder: at(first) < at(last) };
+          });
+        const inputs = [...document.querySelectorAll('.datum-quantity-input')].map((el) => {
+          const style = getComputedStyle(el);
+          return { value: el.value, isolated: style.direction === 'ltr' && style.unicodeBidi === 'isolate' };
         });
-      const inputs = [...document.querySelectorAll('.datum-quantity-input')].map((el) => {
-        const style = getComputedStyle(el);
-        return { value: el.value, isolated: style.direction === 'ltr' && style.unicodeBidi === 'isolate' };
+        return { drawn, inputs };
       });
-      return { drawn, inputs };
-    });
-    const out = numbers.drawn.filter((n) => !n.inOrder);
-    check('right to left, screen-studio: a signed or grouped number is drawn in its characters\' order, its sign first',
-      numbers.drawn.length >= 3 && out.length === 0, `${numbers.drawn.length} values; out of order: ${out.map((n) => n.text).join(', ')}`);
-    const loose = numbers.inputs.filter((n) => !n.isolated);
-    check('right to left, screen-studio: every quantity input is a left-to-right isolate',
-      numbers.inputs.length > 0 && loose.length === 0, `${numbers.inputs.length} inputs; not isolated: ${loose.map((n) => n.value).join(', ')}`);
-    await page.context().close();
+      seen.values += numbers.drawn.filter((n) => !n.cell).length;
+      seen.cells += numbers.drawn.filter((n) => n.cell).length;
+      seen.inputs += numbers.inputs.length;
+      out.push(...numbers.drawn.filter((n) => !n.inOrder).map((n) => `${name}: ${n.text}`));
+      loose.push(...numbers.inputs.filter((n) => !n.isolated).map((n) => `${name}: ${n.value}`));
+      await page.context().close();
+    }
+    check('right to left, every page: a signed or grouped number is drawn in its characters\' order, its sign first, in a table too',
+      seen.values >= 3 && seen.cells >= 3 && out.length === 0, `${seen.values} values, ${seen.cells} cells; out of order: ${out.join(', ')}`);
+    check('right to left, every page: every quantity input is a left-to-right isolate',
+      seen.inputs > 0 && loose.length === 0, `${seen.inputs} inputs; not isolated: ${loose.join(', ')}`);
   }
 
   // --- Forced colours: what a state shows survives, in a system colour -------------------------------------------

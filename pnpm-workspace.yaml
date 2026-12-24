@@ -1,3 +1,8 @@
 packages:
   - packages/*
   - apps/*
+
+# jsdom 26, in the unit tests alone, asks for a parse5 with a known denial of service (Dependabot alert 11). A newer jsdom
+# names elements differently and fails 49 tests: take it on its own.
+overrides:
+  jsdom>parse5: ^8.1.1
