@@ -170,16 +170,18 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`). Alt+↑ moves from a row to its part, such as the line into it, and selects it; Alt+↓ back to the row. The part takes the row's place at its level and position, named by the product, and the other keys act from it as from its row; a root, or a row with no part, ignores Alt+↑ (`decisions/0068`) |
 | Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action, or on an `unavailable` row its reason, said, and nothing else (`decisions/0071`). ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`). F2, or Enter on a row with no action, moves into the row's links; ←/→, Home/End along them; Escape or F2 back to the row (`decisions/0046`) |
 | Section | one per header, then its toggletip's mark | Enter/Space toggle: a native `<details>`, or a heading holding a `<button aria-expanded>` (the APG accordion), which `Section` always renders. A mark after the title is beside the heading, never in it or the button: it never toggles, and Tab goes header, mark, body. Closed, the body is `hidden="until-found"`, so find in page opens it (`decisions/0041`) |
+| Disclosure list | one per row (native `<summary>`) | Enter or Space opens and closes; Tab goes on into an open row, then to the next (`decisions/0078`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
 | Progress bar, Steps | none | not interactive; the current or failed step is `aria-current="step"` |
 | External link | one each (native `<a href>`) | Enter opens it, in a new tab or through the product's `onOpen`; a tooltip with the address shows on keyboard focus where the text is not the address or is cut, and Escape dismisses it |
 | Code block | one each, whether or not it scrolls (`role="group"`) | ←/→ scroll it, as the browser does; Tab goes on, to its Copy (`decisions/0061`) |
+| Document block | one each, none with `maxRows={null}` (`role="group"`) | ↑/↓, PageUp/PageDown and Home/End scroll it, the browser's own (`decisions/0079`) |
 | Status-bar button | one each (native `<button>`) | Enter or Space opens its panel or popover; `aria-expanded` says which. Escape in a popover returns focus to it (`decisions/0037`) |
 | Status-bar message | its action, if it has one | Tab reaches the action after the message; when the action goes while focused, focus moves to the message that replaced it, and nowhere if there is none |
 | Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓, typeahead and an item's mnemonic (by `event.code`, before typeahead, running nothing, `decisions/0073`) move; Enter chooses; Escape closes and returns focus. On an item with a submenu, → or Enter opens it on its first item, and ← or Escape returns to the item. Enter or Space on an `unavailable` item with a `reason` shows it beside the menu and keeps the menu open; resting on it 300 ms shows it too. The first Escape closes a reason or a `help` text that is showing, however it opened, and keeps the menu; the next closes the submenu or menu. Tab and Shift+Tab run no item: they close the menu and its submenus and move on from the trigger, as Tab there would; inside a modal dialog they wrap as its trap does, and past the page's last stop the focus stays on the trigger (#273) |
 | Context menu | none of its own: the element it belongs to keeps its stop | the context-menu key or Shift+F10 opens it at the point the product gives (the selected node), on its first item; a right click at the pointer, on the menu. Then a menu's keys; Escape returns focus to the element, and Tab moves on from it (`decisions/0028-context-menu.md`) |
 | Menu bar | one for its titles (`role="menubar"`); it returns to the last focused | ←/→ move between titles and wrap, Home/End, a letter moves to the next title that starts with it, or to the next with that mnemonic, by `event.code` (`decisions/0073`). Enter, Space or ↓ opens a menu on its first item, ↑ on its last. In an open menu ←/→ open the neighbouring menu, Escape returns to the title, and Tab leaves the bar (mirrored in RTL; `decisions/0025-menu-bar.md`) |
-| Popover, Dialog | focus moves in | Tab inside; Escape closes and returns focus to what had it before; when that has gone, a dialog's `returnFocus` names where it goes. A dialog holds focus inside until it closes |
+| Popover, Dialog | focus moves in | Tab inside; Escape closes and returns focus to what had it before; when that has gone, a dialog's `returnFocus` names where it goes. A dialog holds focus inside until it closes. A dialog's body that scrolls is a stop, where ↑/↓, PageUp/PageDown and Home/End scroll it (`decisions/0077`) |
 | Tooltip | none of its own | shows on focus and hover of its trigger; Escape dismisses. A tooltip that only repeats its trigger's name, as an icon-only button's does, does not describe it (no `aria-describedby`), so the name is read once (#268) |
 | Toggletip | one (the mark) | Enter, Space or a click opens and pins it, again closes; focus stays on the mark and alone does not open it. Tab from an open one reaches its link, Tab past the link goes on after the mark and closes it, Shift+Tab returns. Escape closes (`decisions/0036-toggletip-and-consequence-popover.md`) |
 | Consequence popover, informing | Undo, reached by F6 | takes no focus; F6 moves to Undo and back, before a notice; Tab or Shift+Tab from Undo also goes back, and closes it; the next key, press, wheel or scroll closes it, and Escape. Ctrl+Z is the application's own (`decisions/0036`) |
@@ -235,6 +237,10 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   popover without one has none. Plain HTML points its `aria-describedby` at that paragraph.
 - A dialog's body is no wider than the dialog. What is wider, such as a `Table`, goes in a scroller of its own in the
   body, so the title and the actions stay in view (#203).
+- A dialog taller than the window scrolls its body between the title and the actions, which stay in view, with a thin line
+  at an edge only while content is hidden past it (`decisions/0077`, #339). While it scrolls the body is a Tab stop with
+  the dialog's name. In a window under 30rem tall the whole dialog scrolls. Plain HTML gives a body that can be long
+  `tabindex="0"`, `role="group"` and `aria-labelledby`.
 - Japanese in a dialog's title and sentences, a popover's sentences (the `<p>`s straight in it), a field's hint or error, a radio's description, a `Table`'s cells and a `Status`
   breaks between phrases, not inside a word, where the browser can tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root, or in a cell on the text itself.
 - **What a button in a modal dialog did** ("Pairing code copied.", "Could not copy.") is said beside it, in the dialog
@@ -419,6 +425,10 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   a person may want to put away are a `Section`. It is a class on a real heading, whose level the page picks. The parts
   follow each other, or each is in a `<section>` of its own; in another wrapper a heading gets no rule.
   In a dialog let them follow each other: a paragraph has the dialog's colour and spacing only straight in its body.
+- A list where each item unfolds, such as the licence of each component, is a `DisclosureList` of `Disclosure`s
+  (`.datum-disclosure-list`, `decisions/0078`, #339), not a `Section` each: list rows in regular weight, no line between
+  them, and no headings. Nothing interactive goes in a row. Put a filter over a list of more than about a hundred, since
+  every row is a Tab stop. A list whose items run something is a `ListBox` with `onAction`.
 - A `Section`'s title is a noun phrase that names what the section holds ("Current diagram", "Parameters"), never an
   imperative or a verb ("Open diagram"). It is the label of the button that toggles the section, so a screen reader
   says it as one ("Open diagram, button, expanded"), and a command there reads as a command (#304).
@@ -1112,6 +1122,18 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
 - **Copy is the product's button,** in a `.datum-action-row` 8px under it, with the result beside it (Overlays,
   `decisions/0060`). It copies the product's own string, with no line break added at the end, which would run a
   command as it is pasted. With several blocks each Copy's name says which, and starts with what is seen.
+
+## Document block
+
+A long text to read, such as a licence, as it was given (`DocumentBlock`, `.datum-document-block`, `decisions/0079`). A
+command, a configuration or a table drawn with spaces is a `CodeBlock`.
+
+- **Its lines wrap,** so it never scrolls sideways (WCAG 1.4.10). Its own line breaks and leading spaces are kept, and no
+  line is joined to the next.
+- **It grows to 16 lines, then scrolls** in its box. `maxRows` changes that, and `null` takes the limit away.
+- **It has a label,** which is its name; `hideLabel` where the words above already say it. It is one Tab stop, so a key can
+  scroll it; with no limit it is none.
+- **Give the text's `language`** where it is not the interface's (WCAG 3.1.2). It is not translated.
 
 ## Fields
 

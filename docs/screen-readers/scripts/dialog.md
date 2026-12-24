@@ -33,7 +33,9 @@ under them are static). Also the Diagram workspace's File > "Connect an agent…
    the name ("More information: Export settings" is a separate button reached by Tab).
 10. **Do:** on the compositions page, open "Choosing from a long list" through the Diagram workspace's Edit > "Add an
     away goal…". **Expect:** the dialog's name, then its hint as the only description; the table is not read out.
-11. **iOS:** open "Open alert dialog". **Expect:** VoiceOver starts inside it and cannot swipe out to the page.
+11. **Do:** in the Diagram workspace, File > "About this workbench…"; Tab. **Expect:** "About this workbench, grouping": the
+    part that scrolls, with the dialog's name. Whether saying the name twice is in the way is worth a note.
+12. **iOS:** open "Open alert dialog". **Expect:** VoiceOver starts inside it and cannot swipe out to the page.
 
 ## Results
 
@@ -56,3 +58,4 @@ Write what was said, word for word where it matters, then pass / fail.
 | 9 | | | | | |
 | 10 | | | | | |
 | 11 | | | | | |
+| 12 | | | | | |

@@ -3057,6 +3057,47 @@
     outline-offset: calc(-1 * var(--datum-stroke-structural));
   }
 }
+/* Document block: a long text to read, such as a licence, as it was given (decisions/0079). A command or a
+ * configuration is a code block (code-block.css), whose lines never wrap.
+ *
+ *   <div class="datum-field">
+ *     <span class="datum-field-label" id="l-label">Licence text</span>
+ *     <div class="datum-document-block" role="group" tabindex="0" aria-labelledby="l-label" lang="en" dir="ltr" translate="no">…</div>
+ *   </div>
+ *
+ * Its line breaks and leading spaces are the text's own, and a line too long for the box wraps, so it never scrolls
+ * sideways (WCAG 1.4.10). It grows to 16 lines, or what --datum-document-max-rows says, then scrolls: one Tab stop
+ * with a name, so the arrow keys can scroll it. With data-whole it is as tall as its text, and takes no tabindex.
+ */
+@layer datum.components {
+  .datum-document-block {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    /* Never most of a low window, where what holds it scrolls too. */
+    max-block-size: min(var(--datum-document-max-rows, 16) * 1lh + 2 * var(--datum-space-8) + 2 * var(--datum-stroke-structural), 60dvh);
+    padding: var(--datum-space-8);
+    overflow: auto;
+    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    border-radius: var(--datum-radius-control);
+    background: var(--datum-surface-canvas);
+    color: var(--datum-text-primary);
+    font-size: var(--datum-type-control-size);
+    line-height: var(--datum-type-control-line-height);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+    scrollbar-color: var(--datum-line-control) transparent;
+  }
+
+  .datum-document-block[data-whole] {
+    max-block-size: none;
+  }
+
+  .datum-document-block:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-stroke-structural));
+  }
+}
 /* Toolbar
  *
  *   <div class="datum-toolbar" role="toolbar" aria-label="Scenario">
@@ -3410,6 +3451,107 @@
      no room. Plain `hidden` is display: none anyway. */
   .datum-section-body[hidden] {
     padding: 0;
+  }
+}
+/* Disclosure list: a list where each item opens, such as the licence of each component a product uses
+ * (decisions/0078). Quieter than a Section, whose title heads a part of a page or panel.
+ *
+ *   <ul class="datum-disclosure-list" aria-label="Components">
+ *     <li><details class="datum-disclosure">
+ *       <summary class="datum-disclosure-header"><span class="datum-disclosure-label">abseil-cpp</span>
+ *         <span class="datum-disclosure-meta">Apache-2.0</span></summary>
+ *       <div class="datum-disclosure-body">…</div>
+ *     </details></li>
+ *   </ul>
+ *
+ * A native <details>: Enter, Space and the browser's find in page open it, with no script. Nothing interactive goes
+ * in the <summary>. Every row is a Tab stop, so put a filter over a list of more than about a hundred.
+ * The rows reach 8px past the text around the list on each side, so what holds it needs at least 8px of inline
+ * padding, as an inset list does (list.css).
+ */
+@layer datum.components {
+  .datum-disclosure-list {
+    margin: 0 calc(-1 * var(--datum-space-8));
+    padding: 0;
+    list-style: none;
+  }
+
+  .datum-disclosure-header {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+    min-block-size: var(--datum-list-row-height);
+    padding: var(--datum-optical-offset-2) var(--datum-space-8);
+    border-radius: var(--datum-radius-control);
+    color: var(--datum-text-primary);
+    font-size: var(--datum-type-control-size);
+    line-height: var(--datum-type-control-line-height);
+    font-weight: var(--datum-font-weight-regular);
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .datum-disclosure-header::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Section's chevron (panel-and-section.css), in the secondary colour a tree's toggle has. */
+  .datum-disclosure-header::before {
+    content: "";
+    flex: none;
+    inline-size: 7px;
+    block-size: 7px;
+    /* stylelint-disable-next-line declaration-property-value-disallowed-list -- centres the 7px chevron in its 13px. */
+    margin-inline: 3px;
+    border-inline-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
+    border-block-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
+    rotate: -45deg;
+    transition: rotate var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-disclosure[open] > .datum-disclosure-header::before {
+    rotate: 45deg;
+  }
+
+  /* Right to left the drawn sides are mirrored, so the turns are too (#300). */
+  .datum-disclosure-header:dir(rtl)::before {
+    rotate: 45deg;
+  }
+
+  .datum-disclosure[open] > .datum-disclosure-header:dir(rtl)::before {
+    rotate: -45deg;
+  }
+
+  /* As a list's name and kind (list.css): a name wraps, never truncates, and the meta gives way first. */
+  .datum-disclosure-label {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  .datum-disclosure-meta {
+    flex: 0 1000 auto;
+    text-align: end;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    word-break: keep-all;
+  }
+
+  .datum-disclosure-header:hover {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-disclosure-header:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  /* As wide as the row's text, so a document in it keeps its room. */
+  .datum-disclosure-body {
+    padding: var(--datum-space-4) var(--datum-space-8) var(--datum-space-12);
   }
 }
 /* Subject, commit and reference: what a panel is about, its pending changes, and a reference to the
@@ -5920,6 +6062,12 @@
  * be read out as it opens. With no such sentence, leave the attribute out (decisions/0053).
  *
  * Native <dialog> brings Escape and focus return.
+ *
+ * Taller than the window, its body scrolls between the title and the actions, which stay in view
+ * (decisions/0077); in a window under 30rem tall the whole dialog scrolls instead. Where the body can be long,
+ * make it a Tab stop with a name, so a key can scroll it in every browser. React does this while it scrolls:
+ *
+ *       <div class="datum-dialog-body" tabindex="0" role="group" aria-labelledby="t">…</div>
  */
 @layer datum.components {
   /* The surface every overlay shares (popover.css). */
@@ -6004,6 +6152,75 @@
     margin-block-start: 0;
   }
 
+  /* The title and the actions keep their place, and the body between them scrolls (decisions/0077). Not in a
+   * window so low, or zoomed so far, that they would leave it no room: there the whole dialog scrolls. */
+  @media (min-height: 30rem) {
+    /* On the content, never `display` on the dialog itself: that would show a closed <dialog>. */
+    .datum-dialog-content:has(> .datum-dialog-body) {
+      display: flex;
+      flex-direction: column;
+      max-block-size: calc(100dvh - 2 * var(--datum-space-24) - 2 * var(--datum-stroke-structural));
+    }
+
+    .datum-dialog-content > :not(.datum-dialog-body) {
+      flex: none;
+    }
+
+    /* Out to the dialog's edges and 5px into the gaps, given back as padding, so a control's focus ring at the
+     * body's edge is not cut and nothing in a short dialog moves. Its edge line is there always, unseen until
+     * content is hidden past it. */
+    .datum-dialog-content > .datum-dialog-body {
+      --_datum-dialog-edge-off: transparent;
+      --_datum-dialog-edge-on: var(--datum-line-divider);
+      --_datum-dialog-reach: calc(var(--datum-focus-reach) + var(--datum-stroke-structural));
+      position: relative; /* What it places absolutely, such as hidden text, scrolls with it (#151, #352). */
+      flex: 0 1 auto;
+      min-block-size: 0;
+      margin: calc(-1 * var(--_datum-dialog-reach)) calc(-1 * var(--datum-space-16));
+      padding: var(--datum-focus-reach) var(--datum-space-16);
+      overflow: auto;
+      scroll-padding-block: var(--_datum-dialog-reach);
+      border-block: var(--datum-stroke-structural) solid var(--_datum-dialog-edge-off);
+    }
+
+    .datum-dialog-body:focus-visible {
+      outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+
+    /* The lines, as a radio list's are (radio.css): neither keeps its last value when there is nothing left to
+     * scroll (#350). Without scroll-driven animation no line shows. */
+    @supports (animation-timeline: scroll()) {
+      .datum-dialog-content > .datum-dialog-body {
+        animation: datum-dialog-edge-top linear both, datum-dialog-edge-bottom linear both;
+        animation-timeline: scroll(self block), scroll(self block);
+        animation-range: 0 calc(100% + 1px), 0 100%;
+      }
+    }
+  }
+
+  @keyframes datum-dialog-edge-top {
+    0% {
+      border-block-start-color: var(--_datum-dialog-edge-off);
+    }
+
+    0.01%,
+    100% {
+      border-block-start-color: var(--_datum-dialog-edge-on);
+    }
+  }
+
+  @keyframes datum-dialog-edge-bottom {
+    0%,
+    99.99% {
+      border-block-end-color: var(--_datum-dialog-edge-on);
+    }
+
+    100% {
+      border-block-end-color: var(--_datum-dialog-edge-off);
+    }
+  }
+
   .datum-dialog-actions {
     display: flex;
     flex-wrap: wrap;
@@ -6029,6 +6246,12 @@
   }
 
   @media (forced-colors: active) {
+    /* A transparent border is drawn there: the ground's own colour hides it instead. */
+    .datum-dialog-content > .datum-dialog-body {
+      --_datum-dialog-edge-off: Canvas;
+      --_datum-dialog-edge-on: CanvasText;
+    }
+
     .datum-dialog-scrim {
       forced-color-adjust: none;
       background: color-mix(in srgb, Canvas 72%, transparent);
@@ -6570,9 +6793,10 @@
     --_datum-toggletip-ring-inset: var(--datum-focus-width);
   }
 
-  /* A dialog's title line has its body 12px under it: the hit area is 8px above and below the line at most. */
+  /* A dialog's title line has its body 12px under it, whose scroll area starts 5px higher (dialog.css): the hit area
+     is 4px above and below the line at most, clear of it also where the glyph sits low on the line. */
   .datum-dialog-title-row {
-    --_datum-toggletip-hit-block: min(var(--datum-list-row-height), var(--datum-type-prose-line-height) + 2 * var(--datum-space-8));
+    --_datum-toggletip-hit-block: min(var(--datum-list-row-height), var(--datum-type-prose-line-height) + 2 * var(--datum-space-4));
   }
 
   /* A checkbox: after its label, which is a target of its own, so the hit area starts where the label

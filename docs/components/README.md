@@ -64,6 +64,8 @@ Pages are added family by family, as each component moves to its own folder (#60
 - [Checkbox](checkbox.md)
 - [Choice field](choice-field.md)
 - [Code block](code-block.md)
+- [Document block](document-block.md)
+- [Disclosure list](disclosure-list.md)
 - [Consequence popover](consequence-popover.md)
 - [Context menu](context-menu.md)
 - [Dialog](dialog.md)

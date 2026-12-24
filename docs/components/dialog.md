@@ -8,10 +8,11 @@ stop.
 
 - `.datum-dialog-scrim`: the page receding behind it, in the canvas's colour (a `<dialog>`'s `::backdrop` without
   React).
-- `.datum-dialog`: the surface every overlay shares, at most 28rem wide, scrolling past the window's height.
+- `.datum-dialog`: the surface every overlay shares, at most 28rem wide and as tall as the window allows.
 - `.datum-dialog-content`: the `role="dialog"` or `alertdialog`, named by its title.
 - `.datum-dialog-title`, a heading; `.datum-dialog-title-row` round it where a toggletip's mark follows it.
-- `.datum-dialog-body`: paragraphs and what follows them, 8px apart, no wider than the dialog.
+- `.datum-dialog-body`: paragraphs and what follows them, 8px apart, no wider than the dialog. Too tall for the window, it
+  scrolls between the title and the actions (`decisions/0077`).
 - `.datum-dialog-actions`: the buttons, at the end, the main action last; a `.datum-action-result` before them where a
   button's result is said (`decisions/0060`).
 
@@ -23,13 +24,17 @@ takes the system's colours.
 
 The Dialog block on the Components page has live dialogs (a plain one with a field, an alert dialog, one that says
 what a button did) and the focus demonstration, and static dialogs: a long title, paragraphs and a checkbox, results,
-subheadings, Japanese, and a table in a narrow dialog.
+subheadings, Japanese, and a table in a narrow dialog. The diagram workspace's About dialog is a tall one.
+
+- **Scrolling:** a thin line at the top edge of the body, the bottom one or both, while content is hidden past it.
+- **In a window under 30rem tall:** the whole dialog scrolls instead.
 
 ## Keyboard
 
 | Key | Does |
 | --- | --- |
 | Tab, Shift+Tab | Move inside it, wrapping: focus is held in the dialog |
+| ↑ ↓, PageUp, PageDown, Home, End | Scroll the body, with the focus on it: it is a Tab stop while it scrolls |
 | Escape | Closes it; focus returns to what opened it. Clicking away closes only a `dialog` |
 | Ctrl+Enter in a multi-line field | Does what the confirming button does; not in an alert dialog, nor where that button is `danger` (`decisions/0060`) |
 
@@ -44,13 +49,15 @@ table has the row.
   its name nor its description (`decisions/0056`).
 - **Description:** its `description`, drawn first in the body, alone; a `dialog` without one has none, and an
   `alertdialog` without one is described by its body's paragraphs, without the controls in them (`decisions/0053`).
+- **A body that scrolls:** a `group` with the dialog's own name, while it scrolls.
 - **Live region:** what a button in it did is said in a `role="status"` beside the button, in the page from the start
   (`decisions/0060`).
 - **Checked so far:** in jsdom, its name, the safe start and the held focus, the toggletip after the title, where
   focus starts and returns, and its description in each case (`Dialog.test.tsx`), and a dialog a menu bar's command
   opened (`MenuBar.test.tsx`). In Chromium, the browser checks start an alert dialog on the safe choice, keep Tab
   inside, return focus to the menu's trigger, follow focus where it starts and returns, measure the body's spacing and
-  the results beside a button, and the system's colours in forced colours; axe runs on the Components page. No real
+  the results beside a button, and the system's colours in forced colours; and, in Firefox and WebKit too,
+  scroll a tall dialog with the title and the actions in view (`disclosure-list.checks.mjs`); axe runs on the Components page. No real
   screen reader has heard it ([screen-reader-passes.md](../screen-reader-passes.md)).
 
 ## Plain HTML
@@ -92,6 +99,7 @@ the header of `packages/css/src/components/dialog/dialog.css`; `packages/css/exa
 
 ## Records
 
+- `decisions/0077`: a dialog taller than the window (#339).
 - `decisions/0060`: a result said in a dialog, and Ctrl+Enter (#156, #161).
 - `decisions/0056`: a toggletip on a dialog's title (#95).
 - `decisions/0055`: where a dialog's focus starts and returns (#125, #174, #226).

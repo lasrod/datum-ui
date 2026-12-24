@@ -24,6 +24,8 @@ import externalLinkChecks from '../src/components/external-link/external-link.ch
 import listChecks from '../src/components/list/list.checks.mjs';
 import choiceFieldChecks from '../src/components/choice-field/choice-field.checks.mjs';
 import codeBlockChecks from '../src/components/code-block/code-block.checks.mjs';
+import disclosureListChecks from '../src/components/disclosure-list/disclosure-list.checks.mjs';
+import documentBlockChecks from '../src/components/document-block/document-block.checks.mjs';
 import fieldChecks from '../src/components/field/field.checks.mjs';
 import workspaceChecks from '../src/components/workspace/workspace.checks.mjs';
 import quantityChecks from '../src/components/quantity/quantity.checks.mjs';
@@ -1658,6 +1660,8 @@ await guard(downloadLinkChecks, { hash, check, open });
 await guard(listChecks, { hash, check, open });
 await guard(fieldChecks, { hash, check, open });
 await guard(codeBlockChecks, { hash, check, open });
+await guard(documentBlockChecks, { hash, check, open });
+await guard(disclosureListChecks, { hash, check, open, active });
 await guard(choiceFieldChecks, { hash, check, open });
 
 // --- Consequence popover: informing with Undo, confirming after a menu command, and the menu's help ---

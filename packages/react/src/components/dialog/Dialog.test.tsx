@@ -52,6 +52,40 @@ describe('Dialog', () => {
     expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Pick the goal.');
   });
 
+  it('its body is a Tab stop named as the dialog is only while it scrolls, and keeps the focus it has (#339)', async () => {
+    const user = userEvent.setup();
+    const observers = new Set<() => void>();
+    const Original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class { constructor(private readonly told: ResizeObserverCallback) {} run = () => this.told([], this); observe() { observers.add(this.run); } unobserve() {} disconnect() { observers.delete(this.run); } };
+    let tall = 900;
+    const heights = [vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(() => tall), vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400)];
+    const styles = window.getComputedStyle;
+    const overflow = vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+      const style = styles(element, pseudo);
+      if (element.matches('.datum-dialog-body')) style.overflowY = 'auto';
+      return style;
+    });
+    const resize = () => act(() => observers.forEach((run) => run()));
+    try {
+      render(<Dialog title="About" open onOpenChange={() => {}} actions={() => <Button>Close</Button>}><p>Long</p></Dialog>);
+      resize();
+      const body = screen.getByRole('group', { name: 'About' });
+      expect(screen.getByRole('dialog')).toHaveFocus();
+      await user.tab();
+      expect(body).toHaveFocus();
+      tall = 300;
+      resize();
+      expect(body).toHaveFocus();
+      expect(body).toHaveAttribute('tabindex', '0');
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+      await waitFor(() => expect(screen.queryByRole('group')).toBeNull());
+    } finally {
+      globalThis.ResizeObserver = Original;
+      [...heights, overflow].forEach((spy) => spy.mockRestore());
+    }
+  });
+
   describe('where focus starts and returns (#125, #174)', () => {
     const frames = () => act(() => new Promise<void>((done) => { setTimeout(done, 80); }));
     const asking = (props: Partial<ComponentProps<typeof Dialog>> = {}) => (

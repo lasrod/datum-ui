@@ -337,6 +337,22 @@
         <button type="button" class="datum-button" id="copy-position">Copy position</button>
         <span class="datum-action-result" role="status" id="copy-position-result"></span>
       </div>
+      <!-- A list where each item unfolds, with a long text in it (decisions/0078, 0079). No script. -->
+      <h3 class="datum-subheading">Data sources</h3>
+      <ul class="datum-disclosure-list" role="list" aria-label="Data sources" id="sources">
+        <li><details class="datum-disclosure">
+          <summary class="datum-disclosure-header"><span class="datum-disclosure-label">Buildings</span> <span class="datum-disclosure-meta">Terms A</span></summary>
+          <div class="datum-disclosure-body"><div class="datum-field"><span class="datum-visually-hidden" id="terms-a">Terms A</span>
+            <div class="datum-document-block" role="group" tabindex="0" aria-labelledby="terms-a" lang="en" dir="ltr" translate="no">A demonstration of terms.
+
+  1. These are no real terms.
+  2. Their line breaks are kept.</div></div></div>
+        </details></li>
+        <li><details class="datum-disclosure">
+          <summary class="datum-disclosure-header"><span class="datum-disclosure-label">Terrain</span> <span class="datum-disclosure-meta">Terms B</span></summary>
+          <div class="datum-disclosure-body"><p class="datum-meta" style="margin: 0">No terms are given.</p></div>
+        </details></li>
+      </ul>
     </div>
     <!-- A listbox in groups, each a role="group" named by its heading, and items with a second line,
          named by the label and described by the line (decisions/0048). One Tab stop; the arrow keys
