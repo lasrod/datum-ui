@@ -9,6 +9,8 @@ button beside the group, never a segment.
 - `.datum-segmented-group`: the `<fieldset role="radiogroup">`, which carries required, invalid and the description.
 - Its `<legend>`: the group's name, visually hidden by default; shown, it is a field's label (`.datum-field-label`), or
   a label row (`.datum-field-label-row`) when a toggletip's mark follows it.
+- In a property grid it has no legend: the row's `<dt>` holds the word and the mark, and names the group
+  (`decisions/0076`).
 - `.datum-segmented`: the row of segments, with the 1px box drawn over them by its `::after` (`decisions/0040`).
 - A segment: a `<label>` holding a native `<input type="radio">`, laid over it and transparent, then a `<span>` with
   an optional icon and the label's text.
@@ -30,6 +32,7 @@ and focused together, are the horizontal selection family's in
   over invalid too.
 - **Unavailable** (`data-unavailable`, `aria-disabled` on the radio): the disabled colour, still reachable; one that is
   on keeps its edge, in the disabled colour.
+- **In a property grid** (`SegmentedRow`): beside its label, at the value column's edge; above it where the grid stacks.
 - **Wrapped**: segments that do not fit go whole onto another row, each still the control's height (#246).
 - **Forced colours:** a selected segment has a `Highlight` outline; selected and focused, `4px double CanvasText`;
   disabled and unavailable text, and the box of a group with nothing to choose, in `GrayText`.
@@ -55,15 +58,16 @@ the reason, and the first Escape closes the reason and goes no further. The cont
 ## Assistive technology
 
 - **Role and name:** a radio group, named by its legend; with a toggletip after a shown legend, by the legend's
-  text alone (`aria-labelledby`), so the mark's name is not in it (#247). Each radio is named by its segment's text;
+  text alone (`aria-labelledby`), so the mark's name is not in it (#247). In a property grid, by the label's text. Each radio is named by its segment's text;
   an `accessibleName` is read after a label that is a code ("EN English").
 - **States:** checked; `aria-required` and `aria-invalid` on the group; `aria-disabled` on an unavailable radio.
 - **Description:** the ids given in `aria-describedby` (the statement a question is about), then the message. An
   unavailable radio is described by its reason, which a press also puts in a polite region.
 - **Checked so far:** names, required, invalid, descriptions, the toggletip's place and the keys in jsdom; in
   Chromium, the browser checks press Space on an unavailable segment, measure a wrapped segment's target, Tab from
-  the Studio's project bar into the mode control, and read a focused selected segment's ring in forced colours; axe
-  runs on the Components page. No real screen reader has heard it
+  the Studio's project bar into the mode control, and read a focused selected segment's ring in forced colours; in
+  Chromium, Firefox and WebKit they measure a row in a property grid, beside its label and stacked; axe runs on the
+  Components page. No real screen reader has heard it
   ([screen-reader-passes.md](../screen-reader-passes.md)).
 
 ## Plain HTML
@@ -98,15 +102,22 @@ it.
 | `disabled` | The whole group |
 | `aria-describedby` | Text the question is about, read before the message |
 
+`SegmentedRow` takes the same props but `showLegend`, inside a `PropertyGrid`: `legend` and `toggletip` are the row's
+label, `className` is the row's and `ref` the group's.
+
 ```tsx
 <SegmentedControl legend="Camera" value={camera} onChange={setCamera}
   options={[{ value: 'chase', label: 'Chase' }, { value: 'free', label: 'Free' }]} />
 <SegmentedControl legend="Include G4?" value={null} onChange={answer} options={ANSWERS} required
   aria-describedby="g4-statement" />
+<PropertyGrid>
+  <SegmentedRow legend="Language" toggletip={help} value={language} onChange={setLanguage} options={LANGUAGES} />
+</PropertyGrid>
 ```
 
 ## Records
 
+- `decisions/0076`: a segmented control as a row of a property grid (#348).
 - `decisions/0040`: a box in every state, and a question with no answer yet (#65).
 - `decisions/0038`: an unavailable segment says why, as an unavailable button does.
 - `decisions/0018`: selected text is the accent at rest.

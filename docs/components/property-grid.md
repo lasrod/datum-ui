@@ -74,7 +74,8 @@ The recipe is the header of `packages/css/src/components/property-grid/property-
 </PropertyGrid>
 ```
 
-A `QuantityRow` is a `PropertyRow` with a quantity in it ([quantity](quantity.md)).
+A `QuantityRow` is a `PropertyRow` with a quantity in it ([quantity](quantity.md)), and a `SegmentedRow` one with a
+segmented control, named by the row's label ([segmented control](segmented-control.md)).
 
 ## Records
 

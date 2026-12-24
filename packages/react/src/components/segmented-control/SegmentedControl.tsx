@@ -2,6 +2,7 @@ import { useId, useRef, type ReactNode, type Ref } from 'react';
 import { useFocusRing } from 'react-aria';
 import { cx, ids } from '../../internal';
 import { OptionName, type Option } from '../../option';
+import { PropertyRow } from '../../components/property-grid/PropertyGrid';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
 
 type SegmentedProps<V extends string> = {
@@ -53,6 +54,48 @@ export function SegmentedControl<V extends string>({
   legend,
   showLegend,
   toggletip,
+  ...group
+}: SegmentedProps<V>) {
+  const legendId = useId();
+  // A legend names its group with all it holds, a mark's name too: with one, the group is named by the text.
+  const row = !!toggletip && !!showLegend;
+  return (
+    <Group {...group} labelledBy={row ? legendId : undefined}>
+      {row ? (
+        <legend className="datum-field-label-row"><span id={legendId} className="datum-field-label">{legend}</span>{toggletip}</legend>
+      ) : (
+        <legend className={showLegend ? 'datum-field-label' : 'datum-visually-hidden'}>{legend}</legend>
+      )}
+    </Group>
+  );
+}
+
+export type SegmentedRowProps<V extends string> = Omit<SegmentedProps<V>, 'showLegend' | 'legend' | 'toggletip'> & {
+  /** The group's name, shown as the row's label. */
+  legend: ReactNode;
+  /** A `Toggletip` after the label's last word, in the label cell. It is not in the group's name. */
+  toggletip?: ReactNode;
+};
+
+/**
+ * A segmented control as a row of a `PropertyGrid`: its legend and toggletip in the label column, the segments
+ * at the value column's edge, as wide as their labels need (#348). A narrow panel stacks it as it stacks every row.
+ * The label cell names the group, so there is no `<legend>`, which could not leave its fieldset for the cell.
+ * `className` is the row's, and `ref` the group's.
+ */
+export function SegmentedRow<V extends string>({ legend, toggletip, className, ...group }: SegmentedRowProps<V>) {
+  const labelId = useId();
+  return (
+    <PropertyRow className={className} label={<><span id={labelId}>{legend}</span>{toggletip}</>}>
+      <Group {...group} labelledBy={labelId} />
+    </PropertyRow>
+  );
+}
+
+/** The radio group itself, for both: `children` is its legend, where it has one. */
+function Group<V extends string>({
+  labelledBy,
+  children,
   options,
   value,
   onChange,
@@ -66,23 +109,16 @@ export function SegmentedControl<V extends string>({
   'aria-describedby': describedBy,
   className,
   ref,
-}: SegmentedProps<V>) {
+}: Omit<SegmentedProps<V>, 'legend' | 'showLegend' | 'toggletip'> & { labelledBy?: string; children?: ReactNode }) {
   const autoName = useId();
   const messageId = `${autoName}-message`;
-  const legendId = `${autoName}-legend`;
   const message = error ?? hint;
-  // A legend names its group with all it holds, a mark's name too: with one, the group is named by the text.
-  const row = !!toggletip && !!showLegend;
   return (
     <fieldset ref={ref} className={cx('datum-segmented-group', className)} disabled={disabled} role="radiogroup"
-      aria-labelledby={row ? legendId : undefined}
+      aria-labelledby={labelledBy}
       aria-required={required ? true : undefined} aria-invalid={error || invalid ? true : undefined}
       aria-describedby={ids(describedBy, message ? messageId : null)}>
-      {row ? (
-        <legend className="datum-field-label-row"><span id={legendId} className="datum-field-label">{legend}</span>{toggletip}</legend>
-      ) : (
-        <legend className={showLegend ? 'datum-field-label' : 'datum-visually-hidden'}>{legend}</legend>
-      )}
+      {children}
       <div className="datum-segmented">
       {options.map((option) => (
         <Segment key={option.value} option={option} group={name ?? autoName} checked={option.value === value} onChange={onChange} />

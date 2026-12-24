@@ -8,6 +8,9 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `SegmentedRow`: a `SegmentedControl` as a row of a `PropertyGrid` (#348, `docs/decisions/0076`). Its legend and toggletip
+  are in the label column and name the group, and the segments start at the value column's edge. A product that hid the
+  legend and drew the word itself can stop. In plain HTML it is a `.datum-property-row`.
 - `DownloadLink`, and `.datum-download-link` for plain HTML (#338, `docs/decisions/0075`): a real `<a href download>` in
   the look of a button, with its variants, states and densities. The file's name is its description, and an unavailable
   one says why and has no address.
@@ -20,6 +23,7 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
+- `SegmentedControl` in a `PropertyRow`: its hint or error has the column's width, not the segments' (#348).
 - `ExternalLink`: in WebKit, Tab no longer scrolls a focused link out of sight in a long dialog (#352).
 - `RadioList`: no edge line stays after a filter leaves nothing to scroll (#350).
 - A field label's language: the dot before the code never starts a line (#349).

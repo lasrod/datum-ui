@@ -353,8 +353,9 @@ export default async function rtlAndForcedColoursChecks({ hash, check, open, che
 
     // Real keyboard focus, on a sample of Tab stops spread through the page: each draws a ring in a system colour.
     const stops = await page.evaluate(() => {
+      // Not the pictures of a state: a forced one, and the notice drawn over a control to show that it covers it.
       const all = [...document.querySelectorAll('.wb-stage a[href], .wb-stage button, .wb-stage input, .wb-stage select, .wb-stage textarea, .wb-stage [tabindex="0"]')]
-        .filter((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length > 0 && !el.closest('[data-force], [inert], [aria-hidden="true"]'));
+        .filter((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length > 0 && !el.closest('[data-force], .wb-notice-over, [inert], [aria-hidden="true"]'));
       const step = Math.max(1, Math.floor(all.length / 40));
       return all.filter((_, i) => i % step === 0).slice(0, 40).map((el, i) => { el.setAttribute('data-ring-probe', String(i)); return i; });
     });
