@@ -376,8 +376,14 @@ export default async function rtlAndForcedColoursChecks({ hash, check, open, che
       await target.evaluate((el) => el.blur());
       const rest = await page.screenshot({ clip, animations: 'disabled' });
       const seen = shownInSystemColours(decodePng(rest), decodePng(ring), forcedColours);
-      // Half a 1px line round the element at least: a ring that is there, not a speck.
-      if (seen.shown < r.width + r.height) unringed.push(`${await target.evaluate((el) => el.getAttribute('aria-label') || el.textContent.trim().slice(0, 24) || el.tagName)}: ${seen.shown} px`);
+      // Half a 1px line round the element at least: a ring that is there, not a speck. A control with an active item
+      // (the diagram) draws its ring on that item, so the item's size is what counts.
+      const on = await target.evaluate((el) => {
+        const active = document.getElementById(el.getAttribute('aria-activedescendant') ?? '');
+        const { width, height } = (active ?? el).getBoundingClientRect();
+        return { width, height };
+      });
+      if (seen.shown < on.width + on.height) unringed.push(`${await target.evaluate((el) => el.getAttribute('aria-label') || el.textContent.trim().slice(0, 24) || el.tagName)}: ${seen.shown} px`);
     }
     check(RINGS, ringed >= 20 && unringed.length === 0, `${ringed} of ${stops.length} sampled took visible focus; ${unringed.join('; ')}`);
     await page.context().close();

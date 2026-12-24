@@ -33,7 +33,8 @@ type RadioListProps<V extends string> = {
   groups: ReadonlyArray<RadioListGroup<V>>;
   /**
    * The chosen value, or `null` for none: none is chosen for the person. The list scrolls it into view, without
-   * moving focus, when it opens, when the value changes, and when a filter gives choices back (#351).
+   * moving focus, when it opens, when the value changes, and when a filter is cleared, which
+   * is when every choice it has had is back (#351, #360).
    */
   value: V | null;
   /** Called with a choice that can be chosen. An unavailable one never arrives. */
@@ -102,19 +103,24 @@ export function RadioList<V extends string>({
     const row = (event.target as Element).closest('.datum-radio');
     if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
   };
-  // The chosen row is brought into view when the list opens, when the product sets the value, and when choices come
-  // back, as when a filter is cleared (#351). Not when a filter narrows: the person is reading what it found.
+  // The chosen row is brought into view when the list opens, when the product sets the value, and when a filter is
+  // cleared (#351). Not while one is typed, narrower or looser: the person is reading what it found (#360). The list
+  // is not told of a filter: it is cleared when the choices have grown and every one the list has had is back.
   const area = useRef<HTMLDivElement>(null);
-  const before = useRef<{ value: V | null; choices: readonly V[] } | null>(null);
+  const before = useRef<{ value: V | null; count: number; every: readonly V[] } | null>(null);
   const choices = shown.flatMap((group) => group.choices.map((choice) => choice.value));
   const choicesKey = JSON.stringify(choices);
   useLayoutEffect(() => {
     const last = before.current;
-    before.current = { value, choices };
-    if (value === null || !area.current) return;
     const now = new Set(choices);
-    const back = !!last && choices.length > last.choices.length && last.choices.every((choice) => now.has(choice));
-    if (last && last.value === value && !back) return;
+    const whole = !last || last.every.every((choice) => now.has(choice));
+    // A choice it has not had makes it another list, whose choices are the ones to come back to.
+    const known = new Set(last?.every);
+    const every = !last || whole || choices.some((choice) => !known.has(choice)) ? choices : last.every;
+    before.current = { value, count: choices.length, every };
+    if (value === null || !area.current) return;
+    const cleared = !!last && whole && choices.length > last.count;
+    if (last && last.value === value && !cleared) return;
     const row = area.current.querySelector('input:checked')?.closest('.datum-radio');
     if (row) showRow(area.current, row);
   }, [value, choicesKey]); // eslint-disable-line react-hooks/exhaustive-deps -- choicesKey is choices, compared by what they are

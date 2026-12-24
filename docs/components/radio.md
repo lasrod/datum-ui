@@ -131,7 +131,7 @@ An unavailable `Radio` with no `reason` and no description warns in development.
 and fix it where a filter changes what it holds. In plain HTML the page does what `RadioList` does: it scrolls a
 focused choice's row into view (`scrollIntoView({ block: 'nearest' })`) and marks keyboard focus with
 `data-focus-visible`. It also scrolls the chosen row into view, without moving focus, when the list opens, when it sets
-the choice, and when a filter gives choices back.
+the choice, and when a filter is cleared; not while one is typed.
 
 ## Records
 

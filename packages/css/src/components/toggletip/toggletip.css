@@ -205,13 +205,13 @@
      which varies with the font. The glyph is centred on the line, and the chip is 1px round it so it
      ends 1px above the value, with the focus ring on its inner edge. */
   @container (max-width: 19.5rem) {
-    .datum-property-row > :is(dt, .datum-property-label) {
+    .datum-property-row:not(:where([data-narrow="beside"] > *)) > :is(dt, .datum-property-label) {
       --_datum-toggletip-hit-block: calc(var(--datum-icon-size-small) + 2 * var(--datum-space-4));
       --_datum-toggletip-chip-inset: 1px;
       --_datum-toggletip-ring-inset: var(--datum-focus-width);
     }
 
-    .datum-property-row > :is(dt, .datum-property-label) .datum-toggletip {
+    .datum-property-row:not(:where([data-narrow="beside"] > *)) > :is(dt, .datum-property-label) .datum-toggletip {
       /* With vertical-align: top the box's centre (its margin box has no height) is on the line's top. The
          area ends on the line's end, where the value starts, from the line the label is on (1lh), as over
          a field (#247). */

@@ -4,6 +4,18 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Added
+
+- `data-narrow="beside"` on a `PropertyGrid`: in a narrow panel its rows stay beside their labels, for controls known to
+  be short (#361). Stacking stays the default.
+
+### Fixed
+
+- `RadioList`: correcting a search no longer scrolls to the chosen choice, away from what the search finds. It scrolls
+  there when the filter is cleared (#360).
+
 ## 0.6.2
 
 Since 0.6.1. Added: a segmented control as a row of a property grid (#348, `docs/decisions/0076`), a link that downloads
