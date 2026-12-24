@@ -4,7 +4,14 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.6.2
+
+Since 0.6.1. Added: a segmented control as a row of a property grid (#348, `docs/decisions/0076`), a link that downloads
+a file (#338, `docs/decisions/0075`), and a language for an external link's text (#352). Fixed: a focused link out of
+sight in WebKit (#352), a radio list's edge lines and chosen row (#350, #351), numbers in a right-to-left page and text
+in forced colours (#63), and what a screen reader is given in five components (#63). Nothing to migrate; a product in
+another language gives one new text (`WorkspaceSizes`, below). Published from the tag `v0.6.2` under the `latest`
+dist-tag.
 
 ### Added
 
@@ -29,6 +36,17 @@ break the contract, and this file says how to migrate. See
 - A field label's language: the dot before the code never starts a line (#349).
 - `WorkspaceSizes`: a dock that takes its content's height, in a narrow and short window, is no longer stepped, which
   stored a size that showed later; its buttons say why. Its rows fit a dialog at 320px, 8px apart (#353).
+- In a right-to-left page (#63, `docs/decisions/0074`): a quantity and a chart's value keep their sign and digit groups in
+  order, still at the page's end, and a selected list row has its edge on the right.
+- `Dialog`: in Firefox's forced colours its text was light on a light ground (#63).
+- `Tree`: in WebKit, focus that left the tree kept the Tab stop on the old row (#63).
+- `SegmentedControl`: in WebKit the radio covered only a corner of its segment (#63).
+- `RadioList`: a filter that leaves nothing was silent. `emptyLabel` is now said politely after a one-second pause, and
+  met once in browse mode (#63). In plain HTML: `aria-hidden` on the drawn sentence, and a `role="status"` beside it.
+- `StatusBarMessage`: a message that focus moves to was announced twice (#63).
+- `ToolbarGroup` has the `group` role only when it is named: an unnamed group said nothing but "group" (#63).
+- `Subject`: a space parts the title from its kind when they are read or copied (#63).
+- A choice field in plain HTML: name each option with the code that is seen, "EN English" and not "English" (#63).
 
 ## 0.6.1
 
