@@ -4,7 +4,14 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.6.3
+
+Since 0.6.2. Added: a dialog that scrolls between its title and actions, a list whose items unfold and a document to read
+(#339), a standing state at the menu bar's end (#337), usual values beside a text field (#359), and property rows that
+stay beside their labels in a narrow panel (#361). Fixed: a corrected search in a radio list, which 0.6.2 scrolled away
+from what it found (#360), and numbers in a right-to-left table (#63). To migrate: a plain-HTML dialog whose body can be
+long gives it three attributes (`Dialog`, below). Not checked: a real screen reader, Safari, a touch device, Windows' own
+contrast themes and a real Japanese input method (#63). Published from the tag `v0.6.3` under the `latest` dist-tag.
 
 ### Added
 
