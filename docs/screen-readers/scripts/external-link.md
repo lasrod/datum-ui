@@ -25,7 +25,9 @@ the note under the block, so nothing leaves the page. Also the Diagram workspace
    `C:\Reports\…`, `file:///…` and `javascript:alert(1)`; Tab does not stop on them.
 7. **Do:** browse to "日本語". **Expect:** "HIL試験結果（第0412回）（下の注記で開きます）, link" in a Japanese voice if
    installed.
-8. **Do:** in the Diagram workspace's Evidence tab, F2 into a row's link. **Expect:** the "(opens in a new tab)" words
+8. **Do:** browse to "A text in a language of its own". **Expect:** the Japanese text in a Japanese voice if installed,
+   then "(opens in the note below), link" in the English voice.
+9. **Do:** in the Diagram workspace's Evidence tab, F2 into a row's link. **Expect:** the "(opens in a new tab)" words
    with the address (see the table script, step 6).
 
 ## Results
@@ -46,3 +48,4 @@ Write what was said, word for word where it matters, then pass / fail.
 | 6 | | | | |
 | 7 | | | | |
 | 8 | | | | |
+| 9 | | | | |

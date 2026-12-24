@@ -48,3 +48,9 @@ Four questions from Assurance Forge on which each product, or each dialog, had i
 
 - A `ReadOnlyField` alone, with no editable field near it, has its text 9px in from its label.
 - Assurance Forge's finding dialog, and its Reject proposal dialog if the button there is not `danger`, take Ctrl+Enter.
+- **Changed by #352.** `ExternalLink` has `textLanguage`, against item 6 and the `lang` prop rejected above. #238 came
+  after this record and put the arrow in a piece with the text's last character, which the component can only do for
+  a text that is a string. A `<span lang>` as the children loses that, so the arrow could stand alone on a line.
+  `lang` on the link itself would also mark "(opens in a new tab)". A span still works, without the arrow's place.
+  The engineer chose the name, and that it reads its value as a field's `language` does. The tree, list, menu and
+  table still take a span.

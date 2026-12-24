@@ -22,6 +22,13 @@
  *      >https://example.org/safety/pla<span class="datum-external-link-end" style="display: inline">n</span><span
  *      class="datum-visually-hidden"> (opens in a new tab)</span></a>
  *
+ * A text in a language of its own is in a span with its lang, the piece inside it and the hidden words outside it,
+ * which stay in the interface's language (#352; React's textLanguage):
+ *
+ *   <a class="datum-external-link" data-end href="https://example.org/run-0412" …><span lang="ja">試験結<span
+ *      class="datum-external-link-end" style="display: inline">果</span></span><span
+ *      class="datum-visually-hidden"> (opens in a new tab)</span></a>
+ *
  * Without the piece the arrow is drawn in the link's end padding, as before 0.4.2: right for most
  * texts, but where an address that breaks anywhere ends at a line's end, Chromium and WebKit can put it
  * on a line alone and Firefox can draw it over the last character.

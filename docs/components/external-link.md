@@ -49,7 +49,8 @@ Focus stays on the link when it opens. In a table cell, a link is reached as the
 ## Assistive technology
 
 - **Role and name:** a link, named by its text and then where it opens ("… (opens in a new tab)"); the arrow is not
-  read. The words are the product's, in the interface's language, round a text with its own `lang`.
+  read. The words are the product's, in the interface's language, round a text with
+  its own `lang` (`textLanguage`).
 - **Not openable:** plain text, with no role.
 - **Checked so far:** in jsdom, the name, the schemes and addresses refused, punycode, the tooltip, `onOpen` on
   Enter and a middle click (`ExternalLink.test.tsx`). In Chromium, the browser checks
@@ -81,6 +82,7 @@ recipe is the header of `packages/css/src/components/external-link/external-link
 | --- | --- |
 | `href` | The address as the product holds it; a link only if `externalHref` accepts it, otherwise text |
 | `children` | The text, where it is not the address; the address then shows in a tooltip |
+| `textLanguage` | The text's language, a BCP 47 tag, where it is not the interface's: `lang` on the text alone; `null` for none |
 | `schemes` | The schemes that open, without the colon; http and https by default |
 | `onOpen` | Opens the address itself, inside the click, in place of a new tab; a middle click too |
 | `opensLabel` | Where it opens, read after the text (copy): "(opens in a new tab)" by default |
@@ -89,10 +91,12 @@ recipe is the header of `packages/css/src/components/external-link/external-link
 ```tsx
 <ExternalLink href={location} mono />
 <ExternalLink href={url} onOpen={openInBrowser} opensLabel="(opens in your browser)">Run report</ExternalLink>
+<ExternalLink href={url} textLanguage="ja">試験結果</ExternalLink>
 ```
 
 ## Records
 
+- `decisions/0060`: text in a language of its own (#196), changed by #352: `textLanguage`.
 - `decisions/0046`: links in table cells (#122).
 - `decisions/0045`: an external link, out of the product to an address (#121); changed by #238, the arrow with the
   last character.

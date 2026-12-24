@@ -93,6 +93,29 @@ describe('ExternalLink', () => {
     expect(screen.getByText('(opens in a new tab)').closest('[lang="de"]')).toBeNull();
   });
 
+  it('puts textLanguage on the text alone, and keeps the arrow with its last character (#352)', () => {
+    const { rerender } = render(<ExternalLink href={WIKI} textLanguage="ja">試験結果</ExternalLink>);
+    const link = screen.getByRole('link', { name: '試験結果 (opens in a new tab)' });
+    expect(link).not.toHaveAttribute('lang');
+    expect(link).toHaveAttribute('data-end');
+    const text = link.querySelector('[lang="ja"]')!;
+    expect(text.textContent).toBe('試験結果');
+    expect(text.querySelector('.datum-external-link-end')!.textContent).toBe('果');
+    expect(screen.getByText('(opens in a new tab)').closest('[lang]')).toBeNull();
+    // As a field's `language`: an underscore is read, and null is a text with no language.
+    rerender(<ExternalLink href={WIKI} textLanguage="en_GB">Results</ExternalLink>);
+    expect(link.querySelector('[lang]')).toHaveAttribute('lang', 'en-GB');
+    rerender(<ExternalLink href={WIKI} textLanguage={null}>HIL-0412</ExternalLink>);
+    expect(link.querySelector('[lang]')).toHaveAttribute('lang', '');
+    rerender(<ExternalLink href={WIKI}>Results</ExternalLink>);
+    expect(link.querySelector('[lang]')).toBeNull();
+  });
+
+  it('keeps textLanguage on the text that stands in for a link that may not open (#352)', () => {
+    const { container } = render(<ExternalLink href="file:///srv/a.pdf" textLanguage="ja">試験結果</ExternalLink>);
+    expect(container.querySelector('.datum-external-link-text')).toHaveAttribute('lang', 'ja');
+  });
+
   it('is a link named by its address and where it opens, to a new tab without an opener or referrer', () => {
     render(<ExternalLink href={WIKI} />);
     const link = screen.getByRole('link', { name: `${WIKI} (opens in a new tab)` });
