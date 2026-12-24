@@ -53,10 +53,10 @@ function SegmentedStates() {
 const LANGUAGES = [{ value: 'en', label: 'EN', accessibleName: 'English' }, { value: 'ja', label: 'JA', accessibleName: 'Japanese' }] as const;
 
 /** A panel of a set width: a property grid stacks its rows by its container's width. */
-function PropertyPanel({ width, name, children }: { width: number; name: string; children: ReactNode }) {
+function PropertyPanel({ width, name, beside, children }: { width: number; name: string; beside?: boolean; children: ReactNode }) {
   return (
     <div className="wb-surface" data-segmented-row={name} style={{ containerType: 'inline-size', inlineSize: width, maxInlineSize: 'none', boxSizing: 'border-box' }}>
-      <div style={{ padding: 'var(--datum-space-12)' }}><PropertyGrid data-values="text">{children}</PropertyGrid></div>
+      <div style={{ padding: 'var(--datum-space-12)' }}><PropertyGrid data-values="text" data-narrow={beside ? 'beside' : undefined}>{children}</PropertyGrid></div>
     </div>
   );
 }
@@ -75,6 +75,12 @@ function SegmentedRows() {
       </Example>
       <Example caption="In a narrow panel, stacked with the other rows">
         <PropertyPanel width={220} name="narrow">
+          <SegmentedRow legend="Language" toggletip={help} value={language} onChange={setLanguage} options={LANGUAGES} />
+          <PropertyRow label="Identifier" value="G3" />
+        </PropertyPanel>
+      </Example>
+      <Example caption="In a narrow panel, kept beside its label: data-narrow">
+        <PropertyPanel width={272} name="beside" beside>
           <SegmentedRow legend="Language" toggletip={help} value={language} onChange={setLanguage} options={LANGUAGES} />
           <PropertyRow label="Identifier" value="G3" />
         </PropertyPanel>

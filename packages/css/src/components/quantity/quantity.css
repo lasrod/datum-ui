@@ -248,8 +248,8 @@
 
   /* A narrow panel stacks label over value; the value keeps both tracks. */
   @container (max-width: 19.5rem) {
-    .datum-property-row > .datum-quantity,
-    .datum-property-row > dd:has(> .datum-quantity-cell) {
+    .datum-property-row:not(:where([data-narrow="beside"] > *)) > .datum-quantity,
+    .datum-property-row:not(:where([data-narrow="beside"] > *)) > dd:has(> .datum-quantity-cell) {
       grid-column: 1 / -1;
     }
   }

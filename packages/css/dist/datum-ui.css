@@ -2137,8 +2137,8 @@
 
   /* A narrow panel stacks label over value; the value keeps both tracks. */
   @container (max-width: 19.5rem) {
-    .datum-property-row > .datum-quantity,
-    .datum-property-row > dd:has(> .datum-quantity-cell) {
+    .datum-property-row:not(:where([data-narrow="beside"] > *)) > .datum-quantity,
+    .datum-property-row:not(:where([data-narrow="beside"] > *)) > dd:has(> .datum-quantity-cell) {
       grid-column: 1 / -1;
     }
   }
@@ -3540,6 +3540,8 @@
  * spare sets --datum-property-label-width. The unit column has a shared minimum for
  * the same reason: past four characters, it grows for that group.
  * data-values="text": the values are words, not quantities, so they start-align.
+ * data-narrow="beside": in a narrow panel the values stay beside their labels, for a grid whose controls are all
+ * known to be short, such as one switch of two codes (#361). Without it they stack.
  */
 @layer datum.components {
   .datum-property-grid {
@@ -3593,18 +3595,18 @@
 
   /* A narrow panel stacks label over value, so controls keep their width. */
   @container (max-width: 19.5rem) {
-    .datum-property-grid {
+    .datum-property-grid:not(:where([data-narrow="beside"])) {
       grid-template-columns: minmax(0, 1fr) var(--_unit);
     }
 
-    .datum-property-row > :is(dt, .datum-property-label) {
+    .datum-property-row:not(:where([data-narrow="beside"] > *)) > :is(dt, .datum-property-label) {
       grid-column: 1 / -1;
     }
 
     /* Words under their label too: in the stacked grid, column 2 is the unit's, and a long value placed
      * there took the whole width from the label's column and stood a gap in from the label. */
-    .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented),
-    .datum-property-grid[data-values="text"] > .datum-property-row > dd {
+    .datum-property-row:not(:where([data-narrow="beside"] > *)) > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented),
+    .datum-property-grid[data-values="text"] > .datum-property-row:not(:where([data-narrow="beside"] > *)) > dd {
       grid-column: 1 / -1;
     }
   }
@@ -6543,13 +6545,13 @@
      which varies with the font. The glyph is centred on the line, and the chip is 1px round it so it
      ends 1px above the value, with the focus ring on its inner edge. */
   @container (max-width: 19.5rem) {
-    .datum-property-row > :is(dt, .datum-property-label) {
+    .datum-property-row:not(:where([data-narrow="beside"] > *)) > :is(dt, .datum-property-label) {
       --_datum-toggletip-hit-block: calc(var(--datum-icon-size-small) + 2 * var(--datum-space-4));
       --_datum-toggletip-chip-inset: 1px;
       --_datum-toggletip-ring-inset: var(--datum-focus-width);
     }
 
-    .datum-property-row > :is(dt, .datum-property-label) .datum-toggletip {
+    .datum-property-row:not(:where([data-narrow="beside"] > *)) > :is(dt, .datum-property-label) .datum-toggletip {
       /* With vertical-align: top the box's centre (its margin box has no height) is on the line's top. The
          area ends on the line's end, where the value starts, from the line the label is on (1lh), as over
          a field (#247). */

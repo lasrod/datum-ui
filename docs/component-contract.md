@@ -1197,7 +1197,8 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
   when the group is disabled.
 - In a property grid, a segmented control is a `SegmentedRow` (`decisions/0076`, #348): the legend and its `toggletip`
   are the row's label, and the segments start at the value column's edge, no wider than their labels need. It stacks with
-  the other rows and has no narrowing rule of its own; segments that do not fit the column wrap in it. The label's
+  the other rows and has no narrowing rule of its own; segments that do not fit the column wrap in it. A grid whose controls are
+  all known to be short may stay beside its labels in a narrow panel, with `data-narrow="beside"` (#361). The label's
   text names the group, and its message has the column's width.
 
 ## Radio
@@ -1232,7 +1233,7 @@ by side, a segmented control; for a long or changing list of options that need n
   scroll inside what it is given. Fix it where a filter changes what it holds, so what follows does not move. Its
   scroll area is no Tab stop (`tabindex="-1"`), and a choice the keyboard reaches is scrolled into view with its
   description. The chosen one is scrolled into view, without moving focus, when the list opens, when the product sets
-  the value and when a filter gives choices back; not when a filter narrows. A 1px `line.divider` shows at the list's top while content is scrolled past it, and at its bottom while
+  the value and when a filter is cleared; not while one is typed, narrower or looser, so what it finds stays in view (#360). A 1px `line.divider` shows at the list's top while content is scrolled past it, and at its bottom while
   there is more below, level with the content around the list; where scroll-driven animation is missing, none shows.
   Required, invalid and a message are a group's.
 

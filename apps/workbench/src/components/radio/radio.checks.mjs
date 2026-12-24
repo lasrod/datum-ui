@@ -331,6 +331,14 @@ export default async function radioChecks({ hash, check, open, engine: run, skip
     const cleared = await state();
     check(`radio list (${name}): the filter cleared, the chosen guideline is in view and the focus stays in the filter (#351)`,
       cleared.scrolls && cleared.top > 0 && cleared.inView === true && await filter.evaluate((el) => el === document.activeElement), JSON.stringify(cleared));
+    // #360: typed to nothing and corrected, the list starts at what the filter finds, not at the chosen guideline.
+    await filter.fill('Gx');
+    await filter.fill('G');
+    const loosened = await state();
+    await filter.fill('G1x');
+    await filter.fill('G1');
+    const corrected = await state();
+    check(`radio list (${name}): a search corrected from nothing starts at what it finds (#360)`, corrected.top === 0, JSON.stringify({ corrected, loosened }));
     await page.context().close();
   }
 }

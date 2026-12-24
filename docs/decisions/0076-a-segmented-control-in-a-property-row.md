@@ -33,3 +33,9 @@ drew the word itself with `aria-hidden` and placed its own help mark.
 - Three longer choices take two rows in a panel of about 320px.
 - `RadioGroup` has no row of this kind: its choices are a list, and its legend is often a question.
 - A label too long for its column can still put its mark on a line of its own, as in any property row.
+
+- **Added by #361.** Point 2 stacks a `SegmentedRow` with its grid. Assurance Forge's bar holds one switch of two codes,
+  which fits beside its label in a 17rem panel, so `data-narrow="beside"` on the grid keeps its rows beside their
+  labels. It is the grid's and not a row's, since one row alone would leave the shared columns; an attribute and no prop,
+  as `data-values` is. Stacking stays the default. Nothing checks that the controls fit: segments wrap in their column,
+  and a wider control is the product's to avoid.

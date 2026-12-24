@@ -19,6 +19,8 @@
  * spare sets --datum-property-label-width. The unit column has a shared minimum for
  * the same reason: past four characters, it grows for that group.
  * data-values="text": the values are words, not quantities, so they start-align.
+ * data-narrow="beside": in a narrow panel the values stay beside their labels, for a grid whose controls are all
+ * known to be short, such as one switch of two codes (#361). Without it they stack.
  */
 @layer datum.components {
   .datum-property-grid {
@@ -72,18 +74,18 @@
 
   /* A narrow panel stacks label over value, so controls keep their width. */
   @container (max-width: 19.5rem) {
-    .datum-property-grid {
+    .datum-property-grid:not(:where([data-narrow="beside"])) {
       grid-template-columns: minmax(0, 1fr) var(--_unit);
     }
 
-    .datum-property-row > :is(dt, .datum-property-label) {
+    .datum-property-row:not(:where([data-narrow="beside"] > *)) > :is(dt, .datum-property-label) {
       grid-column: 1 / -1;
     }
 
     /* Words under their label too: in the stacked grid, column 2 is the unit's, and a long value placed
      * there took the whole width from the label's column and stood a gap in from the label. */
-    .datum-property-row > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented),
-    .datum-property-grid[data-values="text"] > .datum-property-row > dd {
+    .datum-property-row:not(:where([data-narrow="beside"] > *)) > :is(dd, .datum-property-value):has(> .datum-field, > .datum-input-group, > .datum-input, > .datum-segmented-group, > .datum-segmented),
+    .datum-property-grid[data-values="text"] > .datum-property-row:not(:where([data-narrow="beside"] > *)) > dd {
       grid-column: 1 / -1;
     }
   }

@@ -38,7 +38,7 @@ export default async function segmentedControlChecks({ hash, check, open, engine
     for (const density of ['compact', 'touch']) {
       const page = await open(hash({ page: 'components', density }), { engine });
       const rows = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-segmented-row]')].map((panel) => {
-        const row = panel.querySelector('.datum-property-row');
+        const [row, next] = panel.querySelectorAll('.datum-property-row');
         row.scrollIntoView({ block: 'center' });
         const box = (element) => element.getBoundingClientRect();
         // The first text drawn in it: a segment's accessible name follows its code, hidden.
@@ -51,7 +51,7 @@ export default async function segmentedControlChecks({ hash, check, open, engine
         // What a press just inside the segments' start edge reaches: the segments, never the mark's hit area.
         const at = document.elementFromPoint(segments.left + 6, segments.top + 2);
         return [panel.dataset.segmentedRow, {
-          start: segments.left - box(row.querySelector('dd')).left, column: box(row.querySelector('dd')).left - box(row).left,
+          start: segments.left - box(row.querySelector('dd')).left, column: box(row.querySelector('dd')).left - box(row).left, next: box(next.querySelector('dd')).left - box(next).left,
           middle: (label.top + label.bottom - segment.top - segment.bottom) / 2,
           above: segments.top - label.bottom,
           markSame: Math.abs(box(mark).top - label.top) < 24,
@@ -66,6 +66,8 @@ export default async function segmentedControlChecks({ hash, check, open, engine
         beside.every((r) => Math.abs(r.start) <= 1 && r.column > 100 && Math.abs(r.middle) <= 1.5 && r.segments < r.cell - 20 && r.markSame && r.fits), JSON.stringify(rows));
       check(`segmented row (${where}): in a narrow panel the label is above the segments, at the row's edge, and the mark is off them (#348)`,
         rows.narrow.above >= -1 && Math.abs(rows.narrow.start) <= 1 && Math.abs(rows.narrow.column) <= 1 && rows.narrow.fits && Object.values(rows).every((r) => r.reach), JSON.stringify(rows.narrow));
+      check(`segmented row (${where}): in a grid with data-narrow="beside" a narrow panel keeps every row beside its label (#361)`,
+        rows.beside.column > 100 && rows.beside.next === rows.beside.column && Math.abs(rows.beside.middle) <= 1.5 && rows.beside.segments <= rows.beside.cell && rows.beside.fits, JSON.stringify(rows.beside));
       check(`segmented row (${where}): its message has the cell's width, not the segments' (#348)`, Math.abs(rows.invalid.message - rows.invalid.cell) <= 1, JSON.stringify(rows.invalid));
       await page.context().close();
     }

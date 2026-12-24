@@ -228,6 +228,17 @@ describe('RadioList', () => {
       expect(area.scrollTop).toBe(0);
       rerender(list('G2.2'));
       expect(area.scrollTop).toBe(100);
+      // Typed to nothing, then corrected: what the filter finds stays in view, the chosen one among it or not (#360).
+      const found = (...values: Guideline[]) => PASSES.map((pass) => ({ ...pass, choices: pass.choices.filter((choice) => values.includes(choice.value)) }));
+      rerender(list('G2.2', found()));
+      area.scrollTop = 0;
+      rerender(list('G2.2', found('G1.2', 'G2.2')));
+      expect(area.scrollTop).toBe(0);
+      rerender(list('G2.2', found('G2.2')));
+      rerender(list('G2.2', found('G1.1', 'G2.2')));
+      expect(area.scrollTop).toBe(0);
+      rerender(list('G2.2'));
+      expect(area.scrollTop).toBe(100);
     } finally {
       rect.mockRestore();
       tall.mockRestore();

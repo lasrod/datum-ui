@@ -16,7 +16,8 @@ read-only values, quantities and other controls. For a list of objects to choose
 
 None of its own. The label column has one width (`--datum-property-label-width`, 7rem by default), so separate grids
 in a panel line up, and grows only for a word too long for it; the unit column has a shared minimum of four
-characters. In a container narrower than 19.5rem a label stacks over its value. The rules are in
+characters. In a container narrower than 19.5rem a label stacks over its value; with
+`data-narrow="beside"` on the grid it stays beside it, for controls known to be short (#361). The rules are in
 [Geometry](../component-contract.md#geometry) and [Quantities](../component-contract.md#quantities).
 
 The Property grid block on the Components page has an identifier, quantities with units, a negative value, a
@@ -65,6 +66,7 @@ The recipe is the header of `packages/css/src/components/property-grid/property-
 | `PropertyRow` `missingLabel` | What an empty value says; pass the translation |
 | `PropertyRow` `children` | A control instead of the read-only value |
 | `PropertyGrid` `data-values="text"` | Passed through: the values are words |
+| `PropertyGrid` `data-narrow="beside"` | Passed through: a narrow panel keeps the values beside their labels |
 
 ```tsx
 <PropertyGrid>
