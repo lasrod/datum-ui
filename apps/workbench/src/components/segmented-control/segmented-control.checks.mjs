@@ -1,6 +1,6 @@
 // The Segmented control's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a
 // running dev server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function segmentedControlChecks({ hash, check, open }) {
+export default async function segmentedControlChecks({ hash, check, open, enginesToCompare }) {
   // A segment's target is the control's full height, wrapped too (#246)
   // Each segment of a segmented choice is as tall as the control, so it meets WCAG 2.5.8 without the
   // spacing exception; when the choice wraps, its rows do not share a pixel. Measured on a copy of a
@@ -30,5 +30,44 @@ export default async function segmentedControlChecks({ hash, check, open }) {
         m.rows > 1 && m.heights.every((x) => x >= m.h - 0.01) && m.clear && Math.abs(m.box - m.rows * m.h) <= 0.01, JSON.stringify(m));
     }
     await page.context().close();
+  }
+
+  // A segmented control as a row of a property grid (#348, decisions/0076). Engines lay a fieldset out in their own
+  // ways, so each is measured, at both densities.
+  for (const engine of enginesToCompare) {
+    for (const density of ['compact', 'touch']) {
+      const page = await open(hash({ page: 'components', density }), { engine });
+      const rows = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-segmented-row]')].map((panel) => {
+        const row = panel.querySelector('.datum-property-row');
+        row.scrollIntoView({ block: 'center' });
+        const box = (element) => element.getBoundingClientRect();
+        // The first text drawn in it: a segment's accessible name follows its code, hidden.
+        const text = (element) => { const range = document.createRange(); range.selectNodeContents(document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode()); return range.getBoundingClientRect(); };
+        const label = text(row.querySelector('dt > span'));
+        const segments = box(row.querySelector('.datum-segmented'));
+        const segment = text(row.querySelector('.datum-segmented > label > span'));
+        const mark = row.querySelector('.datum-toggletip');
+        const message = row.querySelector('.datum-field-message');
+        // What a press just inside the segments' start edge reaches: the segments, never the mark's hit area.
+        const at = document.elementFromPoint(segments.left + 6, segments.top + 2);
+        return [panel.dataset.segmentedRow, {
+          start: segments.left - box(row.querySelector('dd')).left, column: box(row.querySelector('dd')).left - box(row).left,
+          middle: (label.top + label.bottom - segment.top - segment.bottom) / 2,
+          above: segments.top - label.bottom,
+          markSame: Math.abs(box(mark).top - label.top) < 24,
+          segments: segments.width, cell: box(row.querySelector('dd')).width, message: message ? box(message).width : null,
+          reach: !!at && !!at.closest('.datum-segmented'),
+          fits: panel.scrollWidth <= panel.clientWidth,
+        }];
+      })));
+      const beside = ['wide', 'invalid', 'disabled', 'ja'].map((name) => rows[name]);
+      const where = `${engine}, ${density}`;
+      check(`segmented row (${where}): beside its label, the segments start at the value column's edge, level with the label, no wider than they need (#348)`,
+        beside.every((r) => Math.abs(r.start) <= 1 && r.column > 100 && Math.abs(r.middle) <= 1.5 && r.segments < r.cell - 20 && r.markSame && r.fits), JSON.stringify(rows));
+      check(`segmented row (${where}): in a narrow panel the label is above the segments, at the row's edge, and the mark is off them (#348)`,
+        rows.narrow.above >= -1 && Math.abs(rows.narrow.start) <= 1 && Math.abs(rows.narrow.column) <= 1 && rows.narrow.fits && Object.values(rows).every((r) => r.reach), JSON.stringify(rows.narrow));
+      check(`segmented row (${where}): its message has the cell's width, not the segments' (#348)`, Math.abs(rows.invalid.message - rows.invalid.cell) <= 1, JSON.stringify(rows.invalid));
+      await page.context().close();
+    }
   }
 }

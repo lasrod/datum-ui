@@ -1195,6 +1195,10 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
   is (#247). The legend is the label row, and the group is named by the legend's text (`aria-labelledby`), since
   a legend names its group with everything in it, a mark's name too. In the first legend the mark stays usable
   when the group is disabled.
+- In a property grid, a segmented control is a `SegmentedRow` (`decisions/0076`, #348): the legend and its `toggletip`
+  are the row's label, and the segments start at the value column's edge, no wider than their labels need. It stacks with
+  the other rows and has no narrowing rule of its own; segments that do not fit the column wrap in it. The label's
+  text names the group, and its message has the column's width.
 
 ## Radio
 

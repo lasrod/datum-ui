@@ -2216,6 +2216,16 @@
  *     <div class="datum-segmented">…</div>
  *   </fieldset>
  *
+ * In a property grid (property-grid.css), its word and mark are the row's label and the group is named by the
+ * word, with no legend, which could not leave its fieldset for the label's cell (#348, decisions/0076):
+ *
+ *   <div class="datum-property-row">
+ *     <dt><span id="language-label">Language</span>&#8288;<button type="button" class="datum-toggletip" …></button></dt>
+ *     <dd><fieldset class="datum-segmented-group" role="radiogroup" aria-labelledby="language-label">
+ *       <div class="datum-segmented">…</div>
+ *     </fieldset></dd>
+ *   </div>
+ *
  * When the segments do not fit, whole segments wrap onto another row rather than
  * truncating or breaking words: localisation grows the control, never clips it.
  */
@@ -2230,6 +2240,17 @@
     margin: 0;
     padding: 0;
     border: 0;
+  }
+
+  /* In a property row the group is as wide as the cell, so a message has the cell's width and not the segments';
+     the segments keep to their own (#348). */
+  .datum-property-row > :is(dd, .datum-property-value) > .datum-segmented-group {
+    display: grid;
+    justify-items: start;
+  }
+
+  .datum-property-row > :is(dd, .datum-property-value) > .datum-segmented-group > .datum-field-message {
+    justify-self: stretch;
   }
 
   .datum-segmented-group > legend:not(.datum-visually-hidden) {

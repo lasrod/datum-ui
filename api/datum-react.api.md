@@ -275,6 +275,10 @@ function Section(props: SectionProps): JSX.Element;
 
 function SegmentedControl<V extends string>(props: SegmentedProps<V>): JSX.Element;
 
+function SegmentedRow<V extends string>(props: SegmentedRowProps<V>): JSX.Element;
+
+type SegmentedRowProps<V extends string> = Omit<SegmentedProps<V>, "legend" | "toggletip" | "showLegend"> & { legend: ReactNode; toggletip?: ReactNode; };
+
 function Select<V extends string>(props: SelectProps<V>): JSX.Element;
 
 type SelectItem<V extends string> = SelectOption<V> | SelectSection<V>;

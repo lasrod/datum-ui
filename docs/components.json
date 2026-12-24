@@ -123,7 +123,7 @@
     },
     {
       "name": "Segmented control",
-      "exports": ["SegmentedControl"],
+      "exports": ["SegmentedControl", "SegmentedRow"],
       "react": ["packages/react/src/components/segmented-control/SegmentedControl.tsx"],
       "css": ["packages/css/src/components/segmented-control/segmented-control.css"],
       "tests": ["packages/react/src/components/segmented-control/SegmentedControl.test.tsx", "packages/react/src/components/unavailable-with-a-reason/Reason.test.tsx"],
@@ -132,7 +132,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-segmented" }
       ],
       "contract": ["Families and their active edge"],
-      "decisions": ["0040"],
+      "decisions": ["0040", "0076"],
       "keyboard": [
         { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "segmented: Space on an unavailable segment says its reason" },
         { "in": "packages/react/src/components/segmented-control/SegmentedControl.test.tsx", "label": "reaches a group with no value by Tab, and an arrow key chooses" }

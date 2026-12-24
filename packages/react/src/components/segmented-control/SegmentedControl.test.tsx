@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { SegmentedControl, Toggletip } from '../../index';
+import { PropertyGrid, SegmentedControl, SegmentedRow, Toggletip } from '../../index';
 
 describe('SegmentedControl', () => {
   it('is a named radio group', async () => {
@@ -136,5 +136,50 @@ describe('SegmentedControl, unavailable option', () => {
     await user.click(cockpit);
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByRole('radio', { name: 'Chase' })).toBeChecked();
+  });
+});
+
+describe('SegmentedRow, in a property grid (#348)', () => {
+  const LANGUAGES = [{ value: 'en', label: 'EN' }, { value: 'ja', label: 'JA' }] as const;
+
+  it('has its legend and mark in the label cell, and is named by the legend alone', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const ref = { current: null as HTMLFieldSetElement | null };
+    const { container } = render(<PropertyGrid>
+      <SegmentedRow ref={ref} className="row" legend="Language" value="en" onChange={onChange} options={LANGUAGES}
+        toggletip={<Toggletip label="More information: Language">The text shown.</Toggletip>} />
+    </PropertyGrid>);
+    const group = screen.getByRole('radiogroup', { name: 'Language' });
+    const mark = screen.getByRole('button', { name: 'More information: Language' });
+    expect(ref.current).toBe(group);
+    const row = container.querySelector('.datum-property-row')!;
+    expect(row).toHaveClass('row');
+    expect(mark.closest('dt')!.parentElement).toBe(row);
+    // The value cell's own child: the grid gives a control there both the value and the unit columns.
+    expect(group.parentElement!.tagName).toBe('DD');
+    // The word is there once: no hidden legend repeats it.
+    expect(container.querySelector('legend')).toBeNull();
+    expect(screen.getAllByText('Language')).toHaveLength(1);
+    // The mark, then the choice.
+    await user.tab();
+    expect(mark).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('radio', { name: 'EN' })).toHaveFocus();
+    await user.click(screen.getByRole('radio', { name: 'JA' }));
+    expect(onChange).toHaveBeenCalledWith('ja');
+  });
+
+  it('keeps the group\'s states and message, and the mark when it is disabled', () => {
+    render(<PropertyGrid>
+      <SegmentedRow legend="Language" value={null} onChange={() => {}} options={LANGUAGES} disabled required error="Choose a language."
+        toggletip={<Toggletip label="More information: Language">The text shown.</Toggletip>} />
+    </PropertyGrid>);
+    const group = screen.getByRole('radiogroup', { name: 'Language' });
+    expect(group).toHaveAttribute('aria-required', 'true');
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+    expect(group).toHaveAccessibleDescription('Error: Choose a language.');
+    expect(screen.getByRole('radio', { name: 'EN' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'More information: Language' })).toBeEnabled();
   });
 });
