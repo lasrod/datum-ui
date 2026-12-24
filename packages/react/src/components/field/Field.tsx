@@ -4,6 +4,7 @@ import { useRootLang } from '../../DatumRoot';
 import { LanguageLabel, langOf, languageDetail, spokenLanguage, type LanguageProps } from './language';
 import { Menu } from '../../components/menu/Menu';
 import type { MenuAction } from '../../menuList';
+import { SuggestInput } from './Suggestions';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
 import { Tooltip } from '../../components/tooltip/Tooltip';
 
@@ -53,8 +54,21 @@ type SingleLineFieldProps = FieldCommon & Omit<ComponentPropsWithRef<'input'>, '
   unit?: ReactNode;
   /** Right-aligned tabular digits for comparable numbers. */
   numeric?: boolean;
+  suggestions?: never;
   rows?: never;
   maxRows?: never;
+};
+
+type SuggestingFieldProps = Omit<SingleLineFieldProps, 'unit' | 'numeric' | 'suggestions'> & {
+  /**
+   * A few usual values, offered from a chevron in the field or with ↓, beside any text a person types
+   * (decisions/0081). All of them are offered whatever is typed. One chosen is typed for them, so `onChange` hears it,
+   * and Enter and leaving commit it as they do a typed text. In the value's language. Where only these values are
+   * allowed, use a `Select`; for commands, a `FieldMenu`.
+   */
+  suggestions: ReadonlyArray<string>;
+  unit?: never;
+  numeric?: never;
 };
 
 type MultiLineFieldProps = FieldCommon & Omit<ComponentPropsWithRef<'textarea'>, 'rows'> & {
@@ -67,9 +81,10 @@ type MultiLineFieldProps = FieldCommon & Omit<ComponentPropsWithRef<'textarea'>,
   /** A quantity is a single-line field, or a `QuantityField`. */
   unit?: never;
   numeric?: never;
+  suggestions?: never;
 };
 
-export type FieldProps = SingleLineFieldProps | MultiLineFieldProps;
+export type FieldProps = SingleLineFieldProps | SuggestingFieldProps | MultiLineFieldProps;
 
 const ROWS = 3;
 const MAX_ROWS = 10;
@@ -120,8 +135,14 @@ export function Field({
         {...textarea}
       />
     );
+  } else if (props.suggestions?.length) {
+    const { multiline: _multiline, unit: _unit, numeric: _numeric, suggestions, ...input } = props;
+    control = (
+      <SuggestInput suggestions={suggestions} labelId={labelId} className={cx('datum-input', mono && 'datum-mono')} lang={langOf(language)}
+        aria-invalid={error ? true : undefined} aria-describedby={described(message ? messageId : null)} {...input} id={inputId} />
+    );
   } else {
-    const { multiline: _multiline, unit, numeric, ...input } = props;
+    const { multiline: _multiline, unit, numeric, suggestions: _suggestions, ...input } = props;
     control = (
       <div className="datum-input-group">
         <input

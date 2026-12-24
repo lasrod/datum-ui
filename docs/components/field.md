@@ -2,7 +2,7 @@
 
 A label above a control for text, with one message under it: a single line, prose with `multiline`, or a value
 shown and not edited. For a value with a unit, use a quantity; for one of a few options, a segmented control or a
-select; for a text whose value carries one of a few options, such as its language, a choice field.
+select; for any text with a few usual values, `suggestions`; for a text whose value carries one of a few options, such as its language, a choice field.
 
 ## Anatomy
 
@@ -17,7 +17,8 @@ select; for a text whose value carries one of a few options, such as its languag
 - `.datum-field-label-status`: a `Status` at the row's end, outside the `<label>`.
 - `.datum-field-label-action`: the row's one action, its last child: an icon-only menu trigger (the ellipsis), or a
   single command with its own icon as an `<svg>` child in the ellipsis's place (#309).
-- `.datum-input-group` round an `<input class="datum-input">`, with `.datum-input-unit` after it; or a
+- `.datum-input-group` round an `<input class="datum-input">`, with `.datum-input-unit` after it, or a
+  `.datum-input-suggest` chevron that opens a [Select](select.md)'s list of usual values (`decisions/0081`); or a
   `<textarea class="datum-input">` with no group.
 - `.datum-field-value`: a read-only value's text, with `lang`.
 - `.datum-field-message`: the hint, or the error with its text prefix in a `<strong>`.
@@ -55,6 +56,8 @@ The native `<input>` and `<textarea>`: Tab reaches the control, and Enter in a t
 | Enter, Space, ↓ on the action | Open its menu, after the APG menu button pattern (see Menu) |
 | Enter, Space on a command | Run it; an unavailable one only says why |
 | Escape in the menu | Closes it, and focus goes back to the action |
+| ↓, ↑ with `suggestions` | Open the list on the text's own value, else the first or the last; then move, wrapping |
+| Enter, Escape, Tab in that list | Types the active value in; closes the list alone; closes it and chooses nothing |
 | Enter, Space on a text action | Run it; an unavailable one only says why |
 
 A field that applies its own draft does so as the contract's [Editing](../component-contract.md#editing) says.
@@ -74,7 +77,9 @@ while it is empty removes it and puts focus back on the action (`decisions/0066`
   is read ("Actions for Description EN, English"); its menu has the same name. A command there is a button with no
   popup, named by the command ("Stop citing"), its name shown as a tooltip that does not describe it, and described by
   the field's label.
-- **Checked so far:** names, descriptions and the polite region in jsdom; in Chromium, the browser checks find it
+- **With suggestions:** a combobox named by its label, its list a listbox with the same name, the active option by
+  `aria-activedescendant`.
+- **Checked so far:** names, descriptions, the polite region and the suggestions' keys in jsdom; in Chromium, the browser checks find it
   by role and name, follow its Tab order and its error region, and axe runs on the Components page. No real screen
   reader has heard it ([screen-reader-passes.md](../screen-reader-passes.md)).
 
@@ -106,6 +111,7 @@ read-only value, is the header of `packages/css/src/components/field/field.css`;
 | `hint`, `error`, `errorLabel` | The message under the control, and the error's prefix (copy) |
 | `multiline`, `rows`, `maxRows` | Prose: the lines it starts with and grows to |
 | `unit`, `numeric` | A single line's unit inside the boundary, and right-aligned tabular digits |
+| `suggestions` | Usual values offered beside any text, on a single line without a unit |
 | `mono` | Monospace, for an identifier or a code |
 | `toggletip`, `status`, `action` | The mark, the status and the one action in the label row: a `FieldMenu` or a `FieldCommand` |
 | `after` | A `FieldAction` under the field |
@@ -127,6 +133,7 @@ read-only value, is the header of `packages/css/src/components/field/field.css`;
 
 ## Records
 
+- `decisions/0081`: a text with suggestions (#359).
 - `decisions/0066`: an action on a field, at its label row's end or under it (#250, #288, #289, #309).
 - `decisions/0060`: a read-only value's lines, the gaps between fields, and Ctrl+Enter.
 - `decisions/0051`: a field in a language, and a status in the label row.

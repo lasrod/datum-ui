@@ -258,8 +258,8 @@
     text-align: end;
   }
 
-  .datum-select-option:hover,
-  .datum-select-option:focus {
+  /* data-active: the option a field's keys are on, while the focus stays in the field (field.css). */
+  .datum-select-option:is(:hover, :focus, [data-active]) {
     background: var(--datum-surface-hover);
   }
 
@@ -267,7 +267,7 @@
     background: var(--datum-surface-pressed);
   }
 
-  .datum-select-option:focus-visible {
+  .datum-select-option:is(:focus-visible, [data-active]) {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: calc(-1 * var(--datum-focus-width));
   }
@@ -299,8 +299,7 @@
       border-color: GrayText;
     }
 
-    .datum-select-option:hover,
-    .datum-select-option:focus {
+    .datum-select-option:is(:hover, :focus, [data-active]) {
       outline: var(--datum-focus-width) solid Highlight;
       outline-offset: calc(-1 * var(--datum-focus-width));
     }

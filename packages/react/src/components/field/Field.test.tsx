@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ChoiceField, DatumRoot, Field, FieldAction, FieldCommand, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, langOf } from '../../index';
+import { Dialog, Button, ChoiceField, DatumRoot, Field, FieldAction, FieldCommand, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, langOf } from '../../index';
 
 describe('Field, multiline', () => {
   it('is a named text area with its hint as its description', () => {
@@ -542,5 +543,149 @@ describe('Field', () => {
     const input = screen.getByLabelText('Lane width');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('m Error: Must be at least 2.50 m');
+  });
+});
+
+describe('Field with suggestions (decisions/0081)', () => {
+  const VALUES = ['Draft', 'In review', 'Approved', 'Released'];
+  function Approval({ start = '', heard, commit, keys }: { start?: string; heard?: (text: string) => void; commit?: (text: string) => void; keys?: (key: string) => void }) {
+    const [value, setValue] = useState(start);
+    return (
+      <Field label="Approval status" suggestions={VALUES} value={value} onChange={(event) => { setValue(event.target.value); heard?.(event.target.value); }}
+        onBlur={(event) => commit?.(event.target.value)} onKeyDown={(event) => keys?.(event.key)} />
+    );
+  }
+  const box = () => screen.getByRole('combobox', { name: 'Approval status' });
+  const active = () => document.getElementById(box().getAttribute('aria-activedescendant') ?? '')?.textContent ?? null;
+  const options = () => screen.queryAllByRole('option').map((option) => option.textContent);
+
+  it('is a combobox that takes any text, and opens nothing by itself', async () => {
+    const user = userEvent.setup();
+    const heard = vi.fn();
+    render(<Approval heard={heard} />);
+    await user.tab();
+    expect(box()).toHaveFocus();
+    await user.keyboard('Signed off');
+    expect(box()).toHaveValue('Signed off');
+    expect(heard).toHaveBeenLastCalledWith('Signed off');
+    expect(box()).toHaveAttribute('aria-expanded', 'false');
+    expect(options()).toEqual([]);
+    await user.tab();
+    expect(document.body).toHaveFocus();
+  });
+
+  it('↓ opens on the value it has, else the first, and ↑ on the last; both wrap', async () => {
+    const user = userEvent.setup();
+    render(<Approval start="Approved" />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(options()).toEqual(VALUES);
+    expect(screen.getByRole('listbox', { name: 'Approval status' })).toHaveAttribute('id', box().getAttribute('aria-controls'));
+    expect(active()).toBe('Approved');
+    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Approved');
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(active()).toBe('Draft');
+    await user.keyboard('{ArrowUp}');
+    expect(active()).toBe('Released');
+    await user.keyboard('{Escape}');
+    await user.clear(box());
+    await user.keyboard('{ArrowDown}');
+    expect(active()).toBe('Draft');
+    await user.keyboard('{Escape}{ArrowUp}');
+    expect(active()).toBe('Released');
+  });
+
+  it('Enter chooses as if typed, keeps the focus, and then goes on to the product', async () => {
+    const user = userEvent.setup();
+    const [heard, commit, keys] = [vi.fn(), vi.fn(), vi.fn()];
+    render(<Approval start="Dra" heard={heard} commit={commit} keys={keys} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(box()).toHaveValue('In review');
+    expect(heard).toHaveBeenLastCalledWith('In review');
+    expect(box()).toHaveFocus();
+    expect(options()).toEqual([]);
+    expect(commit).not.toHaveBeenCalled();
+    expect(keys).not.toHaveBeenCalled();
+    await user.keyboard('{Enter}');
+    expect(keys).toHaveBeenCalledExactlyOnceWith('Enter');
+    await user.tab();
+    expect(commit).toHaveBeenCalledExactlyOnceWith('In review');
+  });
+
+  it('offers every value while a text is typed, with none about to be chosen', async () => {
+    const user = userEvent.setup();
+    const keys = vi.fn();
+    render(<Approval keys={keys} />);
+    await user.tab();
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(active()).toBeNull();
+    await user.keyboard('{ArrowDown}x');
+    expect(options()).toEqual(VALUES);
+    expect(active()).toBeNull();
+    keys.mockClear();
+    await user.keyboard('{Enter}');
+    expect(box()).toHaveValue('x');
+    expect(options()).toEqual([]);
+    expect(keys).toHaveBeenCalledExactlyOnceWith('Enter');
+  });
+
+  it('a press on the chevron or a value never leaves the field', async () => {
+    const user = userEvent.setup();
+    const commit = vi.fn();
+    const { container } = render(<Approval start="half ty" commit={commit} />);
+    await user.click(box());
+    const chevron = container.querySelector('.datum-input-suggest')!;
+    expect(chevron).toHaveAttribute('tabindex', '-1');
+    await user.click(chevron);
+    expect(options()).toEqual(VALUES);
+    await user.click(screen.getByRole('option', { name: 'Released' }));
+    expect(box()).toHaveValue('Released');
+    expect(box()).toHaveFocus();
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('Escape closes the list alone, then belongs to the dialog around it; Tab chooses nothing', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<Dialog title="Properties" open onOpenChange={onOpenChange} initialFocus="status" actions={() => <Button>Close</Button>}><Field id="status" label="Approval status" suggestions={VALUES} /></Dialog>);
+    expect(box()).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getAllByRole('option')).toHaveLength(4);
+    await user.keyboard('{Escape}');
+    expect(options()).toEqual([]);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await user.keyboard('{ArrowDown}');
+    await user.tab();
+    expect(options()).toEqual([]);
+    expect(box()).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('leaves the keys of an input method\'s composition alone', async () => {
+    const user = userEvent.setup();
+    render(<Approval />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    fireEvent.keyDown(box(), { key: 'Enter', keyCode: 229 });
+    fireEvent.keyDown(box(), { key: 'ArrowDown', isComposing: true });
+    expect(active()).toBe('Draft');
+    expect(box()).toHaveValue('');
+  });
+
+  it('is in the value\'s language, and offers nothing while it cannot be edited or has no values', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Field label="Status" language="ja" suggestions={['下書き']} />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('listbox')).toHaveAttribute('lang', 'ja');
+    rerender(<Field key="2" label="Status" readOnly suggestions={VALUES} />);
+    await user.click(screen.getByRole('combobox'));
+    await user.keyboard('{ArrowDown}');
+    expect(options()).toEqual([]);
+    rerender(<Field key="3" label="Status" suggestions={[]} />);
+    expect(screen.getByRole('textbox', { name: 'Status' })).toBeInTheDocument();
   });
 });

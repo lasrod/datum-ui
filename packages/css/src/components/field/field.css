@@ -607,6 +607,60 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The usual values a text may take, offered from a chevron at the field's end (decisions/0081). The field keeps the
+   * focus and its keys; the list is a select's (select.css). The chevron is a select's too, in the same place, so the
+   * two line up down a form.
+   *
+   *   <div class="datum-input-group">
+   *     <input class="datum-input" id="s" role="combobox" aria-autocomplete="none" aria-haspopup="listbox"
+   *            aria-expanded="false" autocomplete="off">
+   *     <button type="button" class="datum-input-suggest" tabindex="-1" aria-labelledby="s-label"
+   *             aria-haspopup="listbox" aria-expanded="false"></button>
+   *   </div>
+   *
+   * Open, the input has aria-controls (the listbox) and aria-activedescendant (its option with data-active). */
+  .datum-input-suggest {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: none;
+    inline-size: var(--datum-control-height);
+    margin: 0;
+    padding: 0 var(--datum-space-8);
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    cursor: pointer;
+  }
+
+  .datum-input-suggest::after {
+    content: "";
+    flex: none;
+    inline-size: 7px;
+    block-size: 7px;
+    margin-inline: var(--datum-space-4);
+    border-inline-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
+    border-block-end: var(--datum-stroke-active) solid var(--datum-text-secondary);
+    rotate: 45deg;
+    translate: 0 -2px;
+  }
+
+  .datum-input-suggest:dir(rtl)::after {
+    rotate: -45deg;
+  }
+
+  .datum-input-suggest:is(:hover, [aria-expanded="true"])::after {
+    border-color: var(--datum-text-primary);
+  }
+
+  .datum-input-suggest:disabled {
+    cursor: not-allowed;
+  }
+
+  .datum-input-suggest:disabled::after {
+    border-color: var(--datum-text-disabled);
+  }
+
   .datum-input-unit {
     display: flex;
     align-items: center;
@@ -619,6 +673,14 @@
   }
 
   @media (forced-colors: active) {
+    .datum-input-suggest::after {
+      border-color: CanvasText;
+    }
+
+    .datum-input-suggest:disabled::after {
+      border-color: GrayText;
+    }
+
     .datum-input:disabled {
       color: GrayText;
     }

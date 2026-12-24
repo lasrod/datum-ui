@@ -133,7 +133,7 @@ function FieldMenu(props: FieldMenuProps): JSX.Element;
 
 type FieldMenuProps = { children: ReactNode; onAction?: MenuAction; actionLabel?: (name: string) => string; label?: string; };
 
-type FieldProps = SingleLineFieldProps | MultiLineFieldProps;
+type FieldProps = SingleLineFieldProps | SuggestingFieldProps | MultiLineFieldProps;
 
 function langOf(language: string | null | undefined): string | undefined;
 
@@ -252,7 +252,7 @@ type QuantityProblem = { code: "required" | "number" | "comma" | "precision" | "
 function QuantityRow(props: QuantityRowProps): JSX.Element;
 
 interface QuantityRowProps {
-  def: Pick<QuantityDef, "max" | "min" | "wrap" | "unit" | "displayDecimals">;
+  def: Pick<QuantityDef, "max" | "min" | "unit" | "wrap" | "displayDecimals">;
   label: ReactNode;
   missingLabel?: string | undefined;
   mixedLabel?: string | undefined;
@@ -599,7 +599,7 @@ type MenuProps = { label: string; trigger: PressableElement; tooltip?: string; p
 type MenuSectionProps = { title?: ReactNode; label?: string; selection?: "single" | "multiple"; selected?: readonly string[]; onSelectionChange?: (selected: string[]) => void; children: ReactNode; };
 
 // src/components/field/Field.tsx
-type MultiLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<TextareaHTMLAttributes<HTMLTextAreaElement>, HTMLTextAreaElement>, "rows"> & { multiline: true; rows?: number; maxRows?: number | null; unit?: never; numeric?: never; };
+type MultiLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<TextareaHTMLAttributes<HTMLTextAreaElement>, HTMLTextAreaElement>, "rows"> & { multiline: true; rows?: number; maxRows?: number | null; unit?: never; numeric?: never; suggestions?: never; };
 
 // src/internal.ts
 type Orientation = "horizontal" | "vertical";
@@ -644,7 +644,7 @@ type SectionProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLD
 type SegmentedProps<V extends string> = { legend: ReactNode; showLegend?: boolean; toggletip?: ReactNode; options: ReadonlyArray<Option<V>>; value: V | null; onChange: (value: V) => void; name?: string; disabled?: boolean; required?: boolean; hint?: ReactNode; error?: ReactNode; invalid?: boolean; errorLabel?: ReactNode; 'aria-describedby'?: string; className?: string; ref?: Ref<HTMLFieldSetElement>; };
 
 // src/components/field/Field.tsx
-type SingleLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, "size"> & { multiline?: false; unit?: ReactNode; numeric?: boolean; rows?: never; maxRows?: never; };
+type SingleLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, "size"> & { multiline?: false; unit?: ReactNode; numeric?: boolean; suggestions?: never; rows?: never; maxRows?: never; };
 
 // src/components/splitter-and-rail/Splitter.tsx
 type SplitterProps = { [data: `data-${string}`]: string | undefined; label: string; orientation: "vertical" | "horizontal"; value: number; min: number; max: number; grow?: "forward" | "backward"; onChange: (value: number) => void; onCollapse?: () => void; onReset?: () => void; controls?: string; hint?: string; valueText?: (rem: number) => string; className?: string; };
@@ -660,6 +660,9 @@ type SubjectProps = { name: ReactNode; kind?: ReactNode; ref?: Ref<HTMLSpanEleme
 
 // src/components/menu/Menu.tsx
 type SubmenuProps = { id: string; label: ReactNode; icon?: ReactNode; disabled?: boolean; textValue?: string; mnemonic?: string; children: ReactNode; };
+
+// src/components/field/Field.tsx
+type SuggestingFieldProps = Omit<SingleLineFieldProps, "unit" | "numeric" | "suggestions"> & { suggestions: ReadonlyArray<string>; unit?: never; numeric?: never; };
 
 // src/components/tabs/Tabs.tsx
 type TabItem<V extends string> = Option<V> & { panel: ReactNode; };
