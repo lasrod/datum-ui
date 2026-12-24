@@ -1,22 +1,27 @@
 // Assurance Forge's "Connect an agent": a command and a configuration to copy. Plain demonstration data:
 // the program and its options are fixture values, and no agent is behind them.
 import { useState } from 'react';
-import { Button, CodeBlock, Dialog, Status } from '@assurance-forge/datum-react';
+import { Button, CodeBlock, Dialog, DownloadLink, Status } from '@assurance-forge/datum-react';
 import { COPY, useCopy } from './copy';
 
 type Lang = 'en' | 'ja';
+
+/** A small text file made here, in place of the bundle a product serves. */
+const BUNDLE = URL.createObjectURL(new Blob(['A demonstration file from the DATUM workbench.\n'], { type: 'text/plain' }));
 
 const COMMAND = 'claude mcp add assurance-forge -- "C:\\Program Files\\Assurance Forge\\assurance-forge-mcp.exe" --stdio';
 const SETUP = JSON.stringify({ mcpServers: { 'assurance-forge': { command: 'C:\\Program Files\\Assurance Forge\\assurance-forge-mcp.exe', args: ['--stdio'] } } }, null, 2);
 
 export const agentSetupWords = {
   en: {
-    open: 'Connect an agent…', title: 'Connect an agent', hint: 'Copy what your agent needs. This is a demonstration: no agent is behind it.', close: 'Close',
+    open: 'Connect an agent…', title: 'Connect an agent', hint: 'Download or copy what your agent needs. This is a demonstration: no agent is behind it.', close: 'Close',
+    download: 'Download for Claude Desktop',
     command: 'Command for Claude Code', setup: 'Setup for other clients',
     copy: 'Copy', copyWhat: (label: string) => `Copy: ${label}`, copied: 'Copied.', failed: 'Could not copy. Select the text and copy it yourself.',
   },
   ja: {
-    open: 'エージェントを接続…', title: 'エージェントを接続', hint: 'エージェントに必要なものをコピーしてください。これはデモで、エージェントは接続されません。', close: '閉じる',
+    open: 'エージェントを接続…', title: 'エージェントを接続', hint: 'エージェントに必要なものをダウンロードまたはコピーしてください。これはデモで、エージェントは接続されません。', close: '閉じる',
+    download: 'Claude Desktop用をダウンロード',
     command: 'Claude Code用のコマンド', setup: '他のクライアント用の設定',
     copy: 'コピー', copyWhat: (label: string) => `コピー：${label}`, copied: 'コピーしました。', failed: 'コピーできませんでした。テキストを選択してコピーしてください。',
   },
@@ -51,6 +56,9 @@ export function AgentSetupDialog({ open, onOpenChange }: { open: boolean; onOpen
   return (
     <Dialog title={w.title} description={w.hint} open={open} onOpenChange={onOpenChange} actions={(close) => <Button onClick={close}>{w.close}</Button>}>
       <div className="wb-agent-setup">
+        <div className="datum-action-row">
+          <DownloadLink variant="primary" href={BUNDLE} fileName="demonstration.txt">{w.download}</DownloadLink>
+        </div>
         <CopyCode label={w.command} text={COMMAND} lang={lang} />
         <CopyCode label={w.setup} text={SETUP} lang={lang} />
       </div>

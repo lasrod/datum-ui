@@ -19,6 +19,7 @@ import buttonChecks from '../src/components/button/button.checks.mjs';
 import noticeChecks from '../src/components/notice/notice.checks.mjs';
 import consequencePopoverChecks from '../src/components/consequence-popover/consequence-popover.checks.mjs';
 import toggletipChecks from '../src/components/toggletip/toggletip.checks.mjs';
+import downloadLinkChecks from '../src/components/download-link/download-link.checks.mjs';
 import externalLinkChecks from '../src/components/external-link/external-link.checks.mjs';
 import listChecks from '../src/components/list/list.checks.mjs';
 import choiceFieldChecks from '../src/components/choice-field/choice-field.checks.mjs';
@@ -1653,6 +1654,7 @@ await guard(noticeChecks, { hash, check, open, active });
 // --- Toggletip: keys, focus, what closes it, hover timing, its caret, the flip, its hit area ------
 await guard(toggletipChecks, { hash, check, open, active, box, timeAfterMove });
 await guard(externalLinkChecks, { hash, check, open, active });
+await guard(downloadLinkChecks, { hash, check, open });
 await guard(listChecks, { hash, check, open });
 await guard(fieldChecks, { hash, check, open });
 await guard(codeBlockChecks, { hash, check, open });

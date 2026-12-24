@@ -6164,6 +6164,30 @@
     }
   }
 }
+/* Download link: a link that downloads a file, in the look of a button (#338, decisions/0075).
+ *
+ *   <a class="datum-button datum-download-link" data-variant="primary" href="/files/af-mcp.exe"
+ *      download="af-mcp.exe" aria-describedby="af-file">Download for Windows</a>
+ *   <span class="datum-visually-hidden" id="af-file">af-mcp.exe</span>
+ *
+ * A real <a href download>, so its address can be copied and "Save link as…" works. Its look is the
+ * button's (button.css): the variants, data-icon-only, the states and the densities. No target and no
+ * external-link arrow: it does not leave the page. The file's name is in the label, or is its description,
+ * in a hidden element after the link. A file from another origin needs the server's Content-Disposition.
+ *
+ * Unavailable: no href and no download, so nothing can follow it, with the role and the Tab stop said:
+ *
+ *   <a class="datum-button datum-download-link" role="link" tabindex="0" aria-disabled="true"
+ *      aria-describedby="af-file af-why">Download for Windows</a>
+ *
+ * Its reason is a button's (button.css), and the page's script the same, with one addition: without an
+ * href Enter makes no click, so the page makes one.
+ */
+@layer datum.components {
+  .datum-download-link {
+    text-decoration: none;
+  }
+}
 /* Notice: something happened that the person did not do, and one or two things to do about it.
  *
  *   <div class="datum-notice" role="region" aria-label="Notice" data-open>

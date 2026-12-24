@@ -543,6 +543,11 @@
     <!-- A way out to an address (external-link.css): a real link, checked first, the arrow drawn by the CSS. -->
     <p class="datum-meta sources-credit">Road data:
       <a class="datum-external-link" href="https://example.org/road-data/licence" target="_blank" rel="noopener noreferrer">licence and contributors<span class="datum-visually-hidden"> (opens in a new tab)</span></a></p>
+    <!-- A link that downloads a file, in the look of a button (download-link.css): its file's name is its description. -->
+    <div class="datum-action-row" style="margin: 0 12px 8px">
+      <a class="datum-button datum-download-link" href="data:text/plain,A%20demonstration%20file" download="sources.txt" aria-describedby="sources-file">Download source list</a>
+      <span class="datum-visually-hidden" id="sources-file">sources.txt</span>
+    </div>
     <!-- The stages of loading the area (steps.css): a list, not a wizard; each state a word with a shape. -->
     <ol class="datum-steps" role="list" aria-label="Loading the area">
       <li class="datum-step" data-state="done"><span class="datum-step-name">Terrain</span><span class="datum-status" data-tone="success">Done</span></li>

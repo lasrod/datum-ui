@@ -67,6 +67,7 @@ Pages are added family by family, as each component moves to its own folder (#60
 - [Consequence popover](consequence-popover.md)
 - [Context menu](context-menu.md)
 - [Dialog](dialog.md)
+- [Download link](download-link.md)
 - [External link](external-link.md)
 - [Field](field.md)
 - [List](list.md)

@@ -29,6 +29,7 @@ export { SegmentedControl } from './components/segmented-control/SegmentedContro
 export { Tabs } from './components/tabs/Tabs';
 export type { Option } from './option';
 export { Select, type SelectItem, type SelectOption, type SelectProps, type SelectSection } from './components/select/Select';
+export { DownloadLink, type DownloadLinkProps } from './components/download-link/DownloadLink';
 export { EXTERNAL_SCHEMES, ExternalLink, externalHref, type ExternalLinkProps } from './components/external-link/ExternalLink';
 export { Notice, type NoticeAction, type NoticeProps } from './components/notice/Notice';
 export { safeHref, Toggletip, TOGGLETIP_DELAY, type ToggletipLink, type ToggletipProps, type ToggletipVariant } from './components/toggletip/Toggletip';

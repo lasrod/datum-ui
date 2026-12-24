@@ -44,10 +44,16 @@ a product that its author never wrote or reviewed.
 
 A product may show text it did not write, such as a safety case's statements or a file's names. DATUM's
 React components render every text prop and child as text, never as HTML, and no component writes HTML
-from a string. One prop takes a URL: `Toggletip`'s `link.href`. It must be relative, or use http, https,
-mailto or the page's own scheme (`safeHref`, exported); any other, such as `javascript:` or `data:`, is left
-out, with a warning in the console. React 19 blocks `javascript:` URLs too; the allow-list does not rely
-on it.
+from a string. Three components take a URL:
+
+- **`Toggletip`'s `link.href`** must be relative, or use http, https, mailto or the page's own scheme
+  (`safeHref`, exported); any other, such as `javascript:` or `data:`, is left out, with a warning in the console.
+- **`DownloadLink`'s `href`** must be relative, or use http, https, blob or the page's own scheme; any other is left
+  out in the same way.
+- **`ExternalLink`'s `href`** opens only as http or https, or a scheme the product gives (`externalHref`); any other
+  shows as text.
+
+React 19 blocks `javascript:` URLs too; these lists do not rely on it.
 
 Plain HTML has no such checks: a product that builds DATUM's markup from untrusted content escapes it
 itself, as it would any other markup.
