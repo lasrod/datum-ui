@@ -182,4 +182,28 @@ describe('SegmentedRow, in a property grid (#348)', () => {
     expect(screen.getByRole('radio', { name: 'EN' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'More information: Language' })).toBeEnabled();
   });
+
+  it('puts aria-keyshortcuts on the group, for both, and none where none is given', () => {
+    const { rerender } = render(<SegmentedControl legend="Language" value="en" onChange={() => {}} options={LANGUAGES} aria-keyshortcuts="F8" />);
+    expect(screen.getByRole('radiogroup', { name: 'Language' })).toHaveAttribute('aria-keyshortcuts', 'F8');
+    rerender(<PropertyGrid><SegmentedRow legend="Language" value="en" onChange={() => {}} options={LANGUAGES} aria-keyshortcuts="F8" /></PropertyGrid>);
+    expect(screen.getByRole('radiogroup', { name: 'Language' })).toHaveAttribute('aria-keyshortcuts', 'F8');
+    rerender(<PropertyGrid><SegmentedRow legend="Language" value="en" onChange={() => {}} options={LANGUAGES} /></PropertyGrid>);
+    expect(screen.getByRole('radiogroup', { name: 'Language' })).not.toHaveAttribute('aria-keyshortcuts');
+  });
+
+  it('draws a shortcut after the segments, describes the group with it after the message, and reads its ARIA form', () => {
+    const { rerender } = render(<PropertyGrid>
+      <SegmentedRow legend="Language" value={null} onChange={() => {}} options={LANGUAGES} shortcut="Ctrl+L" error="Choose a language." />
+    </PropertyGrid>);
+    const group = screen.getByRole('radiogroup', { name: 'Language' });
+    expect(group).toHaveAttribute('aria-keyshortcuts', 'Control+L');
+    expect(group).toHaveAccessibleDescription('Error: Choose a language. Ctrl+L');
+    expect(group.querySelector('.datum-segmented')!.nextElementSibling).toBe(screen.getByText('Ctrl+L'));
+    rerender(<PropertyGrid>
+      <SegmentedRow legend="Sprache" value="en" onChange={() => {}} options={LANGUAGES} shortcut="Strg+L" aria-keyshortcuts="Control+L" />
+    </PropertyGrid>);
+    expect(screen.getByRole('radiogroup', { name: 'Sprache' })).toHaveAttribute('aria-keyshortcuts', 'Control+L');
+    expect(screen.getByRole('radiogroup', { name: 'Sprache' })).toHaveAccessibleDescription('Strg+L');
+  });
 });

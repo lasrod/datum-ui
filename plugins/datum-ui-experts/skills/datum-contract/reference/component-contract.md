@@ -1233,6 +1233,11 @@ command, a configuration or a table drawn with spaces is a `CodeBlock`.
   the other rows and has no narrowing rule of its own; segments that do not fit the column wrap in it. A grid whose controls are
   all known to be short may stay beside its labels in a narrow panel, with `data-narrow="beside"` (#361). The label's
   text names the group, and its message has the column's width.
+- A key that does the same as a control outside a menu is shown right after the control, 8px from it, as quiet text on
+  its baseline: `text.secondary` at the metadata size, with no box (`decisions/0082`, #372). It describes the control and is not in its name, and its
+  ARIA form is the control's `aria-keyshortcuts`. The control wraps before the key moves; a message goes under both.
+  Where the control is disabled the key is in `text.disabled`. The product handles the key. A segmented control draws it from
+  `shortcut`; no other control has the property yet.
 
 ## Radio
 

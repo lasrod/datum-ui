@@ -1,6 +1,7 @@
 import { useId, useRef, type ReactNode, type Ref } from 'react';
 import { useFocusRing } from 'react-aria';
 import { cx, ids } from '../../internal';
+import { ariaKeyShortcuts } from '../../keyshortcuts';
 import { OptionName, type Option } from '../../option';
 import { PropertyRow } from '../../components/property-grid/PropertyGrid';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
@@ -39,6 +40,16 @@ type SegmentedProps<V extends string> = {
   errorLabel?: ReactNode;
   /** Ids of text that describes the question, such as the statement it is about. Read before the message. */
   'aria-describedby'?: string;
+  /**
+   * A key that does the same as the group from elsewhere in the window, as it is shown ("F8", "Ctrl+Shift+L"): quiet
+   * text after the segments, which describes the group (#372, decisions/0082). The product handles the key.
+   */
+  shortcut?: string;
+  /**
+   * The shortcut's ARIA form ("Control+Shift+L"), where it is not read from `shortcut`: a localised one, or a key
+   * that is not drawn.
+   */
+  'aria-keyshortcuts'?: string;
   className?: string;
   /** The group, a `<fieldset>`: for a popover anchored to the choice, such as a consequence of it. */
   ref?: Ref<HTMLFieldSetElement>;
@@ -107,23 +118,28 @@ function Group<V extends string>({
   invalid,
   errorLabel = 'Error',
   'aria-describedby': describedBy,
+  shortcut,
+  'aria-keyshortcuts': keyShortcuts,
   className,
   ref,
 }: Omit<SegmentedProps<V>, 'legend' | 'showLegend' | 'toggletip'> & { labelledBy?: string; children?: ReactNode }) {
   const autoName = useId();
   const messageId = `${autoName}-message`;
+  const shortcutId = `${autoName}-shortcut`;
   const message = error ?? hint;
   return (
     <fieldset ref={ref} className={cx('datum-segmented-group', className)} disabled={disabled} role="radiogroup"
       aria-labelledby={labelledBy}
       aria-required={required ? true : undefined} aria-invalid={error || invalid ? true : undefined}
-      aria-describedby={ids(describedBy, message ? messageId : null)}>
+      aria-describedby={ids(describedBy, message ? messageId : null, shortcut ? shortcutId : null)}
+      aria-keyshortcuts={keyShortcuts ?? ariaKeyShortcuts(shortcut)}>
       {children}
       <div className="datum-segmented">
       {options.map((option) => (
         <Segment key={option.value} option={option} group={name ?? autoName} checked={option.value === value} onChange={onChange} />
       ))}
       </div>
+      {shortcut ? <kbd id={shortcutId} className="datum-segmented-shortcut">{shortcut}</kbd> : null}
       {message ? (
         <p id={messageId} className="datum-field-message" data-tone={error ? 'error' : undefined}>
           {error ? <strong>{errorLabel}: </strong> : null}

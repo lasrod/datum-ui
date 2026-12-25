@@ -69,6 +69,26 @@ export default async function segmentedControlChecks({ hash, check, open, engine
       check(`segmented row (${where}): in a grid with data-narrow="beside" a narrow panel keeps every row beside its label (#361)`,
         rows.beside.column > 100 && rows.beside.next === rows.beside.column && Math.abs(rows.beside.middle) <= 1.5 && rows.beside.segments <= rows.beside.cell && rows.beside.fits, JSON.stringify(rows.beside));
       check(`segmented row (${where}): its message has the cell's width, not the segments' (#348)`, Math.abs(rows.invalid.message - rows.invalid.cell) <= 1, JSON.stringify(rows.invalid));
+      // A shortcut after the segments (#372, decisions/0082).
+      const keys = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-segmented-row]')].filter((panel) => panel.querySelector('.datum-segmented-shortcut')).map((panel) => {
+        const box = (element) => element.getBoundingClientRect();
+        const text = (element) => { const range = document.createRange(); range.selectNodeContents(document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode()); return range.getBoundingClientRect(); };
+        const segments = box(panel.querySelector('.datum-segmented'));
+        const key = panel.querySelector('.datum-segmented-shortcut');
+        const segment = text(panel.querySelector('.datum-segmented > label > span'));
+        const message = panel.querySelector('.datum-field-message');
+        return [panel.dataset.segmentedRow, {
+          gap: text(key).left - segments.right, middle: (text(key).top + text(key).bottom - segment.top - segment.bottom) / 2,
+          inside: box(key).right <= box(panel.querySelector('dd')).right + 1 && panel.scrollWidth <= panel.clientWidth,
+          rows: new Set([...panel.querySelectorAll('.datum-segmented > label')].map((label) => Math.round(box(label).top))).size,
+          below: message ? box(message).top - segments.bottom : null, message: message ? box(message).width - box(panel.querySelector('dd')).width : null,
+        }];
+      })));
+      const all = Object.values(keys);
+      check(`segmented shortcut (${where}): 8px after the segments, level with the first row, inside the cell; the segments wrap before it does (#372)`,
+        all.length === 5 && all.every((k) => Math.abs(k.gap - 8) <= 1 && Math.abs(k.middle) <= 2 && k.inside) && keys['key-narrow'].rows > 1, JSON.stringify(keys));
+      check(`segmented shortcut (${where}): a message is under the segments and has the cell's width (#372)`,
+        Math.abs(keys['key-invalid'].below - 4) <= 1 && Math.abs(keys['key-invalid'].message) <= 1, JSON.stringify(keys['key-invalid']));
       await page.context().close();
     }
   }
