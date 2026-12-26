@@ -2288,6 +2288,15 @@
  *     </fieldset></dd>
  *   </div>
  *
+ * A key that does the same from elsewhere in the window follows the segments as quiet text (#372, decisions/0082).
+ * It describes the group, whose aria-keyshortcuts is its ARIA form. The page handles the key:
+ *
+ *   <fieldset class="datum-segmented-group" role="radiogroup" aria-labelledby="language-label"
+ *       aria-keyshortcuts="F8" aria-describedby="language-key">
+ *     <div class="datum-segmented">…</div>
+ *     <kbd class="datum-segmented-shortcut" id="language-key">F8</kbd>
+ *   </fieldset>
+ *
  * When the segments do not fit, whole segments wrap onto another row rather than
  * truncating or breaking words: localisation grows the control, never clips it.
  */
@@ -2324,6 +2333,31 @@
 
   .datum-segmented-group > .datum-segmented ~ * {
     margin-block-start: var(--datum-space-4);
+  }
+
+  /* The key stands after the segments, on their first row's baseline. The segments give way first and wrap; a
+     message still has the whole width, under both. */
+  .datum-segmented-group:has(> .datum-segmented-shortcut) {
+    grid-template-columns: minmax(0, max-content) minmax(max-content, 1fr);
+    column-gap: var(--datum-space-8);
+    align-items: baseline;
+  }
+
+  .datum-segmented-group:has(> .datum-segmented-shortcut) > .datum-field-message {
+    grid-column: 1 / -1;
+  }
+
+  .datum-segmented-group > .datum-segmented ~ .datum-segmented-shortcut {
+    margin-block-start: 0;
+    color: var(--datum-text-secondary);
+    font: inherit;
+    font-size: var(--datum-type-metadata-size);
+    white-space: nowrap;
+  }
+
+  /* Nothing in the group can be chosen, by its key neither. */
+  .datum-segmented-group > .datum-segmented:not(:has(> label > input:enabled)) ~ .datum-segmented-shortcut {
+    color: var(--datum-text-disabled);
   }
 
   /* A message under the control wraps to the control's width rather than widening it. */
@@ -2494,6 +2528,10 @@
 
     .datum-segmented > label[data-unavailable] > span,
     .datum-segmented > label > input:disabled + span {
+      color: GrayText;
+    }
+
+    .datum-segmented-group > .datum-segmented:not(:has(> label > input:enabled)) ~ .datum-segmented-shortcut {
       color: GrayText;
     }
 

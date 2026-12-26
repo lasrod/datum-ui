@@ -4,6 +4,19 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Added
+
+- `SegmentedControl` and `SegmentedRow` `shortcut`: a key that does the same from elsewhere in the window, as quiet text
+  after the segments, described and in `aria-keyshortcuts` (#372, `docs/decisions/0082`). A product that drew its own
+  `<kbd>` drops it.
+
+### Fixed
+
+- `SegmentedControl` and `SegmentedRow` pass `aria-keyshortcuts` to their group, for a key that does the same from
+  elsewhere in the window (#372). It was dropped.
+
 ## 0.6.3
 
 Since 0.6.2. Added: a dialog that scrolls between its title and actions, a list whose items unfold and a document to read

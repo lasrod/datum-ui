@@ -97,11 +97,36 @@ function SegmentedRows() {
           <PropertyRow label="Identifier" value="G3" />
         </PropertyPanel>
       </Example>
+      <Example caption="With a key that does the same: F8">
+        <PropertyPanel width={360} name="key">
+          <SegmentedRow legend="Language" toggletip={help} value={language} onChange={setLanguage} options={LANGUAGES} shortcut="F8" />
+          <PropertyRow label="Identifier" value="G3" />
+        </PropertyPanel>
+      </Example>
+      <Example caption="A key, with an error under both">
+        <PropertyPanel width={360} name="key-invalid">
+          <SegmentedRow legend="Language" toggletip={help} value={null} onChange={() => {}} options={LANGUAGES} shortcut="F8" required error="Choose a language." />
+          <PropertyRow label="Identifier" value="G3" />
+        </PropertyPanel>
+      </Example>
+      <Example caption="A key, disabled">
+        <PropertyPanel width={360} name="key-disabled">
+          <SegmentedRow legend="Language" toggletip={help} value="en" onChange={() => {}} options={LANGUAGES} shortcut="F8" disabled />
+          <PropertyRow label="Identifier" value="G3" />
+        </PropertyPanel>
+      </Example>
+      <Example caption="A key in a narrow panel: the segments wrap, the key stays">
+        <PropertyPanel width={220} name="key-narrow">
+          <SegmentedRow legend="Viewpoint" toggletip={<Toggletip label="More information: Viewpoint">Where the view is from.</Toggletip>} value="chase" onChange={() => {}}
+            options={[{ value: 'chase', label: 'Chase' }, { value: 'cockpit', label: 'Cockpit' }, { value: 'free', label: 'Free' }]} shortcut="Ctrl+Shift+L" />
+          <PropertyRow label="Identifier" value="G3" />
+        </PropertyPanel>
+      </Example>
       <Example caption="日本語">
         <div lang="ja">
           <PropertyPanel width={360} name="ja">
             <SegmentedRow legend="言語" toggletip={<Toggletip label="詳細：言語">下のテキストの言語です。</Toggletip>} value="ja" onChange={() => {}}
-              options={[{ value: 'en', label: '英語' }, { value: 'ja', label: '日本語' }]} />
+              options={[{ value: 'en', label: '英語' }, { value: 'ja', label: '日本語' }]} shortcut="F8" />
             <PropertyRow label="識別子" value="G3" />
           </PropertyPanel>
         </div>
@@ -114,7 +139,7 @@ function SegmentedRows() {
 export function SegmentedControlSpecimen() {
   const [camera, setCamera] = useState<'chase' | 'cockpit' | 'free'>('chase');
   return (
-    <Block title="Segmented selector" note="Mutually exclusive modes, or a question with a few answers. Native radios in a radio group: arrow keys move the selection. A 1px control boundary round the group in every state, with dividers inside; the selected segment keeps its edge inside it. With no value no radio is checked, and with nothing chosen the box still says it is one control. Required is said to assistive technology and changes nothing visible: not yet answered stays neutral until the product sets an error, after Apply, which draws the box in the error colour with a prefixed message under it. Disabled takes the divider's boundary. Recenter is an action, so it is a button beside the group, not a segment. In a property grid, SegmentedRow puts the label and its toggletip in the label column and the segments at the value column's edge.">
+    <Block title="Segmented selector" note="Mutually exclusive modes, or a question with a few answers. Native radios in a radio group: arrow keys move the selection. A 1px control boundary round the group in every state, with dividers inside; the selected segment keeps its edge inside it. With no value no radio is checked, and with nothing chosen the box still says it is one control. Required is said to assistive technology and changes nothing visible: not yet answered stays neutral until the product sets an error, after Apply, which draws the box in the error colour with a prefixed message under it. Disabled takes the divider's boundary. Recenter is an action, so it is a button beside the group, not a segment. In a property grid, SegmentedRow puts the label and its toggletip in the label column and the segments at the value column's edge. A key that does the same from elsewhere is quiet text after the segments; no key is bound here, since handling it is the product's.">
       <SegmentedStates />
       <div className="wb-surface wb-row">
         <SegmentedControl legend="Camera" value={camera} onChange={setCamera}

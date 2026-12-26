@@ -641,7 +641,7 @@ type Reply = string | void | ChoiceFieldRefusal;
 type SectionProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>, "title"> & { title: ReactNode; defaultOpen?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void; toggletip?: ReactNode; level?: 2 | 3 | 4 | 5 | 6; };
 
 // src/components/segmented-control/SegmentedControl.tsx
-type SegmentedProps<V extends string> = { legend: ReactNode; showLegend?: boolean; toggletip?: ReactNode; options: ReadonlyArray<Option<V>>; value: V | null; onChange: (value: V) => void; name?: string; disabled?: boolean; required?: boolean; hint?: ReactNode; error?: ReactNode; invalid?: boolean; errorLabel?: ReactNode; 'aria-describedby'?: string; className?: string; ref?: Ref<HTMLFieldSetElement>; };
+type SegmentedProps<V extends string> = { legend: ReactNode; showLegend?: boolean; toggletip?: ReactNode; options: ReadonlyArray<Option<V>>; value: V | null; onChange: (value: V) => void; name?: string; disabled?: boolean; required?: boolean; hint?: ReactNode; error?: ReactNode; invalid?: boolean; errorLabel?: ReactNode; 'aria-describedby'?: string; shortcut?: string; 'aria-keyshortcuts'?: string; className?: string; ref?: Ref<HTMLFieldSetElement>; };
 
 // src/components/field/Field.tsx
 type SingleLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, "size"> & { multiline?: false; unit?: ReactNode; numeric?: boolean; suggestions?: never; rows?: never; maxRows?: never; };

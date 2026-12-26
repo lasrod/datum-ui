@@ -135,7 +135,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-segmented" }
       ],
       "contract": ["Families and their active edge"],
-      "decisions": ["0040", "0076"],
+      "decisions": ["0040", "0076", "0082"],
       "keyboard": [
         { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "segmented: Space on an unavailable segment says its reason" },
         { "in": "packages/react/src/components/segmented-control/SegmentedControl.test.tsx", "label": "reaches a group with no value by Tab, and an arrow key chooses" }

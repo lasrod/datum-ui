@@ -15,6 +15,7 @@ button beside the group, never a segment.
 - A segment: a `<label>` holding a native `<input type="radio">`, laid over it and transparent, then a `<span>` with
   an optional icon and the label's text.
 - `.datum-field-message` under the row: a hint, or an error with its prefix.
+- `.datum-segmented-shortcut`: a `<kbd>` after the segments, for a key that does the same from elsewhere (`decisions/0082`).
 - When a segment is unavailable, `data-unavailable` on its `<label>`, and the reason's tip inside it
   (`decisions/0038`).
 
@@ -33,6 +34,8 @@ and focused together, are the horizontal selection family's in
 - **Unavailable** (`data-unavailable`, `aria-disabled` on the radio): the disabled colour, still reachable; one that is
   on keeps its edge, in the disabled colour.
 - **In a property grid** (`SegmentedRow`): beside its label, at the value column's edge; above it where the grid stacks.
+- **With a shortcut**: quiet text after the segments, in `text.disabled` when no segment can be chosen. The segments wrap
+  before it moves, and a message goes under both.
 - **Wrapped**: segments that do not fit go whole onto another row, each still the control's height (#246).
 - **Forced colours:** a selected segment has a `Highlight` outline; selected and focused, `4px double CanvasText`;
   disabled and unavailable text, and the box of a group with nothing to choose, in `GrayText`.
@@ -61,7 +64,8 @@ the reason, and the first Escape closes the reason and goes no further. The cont
   text alone (`aria-labelledby`), so the mark's name is not in it (#247). In a property grid, by the label's text. Each radio is named by its segment's text;
   an `accessibleName` is read after a label that is a code ("EN English").
 - **States:** checked; `aria-required` and `aria-invalid` on the group; `aria-disabled` on an unavailable radio.
-- **Description:** the ids given in `aria-describedby` (the statement a question is about), then the message. An
+- **Description:** the ids given in `aria-describedby` (the statement a question is about), then the message, then
+  the shortcut, whose ARIA form is the group's `aria-keyshortcuts`. An
   unavailable radio is described by its reason, which a press also puts in a polite region.
 - **Checked so far:** names, required, invalid, descriptions, the toggletip's place and the keys in jsdom; in
   Chromium, the browser checks press Space on an unavailable segment, measure a wrapped segment's target, Tab from
@@ -101,6 +105,8 @@ it.
 | `invalid` | Invalid, with the message elsewhere |
 | `disabled` | The whole group |
 | `aria-describedby` | Text the question is about, read before the message |
+| `shortcut` | A key that does the same from elsewhere, drawn after the segments; the product handles it |
+| `aria-keyshortcuts` | The shortcut's ARIA form, where it is not read from `shortcut` ("Strg+L"), or for a key not drawn |
 
 `SegmentedRow` takes the same props but `showLegend`, inside a `PropertyGrid`: `legend` and `toggletip` are the row's
 label, `className` is the row's and `ref` the group's.
@@ -117,6 +123,7 @@ label, `className` is the row's and `ref` the group's.
 
 ## Records
 
+- `decisions/0082`: a shortcut beside a control (#372).
 - `decisions/0076`: a segmented control as a row of a property grid (#348).
 - `decisions/0040`: a box in every state, and a question with no answer yet (#65).
 - `decisions/0038`: an unavailable segment says why, as an unavailable button does.
