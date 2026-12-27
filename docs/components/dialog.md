@@ -28,6 +28,8 @@ subheadings, Japanese, and a table in a narrow dialog. The diagram workspace's A
 
 - **Scrolling:** a thin line at the top edge of the body, the bottom one or both, while content is hidden past it.
 - **In a window under 30rem tall:** the whole dialog scrolls instead.
+- **A scroll area of the product's own in the body** has `position: relative`; without it, hidden text in it makes the
+  body scroll too (#377).
 
 ## Keyboard
 
@@ -105,4 +107,5 @@ the header of `packages/css/src/components/dialog/dialog.css`; `packages/css/exa
 - `decisions/0055`: where a dialog's focus starts and returns (#125, #174, #226).
 - `decisions/0053`: what describes a dialog (#37, #159, #175).
 - `decisions/0009`: the overlays and their one surface.
+- #377 a dialog's body scrolls for nothing hidden.
 - #203 a dialog's body is no wider than the dialog.

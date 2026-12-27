@@ -1,6 +1,6 @@
 // The Dialog's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running dev
 // server. Its helpers come from there, so every check prints and counts as the others do.
-export default async function dialogChecks({ hash, check, open, active }) {
+export default async function dialogChecks({ hash, check, open, active, enginesToCompare }) {
   // --- A dialog's body: its paragraphs, and what follows them, are apart ---------------------------
   for (const density of ['compact', 'touch']) {
     const page = await open(hash({ page: 'components', density }));
@@ -13,6 +13,45 @@ export default async function dialogChecks({ hash, check, open, active }) {
     });
     check(`dialog body (${density}): 8px between paragraphs and before the checkbox`, spacing.gaps.length === 3 && spacing.gaps.every((g) => g === 8), JSON.stringify(spacing.gaps));
     check(`dialog body (${density}): a checkbox keeps its own width`, spacing.checkbox < spacing.body, `${spacing.checkbox} of ${spacing.body}`);
+    await page.context().close();
+  }
+
+  // --- A dialog scrolls for what is hidden past its edge, and for nothing else (#377) ---------------
+  // Put into a live dialog, whose body is measured again when what it holds changes.
+  for (const engine of enginesToCompare) {
+    const page = await open(hash({ page: 'components' }), { engine });
+    await page.getByRole('button', { name: 'Open dialog', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Export scenario' });
+    await dialog.waitFor();
+    const holding = (kind) => dialog.evaluate(async (el, what) => {
+      const body = el.querySelector('.datum-dialog-body');
+      const holder = document.createElement('template');
+      const choices = Array.from({ length: 60 }, (_, i) => `<div class="datum-radio"><input type="radio" name="g377" id="g377-${i}">
+        <span class="datum-radio-label"><label for="g377-${i}">Choice ${i + 1}</label></span></div>`).join('');
+      holder.innerHTML = {
+        list: `<div class="datum-radio-list" role="radiogroup" aria-label="Guideline" style="block-size: 15rem"><div class="datum-radio-list-frame">
+          <div class="datum-radio-list-body datum-scroll-area" tabindex="-1"><fieldset class="datum-radio-list-group"><legend>Structure</legend>${choices}</fieldset>
+          <span role="status" class="datum-visually-hidden">Nothing matches.</span></div></div></div>`,
+        status: '<span role="status" class="datum-visually-hidden">Saved.</span>',
+        text: '<p>One of many lines.</p>'.repeat(80),
+      }[what];
+      const added = [...holder.content.children];
+      body.append(...added);
+      await new Promise((done) => setTimeout(done, 150));
+      const list = body.querySelector('.datum-radio-list-body');
+      const got = { client: body.clientHeight, scroll: body.scrollHeight, stop: body.getAttribute('tabindex'), role: body.getAttribute('role'),
+        listScrolls: list ? list.scrollHeight > list.clientHeight : null };
+      added.forEach((child) => child.remove());
+      await new Promise((done) => setTimeout(done, 150));
+      return got;
+    }, kind);
+    const still = (got) => got.scroll <= got.client && got.stop === null && got.role === null;
+    const list = await holding('list');
+    check(`dialog body (${engine}): a long radio list scrolls, and the body round it does not and is no Tab stop (#377)`, list.listScrolls && still(list), JSON.stringify(list));
+    const status = await holding('status');
+    check(`dialog body (${engine}): hidden text at its end does not make it scroll or a Tab stop (#377)`, still(status), JSON.stringify(status));
+    const text = await holding('text');
+    check(`dialog body (${engine}): one that is too long scrolls, and is a Tab stop`, text.scroll > text.client && text.stop === '0' && text.role === 'group', JSON.stringify(text));
     await page.context().close();
   }
 

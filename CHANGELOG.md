@@ -4,6 +4,14 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Fixed
+
+- A `Dialog`'s body no longer scrolls, draws its line or takes a Tab stop when all it holds is in view: a `RadioList`
+  keeps its hidden text in its own scroll area, and hidden text at the body's end takes no space (#377). A scroll area
+  of a product's own in a dialog needs `position: relative`, as the contract now says.
+
 ## 0.6.4
 
 Since 0.6.3, writers can insert references in prose, flag words for review and show text changes. Lists can

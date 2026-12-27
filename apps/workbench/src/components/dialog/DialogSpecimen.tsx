@@ -176,7 +176,7 @@ export function DialogSpecimen() {
             <h3 className="datum-dialog-title">The file was not imported</h3>
             <div className="datum-dialog-body">
               <p>Nothing in the case has changed. Correct the lines below and import the file again.</p>
-              <div style={{ overflow: 'auto' }}>
+              <div style={{ position: 'relative', overflow: 'auto' }}>
                 <Table label="Refused lines" columns={REFUSED_COLUMNS} rows={REFUSED} getRowId={(r) => r.id} selected={null} onSelect={() => {}} />
               </div>
             </div>

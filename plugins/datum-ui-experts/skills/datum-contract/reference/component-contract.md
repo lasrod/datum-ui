@@ -243,6 +243,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   at an edge only while content is hidden past it (`decisions/0077`, #339). While it scrolls the body is a Tab stop with
   the dialog's name. In a window under 30rem tall the whole dialog scrolls. Plain HTML gives a body that can be long
   `tabindex="0"`, `role="group"` and `aria-labelledby`.
+- A scroll area of the product's own inside a dialog has `position: relative`, so what is placed absolutely in it, such
+  as visually hidden text, scrolls with it (#377). Without it that text counts as the dialog's own content: the body
+  scrolls into an empty area, draws its line and becomes a Tab stop. A `RadioList` and a `Panel` have it.
 - Japanese in a dialog's title and sentences, a popover's sentences (the `<p>`s straight in it), a field's hint or error, a radio's description, a `Table`'s cells and a `Status`
   breaks between phrases, not inside a word, where the browser can tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root, or in a cell on the text itself.
 - **What a button in a modal dialog did** ("Pairing code copied.", "Could not copy.") is said beside it, in the dialog

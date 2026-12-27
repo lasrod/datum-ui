@@ -1833,6 +1833,7 @@
   }
 
   .datum-radio-list-body {
+    position: relative; /* Hidden text in it scrolls with it, and not what is round the list (#377). */
     flex: 1 1 auto;
     min-block-size: 0;
     scroll-timeline: --_datum-radio-list-scroll block;
@@ -6315,6 +6316,9 @@
  * make it a Tab stop with a name, so a key can scroll it in every browser. React does this while it scrolls:
  *
  *       <div class="datum-dialog-body" tabindex="0" role="group" aria-labelledby="t">…</div>
+ *
+ * A scroll area of the page's own in the body has `position: relative`, so hidden text in it scrolls with it. Without
+ * it, that text is placed against the body, which then scrolls into an empty area.
  */
 @layer datum.components {
   /* The surface every overlay shares (popover.css). */
@@ -6390,7 +6394,8 @@
     word-break: auto-phrase;
   }
 
-  .datum-dialog-body > * + * {
+  /* Not hidden text: the space over it would reach past the body's end, and make it scroll for nothing (#377). */
+  .datum-dialog-body > * + :where(:not(.datum-visually-hidden)) {
     margin-block-start: var(--datum-space-8);
   }
 

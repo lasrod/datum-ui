@@ -245,6 +245,7 @@
   }
 
   .datum-radio-list-body {
+    position: relative; /* Hidden text in it scrolls with it, and not what is round the list (#377). */
     flex: 1 1 auto;
     min-block-size: 0;
     scroll-timeline: --_datum-radio-list-scroll block;
