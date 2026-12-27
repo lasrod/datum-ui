@@ -4,7 +4,15 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.6.4
+
+Since 0.6.3, writers can insert references in prose, flag words for review and show text changes. Lists can
+be reordered, segmented controls can show a shortcut and deeply nested trees render without overflowing
+the call stack. Existing consumers can upgrade without changes. Products that display their own shortcut
+can remove it when adopting the new `shortcut` prop.
+
+Manual checks with a screen reader, Safari, a touch device, Windows contrast themes and a Japanese input
+method remain open (#63). The release tag is `v0.6.4` and the npm dist-tag is `latest`.
 
 ### Added
 

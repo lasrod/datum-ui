@@ -10,6 +10,7 @@
 //
 // Prints one line per check and exits 1 if any fail. It does not judge how anything
 // looks; read the screenshots from shoot.mjs for that.
+import { annotateFailure } from './browser-failure.mjs';
 import { chromium, firefox, webkit } from 'playwright';
 import { timeAfterMove } from './timing.mjs';
 import tableChecks from '../src/components/table/table.checks.mjs';
@@ -87,7 +88,10 @@ const check = (name, ok, detail = '') => {
     return;
   }
   console.log(`${ok ? 'pass' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
-  if (!ok) failed += 1;
+  if (!ok) {
+    annotateFailure(`${engine}: ${name} ${detail}`);
+    failed += 1;
+  }
 };
 let skipped = 0;
 /** A check this engine cannot make, said with why rather than left out. */

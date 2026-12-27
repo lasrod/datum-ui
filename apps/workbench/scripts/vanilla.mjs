@@ -7,6 +7,7 @@
 // --engine runs it in Firefox or WebKit (the geodata viewer's Linux WebView is WebKitGTK). A check of Chromium's own
 // accessibility tree, read through CDP, prints `skip` with why there.
 // It serves packages/ itself, and exits 1 if any check fails.
+import { annotateFailure } from './browser-failure.mjs';
 import { chromium, firefox, webkit } from 'playwright';
 import { timeAfterMove } from './timing.mjs';
 import { createReadStream, existsSync, statSync } from 'node:fs';
@@ -40,7 +41,10 @@ page.on('pageerror', (e) => errors.push(String(e)));
 let failed = 0;
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'pass' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
-  if (!ok) failed += 1;
+  if (!ok) {
+    annotateFailure(`${engine}: ${name} ${detail}`);
+    failed += 1;
+  }
 };
 let skipped = 0;
 /** A check of Chromium's own accessibility tree: in another engine it is listed as skipped, with why. */

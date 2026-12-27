@@ -274,29 +274,48 @@ export async function reviewChecks({ hash, check, open, engine }) {
     const result = await demo.evaluate((el) => {
       const probe = document.createElement('div');
       el.after(probe);
+      // A range spanning the probe includes inline element boxes as well as text.
+      // Compare the line occupied by each visible character, even across font changes.
       const lines = () => {
         const range = document.createRange();
-        range.selectNodeContents(probe);
-        return [probe.offsetHeight, ...new Set(Array.from(range.getClientRects(), (rect) => rect.top))].join();
+        const walker = document.createTreeWalker(probe, NodeFilter.SHOW_TEXT);
+        const box = probe.getBoundingClientRect();
+        const lineHeight = parseFloat(getComputedStyle(probe).lineHeight);
+        const positions = [box.height];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (let i = 0; i < node.length; i++) {
+            if (/\s/.test(node.data[i])) continue;
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            const rect = range.getBoundingClientRect();
+            const line = Math.floor((rect.top + rect.height / 2 - box.top) / lineHeight);
+            if (!Number.isFinite(line) || !rect.height) throw new Error('Cannot measure review text');
+            positions.push(line);
+          }
+        }
+        return positions.join();
       };
       let split = false;
-      let same = true;
+      const differences = [];
       for (const sentence of el.children) {
         const mark = sentence.querySelector('.datum-review-mark');
-        if (getComputedStyle(mark).textDecorationStyle !== 'dotted') same = false;
+        const style = getComputedStyle(mark).textDecorationStyle;
+        if (style !== 'dotted') differences.push({ style });
         for (const width of [44, 80, 120, 200]) {
           probe.style.width = width + 'px';
           probe.replaceChildren(...Array.from(sentence.childNodes, (node) => node.cloneNode(true)));
           if (probe.querySelector('.datum-review-mark').getClientRects().length > 1) split = true;
           const marked = lines();
           probe.textContent = sentence.textContent;
-          if (lines() !== marked) same = false;
+          const plain = lines();
+          if (plain !== marked) differences.push({ width, plain, marked });
         }
       }
       probe.remove();
-      return { same, split };
+      return { differences, split };
     });
-    check('review mark: dots leave line heights and breaks alone', result.same && result.split, JSON.stringify(result));
+    check('review mark: dots leave line heights and breaks alone', !result.differences.length && result.split,
+      JSON.stringify({ locale, forcedColors, ...result }));
     await button.focus();
     await page.keyboard.press('Enter');
     const tip = page.locator(`[id="${await button.getAttribute('aria-controls')}"][data-open]`);
