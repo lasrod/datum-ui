@@ -40,6 +40,7 @@ a product that its author never wrote or reviewed.
 | A downloaded tool is swapped | gitleaks is checked against the SHA-256 recorded when its version was chosen. |
 | A secret is committed | gitleaks scans the whole history in CI. Secret scanning and push protection are on. |
 | A shipped dependency has a known advisory | `pnpm audit --prod` fails CI. Dependabot alerts and security updates are on. |
+| A build or test tool has a known advisory | `audit.yml` audits every dependency each week and reports the two scopes apart (#381). [releasing.md](releasing.md) says what to do about one. |
 | A flaw in DATUM's own code | CodeQL scans each change. |
 | Content from a product's documents runs as script | See below. |
 

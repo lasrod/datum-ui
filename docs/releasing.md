@@ -56,3 +56,20 @@ checks afterwards. A slow job is not an emergency.
 
 **If the maintainer's account is lost,** recover it with GitHub's recovery codes, and npm's for npm. Until then nothing can be
 published, which is the intended result.
+
+## An advisory in a dependency
+
+`audit.yml` asks each Wednesday for known advisories in every dependency, and its summary keeps two lists apart. A failed
+run is mailed to the maintainer. CI stops a change on the first list alone (`pnpm audit --prod`).
+
+- **What products install:** fix it now, and release. Raise the dependency, or override it in `pnpm-workspace.yaml` where
+  what needs it has no new version yet, and say in the changelog what a product should do.
+- **What builds and tests DATUM:** it reaches no product by itself. Ask whether the faulty code runs on
+  anything from outside, or in a job that packs or publishes. If so, fix it before the next release; if not, take the
+  update when Dependabot proposes it.
+- **No fixed version:** open an issue with the advisory, what brings the package in and why it can wait. Do not hide the
+  advisory from the audit.
+- **An override** is a debt: write beside it what it is for and what would end it.
+
+An audit says whether someone has reported a fault in a version. It does not say that the bytes are the ones the author
+published: the lockfile's integrity hashes and, for a release, npm's signatures do.
