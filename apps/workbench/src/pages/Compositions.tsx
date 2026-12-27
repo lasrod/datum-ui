@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ChangedText, PropertyGrid, ReviewMark, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@assurance-forge/datum-react';
 import { useCopy } from '../lib/copy';
+import { ReorderDemo } from '../components/list/ReorderDemo';
 import { AwayGoalSpecimen } from '../lib/awayGoal';
 import { GuidelinePickerSpecimen } from '../lib/guidelinePicker';
 import { UsePatternSpecimen } from '../lib/usePattern';
@@ -91,6 +92,10 @@ export function CompositionsPage() {
             ? <span>報告書によると、車は<ReviewMark explanation="記録にこの距離がありません。">18 m</ReviewMark>で停止しました。</span>
             : <span>The report says the car stopped in <ReviewMark explanation="This distance is missing from the test log.">18 m</ReviewMark>.</span>}
         </div>
+      </Block>
+
+      <Block title="Waypoint order" note="Keep the start fixed. Drag a grip, use Alt+↑ or Alt+↓, or select a stop and press Move up or Move down.">
+        <ReorderDemo />
       </Block>
 
       <Block title="Proposed correction" note="Compare the report with the test log before accepting a new distance.">

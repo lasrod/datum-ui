@@ -285,6 +285,10 @@ type ReadOnlyFieldProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>,
 
 function ReferenceLink(props: ReferenceLinkProps): JSX.Element;
 
+function ReorderableList<V extends string>(props: ReorderableListProps<V>): JSX.Element;
+
+type ReorderableListProps<V extends string> = { label: string; items: ReadonlyArray<ListItem<V> & { fixed?: boolean; }>; value: V | null; onChange: (value: V) => void; onMove: (value: V, toIndex: number) => void; moveUpLabel?: string; moveDownLabel?: string; positionLabel?: (position: number, count: number) => string; };
+
 function ReviewMark(props: { children: string; explanation?: string; }): JSX.Element;
 
 function safeHref(href: string): string | null;

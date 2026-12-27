@@ -4,6 +4,7 @@ import { Button, ListBox, MenuItem, MenuSeparator, type ListGroup } from '@assur
 import { Block, Example, Matrix, type State } from '../../lib/specimen';
 import { useCopy } from '../../lib/copy';
 import { useRowMenu } from '../../lib/rowMenu';
+import { ReorderDemo } from './ReorderDemo';
 
 /**
  * One option of a list in one state, as plain markup: the CSS contract, forced per cell. `target` marks it as the row
@@ -373,6 +374,8 @@ export function ListSpecimen() {
           <RowActionDemo />
         </Example>
       </div>
+      <h3 className="wb-matrix-head">Change the order with Alt+↑ or Alt+↓, the grips or the buttons</h3>
+      <ReorderDemo />
       <p className="wb-note" data-list-opened={opened?.count ?? 0}>{opened
         ? `Opened ${named(opened.value)} (nothing behind it here; ${opened.count} opened so far).`
         : 'In the action list the arrows only move; the note says what Enter, Space or a click opened.'}</p>

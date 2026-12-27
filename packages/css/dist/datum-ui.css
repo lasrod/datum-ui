@@ -4878,6 +4878,68 @@
     }
   }
 }
+
+/* Reorderable list (decisions/0085). Only the grip owns a touch drag. Its slot stays
+ * empty for fixed rows so the labels line up. The buttons follow the listbox. */
+@layer datum.components {
+  .datum-list-grip {
+    align-self: center;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--datum-list-row-height);
+    block-size: var(--datum-list-row-height);
+    margin-block: calc(-1 * var(--datum-optical-offset-2));
+    margin-inline-start: calc(-1 * var(--datum-space-8));
+  }
+
+  .datum-list-grip[data-movable] {
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .datum-list-grip[data-movable]::before {
+    content: "";
+    box-sizing: border-box;
+    inline-size: var(--datum-space-8);
+    block-size: var(--datum-space-12);
+    border-inline: var(--datum-focus-width) dotted currentColor;
+  }
+
+  .datum-list-grip[data-dragging] {
+    cursor: grabbing;
+  }
+
+  .datum-list-item:has(> .datum-list-grip[data-drop])::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 0;
+    block-size: var(--datum-focus-width);
+    background: var(--datum-focus-ring);
+    pointer-events: none;
+  }
+
+  .datum-list-item:has(> .datum-list-grip[data-drop="after"])::after {
+    inset-block-start: auto;
+    inset-block-end: 0;
+  }
+
+  .datum-list-moves {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--datum-space-8);
+    padding: var(--datum-space-8) var(--datum-space-12);
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  @media (forced-colors: active) {
+    .datum-list-item:has(> .datum-list-grip[data-drop])::after {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
+  }
+}
 /* Tree (outliner with expand and collapse).
  *
  * A tree is a vertical collection: its rows are list rows (list.css), with the same

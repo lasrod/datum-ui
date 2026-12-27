@@ -628,6 +628,16 @@ A `ListBox` item may have a second line, and a list may stand in groups under he
   when the focus was in the list: it is never taken from elsewhere. With no available item left, the
   product moves the focus.
 
+## Reordering a list
+
+`ReorderableList` is a short, flat selection list with a grip at the start of each movable row (decisions/0085).
+Alt+↑ and Alt+↓ move the focused row by one. Focus follows it. A fixed row can be selected. Neither a fixed nor
+a disabled row moves or can be crossed. The grip leaves room for the label, its description and the trailing text.
+
+During a drag, a line marks the insertion point. Escape or release outside the list cancels. Dragging leaves
+the selection alone. Move up and Move down after the list move the selected row without a drag (WCAG 2.5.7).
+The product supplies the order. The list announces the new place and count only when the product takes the move.
+
 ## A row action
 
 One menu of commands on a `ListBox` row, such as **Hide problems like this** on a problem, is `rowAction`

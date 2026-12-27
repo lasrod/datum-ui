@@ -8,6 +8,9 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `ReorderableList` lets people rearrange a short list with Alt+↑ and Alt+↓, a drag or two buttons. Fixed rows
+  keep their places. The product owns the order (#369).
+
 - `ChangedText` shows removals and additions in sentences and table cells, with optional spoken labels (#370).
 
 - `ReviewMark` marks a word or number for review in running text. Give it an `explanation` to open a toggletip

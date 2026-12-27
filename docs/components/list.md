@@ -40,6 +40,18 @@ rules for its parts, are its own sections of the contract:
 The List block on the Components page shows the matrix, an action list, groups, second lines, an inset list, a row a
 context menu is open for, and row actions.
 
+## Reordering
+
+Use `ReorderableList` from `@assurance-forge/datum-react` for short flat lists. Give it `label`, `items`, `value`,
+`onChange` and `onMove(value, toIndex)`. The destination is the zero-based index **after** the move. Remove the
+item by value and insert it at that index in the next render. Leave the order unchanged to refuse. Give an item
+`fixed: true` to hold its position while keeping it selectable. A disabled item also holds its position.
+
+Alt+↑ and Alt+↓ move the focused option. The buttons after the list move the selection. The grip takes the drag,
+and Escape cancels. Localise `moveUpLabel`, `moveDownLabel` and `positionLabel(position, count)`. The last takes
+one-based numbers including fixed rows, for example "3 of 7". In plain HTML see
+`packages/css/examples/reorder.html` for a fixed start, grips, the landing line, buttons and the live region.
+
 ## Keyboard
 
 The APG listbox, one Tab stop, with focus following selection in a selection list.

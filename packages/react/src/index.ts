@@ -49,6 +49,7 @@ export { StatusBar, StatusBarSpacer } from './components/status-bar/StatusBar';
 export { StatusBarButton, type StatusBarButtonProgress, type StatusBarButtonTone } from './components/status-bar-button/StatusBarButton';
 export { StatusBarMessage } from './components/status-bar-message/StatusBarMessage';
 export { ListBox, type ListGroup, type ListItem, type ListRowAction } from './components/list/List';
+export { ReorderableList, type ReorderableListProps } from './components/list/ReorderableList';
 export { Tree, treeRows, treeTarget, type TreeHandle, type TreeNode, type TreePart, type TreeRow, type TreeTarget } from './components/tree/Tree';
 export { Table, tableColumns, type TableColumn, type TableHandle, type TableSort, type TableSortDirection } from './components/table/Table';
 export { TableList, TableListItem, type TableListItemProps, type TableListMark, type TableListProps } from './components/table/TableList';
