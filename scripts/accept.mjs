@@ -14,6 +14,7 @@
 // Starts a dev server of its own on a free port, and stops it again. It never uses one that is
 // already running: that one may serve another checkout, or a path from before a file moved (#120).
 // Prints the browser and platform, so a result says what it was measured on.
+import { annotateFailure } from '../apps/workbench/scripts/browser-failure.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,6 +78,7 @@ const results = [];
 function step(name, command, args, cwd = root) {
   console.log(`\n--- ${name}`);
   const { status } = spawnSync(command, args, { cwd, stdio: 'inherit', shell, env: { ...process.env, DATUM_WORKBENCH_URL: url } });
+  if (status !== 0) annotateFailure(`${engine}: ${name} failed (exit ${status})`);
   results.push([name, status === 0]);
 }
 

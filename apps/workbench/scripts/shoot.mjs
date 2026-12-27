@@ -20,6 +20,7 @@
 //
 // Prints one line per shot plus axe violations, and exits 1 if any page logged a
 // console error or axe found a serious/critical violation.
+import { annotateFailure } from './browser-failure.mjs';
 import { chromium, firefox, webkit } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { mkdirSync } from 'node:fs';
@@ -104,7 +105,11 @@ for (const page of pages) {
       console.log(`  axe ${v.impact} ${v.id}: ${v.help} (${v.nodes.length}) e.g. ${v.nodes[0]?.target.join(' ')}`);
     }
     for (const e of errors) console.log(`  console error: ${e}`);
-    if (errors.length || serious.length) failed = true;
+    if (errors.length || serious.length) {
+      const findings = serious.map(v => `${v.id} ${v.nodes[0]?.target.join(' ')}`);
+      annotateFailure(`${engine} ${page} ${theme}: ${[...findings, ...errors].join(', ')}`);
+      failed = true;
+    }
     await tab.close();
   }
 }
