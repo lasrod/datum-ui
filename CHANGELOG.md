@@ -11,6 +11,8 @@ break the contract, and this file says how to migrate. See
 - A `Dialog`'s body no longer scrolls, draws its line or takes a Tab stop when all it holds is in view: a `RadioList`
   keeps its hidden text in its own scroll area, and hidden text at the body's end takes no space (#377). A scroll area
   of a product's own in a dialog needs `position: relative`, as the contract now says.
+- A `StatusBarButton` whose label wraps takes a 24px row for each line, with its tone's shape on the first, as a
+  message does (#382). One on a single line is as it was.
 
 ### Documentation
 

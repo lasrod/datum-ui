@@ -126,6 +126,50 @@
     overflow: auto;
   }
 
+  /* In a narrow window the page list is over the page, not beside it, where it would leave the page a strip (#382). */
+  @media (max-width: 48rem) {
+    .wb[data-nav] {
+      grid-template-rows: auto auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'bar' 'nav' 'main';
+    }
+
+    .wb-nav {
+      max-block-size: 40dvh;
+      margin-inline-end: var(--datum-space-8);
+    }
+  }
+
+  /* In a low one, as at 400% zoom, the bar goes out of view with the page: kept there, wrapped onto four rows, it
+   * would leave the page less than half the window. A specimen then has the whole window's height. */
+  @media (max-height: 30rem) {
+    html,
+    body,
+    #root {
+      height: auto;
+    }
+
+    body {
+      overflow: auto;
+    }
+
+    .wb,
+    .wb[data-nav] {
+      block-size: auto;
+      min-block-size: 100dvh;
+      grid-template-rows: none;
+    }
+
+    .wb-main {
+      overflow: visible;
+    }
+
+    .wb-main[data-specimen] {
+      block-size: 100dvh;
+      overflow: auto;
+    }
+  }
+
   /* Compare themes side by side while each still gets a useful width, then stack.
    * The gap is the one seam between the stages, in either arrangement. */
   .wb-compare {
@@ -164,6 +208,8 @@
   /* --- Page furniture ------------------------------------------------------ */
   .wb-page {
     display: grid;
+    /* No wider than the window, whatever is in it: text wraps, and what is wide scrolls by itself (#382). */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--datum-space-32);
     padding: var(--datum-space-24) var(--datum-space-24) var(--datum-space-64);
     max-inline-size: 80rem;
@@ -182,6 +228,7 @@
 
   .wb-block {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--datum-space-12);
   }
 
@@ -203,6 +250,17 @@
     border-radius: var(--datum-radius-structural);
   }
 
+  /* An example wider than its room, which lib/specimen.tsx found: it scrolls, and not the page (#382). */
+  .wb-block [data-wide] {
+    position: relative; /* Hidden text in it scrolls with it. */
+    overflow-x: auto;
+  }
+
+  .wb-block [data-wide]:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
   /* The frame's surface, for specimens of what sits on the frame: a status bar's parts. */
   .wb-frame {
     background: var(--datum-surface-frame);
@@ -211,6 +269,7 @@
 
   /* State matrix: rows of variants × columns of states. */
   .wb-matrix {
+    position: relative; /* Hidden text in it scrolls with it, and does not widen the page (#382). */
     display: grid;
     grid-template-columns: 8rem repeat(var(--cols), minmax(max-content, 1fr));
     align-items: center;
@@ -249,13 +308,13 @@
 
   .wb-grid-2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
     gap: var(--datum-space-16);
   }
 
   .wb-swatches {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
     gap: 0;
   }
 

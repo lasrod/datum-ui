@@ -37,7 +37,11 @@ export default async function dialogChecks({ hash, check, open, active, enginesT
       }[what];
       const added = [...holder.content.children];
       body.append(...added);
-      await new Promise((done) => setTimeout(done, 150));
+      // Until the body has been measured again: a Tab stop where it scrolls, and none where it does not.
+      for (let i = 0; i < 40; i += 1) {
+        await new Promise((done) => setTimeout(done, 50));
+        if (i > 2 && (body.scrollHeight > body.clientHeight + 1) === body.hasAttribute('tabindex')) break;
+      }
       const list = body.querySelector('.datum-radio-list-body');
       const got = { client: body.clientHeight, scroll: body.scrollHeight, stop: body.getAttribute('tabindex'), role: body.getAttribute('role'),
         listScrolls: list ? list.scrollHeight > list.clientHeight : null };

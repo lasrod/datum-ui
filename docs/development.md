@@ -34,6 +34,9 @@ the workbench chrome. Pages:
   and limits are fixture data. Telemetry is mock data, and the Studio's viewport is a schematic
   standing in for a renderer. This repository holds UI, not simulation logic.
 
+No page scrolls sideways, from a 320px window up. An example wider than its room scrolls by itself: `Block`
+(`apps/workbench/src/lib/specimen.tsx`) finds it, and makes it a named group and a Tab stop (#382).
+
 To screenshot pages and run axe-core with the dev server running:
 
 ```sh

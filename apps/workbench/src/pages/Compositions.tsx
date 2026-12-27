@@ -1,6 +1,7 @@
 import { CaretDemo } from '../components/field/CaretDemo';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { ChangedText, PropertyGrid, ReviewMark, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@assurance-forge/datum-react';
+import { Block } from '../lib/specimen';
 import { useCopy } from '../lib/copy';
 import { ReorderDemo } from '../components/list/ReorderDemo';
 import { AwayGoalSpecimen } from '../lib/awayGoal';
@@ -54,16 +55,6 @@ function TelemetryDock({ width, height }: { width: string; height: string }) {
     <div className="wb-surface" style={{ inlineSize: width, maxInlineSize: '100%', blockSize: height, padding: 'var(--datum-space-8) var(--datum-space-12)', overflow: 'auto' }}>
       <TelemetryCharts layout="auto" fill />
     </div>
-  );
-}
-
-function Block({ title, note, children }: { title: string; note: ReactNode; children: ReactNode }) {
-  return (
-    <section className="wb-block">
-      <h2>{title}</h2>
-      <p>{note}</p>
-      {children}
-    </section>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Maximize2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import {
   Button,
@@ -77,22 +77,31 @@ type ThemeMode = Theme | 'both';
 type View = 'workbench' | 'specimen';
 type NavState = 'auto' | 'open' | 'closed';
 
-function useHashState<T extends string>(key: string, fallback: T, allowed: readonly T[]): [T, (v: T) => void] {
-  const read = () => {
-    const value = new URLSearchParams(location.hash.slice(1)).get(key) as T | null;
-    return value && allowed.includes(value) ? value : fallback;
+/** What reads the address: told of a change made here, which fires no event, and of one made by Back or a link. */
+const readers = new Set<() => void>();
+const subscribe = (reader: () => void) => {
+  readers.add(reader);
+  addEventListener('hashchange', reader);
+  return () => {
+    readers.delete(reader);
+    removeEventListener('hashchange', reader);
   };
-  const [value, setValue] = useState<T>(read);
-  useEffect(() => {
-    const onHash = () => setValue(read());
-    addEventListener('hashchange', onHash);
-    return () => removeEventListener('hashchange', onHash);
+};
+
+/**
+ * A setting kept in the address. Read from it at each render, so an address that changes several settings at once
+ * changes them all: with a copy of each in state, the first to be heard drew the page before the others were (#382).
+ */
+function useHashState<T extends string>(key: string, fallback: T, allowed: readonly T[]): [T, (v: T) => void] {
+  const value = useSyncExternalStore(subscribe, () => {
+    const now = new URLSearchParams(location.hash.slice(1)).get(key) as T | null;
+    return now && allowed.includes(now) ? now : fallback;
   });
   const update = (next: T) => {
     const params = new URLSearchParams(location.hash.slice(1));
     params.set(key, next);
     history.replaceState(null, '', `#${params}`);
-    setValue(next);
+    readers.forEach((reader) => reader());
   };
   return [value, update];
 }

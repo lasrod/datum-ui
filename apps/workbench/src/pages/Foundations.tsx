@@ -2,6 +2,7 @@ import { useContext } from 'react';
 import { foundations, palettes, type SemanticToken, type ThemeName } from '@assurance-forge/datum-tokens';
 import report from '@assurance-forge/datum-tokens/contrast-report.json';
 import { Status } from '@assurance-forge/datum-react';
+import { Block } from '../lib/specimen';
 import { PaletteContext, ThemeContext } from '../lib/theme';
 
 const ROLE_NOTES: Partial<Record<SemanticToken, string>> = {
@@ -43,8 +44,7 @@ export function FoundationsPage() {
         </p>
       </header>
 
-      <section className="wb-block">
-        <h2>Semantic colour roles</h2>
+      <Block title="Semantic colour roles">
         <div className="wb-surface wb-swatches">
           {(Object.keys(roles) as SemanticToken[]).map((role) => (
             <div key={role} className="wb-swatch">
@@ -59,14 +59,9 @@ export function FoundationsPage() {
             </div>
           ))}
         </div>
-      </section>
+      </Block>
 
-      <section className="wb-block">
-        <h2>Tightest contrast pairs</h2>
-        <p>
-          {records.length} specified pairs, all passing. These are the ten with the least margin over their
-          requirement — the ones to watch when a palette value changes. Passing pairs is not a full accessibility audit.
-        </p>
+      <Block title="Tightest contrast pairs" note={`${records.length} specified pairs, all passing. These are the ten with the least margin over their requirement — the ones to watch when a palette value changes. Passing pairs is not a full accessibility audit.`}>
         <div className="wb-surface">
           <table className="wb-table">
             <thead>
@@ -86,10 +81,9 @@ export function FoundationsPage() {
             </tbody>
           </table>
         </div>
-      </section>
+      </Block>
 
-      <section className="wb-block">
-        <h2>Type roles</h2>
+      <Block title="Type roles">
         <div className="wb-surface" style={{ padding: 'var(--datum-space-16)', display: 'grid', gap: 'var(--datum-space-12)' }}>
           {(['metadata', 'control', 'prose', 'heading', 'reading', 'hero'] as const).map((role) => (
             <div key={role} style={{ display: 'grid', gridTemplateColumns: '8rem 1fr', alignItems: 'baseline', gap: 'var(--datum-space-16)' }}>
@@ -106,10 +100,9 @@ export function FoundationsPage() {
             <span className="datum-mono">road_0412.lane[-1] · 35.659482, 139.700554</span>
           </div>
         </div>
-      </section>
+      </Block>
 
-      <section className="wb-block">
-        <h2>Spacing — 4px module, 8px cadence</h2>
+      <Block title="Spacing — 4px module, 8px cadence">
         <div className="wb-surface" style={{ padding: 'var(--datum-space-16)', display: 'grid', gap: 'var(--datum-space-8)' }}>
           {spaces.map(([name, value]) => (
             <div key={name} style={{ display: 'grid', gridTemplateColumns: '8rem 1fr', alignItems: 'center', gap: 'var(--datum-space-16)' }}>
@@ -118,10 +111,9 @@ export function FoundationsPage() {
             </div>
           ))}
         </div>
-      </section>
+      </Block>
 
-      <section className="wb-block">
-        <h2>Geometry</h2>
+      <Block title="Geometry">
         <div className="wb-row wb-surface">
           {(['structural', 'control', 'overlay'] as const).map((r) => (
             <div key={r} style={{ display: 'grid', gap: 'var(--datum-space-4)', justifyItems: 'center' }}>
@@ -130,7 +122,7 @@ export function FoundationsPage() {
             </div>
           ))}
         </div>
-      </section>
+      </Block>
     </div>
   );
 }
