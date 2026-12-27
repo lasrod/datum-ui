@@ -5,7 +5,7 @@ the sortable headings, where Enter sorts and a polite message says the new order
 (described by `actionHint`); F2 moves into a row's links, Escape returns. A row can be unavailable with a reason; a
 cell can hold a list (`TableList`) with references (decisions/0029, 0045, 0069, 0071).
 
-**Where:** http://localhost:5180/#page=components&locale=en, headings "Table", "Table, several links in a cell",
+**Where:** http://localhost:5180/#page=components&locale=en&example=table, headings "Table", "Table, several links in a cell",
 "Table, a (?) on every row", "Table, a row that is unavailable", "Table, a list in a cell". Long table: add
 `&fixture=stress`. Also the Diagram workspace's Evidence tab (bottom dock).
 

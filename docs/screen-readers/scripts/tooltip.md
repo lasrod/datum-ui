@@ -4,7 +4,7 @@ Names or explains a control on hover and keyboard focus (React Aria): plain text
 repeats the control's name, it is not added as a description (#268). On an unavailable button with a reason it stays
 closed: the reason takes its place.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Tooltip" (Undo, Redo). Also every icon-only
+**Where:** http://localhost:5180/#page=components&locale=en&example=tooltip, heading "Tooltip" (Undo, Redo). Also every icon-only
 button with a tooltip, such as the Diagram workspace's zoom bar.
 
 ## Setup

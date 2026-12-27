@@ -4,9 +4,9 @@ Native radios in a `fieldset role="radiogroup"`, drawn as segments: mutually exc
 no answer yet (`value={null}`, `required`, `error`). An option can be disabled or unavailable with a reason.
 
 **Where:**
-- http://localhost:5180/#page=components&locale=en, heading "Segmented selector" (matrix, Camera, Units).
+- http://localhost:5180/#page=components&locale=en&example=segmented-control, heading "Segmented selector" (matrix, Camera, Units).
 - Same page, heading "Toggletip": "Format", a legend with a (?) in it.
-- http://localhost:5180/#page=compositions&locale=en, heading "Questions with no answer yet" (the Use pattern dialog).
+- http://localhost:5180/#page=compositions&locale=en&example=questions-with-no-answer-yet, heading "Questions with no answer yet" (the Use pattern dialog).
 
 ## Setup
 

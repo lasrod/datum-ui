@@ -4,7 +4,7 @@ Something happened that the person did not do, with one or two actions: non-moda
 focus when it arrives; its message is a polite live region always in the page; F6 moves to its first action and back;
 Escape inside dismisses it and focus returns (decisions/0033).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Notice" (button "Arrive in 2 seconds"). Also the
+**Where:** http://localhost:5180/#page=components&locale=en&example=notice, heading "Notice" (button "Arrive in 2 seconds"). Also the
 Diagram workspace, whose notice "Route checker filed a finding on G2 …" arrives as the page loads.
 
 ## Setup

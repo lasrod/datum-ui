@@ -41,7 +41,7 @@ function SplitterDemo() {
 /** The Splitter and rail block on the Components page. */
 export function SplitterAndRailSpecimen() {
   return (
-    <Block title="Splitter and rail" note="A panel's seam is the 8px gap between two blocks on the frame. The splitter adds a hit area centred on it and an always-visible grip, so resizing is not found by hovering. A closed panel leaves a rail at the same edge, and all of it opens the panel again.">
+    <Block title="Splitter and rail" id="splitter-and-rail" group="Layout and frame" note="A panel's seam is the 8px gap between two blocks on the frame. The splitter adds a hit area centred on it and an always-visible grip, so resizing is not found by hovering. A closed panel leaves a rail at the same edge, and all of it opens the panel again.">
       <div className="wb-surface"><SplitterDemo /></div>
       <div className="wb-surface wb-matrix wb-split-states" style={{ ['--cols' as string]: 5 }}>
         <span className="wb-matrix-head">default</span>

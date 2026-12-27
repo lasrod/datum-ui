@@ -4,7 +4,7 @@ A control that cannot be used now stays in the Tab order (`aria-disabled`), name
 again in a polite message on a press, and shows it on the tooltip surface (decisions/0038). Used by Button,
 Checkbox, Radio, Segmented control, Status-bar button, Field actions, menu items and table rows.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Unavailable, with a reason". Use the live row
+**Where:** http://localhost:5180/#page=components&locale=en&example=unavailable-with-a-reason, heading "Unavailable, with a reason". Use the live row
 under the two matrices (the matrices' controls are not Tab stops; they are for sight).
 
 ## Setup

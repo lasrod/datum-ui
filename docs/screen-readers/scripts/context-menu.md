@@ -4,9 +4,9 @@ A menu opened at a point, not from a button: a right click at the pointer, or th
 the product gives (the selected row or node). It is named after what it is for; its items are a menu's; the row it is
 open for is marked for sight only (decisions/0028, 0065).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "List" ("Entities") or "Tree" (both trees), and
+**Where:** http://localhost:5180/#page=components&locale=en&example=list, heading "List" ("Entities") or "Tree" (both trees), and
 heading "Toggletip" (the board "Right-click here, or focus it and press Shift+F10"). Also the Diagram workspace's
-canvas (http://localhost:5180/#page=compositions&locale=en, heading "Diagram workspace").
+canvas (http://localhost:5180/#page=compositions&locale=en&example=diagram-workspace, heading "Diagram workspace").
 
 ## Setup
 

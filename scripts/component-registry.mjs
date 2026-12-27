@@ -66,6 +66,16 @@ const specimens = [...read(MATRIX_PAGE).matchAll(/from '\.\.\/components\/([a-z0
 for (const path of specimens) if (!existsSync(at(path))) problem(MATRIX_PAGE, `imports ${path}, which is not there`);
 const blocks = new Set([MATRIX_PAGE, ...specimens.filter((path) => existsSync(at(path)))]
   .flatMap((path) => [...read(path).matchAll(/<Block\s+title="([^"]+)"/g)].map((m) => m[1])));
+// A block's id is its key in the workbench's index, in links and in checks (#383): each block has one of its own.
+const ids = new Map();
+for (const path of ['Components', 'Compositions', 'Foundations'].map((name) => `apps/workbench/src/pages/${name}.tsx`).concat(specimens)) {
+  if (!existsSync(at(path))) continue;
+  for (const [, title, id] of read(path).matchAll(/<Block\s+title="([^"]+)"(?:\s+id="([^"]*)")?/g)) {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id ?? '')) problem(path, `block "${title}": needs an id, in lower-case words joined by "-", after its title`);
+    else if (ids.has(id)) problem(path, `block "${title}": its id "${id}" is also that of "${ids.get(id)}"`);
+    else ids.set(id, title);
+  }
+}
 const headings = new Set([...read(CONTRACT).matchAll(/^#{2,4} (.+)$/gm)].map((m) => m[1].trim()));
 const decisions = readdirSync(at('docs/decisions')).filter((f) => /^\d{4}-.*\.md$/.test(f));
 // axe runs on the Components page, in both themes, as part of pnpm accept.

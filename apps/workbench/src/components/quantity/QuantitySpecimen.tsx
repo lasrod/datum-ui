@@ -25,7 +25,7 @@ function CountInDialog() {
 export function QuantitySpecimen() {
   return (
     <>
-      <Block title="Quantity" note="A value and its unit, read-only or editable, on one geometry: the value's end and the unit's start are the same in every state, and neither focus, pending nor invalid moves a digit. At rest a field's text reads exactly like a read-only value. Arrow keys step, Shift ten times, Alt a tenth; Escape returns to the text at focus. A draft has a dashed boundary until it is applied.">
+      <Block title="Quantity" id="quantity" group="Fields and choices" note="A value and its unit, read-only or editable, on one geometry: the value's end and the unit's start are the same in every state, and neither focus, pending nor invalid moves a digit. At rest a field's text reads exactly like a read-only value. Arrow keys step, Shift ten times, Alt a tenth; Escape returns to the text at focus. A draft has a dashed boundary until it is applied.">
         <Matrix
           cols={['default', 'hover', 'focus', 'disabled']}
           rows={[
@@ -43,7 +43,7 @@ export function QuantitySpecimen() {
         />
       </Block>
 
-      <Block title="Quantity, a count" note="A count is whole: a fraction is refused as it is typed, and with no unit there is no unit column. In a dialog the first Escape puts the text back and only the next closes the dialog.">
+      <Block title="Quantity, a count" id="quantity-count" group="Fields and choices" note="A count is whole: a fraction is refused as it is typed, and with no unit there is no unit column. In a dialog the first Escape puts the text back and only the next closes the dialog.">
         <Matrix
           cols={['default', 'hover', 'focus', 'disabled']}
           rows={[

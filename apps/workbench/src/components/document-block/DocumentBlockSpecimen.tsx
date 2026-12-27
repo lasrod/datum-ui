@@ -12,7 +12,7 @@ const ROWS: Array<[string, string, string, string]> = [
 /** The Document block's place on the Components page. */
 export function DocumentBlockSpecimen() {
   return (
-    <Block title="Document block" note="A long text to read, such as a licence, as it was given (decisions/0079). Its line breaks and leading spaces are kept, and a line too long for the box wraps, so it never scrolls sideways. It grows to sixteen lines, then scrolls: one Tab stop with a name, so the arrow keys can scroll it. A command or a configuration is a code block, whose lines never wrap.">
+    <Block title="Document block" id="document-block" group="Text and values" note="A long text to read, such as a licence, as it was given (decisions/0079). Its line breaks and leading spaces are kept, and a line too long for the box wraps, so it never scrolls sideways. It grows to sixteen lines, then scrolls: one Tab stop with a name, so the arrow keys can scroll it. A command or a configuration is a code block, whose lines never wrap.">
       <div className="wb-surface wb-matrix wb-code-states" data-testid="document-block-states">
         <span /><span className="wb-matrix-head">default</span><span className="wb-matrix-head">focus</span>
         {ROWS.map(([name, label, language, text]) => (

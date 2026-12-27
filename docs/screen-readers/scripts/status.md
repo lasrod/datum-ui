@@ -3,7 +3,7 @@
 Status text with a shape cue drawn by CSS, so it never rests on colour alone. It is a plain `<span>`: the words carry
 the meaning, and nothing is announced by itself.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Status".
+**Where:** http://localhost:5180/#page=components&locale=en&example=status, heading "Status".
 
 ## Setup
 

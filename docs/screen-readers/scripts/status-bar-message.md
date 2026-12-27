@@ -5,7 +5,7 @@ one action (Undo) outside it. Each message has its own key, so the same words a 
 action goes while it has focus, focus moves to the message that replaced it. A message that arrives while a Dialog is
 open is still said (decisions/0037, #131).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Status-bar button" (the live bar with "Check one
+**Where:** http://localhost:5180/#page=components&locale=en&example=status-bar-button, heading "Status-bar button" (the live bar with "Check one
 more"; the "Status-bar message" block itself is static). Also the Diagram workspace's bar.
 
 ## Setup

@@ -3,7 +3,7 @@
 A real `<a href download>` in the look of a button. Its description is the file's name; unavailable, it has no address
 and says why (decisions/0075, 0038).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Download link", the row under the matrix.
+**Where:** http://localhost:5180/#page=components&locale=en&example=download-link, heading "Download link", the row under the matrix.
 
 ## Setup
 

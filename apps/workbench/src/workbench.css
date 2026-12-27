@@ -120,6 +120,20 @@
     overflow: auto;
   }
 
+  .wb-index {
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .wb-index-find {
+    display: grid;
+    gap: var(--datum-space-4);
+    padding: var(--datum-space-8) var(--datum-space-12);
+  }
+
+  .wb-index-find p {
+    margin: 0;
+  }
+
   .wb-main {
     grid-area: main;
     min-block-size: 0;
@@ -182,6 +196,17 @@
 
   .wb-compare[data-count='2'] {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--wb-compare-min)), 1fr));
+  }
+
+  /* Where an example opened from the index or a link has its focus. */
+  .wb-block > h2[tabindex] {
+    justify-self: start;
+    scroll-margin-block-start: var(--datum-space-16);
+  }
+
+  .wb-block > h2:focus-visible {
+    outline-offset: var(--datum-space-4);
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
   }
 
   .wb-stage {

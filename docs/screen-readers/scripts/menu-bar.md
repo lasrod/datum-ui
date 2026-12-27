@@ -5,7 +5,7 @@ and Right move between titles, Enter, Space or Down open; a mnemonic letter reac
 ファイル(F) where the label does not start with it (decisions/0025, 0073). F10 is the product's binding, not the
 workbench's.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Menu bar" (the live bar at the top of the block).
+**Where:** http://localhost:5180/#page=components&locale=en&example=menu-bar, heading "Menu bar" (the live bar at the top of the block).
 Japanese: add `&locale=ja`. Also the Diagram workspace's bar (http://localhost:5180/#page=compositions&locale=en).
 
 ## Setup

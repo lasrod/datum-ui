@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import type { ExampleGroup } from './examples';
 
 /** What in a block may scroll sideways by itself: a surface, a matrix (which is one) or a captioned example. */
 const MAY_SCROLL = '.wb-surface, .wb-example';
@@ -75,12 +76,15 @@ function useWideExamples() {
   return ref;
 }
 
-/** One component's place on the Components page: its name, what it is for, and its states. */
-export function Block({ title, children, note }: { title: string; children: ReactNode; note?: ReactNode }) {
+/**
+ * One component's place on a page: its name, what it is for, and its states. `id` is its key in the index, the address
+ * (`example=`), screenshots and checks (#383): it stays when the title changes, and no other block has it.
+ */
+export function Block({ title, id, group, children, note }: { title: string; id: string; group: ExampleGroup; children: ReactNode; note?: ReactNode }) {
   const ref = useWideExamples();
   return (
-    <section ref={ref} className="wb-block">
-      <h2>{title}</h2>
+    <section ref={ref} className="wb-block" data-example-id={id} data-example-group={group}>
+      <h2 tabIndex={-1}>{title}</h2>
       {note ? <p>{note}</p> : null}
       {children}
     </section>

@@ -4,7 +4,7 @@ A focusable `role="separator"` between two blocks (WAI-ARIA window splitter): it
 value is in rem, arrows resize, Shift for bigger steps, Home and End go to the limits, Enter closes the panel. A
 closed panel leaves a rail, a named group of buttons that open it.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Splitter and rail" (the live demo at the top;
+**Where:** http://localhost:5180/#page=components&locale=en&example=splitter-and-rail, heading "Splitter and rail" (the live demo at the top;
 the matrix splitters are live too but resize nothing). In a real layout: the workspace script.
 
 ## Setup

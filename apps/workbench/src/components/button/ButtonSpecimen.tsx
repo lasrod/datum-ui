@@ -22,7 +22,7 @@ export function ButtonSpecimen() {
   const [toggle, setToggle] = useState(true);
   const variants: ButtonVariant[] = ['secondary', 'primary', 'ghost', 'danger'];
   return (
-    <Block title="Button" note="At most one primary action in a task group, and none where no action leads. Danger is outlined: status colours are not validated as fills. Toggles use the selected treatment, not the action fill.">
+    <Block title="Button" id="button" group="Actions and links" note="At most one primary action in a task group, and none where no action leads. Danger is outlined: status colours are not validated as fills. Toggles use the selected treatment, not the action fill.">
       <Matrix
         rows={[
           ...variants.map((v): [string, (s: State) => ReactNode] => [

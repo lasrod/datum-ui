@@ -9,7 +9,8 @@ A component with a record in `components.json` becomes **stable** (`pnpm registr
 - Readers: NVDA (latest) with Firefox and with Chrome on Windows; VoiceOver with Safari on macOS. JAWS is
   welcome but not required.
 - Run `pnpm dev` and open http://localhost:5180. The Components page has each component's state matrix; the
-  screens (Studio, Case languages, Diagram workspace) show it composed.
+  screens (Studio, Case languages, Diagram workspace) show it composed. Each script's address opens its example, with
+  the focus on the heading.
 - Test in English; a pass in Japanese is a separate record.
 - Use the keyboard only, in focus mode first, then read the same component in browse mode (NVDA) or with
   the VO keys (VoiceOver).

@@ -4,7 +4,7 @@ import { Block, Matrix } from '../../lib/specimen';
 /** The Checkbox block on the Components page. */
 export function CheckboxSpecimen() {
   return (
-    <Block title="Checkbox">
+    <Block title="Checkbox" id="checkbox" group="Fields and choices">
       <Matrix
         cols={['default', 'hover', 'focus', 'disabled']}
         rows={[

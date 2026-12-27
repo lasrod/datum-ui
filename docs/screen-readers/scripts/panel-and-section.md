@@ -5,7 +5,7 @@
 title, with `aria-expanded`; a (?) after the title stays outside the button; a closed body is `hidden="until-found"`,
 so find in page opens it (decisions/0041).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Panel and section". Also the Simulation Studio
+**Where:** http://localhost:5180/#page=components&locale=en&example=panel-and-section, heading "Panel and section". Also the Simulation Studio
 screen's inspector (http://localhost:5180/#page=screen-studio).
 
 ## Setup

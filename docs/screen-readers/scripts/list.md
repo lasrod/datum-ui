@@ -4,8 +4,8 @@ A WAI-ARIA listbox: one Tab stop, Up and Down move. A selection list selects as 
 and Enter, Space or a click opens. Items can have a meta, a second line (the description), groups named by a heading,
 and a row action, a "⋯" menu after the list (decisions/0047 to 0050, 0052, 0067).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "List". Also the Diagram workspace's Cases and
-Problems: http://localhost:5180/#page=compositions&locale=en, heading "Diagram workspace".
+**Where:** http://localhost:5180/#page=components&locale=en&example=list, heading "List". Also the Diagram workspace's Cases and
+Problems: http://localhost:5180/#page=compositions&locale=en&example=diagram-workspace, heading "Diagram workspace".
 
 ## Setup
 

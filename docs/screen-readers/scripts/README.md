@@ -10,8 +10,10 @@ How to run, what every pass checks and how to record it are in
 
 ## Before you start
 
-- `pnpm dev`, then http://localhost:5180. Each script gives a URL with `#page=…&locale=en`. Sections have no anchors:
-  find a block by its heading (NVDA: H, or NVDA+F7 > Headings; VoiceOver: VO+U > Headings).
+- `pnpm dev`, then http://localhost:5180. Each script gives a URL with `#page=…&locale=en&example=…`,
+  which opens the page with the focus on that example's heading: Tab goes on into the example, and the reader says the
+  heading first. For another example on the page, use the index beside it ("Find an example", then the "Examples" list:
+  arrows move, Enter opens, Back returns), or its heading (NVDA: H, or NVDA+F7 > Headings; VoiceOver: VO+U > Headings).
 - Pairs: NVDA + Firefox and NVDA + Chrome on Windows; VoiceOver + Safari on macOS. VoiceOver + Safari on iOS where a
   script has an iOS column (touch-relevant components). For iOS, start the dev server so the phone can reach it (Vite's
   `--host` option) and open `http://<computer's address>:5180`.

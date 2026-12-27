@@ -4,7 +4,7 @@ import { Block } from '../../lib/specimen';
 /** The Tabs block on the Components page. */
 export function TabsSpecimen() {
   return (
-    <Block title="Tabs" note="Arrow keys move and select; one Tab stop. Selected tab shares the segmented control's block-end indicator edge.">
+    <Block title="Tabs" id="tabs" group="Layout and frame" note="Arrow keys move and select; one Tab stop. Selected tab shares the segmented control's block-end indicator edge.">
       <div className="wb-surface">
         <Tabs label="Bottom dock"
           items={[

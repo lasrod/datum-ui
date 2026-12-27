@@ -168,7 +168,7 @@ function MenuDemo() {
 /** The Menu block on the Components page. */
 export function MenuSpecimen() {
   return (
-    <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, and once any item has an icon every label leaves its room, so labels still share one start. Arrow keys, typeahead and an item's mnemonic move, the mnemonic by the physical key and drawn after a label that does not start with it, as 開く(O); Escape closes and returns focus to the trigger. An unavailable item has no line under it: chosen, or rested on, its reason shows beside the menu, level with it, and the menu stays open; the first Escape closes the reason.">
+    <Block title="Menu" id="menu" group="Menus and overlays" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, and once any item has an icon every label leaves its room, so labels still share one start. Arrow keys, typeahead and an item's mnemonic move, the mnemonic by the physical key and drawn after a label that does not start with it, as 開く(O); Escape closes and returns focus to the trigger. An unavailable item has no line under it: chosen, or rested on, its reason shows beside the menu, level with it, and the menu stays open; the first Escape closes the reason.">
       <div className="wb-surface"><MenuDemo /></div>
       <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
         <span />

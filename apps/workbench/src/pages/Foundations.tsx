@@ -44,7 +44,7 @@ export function FoundationsPage() {
         </p>
       </header>
 
-      <Block title="Semantic colour roles">
+      <Block title="Semantic colour roles" id="semantic-colour-roles" group="Colour">
         <div className="wb-surface wb-swatches">
           {(Object.keys(roles) as SemanticToken[]).map((role) => (
             <div key={role} className="wb-swatch">
@@ -61,7 +61,7 @@ export function FoundationsPage() {
         </div>
       </Block>
 
-      <Block title="Tightest contrast pairs" note={`${records.length} specified pairs, all passing. These are the ten with the least margin over their requirement — the ones to watch when a palette value changes. Passing pairs is not a full accessibility audit.`}>
+      <Block title="Tightest contrast pairs" id="tightest-contrast-pairs" group="Colour" note={`${records.length} specified pairs, all passing. These are the ten with the least margin over their requirement — the ones to watch when a palette value changes. Passing pairs is not a full accessibility audit.`}>
         <div className="wb-surface">
           <table className="wb-table">
             <thead>
@@ -83,7 +83,7 @@ export function FoundationsPage() {
         </div>
       </Block>
 
-      <Block title="Type roles">
+      <Block title="Type roles" id="type-roles" group="Type and space">
         <div className="wb-surface" style={{ padding: 'var(--datum-space-16)', display: 'grid', gap: 'var(--datum-space-12)' }}>
           {(['metadata', 'control', 'prose', 'heading', 'reading', 'hero'] as const).map((role) => (
             <div key={role} style={{ display: 'grid', gridTemplateColumns: '8rem 1fr', alignItems: 'baseline', gap: 'var(--datum-space-16)' }}>
@@ -102,7 +102,7 @@ export function FoundationsPage() {
         </div>
       </Block>
 
-      <Block title="Spacing — 4px module, 8px cadence">
+      <Block title="Spacing — 4px module, 8px cadence" id="spacing" group="Type and space">
         <div className="wb-surface" style={{ padding: 'var(--datum-space-16)', display: 'grid', gap: 'var(--datum-space-8)' }}>
           {spaces.map(([name, value]) => (
             <div key={name} style={{ display: 'grid', gridTemplateColumns: '8rem 1fr', alignItems: 'center', gap: 'var(--datum-space-16)' }}>
@@ -113,7 +113,7 @@ export function FoundationsPage() {
         </div>
       </Block>
 
-      <Block title="Geometry">
+      <Block title="Geometry" id="geometry" group="Type and space">
         <div className="wb-row wb-surface">
           {(['structural', 'control', 'overlay'] as const).map((r) => (
             <div key={r} style={{ display: 'grid', gap: 'var(--datum-space-4)', justifyItems: 'center' }}>

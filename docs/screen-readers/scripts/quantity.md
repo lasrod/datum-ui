@@ -4,8 +4,8 @@ A value with its unit: `QuantityField` (an editable `role="spinbutton"` text inp
 The unit is the description; pending, invalid and refused are words, never colour alone; an error is said once in a
 polite message, since a description that changes under focus is not read.
 
-**Where:** http://localhost:5180/#page=components&locale=en, headings "Quantity" and "Quantity, a count". Also
-http://localhost:5180/#page=compositions&locale=en, heading "Quantity group".
+**Where:** http://localhost:5180/#page=components&locale=en&example=quantity, headings "Quantity" and "Quantity, a count". Also
+http://localhost:5180/#page=compositions&locale=en&example=quantity-group, heading "Quantity group".
 
 ## Setup
 

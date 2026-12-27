@@ -109,7 +109,7 @@ function DialogFocusDemo() {
 /** The Dialog block on the Components page. */
 export function DialogSpecimen() {
   return (
-    <Block title="Dialog" note="Modal: focus is held inside, and returns to what opened it. An alert dialog is for a consequence that needs a decision: it starts on the safe choice, and clicking away does not dismiss it. A dialog can name what it starts on, and where focus goes when what opened it has gone. What a button in it did is said beside the button, and moves nothing (decisions/0060). Prefer a popover, or undo, where work need not stop.">
+    <Block title="Dialog" id="dialog" group="Menus and overlays" note="Modal: focus is held inside, and returns to what opened it. An alert dialog is for a consequence that needs a decision: it starts on the safe choice, and clicking away does not dismiss it. A dialog can name what it starts on, and where focus goes when what opened it has gone. What a button in it did is said beside the button, and moves nothing (decisions/0060). Prefer a popover, or undo, where work need not stop.">
       <div className="wb-surface"><DialogDemo /></div>
       <DialogFocusDemo />
       <div className="wb-surface wb-row">

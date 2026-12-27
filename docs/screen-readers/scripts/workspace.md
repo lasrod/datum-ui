@@ -5,7 +5,7 @@ A centre surface (`<section>` named by `centreLabel`) with docks at its start, e
 Show buttons at its edge. A dock's views are tabs, or stacked with a seam between them; at narrower tiers side docks
 become tabs. Focus is moved, never lost, when a dock or view goes (decisions/0022, 0024, 0026).
 
-**Where:** http://localhost:5180/#page=compositions&locale=en, heading "Diagram workspace" (one real workspace). The
+**Where:** http://localhost:5180/#page=compositions&locale=en&example=diagram-workspace, heading "Diagram workspace" (one real workspace). The
 Components page's "Workspace" block has 14 small copies, each with a "Canvas" region: use it only for tier and rail
 states. Sizes: http://localhost:5180/#page=screen-studio, layout menu > "Panel sizes…".
 

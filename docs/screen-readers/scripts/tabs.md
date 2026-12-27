@@ -3,7 +3,7 @@
 A WAI-ARIA tab list named by its label: one Tab stop on the selected tab, the arrows move and select (mirrored right
 to left), a disabled tab is skipped; the panel is a `tabpanel` named by its tab and is a Tab stop of its own.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Tabs". Also the Diagram workspace's bottom dock
+**Where:** http://localhost:5180/#page=components&locale=en&example=tabs, heading "Tabs". Also the Diagram workspace's bottom dock
 (Problems, Review, Evidence).
 
 ## Setup

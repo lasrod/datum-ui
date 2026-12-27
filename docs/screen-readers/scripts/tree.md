@@ -5,7 +5,7 @@ goes out, Home, End, `*` and typing a name. Rows are flat with `aria-level`, `ar
 row below the root can carry a part, the line into it, reached with Alt+Up and left with Alt+Down (decisions/0068).
 Assurance Forge's argument navigation.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Tree" ("Storyboard" and "Argument" trees). Long
+**Where:** http://localhost:5180/#page=components&locale=en&example=tree, heading "Tree" ("Storyboard" and "Argument" trees). Long
 tree: add `&fixture=stress` (5,010 rows). Also the Diagram workspace's "Outline".
 
 ## Setup

@@ -8,7 +8,7 @@ const FORCED = [['default', undefined], ['hover', 'hover'], ['focus', 'focus']] 
 /** The Disclosure list's place on the Components page. */
 export function DisclosureListSpecimen() {
   return (
-    <Block title="Disclosure list" note="A list where each item opens, such as the licence of each component a product uses (decisions/0078). Its rows are a list's height, in regular weight, with no line between them, so a hundred of them stay quieter than the one Section title over them. Every row is a Tab stop: put a filter over a list of more than about a hundred, as the diagram workspace's About dialog does.">
+    <Block title="Disclosure list" id="disclosure-list" group="Lists and tables" note="A list where each item opens, such as the licence of each component a product uses (decisions/0078). Its rows are a list's height, in regular weight, with no line between them, so a hundred of them stay quieter than the one Section title over them. Every row is a Tab stop: put a filter over a list of more than about a hundred, as the diagram workspace's About dialog does.">
       <div className="wb-surface wb-matrix wb-disclosure-states" data-testid="disclosure-states">
         <span />{FORCED.map(([name]) => <span key={name} className="wb-matrix-head">{name}</span>)}
         {(['closed', 'open'] as const).map((state) => [

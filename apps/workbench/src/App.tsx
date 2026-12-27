@@ -13,6 +13,7 @@ import {
   type Theme,
 } from '@assurance-forge/datum-react';
 import { COPY, CopyContext, type Locale } from './lib/copy';
+import { ExampleIndex, dropExample, useExamples } from './lib/ExampleIndex';
 import { PaletteContext, ThemeContext } from './lib/theme';
 import { FoundationsPage } from './pages/Foundations';
 import { ComponentsPage } from './pages/Components';
@@ -82,9 +83,12 @@ const readers = new Set<() => void>();
 const subscribe = (reader: () => void) => {
   readers.add(reader);
   addEventListener('hashchange', reader);
+  // Before hashchange, so the page is drawn when what follows Back or a link looks for its example.
+  addEventListener('popstate', reader);
   return () => {
     readers.delete(reader);
     removeEventListener('hashchange', reader);
+    removeEventListener('popstate', reader);
   };
 };
 
@@ -100,7 +104,9 @@ function useHashState<T extends string>(key: string, fallback: T, allowed: reado
   const update = (next: T) => {
     const params = new URLSearchParams(location.hash.slice(1));
     params.set(key, next);
-    history.replaceState(null, '', `#${params}`);
+    // An example belongs to its page.
+    if (key === 'page') dropExample(params);
+    history.replaceState(history.state, '', `#${params}`);
     readers.forEach((reader) => reader());
   };
   return [value, update];
@@ -139,6 +145,7 @@ export function App() {
   const [dir] = useHashState<'ltr' | 'rtl'>('dir', 'ltr', ['ltr', 'rtl']);
   const [fixtureParam, setFixture] = useHashState<FixtureId>('fixture', 'reference', ['reference', 'validation', 'stress', 'running', 'failed', 'english']);
   const navRoom = useNavRoom();
+  const { examples, open: openExample } = useExamples(page);
   const current = PAGES.find((p) => p.value === page) ?? PAGES[0]!;
   const fixtures = current.fixtures;
   const fixture = fixtures?.find((f) => f.value === fixtureParam)?.value ?? fixtures?.[0]?.value ?? 'reference';
@@ -213,6 +220,7 @@ export function App() {
           {navOpen ? (
             <nav className="wb-nav" aria-label="Workbench pages">
               <ListBox label="Pages" items={PAGES} value={page} onChange={setPage} />
+              {examples.length ? <ExampleIndex key={page} examples={examples} onOpen={openExample} /> : null}
             </nav>
           ) : null}
         </>
