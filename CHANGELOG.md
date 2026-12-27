@@ -14,6 +14,7 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
+- `Tree` no longer overflows the call stack on deeply nested branches, even when they are closed (#374).
 - `SegmentedControl` and `SegmentedRow` pass `aria-keyshortcuts` to their group, for a key that does the same from
   elsewhere in the window (#372). It was dropped.
 
