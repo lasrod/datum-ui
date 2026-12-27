@@ -1,6 +1,6 @@
 /* eslint-disable jsx-a11y/no-interactive-element-to-noninteractive-role -- the table is laid out by grid, which drops its rows' and cells' roles, so they are stated */
-import { useId, useState, type ReactNode } from 'react';
-import { Check, FileText } from 'lucide-react';
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { ArrowDown, Check, FileText } from 'lucide-react';
 import { Button, ListBox, Panel, PropertyGrid, PropertyRow, Status, StatusBar, StatusBarSpacer, Tabs, Toolbar, ToolbarGroup, ToolbarSpacer, type Tone } from '@assurance-forge/datum-react';
 import { useCopy } from '../lib/copy';
 import { useTier } from '../lib/layout';
@@ -61,6 +61,7 @@ function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
   const [file, setFile] = useState<string>('scenario');
   const [segments, setSegments] = useState<readonly Segment[]>(fixture === 'stress' ? [...SEGMENTS, LONG_SEGMENT] : SEGMENTS);
   const [selected, setSelected] = useState('2');
+  const table = useRef<HTMLTableElement>(null);
   const [dirty, setDirty] = useState(false);
   const [approved, setApproved] = useState(false);
 
@@ -80,6 +81,16 @@ function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
   // Everything document-scoped follows the open file; only one is in this specimen.
   const isOpenFile = file === 'scenario';
   const current = isOpenFile ? segments.find((segment) => segment.id === selected) : undefined;
+
+  // From the segment in work, past the last to the first; the one in work is last, so it is found when it alone is open
+  // (#385). Only the focus moves: a target keeps its text and its caret, and the approval follows the segments as before.
+  const goToOpen = () => {
+    const at = segments.findIndex((segment) => segment.id === selected) + 1;
+    const next = [...segments.slice(at), ...segments.slice(0, at)].find((segment) => stateOf(segment) !== 'translated');
+    const row = next && table.current?.tBodies[0]?.rows[segments.indexOf(next)];
+    row?.querySelector('textarea')?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
 
   // A file is where you are, the segment is what you work on: only the segment
   // takes the full selection treatment (scr-tl-files scopes the tokens).
@@ -116,6 +127,8 @@ function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
           <span role="status" className="datum-toolbar-label">
             {!isOpenFile ? c.noFileOpen : approved ? c.approved : open ? c.approveBlocked(open) : c.readyToApprove}
           </span>
+          <Button variant="ghost" icon={<ArrowDown />} unavailable={!isOpenFile || open === 0}
+            reason={!isOpenFile ? c.noFileOpen : approved ? c.approved : c.readyToApprove} onClick={goToOpen}>{c.nextOpen}</Button>
           <Button unavailable={!dirty || !isOpenFile} reason={isOpenFile ? c.nothingToSave : c.noFileOpen} onClick={() => setDirty(false)}>{c.save}</Button>
           <Button variant="primary" icon={<Check />} unavailable={!isOpenFile || open > 0 || approved}
             reason={!isOpenFile ? c.noFileOpen : approved ? c.approved : c.approveBlocked(open)} onClick={() => setApproved(true)}>{c.approve}</Button>
@@ -126,7 +139,7 @@ function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
 
       <section className="scr-tl-doc" aria-label={c.segments}>
         {isOpenFile ? (
-          <table className="scr-tl-table" role="table">
+          <table ref={table} className="scr-tl-table" role="table">
             <thead role="rowgroup">
               <tr role="row">
                 <th role="columnheader" scope="col">#</th>

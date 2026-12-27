@@ -1348,6 +1348,42 @@ for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }]
   check('translation: the glossary follows the segment in focus', terms.includes('waiting to turn right') && !terms.includes('pedestrian'), terms.slice(0, 60));
   await page.context().close();
 }
+{
+  // To the next segment that is empty or flagged, from the keyboard (#385).
+  const page = await open(hash({ page: 'screen-translation', fixture: 'stress' }), { viewport: { width: 900, height: 420 } });
+  const next = page.getByRole('button', { name: 'Next open segment' });
+  const target = (n) => page.getByRole('textbox', { name: `Target ${n}`, exact: true });
+  const press = async () => { await next.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(100); };
+  const at = () => page.evaluate(() => {
+    const el = document.activeElement;
+    const [box, pane] = [el, document.querySelector('.scr-tl-doc')].map((e) => e.getBoundingClientRect());
+    return { row: el.closest('tr')?.cells[0].textContent, caret: el.selectionStart, value: el.value, shown: box.top >= pane.top - 1 && box.bottom <= Math.min(pane.bottom, innerHeight) + 1 };
+  });
+  await target(2).focus();
+  await target(2).evaluate((el) => el.setSelectionRange(5, 5));
+  const steps = [];
+  for (let i = 0; i < 3; i += 1) { await press(); steps.push(await at()); }
+  check('translation: Next open segment goes to an empty one, a flagged one, and round to the first', steps.map((s) => s.row).join() === '3,5,2', JSON.stringify(steps.map((s) => s.row)));
+  check('translation: Next open segment brings each wholly into view', steps.every((s) => s.shown), JSON.stringify(steps.map((s) => s.shown)));
+  check('translation: Next open segment changes no text and nothing to save, and a target keeps its caret', steps[2].caret === 5 && steps[0].value === '' && (await page.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')) === 'true', JSON.stringify(steps[2]));
+
+  await target(3).fill('Edited');
+  await press();
+  check('translation: an edited segment is passed over, and its text is kept', (await at()).row === '5' && (await target(3).inputValue()) === 'Edited', JSON.stringify(await at()));
+  await target(5).locator('xpath=ancestor::tr').getByRole('button', { name: 'Mark reviewed' }).click();
+  await press();
+  await press();
+  check('translation: when one is left it is found from itself', (await at()).row === '2', JSON.stringify(await at()));
+  await target(2).locator('xpath=ancestor::tr').getByRole('button', { name: 'Mark reviewed' }).click();
+  check('translation: the last one settled keeps the focus in its text', (await at()).row === '2', JSON.stringify(await at()));
+  await press();
+  check('translation: with none open it stays, keeps the focus, and says why', (await next.getAttribute('aria-disabled')) === 'true' && (await next.evaluate((el) => el === document.activeElement))
+    && (await page.getByRole('button', { name: 'Approve' }).getAttribute('aria-disabled')) === null, await next.getAttribute('aria-describedby'));
+  await page.getByRole('tab', { name: 'Files' }).click();
+  await page.getByRole('option', { name: /safety_case/ }).click();
+  check('translation: with no file open it is unavailable too', (await next.getAttribute('aria-disabled')) === 'true');
+  await page.context().close();
+}
 
 // --- Diagram canvas: one Tab stop, tree keys, scroll pans, Ctrl zooms, it follows the theme ----------
 {
