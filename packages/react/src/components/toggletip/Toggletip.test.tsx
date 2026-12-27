@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Checkbox, safeHref, DatumRoot, Field, PropertyGrid, PropertyRow, Toggletip, TOGGLETIP_DELAY } from '../../index';
+import { Checkbox, ReviewMark, safeHref, DatumRoot, Field, PropertyGrid, PropertyRow, Toggletip, TOGGLETIP_DELAY } from '../../index';
 
 /** A property panel with two settings explained behind marks, and a field after them. Plain demonstration copy. */
 function Panel({ onKey = () => {} }: { onKey?: () => void }) {
@@ -269,5 +269,33 @@ describe('safeHref', () => {
     expect(screen.queryByText('Guideline')).toBeNull();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('javascript:alert(1)'));
     warn.mockRestore();
+  });
+});
+
+describe('ReviewMark (#371)', () => {
+  it('leaves a plain mark in the sentence without adding a control or a word joiner', () => {
+    const { container } = render(<p>Speed: <ReviewMark>42 km/h</ReviewMark>.</p>);
+    expect(container.textContent).toBe('Speed: 42 km/h.');
+    expect(container.querySelector('mark')).toHaveTextContent('42 km/h');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('names the button with the marked text and discloses the explanation in place', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<p>Speed: <ReviewMark explanation="Missing from the log.">42 km/h</ReviewMark>.</p>);
+    const word = screen.getByRole('button', { name: '42 km/h' });
+    expect(container.textContent).toBe('Speed: 42 km/h.');
+    await user.tab();
+    expect(word).toHaveFocus();
+    expect(word).toHaveAttribute('aria-expanded', 'false');
+    await user.keyboard('{Enter}');
+    expect(regionOf(word)).toHaveTextContent('Missing from the log.');
+    await user.keyboard('{Escape}');
+    expect(word).toHaveFocus();
+    expect(regionOf(word)).toBeEmptyDOMElement();
+    await user.keyboard(' ');
+    expect(word).toHaveAttribute('aria-expanded', 'true');
+    await user.click(word);
+    expect(word).toHaveAttribute('aria-expanded', 'false');
   });
 });

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { PropertyGrid, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@assurance-forge/datum-react';
+import { PropertyGrid, ReviewMark, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@assurance-forge/datum-react';
 import { useCopy } from '../lib/copy';
 import { AwayGoalSpecimen } from '../lib/awayGoal';
 import { GuidelinePickerSpecimen } from '../lib/guidelinePicker';
@@ -83,6 +83,14 @@ export function CompositionsPage() {
 
       <Block title="Camera modes + Recenter" note="Chase / Cockpit / Free are exclusive modes; Recenter is an action that sits alongside them, not inside the group. The second copy shows the controls with no camera behind them: they stay, and say why.">
         <div className="wb-surface wb-row"><CameraControls /><CameraControls unavailable={c.cameraUnavailable} /></div>
+      </Block>
+
+      <Block title="Review a measurement" note="A value in the report needs checking against the test log. Press the dotted word to see why.">
+        <div className="wb-surface wb-row">
+          {c.lang.locale === 'ja'
+            ? <span>報告書によると、車は<ReviewMark explanation="記録にこの距離がありません。">18 m</ReviewMark>で停止しました。</span>
+            : <span>The report says the car stopped in <ReviewMark explanation="This distance is missing from the test log.">18 m</ReviewMark>.</span>}
+        </div>
       </Block>
 
       <Block title="Quantity group" note="Metres, degrees and km/h in one group: positive, negative, zero and missing, read-only and editable, pending and invalid. Labels share a start, values an end, and units a column sized for the group. The second copy is a narrow panel, where the label stacks over the value and those relationships hold. Edit any field: nothing around it moves.">

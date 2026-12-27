@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocale } from 'react-aria-components';
 import { FocusScope } from 'react-aria/FocusScope';
@@ -88,10 +88,23 @@ const TIP_GAP = 2;
  * `Select`, `Section` and `Dialog` have a `toggletip` slot). Not for an instruction someone needs to fill a field (WCAG 3.3.2): that is the
  * field's `hint`. Not for an icon-only control's name: that is a `Tooltip`.
  */
-export function Toggletip({ children, variant = 'info', label, warningLabel = 'Warning', warningLead = 'Warning:', link, placement = 'bottom start', className }: ToggletipProps) {
+export function Toggletip(props: ToggletipProps) {
+  return <Tip {...props} />;
+}
+
+/** Mark running text for review. Supply a short explanation to make the text a disclosure button. */
+export function ReviewMark({ children, explanation }: { children: string; explanation?: string }) {
+  return explanation
+    ? <Tip word={children}>{explanation}</Tip>
+    : <mark className="datum-review-mark">{children}</mark>;
+}
+
+function Tip({ word, children, variant = 'info', label, warningLabel = 'Warning', warningLead = 'Warning:', link, placement = 'bottom start', className }: ToggletipProps & { word?: string }) {
   const root = useOverlayRoot();
   const { direction } = useLocale();
-  const trigger = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLElement>(null);
+  const setTrigger = useCallback((element: HTMLElement | null) => { trigger.current = element; }, []);
+  const inline = word !== undefined;
   const content = useRef<HTMLDivElement>(null);
   const caret = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -136,14 +149,19 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
   // Placed by React Aria, at the chip round the glyph rather than the whole hit area, which a host may
   // start at the label's end. The caret points at the glyph's centre, so the surface starts a little
   // before it.
-  const glyphRect = useCallback(() => chipRect(trigger.current!), []);
+  // A wrapped word can span several lines. Point at its first fragment, not the gap between lines.
+  const glyphRect = useCallback(() => {
+    const element = trigger.current!;
+    if (!inline) return chipRect(element);
+    return element.getClientRects()[0] ?? element.getBoundingClientRect();
+  }, [inline]);
   const { overlayProps, arrowProps, placement: side } = useOverlayPosition({
     targetRef: trigger,
     overlayRef: content,
     arrowRef: caret,
     placement,
     offset: TIP_GAP + CARET_DEPTH,
-    crossOffset: (chipSize(open ? trigger.current : null) / 2 - CARET_CENTRE) * (direction === 'rtl' ? -1 : 1),
+    crossOffset: inline ? 0 : (chipSize(open ? trigger.current : null) / 2 - CARET_CENTRE) * (direction === 'rtl' ? -1 : 1),
     arrowSize: CARET_BASE,
     arrowBoundaryOffset: RADIUS,
     containerPadding: 12,
@@ -152,7 +170,12 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
     getTargetRect: glyphRect,
   });
 
-  const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const onTriggerKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (inline && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      if (!event.repeat && event.key === 'Enter') event.currentTarget.click();
+      return;
+    }
     // Tab from an open one reaches its link, which a portal would otherwise put at the page's end.
     if (event.key !== 'Tab' || event.shiftKey || !open) return;
     const to = content.current?.querySelector<HTMLElement>('.datum-toggletip-link');
@@ -198,34 +221,39 @@ export function Toggletip({ children, variant = 'info', label, warningLabel = 'W
     ? (direction === 'rtl' ? (content.current?.offsetWidth ?? 0) - caretLeft : caretLeft)
     : undefined;
 
+  const triggerProps = {
+    ref: setTrigger,
+    'aria-expanded': open,
+    'aria-controls': id,
+    onClick: () => (pinned ? close() : setPinned(true)),
+    onBlur,
+    onPointerEnter: (event: PointerEvent<HTMLElement>) => {
+      if (event.pointerType === 'touch') return;
+      pointerOn.current = true;
+      const box = event.currentTarget.getBoundingClientRect();
+      report({ id, rect: { x: box.left, y: box.top, width: box.width, height: box.height } });
+    },
+    onPointerLeave: (event: PointerEvent<HTMLElement>) => {
+      if (event.pointerType === 'touch') return;
+      pointerOn.current = false;
+      report(null);
+    },
+  };
   return (
     <>
-      {/* A word joiner, against a break between the label and the mark. It does not hold one a browser makes
-          before an inline-block: the host does, by not wrapping its line (component-contract.md). */}
-      {'⁠'}
-      <button
-        ref={trigger}
-        type="button"
-        className={cx('datum-toggletip', className)}
-        data-variant={warning ? 'warning' : undefined}
-        aria-label={name}
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => (pinned ? close() : setPinned(true))}
-        onKeyDown={onTriggerKeyDown}
-        onBlur={onBlur}
-        onPointerEnter={(event) => {
-          if (event.pointerType === 'touch') return;
-          pointerOn.current = true;
-          const box = event.currentTarget.getBoundingClientRect();
-          report({ id, rect: { x: box.left, y: box.top, width: box.width, height: box.height } });
-        }}
-        onPointerLeave={(event) => {
-          if (event.pointerType === 'touch') return;
-          pointerOn.current = false;
-          report(null);
-        }}
-      />
+      {inline ? (
+        <span {...triggerProps} role="button" tabIndex={0} className="datum-review-mark"
+          onKeyDown={onTriggerKeyDown} onKeyUp={(event) => {
+            if (event.key === ' ') event.currentTarget.click();
+          }}>{word}</span>
+      ) : (
+        <>
+          {/* Keep the glyph with its label. Running text needs no joiner. */}
+          {'⁠'}
+          <button {...triggerProps} type="button" className={cx('datum-toggletip', className)}
+            data-variant={warning ? 'warning' : undefined} aria-label={name} onKeyDown={onTriggerKeyDown} />
+        </>
+      )}
       {typeof document === 'undefined' ? null : createPortal(
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keeps the toggletip open while the pointer is over its text (WCAG 1.4.13)
         <div

@@ -348,6 +348,11 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   own action, use the status bar, or a consequence popover when it is a side effect they can undo or should
   confirm: one of the two, not both, as that popover's rule says. In a modal dialog it is beside the button
   (`decisions/0060`).
+- For a word or number to review in running text, use `<ReviewMark>42 km/h</ReviewMark>`. The dotted underline
+  keeps the text colour and line breaks. Say what needs checking in the surrounding text. Supply an
+  `explanation` to make the word a button with the toggletip behaviour below. Its name is the marked text.
+  Keep it outside links, labels and other controls. Plain HTML uses `<mark class="datum-review-mark">` or a
+  span with the button role and keyboard handling (`decisions/0083`).
 - A toggletip (`Toggletip`) holds what someone asks to read: background on a setting, or a standing
   condition worth knowing before acting, that used to stand on the panel. A 16px mark after the label's last
   word, never inside a `<label>`, opens a short text below it on an overlay's surface, in the metadata type,

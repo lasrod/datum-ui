@@ -466,3 +466,49 @@
     }
   }
 }
+
+/* Review in running text (#371). Keep the inline box, even for the button, so a mark can wrap.
+ *   <mark class="datum-review-mark">42 km/h</mark>
+ *   <span class="datum-review-mark" role="button" tabindex="0" aria-expanded="false"
+ *         aria-controls="speed-help">42 km/h</span>
+ * The page handles Enter and Space for the span and opens a toggletip at the word. */
+@layer datum.components {
+  .datum-review-mark {
+    color: inherit;
+    background: transparent;
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-thickness: var(--datum-stroke-structural);
+    text-decoration-skip-ink: none;
+    text-underline-offset: var(--datum-optical-offset-2);
+  }
+
+  .datum-review-mark[role="button"] {
+    cursor: help;
+  }
+
+  .datum-review-mark[role="button"]:hover {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-review-mark[role="button"]:is(:active, [aria-expanded="true"]) {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-review-mark:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: var(--datum-optical-offset-1);
+  }
+
+  @media (forced-colors: active) {
+    .datum-review-mark {
+      color: CanvasText;
+      background: Canvas;
+      text-decoration-color: CanvasText;
+    }
+
+    .datum-review-mark[role="button"]:is(:hover, :active, [aria-expanded="true"]) {
+      text-decoration-thickness: calc(2 * var(--datum-stroke-structural));
+    }
+  }
+}

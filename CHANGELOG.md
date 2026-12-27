@@ -8,6 +8,9 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `ReviewMark` marks a word or number for review in running text. Give it an `explanation` to open a toggletip
+  at the word (#371).
+
 - `SegmentedControl` and `SegmentedRow` `shortcut`: a key that does the same from elsewhere in the window, as quiet text
   after the segments, described and in `aria-keyshortcuts` (#372, `docs/decisions/0082`). A product that drew its own
   `<kbd>` drops it.

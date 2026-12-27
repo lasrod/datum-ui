@@ -281,6 +281,8 @@ type ReadOnlyFieldProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>,
 
 function ReferenceLink(props: ReferenceLinkProps): JSX.Element;
 
+function ReviewMark(props: { children: string; explanation?: string; }): JSX.Element;
+
 function safeHref(href: string): string | null;
 
 function Section(props: SectionProps): JSX.Element;
