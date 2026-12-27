@@ -36,7 +36,7 @@
       "react": ["packages/react/src/components/field/Field.tsx", "packages/react/src/components/field/language.tsx", "packages/react/src/components/field/Suggestions.tsx", "packages/react/src/components/field/CaretSuggestions.tsx"],
       "css": ["packages/css/src/components/field/field.css"],
       "tests": ["packages/react/src/components/field/Field.test.tsx", "packages/react/src/components/field/CaretSuggestions.test.tsx"],
-      "matrix": ["Field", "Field with suggestions", "Multi-line field", "Field in a language", "Field action"],
+      "matrix": ["Field", "Field with suggestions", "Multi-line field", "Suggestions at the caret", "Field in a language", "Field action"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-field" },
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-field-language" },

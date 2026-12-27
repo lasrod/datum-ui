@@ -435,6 +435,9 @@ export function FieldSpecimen() {
       <Block title="Multi-line field" note="Prose: Field with multiline. It keeps its box, and grows with its text from 3 lines to 10, then scrolls inside the box, so a long text never pushes the hint and the next field out of reach. No resize grip: a box widened by hand would leave its dock. Its first line sits where a single-line field's text sits, so one line is one control tall. Where the browser cannot size a field to its content it keeps 3 lines and scrolls. Below it, FieldLabel as the label cell of a product's own label | field grid: each label's line is on its field's first line, and the mark's hit area stays in the label column.">
         <MultilineMatrix />
         <FieldLabelGrid />
+      </Block>
+
+      <Block title="Suggestions at the caret" note="Type [ in the notes to choose a measurement point. Enter or Tab inserts its code. Escape keeps the text as typed.">
         <CaretDemo />
       </Block>
 
