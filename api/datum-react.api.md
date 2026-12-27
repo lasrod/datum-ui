@@ -22,6 +22,10 @@ type ButtonProps = (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElemen
 
 type ButtonVariant = "secondary" | "primary" | "ghost" | "danger";
 
+function ChangedText(props: ChangedTextProps): JSX.Element;
+
+type ChangedTextProps = Omit<DetailedHTMLProps<InsHTMLAttributes<HTMLModElement>, HTMLModElement>, "ref"> & { change: "removed" | "added"; spokenLabel?: string; };
+
 type ChartCursor = { at: "window"; fraction: number; } | { at: "time"; t: number; };
 
 function ChartGroup(props: ChartGroupProps): JSX.Element;

@@ -8,6 +8,8 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- `ChangedText` shows removals and additions in sentences and table cells, with optional spoken labels (#370).
+
 - `ReviewMark` marks a word or number for review in running text. Give it an `explanation` to open a toggletip
   at the word (#371).
 

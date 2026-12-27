@@ -30,6 +30,7 @@ import { WorkspaceSpecimen } from '../components/workspace/WorkspaceSpecimen';
 import { ButtonSpecimen } from '../components/button/ButtonSpecimen';
 import { CodeBlockSpecimen } from '../components/code-block/CodeBlockSpecimen';
 import { DisclosureListSpecimen } from '../components/disclosure-list/DisclosureListSpecimen';
+import { ChangedTextSpecimen } from '../components/changed-text/ChangedTextSpecimen';
 import { DocumentBlockSpecimen } from '../components/document-block/DocumentBlockSpecimen';
 import { DownloadLinkSpecimen } from '../components/download-link/DownloadLinkSpecimen';
 import { ExternalLinkSpecimen } from '../components/external-link/ExternalLinkSpecimen';
@@ -79,6 +80,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
 
       <CodeBlockSpecimen />
 
+      <ChangedTextSpecimen />
       <DocumentBlockSpecimen />
 
       <DisclosureListSpecimen />

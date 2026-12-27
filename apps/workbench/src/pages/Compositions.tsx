@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { PropertyGrid, ReviewMark, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@assurance-forge/datum-react';
+import { ChangedText, PropertyGrid, ReviewMark, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@assurance-forge/datum-react';
 import { useCopy } from '../lib/copy';
 import { AwayGoalSpecimen } from '../lib/awayGoal';
 import { GuidelinePickerSpecimen } from '../lib/guidelinePicker';
@@ -90,6 +90,14 @@ export function CompositionsPage() {
           {c.lang.locale === 'ja'
             ? <span>報告書によると、車は<ReviewMark explanation="記録にこの距離がありません。">18 m</ReviewMark>で停止しました。</span>
             : <span>The report says the car stopped in <ReviewMark explanation="This distance is missing from the test log.">18 m</ReviewMark>.</span>}
+        </div>
+      </Block>
+
+      <Block title="Proposed correction" note="Compare the report with the test log before accepting a new distance.">
+        <div className="wb-surface wb-row">
+          {c.lang.locale === 'ja'
+            ? <span>車は<ChangedText change="removed" spokenLabel="削除：">18 m</ChangedText> <ChangedText change="added" spokenLabel="追加：">21 m</ChangedText>で停止しました。</span>
+            : <span>The car stopped in <ChangedText change="removed" spokenLabel="Removed:">18 m</ChangedText> <ChangedText change="added" spokenLabel="Added:">21 m</ChangedText>.</span>}
         </div>
       </Block>
 

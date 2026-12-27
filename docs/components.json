@@ -418,6 +418,21 @@
       "screenReaders": []
     },
     {
+      "name": "Changed text",
+      "exports": ["ChangedText"],
+      "react": ["packages/react/src/components/changed-text/ChangedText.tsx"],
+      "css": ["packages/css/src/components/changed-text/changed-text.css"],
+      "tests": ["packages/react/src/components/changed-text/ChangedText.test.tsx"],
+      "matrix": ["Changed text"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-changed-text" }
+      ],
+      "contract": ["Changed text"],
+      "decisions": ["0084"],
+      "keyboard": { "none": "Inline text in a sentence or cell." },
+      "screenReaders": []
+    },
+    {
       "name": "Document block",
       "exports": ["DocumentBlock"],
       "react": ["packages/react/src/components/document-block/DocumentBlock.tsx"],

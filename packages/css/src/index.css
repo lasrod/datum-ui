@@ -18,6 +18,7 @@
 @import "./components/choice-field/choice-field.css";
 @import "./components/select/select.css";
 @import "./components/code-block/code-block.css";
+@import "./components/changed-text/changed-text.css";
 @import "./components/document-block/document-block.css";
 @import "./components/toolbar/toolbar.css";
 @import "./components/panel-and-section/panel-and-section.css";

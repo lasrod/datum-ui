@@ -1131,6 +1131,18 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
   `decisions/0060`). It copies the product's own string, with no line break added at the end, which would run a
   command as it is pasted. With several blocks each Copy's name says which, and starts with what is seen.
 
+## Changed text
+
+For a proposed change, show the old text first, struck through, then the new text with a double underline
+(`decisions/0084`). Use `<del class="datum-changed-text">` and `<ins class="datum-changed-text">` in prose and
+table cells. React's `ChangedText` takes `change="removed"` or `change="added"`. Use either alone for a deletion
+or an insertion. The sentence supplies spaces and punctuation. Keep changes outside links and review marks.
+
+Keep both readings at 4.5:1 or better. Use the sentence's primary text or the selected row's text on its own
+surface. Where the distinction must be heard, give each change a localised `spokenLabel`, such as `Removed:`
+and `Added:`. In plain HTML put the prefix and a space in a `datum-visually-hidden` span inside the change.
+Some readers already announce the elements. Check the result with the product's readers.
+
 ## Document block
 
 A long text to read, such as a licence, as it was given (`DocumentBlock`, `.datum-document-block`, `decisions/0079`). A
