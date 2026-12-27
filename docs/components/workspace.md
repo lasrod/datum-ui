@@ -101,7 +101,7 @@ with tabs, a stacked dock and every custom property, is the header of
 | Prop | What it changes |
 | --- | --- |
 | `centreLabel`, `children` | The centre region's name; the surface |
-| `centreHeader`, `centreFooter` | Bars above and below the surface, in the same block |
+| `centreHeader`, `centreFooter` | Bars above and below the surface, in the same block. A bar of the product's own is padded as a toolbar, `--datum-space-4` by `--datum-space-12`: the block's edge is round and clips, and cuts the corner and the focus ring of a control against it (#378) |
 | `start`, `end`, `bottom` | Each dock: `name`, `views`, `arrangement`, `activeView`, `min` and its Hide and Show `icons` |
 | `layout`, `onLayoutChange` | Which docks are open, their sizes, hidden views and view sizes; every change, with its dock and view |
 | `bottomSpan` | `centre` (default) or `full` |

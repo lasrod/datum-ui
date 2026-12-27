@@ -136,6 +136,9 @@ shows several focused rows at once, which cannot happen and hides the real state
   playback controls.
 - List rows are `--datum-list-row-height`: control height less 8px when compact or
   comfortable, the full 48px at touch.
+- A bar of the product's own in a workspace's centre header or footer is padded as a toolbar, `--datum-space-4` by
+  `--datum-space-12` (#378). The centre's edge is round and clips, so a control against it loses its outer corner and
+  part of its focus ring. The seams between the segments of one control are square on purpose, and are not this.
 - A scroll area whose content takes focus is `.datum-scroll-area` (`decisions/0072`, #325). A scroller clips at its
   padding box, so a focus ring flush with its edge is cut. The area is padded on every side by the ring's reach,
   `--datum-focus-reach` (the focus width and the 2px the ring stands off: 4px), and pulled out by as much inline, so

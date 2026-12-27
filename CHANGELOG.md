@@ -12,6 +12,11 @@ break the contract, and this file says how to migrate. See
   keeps its hidden text in its own scroll area, and hidden text at the body's end takes no space (#377). A scroll area
   of a product's own in a dialog needs `position: relative`, as the contract now says.
 
+### Documentation
+
+- A bar of a product's own in a `Workspace`'s centre header needs a toolbar's padding, or the centre's round edge cuts
+  the corner of its first control (#378). No component changed.
+
 ## 0.6.4
 
 Since 0.6.3, writers can insert references in prose, flag words for review and show text changes. Lists can

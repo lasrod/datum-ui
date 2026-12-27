@@ -25,7 +25,9 @@
  *          data-orientation="vertical" aria-orientation="vertical" aria-controls="ws-start"
  *          aria-label="Resize Outliner" aria-valuenow="14" aria-valuemin="11" aria-valuemax="30"></div>
  *     <section class="datum-workspace-centre" aria-label="Viewport">
- *       <div class="datum-workspace-centre-header">…a toolbar…</div>      optional
+ *       <div class="datum-workspace-centre-header">…a toolbar…</div>      optional; the centre's edge is
+ *                                                                        round and clips, so a bar of the
+ *                                                                        page's own is padded as a toolbar
  *       <div class="datum-workspace-surface">…a canvas at position: absolute; inset: 0…</div>
  *       <div class="datum-workspace-centre-footer">…a toolbar…</div>      optional
  *     </section>
