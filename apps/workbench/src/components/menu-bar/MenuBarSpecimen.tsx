@@ -96,18 +96,18 @@ export function MenuBarSpecimen() {
       </div>
       <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
         <span />
-        <span className="wb-matrix-head">default</span>
-        <span className="wb-matrix-head">hover</span>
-        <span className="wb-matrix-head">pressed</span>
-        <span className="wb-matrix-head">focus</span>
-        <span className="wb-matrix-head">open</span>
-        <span className="wb-matrix-head">title</span>
+        <span className="wb-matrix-head" lang="en">default</span>
+        <span className="wb-matrix-head" lang="en">hover</span>
+        <span className="wb-matrix-head" lang="en">pressed</span>
+        <span className="wb-matrix-head" lang="en">focus</span>
+        <span className="wb-matrix-head" lang="en">open</span>
+        <span className="wb-matrix-head" lang="en">title</span>
         <StaticBar />
         <StaticBar force="hover" />
         <StaticBar force="hover active" />
         <StaticBar force="focus" />
         <StaticBar open />
-        <span className="wb-matrix-head">title with a mnemonic</span>
+        <span className="wb-matrix-head" lang="en">title with a mnemonic</span>
         <StaticBar mnemonic />
         <StaticBar mnemonic force="hover" />
         <StaticBar mnemonic force="hover active" />

@@ -34,10 +34,10 @@ function StatusBarButtonStates({ states }: { states: BarState[] }) {
   return (
     <div className="wb-matrix" style={{ ['--cols' as string]: states.length }}>
       <span />
-      {states.map((state) => <span key={state.name} className="wb-matrix-head">{state.name}</span>)}
+      {states.map((state) => <span key={state.name} className="wb-matrix-head" lang="en">{state.name}</span>)}
       {BAR_ROWS.map(([name, row]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {states.map((state) => (
             <div key={state.name} className="datum-statusbar" style={{ paddingInline: 0 }} data-force={state.force}>
               <StatusBarButton tone={row.tone} progress={row.progress} tabIndex={-1}

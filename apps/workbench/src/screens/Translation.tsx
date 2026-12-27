@@ -1,5 +1,5 @@
 /* eslint-disable jsx-a11y/no-interactive-element-to-noninteractive-role -- the table is laid out by grid, which drops its rows' and cells' roles, so they are stated */
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Check, FileText } from 'lucide-react';
 import { Button, ListBox, Panel, PropertyGrid, PropertyRow, Status, StatusBar, StatusBarSpacer, Tabs, Toolbar, ToolbarGroup, ToolbarSpacer, type Tone } from '@assurance-forge/datum-react';
 import { useCopy } from '../lib/copy';
@@ -56,6 +56,7 @@ export function TranslationScreen({ fixture = 'reference' }: { fixture?: 'refere
 
 function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
   const c = useCopy();
+  const names = useId();
   const [ref, tier] = useTier<HTMLDivElement>(WIDE_REM, MEDIUM_REM);
   const [file, setFile] = useState<string>('scenario');
   const [segments, setSegments] = useState<readonly Segment[]>(fixture === 'stress' ? [...SEGMENTS, LONG_SEGMENT] : SEGMENTS);
@@ -94,7 +95,7 @@ function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
   const glossary: ReactNode = terms.length ? (
     <div className="scr-tl-terms">
       <PropertyGrid data-values="text">
-        {terms.map((term) => <PropertyRow key={term} label={<span lang="ja">{term}</span>} value={GLOSSARY[term]} />)}
+        {terms.map((term) => <PropertyRow key={term} label={<span lang="ja">{term}</span>} value={<span lang="en">{GLOSSARY[term]}</span>} />)}
       </PropertyGrid>
     </div>
   ) : <p className="datum-meta scr-note">{current ? c.noTerms : c.notLoaded}</p>;
@@ -105,14 +106,14 @@ function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
     <div ref={ref} className="scr-tl" data-tier={tier}>
       <Toolbar label={c.document} className="scr-tl-bar" data-frame="">
         <ToolbarGroup>
-          <span className="datum-toolbar-label">Structured Translation Lab</span>
+          <span className="datum-toolbar-label" lang="en">Structured Translation Lab</span>
           <span className="scr-project-name">{openFileName}</span>
           <span className="datum-toolbar-label">{c.sourceToTarget}</span>
           {isOpenFile ? <span role="status" className="datum-toolbar-label">{dirty ? c.unsaved : c.saved}</span> : null}
         </ToolbarGroup>
         <ToolbarSpacer />
         <ToolbarGroup>
-          <span id="scr-tl-approval" role="status" className="datum-toolbar-label">
+          <span role="status" className="datum-toolbar-label">
             {!isOpenFile ? c.noFileOpen : approved ? c.approved : open ? c.approveBlocked(open) : c.readyToApprove}
           </span>
           <Button unavailable={!dirty || !isOpenFile} reason={isOpenFile ? c.nothingToSave : c.noFileOpen} onClick={() => setDirty(false)}>{c.save}</Button>
@@ -130,7 +131,7 @@ function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
               <tr role="row">
                 <th role="columnheader" scope="col">#</th>
                 <th role="columnheader" scope="col">{c.source}</th>
-                <th role="columnheader" scope="col">{c.target}</th>
+                <th role="columnheader" scope="col" id={`${names}-target`}>{c.target}</th>
                 <th role="columnheader" scope="col">{c.status}</th>
               </tr>
             </thead>
@@ -140,10 +141,10 @@ function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
                 return (
                   <tr key={segment.id} role="row" aria-current={segment.id === selected ? 'true' : undefined}
                     onClick={() => setSelected(segment.id)} onFocusCapture={() => setSelected(segment.id)}>
-                    <td role="cell" className="datum-meta datum-num">{segment.id}</td>
+                    <td role="cell" id={`${names}-${segment.id}`} className="datum-meta datum-num">{segment.id}</td>
                     <td role="cell" lang="ja">{segment.source}</td>
                     <td role="cell">
-                      <textarea className="datum-input scr-tl-target" aria-label={`${c.target} ${segment.id}`} value={segment.target} rows={2}
+                      <textarea className="datum-input scr-tl-target" lang="en" aria-labelledby={`${names}-target ${names}-${segment.id}`} value={segment.target} rows={2}
                         data-tier-focus={segment.id === selected ? '' : undefined}
                         onChange={(event) => update(segment.id, { target: event.target.value })} />
                     </td>
@@ -180,7 +181,7 @@ function TranslationFrame({ fixture }: { fixture: 'reference' | 'stress' }) {
       <StatusBar className="scr-tl-status">
         <span>{isOpenFile ? c.allTranslated(done, segments.length) : c.noFileOpen}</span>
         <StatusBarSpacer />
-        <span>{c.model}: claude-opus-5-5</span>
+        <span>{c.model}: <span lang="en">claude-opus-5-5</span></span>
       </StatusBar>
     </div>
   );

@@ -35,7 +35,7 @@ function ReasonButtonStates() {
   return (
     <div className="wb-surface wb-matrix wb-reason-states" style={{ ['--cols' as string]: REASON_STATES.length }}>
       <span />
-      {REASON_STATES.map((state) => <span key={state.name} className="wb-matrix-head">{state.name}</span>)}
+      {REASON_STATES.map((state) => <span key={state.name} className="wb-matrix-head" lang="en">{state.name}</span>)}
       {rows.map(([name, reason, render], row) => (
         <Fragment key={name}>
           <span className="wb-matrix-head">{name}<span id={`${whyId}-${row}`} className="datum-visually-hidden"> {reason}</span></span>
@@ -58,11 +58,11 @@ function ReasonCheckboxStates() {
   return (
     <div className="wb-surface wb-matrix wb-reason-states" style={{ ['--cols' as string]: 5 }}>
       <span />
-      {['available', 'unavailable', 'unavailable, hover', 'unavailable, focus', 'disabled'].map((name) => <span key={name} className="wb-matrix-head">{name}</span>)}
+      {['available', 'unavailable', 'unavailable, hover', 'unavailable, focus', 'disabled'].map((name) => <span key={name} className="wb-matrix-head" lang="en">{name}</span>)}
       <span id={whyId} className="datum-visually-hidden">{why}</span>
       {rows.map(([name, props]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           <ReasonSpecimen><Checkbox label="Snap to grid" tabIndex={-1} {...props} /></ReasonSpecimen>
           <ReasonSpecimen><Checkbox label="Snap to grid" tabIndex={-1} unavailable aria-describedby={whyId} {...props} /></ReasonSpecimen>
           <ReasonSpecimen force="hover" reason={why}><Checkbox label="Snap to grid" tabIndex={-1} unavailable aria-describedby={whyId} {...props} /></ReasonSpecimen>

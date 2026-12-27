@@ -84,18 +84,23 @@ export function Block({ title, id, group, children, note }: { title: string; id:
   const ref = useWideExamples();
   return (
     <section ref={ref} className="wb-block" data-example-id={id} data-example-group={group}>
-      <h2 tabIndex={-1}>{title}</h2>
-      {note ? <p>{note}</p> : null}
+      <h2 tabIndex={-1} lang="en">{title}</h2>
+      {note ? <p lang="en">{note}</p> : null}
       {children}
     </section>
   );
+}
+
+/** A caption of the workbench's own: in English, whatever the copy's language, unless it is in Japanese. */
+function Caption({ children }: { children: string }) {
+  return <span className="wb-matrix-head" lang={/[\u3040-\u30ff\u4e00-\u9fff]/.test(children) ? 'ja' : 'en'}>{children}</span>;
 }
 
 /** One captioned example inside a block, optionally with a state forced on it. */
 export function Example({ caption, children, force }: { caption: string; children: ReactNode; force?: string }) {
   return (
     <div className="wb-example" data-force={force}>
-      <span className="wb-matrix-head">{caption}</span>
+      <Caption>{caption}</Caption>
       {children}
     </div>
   );
@@ -117,7 +122,7 @@ export function Matrix({ rows, cols = STATES }: { rows: Array<[string, (state: S
     <div className="wb-surface wb-matrix" style={{ ['--cols' as string]: cols.length }}>
       <span />
       {cols.map((c) => (
-        <span key={c} className="wb-matrix-head">{c}</span>
+        <Caption key={c}>{c}</Caption>
       ))}
       {rows.map(([name, render]) => (
         <Row key={name} name={name} render={render} cols={cols} />
@@ -129,7 +134,7 @@ export function Matrix({ rows, cols = STATES }: { rows: Array<[string, (state: S
 function Row({ name, render, cols }: { name: string; render: (s: State) => ReactNode; cols: readonly State[] }) {
   return (
     <>
-      <span className="wb-matrix-head">{name}</span>
+      <Caption>{name}</Caption>
       {cols.map((c) => (
         <Cell key={c} state={c}>{render(c)}</Cell>
       ))}

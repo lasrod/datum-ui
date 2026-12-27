@@ -48,6 +48,7 @@ import panelAndSectionChecks from '../src/components/panel-and-section/panel-and
 import rtlAndForcedColoursChecks from './rtl-and-forced-colours.mjs';
 import narrowWindowChecks from './narrow-windows.mjs';
 import exampleIndexChecks from './example-index.mjs';
+import comparisonChecks from './comparison.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
@@ -2233,6 +2234,7 @@ await guard(rtlAndForcedColoursChecks, { hash, check, open, chevronPoints });
 // --- The workbench's own pages in narrow and low windows (#382) -------------------------------------
 await guard(narrowWindowChecks, { hash, check, open });
 await guard(exampleIndexChecks, { hash, check, open });
+await guard(comparisonChecks, { hash, check, open });
 
 await Promise.all(Object.values(engines).map((b) => b.close()));
 const skips = skipped ? `, ${skipped} skipped in ${engine} (each says why)` : '';

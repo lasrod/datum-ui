@@ -214,11 +214,11 @@ export function TableListSpecimen({ fixture }: { fixture: string }) {
       </div>
       <div className="wb-surface wb-matrix wb-states" data-table-list="matrix" style={{ ['--cols' as string]: 2 }}>
         <span />
-        <span className="wb-matrix-head">row not chosen</span>
-        <span className="wb-matrix-head">row chosen</span>
+        <span className="wb-matrix-head" lang="en">row not chosen</span>
+        <span className="wb-matrix-head" lang="en">row chosen</span>
         {STATES.map(([state, name]) => (
           <div key={state} style={{ display: 'contents' }}>
-            <span className="wb-matrix-head">{name}</span>
+            <span className="wb-matrix-head" lang="en">{name}</span>
             <StaticListRow label={`${name}, row not chosen`} rowSelected={false} state={state} />
             <StaticListRow label={`${name}, row chosen`} rowSelected state={state} />
           </div>

@@ -36,7 +36,7 @@ export function FoundationsPage() {
 
   return (
     <div className="wb-page">
-      <header>
+      <header lang="en">
         <h1 className="datum-heading">Foundations — {palette === 'moss' ? theme : `${palette}, ${theme}`}</h1>
         <p>
           Components consume semantic roles, never palette values. Values below are read from the generated

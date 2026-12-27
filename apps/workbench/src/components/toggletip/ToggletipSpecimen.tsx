@@ -44,10 +44,10 @@ function ToggletipMatrix() {
   return (
     <div className="wb-surface wb-matrix wb-toggletip-states" style={{ ['--cols' as string]: MARK_STATES.length }} data-testid="toggletip-states">
       <span />
-      {MARK_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {MARK_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {hosts.map(([host, render]) => (['info', 'warning'] as const).map((variant) => (
         <div key={`${host} ${variant}`} style={{ display: 'contents' }}>
-          <span className="wb-matrix-head">{host}, {variant}</span>
+          <span className="wb-matrix-head" lang="en">{host}, {variant}</span>
           {MARK_STATES.map(([state, mark]) => (
             <div key={state}>{render(<StaticMark warning={variant === 'warning'} name={variant === 'warning' ? c.warning : c.more} {...mark} />)}</div>
           ))}

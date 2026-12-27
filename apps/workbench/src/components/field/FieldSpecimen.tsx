@@ -32,9 +32,9 @@ function SuggestionStates() {
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: PROSE_STATES.length }} data-testid="suggestion-states">
       <span />
-      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {rows.map(([name, field]) => (
-        <Fragment key={name}><span className="wb-matrix-head">{name}</span>{PROSE_STATES.map(([state, how]) => <ForcedBox key={state} force={how.force}>{field(how.disabled)}</ForcedBox>)}</Fragment>
+        <Fragment key={name}><span className="wb-matrix-head" lang="en">{name}</span>{PROSE_STATES.map(([state, how]) => <ForcedBox key={state} force={how.force}>{field(how.disabled)}</ForcedBox>)}</Fragment>
       ))}
     </div>
   );
@@ -95,10 +95,10 @@ function MultilineMatrix() {
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: PROSE_STATES.length }} data-testid="multiline-states">
       <span />
-      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {rows.map(([name, render]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {PROSE_STATES.map(([state, s]) => <div key={state}>{render(s)}</div>)}
         </Fragment>
       ))}
@@ -185,10 +185,10 @@ function LanguageFieldMatrix() {
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: PROSE_STATES.length }} data-testid="language-field-states">
       <span />
-      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {rows.map(([name, render]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {PROSE_STATES.map(([state, s]) => <div key={state}>{render(s)}</div>)}
         </Fragment>
       ))}
@@ -264,10 +264,10 @@ function FieldActionMatrix() {
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: FIELD_ACTION_STATES.length }} data-testid="field-action-states">
       <span />
-      {FIELD_ACTION_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {FIELD_ACTION_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {rows.map(([name, render]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {FIELD_ACTION_STATES.map(([state, force]) => <ForcedFieldAction key={state} force={force}>{render()}</ForcedFieldAction>)}
         </Fragment>
       ))}
@@ -313,10 +313,10 @@ function FieldCommandMatrix() {
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: COMMAND_STATES.length }} data-testid="field-command-states">
       <span />
-      {COMMAND_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {COMMAND_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {rows.map(([name, render]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {COMMAND_STATES.map(([state, force]) => (
             <ForcedFieldAction key={state} force={force}
               part={name === 'beside a menu' ? '.datum-field-label-action:not([aria-haspopup])' : undefined}>{render()}</ForcedFieldAction>
@@ -358,28 +358,29 @@ const RAISED_LABELS = {
 };
 
 function TextActionMatrix() {
+  const whyId = useId();
   const l = useCopy().lang;
   const tag = { languageLabel: l.spoken, noLanguageLabel: l.noLanguage };
   const rows: Array<[string, (unavailable: boolean) => ReactNode]> = [
     ['under a field', (unavailable) => (
       <Field multiline rows={2} label={l.description} language="en" {...tag} defaultValue={LANG_TEXT.en}
-        action={<LanguageFieldMenu language="en" />} after={<FieldAction unavailable={unavailable} aria-describedby={unavailable ? 'wb-why-language' : undefined}>{l.addLanguage}</FieldAction>} />
+        action={<LanguageFieldMenu language="en" />} after={<FieldAction unavailable={unavailable} aria-describedby={unavailable ? whyId : undefined}>{l.addLanguage}</FieldAction>} />
     )],
     ['labels at control size', (unavailable) => (
       <div style={RAISED_LABELS}>
         <Field multiline rows={2} label={l.description} language="en" {...tag} defaultValue={LANG_TEXT.en}
-          action={<LanguageFieldMenu language="en" />} after={<FieldAction unavailable={unavailable} aria-describedby={unavailable ? 'wb-why-language' : undefined}>{l.addLanguage}</FieldAction>} />
+          action={<LanguageFieldMenu language="en" />} after={<FieldAction unavailable={unavailable} aria-describedby={unavailable ? whyId : undefined}>{l.addLanguage}</FieldAction>} />
       </div>
     )],
   ];
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: TEXT_ACTION_STATES.length }} data-testid="text-action-states">
-      <span className="datum-visually-hidden" id="wb-why-language">{l.noLanguageToAdd}</span>
+      <span className="datum-visually-hidden" id={whyId}>{l.noLanguageToAdd}</span>
       <span />
-      {TEXT_ACTION_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {TEXT_ACTION_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {rows.map(([name, render]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {TEXT_ACTION_STATES.map(([state, force, unavailable]) => (
             <ForcedFieldAction key={state} force={force} part=".datum-field-action">{render(unavailable)}</ForcedFieldAction>
           ))}

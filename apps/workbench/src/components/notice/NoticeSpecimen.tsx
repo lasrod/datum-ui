@@ -79,18 +79,18 @@ export function NoticeSpecimen() {
     <Block title="Notice" id="notice" group="Status and data" note="Something happened that the person did not do, and one or two things to do about it: non-modal, at the end corner above the status bar. It takes no focus when it arrives; its message is a polite live region that was already in the page, so it is announced. F6 moves to its first action and back, Escape inside dismisses it, and focus returns to where it came from. Only one at a time, and it does not time out. When keyboard focus lands on a control it covers, it rises until its foot is 8px above that control, and rests when focus moves to something it does not cover; pointer focus never moves it up. The full rules are in decisions/0033. Try it in the Diagram workspace on the Compositions page: Tab to the Problems dock's Hide button.">
       <div className="wb-surface"><NoticeDemo /></div>
       <div className="wb-surface wb-matrix wb-notice-states" style={{ ['--cols' as string]: 4 }} data-testid="notice-states">
-        <span className="wb-matrix-head">two actions</span>
-        <span className="wb-matrix-head">one action</span>
-        <span className="wb-matrix-head">a long message</span>
-        <span className="wb-matrix-head">focus on an action</span>
+        <span className="wb-matrix-head" lang="en">two actions</span>
+        <span className="wb-matrix-head" lang="en">one action</span>
+        <span className="wb-matrix-head" lang="en">a long message</span>
+        <span className="wb-matrix-head" lang="en">focus on an action</span>
         <StaticNotice actions={[{ label: 'Not now' }, { label: 'View', primary: true }]}>Route checker proposed P1 for you to review. View it now?</StaticNotice>
         <StaticNotice actions={[{ label: 'Close' }]}>The connection to the solver came back.</StaticNotice>
         <StaticNotice actions={[{ label: 'Not now' }, { label: 'View', primary: true }]}>Route checker filed three findings and two proposals on Sensor fusion and object tracking for you to review. View them now?</StaticNotice>
         <StaticNotice actions={[{ label: 'Not now' }, { label: 'View', primary: true }]} focus="View">Route checker proposed P1 for you to review. View it now?</StaticNotice>
       </div>
       <div className="wb-surface wb-notice-rise" data-testid="notice-rise-states">
-        <div><span className="wb-matrix-head">at rest: keyboard focus on Hide Problems; Propose a change… is under it</span><StaticNoticeOver /></div>
-        <div><span className="wb-matrix-head">risen: keyboard focus on Propose a change…, which it covered at rest</span><StaticNoticeOver lifted /></div>
+        <div><span className="wb-matrix-head" lang="en">at rest: keyboard focus on Hide Problems; Propose a change… is under it</span><StaticNoticeOver /></div>
+        <div><span className="wb-matrix-head" lang="en">risen: keyboard focus on Propose a change…, which it covered at rest</span><StaticNoticeOver lifted /></div>
       </div>
     </Block>
   );

@@ -62,7 +62,7 @@ export function CompositionsPage() {
   const c = useCopy();
   return (
     <div className="wb-page">
-      <header>
+      <header lang="en">
         <h1 className="datum-heading">Compositions</h1>
         <p>
           Components working together. These are where alignment, shared edges and keyboard flow are actually tested —

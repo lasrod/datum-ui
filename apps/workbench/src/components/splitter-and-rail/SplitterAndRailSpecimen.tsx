@@ -44,11 +44,11 @@ export function SplitterAndRailSpecimen() {
     <Block title="Splitter and rail" id="splitter-and-rail" group="Layout and frame" note="A panel's seam is the 8px gap between two blocks on the frame. The splitter adds a hit area centred on it and an always-visible grip, so resizing is not found by hovering. A closed panel leaves a rail at the same edge, and all of it opens the panel again.">
       <div className="wb-surface"><SplitterDemo /></div>
       <div className="wb-surface wb-matrix wb-split-states" style={{ ['--cols' as string]: 5 }}>
-        <span className="wb-matrix-head">default</span>
-        <span className="wb-matrix-head">hover</span>
-        <span className="wb-matrix-head">focus</span>
-        <span className="wb-matrix-head">dragging</span>
-        <span className="wb-matrix-head">letting go closes</span>
+        <span className="wb-matrix-head" lang="en">default</span>
+        <span className="wb-matrix-head" lang="en">hover</span>
+        <span className="wb-matrix-head" lang="en">focus</span>
+        <span className="wb-matrix-head" lang="en">dragging</span>
+        <span className="wb-matrix-head" lang="en">letting go closes</span>
         <div className="wb-split-cell"><Splitter label="Default" orientation="vertical" value={1} min={0} max={2} onChange={() => {}} /></div>
         <div className="wb-split-cell" data-force="hover"><Splitter label="Hover" orientation="vertical" value={1} min={0} max={2} onChange={() => {}} /></div>
         <div className="wb-split-cell" data-force="focus"><Splitter label="Focus" orientation="vertical" value={1} min={0} max={2} onChange={() => {}} /></div>

@@ -184,11 +184,11 @@ export function TableUnavailableSpecimen() {
     <Block title="Table, a row that is unavailable" id="table-unavailable" group="Lists and tables" note="A row the product cannot act on now, with a reason, such as a record cited already. It is drawn as an unavailable list item is, in the disabled text colour, and stays selectable and in the arrows' order, so its reason is read: the row's description. The reason shows under the row's name after the pointer rests 300 ms and on keyboard focus; Enter, or a double click, shows it at once and says it, and runs nothing. Selected, it keeps the selected surface and edge with its own text, so selected, unavailable and both are three looks.">
       <div className="wb-surface wb-matrix wb-states" data-table-unavailable-matrix="" style={{ ['--cols' as string]: 2, maxInlineSize: '44rem' }}>
         <span />
-        <span className="wb-matrix-head">available</span>
-        <span className="wb-matrix-head">unavailable</span>
+        <span className="wb-matrix-head" lang="en">available</span>
+        <span className="wb-matrix-head" lang="en">unavailable</span>
         {states.map(([name, chosen, force]) => (
           <Fragment key={name}>
-            <span className="wb-matrix-head">{name.toLowerCase()}</span>
+            <span className="wb-matrix-head" lang="en">{name.toLowerCase()}</span>
             {tableCell(name, chosen, force)}
             {tableCell(`${name}, unavailable`, chosen, force, reason)}
           </Fragment>

@@ -9,15 +9,15 @@ function ConsequenceStates() {
   const undo = [{ label: c.undo, ghost: true }];
   return (
     <div className="wb-surface wb-matrix wb-consequence-states" style={{ ['--cols' as string]: 3 }} data-testid="consequence-states">
-      <span className="wb-matrix-head">informing</span>
-      <span className="wb-matrix-head">informing, Undo focused (F6)</span>
-      <span className="wb-matrix-head">informing, wrapping</span>
+      <span className="wb-matrix-head" lang="en">informing</span>
+      <span className="wb-matrix-head" lang="en">informing, Undo focused (F6)</span>
+      <span className="wb-matrix-head" lang="en">informing, wrapping</span>
       <StaticConsequence message={c.hiddenDropped} actions={undo} />
       <StaticConsequence message={c.hiddenDropped} actions={undo} focus={c.undo} />
       <StaticConsequence message={c.hiddenLong} actions={undo} />
-      <span className="wb-matrix-head">confirming</span>
-      <span className="wb-matrix-head">confirming, risky (starts on Cancel)</span>
-      <span className="wb-matrix-head">informing, no undo</span>
+      <span className="wb-matrix-head" lang="en">confirming</span>
+      <span className="wb-matrix-head" lang="en">confirming, risky (starts on Cancel)</span>
+      <span className="wb-matrix-head" lang="en">informing, no undo</span>
       <StaticConsequence mode="confirm" message={c.detachAsk} actions={[{ label: c.cancel }, { label: c.detachVerb, primary: true }]} focus={c.detachVerb} />
       <StaticConsequence mode="confirm" message={c.checksAsk} actions={[{ label: c.cancel }, { label: c.turnOff }]} focus={c.cancel} />
       <StaticConsequence message={c.archived} actions={[]} />
@@ -34,13 +34,13 @@ function ConsequenceStates() {
 function ConsequenceRegions() {
   return (
     <div className="wb-surface wb-consequence-regions" data-testid="consequence-regions">
-      <span className="wb-matrix-head">confirming, its control at its region's end edge: moved back inside the region</span>
+      <span className="wb-matrix-head" lang="en">confirming, its control at its region's end edge: moved back inside the region</span>
       <ConsequenceRegion at="end" />
-      <span className="wb-matrix-head">confirming, its control in a 14rem region: narrowed to the region, the message and buttons wrapped</span>
+      <span className="wb-matrix-head" lang="en">confirming, its control in a 14rem region: narrowed to the region, the message and buttons wrapped</span>
       <ConsequenceRegion at="narrow" />
-      <span className="wb-matrix-head">confirming, its control in a bar at its region's foot, above a bottom dock: above the control, inside the region, though the window has room below</span>
+      <span className="wb-matrix-head" lang="en">confirming, its control in a bar at its region's foot, above a bottom dock: above the control, inside the region, though the window has room below</span>
       <ConsequenceRegion at="foot" />
-      <span className="wb-matrix-head">confirming, its control in a region too short for it on either side: the window decides, below, across the region's foot</span>
+      <span className="wb-matrix-head" lang="en">confirming, its control in a region too short for it on either side: the window decides, below, across the region's foot</span>
       <ConsequenceRegion at="short" />
     </div>
   );

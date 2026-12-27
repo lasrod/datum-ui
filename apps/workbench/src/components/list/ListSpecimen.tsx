@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FileText } from 'lucide-react';
 import { Button, ListBox, MenuItem, MenuSeparator, type ListGroup } from '@assurance-forge/datum-react';
 import { Block, Example, Matrix, type State } from '../../lib/specimen';
@@ -23,7 +23,8 @@ function StaticOption({ action, selected, disabled, target = false }: { action: 
 }
 
 /** One option with a second line (decisions/0048), in a group under its heading, as plain markup. */
-function StaticTwoLine({ action, selected, disabled, id }: { action: boolean; selected: boolean; disabled: boolean; id: string }): ReactNode {
+function StaticTwoLine({ action, selected, disabled }: { action: boolean; selected: boolean; disabled: boolean }): ReactNode {
+  const id = useId();
   return (
     // As narrow as a dock, so the label meets its two-line limit in every cell.
     <div className="datum-list" role="listbox" aria-label="Findings" data-action={action ? '' : undefined} style={{ maxInlineSize: '12rem' }}>
@@ -163,7 +164,8 @@ const ROW_ACTION_STATES: Array<[string, RowActionState]> = [
  * A row action as plain markup, the CSS contract, with a state forced on it: the list in its frame, the button after
  * it, placed on its row as a page places it. The rows are three problems, or two groups of them.
  */
-function StaticRowAction({ state, grouped, id }: { state: RowActionState; grouped: boolean; id: string }) {
+function StaticRowAction({ state, grouped }: { state: RowActionState; grouped: boolean }) {
+  const id = useId();
   const frame = useRef<HTMLDivElement>(null);
   const selected = state.selected === undefined ? 'sn1' : state.selected;
   useLayoutEffect(() => {
@@ -225,13 +227,13 @@ function RowActionMatrix() {
   return (
     <div className="wb-surface wb-matrix" style={{ ['--cols' as string]: 2 }} data-testid="list-row-action-states">
       <span />
-      <span className="wb-matrix-head">flat</span>
-      <span className="wb-matrix-head">grouped</span>
-      {ROW_ACTION_STATES.map(([name, state], i) => (
+      <span className="wb-matrix-head" lang="en">flat</span>
+      <span className="wb-matrix-head" lang="en">grouped</span>
+      {ROW_ACTION_STATES.map(([name, state]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
-          <StaticRowAction state={state} grouped={false} id={`ra-${i}`} />
-          <StaticRowAction state={state} grouped id={`ra-g-${i}`} />
+          <span className="wb-matrix-head" lang="en">{name}</span>
+          <StaticRowAction state={state} grouped={false} />
+          <StaticRowAction state={state} grouped />
         </Fragment>
       ))}
     </div>
@@ -311,9 +313,9 @@ export function ListSpecimen() {
           ['context target', (state: State) => <StaticOption action={false} selected={false} disabled={state === 'disabled'} target />],
           ['context target, selected', (state: State) => <StaticOption action={false} selected disabled={state === 'disabled'} target />],
           ['context target, action', (state: State) => <StaticOption action selected={false} disabled={state === 'disabled'} target />],
-          ['second line', (state: State) => <StaticTwoLine id={`two-${state}`} action={false} selected={false} disabled={state === 'disabled'} />],
-          ['second line, selected', (state: State) => <StaticTwoLine id={`two-sel-${state}`} action={false} selected disabled={state === 'disabled'} />],
-          ['second line, action', (state: State) => <StaticTwoLine id={`two-act-${state}`} action selected={false} disabled={state === 'disabled'} />],
+          ['second line', (state: State) => <StaticTwoLine action={false} selected={false} disabled={state === 'disabled'} />],
+          ['second line, selected', (state: State) => <StaticTwoLine action={false} selected disabled={state === 'disabled'} />],
+          ['second line, action', (state: State) => <StaticTwoLine action selected={false} disabled={state === 'disabled'} />],
         ]}
       />
       <div className="wb-examples">
@@ -367,14 +369,14 @@ export function ListSpecimen() {
           </div>
         </Example>
       </div>
-      <h3 className="wb-matrix-head">A row action (decisions/0067)</h3>
+      <h3 className="wb-matrix-head" lang="en">A row action (decisions/0067)</h3>
       <RowActionMatrix />
       <div className="wb-examples">
         <Example caption="A row action: the selected row's menu, after the list in the Tab order">
           <RowActionDemo />
         </Example>
       </div>
-      <h3 className="wb-matrix-head">Change the order with Alt+↑ or Alt+↓, the grips or the buttons</h3>
+      <h3 className="wb-matrix-head" lang="en">Change the order with Alt+↑ or Alt+↓, the grips or the buttons</h3>
       <ReorderDemo />
       <p className="wb-note" data-list-opened={opened?.count ?? 0}>{opened
         ? `Opened ${named(opened.value)} (nothing behind it here; ${opened.count} opened so far).`

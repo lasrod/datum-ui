@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
   ChoiceField,
   ConsequencePopover,
@@ -182,6 +182,7 @@ export function CaseLanguagesScreen({ fixture = 'reference', element }: { fixtur
 
 function CaseLanguagesFrame({ fixture, start }: { fixture: LanguagesFixture; start: CaseElement }) {
   const c = useCopy();
+  const fields = useId();
   const l = c.lang;
   const ui = l.locale;
   const [element, setElement] = useState<CaseElement>(start);
@@ -247,12 +248,12 @@ function CaseLanguagesFrame({ fixture, start }: { fixture: LanguagesFixture; sta
       <Panel title={<Subject name={element.id} kind={l.goal} />} className="scr-lg-dock" data-datum-region="">
         <Section title={c.properties}>
           <div className="scr-lg-grid">
-            <FieldLabel htmlFor="scr-lg-id">{l.identifier}</FieldLabel>
+            <FieldLabel htmlFor={`${fields}-id`}>{l.identifier}</FieldLabel>
             <div className="datum-field">
-              <div className="datum-input-group"><input id="scr-lg-id" className="datum-input datum-mono" defaultValue={element.id} autoComplete="off" /></div>
+              <div className="datum-input-group"><input id={`${fields}-id`} className="datum-input datum-mono" defaultValue={element.id} autoComplete="off" /></div>
             </div>
-            <FieldLabel htmlFor="scr-lg-name">{l.name}</FieldLabel>
-            <ChoiceField<string> id="scr-lg-name" choiceLegend={l.nameLanguage} options={offered} choiceRef={choiceRef}
+            <FieldLabel htmlFor={`${fields}-name`}>{l.name}</FieldLabel>
+            <ChoiceField<string> id={`${fields}-name`} choiceLegend={l.nameLanguage} options={offered} choiceRef={choiceRef}
               value={{ text: element.name.text, choice: nameLang }} onCommit={commitName}
               errorLabel={c.levels.error} pendingLabel={c.notApplied} inputProps={{ 'data-testid': 'name' }} />
           </div>

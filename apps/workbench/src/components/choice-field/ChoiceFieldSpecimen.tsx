@@ -64,10 +64,10 @@ function ChoiceFieldMatrix() {
   return (
     <div className="wb-surface wb-matrix wb-choice-states" style={{ ['--cols' as string]: COLUMNS.length }} data-testid="choice-field-states">
       <span />
-      {COLUMNS.map(([name]) => <span key={name} className="wb-matrix-head">{name}</span>)}
+      {COLUMNS.map(([name]) => <span key={name} className="wb-matrix-head" lang="en">{name}</span>)}
       {rows.map(([name, render]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {/* A disabled field takes no focus and no hover, so those cells show it at rest. */}
           {COLUMNS.map(([column, forced]) => <Forced key={column} {...(name === 'disabled' ? {} : forced)}>{render()}</Forced>)}
         </Fragment>

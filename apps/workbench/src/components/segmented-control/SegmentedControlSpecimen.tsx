@@ -39,10 +39,10 @@ function SegmentedStates() {
   return (
     <div className="wb-surface wb-matrix wb-states" data-segmented-states="" style={{ ['--cols' as string]: cols.length }}>
       <span />
-      {cols.map(([name]) => <span key={name} className="wb-matrix-head">{name}</span>)}
+      {cols.map(([name]) => <span key={name} className="wb-matrix-head" lang="en">{name}</span>)}
       {rows.map(([name, row]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {cols.map(([col, state]) => <SegmentSpecimen key={col} {...row} {...state} />)}
         </Fragment>
       ))}
