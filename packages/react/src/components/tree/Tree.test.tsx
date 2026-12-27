@@ -31,6 +31,29 @@ describe('Tree', () => {
     expect(rows.find((r) => r.node.value === 'c1')?.branch).toBe(false);
   });
 
+  describe('a chain 20,000 levels deep (#374)', () => {
+    const expanded = new Set<string>();
+    let root: TreeNode<string> = { value: '20000', label: 'Leaf' };
+    for (let level = 19999; level > 0; level--) {
+      const value = String(level);
+      expanded.add(value);
+      root = { value, label: value, children: [root] };
+    }
+
+    it('lists every level when expanded', () => {
+      const rows = treeRows([root], expanded);
+      expect(rows).toHaveLength(20000);
+      expect(rows.at(-1)).toMatchObject({ level: 20000, parent: '19999', node: { value: '20000' } });
+    });
+
+    it('keeps the Tab stop on the closed ancestor of a selected leaf', () => {
+      render(<Tree label="Deep" nodes={[{ value: 'other', label: 'Other' }, root]} selected="20000"
+        expanded={new Set<string>()} onExpandedChange={() => {}} onSelect={() => {}} />);
+      expect(item(/^1$/)).toHaveAttribute('tabindex', '0');
+      expect(screen.getAllByRole('treeitem')).toHaveLength(2);
+    });
+  });
+
   it('exposes the tree pattern with one Tab stop', async () => {
     const user = userEvent.setup();
     render(<Demo />);

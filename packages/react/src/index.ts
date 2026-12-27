@@ -17,6 +17,7 @@ export {
   type FieldProps,
   type ReadOnlyFieldProps,
 } from './components/field/Field';
+export type { CaretSuggestions } from './components/field/CaretSuggestions';
 export { Checkbox } from './components/checkbox/Checkbox';
 export { Radio } from './components/radio/Radio';
 export { RadioGroup, type RadioChoice } from './components/radio/RadioGroup';
@@ -32,7 +33,7 @@ export { Select, type SelectItem, type SelectOption, type SelectProps, type Sele
 export { DownloadLink, type DownloadLinkProps } from './components/download-link/DownloadLink';
 export { EXTERNAL_SCHEMES, ExternalLink, externalHref, type ExternalLinkProps } from './components/external-link/ExternalLink';
 export { Notice, type NoticeAction, type NoticeProps } from './components/notice/Notice';
-export { safeHref, Toggletip, TOGGLETIP_DELAY, type ToggletipLink, type ToggletipProps, type ToggletipVariant } from './components/toggletip/Toggletip';
+export { ReviewMark, safeHref, Toggletip, TOGGLETIP_DELAY, type ToggletipLink, type ToggletipProps, type ToggletipVariant } from './components/toggletip/Toggletip';
 export {
   ConsequencePopover,
   CONSEQUENCE_CLEAR_DELAY,
@@ -49,6 +50,7 @@ export { StatusBar, StatusBarSpacer } from './components/status-bar/StatusBar';
 export { StatusBarButton, type StatusBarButtonProgress, type StatusBarButtonTone } from './components/status-bar-button/StatusBarButton';
 export { StatusBarMessage } from './components/status-bar-message/StatusBarMessage';
 export { ListBox, type ListGroup, type ListItem, type ListRowAction } from './components/list/List';
+export { ReorderableList, type ReorderableListProps } from './components/list/ReorderableList';
 export { Tree, treeRows, treeTarget, type TreeHandle, type TreeNode, type TreePart, type TreeRow, type TreeTarget } from './components/tree/Tree';
 export { Table, tableColumns, type TableColumn, type TableHandle, type TableSort, type TableSortDirection } from './components/table/Table';
 export { TableList, TableListItem, type TableListItemProps, type TableListMark, type TableListProps } from './components/table/TableList';
@@ -98,6 +100,7 @@ export {
   type WorkspaceViewMeasure,
 } from './components/workspace/Workspace';
 export { CodeBlock, type CodeBlockProps } from './components/code-block/CodeBlock';
+export { ChangedText, type ChangedTextProps } from './components/changed-text/ChangedText';
 export { DocumentBlock, type DocumentBlockProps } from './components/document-block/DocumentBlock';
 export { Disclosure, DisclosureList, type DisclosureListProps, type DisclosureProps } from './components/disclosure-list/DisclosureList';
 export { ProgressBar, type ProgressBarProps } from './components/progress-bar/Progress';

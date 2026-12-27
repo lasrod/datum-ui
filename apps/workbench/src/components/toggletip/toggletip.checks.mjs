@@ -38,6 +38,7 @@ const overControl = (page) => page.evaluate(() => [...document.querySelectorAll(
     };
   }));
 export default async function toggletipChecks({ hash, check, open, active, timeAfterMove, engine, chromiumOnly, AX_TREE, enginesToCompare }) {
+  await reviewChecks({ hash, check, open, engine });
   // Toggletip: keys, focus, what closes it, hover timing, its caret, the flip, its hit area
   {
     const page = await open(hash({ page: 'components' }));
@@ -256,6 +257,55 @@ export default async function toggletipChecks({ hash, check, open, active, timeA
     check(`${at}: Escape closes a toggletip opened by hovering and keeps the dialog`, kept && await tip.getAttribute('aria-expanded') === 'false');
     if (kept) await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached' });
+    await page.context().close();
+  }
+}
+
+// Compare each line with the same sentence as one text node, including a break inside the mark.
+export async function reviewChecks({ hash, check, open, engine }) {
+  for (const [theme, density, locale, forcedColors] of [
+    ['dark', 'compact', 'en', 'none'],
+    ['light', 'touch', 'ja', 'none'],
+    ...(engine === 'webkit' ? [] : [['dark', 'compact', 'en', 'active']]),
+  ]) {
+    const page = await open(hash({ page: 'components', theme, density, locale }), { forcedColors, viewport: { width: 360, height: 800 } });
+    const demo = page.locator('[data-review-demo]');
+    const button = demo.getByRole('button', { name: '42 km/h' });
+    const result = await demo.evaluate((el) => {
+      const probe = document.createElement('div');
+      el.after(probe);
+      const lines = () => {
+        const range = document.createRange();
+        range.selectNodeContents(probe);
+        return [probe.offsetHeight, ...new Set(Array.from(range.getClientRects(), (rect) => rect.top))].join();
+      };
+      let split = false;
+      let same = true;
+      for (const sentence of el.children) {
+        const mark = sentence.querySelector('.datum-review-mark');
+        if (getComputedStyle(mark).textDecorationStyle !== 'dotted') same = false;
+        for (const width of [44, 80, 120, 200]) {
+          probe.style.width = width + 'px';
+          probe.replaceChildren(...Array.from(sentence.childNodes, (node) => node.cloneNode(true)));
+          if (probe.querySelector('.datum-review-mark').getClientRects().length > 1) split = true;
+          const marked = lines();
+          probe.textContent = sentence.textContent;
+          if (lines() !== marked) same = false;
+        }
+      }
+      probe.remove();
+      return { same, split };
+    });
+    check('review mark: dots leave line heights and breaks alone', result.same && result.split, JSON.stringify(result));
+    await button.focus();
+    await page.keyboard.press('Enter');
+    const tip = page.locator(`[id="${await button.getAttribute('aria-controls')}"][data-open]`);
+    await tip.waitFor();
+    check('review mark: Enter opens the explanation at the word', (await tip.innerText()).includes(locale === 'ja' ? '速度' : 'speed')
+      && await button.evaluate((el) => el === document.activeElement));
+    await page.keyboard.press('Escape');
+    check('review mark: Escape closes it and leaves focus on the word', await button.evaluate((el) =>
+      el === document.activeElement && el.getAttribute('aria-expanded') === 'false'));
     await page.context().close();
   }
 }

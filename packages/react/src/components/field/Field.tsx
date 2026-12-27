@@ -4,6 +4,7 @@ import { useRootLang } from '../../DatumRoot';
 import { LanguageLabel, langOf, languageDetail, spokenLanguage, type LanguageProps } from './language';
 import { Menu } from '../../components/menu/Menu';
 import type { MenuAction } from '../../menuList';
+import { SuggestTextarea, type CaretSuggestions } from './CaretSuggestions';
 import { SuggestInput } from './Suggestions';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
 import { Tooltip } from '../../components/tooltip/Tooltip';
@@ -81,7 +82,8 @@ type MultiLineFieldProps = FieldCommon & Omit<ComponentPropsWithRef<'textarea'>,
   /** A quantity is a single-line field, or a `QuantityField`. */
   unit?: never;
   numeric?: never;
-  suggestions?: never;
+  /** A trigger and a list of plain-text completions at the caret (decisions/0086). */
+  suggestions?: CaretSuggestions;
 };
 
 export type FieldProps = SingleLineFieldProps | SuggestingFieldProps | MultiLineFieldProps;
@@ -115,26 +117,22 @@ export function Field({
     ids(row && status ? statusId : null, describedBy, detail ? detailId : null, ...own);
   let control: ReactNode;
   if (props.multiline) {
-    const { multiline: _multiline, rows = ROWS, maxRows = MAX_ROWS, style, ...textarea } = props;
+    const { multiline: _multiline, rows = ROWS, maxRows = MAX_ROWS, style, suggestions, ...textarea } = props;
     const unbounded = maxRows === null || maxRows === Infinity;
     // The lines are the CSS's to use: rows for a browser without field-sizing, the properties for one with it.
     const lines = {
       ...(rows === ROWS ? null : { '--datum-textarea-rows': rows }),
       ...(unbounded || maxRows === MAX_ROWS ? null : { '--datum-textarea-max-rows': maxRows }),
     };
-    control = (
-      <textarea
-        id={inputId}
-        className={cx('datum-input', mono && 'datum-mono')}
-        rows={rows}
-        lang={langOf(language)}
-        data-max-rows={unbounded ? 'none' : undefined}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={described(message ? messageId : null)}
-        style={Object.keys(lines).length ? { ...lines, ...style } as CSSProperties : style}
-        {...textarea}
-      />
-    );
+    const area = {
+      id: inputId, className: cx('datum-input', mono && 'datum-mono'), rows, lang: langOf(language),
+      'data-max-rows': unbounded ? 'none' : undefined,
+      'aria-invalid': error ? true : undefined,
+      'aria-describedby': described(message ? messageId : null),
+      style: Object.keys(lines).length ? { ...lines, ...style } as CSSProperties : style,
+      ...textarea,
+    };
+    control = suggestions ? <SuggestTextarea {...area} suggestions={suggestions} labelId={labelId} /> : <textarea {...area} />;
   } else if (props.suggestions?.length) {
     const { multiline: _multiline, unit: _unit, numeric: _numeric, suggestions, ...input } = props;
     control = (

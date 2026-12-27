@@ -52,18 +52,37 @@ export type TreeRow<V extends string> = {
   setSize: number;
 };
 
+// Keep one cursor per level so even a deep chain fits outside the call stack.
+// Visit siblings in order, descending into a node's children only when visit returns true.
+function walkTree<V extends string>(
+  nodes: ReadonlyArray<TreeNode<V>>,
+  visit: (node: TreeNode<V>, parent: V | null, level: number, posInSet: number, setSize: number) => boolean,
+) {
+  const stack: { list: ReadonlyArray<TreeNode<V>>; parent: V | null; next: number }[] = [
+    { list: nodes, parent: null, next: 0 },
+  ];
+  while (stack.length) {
+    const frame = stack[stack.length - 1]!;
+    if (frame.next === frame.list.length) {
+      stack.pop();
+      continue;
+    }
+    const node = frame.list[frame.next++]!;
+    if (visit(node, frame.parent, stack.length, frame.next, frame.list.length) && node.children?.length) {
+      stack.push({ list: node.children, parent: node.value, next: 0 });
+    }
+  }
+}
+
 /** The rows a tree shows for a set of open branches, in visible order. */
 export function treeRows<V extends string>(nodes: ReadonlyArray<TreeNode<V>>, expanded: ReadonlySet<V>): TreeRow<V>[] {
   const rows: TreeRow<V>[] = [];
-  const walk = (list: ReadonlyArray<TreeNode<V>>, level: number, parent: V | null) => {
-    list.forEach((node, index) => {
-      const branch = !!node.children?.length;
-      const open = branch && expanded.has(node.value);
-      rows.push({ node, level, parent, branch, open, posInSet: index + 1, setSize: list.length });
-      if (open) walk(node.children!, level + 1, node.value);
-    });
-  };
-  walk(nodes, 1, null);
+  walkTree(nodes, (node, parent, level, posInSet, setSize) => {
+    const branch = !!node.children?.length;
+    const open = branch && expanded.has(node.value);
+    rows.push({ node, level, parent, branch, open, posInSet, setSize });
+    return open;
+  });
   return rows;
 }
 
@@ -130,11 +149,10 @@ export function Tree<V extends string>({ label, nodes, selected, selectedPart = 
   const indexOf = useMemo(() => new Map(rows.map((row, index) => [row.node.value, index])), [rows]);
   const parentOf = useMemo(() => {
     const map = new Map<V, V | null>();
-    const walk = (list: ReadonlyArray<TreeNode<V>>, parent: V | null) => list.forEach((node) => {
+    walkTree(nodes, (node, parent) => {
       map.set(node.value, parent);
-      if (node.children) walk(node.children, node.value);
+      return true;
     });
-    walk(nodes, null);
     return map;
   }, [nodes]);
 

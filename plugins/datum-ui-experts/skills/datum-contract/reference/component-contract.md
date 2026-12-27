@@ -189,6 +189,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Notice | its actions, reached by F6 | takes no focus when it arrives; F6 moves to its first action and back to where focus was, Tab between actions, Escape dismisses and returns focus; it rises clear of keyboard focus on a control it covers at rest, re-measures at each focus move and key and stays put while the next such control is already 8px clear, never uses a lift that covers more of the control than resting does, never moves up for pointer focus nor for anything the pointer causes during a press (keyboard focus and keys still measure; a modifier alone does not), rests only when focus moves to something it does not cover at rest, and keeps its lift while focus is inside it (`decisions/0033-notice.md`) |
 | Diagram canvas | one (`role="tree"`, the active node by `aria-activedescendant`) | ↑/↓ the previous or next node in tree order, → the first child, ← the parent, Home/End, typing a name or identifier moves to it; selection follows. Alt+↑ moves from a node to the connector that leads to it, Alt+↓ back, as a `Tree`'s part (`decisions/0068`). + and − zoom, Shift+1 fits all, Shift+2 fits the selection, Shift+0 is 100% (`decisions/0023-diagram-canvas.md`) |
 | Splitter | one per seam (`role="separator"`) | arrows resize, Shift for bigger steps, Home/End go to the limits, Enter closes the panel |
+| Field, multiline with suggestions | one textarea | The trigger opens a list at the caret. ↑ and ↓ wrap, Enter or Tab inserts, Escape keeps the text |
 | Field, `suggestions` | one (`role="combobox"`; its chevron is none) | ↓ opens the list on the value the text has, else the first; ↑ else the last; Alt+↓ with none active. Open: ↑/↓ move and wrap, Enter types the active value in, Escape or Alt+↑ closes it and goes no further, Tab closes it and chooses nothing. With none active Enter closes it and goes on to the product. Nothing acts during an input method's composition (`decisions/0081`) |
 | Field, `multiline` | one | Enter starts a new line. Ctrl+Enter (Cmd+Enter on a Mac) confirms its dialog, never a destructive one, or applies the field's own draft; the product hears it (`decisions/0060`) |
 | Choice field | the choice (one, native radios), then the text | arrows move the choice; Escape anywhere in it puts back the text and the choice and keeps the focus, and with nothing to put back goes on; Enter, in the text or on a radio, or focus leaving the whole field, commits both once; nothing commits during an input method's composition (`decisions/0051`) |
@@ -348,6 +349,11 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   own action, use the status bar, or a consequence popover when it is a side effect they can undo or should
   confirm: one of the two, not both, as that popover's rule says. In a modal dialog it is beside the button
   (`decisions/0060`).
+- For a word or number to review in running text, use `<ReviewMark>42 km/h</ReviewMark>`. The dotted underline
+  keeps the text colour and line breaks. Say what needs checking in the surrounding text. Supply an
+  `explanation` to make the word a button with the toggletip behaviour below. Its name is the marked text.
+  Keep it outside links, labels and other controls. Plain HTML uses `<mark class="datum-review-mark">` or a
+  span with the button role and keyboard handling (`decisions/0083`).
 - A toggletip (`Toggletip`) holds what someone asks to read: background on a setting, or a standing
   condition worth knowing before acting, that used to stand on the panel. A 16px mark after the label's last
   word, never inside a `<label>`, opens a short text below it on an overlay's surface, in the metadata type,
@@ -622,6 +628,16 @@ A `ListBox` item may have a second line, and a list may stand in groups under he
   last, if the list is shorter), and the Tab stop and the arrows go with it; nothing is selected by it. Only
   when the focus was in the list: it is never taken from elsewhere. With no available item left, the
   product moves the focus.
+
+## Reordering a list
+
+`ReorderableList` is a short, flat selection list with a grip at the start of each movable row (decisions/0085).
+Alt+↑ and Alt+↓ move the focused row by one. Focus follows it. A fixed row can be selected. Neither a fixed nor
+a disabled row moves or can be crossed. The grip leaves room for the label, its description and the trailing text.
+
+During a drag, a line marks the insertion point. Escape or release outside the list cancels. Dragging leaves
+the selection alone. Move up and Move down after the list move the selected row without a drag (WCAG 2.5.7).
+The product supplies the order. The list announces the new place and count only when the product takes the move.
 
 ## A row action
 
@@ -1128,6 +1144,18 @@ A command or a configuration to read and copy, not to edit (`CodeBlock`, `.datum
   `decisions/0060`). It copies the product's own string, with no line break added at the end, which would run a
   command as it is pasted. With several blocks each Copy's name says which, and starts with what is seen.
 
+## Changed text
+
+For a proposed change, show the old text first, struck through, then the new text with a double underline
+(`decisions/0084`). Use `<del class="datum-changed-text">` and `<ins class="datum-changed-text">` in prose and
+table cells. React's `ChangedText` takes `change="removed"` or `change="added"`. Use either alone for a deletion
+or an insertion. The sentence supplies spaces and punctuation. Keep changes outside links and review marks.
+
+Keep both readings at 4.5:1 or better. Use the sentence's primary text or the selected row's text on its own
+surface. Where the distinction must be heard, give each change a localised `spokenLabel`, such as `Removed:`
+and `Added:`. In plain HTML put the prefix and a space in a `datum-visually-hidden` span inside the change.
+Some readers already announce the elements. Check the result with the product's readers.
+
 ## Document block
 
 A long text to read, such as a licence, as it was given (`DocumentBlock`, `.datum-document-block`, `decisions/0079`). A
@@ -1193,6 +1221,9 @@ command, a configuration or a table drawn with spaces is a `CodeBlock`.
   the line and the 4px gap, so the control keeps every row of its pixels, and its glyph is centred on the line.
   Both come from the line the label is actually on (`1lh`), not from the metadata token, so they hold where a
   product's label line is tighter: on an 11px font's 14px line the area starts 6px above the line (#247).
+- In prose, a multiline `Field` with `suggestions` offers names at the caret (`decisions/0086`, #368).
+  The textarea keeps focus, names the active option and announces the count. The choice replaces only
+  the trigger and query. An input method owns the keys until composition ends.
 - A text that may be anything, with a few usual values, is a `Field` with `suggestions` (`decisions/0081`, #359): a
   `Select`'s chevron in the field (`.datum-input-suggest`) and a `Select`'s list. A value chosen is typed in, and is
   committed as any text is. Where only those values are allowed it is a `Select`. Values never go in a `FieldMenu`, which

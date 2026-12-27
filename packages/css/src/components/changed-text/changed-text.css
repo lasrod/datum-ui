@@ -1,0 +1,25 @@
+/* Changed text (#370). The same markup in a sentence and a cell. Optional spoken prefixes belong
+ * inside the change. Keep the text colour of the surrounding sentence or selected row.
+ *   <del class="datum-changed-text"><span class="datum-visually-hidden">Removed: </span>18 m</del>
+ *   <ins class="datum-changed-text"><span class="datum-visually-hidden">Added: </span>21 m</ins>
+ */
+@layer datum.components {
+  .datum-changed-text {
+    color: inherit;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: var(--datum-stroke-structural);
+  }
+
+  del.datum-changed-text {
+    text-decoration-line: line-through;
+  }
+
+  /* Two strokes distinguish an insertion from a link and from a dotted review mark.
+   * Keep both strokes continuous under descenders, even for one letter. */
+  ins.datum-changed-text {
+    text-decoration-line: underline;
+    text-decoration-style: double;
+    text-decoration-skip-ink: none;
+    text-underline-offset: var(--datum-optical-offset-1);
+  }
+}

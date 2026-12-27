@@ -1,6 +1,8 @@
+import { CaretDemo } from '../components/field/CaretDemo';
 import { useState, type ReactNode } from 'react';
-import { PropertyGrid, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@assurance-forge/datum-react';
+import { ChangedText, PropertyGrid, ReviewMark, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@assurance-forge/datum-react';
 import { useCopy } from '../lib/copy';
+import { ReorderDemo } from '../components/list/ReorderDemo';
 import { AwayGoalSpecimen } from '../lib/awayGoal';
 import { GuidelinePickerSpecimen } from '../lib/guidelinePicker';
 import { UsePatternSpecimen } from '../lib/usePattern';
@@ -83,6 +85,30 @@ export function CompositionsPage() {
 
       <Block title="Camera modes + Recenter" note="Chase / Cockpit / Free are exclusive modes; Recenter is an action that sits alongside them, not inside the group. The second copy shows the controls with no camera behind them: they stay, and say why.">
         <div className="wb-surface wb-row"><CameraControls /><CameraControls unavailable={c.cameraUnavailable} /></div>
+      </Block>
+
+      <Block title="Review a measurement" note="A value in the report needs checking against the test log. Press the dotted word to see why.">
+        <div className="wb-surface wb-row">
+          {c.lang.locale === 'ja'
+            ? <span>報告書によると、車は<ReviewMark explanation="記録にこの距離がありません。">18 m</ReviewMark>で停止しました。</span>
+            : <span>The report says the car stopped in <ReviewMark explanation="This distance is missing from the test log.">18 m</ReviewMark>.</span>}
+        </div>
+      </Block>
+
+      <Block title="Reference a measurement point" note="Choose a point by name to insert its code in the notes.">
+        <CaretDemo />
+      </Block>
+
+      <Block title="Waypoint order" note="Keep the start fixed. Drag a grip, use Alt+↑ or Alt+↓, or select a stop and press Move up or Move down.">
+        <ReorderDemo />
+      </Block>
+
+      <Block title="Proposed correction" note="Compare the report with the test log before accepting a new distance.">
+        <div className="wb-surface wb-row">
+          {c.lang.locale === 'ja'
+            ? <span>車は<ChangedText change="removed" spokenLabel="削除：">18 m</ChangedText> <ChangedText change="added" spokenLabel="追加：">21 m</ChangedText>で停止しました。</span>
+            : <span>The car stopped in <ChangedText change="removed" spokenLabel="Removed:">18 m</ChangedText> <ChangedText change="added" spokenLabel="Added:">21 m</ChangedText>.</span>}
+        </div>
       </Block>
 
       <Block title="Quantity group" note="Metres, degrees and km/h in one group: positive, negative, zero and missing, read-only and editable, pending and invalid. Labels share a start, values an end, and units a column sized for the group. The second copy is a narrow panel, where the label stacks over the value and those relationships hold. Edit any field: nothing around it moves.">

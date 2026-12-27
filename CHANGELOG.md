@@ -8,12 +8,23 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- A multiline `Field` can offer suggestions at the caret and insert a reference as plain text (#368).
+
+- `ReorderableList` lets people rearrange a short list with Alt+↑ and Alt+↓, a drag or two buttons. Fixed rows
+  keep their places. The product owns the order (#369).
+
+- `ChangedText` shows removals and additions in sentences and table cells, with optional spoken labels (#370).
+
+- `ReviewMark` marks a word or number for review in running text. Give it an `explanation` to open a toggletip
+  at the word (#371).
+
 - `SegmentedControl` and `SegmentedRow` `shortcut`: a key that does the same from elsewhere in the window, as quiet text
   after the segments, described and in `aria-keyshortcuts` (#372, `docs/decisions/0082`). A product that drew its own
   `<kbd>` drops it.
 
 ### Fixed
 
+- `Tree` no longer overflows the call stack on deeply nested branches, even when they are closed (#374).
 - `SegmentedControl` and `SegmentedRow` pass `aria-keyshortcuts` to their group, for a key that does the same from
   elsewhere in the window (#372). It was dropped.
 

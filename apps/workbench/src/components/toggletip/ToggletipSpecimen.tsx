@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Button, Checkbox, ConsequencePopover, ContextMenu, Dialog, Field, Menu, MenuItem, PropertyGrid, PropertyRow, QuantityField, QuantityRow, SegmentedControl, Select, Toggletip, useContextMenu, type ConsequenceAnchor, type QuantityDef } from '@assurance-forge/datum-react';
+import { Button, Checkbox, ConsequencePopover, ContextMenu, Dialog, Field, Menu, MenuItem, PropertyGrid, PropertyRow, QuantityField, QuantityRow, ReviewMark, SegmentedControl, Select, Toggletip, useContextMenu, type ConsequenceAnchor, type QuantityDef } from '@assurance-forge/datum-react';
 import { useCopy } from '../../lib/copy';
 import { Block } from '../../lib/specimen';
 
@@ -150,11 +150,17 @@ function HelpDemo() {
 
 /** The Toggletip block on the Components page. */
 export function ToggletipSpecimen() {
+  const ja = useCopy().lang.locale === 'ja';
+  const why = ja ? '記録にこの速度がありません。' : 'This speed is missing from the test log.';
   return (
     <Block title="Toggletip" note="A (?) or warning mark beside a label, and a sentence or two behind it, read when someone wants it: background on a setting, or a standing condition worth knowing before acting. Click, Enter or Space opens and pins it; the pointer resting on the mark for 300 ms opens it until the pointer leaves the mark and the text, and a click then pins it. Keyboard focus alone does not open it, so Tab through a panel stays quiet. Focus stays on the mark; the text is a polite live region; Escape, a press outside, a scroll and focus leaving close it, and Tab from an open one reaches its link. A warning has its own glyph, in the warning colour, and its text starts with Warning. The hit area is a list row, centred on the 16px glyph and outside the layout, so a label's line never grows. Not for an instruction needed to fill a field: that is the field's hint. Not for an icon-only control's name: that is a tooltip.">
       <div className="wb-surface"><HelpDemo /></div>
       <ToggletipMatrix />
       <ToggletipTexts />
+      <div className="wb-surface wb-row" data-review-demo="">
+        <span>{ja ? '確認する場所：' : 'Check the location: '}<ReviewMark>{ja ? '東口' : 'East gate'}</ReviewMark></span>
+        <span>{ja ? '報告書の速度は' : 'The report lists '}<ReviewMark explanation={why}>42 km/h</ReviewMark>{ja ? 'です。' : ' for this test.'}</span>
+      </div>
     </Block>
   );
 }

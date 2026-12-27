@@ -1448,6 +1448,18 @@
     }
   }
 }
+
+@layer datum.components {
+  /* No committed choice in a caret list. The active option has the usual focus ring. */
+  .datum-popover[data-kind="listbox"][data-caret] {
+    min-inline-size: min(11rem, calc(100vw - 2 * var(--datum-space-8)));
+    inline-size: max-content;
+  }
+
+  .datum-popover[data-caret] .datum-select-option::before {
+    display: none;
+  }
+}
 /* Checkbox
  *
  *   <label class="datum-checkbox"><input type="checkbox" checked><span>Snap to grid</span></label>
@@ -3156,6 +3168,31 @@
     outline-offset: calc(-1 * var(--datum-stroke-structural));
   }
 }
+/* Changed text (#370). The same markup in a sentence and a cell. Optional spoken prefixes belong
+ * inside the change. Keep the text colour of the surrounding sentence or selected row.
+ *   <del class="datum-changed-text"><span class="datum-visually-hidden">Removed: </span>18 m</del>
+ *   <ins class="datum-changed-text"><span class="datum-visually-hidden">Added: </span>21 m</ins>
+ */
+@layer datum.components {
+  .datum-changed-text {
+    color: inherit;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: var(--datum-stroke-structural);
+  }
+
+  del.datum-changed-text {
+    text-decoration-line: line-through;
+  }
+
+  /* Two strokes distinguish an insertion from a link and from a dotted review mark.
+   * Keep both strokes continuous under descenders, even for one letter. */
+  ins.datum-changed-text {
+    text-decoration-line: underline;
+    text-decoration-style: double;
+    text-decoration-skip-ink: none;
+    text-underline-offset: var(--datum-optical-offset-1);
+  }
+}
 /* Document block: a long text to read, such as a licence, as it was given (decisions/0079). A command or a
  * configuration is a code block (code-block.css), whose lines never wrap.
  *
@@ -4850,6 +4887,68 @@
 
     .datum-list-row-action:focus-visible::before {
       outline: var(--datum-focus-width) solid Highlight;
+    }
+  }
+}
+
+/* Reorderable list (decisions/0085). Only the grip owns a touch drag. Its slot stays
+ * empty for fixed rows so the labels line up. The buttons follow the listbox. */
+@layer datum.components {
+  .datum-list-grip {
+    align-self: center;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--datum-list-row-height);
+    block-size: var(--datum-list-row-height);
+    margin-block: calc(-1 * var(--datum-optical-offset-2));
+    margin-inline-start: calc(-1 * var(--datum-space-8));
+  }
+
+  .datum-list-grip[data-movable] {
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .datum-list-grip[data-movable]::before {
+    content: "";
+    box-sizing: border-box;
+    inline-size: var(--datum-space-8);
+    block-size: var(--datum-space-12);
+    border-inline: var(--datum-focus-width) dotted currentColor;
+  }
+
+  .datum-list-grip[data-dragging] {
+    cursor: grabbing;
+  }
+
+  .datum-list-item:has(> .datum-list-grip[data-drop])::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 0;
+    block-size: var(--datum-focus-width);
+    background: var(--datum-focus-ring);
+    pointer-events: none;
+  }
+
+  .datum-list-item:has(> .datum-list-grip[data-drop="after"])::after {
+    inset-block-start: auto;
+    inset-block-end: 0;
+  }
+
+  .datum-list-moves {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--datum-space-8);
+    padding: var(--datum-space-8) var(--datum-space-12);
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  @media (forced-colors: active) {
+    .datum-list-item:has(> .datum-list-grip[data-drop])::after {
+      forced-color-adjust: none;
+      background: Highlight;
     }
   }
 }
@@ -7174,6 +7273,52 @@
 
     .datum-toggletip-link {
       color: LinkText;
+    }
+  }
+}
+
+/* Review in running text (#371). Keep the inline box, even for the button, so a mark can wrap.
+ *   <mark class="datum-review-mark">42 km/h</mark>
+ *   <span class="datum-review-mark" role="button" tabindex="0" aria-expanded="false"
+ *         aria-controls="speed-help">42 km/h</span>
+ * The page handles Enter and Space for the span and opens a toggletip at the word. */
+@layer datum.components {
+  .datum-review-mark {
+    color: inherit;
+    background: transparent;
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-thickness: var(--datum-stroke-structural);
+    text-decoration-skip-ink: none;
+    text-underline-offset: var(--datum-optical-offset-2);
+  }
+
+  .datum-review-mark[role="button"] {
+    cursor: help;
+  }
+
+  .datum-review-mark[role="button"]:hover {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-review-mark[role="button"]:is(:active, [aria-expanded="true"]) {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-review-mark:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: var(--datum-optical-offset-1);
+  }
+
+  @media (forced-colors: active) {
+    .datum-review-mark {
+      color: CanvasText;
+      background: Canvas;
+      text-decoration-color: CanvasText;
+    }
+
+    .datum-review-mark[role="button"]:is(:hover, :active, [aria-expanded="true"]) {
+      text-decoration-thickness: calc(2 * var(--datum-stroke-structural));
     }
   }
 }

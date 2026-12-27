@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waypoint order</title>
+  <link rel="stylesheet" href="../../fonts/dist/datum-fonts.css">
+  <link rel="stylesheet" href="../dist/datum-ui.css">
+</head>
+<body data-datum data-datum-theme="light" style="max-inline-size: 22rem; background: var(--datum-surface-panel)">
+  <h1 class="datum-heading">Waypoint order</h1>
+  <p>Start stays first. Drag a grip, use Alt+↑ or Alt+↓, or select a stop and use the buttons.</p>
+  <div class="datum-reorderable-list">
+    <ul class="datum-list" role="listbox" aria-label="Waypoints">
+      <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1">
+        <span class="datum-list-grip" aria-hidden="true"></span><span class="datum-list-item-label">Start</span></li>
+      <li class="datum-list-item" role="option" aria-selected="true" tabindex="0">
+        <span class="datum-list-grip" aria-hidden="true" data-movable></span><span class="datum-list-item-label">East gate</span></li>
+      <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1">
+        <span class="datum-list-grip" aria-hidden="true" data-movable></span><span class="datum-list-item-label">Bridge</span></li>
+      <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1">
+        <span class="datum-list-grip" aria-hidden="true" data-movable></span><span class="datum-list-item-label">Park</span></li>
+    </ul>
+    <div class="datum-list-moves">
+      <button type="button" class="datum-button" aria-keyshortcuts="Alt+ArrowUp" disabled>Move up</button>
+      <button type="button" class="datum-button" aria-keyshortcuts="Alt+ArrowDown">Move down</button>
+    </div>
+    <span role="status" class="datum-visually-hidden"></span>
+  </div>
+  <script>
+    const list = document.querySelector('.datum-list');
+    const [up, down] = document.querySelectorAll('button');
+    const status = document.querySelector('[role="status"]');
+    const rows = list.children;
+    const index = (row) => Array.from(rows).indexOf(row);
+    const selected = () => list.querySelector('[aria-selected="true"]');
+    function controls() {
+      const i = index(selected());
+      up.disabled = i <= 1;
+      down.disabled = i === 0 || i === rows.length - 1;
+    }
+    function select(row) {
+      for (const option of rows) {
+        option.setAttribute('aria-selected', String(option === row));
+        option.tabIndex = option === row ? 0 : -1;
+      }
+      row.focus();
+      controls();
+    }
+    function move(row, to) {
+      const from = index(row);
+      if (from === 0 || to < 1 || to >= rows.length || from === to) return;
+      list.insertBefore(row, rows[to > from ? to + 1 : to] ?? null);
+      if (row === selected()) row.focus();
+      controls();
+      status.replaceChildren(`${to + 1} of ${rows.length}`);
+    }
+    up.onclick = () => move(selected(), index(selected()) - 1);
+    down.onclick = () => move(selected(), index(selected()) + 1);
+    list.onkeydown = (event) => {
+      const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+      if (!step || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      const to = index(event.target) + step;
+      if (event.altKey) move(event.target, to);
+      else if (rows[to]) select(rows[to]);
+    };
+    let source, target, suppress;
+    list.onclick = (event) => {
+      const row = event.target.closest('li');
+      if (row && !suppress) select(row);
+    };
+    function cancel() {
+      list.querySelector('[data-drop]')?.removeAttribute('data-drop');
+      source = target = null;
+    }
+    list.onpointerdown = (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      suppress = false;
+      if (!event.target.hasAttribute('data-movable')) return;
+      event.preventDefault();
+      source = event.target.closest('li');
+      event.target.setPointerCapture(event.pointerId);
+    };
+    list.onpointermove = (event) => {
+      if (!source || !event.isPrimary) return;
+      target?.removeAttribute('data-drop');
+      target = null;
+      const row = document.elementFromPoint(event.clientX, event.clientY)?.closest('li');
+      if (!row || !list.contains(row) || row === source || index(row) === 0) return;
+      suppress = true;
+      target = row.querySelector('.datum-list-grip');
+      target.dataset.drop = index(source) < index(row) ? 'after' : 'before';
+    };
+    list.onpointerup = (event) => {
+      if (!event.isPrimary) return;
+      if (target) move(source, index(target.closest('li')));
+      cancel();
+    };
+    list.onpointercancel = list.onlostpointercapture = cancel;
+    window.addEventListener('keydown', (event) => {
+      if (source && event.key === 'Escape') { suppress = true; cancel(); }
+    });
+  </script>
+</body>
+</html>

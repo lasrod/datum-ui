@@ -22,6 +22,12 @@ type ButtonProps = (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElemen
 
 type ButtonVariant = "secondary" | "primary" | "ghost" | "danger";
 
+type CaretSuggestions = { trigger: string; items: ReadonlyArray<string | { label: string; text: string; }>; onInsert?: (text: string) => void; countLabel?: (count: number) => string; };
+
+function ChangedText(props: ChangedTextProps): JSX.Element;
+
+type ChangedTextProps = Omit<DetailedHTMLProps<InsHTMLAttributes<HTMLModElement>, HTMLModElement>, "ref"> & { change: "removed" | "added"; spokenLabel?: string; };
+
 type ChartCursor = { at: "window"; fraction: number; } | { at: "time"; t: number; };
 
 function ChartGroup(props: ChartGroupProps): JSX.Element;
@@ -280,6 +286,12 @@ function ReadOnlyField(props: ReadOnlyFieldProps): JSX.Element;
 type ReadOnlyFieldProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>, "children"> & LanguageProps & { label: ReactNode; children: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; mono?: boolean; };
 
 function ReferenceLink(props: ReferenceLinkProps): JSX.Element;
+
+function ReorderableList<V extends string>(props: ReorderableListProps<V>): JSX.Element;
+
+type ReorderableListProps<V extends string> = { label: string; items: ReadonlyArray<ListItem<V> & { fixed?: boolean; }>; value: V | null; onChange: (value: V) => void; onMove: (value: V, toIndex: number) => void; moveUpLabel?: string; moveDownLabel?: string; positionLabel?: (position: number, count: number) => string; };
+
+function ReviewMark(props: { children: string; explanation?: string; }): JSX.Element;
 
 function safeHref(href: string): string | null;
 
@@ -599,7 +611,7 @@ type MenuProps = { label: string; trigger: PressableElement; tooltip?: string; p
 type MenuSectionProps = { title?: ReactNode; label?: string; selection?: "single" | "multiple"; selected?: readonly string[]; onSelectionChange?: (selected: string[]) => void; children: ReactNode; };
 
 // src/components/field/Field.tsx
-type MultiLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<TextareaHTMLAttributes<HTMLTextAreaElement>, HTMLTextAreaElement>, "rows"> & { multiline: true; rows?: number; maxRows?: number | null; unit?: never; numeric?: never; suggestions?: never; };
+type MultiLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<TextareaHTMLAttributes<HTMLTextAreaElement>, HTMLTextAreaElement>, "rows"> & { multiline: true; rows?: number; maxRows?: number | null; unit?: never; numeric?: never; suggestions?: CaretSuggestions; };
 
 // src/internal.ts
 type Orientation = "horizontal" | "vertical";
