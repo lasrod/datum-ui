@@ -29,6 +29,7 @@ import disclosureListChecks from '../src/components/disclosure-list/disclosure-l
 import changedTextChecks from '../src/components/changed-text/changed-text.checks.mjs';
 import documentBlockChecks from '../src/components/document-block/document-block.checks.mjs';
 import fieldChecks from '../src/components/field/field.checks.mjs';
+import caretChecks from '../src/components/field/caret.checks.mjs';
 import workspaceChecks from '../src/components/workspace/workspace.checks.mjs';
 import quantityChecks from '../src/components/quantity/quantity.checks.mjs';
 import unavailableWithAReasonChecks from '../src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs';
@@ -1662,6 +1663,7 @@ await guard(downloadLinkChecks, { hash, check, open });
 await guard(listChecks, { hash, check, open });
 await guard(reorderChecks, { hash, check, open });
 await guard(fieldChecks, { hash, check, open });
+await guard(caretChecks, { hash, check, open, engine });
 await guard(codeBlockChecks, { hash, check, open });
 await guard(changedTextChecks, { hash, check, open });
 await guard(documentBlockChecks, { hash, check, open });

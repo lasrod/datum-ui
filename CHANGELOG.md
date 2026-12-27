@@ -8,6 +8,8 @@ break the contract, and this file says how to migrate. See
 
 ### Added
 
+- A multiline `Field` can offer suggestions at the caret and insert a reference as plain text (#368).
+
 - `ReorderableList` lets people rearrange a short list with Alt+↑ and Alt+↓, a drag or two buttons. Fixed rows
   keep their places. The product owns the order (#369).
 

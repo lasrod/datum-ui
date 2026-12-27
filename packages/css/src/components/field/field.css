@@ -731,3 +731,15 @@
     }
   }
 }
+
+@layer datum.components {
+  /* No committed choice in a caret list. The active option has the usual focus ring. */
+  .datum-popover[data-kind="listbox"][data-caret] {
+    min-inline-size: min(11rem, calc(100vw - 2 * var(--datum-space-8)));
+    inline-size: max-content;
+  }
+
+  .datum-popover[data-caret] .datum-select-option::before {
+    display: none;
+  }
+}

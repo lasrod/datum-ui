@@ -17,6 +17,7 @@ export {
   type FieldProps,
   type ReadOnlyFieldProps,
 } from './components/field/Field';
+export type { CaretSuggestions } from './components/field/CaretSuggestions';
 export { Checkbox } from './components/checkbox/Checkbox';
 export { Radio } from './components/radio/Radio';
 export { RadioGroup, type RadioChoice } from './components/radio/RadioGroup';

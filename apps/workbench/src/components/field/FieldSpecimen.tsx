@@ -1,3 +1,4 @@
+import { CaretDemo } from './CaretDemo';
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Copy, Trash2, Unlink } from 'lucide-react';
 import { Button, Dialog, Field, FieldAction, FieldCommand, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, languageName } from '@assurance-forge/datum-react';
@@ -434,6 +435,7 @@ export function FieldSpecimen() {
       <Block title="Multi-line field" note="Prose: Field with multiline. It keeps its box, and grows with its text from 3 lines to 10, then scrolls inside the box, so a long text never pushes the hint and the next field out of reach. No resize grip: a box widened by hand would leave its dock. Its first line sits where a single-line field's text sits, so one line is one control tall. Where the browser cannot size a field to its content it keeps 3 lines and scrolls. Below it, FieldLabel as the label cell of a product's own label | field grid: each label's line is on its field's first line, and the mark's hit area stays in the label column.">
         <MultilineMatrix />
         <FieldLabelGrid />
+        <CaretDemo />
       </Block>
 
       <Block title="Field in a language" note="A value in a language (decisions/0051): the label shows the primary subtag in capitals after a middle dot, and its name has the code, then the language in the interface's language, from Intl.DisplayNames ('Description EN, English'; 「説明 EN（英語）」). The control has lang. A full tag (en-GB) is in the description only. A value with no language says so and has lang=&quot;&quot;. A Status in the label row, outside the label, at the row's end, is the control's description ('Shown'), not part of its name and not a Tab stop; where the label leaves no room it takes a line of its own. Read-only is text in a group named by its label, not a Tab stop. Below, the label cell of a product's grid with both.">

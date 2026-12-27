@@ -22,6 +22,8 @@ type ButtonProps = (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElemen
 
 type ButtonVariant = "secondary" | "primary" | "ghost" | "danger";
 
+type CaretSuggestions = { trigger: string; items: ReadonlyArray<string | { label: string; text: string; }>; onInsert?: (text: string) => void; countLabel?: (count: number) => string; };
+
 function ChangedText(props: ChangedTextProps): JSX.Element;
 
 type ChangedTextProps = Omit<DetailedHTMLProps<InsHTMLAttributes<HTMLModElement>, HTMLModElement>, "ref"> & { change: "removed" | "added"; spokenLabel?: string; };
@@ -609,7 +611,7 @@ type MenuProps = { label: string; trigger: PressableElement; tooltip?: string; p
 type MenuSectionProps = { title?: ReactNode; label?: string; selection?: "single" | "multiple"; selected?: readonly string[]; onSelectionChange?: (selected: string[]) => void; children: ReactNode; };
 
 // src/components/field/Field.tsx
-type MultiLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<TextareaHTMLAttributes<HTMLTextAreaElement>, HTMLTextAreaElement>, "rows"> & { multiline: true; rows?: number; maxRows?: number | null; unit?: never; numeric?: never; suggestions?: never; };
+type MultiLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boolean; hint?: ReactNode; toggletip?: ReactNode; status?: ReactNode; action?: ReactNode; after?: ReactNode; error?: ReactNode; errorLabel?: ReactNode; mono?: boolean; } & Omit<DetailedHTMLProps<TextareaHTMLAttributes<HTMLTextAreaElement>, HTMLTextAreaElement>, "rows"> & { multiline: true; rows?: number; maxRows?: number | null; unit?: never; numeric?: never; suggestions?: CaretSuggestions; };
 
 // src/internal.ts
 type Orientation = "horizontal" | "vertical";
