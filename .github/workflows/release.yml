@@ -10,6 +10,22 @@ permissions:
   contents: read
 
 jobs:
+  # The commit passed every CI job on master, Firefox and WebKit among them, which merging does not wait for
+  # (docs/releasing.md). Before `publish`, so nobody is asked to approve a release that has not.
+  tested:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # CI's runs for the commit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: CI passed in all three engines
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-tested.mjs --commit "$(git rev-parse HEAD)" --repo "$GITHUB_REPOSITORY"
+
   pack:
     # As CI's release job: release:verify drives a browser, and runs on Windows there too.
     runs-on: windows-latest
@@ -77,7 +93,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [pack, sbom]
+    needs: [tested, pack, sbom]
     runs-on: ubuntu-latest
     environment: npm
     permissions:
@@ -121,7 +137,7 @@ jobs:
         # npm authenticates with the job's OIDC token: each package trusts this workflow in the
         # npm environment (decision 0035). No npm token is stored. The script checks the tarballs against the
         # manifest and the commit, and against what npm and the release already hold, before it writes anything:
-        # so a run that stopped part way is resumed by running its failed jobs again.
+        # so a run that stopped part way is resumed by running its failed jobs again (docs/releasing.md).
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
