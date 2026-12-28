@@ -76,7 +76,7 @@ export function readRelease(dir, { tag, commit }) {
 export async function registryState(name, { registry = NPM, fetch: get = fetch } = {}) {
   let response;
   try {
-    response = await get(`${registry}/${name.replace('/', '%2F')}`, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(30_000) });
+    response = await get(`${registry}/${name.replaceAll('/', '%2F')}`, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(30_000) });
   } catch (error) {
     throw new Error(`${name}: the registry could not be reached (${error.cause?.code ?? error.message})`);
   }
@@ -179,7 +179,7 @@ async function verifyPublished({ tag, commit, repo }) {
     for (const name of PACKAGES) {
       const installed = packages[`node_modules/${name}`];
       if (installed?.version !== version) throw new Error(`${name} was installed at ${installed?.version}, not ${version}`);
-      const response = await fetch(`${NPM}/-/npm/v1/attestations/${name.replace('/', '%2F')}@${version}`, { signal: AbortSignal.timeout(30_000) });
+      const response = await fetch(`${NPM}/-/npm/v1/attestations/${name.replaceAll('/', '%2F')}@${version}`, { signal: AbortSignal.timeout(30_000) });
       if (!response.ok) throw new Error(`${name}@${version}: npm answered ${response.status} for its attestations`);
       checkProvenance(name, (await response.json()).attestations, { version, integrity: installed.integrity, tag, commit, repo });
       console.log(`${name}@${version}: signed, with provenance from ${repo} at ${commit.slice(0, 7)}`);
