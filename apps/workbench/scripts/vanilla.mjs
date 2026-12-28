@@ -10,6 +10,7 @@
 import { annotateFailure } from './browser-failure.mjs';
 import { chromium, firefox, webkit } from 'playwright';
 import { timeAfterMove } from './timing.mjs';
+import overlayChecks from './vanilla-overlays.mjs';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, resolve } from 'node:path';
@@ -1140,6 +1141,8 @@ check('plain HTML choice field: each option\'s name starts with the code it show
 }
 
 if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla.png') });
+await overlayChecks({ url: url.replace('vanilla.html', 'overlays.html'), check, browser, errors });
+
 check('no console errors', errors.length === 0, errors.join('; '));
 
 await browser.close();

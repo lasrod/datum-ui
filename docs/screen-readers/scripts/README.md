@@ -3,7 +3,7 @@
 One script per DATUM component, named by its registry folder ([components.json](../../components.json),
 [decisions/0044](../../decisions/0044-a-folder-per-component.md)). Each takes a few minutes per reader. They say what the markup should make a reader say, derived from the React source and
 the workbench specimens; where a reader words a thing its own way, the script says so. They are a guide for listening,
-not a test that passes the component: write what was heard.
+so write what was heard, then pass or fail for each step.
 
 How to run, what every pass checks and how to record it are in
 [screen-reader-passes.md](../../screen-reader-passes.md); these scripts are the per-component steps it points at.
@@ -76,9 +76,10 @@ your reader orders name, role, state and description, which the others rely on.
 | 39 | [download-link.md](download-link.md) | Connect an agent |
 | 40 | [disclosure-list.md](disclosure-list.md) | About dialog's components |
 | 41 | [document-block.md](document-block.md) | About dialog's licences |
+| 42 | [changed-text.md](changed-text.md) | Proposed changes in prose and tables |
 
-Tabs, Context menu and Anchored tooltip are **draft** (no plain-HTML example yet): a record is still worth keeping,
-but it will not make them stable until that gate is met (`docs/component-status.md`).
+A component that is still **draft** in `docs/component-status.md` needs its missing evidence as well: a record is worth
+keeping, but does not promote it.
 
 ## Recording a result
 

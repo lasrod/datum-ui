@@ -29,6 +29,9 @@ break the contract, and this file says how to migrate. See
 
 ### Documentation
 
+- `packages/css/examples/overlays.html` has tabs, a context menu and an anchored tooltip without a framework (#389).
+- A component's status needs a full NVDA pass on Windows to be stable, and a failed or incomplete screen-reader record
+  never promotes it (#389, `docs/decisions/0089`). The status page shows what is pending. No component changed.
 - A bar of a product's own in a `Workspace`'s centre header needs a toolbar's padding, or the centre's round edge cuts
   the corner of its first control (#378). No component changed.
 
