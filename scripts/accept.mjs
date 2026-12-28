@@ -44,6 +44,8 @@ const port = await new Promise((done, fail) => {
   });
 });
 const url = `http://localhost:${port}`;
+const began = performance.now();
+const since = (from) => `${Math.round((performance.now() - from) / 1000)} s`;
 const running = async () => fetch(url).then(() => true, () => false);
 
 let server = null;
@@ -73,13 +75,15 @@ const browser = await playwright[engine].launch();
 const ENGINE = { chromium: 'Chromium', firefox: 'Firefox', webkit: 'WebKit' }[engine];
 console.log(`Environment: ${ENGINE} ${browser.version()}, ${platform()} ${release()}, node ${process.version}`);
 await browser.close();
+console.log(`Started in ${since(began)}`);
 
 const results = [];
 function step(name, command, args, cwd = root) {
   console.log(`\n--- ${name}`);
+  const from = performance.now();
   const { status } = spawnSync(command, args, { cwd, stdio: 'inherit', shell, env: { ...process.env, DATUM_WORKBENCH_URL: url } });
   if (status !== 0) annotateFailure(`${engine}: ${name} failed (exit ${status})`);
-  results.push([name, status === 0]);
+  results.push([name, status === 0, since(from)]);
 }
 
 step('Interaction', 'node', ['apps/workbench/scripts/interact.mjs', '--url', url, '--engine', engine]);
@@ -106,7 +110,8 @@ if (engine === 'chromium') step('Visual comparison', 'pnpm', ['exec', 'playwrigh
 stopServer();
 
 console.log('\n--- Summary');
-for (const [name, ok] of results) console.log(`${ok ? 'pass' : 'FAIL'}  ${name}`);
+for (const [name, ok, took] of results) console.log(`${ok ? 'pass' : 'FAIL'}  ${name}  (${took})`);
+console.log(`In all: ${since(began)}`);
 const failed = results.filter(([, ok]) => !ok).length;
 console.log(failed ? `\n${failed} failed` : '\nall passed. Passing does not prove the screens are good: read them.');
 process.exit(failed ? 1 : 0);

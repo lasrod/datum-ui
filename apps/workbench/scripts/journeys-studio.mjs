@@ -1,0 +1,1128 @@
+// Journeys across several components, in a real browser: the Studio, the geodata viewer and what they are made of (#390).
+// Run by interact.mjs, whose helpers they take, so every check prints and counts as the others do.
+export default async function studioJourneys({ active, box, browser, check, engine, hash, open, settle, studio }) {
+  // --- A product's palette (#82, decisions/0063) -------------------------------------
+  {
+    const BLUE = { light: 'rgb(31, 79, 196)', dark: 'rgb(156, 194, 255)' };
+    const MOSS = { light: 'rgb(67, 91, 22)', dark: 'rgb(208, 232, 138)' };
+    /** What a role is on an element, as the browser computes it. */
+    const role = (locator, name) => locator.evaluate((el, property) => {
+      const probe = el.appendChild(Object.assign(document.createElement('i'), { style: `color: var(${property})` }));
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    }, `--datum-${name}`);
+    for (const theme of ['light', 'dark']) {
+      const page = await open(hash({ page: 'components', theme, palette: 'blue' }));
+      const stage = page.locator('.wb-stage');
+      const got = [await role(stage, 'action-primary'), await role(stage, 'focus-ring'), await role(stage, 'selection-text')];
+      check(`palette (${theme}): blue is the accent of every role that has it`, got.every((c) => c === BLUE[theme]), got.join(' '));
+      check(`palette (${theme}): information is neutral`, await role(stage, 'status-info') === await role(stage, 'text-secondary'));
+      await page.getByRole('button', { name: 'Open dialog', exact: true }).click();
+      const portal = await role(page.getByRole('dialog', { name: 'Export scenario' }), 'action-primary');
+      check(`palette (${theme}): a dialog, in a portal, has it too`, portal === BLUE[theme], portal);
+      await page.context().close();
+      const plain = await open(hash({ page: 'components', theme }));
+      const moss = await role(plain.locator('.wb-stage'), 'action-primary');
+      check(`palette (${theme}): without one it is moss`, moss === MOSS[theme], moss);
+      await plain.context().close();
+    }
+    // Plain HTML with no theme follows the system, in either palette; a root inside another can have its own.
+    for (const colorScheme of ['light', 'dark']) {
+      const page = await open(hash({ page: 'components' }), { colorScheme });
+      await page.evaluate(() => document.body.insertAdjacentHTML('beforeend',
+        '<div data-datum data-datum-palette="blue" id="plain-blue"><div data-datum data-datum-palette="moss" id="plain-moss"></div></div>'));
+      const got = [await role(page.locator('#plain-blue'), 'text-link'), await role(page.locator('#plain-moss'), 'text-link')];
+      check(`palette: plain HTML with no theme follows a ${colorScheme} system, and roots nest`, got[0] === BLUE[colorScheme] && got[1] === MOSS[colorScheme], got.join(' '));
+      await page.context().close();
+    }
+    // A canvas is drawn again when the palette changes, and forced colours take no palette.
+    {
+      const page = await open(hash({ page: 'compositions' }));
+      const canvas = page.locator('.datum-workspace canvas').first();
+      await canvas.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      const before = await canvas.evaluate((el) => el.toDataURL());
+      await page.getByRole('radio', { name: 'Blue', exact: true }).check({ force: true });
+      await page.waitForTimeout(300);
+      const after = await canvas.evaluate((el) => el.toDataURL());
+      await page.getByRole('radio', { name: 'Moss', exact: true }).check({ force: true });
+      await page.waitForTimeout(300);
+      check('palette: a canvas is drawn again when it changes, and back', before !== after && await canvas.evaluate((el) => el.toDataURL()) === before);
+      await page.context().close();
+      const forced = [];
+      for (const palette of ['moss', 'blue']) {
+        const shown = await open(hash({ page: 'components', palette }), { forcedColors: 'active' });
+        const block = shown.locator('.wb-block').filter({ has: shown.getByRole('heading', { name: 'Selection and focus', exact: true }) }).first();
+        await block.scrollIntoViewIfNeeded();
+        forced.push((await block.locator('.wb-surface').first().screenshot({ animations: 'disabled' })).toString('base64'));
+        await shown.context().close();
+      }
+      check('palette: forced colours are the same in both', forced[0] === forced[1]);
+    }
+  }
+
+  // --- A menu's trigger that cannot act now (#225) ----------------------------------
+  {
+    const page = await open(hash({ page: 'components' }), { hasTouch: true });
+    const opened = [];
+    const menus = page.locator('.datum-popover[data-kind="menu"]');
+    const drawn = await menus.count(); // the page's own pictures of open menus
+    for (const name of ['Repair', 'Export']) {
+      const trigger = page.getByRole('button', { name, exact: true }).and(page.locator('[aria-disabled="true"], [aria-busy="true"]')).first();
+      await trigger.scrollIntoViewIfNeeded();
+      for (const how of ['click', 'tap', 'Enter', 'Space', 'ArrowDown']) {
+        if (how === 'click' || how === 'tap') await trigger[how]({ force: true });
+        else { await trigger.focus(); await page.keyboard.press(how); }
+        await page.waitForTimeout(80);
+        if (await menus.count() > drawn) { opened.push(`${name} ${how}`); await page.keyboard.press('Escape'); }
+        if (!await trigger.evaluate((el) => el === document.activeElement)) opened.push(`${name} ${how}: focus lost`);
+      }
+      if (name === 'Repair') {
+        await page.keyboard.press('Enter');
+        const said = await page.locator('.datum-tooltip[data-reason]').textContent();
+        check('menu: an unavailable trigger says why', said === 'The case is still being checked', said);
+      }
+    }
+    check('menu: an unavailable or loading trigger opens nothing, by pointer, touch or key, and keeps the focus', opened.length === 0, opened.join(', '));
+    await page.context().close();
+  }
+
+  // --- Selection and focus together --------------------------------------------------
+  {
+    const page = await open(studio);
+    await page.locator('.scr-studio [role="treeitem"][aria-selected="true"]').first().focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    const heading = await page.locator('.scr-studio-inspector .datum-panel-subject').textContent();
+    check('outliner: arrow keys move selection, and the inspector follows', heading === 'Target 2', heading);
+    const label = await page.locator('.scr-viewport-canvas').getAttribute('aria-label');
+    check('viewport: its text alternative names the selection', label.includes('Target 2'), label);
+    const ring = await page.evaluate(() => {
+      const style = getComputedStyle(document.activeElement);
+      return { offset: style.outlineOffset, edge: style.boxShadow };
+    });
+    // Geometry only: this says the numbers are as intended, not that it looks right.
+    check('outliner: a focused selection shows its edge inside the ring', ring.offset === '-2px' && ring.edge.includes('3px 0px 0px 0px inset'), JSON.stringify(ring));
+    await page.context().close();
+  }
+
+  // --- Long names in narrow rows -------------------------------------------------------
+  {
+    const page = await open(hash({ page: 'components' }));
+    const spill = await page.evaluate(() => [...document.querySelectorAll('.datum-list-item')].flatMap((row) => {
+      const r = row.getBoundingClientRect();
+      const label = row.querySelector('.datum-list-item-label')?.getBoundingClientRect();
+      const meta = row.querySelector('.datum-list-item-meta')?.getBoundingClientRect();
+      const out = [];
+      if (label && label.right > r.right + 0.5) out.push(`${row.textContent}: name past the row`);
+      if (meta && meta.right > r.right + 0.5) out.push(`${row.textContent}: kind past the row`);
+      if (label && meta && meta.top < label.bottom - 1 && label.right > meta.left + 0.5) out.push(`${row.textContent}: name over the kind`);
+      return out;
+    }));
+    check('list rows: a long identifier never pushes the name or the kind out of the row', spill.length === 0, spill.join('; '));
+    await page.context().close();
+  }
+
+  // --- Edit, validate, apply, by keyboard ----------------------------------------------
+  {
+    const page = await open(studio);
+    await page.getByRole('radio', { name: 'Road' }).check({ force: true });
+    await page.getByRole('treeitem', { name: /^Lane −1/ }).click();
+    const field = page.getByRole('spinbutton', { name: 'Lane width' });
+    await field.fill('1.20');
+    const apply = page.getByRole('button', { name: 'Apply' });
+    check('apply: unavailable while a field is invalid', (await apply.getAttribute('aria-disabled')) === 'true');
+    await field.press('Enter');
+    check('lane width: an out-of-range entry is invalid', (await field.getAttribute('aria-invalid')) === 'true');
+    check('enter: does not commit an invalid value', (await page.locator('.scr-studio-status').textContent()).includes('1 warning'));
+
+    await field.fill('2.20');
+    await field.press('Enter');
+    const status = await page.locator('.scr-studio-status').textContent();
+    check('enter: commits a valid value, and the count follows', status.includes('2 warnings'), status);
+    check('the field keeps focus after Enter', await field.evaluate((el) => el === document.activeElement));
+    await page.context().close();
+  }
+
+  // --- Playback: strip, charts and viewport on one clock --------------------------------
+  {
+    const page = await open(studio);
+    const clock = () => page.locator('.scr-studio-strip output').textContent();
+    const value = () => page.locator('.datum-chart-value').first().textContent();
+    const start = await clock();
+    const startValue = await value();
+    await page.getByRole('button', { name: 'Play' }).click();
+    await page.waitForTimeout(600);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    const stopped = await clock();
+    const movedValue = await value();
+    await page.waitForTimeout(200);
+    check('playback: the clock runs and stops', start !== stopped && stopped === (await clock()), `${start} -> ${stopped}`);
+    check('playback: chart readouts follow the clock', startValue !== movedValue, `${startValue} -> ${movedValue}`);
+
+    await page.getByRole('tab', { name: 'Events', exact: true }).click();
+    await page.getByRole('button', { name: '00:24.60: go to this moment' }).click();
+    check('events: a row seeks the shared clock', (await clock()) === '00:24.60', await clock());
+    await page.getByRole('button', { name: /^Target 1: open/ }).click();
+    check('events: a row selects its object', (await page.locator('.scr-studio-inspector .datum-panel-subject').textContent()) === 'Target 1');
+    await page.context().close();
+  }
+
+  // --- Layout at the sizes that used to fail ---------------------------------------------
+  // Width and height minimums in CSS pixels: wide and medium tiers keep the column
+  // minimum, the narrow tier gives the viewport the whole width of what it has.
+  for (const [name, viewport, settings, minWidth, minHeight] of [
+    ['1600 × 1000', { width: 1600, height: 1000 }, {}, 576, 208],
+    ['1280 × 800', { width: 1280, height: 800 }, {}, 576, 208],
+    ['1024 × 768', { width: 1024, height: 768 }, {}, 576, 208],
+    // 800 wide: the 12rem page list, the 8px gaps and a 17rem inspector leave the viewport 440.
+    ['800 × 600', { width: 800, height: 600 }, {}, 440, 208],
+    ['640 × 800', { width: 640, height: 800 }, {}, 448, 208],
+    ['both themes, 1600', { width: 1600, height: 1000 }, { theme: 'both' }, 448, 208],
+    ['both themes, 1024', { width: 1024, height: 768 }, { theme: 'both' }, 576, 208],
+    ['specimen only, 1600', { width: 1600, height: 1000 }, { view: 'specimen' }, 576, 208],
+    ['touch, 1024', { width: 1024, height: 768 }, { density: 'touch' }, 448, 208],
+    ['stress, 1024', { width: 1024, height: 768 }, { fixture: 'stress' }, 576, 208],
+  ]) {
+    const page = await open(hash(settings), { viewport });
+    const canvas = await box(page, '.scr-viewport-canvas');
+    const clipped = await page.evaluate(() => [...document.querySelectorAll('.wb-stage .datum-button, .wb-stage .datum-segmented, .wb-stage output')]
+      .filter((el) => el.getBoundingClientRect().width > 0)
+      .filter((el) => { const r = el.getBoundingClientRect(); return r.right > el.closest('.wb-stage').getBoundingClientRect().right + 1; }).length);
+    check(`${name}: viewport keeps its minimum area`, canvas.width >= minWidth && canvas.height >= minHeight, `${Math.round(canvas.width)} × ${Math.round(canvas.height)}`);
+    check(`${name}: no control runs off the stage`, clipped === 0, `${clipped}`);
+    await page.context().close();
+  }
+
+  // --- Below the frame's minimums the stage scrolls, and nothing sits under the canvas -------
+  for (const [name, viewport, settings] of [
+    ['640 × 400', { width: 640, height: 400 }, { view: 'specimen' }],
+    ['320 × 568', { width: 320, height: 568 }, { view: 'specimen' }],
+    ['1024 × 768 workbench', { width: 1024, height: 768 }, {}],
+  ]) {
+    const page = await open(hash(settings), { viewport });
+    if (viewport.width === 1024) {
+      await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+      await page.setViewportSize({ width: 1023, height: 768 });
+      await page.waitForTimeout(200);
+    }
+    const hit = await page.evaluate(() => {
+      const segment = document.querySelector('.scr-studio-project input[value="area"]').closest('label');
+      segment.scrollIntoView({ block: 'center' });
+      const r = segment.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('label') === segment;
+    });
+    check(`${name}: the mode control is on top, not under the canvas`, hit);
+    const apply = await page.evaluate(() => {
+      const button = [...document.querySelectorAll('.scr-studio .datum-button')].find((b) => b.textContent === 'Apply');
+      if (!button) return 'in a tab';
+      const stage = document.querySelector('.wb-stage');
+      return stage.scrollHeight > stage.clientHeight || button.getBoundingClientRect().bottom <= innerHeight ? 'reachable' : 'stranded';
+    });
+    check(`${name}: Apply can be reached by pointer`, apply !== 'stranded', apply);
+    await page.context().close();
+  }
+
+  // --- The geodata viewer: overlays never cover each other's controls --------------------------
+  for (const [name, viewport] of [['512 × 384', { width: 512, height: 384 }], ['320 × 568', { width: 320, height: 568 }], ['320 × 256', { width: 320, height: 256 }]]) {
+    const page = await open(hash({ page: 'screen-geo', view: 'specimen' }), { viewport });
+    const blocked = await page.evaluate(() => [...document.querySelectorAll('.scr-geo input, .scr-geo .datum-button')].filter((el) => {
+      el.scrollIntoView({ block: 'center' });
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      const scope = el.closest('label') ?? el;
+      return !(top && (scope.contains(top) || top.contains(scope)));
+    }).length);
+    check(`geodata, ${name}: every control is reachable`, blocked === 0, `${blocked} covered`);
+    await page.context().close();
+  }
+
+  // --- Focus survives actions that remove the focused control ----------------------------------
+  {
+    const page = await open(studio);
+    await page.getByRole('button', { name: '−1: open lane' }).focus();
+    await page.keyboard.press('Enter');
+    const onSubject = await page.evaluate(() => document.activeElement?.classList.contains('datum-panel-subject'));
+    check('reference: focus moves to the new subject', onSubject, await active(page));
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await page.getByRole('button', { name: 'Switch to Road' }).focus();
+    await page.keyboard.press('Enter');
+    check('mode switch: focus moves to the subject', await page.evaluate(() => document.activeElement?.classList.contains('datum-panel-subject')));
+
+    await page.getByRole('spinbutton', { name: 'Lane width' }).focus();
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.waitForTimeout(200);
+    const lost = await page.evaluate(() => document.activeElement === document.body);
+    check('tier change: focus is not dropped on the body', !lost, await active(page));
+    await page.context().close();
+  }
+
+  {
+    // Focus someone already moved away must stay away.
+    const page = await open(studio);
+    await page.getByRole('spinbutton', { name: 's along road' }).focus();
+    await page.locator('.scr-viewport-canvas').click();
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.setViewportSize({ width: 640, height: 400 });
+    await page.waitForTimeout(200);
+    check('tier change: focus already left is not taken back', await page.evaluate(() => document.activeElement === document.body), await active(page));
+    await page.context().close();
+  }
+
+  // --- Selected-plus-focused in forced colours is more than a shift ------------------------------
+  {
+    const page = await open(studio, { forcedColors: 'active' });
+    const ring = async () => page.evaluate(() => {
+      const style = getComputedStyle(document.activeElement.matches('input') ? document.activeElement.nextElementSibling : document.activeElement);
+      return `${style.outlineStyle} ${style.outlineWidth}`;
+    });
+    await page.locator('.scr-studio [role="treeitem"][aria-selected="true"]').first().focus();
+    // A row's selection is a bar on its edge, kept inside the focus ring (decisions/0052).
+    const bar = await page.evaluate(() => {
+      const style = getComputedStyle(document.activeElement, '::before');
+      return { drawn: style.content !== 'none' && parseFloat(style.inlineSize) > 0, inset: parseFloat(style.insetInlineStart) };
+    });
+    check('forced colours: a focused selected row has its own form: its bar inside the ring', (await ring()).startsWith('solid') && bar.drawn && bar.inset > 2, `${await ring()} ${JSON.stringify(bar)}`);
+    await page.keyboard.press('Tab');
+    await page.locator('.scr-studio-project input:checked').first().focus();
+    check('forced colours: a focused selected segment has its own form', (await ring()).startsWith('double'), await ring());
+    await page.context().close();
+  }
+
+  // --- Panels: drag, keyboard, close, reopen, and the viewport's minimum --------------------------
+  {
+    const page = await open(studio);
+    const width = async (selector) => (await box(page, selector)).width;
+    const dragBy = async (selector, dx, dy) => {
+      const handle = await box(page, selector);
+      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(handle.x + handle.width / 2 + dx, handle.y + handle.height / 2 + dy, { steps: 8 });
+      await page.mouse.up();
+      await page.mouse.move(800, 300);
+      await page.waitForTimeout(100);
+    };
+
+    const before = await width('.scr-studio-outliner');
+    await dragBy('.datum-workspace > .datum-splitter[data-dock="start"]', 64, 0);
+    check('drag: the outliner follows the pointer', Math.abs((await width('.scr-studio-outliner')) - (before + 64)) <= 2, `${before} -> ${await width('.scr-studio-outliner')}`);
+
+    await dragBy('.datum-workspace > .datum-splitter[data-dock="end"]', -900, 0);
+    check('drag: the inspector cannot take the viewport below its minimum', (await width('.scr-studio-viewport')) >= 576, `${await width('.scr-studio-viewport')}`);
+
+    const dock = (await box(page, '.scr-studio-dock')).height;
+    await dragBy('.datum-workspace > .datum-splitter[data-dock="bottom"]', 0, -80);
+    check('drag: the dock grows upward', (await box(page, '.scr-studio-dock')).height > dock + 70, `${dock} -> ${(await box(page, '.scr-studio-dock')).height}`);
+
+    await page.setViewportSize({ width: 1300, height: 1000 });
+    await page.waitForTimeout(250);
+    const inTier = await page.locator('.datum-workspace').getAttribute('data-tier');
+    check('window narrows: panels give the room back first', (await width('.scr-studio-viewport')) >= 384, `${inTier}, ${await width('.scr-studio-viewport')}`);
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await page.waitForTimeout(250);
+
+    const splitter = page.getByRole('separator', { name: 'Resize Outliner' });
+    await splitter.focus();
+    const value = Number(await splitter.getAttribute('aria-valuenow'));
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(100);
+    check('keyboard: an arrow key resizes', Number(await splitter.getAttribute('aria-valuenow')) === value - 1, `${value} -> ${await splitter.getAttribute('aria-valuenow')}`);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(100);
+    check('keyboard: Enter closes, and focus lands on the rail', await page.evaluate(() => document.activeElement?.dataset.workspaceShow === 'start'), await active(page));
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(100);
+    check('keyboard: the rail reopens it, and focus lands on its close button', await page.evaluate(() => document.activeElement?.dataset.workspaceHide === 'start'), await active(page));
+
+    await dragBy('.datum-workspace > .datum-splitter[data-dock="start"]', -400, 0);
+    check('drag: well past the minimum closes the panel', (await page.locator('[data-workspace-show="start"]').count()) === 1);
+    await page.locator('[data-workspace-show="start"]').click();
+
+    await page.getByRole('button', { name: 'Hide bottom dock' }).click();
+    await page.waitForTimeout(100);
+    await page.getByRole('button', { name: /^Diagnostics/ }).click();
+    await page.waitForTimeout(100);
+    check('dock: a rail button opens that view', (await page.getByRole('tab', { name: /^Diagnostics/ }).getAttribute('aria-selected')) === 'true');
+
+    await page.getByRole('button', { name: 'View' }).click();
+    await page.getByRole('menuitem', { name: 'Panel sizes…' }).click();
+    await page.waitForTimeout(200);
+    const sized = await width('.scr-studio-outliner');
+    await page.getByRole('button', { name: 'Make Outliner larger' }).click();
+    await page.waitForTimeout(150);
+    check('panel sizes: a single click resizes, with no dragging', (await width('.scr-studio-outliner')) > sized, `${sized} -> ${await width('.scr-studio-outliner')}`);
+    await page.getByRole('button', { name: 'Done' }).click();
+    await page.waitForTimeout(150);
+
+    await page.getByRole('button', { name: 'View' }).click();
+    await page.waitForTimeout(100);
+    await page.getByRole('menuitem', { name: 'Viewport only' }).click();
+    await page.waitForTimeout(250);
+    check('viewport only: every panel leaves a rail', (await page.locator('.datum-rail').count()) === 3);
+    check('a menu used by mouse leaves no keyboard ring on its trigger', await page.evaluate(() => {
+      const el = document.activeElement;
+      return getComputedStyle(el).outlineStyle === 'none' || !el.matches(':focus-visible');
+    }), await active(page));
+    await page.context().close();
+  }
+
+  // --- The dock splitter on short stages, where it used to report a false size --------------
+  for (const [name, viewport] of [['640 × 400', { width: 640, height: 400 }], ['320 × 568', { width: 320, height: 568 }], ['800 × 500', { width: 800, height: 500 }], ['1024 × 768', { width: 1024, height: 768 }]]) {
+    const page = await open(hash({ view: 'specimen' }), { viewport });
+    const splitter = page.getByRole('separator', { name: 'Resize bottom dock' });
+    if (await splitter.isVisible()) {
+      await splitter.focus();
+      await page.keyboard.press('Home');
+      await page.waitForTimeout(200);
+      const [now, min, max] = await Promise.all(['valuenow', 'valuemin', 'valuemax'].map((a) => splitter.getAttribute(`aria-${a}`).then(Number)));
+      const actual = (await box(page, '.scr-studio-dock')).height / 16;
+      check(`${name}: the dock splitter tells the truth, and stays in range`, min <= now && now <= max && Math.abs(actual - now) <= 1, `${now} [${min}-${max}], actual ${actual.toFixed(1)}`);
+    } else {
+      check(`${name}: nothing to resize, so no splitter`, true);
+    }
+    const body = await page.evaluate(() => {
+      const panel = document.querySelector('.scr-studio .datum-panel-body');
+      return panel ? panel.getBoundingClientRect().height : 999;
+    });
+    check(`${name}: the inspector keeps a usable height`, body >= 120, `${Math.round(body)}px`);
+    await page.context().close();
+  }
+
+  // --- A resize never destroys a pending decision --------------------------------------------
+  {
+    const page = await open(studio);
+    await page.getByRole('treeitem', { name: /^Target 2/ }).click();
+    await page.getByRole('button', { name: 'Object actions' }).click();
+    await page.getByRole('menuitem', { name: 'Delete…' }).click();
+    await page.waitForTimeout(200);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(300);
+    check('tier change: an open dialog survives', (await page.getByRole('alertdialog').count()) === 1);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+    check('tier change: closing it does not lose focus', await page.evaluate(() => document.activeElement !== document.body), await active(page));
+    await page.context().close();
+  }
+
+  {
+    // #153: the focus stays in the view that had it, on the same control, at each tier and back.
+    const page = await open(studio);
+    await page.getByRole('treeitem', { name: /^Target 2/ }).click();
+    const at = () => page.evaluate(() => {
+      const el = document.activeElement;
+      return { item: el?.textContent?.trim().slice(0, 8), tree: el?.closest('[role="tree"]')?.getAttribute('aria-label') ?? null, tier: document.querySelector('.datum-workspace').dataset.tier };
+    });
+    const seen = [];
+    for (const width of [1600, 1000, 640, 1600]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(350);
+      seen.push(await at());
+    }
+    check('tier change: the focus stays on the same tree item, at every tier and back (#153)', new Set(seen.map((s) => s.tier)).size === 3
+      && seen.every((s) => s.item === 'Target 2' && s.tree === 'Outliner'), JSON.stringify(seen));
+    // #200: through a tier whose dock is closed, as at 200% zoom, the view's button holds the focus for it.
+    await page.getByRole('button', { name: 'Hide bottom dock' }).click();
+    await page.getByRole('treeitem', { name: /^Target 2/ }).click();
+    await page.setViewportSize({ width: 640, height: 900 });
+    await page.waitForTimeout(350);
+    const onButton = await page.evaluate(() => document.activeElement?.dataset.workspaceRailView ?? null);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.waitForTimeout(350);
+    const back = await at();
+    check('tier change: through a closed dock and back, the focus is on the same tree item (#200)', onButton !== null
+      && back.item === 'Target 2' && back.tree === 'Outliner', JSON.stringify({ onButton, back }));
+    await page.context().close();
+  }
+
+  {
+    const page = await open(studio);
+    await page.getByRole('button', { name: 'View' }).click();
+    await page.getByRole('menuitem', { name: 'Viewport only' }).click();
+    await page.waitForTimeout(200);
+    await page.locator('[data-workspace-show="start"]').focus();
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(300);
+    check('tier change: with every panel closed, focus still lands somewhere', await page.evaluate(() => document.activeElement !== document.body), await active(page));
+    await page.context().close();
+  }
+
+  {
+    const page = await open(studio);
+    const strip = page.locator('.scr-studio-strip .datum-button:not(:disabled)');
+    const stops = await strip.evaluateAll((items) => items.filter((b) => b.tabIndex === 0).map((b) => b.textContent || b.getAttribute('aria-label')));
+    check('playback: the tab stop is the first button, not a tooltip wrapper', stops.length === 1 && stops[0] === 'Play', stops.join(', '));
+    const bar = page.locator('.scr-studio-project .datum-button:not(:disabled)');
+    const barStops = await bar.evaluateAll((items) => items.filter((b) => b.tabIndex === 0).map((b) => b.textContent || b.getAttribute('aria-label')));
+    check('project bar: the tab stop is the first available button', barStops.length === 1 && barStops[0] === 'View', barStops.join(', '));
+    await page.context().close();
+  }
+
+  {
+    // At touch density the seam's hit area must not take any of a neighbouring control.
+    const page = await open(hash({ density: 'touch' }));
+    const stolen = await page.evaluate(() => [...document.querySelectorAll('.scr-studio-dock [role="tab"], .scr-studio-strip .datum-button')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return [r.top + 1, r.bottom - 1].some((y) => document.elementFromPoint(r.x + r.width / 2, y)?.closest('.datum-splitter'));
+    }).length);
+    check('touch: splitter hit areas leave controls their full height', stolen === 0, `${stolen} overlapped`);
+    await page.context().close();
+  }
+
+  // --- Overlays, by keyboard, in a real browser ------------------------------------------------
+  {
+    const page = await open(studio);
+    const view = page.getByRole('button', { name: 'View' });
+    await view.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    check('menu: opening moves focus inside', await page.evaluate(() => document.activeElement?.closest('[role="menu"]') !== null), await active(page));
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+    check('menu: Escape returns focus to the trigger', (await active(page)) === 'View', await active(page));
+
+    // Tab and Shift+Tab in an open menu close it, run nothing, and go where they go from the trigger (#273).
+    const where = () => page.evaluate(() => { const el = document.activeElement; return el ? el.outerHTML.slice(0, 120) : ''; });
+    for (const key of ['Tab', 'Shift+Tab']) {
+      await view.focus();
+      await page.keyboard.press(key);
+      const natural = await where();
+      await view.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(150);
+      await page.keyboard.press(key);
+      await page.waitForTimeout(150);
+      const open = await page.locator('.datum-popover:not(.wb-static-overlay) [role=menu]').count();
+      const now = await where();
+      check(`menu: ${key} closes it and goes where ${key} goes from the trigger (#273)`, open === 0 && now === natural, `${open} open; ${now} vs ${natural}`);
+    }
+
+    await page.getByRole('treeitem', { name: /^Target 2/ }).click();
+    await page.getByRole('button', { name: 'Object actions' }).click();
+    await page.getByRole('menuitem', { name: 'Delete…' }).click();
+    await page.waitForTimeout(200);
+    check('dialog: starts on the safe choice', (await active(page)) === 'Cancel', await active(page));
+    // Described by its message, so it is read as the dialog opens, and not by its buttons (#159).
+    const described = await page.getByRole('alertdialog').evaluate((el) => (el.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.tagName).join(' '));
+    check('dialog: an alert dialog is described by its paragraphs', described === 'P', described);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    check('dialog: Tab stays inside', (await active(page)) === 'Cancel', await active(page));
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    check('dialog: Escape returns focus to the menu trigger', (await active(page)) === 'Object actions', await active(page));
+
+    await page.getByRole('button', { name: 'Object actions' }).click();
+    await page.getByRole('menuitem', { name: 'Delete…' }).click();
+    await page.waitForTimeout(150);
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.waitForTimeout(250);
+    check('dialog: focus is not left on the body after a delete', await page.evaluate(() => document.activeElement !== document.body), await active(page));
+
+    await page.getByRole('button', { name: 'Hide Inspector' }).focus();
+    await page.waitForTimeout(800);
+    check('tooltip: shows on keyboard focus', (await page.getByRole('tooltip').count()) === 1);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
+    check('tooltip: Escape dismisses it', (await page.getByRole('tooltip').count()) === 0);
+    await page.context().close();
+  }
+
+  {
+    // In a comparison, an overlay takes the theme of the stage that opened it.
+    const page = await open(hash({ theme: 'both' }));
+    await page.getByRole('button', { name: 'View' }).nth(1).click();
+    await page.waitForTimeout(200);
+    const theme = await page.locator('.datum-popover').first().getAttribute('data-datum-theme');
+    check('menu in the light stage is light', theme === 'light', theme);
+    await page.context().close();
+  }
+
+  // --- Every region stays reachable when the layout narrows ---------------------------------
+  {
+    const page = await open(studio, { viewport: { width: 640, height: 800 } });
+    const tabs = await page.locator('.scr-studio-dock [role="tab"]').allTextContents();
+    check('narrow: the dock offers every view', ['Inspector', 'Outliner'].every((t) => tabs.includes(t)) && tabs.length === 6, tabs.join(', '));
+    await page.getByRole('tab', { name: 'Outliner' }).click();
+    await page.getByRole('treeitem', { name: /^Target 1/ }).click();
+    await page.getByRole('tab', { name: 'Inspector' }).click();
+    check('narrow: selection carries across tabs', (await page.locator('.datum-panel-subject').textContent()) === 'Target 1');
+    await page.context().close();
+  }
+
+  // --- Text enlargement: the tier follows the rem ------------------------------------------
+  {
+    const page = await open(studio);
+    const before = await page.locator('.datum-workspace').getAttribute('data-tier');
+    await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+    await page.waitForTimeout(200);
+    await page.evaluate(() => dispatchEvent(new Event('resize')));
+    await page.setViewportSize({ width: 1599, height: 1000 });
+    await page.waitForTimeout(200);
+    const after = await page.locator('.datum-workspace').getAttribute('data-tier');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    check('200% text: moves to a simpler tier, no page overflow', before === 'wide' && after !== 'wide' && !overflow, `${before} -> ${after}`);
+    await page.context().close();
+  }
+
+  // --- Specimen view keeps the settings and a way back -----------------------------------------
+  {
+    const page = await open(hash({ theme: 'light', density: 'touch', fixture: 'validation' }));
+    await page.getByRole('button', { name: 'Specimen only' }).click();
+    check('specimen view: workbench chrome is gone', (await page.locator('.wb-bar').count()) === 0 && (await page.locator('.wb-nav').count()) === 0);
+    const address = await page.evaluate(() => location.hash);
+    check('specimen view: settings stay in the URL', ['theme=light', 'density=touch', 'fixture=validation', 'view=specimen'].every((s) => address.includes(s)), address);
+    await page.getByRole('link', { name: 'Back to workbench' }).click();
+    await page.waitForTimeout(100);
+    check('specimen view: the way back restores the chrome', (await page.locator('.wb-bar').count()) === 1);
+    await page.context().close();
+  }
+
+  // --- Forced colours and reduced motion --------------------------------------------------------
+  {
+    const page = await open(studio, { forcedColors: 'active' });
+    const selected = await page.locator('.scr-studio [role="treeitem"][aria-selected="true"]').first().evaluate((el) => {
+      const bar = getComputedStyle(el, '::before');
+      return { outline: getComputedStyle(el).outlineStyle, bar: bar.content !== 'none' && parseFloat(bar.inlineSize) > 0 };
+    });
+    const segment = await page.locator('.scr-studio-project input:checked + span').first().evaluate((el) => getComputedStyle(el).outlineStyle);
+    check('forced colours: the outliner\'s selection keeps a bar, with no outline, which is focus, and a mode\'s an outline',
+      selected.bar && selected.outline === 'none' && segment !== 'none', `${JSON.stringify(selected)}, ${segment}`);
+    await page.context().close();
+  }
+
+  // --- Quantity geometry: one set of coordinates, in every state ---------------------------
+  /** Where each row's value ends and its unit starts, read from the rendered text. */
+  const quantityEdges = (page, scope) => page.evaluate((root) => [...document.querySelectorAll(`${root} .datum-property-row`)].map((row) => {
+    const input = row.querySelector('.datum-quantity-input');
+    const value = row.querySelector('.datum-quantity-value');
+    const unit = row.querySelector('.datum-quantity-unit');
+    if (!input && !value) return null;
+    let end;
+    if (input) end = input.getBoundingClientRect().right - parseFloat(getComputedStyle(input).paddingInlineEnd);
+    else if (value.hasAttribute('data-empty')) end = value.getBoundingClientRect().right;
+    else {
+      const range = document.createRange();
+      range.selectNodeContents(value);
+      end = range.getBoundingClientRect().right;
+    }
+    return { label: row.querySelector('dt')?.textContent, editable: Boolean(input), end, unit: unit?.getBoundingClientRect().x ?? null, labelStart: row.querySelector('dt')?.getBoundingClientRect().x };
+  }).filter((row) => row && row.end > 0), scope);
+
+  const spread = (values) => Math.max(...values) - Math.min(...values);
+
+  async function checkQuantityColumns(page, scope, name) {
+    const rows = await quantityEdges(page, scope);
+    const withUnit = rows.filter((row) => row.unit !== null);
+    check(`${name}: read-only and editable values end together`, withUnit.some((r) => r.editable) && withUnit.some((r) => !r.editable) && spread(withUnit.map((r) => r.end)) <= 0.5, `${withUnit.length} rows, spread ${spread(withUnit.map((r) => r.end)).toFixed(2)}px`);
+    check(`${name}: units share a start`, spread(withUnit.map((r) => r.unit)) <= 0.5, `spread ${spread(withUnit.map((r) => r.unit)).toFixed(2)}px`);
+    check(`${name}: labels share a start`, spread(rows.map((r) => r.labelStart)) <= 0.5);
+    return rows;
+  }
+
+  for (const [label, settings, viewport] of [
+    ['inspector, dark compact', {}, undefined],
+    ['inspector, light touch', { theme: 'light', density: 'touch' }, undefined],
+    ['inspector, Japanese', { locale: 'ja' }, undefined],
+  ]) {
+    const page = await open(hash(settings), viewport ? { viewport } : {});
+    await checkQuantityColumns(page, '.scr-studio-inspector', label);
+    await page.context().close();
+  }
+
+  {
+    // A group holding metres, degrees and km/h, in wide and narrow panels and enlarged text.
+    const page = await open(hash({ page: 'compositions' }));
+    await page.locator('[data-quantity-group]').first().scrollIntoViewIfNeeded();
+    await checkQuantityColumns(page, '[data-quantity-panel="wide"]', 'quantity group, wide panel');
+    await checkQuantityColumns(page, '[data-quantity-panel="narrow"]', 'quantity group, narrow panel');
+    await page.context().close();
+  }
+
+  {
+    const page = await open(hash({ page: 'compositions', locale: 'ja' }));
+    const narrow = page.locator('[data-quantity-group]').nth(1);
+    const rows = await narrow.evaluate((group) => [...group.querySelectorAll('.datum-quantity')].map((q) => {
+      const value = q.querySelector('.datum-quantity-input, .datum-quantity-value');
+      const unit = q.querySelector('.datum-quantity-unit');
+      return { end: value.getBoundingClientRect().right, unit: unit?.getBoundingClientRect().x, stacked: q.closest('.datum-property-row').querySelector('dt').getBoundingClientRect().bottom <= q.getBoundingClientRect().top + 2 };
+    }));
+    check('narrow panel, Japanese: the label stacks over the value', rows.every((r) => r.stacked));
+    check('narrow panel, Japanese: units keep their column', spread(rows.filter((r) => r.unit !== undefined).map((r) => r.unit)) <= 0.5);
+    await page.context().close();
+  }
+
+  {
+    const page = await open(hash({ page: 'compositions' }));
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+    await page.waitForTimeout(200);
+    await checkQuantityColumns(page, '[data-quantity-panel="wide"]', 'quantity group, 200% text');
+    await page.context().close();
+  }
+
+  {
+    // Nothing moves as a field changes state, or as its digits change.
+    const page = await open(studio);
+    const field = page.getByRole('spinbutton', { name: 'Set speed' });
+    const before = await quantityEdges(page, '.scr-studio-inspector');
+    const same = async (name) => {
+      const after = await quantityEdges(page, '.scr-studio-inspector');
+      const moved = after.some((row, i) => Math.abs(row.end - before[i].end) > 0.5 || (row.unit ?? 0) !== (before[i].unit ?? 0));
+      check(`no movement: ${name}`, !moved);
+    };
+    await field.focus();
+    await same('focus');
+    await field.fill('55');
+    await same('a pending draft');
+    await field.fill('9999999');
+    await same('digits growing');
+    await field.blur();
+    await same('an invalid entry');
+    await field.focus();
+    await same('invalid and focused');
+    await page.context().close();
+  }
+
+  // --- Editing: the string is the person's until they leave ----------------------------------
+  {
+    const page = await open(studio);
+    const field = page.getByRole('spinbutton', { name: 't lateral' });
+    check('a field at rest reads like the read-only value', (await field.inputValue()) === '−1.250', await field.inputValue());
+    await field.focus();
+    check('focus opens plain text', (await field.inputValue()) === '-1.250', await field.inputValue());
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('-');
+    check('a lone minus stays as typed, and says nothing yet', (await field.inputValue()) === '-' && (await field.getAttribute('aria-invalid')) === null);
+    await page.keyboard.type('.');
+    await page.keyboard.type('5');
+    check('an intermediate string keeps its text', (await field.inputValue()) === '-.5', await field.inputValue());
+    const caret = await field.evaluate((el) => el.selectionStart);
+    check('the caret stays at the end of the string', caret === 3, `${caret}`);
+    await field.blur();
+    check('blur formats a valid draft for display', (await field.inputValue()) === '−0.500', await field.inputValue());
+
+    await field.focus();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('1,5');
+    check('a comma is refused at once, with what to do', (await page.locator('.scr-studio-inspector .datum-field-message').first().textContent()).includes('Use a point'));
+    await page.keyboard.press('Escape');
+    check('Escape returns to the text at focus', (await field.inputValue()) === '-.5', await field.inputValue());
+
+    await page.keyboard.press('ArrowUp');
+    check('an arrow key steps by the quantity\'s step', (await field.inputValue()) === '-0.400', await field.inputValue());
+    await page.keyboard.press('Shift+ArrowUp');
+    check('Shift steps ten times further', (await field.inputValue()) === '0.600', await field.inputValue());
+    await page.keyboard.press('Alt+ArrowDown');
+    check('Alt steps a tenth', (await field.inputValue()) === '0.590', await field.inputValue());
+    await page.context().close();
+  }
+
+  {
+    // Clicking a field puts the caret where the click was, including with grouped digits.
+    const page = await open(studio);
+    const field = page.getByRole('spinbutton', { name: 's along road' });
+    const box = await field.boundingBox();
+    await page.mouse.click(box.x + box.width - 16, box.y + box.height / 2);
+    await page.waitForTimeout(50);
+    const state = await field.evaluate((el) => ({ value: el.value, start: el.selectionStart, end: el.selectionEnd }));
+    check('a click opens the field with a caret in it, not a selection', state.value === '1204.375' && state.start === state.end && state.start > 0, JSON.stringify(state));
+    await page.mouse.click(box.x + box.width + 6, box.y + box.height / 2);
+    await page.context().close();
+  }
+
+  {
+    // The unit is part of the target, and the heading wraps by step but never by typing.
+    const page = await open(studio);
+    const heading = page.getByRole('spinbutton', { name: 'Heading' });
+    await page.locator('.scr-studio-inspector .datum-quantity-unit').nth(2).click();
+    check('clicking the unit focuses its field', await heading.evaluate((el) => el === document.activeElement));
+    await heading.fill('359.5');
+    await page.keyboard.press('ArrowUp');
+    check('stepping a heading wraps', (await heading.inputValue()) === '0.5', await heading.inputValue());
+    await heading.fill('400');
+    await heading.blur();
+    check('typing a heading out of range is refused, not wrapped', (await heading.getAttribute('aria-invalid')) === 'true');
+    check('apply stays unavailable', (await page.getByRole('button', { name: 'Apply' }).getAttribute('aria-disabled')) === 'true');
+    await page.context().close();
+  }
+
+  // --- Telemetry takes the room it is given ----------------------------------------------------
+  const plots = (page) => page.evaluate(() => [...document.querySelectorAll('.scr-studio-dock .datum-chart')].map((chart) => {
+    const plot = chart.querySelector('.datum-chart-plot').getBoundingClientRect();
+    return { width: plot.width, height: plot.height, top: plot.top, left: plot.left, bottom: plot.bottom, header: chart.querySelector('.datum-chart-header').getBoundingClientRect().height, compact: chart.hasAttribute('data-compact') };
+  }));
+
+  const dragDock = async (page, dy) => {
+    const handle = await box(page, '.datum-workspace > .datum-splitter[data-dock="bottom"]');
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + dy, { steps: 8 });
+    await page.mouse.up();
+    await page.mouse.move(800, 300);
+    await page.waitForTimeout(200);
+  };
+
+  {
+    const page = await open(studio);
+    const before = await plots(page);
+    check('telemetry: plots start level', spread(before.map((p) => p.top)) <= 0.5, before.map((p) => p.top).join(', '));
+    check('telemetry: plots end level, so their axes line up', spread(before.map((p) => p.bottom)) <= 0.5);
+    check('telemetry: three plots side by side at the default dock', spread(before.map((p) => p.top)) <= 0.5 && before[0].left < before[1].left);
+    check('telemetry: the default plot is taller than the fixed 72px it replaced', before[0].height > 72, `${before[0].height}`);
+    const dock = (await box(page, '.scr-studio-dock')).height;
+    await dragDock(page, -200);
+    const after = await plots(page);
+    const grown = (await box(page, '.scr-studio-dock')).height - dock;
+    check('telemetry: enlarging the dock gives the plots that height', after[0].height - before[0].height >= grown - 2, `dock +${grown}, plot +${after[0].height - before[0].height}`);
+    check('telemetry: enlarged plots stay level', spread(after.map((p) => p.top)) <= 0.5);
+    await page.context().close();
+  }
+
+  for (const [name, viewport, settings, expect] of [
+    ['short, 1280 × 640', { width: 1280, height: 640 }, {}, { compact: true }],
+    ['medium, 1024 × 768', { width: 1024, height: 768 }, {}, {}],
+    ['narrow, 640 × 800', { width: 640, height: 800 }, {}, { stacked: true }],
+    ['200% text', { width: 1600, height: 1000 }, {}, { text: true }],
+  ]) {
+    const page = await open(hash(settings), { viewport });
+    if (expect.text) {
+      await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+      await page.setViewportSize({ width: 1599, height: 1000 });
+      await page.waitForTimeout(300);
+    }
+    await page.getByRole('tab', { name: /telemetry/ }).click();
+    await page.waitForTimeout(200);
+    const measured = await plots(page);
+    // A stack's upper plots share the last one's time labels, so they may be shorter.
+    const minimum = 56 * (expect.text ? 2 : 1);
+    const stacked = measured[0].bottom <= measured[1].top;
+    const least = (i) => (stacked && i < measured.length - 1 ? minimum * (40 / 56) : minimum);
+    check(`telemetry, ${name}: every plot keeps its minimum`, measured.every((p, i) => p.height >= least(i) - 1), measured.map((p) => Math.round(p.height)).join(', '));
+    if (expect.compact) check(`telemetry, ${name}: headers fold to one line`, measured.every((p) => p.compact));
+    if (expect.stacked) check(`telemetry, ${name}: charts stack`, measured[0].bottom <= measured[1].top);
+    const axis = await page.evaluate(() => [...document.querySelectorAll('.datum-chart-plot')].length);
+    check(`telemetry, ${name}: time context stays visible`, await page.locator('.scr-studio-dock .datum-time-context').isVisible() && axis === 3);
+    await page.context().close();
+  }
+
+  {
+    // Values change; nothing around them moves.
+    const page = await open(studio);
+    const before = await plots(page);
+    await page.getByRole('button', { name: 'Play' }).click();
+    await page.waitForTimeout(700);
+    const during = await plots(page);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    check('telemetry: running moves no plot or header', JSON.stringify(before) === JSON.stringify(during));
+    await page.context().close();
+  }
+
+  // --- One clock, through pause, seek and rate -----------------------------------------------
+  {
+    const page = await open(studio);
+    const clock = () => page.locator('.scr-studio-strip output').textContent();
+    const context = () => page.locator('.scr-studio-dock .datum-time-context').textContent();
+    const latest = async () => {
+      const plot = page.getByRole('slider', { name: 'Speed' });
+      await plot.focus();
+      const text = await plot.getAttribute('aria-valuetext');
+      await page.keyboard.press('Escape');
+      await plot.blur();
+      return text;
+    };
+    check('the time line starts on the clock', (await context()).includes(await clock()), await context());
+
+    await page.getByRole('radio', { name: '4×' }).check({ force: true });
+    await page.getByRole('button', { name: 'Play' }).click();
+    await page.waitForTimeout(400);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.waitForTimeout(100);
+    const paused = await clock();
+    check('rate 4×: charts stop on the same moment as the clock', (await context()).includes(paused) && (await latest()).startsWith(paused), `${paused}`);
+
+    await page.getByRole('tab', { name: 'Events', exact: true }).click();
+    await page.getByRole('button', { name: '00:24.60: go to this moment' }).click();
+    await page.getByRole('tab', { name: /telemetry/ }).click();
+    await page.waitForTimeout(250);
+    check('seek: the charts follow the clock', (await clock()) === '00:24.60' && (await context()).includes('00:24.60'), await context());
+    const plot = page.getByRole('slider', { name: 'Speed' });
+    await plot.focus();
+    await page.keyboard.press('Home');
+    await page.waitForTimeout(100);
+    const earliest = await plot.getAttribute('aria-valuetext');
+    check('seek: history is there, not a single sample', /^Inspecting: 00:0[45]/.test(earliest), earliest.slice(0, 40));
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Stop scenario' }).click();
+    await page.waitForTimeout(200);
+    check('stop: the clock parks at the start', (await clock()) === '00:00.00');
+    await page.context().close();
+  }
+
+  {
+    // Inspecting moves the readings and says so. It moves neither the clock nor the inspector.
+    const page = await open(studio);
+    const clock = await page.locator('.scr-studio-strip output').textContent();
+    const reading = () => page.locator('.scr-studio-dock .datum-chart-reading').first().textContent();
+    const observed = () => page.locator('.scr-studio-inspector .datum-section', { hasText: 'Observed at simulation time' }).textContent();
+    const latestReading = await reading();
+    const latestObserved = await observed();
+    const plot = await box(page, '.scr-studio-dock .datum-chart-plot');
+    await page.mouse.move(plot.x + plot.width * 0.4, plot.y + plot.height / 2);
+    await page.waitForTimeout(150);
+    const context = page.locator('.scr-studio-dock .datum-time-context');
+    check('inspecting: the line says so, with the time', (await context.textContent()).startsWith('Inspecting') && (await context.getAttribute('data-state')) === 'inspected', await context.textContent());
+    check('inspecting: every header marks its readings', (await page.locator('.scr-studio-dock .datum-chart[data-inspecting]').count()) === 3);
+    check('inspecting: readings change', (await reading()) !== latestReading);
+    check('inspecting: the clock stays', (await page.locator('.scr-studio-strip output').textContent()) === clock);
+    check('inspecting: the inspector stays on the clock', (await observed()) === latestObserved);
+    const before = await plots(page);
+    await page.mouse.move(800, 300);
+    await page.waitForTimeout(150);
+    check('leaving: back to simulation time', (await context.textContent()).startsWith('Simulation time') && (await reading()) === latestReading);
+    check('inspecting moves no layout', JSON.stringify(before) === JSON.stringify(await plots(page)));
+    await page.context().close();
+  }
+
+  // --- What each number means ------------------------------------------------------------------
+  {
+    const page = await open(studio);
+    const inspector = page.locator('.scr-studio-inspector');
+    check('configured and observed differ, and are named', (await inspector.textContent()).includes('Start position') && (await inspector.textContent()).includes('Observed at simulation time'));
+    check('start t is the committed value', (await page.getByRole('spinbutton', { name: 't lateral' }).inputValue()) === '−1.250');
+    check('observed t is the run\'s, and matches the chart', (await page.locator('.scr-studio-dock .datum-chart').nth(2).locator('.datum-chart-reading').textContent()).includes('−1.179'));
+    const legend = await page.locator('.scr-studio-dock .datum-chart-legend').first().textContent();
+    check('a limit and a target are named apart', legend.includes('Limit') && legend.includes('Set speed'), legend);
+    check('the reference kinds differ', (await page.locator('[data-reference="limit"]').count()) === 1 && (await page.locator('[data-reference="target"]').count()) === 1);
+    check('the schematic says what it is', (await page.locator('.scr-viewport-key').textContent()).includes('not to scale'));
+    await page.context().close();
+  }
+
+  // --- The task, end to end, by keyboard --------------------------------------------------------
+  {
+    const page = await open(studio);
+    const field = page.getByRole('spinbutton', { name: 'Set speed' });
+    const note = page.locator('.datum-commit-note');
+    const reference = () => page.locator('[data-reference="target"]').textContent();
+
+    await field.focus();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('55');
+    check('task: a draft is marked, and says when it takes effect', (await page.locator('.datum-quantity[data-state="pending"]').count()) === 1 && (await note.textContent()).includes('next run'), await note.textContent());
+    check('task: a draft changes nothing else', (await reference()).includes('50'));
+
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('550');
+    await page.keyboard.press('Enter');
+    check('task: an invalid entry is not applied, and says what to enter', (await page.locator('.datum-field-message[data-tone="error"]').textContent()).includes('130 km/h or less'), await page.locator('.datum-field-message[data-tone="error"]').textContent());
+    check('task: focus stays', await field.evaluate((el) => el === document.activeElement));
+    await page.keyboard.press('Backspace');
+    check('task: the message clears as the text becomes valid', (await page.locator('.datum-field-message[data-tone="error"]').count()) === 0);
+
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    check('task: applied, with a way back', (await note.textContent()).includes('Applied') && (await field.inputValue()) === '55', await note.textContent());
+    check('task: a recorded chart does not pretend the change has run', (await reference()).includes('50'));
+
+    await page.getByRole('tab', { name: 'Events', exact: true }).click();
+    await page.getByRole('button', { name: '00:12.00: go to this moment' }).click();
+    check('task: an event seeks the clock', (await page.locator('.scr-studio-strip output').textContent()) === '00:12.00');
+
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await page.waitForTimeout(150);
+    check('task: Undo restores the value', (await field.inputValue()) === '50', await field.inputValue());
+    await page.context().close();
+  }
+
+  // --- Findings from the design review, kept fixed ------------------------------------------------
+  {
+    const page = await open(studio);
+    const field = page.getByRole('spinbutton', { name: 'Set speed' });
+    await field.fill('55');
+    const apply = page.getByRole('button', { name: 'Apply' });
+    await apply.click();
+    await page.waitForTimeout(150);
+    const fill = await apply.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const rest = await page.getByRole('button', { name: 'Revert' }).evaluate((el) => getComputedStyle(el).backgroundColor);
+    check('an unavailable primary has no fill under the pointer', fill === rest, `${fill} vs ${rest}`);
+    await page.getByRole('treeitem', { name: /^road_0412/ }).click();
+    check('nothing observed is offered for a road', !(await page.locator('.scr-studio-inspector').textContent()).includes('Observed at simulation time'));
+    await page.context().close();
+  }
+
+  for (const [name, settings] of [['compact', {}], ['touch', { density: 'touch' }], ['touch, Japanese', { density: 'touch', locale: 'ja' }]]) {
+    const page = await open(hash(settings), { viewport: { width: 640, height: 800 } });
+    const body = await page.evaluate(() => document.querySelector('.scr-studio-dock .datum-panel-body').clientHeight);
+    check(`narrow, ${name}: the inspector opens with room to read`, body >= 96, `${body}px`);
+    const blank = await page.evaluate(() => {
+      const stage = document.querySelector('.wb-stage');
+      return stage.scrollHeight - stage.clientHeight - (document.querySelector('.scr-studio').scrollHeight - stage.clientHeight);
+    });
+    check(`narrow, ${name}: hidden text adds no blank scroll to the stage`, blank <= 1, `${blank}px`);
+    await page.context().close();
+  }
+
+  // --- Findings from the accessibility audit, kept fixed --------------------------------------------
+  {
+    const page = await open(studio);
+    const field = page.getByRole('spinbutton', { name: 'Set speed' });
+    await field.fill('550');
+    await field.press('Enter');
+    const spoken = await page.locator('.scr-studio-inspector .datum-quantity-cell [role="status"]').allTextContents();
+    check('audit: a problem reaches a live region', spoken.some((text) => text.includes('130 km/h or less')), spoken.join('|'));
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    check('audit: coming back to an invalid field keeps its error', (await field.getAttribute('aria-invalid')) === 'true');
+    check('audit: an out-of-range entry claims no value on the scale', (await field.getAttribute('aria-valuenow')) === null);
+
+    await field.fill('55');
+    await field.press('Enter');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Escape');
+    check('audit: Escape does not go back past an apply', (await field.inputValue()) === '55', await field.inputValue());
+    await field.blur();
+    check('audit: and leaves no phantom draft', (await page.locator('.datum-quantity[data-state="pending"]').count()) === 0);
+
+    await page.locator('.scr-studio-inspector .datum-commit').waitFor();
+    await field.focus();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('5');
+    const region = page.locator('.datum-commit [role="status"]');
+    const quiet = await region.textContent();
+    await page.keyboard.type('6');
+    check('audit: typing is not narrated key by key', (await region.textContent()) === quiet);
+    await page.waitForTimeout(1200);
+    check('audit: the note is spoken after a pause', (await region.textContent()).includes('1 change'), await region.textContent());
+    await page.context().close();
+  }
+
+  {
+    // At 320 px the reason stays on screen.
+    const page = await open(hash({ view: 'specimen' }), { viewport: { width: 320, height: 800 } });
+    await page.getByRole('radio', { name: 'Chase' }).focus();
+    await page.waitForTimeout(150);
+    const reason = await page.locator('.datum-tooltip[data-reason]').boundingBox();
+    check('audit: at 320 px a reason stays on screen', reason.x >= 0 && reason.x + reason.width <= 320, `${Math.round(reason.x)} to ${Math.round(reason.x + reason.width)}`);
+    await page.context().close();
+  }
+
+  // --- A late font reaches a paused chart ----------------------------------------------------------
+  {
+    // It changes the labels and the plot's inset without moving the layout, so no resize redraws it.
+    // The pixels, not toDataURL(): Firefox encodes the same pixels differently from one browser context to another
+    // (#63). Firefox also draws a canvas a few pixels differently, by up to 5 levels, from one draw to the next, so
+    // there each channel may differ by 8; a chart left in the fallback font differs in thousands of pixels, by up
+    // to 255. Chromium and WebKit draw the same pixels again, and must.
+    const plots = (page) => page.evaluate(() => [...document.querySelectorAll('.datum-chart-plot canvas')]
+      .map((canvas) => Array.from(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data)));
+    const levels = engine === 'firefox' ? 8 : 0;
+    const differing = (a, b) => (a.length === b.length ? a.filter((x, i) => Math.abs(x - b[i]) > levels).length : Infinity);
+    const quick = await open(studio);
+    await quick.waitForTimeout(600);
+    const expected = await plots(quick);
+    await quick.context().close();
+    const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+    const page = await context.newPage();
+    await page.route(/ibm-plex-sans-latin-400/, async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.continue();
+    });
+    await page.goto(studio);
+    await settle(page);
+    await page.waitForTimeout(2000);
+    const late = await plots(page);
+    const off = late.map((plot, i) => differing(plot, expected[i] ?? []));
+    check('charts: a font that arrives late redraws them', late.length > 0 && late.length === expected.length && off.every((n) => n === 0),
+      `${late.length} plots, channels more than ${levels} off: ${off.join(', ')}`);
+    await context.close();
+  }
+
+  // --- The final review: a focused plot's ring stays clear of the legend ------------------------
+  {
+    const page = await open(studio);
+    const gap = await page.evaluate(() => {
+      const chart = document.querySelector('.scr-studio-dock .datum-chart');
+      return chart.querySelector('.datum-chart-plot').getBoundingClientRect().top - chart.querySelector('.datum-chart-header').getBoundingClientRect().bottom;
+    });
+    check('charts: a plot sits clear of its legend, with room for the ring', gap >= 4, `${gap}px`);
+    await page.context().close();
+  }
+
+  {
+    const page = await open(studio, { forcedColors: 'active' });
+    const read = await page.locator('.scr-studio-inspector .datum-property-row > .datum-quantity').first().evaluate((el) => getComputedStyle(el).borderTopColor);
+    const canvas = await page.evaluate(() => getComputedStyle(document.querySelector('.scr-studio')).backgroundColor);
+    check('forced colours: a read-only value is not boxed like a field', read === canvas, `${read} on ${canvas}`);
+    await page.context().close();
+  }
+
+  // --- Line weights: thin marks, and a focus ring that stays strong ---------------------------------
+  {
+    const page = await open(studio);
+    const weights = await page.evaluate(() => {
+      const root = getComputedStyle(document.querySelector('.scr-studio'));
+      return { active: root.getPropertyValue('--datum-stroke-active').trim(), focus: root.getPropertyValue('--datum-focus-width').trim() };
+    });
+    check('line weights: active marks are 1px, focus is 2px', weights.active === '1px' && weights.focus === '2px', JSON.stringify(weights));
+    await page.getByRole('slider', { name: 'Speed' }).focus();
+    await page.keyboard.press('ArrowLeft');
+    const plot = await page.getByRole('slider', { name: 'Speed' }).evaluate((el) => getComputedStyle(el).outlineWidth);
+    check('line weights: a focused plot keeps a 2px ring', plot === '2px', plot);
+    await page.context().close();
+  }
+
+  // --- Controls with nothing behind them stay, and say why ---------------------------------------
+  {
+    const page = await open(studio);
+    const cockpit = page.getByRole('radio', { name: 'Cockpit' });
+    check('camera: its modes are there, and say they are unavailable', (await cockpit.getAttribute('aria-disabled')) === 'true');
+    // The reason's surface is hidden from assistive technology: the description carries it (decisions/0038).
+    const reasons = () => page.locator('.datum-tooltip[data-reason]').count();
+    await cockpit.focus();
+    await page.waitForTimeout(100);
+    check('camera: the reason shows on focus, and is not a tooltip in the accessibility tree', (await reasons()) === 1 && (await page.getByRole('tooltip').count()) === 0);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
+    check('camera: Escape dismisses the reason', (await reasons()) === 0);
+    await page.locator('.scr-studio-inspector .datum-panel-subject').focus();
+    await page.locator('.datum-segmented label[data-unavailable]').nth(1).hover({ force: true });
+    await page.waitForTimeout(150);
+    const early = await reasons();
+    await page.waitForTimeout(250);
+    check('camera: the reason shows on hover after 300 ms, not before, as a button\'s does', early === 0 && (await reasons()) === 1, `${early}`);
+    const reason = await page.locator('.datum-tooltip[data-reason]').boundingBox();
+    await page.mouse.move(reason.x + reason.width / 2, reason.y + reason.height / 2, { steps: 5 });
+    await page.waitForTimeout(400);
+    check('camera: the pointer can move onto the reason', (await reasons()) === 1);
+    await page.mouse.move(800, 300);
+    await page.waitForTimeout(400);
+    check('camera: the reason closes when the pointer leaves it', (await reasons()) === 0);
+    await page.waitForTimeout(400);
+    await page.locator('.datum-segmented label[data-unavailable]').nth(1).hover({ force: true });
+    await page.waitForTimeout(450);
+    const hovered = await reasons();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
+    check('camera: Escape dismisses a hovered reason, with focus elsewhere', hovered === 1 && (await reasons()) === 0, `${hovered}`);
+    await page.mouse.move(800, 300);
+    await cockpit.check({ force: true }).catch(() => {});
+    check('camera: choosing one changes nothing', await page.getByRole('radio', { name: 'Chase' }).isChecked());
+    check('camera: Recenter says it is unavailable', (await page.getByRole('button', { name: 'Recenter' }).getAttribute('aria-disabled')) === 'true');
+    await page.context().close();
+  }
+
+  {
+    // A heading is drawn: the schematic follows the committed value, not a draft.
+    const page = await open(studio);
+    const canvas = page.locator('.scr-viewport-canvas');
+    const before = await canvas.screenshot();
+    const heading = page.getByRole('spinbutton', { name: 'Heading' });
+    await heading.fill('267.5');
+    check('schematic: a draft is not drawn', Buffer.compare(before, await canvas.screenshot()) === 0);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    check('schematic: an applied heading is', Buffer.compare(before, await canvas.screenshot()) !== 0);
+    await page.context().close();
+  }
+}
