@@ -62,7 +62,7 @@
       "decisions": ["0015", "0016", "0042", "0051", "0060", "0066", "0081", "0086"],
       "keyboard": [
         { "in": "packages/react/src/components/field/Field.test.tsx", "label": "takes new lines from Enter" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "the field keeps focus after Enter" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "the field keeps focus after Enter" },
         { "in": "apps/workbench/src/components/field/caret.checks.mjs", "label": "caret suggestions keep focus and replace only the reference" },
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "suggestions: ↓ opens the list on the value it has" },
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "suggestions: in a dialog Escape closes the list, then puts the text back, then closes the dialog" },
@@ -132,8 +132,8 @@
       "contract": ["Quantities", "Editing"],
       "decisions": ["0011", "0017", "0054", "0074"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "an arrow key steps by the quantity" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "Escape returns to the text at focus" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "an arrow key steps by the quantity" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "Escape returns to the text at focus" },
         { "in": "packages/react/src/components/quantity/Quantity.test.tsx", "label": "steps by arrow key from the stored digits" }
       ],
       "screenReaders": []
@@ -337,7 +337,7 @@
       "contract": ["Selection and subject", "Pending changes"],
       "decisions": ["0059", "0074"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "reference: focus moves to the new subject" }
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "reference: focus moves to the new subject" }
       ],
       "screenReaders": []
     },
@@ -545,8 +545,8 @@
       "contract": ["Overlays", "Keyboard"],
       "decisions": ["0009", "0028", "0048", "0073"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu: opening moves focus inside" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu: Escape returns focus to the trigger" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "menu: opening moves focus inside" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "menu: Escape returns focus to the trigger" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "submenu: → opens it on its first item" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "submenu: ← returns to its item" },
         { "in": "apps/workbench/scripts/vanilla.mjs", "label": "a menu opens on its first item" },
@@ -614,8 +614,8 @@
       "contract": ["Overlays"],
       "decisions": ["0009"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "tooltip: shows on keyboard focus" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "tooltip: Escape dismisses it" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "tooltip: shows on keyboard focus" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "tooltip: Escape dismisses it" },
         { "in": "packages/react/src/components/tooltip/Tooltip.test.tsx", "label": "appears on keyboard focus, describes the control, and Escape dismisses it" }
       ],
       "screenReaders": []
@@ -667,11 +667,11 @@
       "contract": ["Overlays"],
       "decisions": ["0009", "0053", "0055", "0056", "0060", "0077"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: starts on the safe choice" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "dialog: starts on the safe choice" },
         { "in": "apps/workbench/src/components/dialog/dialog.checks.mjs", "label": "dialog focus: starts on the field it names" },
         { "in": "apps/workbench/src/components/dialog/dialog.checks.mjs", "label": "dialog focus: when the control has gone, focus goes where the product says, with a ring after a key" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: Tab stays inside" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: Escape returns focus to the menu trigger" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "dialog: Tab stays inside" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "dialog: Escape returns focus to the menu trigger" },
         { "in": "apps/workbench/src/components/disclosure-list/disclosure-list.checks.mjs", "label": "about dialog: a key scrolls it, with the title and the actions in view" }
       ],
       "screenReaders": []
@@ -752,7 +752,7 @@
       "contract": ["Panels"],
       "decisions": ["0010"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "keyboard: an arrow key resizes" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "keyboard: an arrow key resizes" },
         { "in": "packages/react/src/components/splitter-and-rail/SplitterAndRail.test.tsx", "label": "resizes with arrow keys, in bigger steps with Shift, within its limits" }
       ],
       "screenReaders": []
@@ -770,7 +770,7 @@
       "contract": ["Workspace"],
       "decisions": ["0022", "0024", "0026"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "stacked dock: End leaves the other view its minimum, and Home goes to this one" }
+        { "in": "apps/workbench/scripts/journeys-tasks.mjs", "label": "stacked dock: End leaves the other view its minimum, and Home goes to this one" }
       ],
       "screenReaders": []
     },
@@ -819,8 +819,8 @@
       "contract": ["Status bar"],
       "decisions": ["0037"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "status-bar button: Tab reaches it and Enter opens its popover" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "status-bar button: Escape closes it and returns focus" },
+        { "in": "apps/workbench/src/components/status-bar-button/status-bar.checks.mjs", "label": "status-bar button: Tab reaches it and Enter opens its popover" },
+        { "in": "apps/workbench/src/components/status-bar-button/status-bar.checks.mjs", "label": "status-bar button: Escape closes it and returns focus" },
         { "in": "packages/react/src/components/status-bar-button/StatusBarButton.test.tsx", "label": "passes button props through: aria-expanded, a click, Enter and Space" }
       ],
       "screenReaders": []
@@ -838,7 +838,7 @@
       "contract": ["Status bar"],
       "decisions": ["0037", "0058"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "status message: Undo is replaced by the next message, and focus moves to it" }
+        { "in": "apps/workbench/src/components/status-bar-button/status-bar.checks.mjs", "label": "status message: Undo is replaced by the next message, and focus moves to it" }
       ],
       "screenReaders": []
     },

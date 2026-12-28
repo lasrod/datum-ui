@@ -221,7 +221,14 @@ const windowState = (list) => list.evaluate((el) => {
 });
 
 // What a family took in Chromium, in seconds, where it is far from 10: a weight for --group, and no limit.
-const SECONDS = {};
+const SECONDS = {
+  toolbarChecks: 5, studioJourneys: 158, treeChecks: 25, taskJourneys: 17, menuBarChecks: 31, workspaceChecks: 24,
+  anchoredTooltipChecks: 30, tableChecks: 70, selectChecks: 20, buttonChecks: 17,
+  subjectCommitAndReferenceChecks: 5, overlayJourneys: 43, quantityChecks: 3, dialogChecks: 44, statusChecks: 18,
+  noticeChecks: 15, toggletipChecks: 49, externalLinkChecks: 37, listChecks: 74, fieldChecks: 101,
+  documentBlockChecks: 5, disclosureListChecks: 16, consequencePopoverChecks: 18, unavailableWithAReasonChecks: 33,
+  segmentedControlChecks: 42, radioChecks: 47, rtlAndForcedColoursChecks: 48, narrowWindowChecks: 40,
+};
 
 // Every family of checks, in the order they run. One that is not here is not run.
 const FAMILIES = [
