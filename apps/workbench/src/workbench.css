@@ -200,7 +200,7 @@
 
   /* Where an example opened from the index or a link has its focus. */
   .wb-block > h2[tabindex] {
-    justify-self: start;
+    align-self: start;
     scroll-margin-block-start: var(--datum-space-16);
   }
 
@@ -231,10 +231,12 @@
   }
 
   /* --- Page furniture ------------------------------------------------------ */
+  /* No wider than the window, whatever is in it: text wraps, and what is wide scrolls by itself (#382). A flex column,
+   * and each block in it another: nested grids of minmax(0, 1fr) do the same, and WebKit laid the Components page out
+   * four times as slowly. */
   .wb-page {
-    display: grid;
-    /* No wider than the window, whatever is in it: text wraps, and what is wide scrolls by itself (#382). */
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: var(--datum-space-32);
     padding: var(--datum-space-24) var(--datum-space-24) var(--datum-space-64);
     max-inline-size: 80rem;
@@ -252,8 +254,8 @@
   }
 
   .wb-block {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: var(--datum-space-12);
   }
 
