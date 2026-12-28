@@ -171,8 +171,8 @@
 
   /* A code of up to four characters, such as "G1", stays beside the name: under it, it would take a line for a
    * few pixels, and the codes would not make a column. The page marks it with data-short; React does it by itself. */
-  .datum-list-item:has(> .datum-list-item-meta[data-short]) {
-    flex-wrap: nowrap;
+  .datum-list-item:has(> .datum-list-item-meta[data-short]) > .datum-list-item-label {
+    flex-basis: 0;
   }
 
   .datum-list-item-meta[data-short] {

@@ -309,6 +309,18 @@ export default async function listChecks({ open, hash, check }) {
       !!long?.under && rows.every((r) => (r.under || r.beside) && r.with && r.inside && r.broken.length === 0 && r.end <= 16) && (!!text || rows.some((r) => r.beside)), JSON.stringify(rows));
     await page.context().close();
   }
+  for (const density of ['compact', 'comfortable', 'touch']) {
+    // A one-line name is in the middle of its row, with a long kind, a short one and none, however tall the row (#387).
+    const page = await open(hash({ page: 'components', density }));
+    const off = await page.evaluate(() => [...document.querySelectorAll('.datum-list-item')].filter((row) => row.offsetWidth && !row.querySelector('.datum-list-item-text')).flatMap((row) => {
+      const [r, n] = [row, row.querySelector('.datum-list-item-label')].map((el) => el.getBoundingClientRect());
+      const meta = row.querySelector('.datum-list-item-meta')?.getBoundingClientRect();
+      const by = (n.top + n.height / 2) - (r.top + r.height / 2);
+      return (meta && meta.top >= n.bottom - 1) || Math.abs(by) <= 1.5 ? [] : [`${row.textContent.slice(0, 40)}: ${by.toFixed(1)}`];
+    }));
+    check(`list rows: a name is in the middle of its row (${density})`, off.length === 0, off.slice(0, 5).join('; '));
+    await page.context().close();
+  }
   {
     // A code of up to four characters stays beside a name that wraps, so the codes make a column (#387).
     const page = await open(hash({ page: 'compositions' }), { viewport: { width: 1600, height: 1000 } });
