@@ -255,8 +255,8 @@ export default async function listChecks({ open, hash, check }) {
     await page.context().close();
   }
   for (const density of ['compact', 'comfortable', 'touch']) {
-    // The icon and the meta are on the label's first line, however many it has (#134), and a one-line row
-    // is no taller for it.
+    // The icon is on the label's first line, however many it has (#134), and so is the meta where it fits; else it is
+    // under the label, at the row's end (#387). A one-line row is no taller for it.
     const page = await open(hash({ page: 'components', density }));
     const at = await page.evaluate(() => {
       const line = (el) => {
@@ -269,13 +269,57 @@ export default async function listChecks({ open, hash, check }) {
         const name = option.querySelector('.datum-list-item-label');
         const icon = option.querySelector('svg').getBoundingClientRect();
         return { lines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight)),
-          icon: icon.top + icon.height / 2 - line(name), meta: line(option.querySelector('.datum-list-item-meta')) - line(name) };
+          icon: icon.top + icon.height / 2 - line(name), meta: line(option.querySelector('.datum-list-item-meta')) - line(name),
+          under: option.querySelector('.datum-list-item-meta').getBoundingClientRect().top - name.getBoundingClientRect().bottom };
       });
       const one = document.querySelector('[data-list-action-demo] [role="option"]');
       return { rows, one: one.getBoundingClientRect().height, least: parseFloat(getComputedStyle(one).minBlockSize) };
     });
-    check(`list: the icon and the meta are on the label's first line, of several, and a one-line row keeps its height (${density})`,
-      at.rows.every((r) => r.lines >= 2 && Math.abs(r.icon) <= 1 && Math.abs(r.meta) <= 1.5) && Math.abs(at.one - at.least) < 0.1, JSON.stringify(at));
+    check(`list: the icon is on the label's first line, of several, the meta there or under the label, and a one-line row keeps its height (${density})`,
+      at.rows.every((r) => r.lines >= 2 && Math.abs(r.icon) <= 1 && (Math.abs(r.meta) <= 1.5 || Math.abs(r.under) <= 1)) && at.rows.some((r) => r.under > -1) && Math.abs(at.one - at.least) < 0.1, JSON.stringify(at));
+    await page.context().close();
+  }
+  for (const [locale, density, dir, text] of [['en', 'compact', 'ltr'], ['en', 'compact', 'rtl'], ['ja', 'touch', 'ltr'], ['en', 'compact', 'ltr', 200]]) {
+    // A long name has the row's width: its meta is under it where the two do not fit (#387, decisions/0087), the
+    // toggle and icon stay beside the name, no ordinary word is broken, and a short row is one line.
+    const page = await open(hash({ page: 'screen-studio', view: 'specimen', fixture: 'stress', locale, density, dir }), { viewport: { width: text ? 640 : 1280, height: 800 } });
+    if (text) {
+      // Larger text leaves room for one dock, with the outliner in a tab.
+      await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, text);
+      await page.getByRole('tab', { name: 'Outliner' }).click();
+    }
+    await page.waitForTimeout(300);
+    const rows = await page.getByRole('tree').first().evaluate((tree) => [...tree.querySelectorAll('.datum-list-item')].map((row) => {
+      const [name, meta] = ['label', 'meta'].map((part) => row.querySelector(`.datum-list-item-${part}`));
+      const [r, n, m] = [row, name, meta].map((el) => el.getBoundingClientRect());
+      const before = [...row.children].slice(0, [...row.children].indexOf(name)).filter((el) => getComputedStyle(el).position !== 'absolute').map((el) => el.getBoundingClientRect());
+      const node = document.createTreeWalker(name, NodeFilter.SHOW_TEXT).nextNode();
+      const broken = [...node.data.matchAll(/[A-Za-z]+/g)].filter(({ 0: word, index }) => {
+        const range = document.createRange();
+        range.setStart(node, index);
+        range.setEnd(node, index + word.length);
+        return new Set([...range.getClientRects()].map((each) => Math.round(each.top))).size > 1;
+      }).map((each) => each[0]);
+      return { name: name.textContent, under: m.top >= n.bottom - 1, beside: m.top < n.bottom - 1 && (m.left >= n.right - 0.5 || m.right <= n.left + 0.5),
+        with: before.every((b) => b.top < n.bottom && b.bottom > n.top), broken, inside: [n, m].every((b) => b.left >= r.left - 0.5 && b.right <= r.right + 0.5),
+        end: getComputedStyle(row).direction === 'rtl' ? m.left - r.left : r.right - m.right };
+    }));
+    const long = rows.find((r) => /articulated|連結/.test(r.name));
+    check(`long names (${locale}, ${density}, ${dir}${text ? `, ${text}% text` : ''}): the kind goes under a name it does not fit beside, at the row's end, and no word is broken`,
+      !!long?.under && rows.every((r) => (r.under || r.beside) && r.with && r.inside && r.broken.length === 0 && r.end <= 16) && (!!text || rows.some((r) => r.beside)), JSON.stringify(rows));
+    await page.context().close();
+  }
+  {
+    // A code of up to four characters stays beside a name that wraps, so the codes make a column (#387).
+    const page = await open(hash({ page: 'compositions' }), { viewport: { width: 1600, height: 1000 } });
+    const tree = page.getByRole('tree').filter({ hasText: 'Urban roads' }).first();
+    await tree.waitFor();
+    const rows = await tree.evaluate((el) => [...el.querySelectorAll('.datum-list-item')].map((row) => {
+      const [n, m] = ['label', 'meta'].map((part) => row.querySelector(`.datum-list-item-${part}`).getBoundingClientRect());
+      return { meta: row.querySelector('.datum-list-item-meta').textContent, wraps: n.height > 30, beside: m.top < n.bottom - 1 && m.left >= n.right - 0.5, end: Math.round(m.right) };
+    }));
+    check('short codes: each stays beside its name, also one that wraps, and they end in one column',
+      rows.some((r) => r.wraps) && rows.every((r) => r.meta.length > 4 || (r.beside && r.end === rows[0].end)), JSON.stringify(rows));
     await page.context().close();
   }
   for (const locale of ['en', 'ja']) {
@@ -504,7 +548,8 @@ export default async function listChecks({ open, hash, check }) {
     await list.evaluate((el) => { el.scrollTop = 0; });
     await g3.hover();
     await list.evaluate((el) => { el.scrollTop = 24; });
-    await page.waitForTimeout(100);
+    // WebKit can take over 300 ms to say that it scrolled; read what is there after two seconds at most.
+    await page.waitForFunction(() => !document.querySelector('[data-list-row-action-demo] [role="option"][data-index="0"]').hasAttribute('data-hover'), null, { timeout: 2000 }).catch(() => {});
     const still = await demo.evaluate((box) => ({
       g3: box.querySelector('[role="option"][data-index="0"]').hasAttribute('data-hover'),
       pointer: box.querySelector('.datum-list-row-action[data-hover]')?.getAttribute('aria-label') ?? null,
@@ -524,6 +569,7 @@ export default async function listChecks({ open, hash, check }) {
     const kept = await action.evaluate((el) => ({ hidden: el.hidden, expanded: el.getAttribute('aria-expanded') }));
     check('list row action: an open menu keeps its trigger shown when its row is scrolled out', !kept.hidden, JSON.stringify(kept));
     await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 2000 }).catch(() => {});
     await page.waitForTimeout(100);
     // Its trigger is hidden once the menu has closed, its row out of view: the focus goes to the list, not the page.
     const landed = await page.evaluate(() => ({ role: document.activeElement?.getAttribute('role'), body: document.activeElement === document.body }));

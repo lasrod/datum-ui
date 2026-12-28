@@ -326,7 +326,7 @@ await guard(treeChecks, { open, hash, studio, check, active, box, windowState, l
     const out = [];
     if (label && label.right > r.right + 0.5) out.push(`${row.textContent}: name past the row`);
     if (meta && meta.right > r.right + 0.5) out.push(`${row.textContent}: kind past the row`);
-    if (label && meta && label.right > meta.left + 0.5) out.push(`${row.textContent}: name over the kind`);
+    if (label && meta && meta.top < label.bottom - 1 && label.right > meta.left + 0.5) out.push(`${row.textContent}: name over the kind`);
     return out;
   }));
   check('list rows: a long identifier never pushes the name or the kind out of the row', spill.length === 0, spill.join('; '));

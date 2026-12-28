@@ -617,8 +617,11 @@ A `ListBox` item may have a second line, and a list may stand in groups under he
 - **It summarises.** With a second line the label wraps to two lines at most and the line to one, each
   ending in an ellipsis. Give the full text elsewhere, such as the selected item's details. An item with no
   second line names an object and is never cut.
-- **An item's icon and meta sit on its label's first line**, also when the label wraps or has lines of its
-  own, so the eye reads across from a name to its meta (`decisions/0052`, #134). A tree's rows centre them.
+- **An item's icon and meta sit on its label's first line** while the label and the meta fit side by side
+  (`decisions/0052`, #134). A tree's rows centre them. Where they do not fit, the meta goes on a line of its own
+  under the label, at the row's end, and the label has the row's width (`decisions/0087`, #387). A meta of up to
+  four characters, such as "G1", stays beside the label, and so does that of an item with a second line. Plain
+  HTML marks a short meta with `data-short`; React sets it from the text.
 - **In forced colours a selected row has a bar on its inline-start edge**, in a list and a tree, and a 2px
   outline is the focus alone. The row a context menu is open for has a 1px `CanvasText` outline (`decisions/0065`).
 - **Groups are one list.** `groups` in place of `items`: each group a `role="group"` named by its heading,

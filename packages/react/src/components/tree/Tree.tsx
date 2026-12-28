@@ -1,6 +1,6 @@
 import { memo, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { focusRowInView } from '../../interaction';
-import { cx, isRtl } from '../../internal';
+import { cx, isRtl, shortMeta } from '../../internal';
 import { useRowWindow, WINDOW_FROM } from '../../windowing';
 
 export type TreeNode<V extends string> = {
@@ -458,7 +458,7 @@ const TreeItem = memo(function TreeItem<V extends string>({ row, part, hasPart, 
       </span>
       {node.icon}
       <span className="datum-list-item-label">{node.label}</span>
-      {node.meta ? <span className="datum-list-item-meta">{node.meta}</span> : null}
+      {node.meta ? <span className="datum-list-item-meta" {...shortMeta(node.meta)}>{node.meta}</span> : null}
     </li>
   );
 }, (a, b) =>

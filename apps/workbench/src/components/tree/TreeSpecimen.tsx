@@ -118,7 +118,7 @@ function StaticRow({ selected, target }: { selected: boolean; target: boolean })
         aria-selected={selected} tabIndex={-1} data-context-target={target ? '' : undefined}>
         <span className="datum-tree-toggle" aria-hidden="true" />
         <span className="datum-list-item-label">road_0412</span>
-        <span className="datum-list-item-meta">Road</span>
+        <span className="datum-list-item-meta" data-short="">Road</span>
       </li>
     </ul>
   );

@@ -267,8 +267,6 @@ those listed in `interact.mjs`'s `NOT_IN`. What such an item still asks for is a
 - **Primary pressed state:** it looks almost the same as hover (`color-mix` derived); it
   should get its own token or a clearer step.
 
-- **Long names in a list row:** a name wraps, but the kind and state stay beside it, so a very
-  long name in the stress fixture wraps into a narrow column.
 - **Tab panels** always take a Tab stop, even when they hold focusable content.
 - **Geodata viewer:** the selected area is named in its readout, but not on the map, and its
   overlays have a border where the Studio's camera dock has none. Settle one overlay rule.

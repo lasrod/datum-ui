@@ -4505,8 +4505,9 @@
   .datum-list-item {
     position: relative; /* What an item places absolutely, such as hidden text, stays in it and scrolls with it (#151). */
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--datum-space-8);
+    gap: 0 var(--datum-space-8);
     min-block-size: var(--datum-list-row-height);
     padding-block: var(--datum-optical-offset-2); /* Optical: keeps wrapped names off the row edge. */
     padding-inline: calc(var(--datum-space-12) + (var(--datum-level, 1) - 1) * var(--datum-space-16)) var(--datum-space-12);
@@ -4526,10 +4527,10 @@
     color: var(--datum-text-secondary);
   }
 
-  /* A name may wrap, never truncate: truncating hides which object this is. When a row
-   * is short of room, the kind gives way first (below). The name then wraps between its
-   * words, and breaks inside a word only when one is longer than the room left, so it
-   * never pushes the kind out of the row. */
+  /* A name may wrap, never truncate: truncating hides which object this is. Where the name and
+   * the kind do not fit side by side, the kind goes on a line of its own under the name, at the
+   * row's end (decisions/0087, #387): the name then has the row's width, and wraps between its
+   * words, inside one only when it is longer than the row. */
   .datum-list-item-label {
     flex: 1 1 auto;
     min-inline-size: 0;
@@ -4538,13 +4539,45 @@
     line-break: strict;
   }
 
-  /* The kind takes the shrinking first (the weight dwarfs any name's width), down to its
-   * longest word, by wrapping between its own words. Its words are kept whole in every
-   * script: Japanese has no spaces, so without keep-all its "longest word" is one character,
-   * and a long name squeezed 「コンテキスト」 to a character a line (#253). The name wraps
-   * first instead, as it does in English. */
+  /* What stands before the name stays on its first line: the name asks for no more than the rest
+   * of the row. After anything else than these it asks for nothing, and the kind stays beside it. */
+  .datum-list-item > :is(svg, .datum-tree-toggle) + .datum-list-item-label {
+    max-inline-size: calc(100% - 16px - var(--datum-space-8));
+  }
+
+  .datum-list-item > .datum-tree-toggle + svg + .datum-list-item-label {
+    max-inline-size: calc(100% - 2 * (16px + var(--datum-space-8)));
+  }
+
+  /* A grip is as wide as the row is high, and its start margin takes back one gap. */
+  .datum-list-item > .datum-list-grip + .datum-list-item-label {
+    max-inline-size: calc(100% - var(--datum-list-row-height));
+  }
+
+  .datum-list-item > .datum-list-grip + svg + .datum-list-item-label {
+    max-inline-size: calc(100% - var(--datum-list-row-height) - 16px - var(--datum-space-8));
+  }
+
+  .datum-list-item > :not(svg, .datum-tree-toggle, .datum-list-grip) + .datum-list-item-label {
+    flex-basis: 0;
+  }
+
+  /* A code of up to four characters, such as "G1", stays beside the name: under it, it would take a line for a
+   * few pixels, and the codes would not make a column. The page marks it with data-short; React does it by itself. */
+  .datum-list-item:has(> .datum-list-item-meta[data-short]) {
+    flex-wrap: nowrap;
+  }
+
+  .datum-list-item-meta[data-short] {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* Its words are kept whole in every script: Japanese has no spaces between them (#253). */
   .datum-list-item-meta {
-    flex: 0 1000 auto;
+    flex: 0 1 auto;
+    max-inline-size: 100%;
+    margin-inline-start: auto;
     text-align: end;
     color: var(--datum-text-secondary);
     font-size: var(--datum-type-metadata-size);
@@ -4552,15 +4585,10 @@
   }
 
   /* An option's icon and meta sit on its label's first line, however many it has (#134): the eye reads
-   * across from a name to its meta. The label fills the row's minimum height and centres its lines in it,
-   * so a short one is still centred in a tall row. A tree's rows centre, with their toggle. */
+   * across from a name to its meta. The lines are centred in a tall row together. A tree's rows centre, with their toggle. */
   .datum-list-item[role="option"] {
     align-items: baseline;
-  }
-
-  .datum-list-item[role="option"] > .datum-list-item-label {
     align-content: center;
-    min-block-size: calc(var(--datum-list-row-height) - 2 * 2px); /* Inside the optical padding. */
   }
 
   /* Its own line height, so its smaller text on the label's baseline does not make the row taller. */
@@ -4580,7 +4608,13 @@
    * metadata role. Both end in an ellipsis: unlike a one-line item, which names an object and never
    * truncates, a two-line item summarises something shown in full elsewhere. */
   .datum-list-item:has(> .datum-list-item-text) {
+    flex-wrap: nowrap;
     padding-block: var(--datum-space-4);
+  }
+
+  /* Its text is cut, not wrapped, so its meta stays beside it, and takes the shrinking first, down to its longest word. */
+  .datum-list-item-text + .datum-list-item-meta {
+    flex-shrink: 1000;
   }
 
   /* The text fills the row's minimum height and centres in it, so a short item at touch density is
@@ -5032,14 +5066,18 @@
   /* The toggle column is one indent step wide, followed by the row's gap, so a child's
    * mark is centred under the start of its parent's icon or name, whatever the depth. */
   .datum-tree-toggle {
-    position: relative;
-    flex: none;
-    align-self: stretch;
+    /* As tall as the row's lines, the name's and the kind's under it (decisions/0087), so out of their flow. */
+    position: absolute;
+    inset-block: var(--datum-optical-offset-2);
     display: flex;
     align-items: center;
     justify-content: center;
     inline-size: var(--datum-space-16);
     color: var(--datum-text-secondary);
+  }
+
+  .datum-tree-toggle + * {
+    margin-inline-start: calc(var(--datum-space-16) + var(--datum-space-8));
   }
 
   /* The same drawn chevron as a section header, in the quieter text colour. A turned

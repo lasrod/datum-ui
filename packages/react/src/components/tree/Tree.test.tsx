@@ -23,6 +23,13 @@ describe('Tree', () => {
   }
   const item = (name: RegExp) => screen.getByRole('treeitem', { name });
 
+  it('marks a meta of up to four characters, which stays beside a long name (#387)', () => {
+    const nodes = [['a', 'G1'], ['b', 'goal'], ['c', 'Lanes'], ['d', <b key="d">Sn2</b>], ['e', <svg key="e" />], ['f', '道路']] as const;
+    const { container } = render(<Tree label="Metas" selected={null} onSelect={() => {}} expanded={new Set<string>()} onExpandedChange={() => {}}
+      nodes={nodes.map(([value, meta]) => ({ value, label: value, textValue: value, meta }))} />);
+    expect([...container.querySelectorAll('.datum-list-item-meta')].map((el) => el.hasAttribute('data-short'))).toEqual([true, true, false, true, false, true]);
+  });
+
   it('flattens the open branches in order, with level and position', () => {
     const rows = treeRows(NODES, new Set(['g1', 's1']));
     expect(rows.map((r) => [r.node.value, r.level, r.posInSet, r.setSize])).toEqual([

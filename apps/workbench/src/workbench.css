@@ -1307,6 +1307,7 @@
 
   .scr-tl-state {
     display: grid;
+    inline-size: max-content; /* So the column has its button's width (#387). */
     justify-items: start;
     gap: var(--datum-space-4);
   }
@@ -1346,7 +1347,8 @@
       border-block-start: 0;
     }
 
-    .scr-tl-table td {
+    .scr-tl-table td,
+    .scr-tl-table td:not(:has(> textarea)) {
       display: block;
       padding: 0;
       inline-size: auto !important;
@@ -1367,7 +1369,8 @@
       box-shadow: inset var(--datum-stroke-active) 0 0 var(--datum-selection-indicator);
     }
 
-    .scr-tl-table tr[aria-current='true'] > td {
+    .scr-tl-table tr[aria-current='true'] > td,
+    .scr-tl-table tr[aria-current='true'] > td:first-child {
       background: transparent;
       box-shadow: none;
     }
@@ -1745,6 +1748,25 @@
 
   .scr-lg-status {
     grid-area: status;
+  }
+
+  /* Too narrow for the two side by side: the diagram above the properties, each scrolling by itself, so an
+     edit still shows in the diagram (decisions/0087, #387). In a low window the stage scrolls. */
+  @container (inline-size < 40rem) {
+    .scr-lg {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(9rem, 2fr) minmax(14rem, 3fr) max-content;
+      grid-template-areas: 'canvas' 'dock' 'status';
+      row-gap: var(--datum-space-8);
+    }
+
+    .scr-lg-canvas {
+      padding: var(--datum-space-12);
+    }
+
+    .scr-lg-dock-note {
+      display: none; /* The dock has the screen's width here. */
+    }
   }
 
   /* The label | field grid of Identifier and Name, on the property grid's label column. */

@@ -19,6 +19,9 @@ break the contract, and this file says how to migrate. See
 - At touch density a side seam's hit area no longer covers the start of the first tab in the dock beside it: the tab row
   starts 8px in (#386). At the other densities nothing moves.
 - A control that a key scrolls to in a `Panel`'s body or a dock's tab keeps its whole focus ring (#386).
+- A long name in a list or tree row has the row's width: its meta goes under it where the two do not fit side by side
+  (#387, `docs/decisions/0087`). A row where they fit is as it was, and so is an item with a `description`.
+  A meta of up to four characters, such as "G1", stays beside the name: plain HTML marks it with `data-short`.
 
 ### Documentation
 

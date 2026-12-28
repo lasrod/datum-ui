@@ -67,6 +67,55 @@ export default async function narrowWindowChecks({ hash, check, open }) {
   check('narrow windows: in a low window the bar scrolls away with the page', low.at > 0 && low.bar < 0, JSON.stringify(low));
   await page.context().close();
 
+  // Case languages (#387, decisions/0087): the diagram beside the properties, and above them where there is no room.
+  for (const [fixture, locale] of [['normal', 'en'], ['stress', 'ja']]) {
+    const lg = await open(hash({ page: 'screen-languages', fixture, locale }), { viewport: { width: 1200, height: 844 } });
+    const read = () => lg.evaluate(() => {
+      const [canvas, dock] = ['.scr-lg-canvas', '.scr-lg-dock'].map((s) => document.querySelector(s).getBoundingClientRect());
+      const field = document.querySelector('[data-testid="name"]');
+      const at = field.getBoundingClientRect();
+      return { canvas: [canvas.width, canvas.height].map(Math.round), dock: [dock.width, dock.height].map(Math.round), above: canvas.bottom <= dock.top, beside: canvas.right <= dock.left,
+        focus: document.activeElement === field, value: field.value, caret: field.selectionStart, seen: at.top >= dock.top && at.bottom <= dock.bottom };
+    });
+    const name = lg.getByTestId('name');
+    await name.fill('G2_brake_system_acceptance_identifier_2026');
+    await name.evaluate((el) => el.setSelectionRange(3, 3));
+    const wide = await read();
+    await lg.setViewportSize({ width: 390, height: 844 });
+    await settled(lg);
+    const narrow = await read();
+    await name.press('Enter');
+    const shown = await lg.getByTestId('diagram-node').innerText();
+    await lg.setViewportSize({ width: 1200, height: 844 });
+    await settled(lg);
+    const back = await read();
+    check(`case languages (${fixture}, ${locale}): at 390px the diagram is above the properties, both in view, and the focus, the text and the caret stay`,
+      wide.beside && narrow.above && narrow.canvas[0] > 300 && narrow.canvas[1] >= 144 && narrow.dock[0] === narrow.canvas[0] && narrow.dock[1] >= 224
+        && narrow.focus && narrow.seen && narrow.value === wide.value && narrow.caret === 3 && shown.includes(wide.value) && back.beside && back.focus,
+      JSON.stringify({ wide, narrow, back, shown }));
+    await lg.setViewportSize({ width: 320, height: 256 });
+    await settled(lg);
+    const canvas = lg.locator('.scr-lg-canvas');
+    await canvas.focus();
+    await lg.keyboard.press('End');
+    await lg.waitForTimeout(400);
+    const keyed = await canvas.evaluate((el) => ({ focused: document.activeElement === el, at: el.scrollTop, most: el.scrollHeight - el.clientHeight, ring: getComputedStyle(el).outlineStyle }));
+    check(`case languages (${fixture}, ${locale}): at 400% zoom a key scrolls the diagram, with a focus ring`, keyed.focused && keyed.most > 0 && keyed.at > 0 && keyed.ring !== 'none', JSON.stringify(keyed));
+    await lg.context().close();
+  }
+
+  // The translation rows (#387): one bar on the selected row, and a button inside its column.
+  for (const [width, density] of [[390, 'compact'], [900, 'touch'], [1440, 'touch']]) {
+    const tl = await open(hash({ page: 'screen-translation', locale: 'ja', density }), { viewport: { width, height: 900 } });
+    const got = await tl.locator('.scr-tl-table').evaluate((table) => {
+      const row = table.querySelector('tr[aria-current="true"]');
+      return { bars: [row, ...row.children].filter((el) => getComputedStyle(el).boxShadow !== 'none').length,
+        past: Math.max(...[...table.querySelectorAll('td button')].map((el) => el.getBoundingClientRect().right - el.closest('td').getBoundingClientRect().right)) };
+    });
+    check(`translation rows (${width}px, ${density}): one bar on the selected row, and its button inside the column`, got.bars === 1 && got.past <= 0, JSON.stringify(got));
+    await tl.context().close();
+  }
+
   const listed = await open(hash({ page: 'compositions', nav: 'open' }), { viewport: { width: 360, height: 800 } });
   const at = await listed.evaluate(() => { const [nav, main] = ['.wb-nav', '.wb-main'].map((s) => document.querySelector(s).getBoundingClientRect()); return { over: nav.bottom <= main.top, nav: Math.round(nav.width), main: Math.round(main.width) }; });
   check('narrow windows: the open page list is over the page, which keeps the window\'s width', at.over && at.main === 360, JSON.stringify(at));
