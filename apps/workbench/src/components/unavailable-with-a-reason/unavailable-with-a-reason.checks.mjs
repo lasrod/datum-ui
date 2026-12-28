@@ -162,6 +162,21 @@ export default async function unavailableWithAReasonChecks({ hash, studio, check
     const actions = menuDemo.getByRole('button', { name: 'Actions' });
     await actions.focus();
     await page.keyboard.press('Enter');
+    // What there is as the item takes focus, kept by the page itself: the tip comes 300ms later, and a slow machine
+    // can take longer than that to answer a question from here.
+    await page.evaluate(() => {
+      window.__atFocus = null;
+      const kept = () => setTimeout(() => {
+        const item = document.activeElement?.textContent ?? '';
+        if (window.__atFocus || !item.startsWith('Paste')) return;
+        document.removeEventListener('focusin', kept);
+        window.__atFocus = {
+          tip: [...document.querySelectorAll('.datum-tooltip[role="tooltip"]')].find((t) => !t.hasAttribute('data-reason'))?.textContent ?? null,
+          region: document.querySelector('.datum-popover[data-kind="menu"]:not(.wb-static-overlay) > [role="status"]')?.textContent ?? null,
+        };
+      });
+      document.addEventListener('focusin', kept);
+    });
     await page.keyboard.press('ArrowDown');
     // Open menus only: the page draws whole menus in place too, on the same surface.
     const openMenus = page.locator('.datum-popover:not(.wb-static-overlay) [role="menu"]');
@@ -172,7 +187,9 @@ export default async function unavailableWithAReasonChecks({ hash, studio, check
     });
     const region = () => page.evaluate(() => document.querySelector('.datum-popover[data-kind="menu"]:not(.wb-static-overlay) > [role="status"]')?.textContent ?? null);
     check('menu reason: the unavailable item takes focus, with no line under its name', await paste.evaluate((el) => el === document.activeElement && !el.querySelector('.datum-menu-item-note')));
-    check('menu reason: nothing shows at once on focus, and the region is in the popover, empty', (await beside()) === null && (await region()) === '');
+    const atFocus = await page.waitForFunction(() => window.__atFocus, null, { timeout: 5000 }).then((found) => found.jsonValue(), () => null);
+    check('menu reason: nothing shows at once on focus, and the region is in the popover, empty',
+      atFocus?.tip === null && atFocus.region === '', JSON.stringify(atFocus));
     await page.keyboard.press('Enter');
     await page.waitForTimeout(60);
     const chosen = await beside();
