@@ -121,13 +121,13 @@ export default async function taskJourneys({ check, engine, hash, open, skip }) 
     });
     const dark = await ground();
     await page.evaluate(() => { location.hash = location.hash.replace('theme=dark', 'theme=light'); });
-    // Until the ground is drawn again, opaque and no longer the dark one: the canvas is still the dark one for a
-    // moment after the hash changes, which a slower engine (WebKit) showed as an unchanged ground (#63).
-    await page.waitForFunction((before) => {
+    // The ground once it is drawn again, opaque and no longer the dark one. Read in the same step as the wait: a
+    // second read could meet a canvas that is blank again, and a slow machine needs more than 3 s (#63, #390).
+    const light = await page.waitForFunction((before) => {
       const data = document.querySelector('.wb-diagram-main canvas')?.getContext('2d').getImageData(2, 2, 1, 1).data;
-      return data?.[3] === 255 && `${data[0]},${data[1]},${data[2]}` !== before;
-    }, dark, { timeout: 3000 }).catch(() => {});
-    const light = await ground();
+      const now = data?.[3] === 255 && `${data[0]},${data[1]},${data[2]}`;
+      return now && now !== before ? now : null;
+    }, dark, { timeout: 15000 }).then((found) => found.jsonValue(), ground);
     check('diagram: a theme change redraws the canvas in the new theme', dark === '21,24,25' && light === '243,243,236', `${dark} → ${light}`);
 
     // A redraw after the pixel ratio changes uses the new ratio, not the one read at the last theme
