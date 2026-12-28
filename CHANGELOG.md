@@ -23,6 +23,10 @@ break the contract, and this file says how to migrate. See
   (#387, `docs/decisions/0087`). A row where they fit is as it was, and so is an item with a `description`.
   A meta of up to four characters, such as "G1", stays beside the name: plain HTML marks it with `data-short`.
 
+- A primary button's pressed fill is told apart from its hover, in both palettes and themes (#388, `docs/decisions/0088`).
+- A `Select`'s open list takes the direction of its field, from the page's `dir` or one nearer, and not from the
+  interface locale (#388). A `Field`'s suggestions already did.
+
 ### Documentation
 
 - A bar of a product's own in a `Workspace`'s centre header needs a toolbar's padding, or the centre's round edge cuts

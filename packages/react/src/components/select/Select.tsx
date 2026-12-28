@@ -307,7 +307,7 @@ export function Select<V extends string>({
           </Text>
         ) : null}
         <AriaPopover {...root} className="datum-popover" data-kind="listbox" placement={rtl !== (direction === 'rtl') ? 'bottom end' : 'bottom start'} offset={OVERLAY_OFFSET}>
-          <AriaListBox ref={list} className="datum-select-list" {...listBehaviour}>
+          <AriaListBox ref={list} dir={rtl ? 'rtl' : 'ltr'} className="datum-select-list" {...listBehaviour}>
             {grouped
               ? groups.map((group, i) => (
                 <ListBoxSection key={i} id={`section-${i}`} className="datum-select-section" aria-label={group.title ? undefined : group.label}>

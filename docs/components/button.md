@@ -22,6 +22,7 @@ per task group. Its own states:
 - **Toggle on** (`aria-pressed="true"`): the selected look, not the action fill.
 - **Loading** (`aria-busy`): the spinner after 300 ms, in the same width; clicks are ignored.
 - **Unavailable** (`aria-disabled`): it keeps its Tab stop, and says why on hover, focus and a press.
+- **Pressed**, primary: well past hover, the same way, darker in light and paler in dark (`decisions/0088`).
 - **Menu open** (`aria-expanded="true"` on a menu button): the pressed surface. The chevron does not turn.
 
 The Button block on the Components page shows every state in a matrix.

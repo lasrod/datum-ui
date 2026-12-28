@@ -261,12 +261,10 @@ those listed in `interact.mjs`'s `NOT_IN`. What such an item still asks for is a
 - **Numbers in other text, right to left (#63):** a quantity's value and input and a chart's values are left-to-right
   isolates (decisions/0074), so a sign and digit groups keep their order, as is a number in an end-aligned table cell.
   A grouped number inside a sentence is not: the product isolates it with `<bdi dir="ltr">`.
-- **A `Select`'s open list where only the page's `dir` is right to left (#63):** the list takes its direction from the
-  interface locale, so an Arabic interface is right, and `dir="rtl"` with an English locale has it left to right. A
+- **A menu where only the page's `dir` is right to left (#388):** a `Menu`, `MenuBar`, `FieldMenu` or `ContextMenu` takes its
+  direction from the interface locale, so an Arabic interface is right, and `dir="rtl"` with an English locale has it
+  left to right. Its submenus' arrow keys follow the locale too, and must turn with it. A `Select`'s list and a
   `Field`'s suggestions take the field's direction.
-- **Primary pressed state:** it looks almost the same as hover (`color-mix` derived); it
-  should get its own token or a clearer step.
-
 - **Tab panels** always take a Tab stop, even when they hold focusable content.
 - **Geodata viewer:** the selected area is named in its readout, but not on the map, and its
   overlays have a border where the Studio's camera dock has none. Settle one overlay rule.
