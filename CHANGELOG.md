@@ -13,6 +13,12 @@ break the contract, and this file says how to migrate. See
   of a product's own in a dialog needs `position: relative`, as the contract now says.
 - A `StatusBarButton` whose label wraps takes a 24px row for each line, with its tone's shape on the first, as a
   message does (#382). One on a single line is as it was.
+- A `Workspace` that changes its arrangement for the room it has keeps each `Section` open or closed as it was, and with
+  it the focus, which went to another control when the sections had changed (#386). A section is known by its title: two
+  with the same title in one view need `open`. A quantity being typed keeps its caret or selection too.
+- At touch density a side seam's hit area no longer covers the start of the first tab in the dock beside it: the tab row
+  starts 8px in (#386). At the other densities nothing moves.
+- A control that a key scrolls to in a `Panel`'s body or a dock's tab keeps its whole focus ring (#386).
 
 ### Documentation
 

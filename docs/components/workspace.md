@@ -50,7 +50,8 @@ No pattern of its own: its parts' patterns, the WAI-ARIA window splitter on each
 | Enter, Space on Hide | Closes the dock or hides the view; focus goes to the rail button of the view that was on |
 | Enter, Space on a rail button | Opens the dock on that view, or shows it; focus goes to its tab or Hide |
 
-A tier change keeps focus in its view, on the same control (#153, #200). `ref.focus(dock)` moves focus into a dock
+A tier change keeps focus in its view, on the same control, with a text's caret or selection (#153, #200), and each
+`Section` open or closed as it was, known by its title (#386). What is typed is kept where the product holds it. `ref.focus(dock)` moves focus into a dock
 the application opened; `ref.showView` and `ref.hideView` move none. `WorkspaceSizes` is the route that needs no
 dragging: steppers the product hosts in its own dialog or menu.
 

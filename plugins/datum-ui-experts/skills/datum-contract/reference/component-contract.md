@@ -477,7 +477,8 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   for, so a smaller window takes the room back from the panels, and gives it back when it grows.
 - Opening or closing a panel moves focus to the control that replaced the one pressed.
 - State that must outlive a layout change, such as an open confirmation, lives above the tier
-  split, so resizing a window never closes a question.
+  split, so resizing a window never closes a question. A `Workspace` draws its views anew at another tier: it keeps the
+  focus, a text's caret and which sections are open (#386), and the product keeps what was typed and what is selected.
 
 ### Workspace
 

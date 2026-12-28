@@ -964,8 +964,24 @@
 
   /* The telemetry region: charts fill it, and it scrolls only below their minimums. */
   .scr-studio-charts {
+    /* The charts fold their headers by this height, so what does not fit overflows it, and its end padding with it. */
     block-size: 100%;
     padding: var(--datum-space-4) var(--datum-space-12) var(--datum-space-8);
+  }
+
+  /* The scroll then goes on past the last plot by the reach of its focus ring, which it would cut (#386). Out of the
+     flow, so no plot is a pixel shorter where they fit. */
+  .scr-studio-charts .datum-chart-stack > .datum-chart:last-child {
+    position: relative;
+  }
+
+  .scr-studio-charts .datum-chart-stack > .datum-chart:last-child::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    inline-size: var(--datum-stroke-structural);
+    block-size: var(--datum-focus-reach);
   }
 
   .scr-section-note {
