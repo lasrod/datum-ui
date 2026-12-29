@@ -4,7 +4,15 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.6.5
+
+Fixes since 0.6.4, most of them for the keyboard, screen readers and narrow windows. Two of them can need a change in a
+product: a scroll area of its own in a `Dialog` needs `position: relative`, and an override of a chosen segment's edge
+needs `background-image` in place of `box-shadow`. Rows with long names, and a pressed primary button, look different.
+
+VoiceOver in Safari has been heard on five components, by an automatic capture and not by a person, and none of those
+passes is complete. NVDA, a touch device, Windows contrast themes and a Japanese input method remain open (#63). The
+release tag is `v0.6.5` and the npm dist-tag is `latest`.
 
 ### Fixed
 
@@ -26,7 +34,6 @@ break the contract, and this file says how to migrate. See
 - A long name in a list or tree row has the row's width: its meta goes under it where the two do not fit side by side
   (#387, `docs/decisions/0087`). A row where they fit is as it was, and so is an item with a `description`.
   A meta of up to four characters, such as "G1", stays beside the name: plain HTML marks it with `data-short`.
-
 - A primary button's pressed fill is told apart from its hover, in both palettes and themes (#388, `docs/decisions/0088`).
 - VoiceOver says an unavailable control's reason, and a `QuantityField`'s problem, on each press and not only the first
   (#411). The hidden region is empty for 200 ms before the same words are put back.
