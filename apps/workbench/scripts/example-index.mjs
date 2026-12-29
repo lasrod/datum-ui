@@ -63,9 +63,14 @@ export default async function exampleIndexChecks({ hash, check, open }) {
   check('example index: another page has its own index, and drops the example from the address', !other.address.includes('example=') && other.first === 'Playback strip' && other.typed === '', JSON.stringify(other));
   await page.context().close();
 
-  const both = await open(hash({ page: 'components', theme: 'both', example: 'dialog' }), { viewport: { width: 1600, height: 1000 } });
-  await reached(both, 'dialog');
-  const twice = await both.evaluate(() => ({ stage: [...document.querySelectorAll('.wb-stage')].findIndex((s) => s.contains(document.activeElement)), options: document.querySelectorAll('.wb-index [role="option"]').length }));
-  check('example index: a link with both themes opens the first, and the index lists each once', twice.stage === 0 && twice.options === listed.blocks, JSON.stringify(twice));
+  // On Compositions: Components twice over is some 23,000 elements, which Firefox on GitHub did not draw in 30 s.
+  const both = await open(hash({ page: 'compositions', theme: 'both', example: 'diagram-workspace' }), { viewport: { width: 1600, height: 1000 } });
+  await reached(both, 'diagram-workspace');
+  const twice = await both.evaluate(() => {
+    const stages = [...document.querySelectorAll('.wb-stage')];
+    return { stage: stages.findIndex((s) => s.contains(document.activeElement)), blocks: stages.map((s) => s.querySelectorAll('[data-example-id]').length), options: document.querySelectorAll('.wb-index [role="option"]').length };
+  });
+  check('example index: a link with both themes opens the first, and the index lists each once',
+    twice.stage === 0 && twice.blocks.length === 2 && twice.options > 1 && twice.blocks.every((n) => n === twice.options), JSON.stringify(twice));
   await both.context().close();
 }
