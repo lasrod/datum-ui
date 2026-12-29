@@ -105,3 +105,16 @@ export async function tabTo({ page, press, heard }, example, name, { nth = 0, ro
   await press('tab');
   return heard();
 }
+
+/** Focuses the Tab stop before the first `selector` of an example, to read on from there in browse mode. */
+export async function before({ page, heard }, example, selector) {
+  const missing = await page.evaluate(([id, wanted]) => {
+    const to = document.querySelector(`[data-example-id="${id}"]`)?.querySelector(wanted);
+    if (!to) return `nothing matches ${wanted}`;
+    const stops = [...document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')]
+      .filter((e) => e.tabIndex >= 0 && !e.disabled && !e.closest('[inert]') && e.getClientRects().length > 0);
+    stops.filter((e) => e.compareDocumentPosition(to) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1)?.focus();
+    return '';
+  }, [example, selector]);
+  return missing ? [`!${missing}`] : heard();
+}

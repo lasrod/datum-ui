@@ -18,6 +18,12 @@ jobs:
   listen:
     runs-on: windows-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [button, unavailable-with-a-reason, tree, table, field]
+    env:
+      COMPONENT: ${{ matrix.component }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,4 +54,4 @@ jobs:
           sleep 5
           cd ../..
           node -e "console.log(require('os').version(), require('os').release())"
-          node apps/workbench/scripts/nvda/run.mjs --nvda "$RUNNER_TEMP/nvda/nvda.exe"
+          node apps/workbench/scripts/nvda/run.mjs --nvda "$RUNNER_TEMP/nvda/nvda.exe" --only "$COMPONENT"
