@@ -8,7 +8,10 @@ export async function timeAfterMove(page, selector, shown, x, y) {
   await page.evaluate(([what, want]) => {
     window.datumChange = new Promise((done) => {
       let moved = null;
-      window.addEventListener('pointermove', () => { moved = performance.now(); }, { capture: true, once: true });
+      // A move sends out and over before move itself, and what is timed starts at those: a machine that pauses between
+      // them would otherwise read a delay as shorter than it was (188 ms of 200, in Firefox on GitHub).
+      const start = () => { moved ??= performance.now(); };
+      for (const type of ['pointerout', 'pointerover', 'pointermove']) window.addEventListener(type, start, { capture: true, once: true });
       const armed = performance.now();
       const look = () => {
         const now = performance.now();
