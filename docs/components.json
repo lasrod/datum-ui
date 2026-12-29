@@ -41,7 +41,10 @@
       "contract": ["Emphasis", "States"],
       "decisions": ["0007", "0062", "0070"],
       "keyboard": { "native": "<button>" },
-      "screenReaders": []
+      "screenReaders": [
+        { "reader": "VoiceOver", "version": "macOS 26.7.3", "browser": "Safari 27.2", "platform": "macOS 26.7.3", "datum": "0.6.4 and later changes", "date": "2026-12-30", "record": "docs/screen-readers/button-voiceover-2026-12-30.md",
+          "tasks": { "1": "pass", "2": "pass", "3": "pass", "4": "pass", "5": "pass", "6": "pass", "7": "pass", "8": "pass", "9": "pass", "10": "pass", "11": "not tried", "12": "pass" } }
+      ]
     },
     {
       "name": "Field",
@@ -76,7 +79,10 @@
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "list-end action: adding moves focus into the first field of the new item, whose label is the announcement" },
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "list-end action: Escape on the empty new item removes it and puts focus back on the action" }
       ],
-      "screenReaders": []
+      "screenReaders": [
+        { "reader": "VoiceOver", "version": "macOS 26.7.3", "browser": "Safari 27.2", "platform": "macOS 26.7.3", "datum": "0.6.4 and later changes", "date": "2026-12-30", "record": "docs/screen-readers/field-voiceover-2026-12-30.md",
+          "tasks": { "1": "pass", "2": "pass", "3": "pass", "4": "not tried", "5": "pass", "6": "not tried", "7": "pass", "8": "pass", "9": "not tried", "10": "pass", "11": "pass", "12": "pass", "13": "not tried", "14": "pass", "15": "pass" } }
+      ]
     },
     {
       "name": "Checkbox",
@@ -279,7 +285,10 @@
         { "in": "apps/workbench/src/components/tree/tree.checks.mjs", "label": "tree part: Alt+↓ returns to the row" },
         { "in": "packages/react/src/components/tree/Tree.test.tsx", "label": "moves to the part with Alt+Up" }
       ],
-      "screenReaders": []
+      "screenReaders": [
+        { "reader": "VoiceOver", "version": "macOS 26.7.3", "browser": "Safari 27.2", "platform": "macOS 26.7.3", "datum": "0.6.4 and later changes", "date": "2026-12-30", "record": "docs/screen-readers/tree-voiceover-2026-12-30.md",
+          "tasks": { "1": "not tried", "2": "not tried", "3": "not tried", "4": "not tried", "5": "not tried", "6": "not tried", "7": "not tried", "8": "not tried", "9": "not tried", "10": "not tried", "11": "not tried" } }
+      ]
     },
     {
       "name": "Table",
@@ -306,7 +315,10 @@
         { "in": "packages/react/src/components/table/TableList.test.tsx", "label": "goes along every reference of the row in reading order, across cells, and back with Escape" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table list: F2 and End reach the last reference of the last row" }
       ],
-      "screenReaders": []
+      "screenReaders": [
+        { "reader": "VoiceOver", "version": "macOS 26.7.3", "browser": "Safari 27.2", "platform": "macOS 26.7.3", "datum": "0.6.4 and later changes", "date": "2026-12-30", "record": "docs/screen-readers/table-voiceover-2026-12-30.md",
+          "tasks": { "1": "not tried", "2": "not tried", "3": "not tried", "4": "not tried", "5": "not tried", "6": "not tried", "7": "not tried", "8": "pass", "9": "pass", "10": "not tried", "11": "not tried", "12": "not tried", "13": "not tried" } }
+      ]
     },
     {
       "name": "Property grid",
@@ -399,7 +411,10 @@
         { "in": "apps/workbench/src/components/unavailable-with-a-reason/unavailable-with-a-reason.checks.mjs", "label": "menu reason: an arrow key moves on and closes it" },
         { "in": "packages/react/src/components/unavailable-with-a-reason/Reason.test.tsx", "label": "closes on Escape, which goes no further, and empties the region" }
       ],
-      "screenReaders": []
+      "screenReaders": [
+        { "reader": "VoiceOver", "version": "macOS 26.7.3", "browser": "Safari 27.2", "platform": "macOS 26.7.3", "datum": "0.6.4 and later changes", "date": "2026-12-30", "record": "docs/screen-readers/unavailable-with-a-reason-voiceover-2026-12-30.md",
+          "tasks": { "1": "pass", "2": "pass", "3": "pass", "4": "pass", "5": "pass", "6": "pass", "7": "pass", "8": "pass", "9": "pass", "10": "pass", "11": "not tried", "12": "not tried" } }
+      ]
     },
     {
       "name": "Status",
