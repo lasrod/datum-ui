@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, type ComponentPropsWithRef, type ElementType } from 'react';
 import type { PaletteName } from '@assurance-forge/datum-tokens';
 import { cx } from './internal';
+import { useOptionTab } from './optionTab';
 
 export type Theme = 'light' | 'dark';
 /** The product's colours (decisions/0063): `moss`, the default, or `blue`. */
@@ -27,9 +28,11 @@ const RootContext = createContext<RootSettings>({});
 
 /**
  * The attributes an overlay needs. Overlays render in a portal, outside the root
- * that would otherwise give them their theme, palette, density and language.
+ * that would otherwise give them their theme, palette, density and language. Every component
+ * with an overlay calls it, so it also has Option+Tab stay in one (optionTab.ts).
  */
 export function useOverlayRoot() {
+  useOptionTab();
   const { theme, palette, density, lang, dir } = useContext(RootContext);
   return { 'data-datum': '', 'data-datum-theme': theme, 'data-datum-palette': palette, 'data-datum-density': density, lang, dir };
 }
