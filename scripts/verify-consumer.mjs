@@ -33,7 +33,9 @@ if (!existsSync(resolve(release, 'manifest.json'))) {
 const manifest = JSON.parse(readFileSync(resolve(release, 'manifest.json'), 'utf8'));
 console.log(`Verifying ${version} from ${manifest.commit.slice(0, 7)}${manifest.dirty ? ' (dirty)' : ''}`);
 
-const base = mkdtempSync(join(tmpdir(), 'datum-consumer-'));
+// The folder's full name: GitHub's is short (RUNNER~1), and Vite 6 reads a file by either name, by when Windows answers
+// `net use`. React by two names is two Reacts, and hooks fail.
+const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'datum-consumer-')));
 if (base.startsWith(root)) throw new Error('The consumer must be outside the repository.');
 let failed = 0;
 const check = (name, ok, detail = '') => {
