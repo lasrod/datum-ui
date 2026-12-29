@@ -15,10 +15,14 @@ import { PropertyGrid, PropertyRow } from '../../components/property-grid/Proper
 import { ToolbarSpacer } from '../../components/toolbar/Toolbar';
 import { Tooltip } from '../../components/tooltip/Tooltip';
 import { Tabs } from '../../components/tabs/Tabs';
-import { tabbables } from '../../interaction';
 import { Rail, Splitter } from '../../components/splitter-and-rail/Splitter';
 import { cx } from '../../internal';
 import { SectionMemory, SectionMemoryContext } from '../../sectionMemory';
+import {
+  activeView, arrange, dockBounds, findView, heldBefore, hiddenAsDrawn, hostFor, hostsOf, isStacked, round, shownViews, tierFor, viewBounds,
+  VIEW_MIN, type Host, type Measured, type Position,
+} from './arrangement';
+import { heldNow, OVERLAYS, returnFocus, standsFor, type Held, type StandIn } from './tierFocus';
 
 export type WorkspaceDockId = 'start' | 'end' | 'bottom';
 export type WorkspaceTier = 'wide' | 'medium' | 'narrow';
@@ -197,103 +201,9 @@ export type WorkspaceProps = {
   ref?: Ref<WorkspaceHandle>;
 };
 
-/** A dock as one tier shows it: one product dock, or several merged into one. */
-interface Host {
-  id: WorkspaceDockId;
-  name: string;
-  nameInText: string;
-  views: WorkspaceView[];
-  arrangement?: 'tabs' | 'stacked';
-  activeView?: string;
-  onActiveViewChange?: (id: string) => void;
-  min: number;
-  icons: { hide: ReactNode; show: ReactNode };
-  className?: string;
-  /** Holds the views of several docks at this tier. */
-  merged?: boolean;
-}
-
-type Position = 'start' | 'end' | 'bottom';
-type Arrangement = Partial<Record<Position, Host>>;
-
-const asHost = (id: WorkspaceDockId, dock: WorkspaceDock): Host => ({ ...dock, id, nameInText: dock.nameInText ?? dock.name });
-
-/**
- * Merges docks that no longer fit beside the centre. The end dock leads, because it usually
- * holds the subject's properties, which a tier opens on; then the start dock, then the bottom.
- */
-function merge(id: WorkspaceDockId, docks: Array<[WorkspaceDockId, WorkspaceDock | undefined]>, name: () => [string, string]): Host | undefined {
-  const present = docks.filter((entry): entry is [WorkspaceDockId, WorkspaceDock] => !!entry[1]);
-  const host = present.find(([dockId]) => dockId === id) ?? present[0];
-  if (!host) return undefined;
-  const merged = asHost(host[0], host[1]);
-  if (present.length === 1) return merged;
-  const [title, inText] = name();
-  return { ...merged, name: title, nameInText: inText, views: present.flatMap(([, dock]) => dock.views), merged: true };
-}
-
-/** Below the wide tier a dock's views are tabs, whether or not it merged with another. */
-const asTabs = (host: Host | undefined): Host | undefined => host && { ...host, arrangement: 'tabs' };
-
-function arrange(tier: WorkspaceTier, docks: Pick<WorkspaceProps, 'start' | 'end' | 'bottom'>, copy: WorkspaceCopy): Arrangement {
-  const { start, end, bottom } = docks;
-  if (tier === 'wide') {
-    return { start: start && asHost('start', start), end: end && asHost('end', end), bottom: bottom && asHost('bottom', bottom) };
-  }
-  if (tier === 'medium') {
-    const side = merge('end', [['end', end], ['start', start]], () => [copy.sideDock, copy.sideDockInText]);
-    return { [side?.id === 'start' ? 'start' : 'end']: asTabs(side), bottom: asTabs(bottom && asHost('bottom', bottom)) };
-  }
-  const all = merge('bottom', [['end', end], ['start', start], ['bottom', bottom]], () =>
-    bottom ? [bottom.name, bottom.nameInText ?? bottom.name] : [copy.sideDock, copy.sideDockInText]);
-  return { bottom: asTabs(all) };
-}
-
-/** Where focus goes when a tier change removes it, in order: the subject, then a view. */
-const RESCUE = ['[data-tier-focus]', '[role="tab"][aria-selected="true"]', '.datum-quantity-input', '.datum-input', '.datum-list-item[tabindex="0"]', '[data-workspace-show]', '.datum-button[tabindex="0"]'];
-/** What the workspace puts in a dock itself: the rest of a dock's Tab stops are its view's, the same at every tier. */
-const ITS_HIDE = '[data-workspace-hide], [data-workspace-hide-view]';
-const ITS_TAB = '.datum-workspace-tabs > .datum-tabs-bar [role="tab"]';
-const ITS_OWN = `${ITS_HIDE}, ${ITS_TAB}, .datum-workspace-tabs > .datum-tab-panel`;
-const controlsOf = (box: Element) => tabbables(box).filter((element) => !element.matches(ITS_OWN));
-/** What had the focus in a dock: a view's control, by its place among the view's Tab stops, the tab, or Hide. */
-interface Held { view: string; on: 'control' | 'tab' | 'hide'; index: number; element: Element }
-
-/** A text field drawn anew keeps its caret or selection, where it holds the same text. The old one still says where. */
-function sameCaret(from: Element, to: Element) {
-  const isText = (element: Element): element is HTMLInputElement | HTMLTextAreaElement => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
-  if (from === to || !isText(from) || !isText(to) || from.selectionStart === null || to.selectionStart === null) return;
-  const { value, selectionStart, selectionEnd, selectionDirection } = from;
-  const give = () => {
-    if (to.value !== value) return false;
-    to.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? undefined);
-    return true;
-  };
-  // A quantity shows its decimals until it has the focus, and what was typed after: 267.0, then 267 (#386).
-  if (!give()) requestAnimationFrame(() => { if (document.activeElement === to) give(); });
-}
-
-/** Focus in an overlay counts as inside: an overlay is portalled out of the workspace. */
-const OVERLAYS = '.datum-popover, .datum-dialog-scrim';
-
-interface Box { size: number; min: number }
-interface Measured {
-  /** `fits`: the CSS gives the dock its content's height and hides its splitter. */
-  docks: Partial<Record<WorkspaceDockId, Box & { fits?: true }>>;
-  /** The views showing in stacked docks, by id, along their dock. */
-  views: Record<string, Box>;
-  surface: { inline: number; block: number; minInline: number; minBlock: number };
-}
 const NOTHING: Measured = { docks: {}, views: {}, surface: { inline: 0, block: 0, minInline: 0, minBlock: 0 } };
 
 const remOf = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-const round = (value: number) => Math.round(value * 100) / 100;
-/** A stacked view's minimum along its dock, in rem, when the CSS gives none to read. */
-const VIEW_MIN = 8;
-/** An element of this workspace, not of one nested inside it. */
-const byAttribute = (root: Element, attribute: string, value: string) =>
-  [...root.querySelectorAll<HTMLElement>(`[${attribute}]`)]
-    .find((element) => element.getAttribute(attribute) === value && element.closest('.datum-workspace') === root);
 const STACK_VIEWS = ':scope > .datum-workspace-dock > .datum-workspace-stack > .datum-workspace-stack-view';
 const lengthOf = (value: string, rem: number) => {
   const px = parseFloat(value);
@@ -346,28 +256,12 @@ export function Workspace({
   const [mergedViews, setMergedViews] = useState<string[]>([]);
   const hadFocus = useRef(false);
   const held = useRef<Held | null>(null);
-  // What a tier change put on the button that stands for a view, for the next change to give back (#200).
-  const standIn = useRef<{ element: Element; was: Held } | null>(null);
+  const standIn = useRef<StandIn | null>(null);
   const arranged = arrange(tier, { start, end, bottom }, copy);
-  const hosts = (['start', 'end', 'bottom'] as const).flatMap((position) => {
-    const host = arranged[position];
-    return host ? [{ position, host }] : [];
-  });
+  const hosts = hostsOf(arranged);
   const isOpen = (host: Host) => layout.open[host.id];
-  const isStacked = (host: Host) => host.arrangement === 'stacked' && host.views.length > 1;
-  /** The views a stacked dock shows. One always shows: an open dock is never empty. */
-  const shownOf = (host: Host) => {
-    const shown = host.views.filter((view) => !layout.hidden?.includes(view.id));
-    return shown.length > 0 ? shown : host.views.slice(0, 1);
-  };
-  // What is hidden, as it is drawn: a view that shows only because every view of its dock was
-  // listed is not hidden, so the next change does not hide it.
-  const hiddenNow = () => {
-    const kept = hosts.flatMap(({ host }) => (isStacked(host) && host.views.every((view) => layout.hidden?.includes(view.id)) ? host.views.slice(0, 1) : []));
-    return (layout.hidden ?? []).filter((id) => !kept.some((view) => view.id === id));
-  };
+  const shownOf = (host: Host) => shownViews(host, layout.hidden);
   const viewName = (host: Host, view: WorkspaceView) => view.nameInText ?? (typeof view.label === 'string' ? view.label : host.nameInText);
-  const axisOf = (position: Position) => (position === 'bottom' ? 'block' : 'inline');
 
   // The tier, from the width the workspace actually has: a comparison column is narrower
   // than the window. Because a tier change remounts regions, note whether focus was inside, and where.
@@ -384,29 +278,11 @@ export function Workspace({
   leaving.current = (next) => {
     if (next === tier) return;
     memories.current.forEach((memory) => memory.hold());
-    held.current = heldNow();
+    held.current = root.current && heldNow(root.current, hosts.map(({ host }) => host), isOpen, activeOf, standIn.current);
     const view = held.current?.view;
     const to = Object.values(arrange(next, { start, end, bottom }, copy)).find((host) => host?.views.some((other) => other.id === view));
     if (view !== undefined && to && isOpen(to) && !isStacked(to) && activeOf(to) !== view) select(to, view);
   };
-  function heldNow(): Held | null {
-    const active = document.activeElement;
-    const from = hosts.find(({ host }) => (dockElement(host.id) ?? railElement(host.id))?.contains(active))?.host;
-    if (!active || !from) return null;
-    // A rail button holds the focus for its view.
-    const view = !isOpen(from) ? (active as HTMLElement).dataset.workspaceRailView
-      : isStacked(from) ? active.closest<HTMLElement>('.datum-workspace-stack-view, .datum-workspace-stack > .datum-rail')?.dataset.view
-        : activeOf(from);
-    if (view === undefined) return null;
-    if (standIn.current?.element === active && standIn.current.was.view === view) return standIn.current.was;
-    const box = boxOf(from, view);
-    return {
-      view,
-      on: active.matches(ITS_HIDE) ? 'hide' : active.matches(ITS_TAB) ? 'tab' : 'control',
-      index: box ? controlsOf(box).indexOf(active as HTMLElement) : -1,
-      element: active,
-    };
-  }
   useLayoutEffect(() => {
     const element = root.current;
     if (!element) return;
@@ -415,7 +291,7 @@ export function Workspace({
       const active = document.activeElement;
       hadFocus.current = element.contains(active) || !!active?.closest(OVERLAYS);
       if (width <= 0) return;
-      const next = width >= wide ? 'wide' : width >= medium ? 'medium' : 'narrow';
+      const next = tierFor(width, { wide, medium });
       leaving.current(next);
       setTier(next);
     };
@@ -425,41 +301,13 @@ export function Workspace({
     return () => observer.disconnect();
   }, [wide, medium]);
 
-  // A tier change that dropped focus on <body>, or left it on an element React now uses for another view,
-  // hands it on, if it was inside at the time: to the same control of the same view, else that view's
-  // subject or first control, else what stands for the view (its tab, Hide or rail button). Where no view
-  // had it, to the first of RESCUE.
+  // The tier changed: the view that had the focus gets it back, if it was inside at the time.
   useEffect(() => {
     memories.current.forEach((memory) => memory.release());
     const was = held.current;
     held.current = null;
     if (!hadFocus.current) return;
-    const found = was && holding(was.view);
-    const box = found && (isStacked(found.host) || activeOf(found.host) === was.view) ? boxOf(found.host, was.view) : undefined;
-    const strayed = !!found && document.activeElement === was.element && !box?.contains(was.element);
-    if (document.activeElement !== document.body && !strayed) return;
-    if (found) {
-      const controls = box && was.on === 'control' ? controlsOf(box) : [];
-      const same = controls[was.index];
-      const kept = same?.tagName === was.element.tagName ? same : undefined;
-      const inside = kept
-        ?? (was.on === 'control' ? box?.querySelector<HTMLElement>('[data-tier-focus]') ?? controls[0] : undefined)
-        ?? (was.on === 'hide' ? box?.querySelector<HTMLElement>(ITS_HIDE) : undefined);
-      const target = inside ?? standsFor(found.host.id, was.view);
-      if (target) {
-        standIn.current = inside ? null : { element: target, was };
-        target.focus();
-        if (kept) sameCaret(was.element, kept);
-        return;
-      }
-    }
-    for (const selector of RESCUE) {
-      const target = root.current?.querySelector<HTMLElement>(selector);
-      if (target) {
-        target.focus();
-        return;
-      }
-    }
+    standIn.current = returnFocus(root.current, was, was ? holding(was.view)?.host : undefined, activeOf, standIn.current);
   }, [tier]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // What each region measures, read from the regions rather than from what was asked for:
@@ -532,33 +380,8 @@ export function Workspace({
     return () => observer.disconnect();
   }, [regionKey, tier]);
 
-  // Each dock may grow only by what the centre can give up.
-  const spare = {
-    inline: Math.max(0, measured.surface.inline - measured.surface.minInline),
-    block: Math.max(0, measured.surface.block - measured.surface.minBlock),
-  };
-  const boundsOf = (position: Position, host: Host) => {
-    const box = measured.docks[host.id];
-    const size = box?.size ?? 0;
-    if (box?.fits) return { size, min: size, max: size, fitsContent: true as const };
-    const min = box?.min ?? fallbackMin.current[host.id] ?? 0;
-    return { size, min, max: size + spare[axisOf(position)] };
-  };
-
-  // A seam moves the end of the view before it, so that view may grow only by what the views
-  // after it that flex can give up: the last one showing, and any that nobody has sized.
-  const flexes = (host: Host, view: WorkspaceView) => {
-    const shown = shownOf(host);
-    return shown[shown.length - 1] === view || (layout.viewSize?.[view.id] ?? null) === null;
-  };
-  const viewBoxOf = (view: WorkspaceView) => measured.views[view.id] ?? { size: 0, min: view.min ?? VIEW_MIN };
-  const viewBoundsOf = (host: Host, view: WorkspaceView) => {
-    const shown = shownOf(host);
-    const { size, min } = viewBoxOf(view);
-    const give = shown.slice(shown.indexOf(view) + 1).filter((other) => flexes(host, other))
-      .reduce((sum, other) => sum + Math.max(0, viewBoxOf(other).size - viewBoxOf(other).min), 0);
-    return { size, min, max: round(size + give) };
-  };
+  const boundsOf = (position: Position, host: Host) => dockBounds(position, host.id, measured, fallbackMin.current[host.id]);
+  const viewBoundsOf = (host: Host, view: WorkspaceView) => viewBounds(host, view, layout, measured.views);
   const showsNow = (host: Host, view: WorkspaceView) => isOpen(host)
     && (isStacked(host) ? shownOf(host).includes(view) : host.views.length === 1 || activeOf(host) === view.id);
   /** The views with a seam after them: all that show but the last. */
@@ -593,47 +416,12 @@ export function Workspace({
   // In a stacked dock the same holds for one view: its Hide, or the rail it left.
   const [focusTarget, setFocusTarget] = useState<{ dock: WorkspaceDockId; view?: string } | null>(null);
   useEffect(() => {
-    if (focusTarget) standsFor(focusTarget.dock, focusTarget.view)?.focus();
+    if (focusTarget && root.current) standsFor(root.current, focusTarget.dock, focusTarget.view)?.focus();
   }, [focusTarget]);
-  /** The control that stands for a dock or a view in it: the view's Hide, the selected tab, the dock's Hide, or a rail button. */
-  function standsFor(dock: WorkspaceDockId, view?: string): HTMLElement | null | undefined {
-    const element = root.current;
-    if (!element) return null;
-    const ofView = view === undefined ? undefined
-      : byAttribute(element, 'data-workspace-hide-view', view) ?? byAttribute(element, 'data-workspace-show-view', view);
-    return ofView
-      ?? element.querySelector<HTMLElement>(`:scope > .datum-workspace-dock[data-dock="${dock}"] [role="tab"][aria-selected="true"]`)
-      ?? byAttribute(element, 'data-workspace-hide', dock)
-      ?? (view === undefined ? undefined : byAttribute(element, 'data-workspace-rail-view', view))
-      ?? byAttribute(element, 'data-workspace-show', dock);
-  }
-  function dockElement(dock: WorkspaceDockId) {
-    return root.current?.querySelector<HTMLElement>(`:scope > .datum-workspace-dock[data-dock="${dock}"]`);
-  }
-  /** The rail a closed dock leaves. */
-  function railElement(dock: WorkspaceDockId) {
-    return root.current?.querySelector<HTMLElement>(`:scope > .datum-rail[data-dock="${dock}"]`);
-  }
-  /** Where a view is drawn: its block in a stacked dock, else its dock. */
-  function boxOf(host: Host, view: string) {
-    const dock = dockElement(host.id);
-    if (!dock || !isStacked(host)) return dock;
-    return [...dock.querySelectorAll<HTMLElement>(':scope > .datum-workspace-stack > .datum-workspace-stack-view')].find((block) => block.dataset.view === view);
-  }
-
-  // The dock that shows a product dock's views at this tier.
-  const hostOf = (dock: WorkspaceDockId) => (tier === 'narrow' ? arranged.bottom
-    : tier === 'medium' && dock !== 'bottom' ? arranged.end ?? arranged.start : arranged[dock]);
-  const holding = (id: string) => {
-    for (const { host } of hosts) {
-      const view = host.views.find((candidate) => candidate.id === id);
-      if (view) return { host, view };
-    }
-    return undefined;
-  };
+  const holding = (id: string) => findView(arranged, id);
   useImperativeHandle(ref, () => ({
     focus: (dock) => {
-      const host = hostOf(dock);
+      const host = hostFor(tier, arranged, dock);
       if (host) setFocusTarget({ dock: host.id });
     },
     showView: (id) => {
@@ -658,7 +446,7 @@ export function Workspace({
       size: next.size === undefined ? layout.size : { ...layout.size, [dock]: next.size },
       ...(next.hidden === undefined ? {} : { hidden: next.hidden }),
     }, view === undefined ? { dock, kind } : { dock, kind, view });
-  const without = (view: string) => hiddenNow().filter((id) => id !== view);
+  const without = (view: string) => hiddenAsDrawn(arranged, layout.hidden).filter((id) => id !== view);
   // Opening a stacked dock from a view's rail button shows that view with it. `focus` is false
   // when the application asked, through the handle: its own control keeps focus.
   const open = (host: Host, view?: string, focus = true) => {
@@ -689,21 +477,16 @@ export function Workspace({
   // otherwise give up room too, and the seam would lag the pointer: they keep what they measure.
   const resizeView = (host: Host, view: WorkspaceView, value: number | null) => {
     const shown = shownOf(host);
-    const held = value === null ? [] : shown.slice(0, shown.indexOf(view))
-      .filter((before) => (layout.viewSize?.[before.id] ?? null) === null && measured.views[before.id])
-      .map((before) => [before.id, measured.views[before.id]!.size] as const);
-    onLayoutChange({ ...layout, viewSize: { ...layout.viewSize, ...Object.fromEntries(held), [view.id]: value } },
+    const held = value === null ? {} : heldBefore(shown.slice(0, shown.indexOf(view)).map((before) => before.id), layout, (id) => measured.views[id]?.size);
+    onLayoutChange({ ...layout, viewSize: { ...layout.viewSize, ...held, [view.id]: value } },
       { dock: host.id, kind: value === null ? 'reset' : 'resize', view: view.id });
   };
 
   // A dock that holds several docks' views keeps its own selected tab, and tells the dock
   // the view belongs to: no one dock's `activeView` can name a view of another.
   const ownersOf = (id: string) => [start, end, bottom].find((dock) => dock?.views.some((view) => view.id === id));
-  // It is the last one chosen of those it holds: the medium tier's does not hold all the narrow tier's does.
   function activeOf(host: Host) {
-    const holds = (id: string | undefined) => host.views.some((view) => view.id === id);
-    const chosen = host.merged ? mergedViews.filter(holds).at(-1) ?? host.activeView : host.activeView ?? ownViews[host.id];
-    return holds(chosen) ? chosen! : host.views[0]?.id ?? '';
+    return activeView(host, { own: ownViews, merged: mergedViews });
   }
   function select(host: Host, view: string) {
     if (host.merged) {
@@ -958,8 +741,8 @@ export function WorkspaceSizes({ measure, layout, onLayoutChange, step = 2, icon
           // A stacked dock's seams, after the dock they are in.
           // A step moves the end of its view only, so the views before it keep what they measure.
           ...(dock.resizable ?? []).map((view, i, all) => row(`${dock.id}-${view.id}`, view, (by) => {
-            const held = all.slice(0, i).filter((before) => (layout.viewSize?.[before.id] ?? null) === null).map((before) => [before.id, before.size] as const);
-            onLayoutChange({ ...layout, viewSize: { ...layout.viewSize, ...Object.fromEntries(held), [view.id]: to(view, by) } }, { dock: dock.id, kind: 'resize', view: view.id });
+            const held = heldBefore(all.slice(0, i).map((before) => before.id), layout, (id) => all.find((other) => other.id === id)?.size);
+            onLayoutChange({ ...layout, viewSize: { ...layout.viewSize, ...held, [view.id]: to(view, by) } }, { dock: dock.id, kind: 'resize', view: view.id });
           })),
         ];
       })}
