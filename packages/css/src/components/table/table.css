@@ -142,18 +142,10 @@
     user-select: none;
   }
 
-  /* Rows out of view are not laid out or painted; a remembered size keeps the scrollbar
-   * steady when a cell has wrapped. A row brought into view stops below the heading row. */
+  /* A row brought into view stops below the heading row. No content-visibility: auto, though it would spare the layout
+   * and paint of rows out of view: VoiceOver in Safari then reads every cell as blank (#415, and #413 for a tree). */
   .datum-table-body > .datum-table-row {
-    content-visibility: auto;
-    contain-intrinsic-block-size: auto var(--datum-list-row-height);
     scroll-margin-block-start: var(--datum-table-head-size, var(--datum-list-row-height));
-  }
-
-  /* A body that renders only the rows in view lays out each row it renders, so each is
-   * measured at its real height. */
-  .datum-table-body[data-windowed] > .datum-table-row {
-    content-visibility: visible;
   }
 
   /* Rows that wrap are where a rule is information: it says which cells are one record.
