@@ -111,7 +111,12 @@ export default async function listChecks({ open, hash, check }) {
       const item = [...el.querySelectorAll('.datum-list-item-label')].find((l) => l.textContent.startsWith('The fault tree'));
       const line = parseFloat(getComputedStyle(item).lineHeight);
       const description = item.nextElementSibling;
-      return { lines: Math.round(item.getBoundingClientRect().height / line), cut: item.scrollHeight > item.clientHeight,
+      const lines = Math.round(item.getBoundingClientRect().height / line);
+      // Its height with no limit, not scrollHeight: a browser with the standard line-clamp leaves the hidden lines out of that.
+      item.style.cssText = '-webkit-line-clamp: none; line-clamp: none';
+      const cut = Math.round(item.getBoundingClientRect().height / line) > lines;
+      item.removeAttribute('style');
+      return { lines, cut,
         descriptionLines: Math.round(description.getBoundingClientRect().height / parseFloat(getComputedStyle(description).lineHeight)) };
     });
     check('grouped list: a long label stops at two lines, and the second line is one', clamp.lines === 2 && clamp.cut && clamp.descriptionLines === 1, JSON.stringify(clamp));
