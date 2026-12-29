@@ -1,5 +1,5 @@
 # Presses real keys, for nvda.mjs: a screen reader hears only what comes through Windows, not what a browser is told.
-# Reads one command a line: `press control+a`, `click 200 300`, `front` (the window in front) or `front <process id>`.
+# Reads one command a line: `press control+a`, or `front` for the window in front.
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices; using System.Text; using System.Threading;
@@ -10,8 +10,6 @@ public static class Keys {
   [StructLayout(LayoutKind.Sequential)] struct INPUT { public uint type; public U u; }
   [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint n, INPUT[] inputs, int size);
   [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
-  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
-  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int size);
@@ -20,11 +18,6 @@ public static class Keys {
     if (SendInput(1, new[] { i }, Marshal.SizeOf(typeof(INPUT))) != 1) throw new Exception("SendInput failed: " + Marshal.GetLastWin32Error());
     Thread.Sleep(15);
   }
-  public static void Click(int x, int y) {
-    SetCursorPos(x, y); Thread.Sleep(50);
-    foreach (uint f in new uint[] { 2, 4 }) { var i = new INPUT { type = 0 }; i.u.mi = new MI { flags = f }; SendInput(1, new[] { i }, Marshal.SizeOf(typeof(INPUT))); Thread.Sleep(30); }
-  }
-  public static void Raise(IntPtr window) { SetForegroundWindow(window); Thread.Sleep(300); }
   public static string Front() {
     var w = GetForegroundWindow(); uint p; GetWindowThreadProcessId(w, out p); var t = new StringBuilder(300); GetWindowText(w, t, 300); return p + " " + t;
   }
@@ -44,8 +37,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       for ($i = 0; $i -lt $vk.Count; $i++) { [Keys]::Key($vk[$i], ($extended -contains $keys[$i]), $false) }
       for ($i = $vk.Count - 1; $i -ge 0; $i--) { [Keys]::Key($vk[$i], ($extended -contains $keys[$i]), $true) }
       'ok'
-    } elseif ($what -eq 'click') { $x, $y = $rest -split ' '; [Keys]::Click([int]$x, [int]$y); 'ok' }
-    elseif ($what -eq 'front') { if ($rest) { [Keys]::Raise((Get-Process -Id ([int]$rest)).MainWindowHandle) }; [Keys]::Front() }
+    } elseif ($what -eq 'front') { [Keys]::Front() }
     else { "error: no command $what" }
   } catch { "error: $($_.Exception.Message)" }
 }

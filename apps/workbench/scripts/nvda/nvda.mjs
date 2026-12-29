@@ -29,7 +29,7 @@ export async function start({ nvda, url, log = join(tmpdir(), 'datum-nvda.log') 
     return value;
   };
 
-  const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-position=0,0', '--window-size=1280,900', '--disable-features=Translate'] });
+  const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-position=0,0', '--window-size=1020,700', '--disable-features=Translate'] });
   const page = await (await browser.newContext({ viewport: null })).newPage();
   await page.goto(url);
 
@@ -63,13 +63,11 @@ export async function start({ nvda, url, log = join(tmpdir(), 'datum-nvda.log') 
     return words;
   };
 
-  // The page's own window takes the focus from a real click in its margin, as a person's would.
   const chrome = (await ask('front')).split(' ')[0];
-  const corner = await page.evaluate(() => ({ x: (screenX + 6) * devicePixelRatio, y: (screenY + outerHeight - 40) * devicePixelRatio }));
-  await ask(`click ${Math.round(corner.x)} ${Math.round(corner.y)}`);
+  if (!await page.evaluate(() => document.hasFocus())) throw new Error('The page does not have the focus');
   const front = async () => {
     const now = await ask('front');
-    if (!/DATUM/.test(now)) throw new Error(`Another window is in front, so no key was pressed: ${now} (Chrome was ${chrome})`);
+    if (now.split(' ')[0] !== chrome || !/DATUM/.test(now)) throw new Error(`Another window is in front, so no key was pressed: ${now} (Chrome was ${chrome})`);
     return now;
   };
   const press = async (keys) => { await front(); await ask(`press ${keys.toLowerCase()}`); };
