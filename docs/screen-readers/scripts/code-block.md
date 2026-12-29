@@ -4,7 +4,7 @@ A command or configuration to read and copy, not to edit: a `<pre role="group">`
 the keyboard can scroll it, `dir="ltr"` and `translate="no"`. Copy is the product's own button with a polite result
 beside it (decisions/0060, 0061).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Code block" (the "Copy" example is under the
+**Where:** http://localhost:5180/#page=components&locale=en&example=code-block, heading "Code block" (the "Copy" example is under the
 matrix). Also the Diagram workspace's "Connect an agent…" dialog.
 
 ## Setup

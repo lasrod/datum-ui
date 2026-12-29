@@ -21,7 +21,7 @@ export function ChangedTextSpecimen() {
     ) },
   ];
   return (
-    <Block title="Changed text" note="A line through the old text and two lines under the new. The cells also carry spoken labels.">
+    <Block title="Changed text" id="changed-text" group="Text and values" note="A line through the old text and two lines under the new. The cells also carry spoken labels.">
       <div className="wb-surface" data-testid="changed-text" style={{ maxInlineSize: '20rem' }}>
         <div className="wb-row">
           {ja

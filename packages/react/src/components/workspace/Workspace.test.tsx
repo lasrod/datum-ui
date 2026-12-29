@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  Section,
   Workspace,
   WorkspaceSizes,
   type WorkspaceChange,
@@ -709,5 +710,76 @@ describe('Workspace, focus across a tier change (#153)', () => {
     widen(50);
     expect(screen.getByRole('tab', { name: 'Review' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('button', { name: 'Outside' })).toHaveFocus();
+  });
+});
+
+describe('Workspace, sections across a tier change (#386)', () => {
+  const observers = new Set<(entries: unknown[]) => void>();
+  beforeEach(() => {
+    observers.clear();
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private readonly measure: (entries: unknown[]) => void) {}
+      observe() { observers.add(this.measure); }
+      unobserve() {}
+      disconnect() { observers.delete(this.measure); }
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  const widen = (rem: number) => {
+    vi.restoreAllMocks();
+    layoutOf({ root: rem * 16 });
+    act(() => [...observers].forEach((measure) => measure([])));
+  };
+  function Case({ subject = 'one', twice = false }: { subject?: string; twice?: boolean }) {
+    const content = (
+      <>
+        <Section title="Position" key={`${subject}-position`}><input aria-label="Heading" /></Section>
+        <Section title={<>Events ({2})</>} defaultOpen={false} key={`${subject}-events`}><p>Braked</p></Section>
+        {twice ? <Section title="Position" key="twice"><p>Another</p></Section> : null}
+      </>
+    );
+    return (
+      <Workspace centreLabel="Diagram" layout={ALL_OPEN} onLayoutChange={() => {}}
+        start={{ name: 'Explorer', min: 14, icons, views: [{ id: 'cases', label: 'Cases', content: <Section title="Position"><p>Its own</p></Section> }] }}
+        end={{ name: 'Inspector', min: 17, icons, views: [{ id: 'inspector', label: 'Inspector', content }] }}>
+        <p>Canvas</p>
+      </Workspace>
+    );
+  }
+  const inspector = () => within(screen.getByRole('button', { name: 'Events (2)' }).closest<HTMLElement>('.datum-panel-body, .datum-tab-panel')!);
+  const states = () => inspector().getAllByRole('button').map((button) => button.getAttribute('aria-expanded')).join();
+
+  it('stay as they were, at every tier and back', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<Case />);
+    act(() => inspector().getByRole('button', { name: 'Events (2)' }).focus());
+    fireEvent.click(inspector().getByRole('button', { name: 'Position' }));
+    fireEvent.click(inspector().getByRole('button', { name: 'Events (2)' }));
+    expect(states()).toBe('false,true');
+    for (const rem of [50, 30, 100]) {
+      widen(rem);
+      expect(states()).toBe('false,true');
+      expect(document.activeElement).toBe(inspector().getByRole('button', { name: 'Events (2)' }));
+    }
+  });
+
+  it('of another subject open as they say themselves', () => {
+    layoutOf({ root: 100 * 16 });
+    const { rerender } = render(<Case />);
+    act(() => inspector().getByRole('button', { name: 'Position' }).focus());
+    fireEvent.click(inspector().getByRole('button', { name: 'Position' }));
+    widen(50);
+    expect(states()).toBe('false,false');
+    rerender(<Case subject="two" />);
+    expect(states()).toBe('true,false');
+  });
+
+  it('with the same title, and not alike, open as they say themselves', () => {
+    layoutOf({ root: 100 * 16 });
+    render(<Case twice />);
+    act(() => inspector().getAllByRole('button')[0]!.focus());
+    fireEvent.click(inspector().getAllByRole('button', { name: 'Position' })[0]!);
+    widen(50);
+    expect(states()).toBe('true,false,true');
   });
 });

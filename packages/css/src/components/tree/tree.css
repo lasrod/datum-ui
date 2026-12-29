@@ -71,14 +71,18 @@
   /* The toggle column is one indent step wide, followed by the row's gap, so a child's
    * mark is centred under the start of its parent's icon or name, whatever the depth. */
   .datum-tree-toggle {
-    position: relative;
-    flex: none;
-    align-self: stretch;
+    /* As tall as the row's lines, the name's and the kind's under it (decisions/0087), so out of their flow. */
+    position: absolute;
+    inset-block: var(--datum-optical-offset-2);
     display: flex;
     align-items: center;
     justify-content: center;
     inline-size: var(--datum-space-16);
     color: var(--datum-text-secondary);
+  }
+
+  .datum-tree-toggle + * {
+    margin-inline-start: calc(var(--datum-space-16) + var(--datum-space-8));
   }
 
   /* The same drawn chevron as a section header, in the quieter text colour. A turned

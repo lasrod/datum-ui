@@ -57,8 +57,19 @@ container's scroll does not, nor one the opening caused (#48).
 ```
 
 Placing it at the pointer, keeping it in the viewport, its keys, and closing it are the page's. The recipe is in the
-header of `packages/css/src/components/menu/menu.css`; no page without React has a context menu yet: the registry row
-counts that as missing.
+header of `packages/css/src/components/menu/menu.css`; `packages/css/examples/overlays.html` is a
+working page, and `vanilla-overlays.mjs` checks it in a browser.
+
+## Who does what
+
+| | React | Plain HTML |
+| --- | --- | --- |
+| A name that says which row or node it is for | the page | the page |
+| Another route to every command, for touch and for who does not know of the menu | the page | the page |
+| Why a command is unavailable | the page gives the reason | the page gives and shows it |
+| Right click, Shift+F10 and the context-menu key | `useContextMenu` | the page |
+| Place, keys, closing and the focus back | the component | the page |
+| The mark on the row it is for | the component | the page |
 
 ## React
 

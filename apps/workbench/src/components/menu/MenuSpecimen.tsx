@@ -168,64 +168,64 @@ function MenuDemo() {
 /** The Menu block on the Components page. */
 export function MenuSpecimen() {
   return (
-    <Block title="Menu" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, and once any item has an icon every label leaves its room, so labels still share one start. Arrow keys, typeahead and an item's mnemonic move, the mnemonic by the physical key and drawn after a label that does not start with it, as 開く(O); Escape closes and returns focus to the trigger. An unavailable item has no line under it: chosen, or rested on, its reason shows beside the menu, level with it, and the menu stays open; the first Escape closes the reason.">
+    <Block title="Menu" id="menu" group="Menus and overlays" note="Commands and options in a popup. One surface for every overlay: the panel surface, with a control boundary and the overlay radius. Checked items carry a mark in a reserved column, and once any item has an icon every label leaves its room, so labels still share one start. Arrow keys, typeahead and an item's mnemonic move, the mnemonic by the physical key and drawn after a label that does not start with it, as 開く(O); Escape closes and returns focus to the trigger. An unavailable item has no line under it: chosen, or rested on, its reason shows beside the menu, level with it, and the menu stays open; the first Escape closes the reason.">
       <div className="wb-surface"><MenuDemo /></div>
       <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
         <span />
-        <span className="wb-matrix-head">default</span>
-        <span className="wb-matrix-head">hover</span>
-        <span className="wb-matrix-head">pressed</span>
-        <span className="wb-matrix-head">focus</span>
-        <span className="wb-matrix-head">disabled</span>
-        <span className="wb-matrix-head">item</span>
+        <span className="wb-matrix-head" lang="en">default</span>
+        <span className="wb-matrix-head" lang="en">hover</span>
+        <span className="wb-matrix-head" lang="en">pressed</span>
+        <span className="wb-matrix-head" lang="en">focus</span>
+        <span className="wb-matrix-head" lang="en">disabled</span>
+        <span className="wb-matrix-head" lang="en">item</span>
         <StaticMenu><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
         <StaticMenu force="hover"><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
         <StaticMenu force="hover active"><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
         <StaticMenu force="focus"><StaticItem shortcut="Ctrl+D">Duplicate</StaticItem></StaticMenu>
         <StaticMenu><StaticItem shortcut="Ctrl+D" disabled>Duplicate</StaticItem></StaticMenu>
-        <span className="wb-matrix-head">checked</span>
+        <span className="wb-matrix-head" lang="en">checked</span>
         <StaticMenu><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
         <StaticMenu force="hover"><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
         <StaticMenu force="hover active"><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
         <StaticMenu force="focus"><StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem></StaticMenu>
         <StaticMenu><StaticItem role="menuitemcheckbox" checked disabled>Outliner</StaticItem></StaticMenu>
-        <span className="wb-matrix-head">radio</span>
+        <span className="wb-matrix-head" lang="en">radio</span>
         <StaticMenu><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
         <StaticMenu force="hover"><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
         <StaticMenu force="hover active"><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
         <StaticMenu force="focus"><StaticItem role="menuitemradio" checked>Default sizes</StaticItem></StaticMenu>
         <StaticMenu><StaticItem role="menuitemradio" checked disabled>Default sizes</StaticItem></StaticMenu>
-        <span className="wb-matrix-head">danger</span>
+        <span className="wb-matrix-head" lang="en">danger</span>
         <StaticMenu><StaticItem danger>Delete…</StaticItem></StaticMenu>
         <StaticMenu force="hover"><StaticItem danger>Delete…</StaticItem></StaticMenu>
         <StaticMenu force="hover active"><StaticItem danger>Delete…</StaticItem></StaticMenu>
         <StaticMenu force="focus"><StaticItem danger>Delete…</StaticItem></StaticMenu>
         <StaticMenu><StaticItem danger disabled>Delete…</StaticItem></StaticMenu>
-        <span className="wb-matrix-head">submenu</span>
+        <span className="wb-matrix-head" lang="en">submenu</span>
         <StaticMenu><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
         <StaticMenu force="hover"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
         <StaticMenu force="hover active"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
         <StaticMenu force="focus"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
         <StaticMenu><StaticItem submenu="closed" disabled>Export</StaticItem></StaticMenu>
-        <span className="wb-matrix-head">help mark</span>
+        <span className="wb-matrix-head" lang="en">help mark</span>
         <StaticMenu><StaticItem shortcut="Ctrl+D" help={{ text: 'Warning: Later changes to the template will not reach it.', variant: 'warning' }}>Detach from template</StaticItem></StaticMenu>
         <StaticMenu force="hover"><StaticItem shortcut="Ctrl+D" help={{ text: 'Warning: Later changes to the template will not reach it.', variant: 'warning' }}>Detach from template</StaticItem></StaticMenu>
         <StaticMenu force="hover active"><StaticItem help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
         <StaticMenu force="focus"><StaticItem help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
         <StaticMenu><StaticItem disabled help={{ text: 'Points snap to the nearest 0.5 m.' }}>Snap to grid</StaticItem></StaticMenu>
-        <span className="wb-matrix-head">note and icon</span>
+        <span className="wb-matrix-head" lang="en">note and icon</span>
         <StaticMenu><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
         <StaticMenu force="hover"><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
         <StaticMenu force="hover active"><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
         <StaticMenu force="focus"><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems">Hide this kind</StaticItem></StaticMenu>
         <StaticMenu><StaticItem icon={<EyeOff aria-hidden="true" />} note="MULT-001 · 162 problems" disabled>Hide this kind</StaticItem></StaticMenu>
-        <span className="wb-matrix-head">mnemonic</span>
+        <span className="wb-matrix-head" lang="en">mnemonic</span>
         <StaticMenu><StaticItem mnemonic="O" shortcut="Ctrl+O">開く…</StaticItem></StaticMenu>
         <StaticMenu force="hover"><StaticItem mnemonic="O" shortcut="Ctrl+O">開く…</StaticItem></StaticMenu>
         <StaticMenu force="hover active"><StaticItem mnemonic="O" shortcut="Ctrl+O">開く…</StaticItem></StaticMenu>
         <StaticMenu force="focus"><StaticItem mnemonic="O" shortcut="Ctrl+O">開く…</StaticItem></StaticMenu>
         <StaticMenu><StaticItem mnemonic="O" shortcut="Ctrl+O" disabled>開く…</StaticItem></StaticMenu>
-        <span className="wb-matrix-head">submenu open; standing note</span>
+        <span className="wb-matrix-head" lang="en">submenu open; standing note</span>
         <StaticMenu><StaticItem submenu="open">Export</StaticItem></StaticMenu>
         <span />
         <span />

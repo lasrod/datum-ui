@@ -4,8 +4,8 @@ React Aria's `role="progressbar"` with a label, a value as text (`aria-valuetext
 "Loading", a detail line as its description, and an inline form on the frame. A value change is not announced by
 itself.
 
-**Where:** http://localhost:5180/#page=components&locale=en, headings "Progress bar" and "Inline progress on the frame".
-Live: http://localhost:5180/#page=compositions&locale=en, heading "Startup".
+**Where:** http://localhost:5180/#page=components&locale=en&example=progress-bar, headings "Progress bar" and "Inline progress on the frame".
+Live: http://localhost:5180/#page=compositions&locale=en&example=startup, heading "Startup".
 
 ## Setup
 

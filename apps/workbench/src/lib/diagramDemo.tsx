@@ -42,7 +42,7 @@ function useDefinitions(lang: DiagramLang) {
 function Cell({ head, children }: { head: string; children: ReactNode }) {
   return (
     <div className="wb-diagram-cell">
-      <span className="wb-matrix-head">{head}</span>
+      <span className="wb-matrix-head" lang="en">{head}</span>
       {children}
     </div>
   );

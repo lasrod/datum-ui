@@ -3,7 +3,7 @@
 A native `<button>`: an action, a toggle (`pressed`), a menu button, loading (`aria-busy`), or unavailable with a reason
 (`aria-disabled` plus a description).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Button" (NVDA: H, or NVDA+F7 > Headings;
+**Where:** http://localhost:5180/#page=components&locale=en&example=button, heading "Button" (NVDA: H, or NVDA+F7 > Headings;
 VoiceOver: VO+U > Headings). Do this one first: it calibrates what your reader says for name, role, state and
 description, which every other script relies on.
 

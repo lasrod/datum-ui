@@ -4,7 +4,7 @@
 `CommitBar` says what is pending in a polite message after a pause and keeps Apply and Revert focusable when
 unavailable; `ReferenceLink` is a button that opens the object it names; `TimeContext` says which time is shown.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Subject, commit and reference". Also the
+**Where:** http://localhost:5180/#page=components&locale=en&example=subject-commit-and-reference, heading "Subject, commit and reference". Also the
 "Inspector" composition (http://localhost:5180/#page=compositions&locale=en), which edits values.
 
 ## Setup

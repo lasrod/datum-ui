@@ -3,7 +3,7 @@
 The stages of a long operation, an `<ol role="list">` named by `aria-label`, each step's state as shape plus word, and
 `aria-current="step"` on the current or failed step.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Steps". Live: http://localhost:5180/#page=compositions&locale=en,
+**Where:** http://localhost:5180/#page=components&locale=en&example=steps, heading "Steps". Live: http://localhost:5180/#page=compositions&locale=en&example=startup,
 heading "Startup", and the screen http://localhost:5180/#page=screen-startup (add `&fixture=failed` for a failure).
 
 ## Setup

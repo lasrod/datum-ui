@@ -2,14 +2,16 @@
 
 For the person who runs DATUM's components with a real screen reader (#63). Until a component has a pass
 recorded here, all that has been checked is Chromium's accessibility tree, axe and jsdom: no one has heard it.
-A component with a record in `components.json` becomes **stable** (`pnpm registry`).
+A component becomes **stable** when every step of its script has passed in NVDA on Windows and no reader's last
+record has a failed step (`decisions/0089`).
 
 ## Setup
 
 - Readers: NVDA (latest) with Firefox and with Chrome on Windows; VoiceOver with Safari on macOS. JAWS is
   welcome but not required.
 - Run `pnpm dev` and open http://localhost:5180. The Components page has each component's state matrix; the
-  screens (Studio, Case languages, Diagram workspace) show it composed.
+  screens (Studio, Case languages, Diagram workspace) show it composed. Each script's address opens its example, with
+  the focus on the heading.
 - Test in English; a pass in Japanese is a separate record.
 - Use the keyboard only, in focus mode first, then read the same component in browse mode (NVDA) or with
   the VO keys (VoiceOver).
@@ -25,7 +27,7 @@ A component with a record in `components.json` becomes **stable** (`pnpm registr
    focus moves.
 5. **Browse mode**: the component reads in a sensible order, and no part is met more than once.
 
-Write what was heard, word for word where it matters, not a verdict.
+Write what was heard, word for word where it matters, then pass or fail for each step.
 
 ## What to listen for, by component
 
@@ -63,13 +65,18 @@ run them in. The table below is their summary, taken from the open items in [bac
 
    ```json
    "screenReaders": [
-     { "reader": "NVDA 2026.4", "browser": "Firefox 146", "date": "2026-12-18", "record": "docs/screen-readers/list-nvda-2026-12-18.md" }
+     { "reader": "NVDA", "version": "2026.4", "browser": "Firefox 146", "platform": "Windows 11", "datum": "0.6.4",
+       "date": "2026-12-18", "record": "docs/screen-readers/list-nvda-2026-12-18.md",
+       "tasks": { "1": "pass", "2": "fail", "3": "not tried" } }
    ]
    ```
 
+   `tasks` has the script's steps, each `pass`, `fail` or `not tried`; a step left out is not tried. The outcome is
+   worked out from them: **fail** with any failed step, **pass** when every step passed, else **incomplete**.
+
 4. Run `pnpm registry` and `pnpm docs:check`.
-5. A problem heard is filed as an issue and linked from the record. A component with an open problem keeps its
-   record: the record says what was heard, not that it passed.
+5. A problem heard is filed as an issue and linked from the record. A failed record
+   stays, and keeps the component from being stable, until a later one by the same reader and browser passes.
 
 ### Template
 

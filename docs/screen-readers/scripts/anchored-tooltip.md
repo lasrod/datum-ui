@@ -4,7 +4,7 @@ A tooltip anchored at a rectangle, not an element: a term drawn on a canvas, or 
 It is `role="tooltip"`, never focusable, Escape dismisses it, and it is never the only route to its text: the canvas's
 definitions are also in the node's details, and a menu item's help is its description.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Diagram canvas"; the Diagram workspace
+**Where:** http://localhost:5180/#page=components&locale=en&example=diagram-canvas, heading "Diagram canvas"; the Diagram workspace
 (http://localhost:5180/#page=compositions&locale=en); and heading "Toggletip", button "Wall 3" (a menu item's help).
 
 ## Setup

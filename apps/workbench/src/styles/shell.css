@@ -1,0 +1,214 @@
+/* The workbench's own frame: bar, page list, index, and the stages a page is shown on. Not part of DATUM.
+ *
+ * The chrome is a frame around a specimen, so it stays quieter than one: its
+ * selections use a neutral indicator, which leaves the accent to the product. */
+@layer workbench {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    overflow: hidden;
+  }
+
+  .wb {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'bar' 'main';
+  }
+
+  .wb[data-nav] {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    grid-template-areas: 'bar bar' 'nav main';
+    column-gap: var(--datum-space-8);
+  }
+
+  .wb[data-view='specimen'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'bar' 'main';
+  }
+
+  .wb-bar,
+  .wb-nav {
+    --datum-selection-indicator: var(--datum-text-secondary);
+    --datum-selection-surface: var(--datum-surface-raised);
+    --datum-selection-text: var(--datum-text-primary);
+  }
+
+  /* Smaller, and on the frame: the product's own bar is the first toolbar you read. */
+  .wb-bar {
+    grid-area: bar;
+    background: var(--datum-surface-frame);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  .wb-bar .datum-button {
+    --_fg: var(--datum-text-secondary);
+  }
+
+  .wb-nav {
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  /* Short of room the visible labels go first; the groups keep their names. */
+  @media (max-width: 75rem) {
+    .wb-hint {
+      display: none;
+    }
+  }
+
+  /* Specimen view: one thin strip, so the way back never covers the product. */
+  .wb-strip {
+    grid-area: bar;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--datum-space-16);
+    min-block-size: 24px;
+    padding-inline: var(--datum-space-8);
+    background: var(--datum-surface-frame);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  .wb-strip a {
+    color: var(--datum-text-link);
+  }
+
+  .wb-strip a:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+  }
+
+  .wb-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--datum-space-8);
+    padding-inline: var(--datum-space-8);
+    font-weight: var(--datum-font-weight-medium);
+    letter-spacing: 0.08em;
+  }
+
+  .wb-brand-mark {
+    inline-size: 12px;
+    block-size: 12px;
+    border: var(--datum-stroke-active) solid var(--datum-brand-mark);
+    border-block-start-color: transparent;
+    border-inline-end-color: transparent;
+  }
+
+  /* The page list is a block on the frame, like a product's own panels. */
+  .wb-nav {
+    grid-area: nav;
+    display: flex;
+    flex-direction: column;
+    margin: 0 0 var(--datum-space-8) var(--datum-space-8);
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
+    overflow: auto;
+  }
+
+  .wb-index {
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .wb-index-find {
+    display: grid;
+    gap: var(--datum-space-4);
+    padding: var(--datum-space-8) var(--datum-space-12);
+  }
+
+  .wb-index-find p {
+    margin: 0;
+  }
+
+  .wb-main {
+    grid-area: main;
+    min-block-size: 0;
+    overflow: auto;
+  }
+
+  /* In a narrow window the page list is over the page, not beside it, where it would leave the page a strip (#382). */
+  @media (max-width: 48rem) {
+    .wb[data-nav] {
+      grid-template-rows: auto auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'bar' 'nav' 'main';
+    }
+
+    .wb-nav {
+      max-block-size: 40dvh;
+      margin-inline-end: var(--datum-space-8);
+    }
+  }
+
+  /* In a low one, as at 400% zoom, the bar goes out of view with the page: kept there, wrapped onto four rows, it
+   * would leave the page less than half the window. A specimen then has the whole window's height. */
+  @media (max-height: 30rem) {
+    html,
+    body,
+    #root {
+      height: auto;
+    }
+
+    body {
+      overflow: auto;
+    }
+
+    .wb,
+    .wb[data-nav] {
+      block-size: auto;
+      min-block-size: 100dvh;
+      grid-template-rows: none;
+    }
+
+    .wb-main {
+      overflow: visible;
+    }
+
+    .wb-main[data-specimen] {
+      block-size: 100dvh;
+      overflow: auto;
+    }
+  }
+
+  /* Compare themes side by side while each still gets a useful width, then stack.
+   * The gap is the one seam between the stages, in either arrangement. */
+  .wb-compare {
+    --wb-compare-min: 36rem;
+    display: grid;
+    gap: var(--datum-stroke-structural);
+    min-block-size: 100%;
+    background: var(--datum-line-divider);
+  }
+
+  .wb-compare[data-count='2'] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--wb-compare-min)), 1fr));
+  }
+
+  .wb-stage {
+    position: relative;
+    min-inline-size: 0;
+    background: var(--datum-surface-frame);
+    color: var(--datum-text-primary);
+  }
+
+  /* A stage holding a specimen is exactly the visible height, so the product frame
+   * behaves as it would in a window. Stacked stages scroll in .wb-main. The stage
+   * scrolls too once the frame reaches its minimums, so nothing becomes unreachable. */
+  .wb-main[data-specimen] .wb-compare {
+    --wb-compare-min: 40rem;
+    block-size: 100%;
+    grid-auto-rows: var(--wb-stage-height, 100%);
+  }
+
+  .wb-main[data-specimen] .wb-stage {
+    container-type: size;
+    overflow: auto;
+  }
+}

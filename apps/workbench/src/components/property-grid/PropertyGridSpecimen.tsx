@@ -5,7 +5,7 @@ import { WIDTH } from '../quantity/QuantitySpecimen';
 /** The Property grid block on the Components page. */
 export function PropertyGridSpecimen() {
   return (
-    <Block title="Property grid" note="Shared label | value | unit columns, with one fixed label width so separate grids line up. Read-only and editable quantities sit on the same tracks, so their digits and units share coordinates. Minus is U+2212; a missing value is an explicit dash. Words instead of quantities use data-values=&quot;text&quot; and start-align.">
+    <Block title="Property grid" id="property-grid" group="Text and values" note="Shared label | value | unit columns, with one fixed label width so separate grids line up. Read-only and editable quantities sit on the same tracks, so their digits and units share coordinates. Minus is U+2212; a missing value is an explicit dash. Words instead of quantities use data-values=&quot;text&quot; and start-align.">
       <div className="wb-surface" style={{ padding: 'var(--datum-space-12)', maxInlineSize: '24rem' }}>
         <PropertyGrid>
           <PropertyRow label="Road" value="road_0412" mono />

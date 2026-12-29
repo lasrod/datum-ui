@@ -50,7 +50,8 @@ No pattern of its own: its parts' patterns, the WAI-ARIA window splitter on each
 | Enter, Space on Hide | Closes the dock or hides the view; focus goes to the rail button of the view that was on |
 | Enter, Space on a rail button | Opens the dock on that view, or shows it; focus goes to its tab or Hide |
 
-A tier change keeps focus in its view, on the same control (#153, #200). `ref.focus(dock)` moves focus into a dock
+A tier change keeps focus in its view, on the same control, with a text's caret or selection (#153, #200), and each
+`Section` open or closed as it was, known by its title (#386). What is typed is kept where the product holds it. `ref.focus(dock)` moves focus into a dock
 the application opened; `ref.showView` and `ref.hideView` move none. `WorkspaceSizes` is the route that needs no
 dragging: steppers the product hosts in its own dialog or menu.
 
@@ -67,8 +68,22 @@ dragging: steppers the product hosts in its own dialog or menu.
   stacked dock's End and Home to its views' minimums; `workspace.checks.mjs` measures short and narrow hosts at each
   density, in the specimen and the Studio screen; axe runs on the Components page. No real screen reader has heard it
   ([screen-reader-passes.md](../screen-reader-passes.md)).
-- **Open** (`docs/backlog.md`): not yet in Simulation Studio or Assurance Forge; a view's default size from CSS in a
-  stacked dock; panel sizes are not kept between sessions.
+- **Open** (`docs/backlog.md`): a view's default size from CSS in a stacked dock. Neither Simulation Studio nor
+  Assurance Forge uses it yet ([pilots.md](../pilots.md)).
+
+## Who does what
+
+Where a rule has failed in use, the issue shows how.
+
+| Rule | React | Plain HTML | Failed in | Held by |
+| --- | --- | --- | --- | --- |
+| Which docks are open, their sizes, and keeping them between sessions | the page | the page | | "only reports a close: the application decides", `Workspace.test.tsx` |
+| Which dock holds a view at each width | the component | the page | #153 | `arrangement.test.ts` |
+| Focus and caret stay in the view as the layout changes | the component | the page | #153, #200, #386 | "focus across a tier change", `Workspace.test.tsx` |
+| Sections stay open or closed as the layout changes | the component, by title | the page | #386 | "sections across a tier change", `Workspace.test.tsx` |
+| A dock that cannot be sized says why | the component | the page | #353 | "says why a dock that takes its content's height cannot be sized", `Workspace.test.tsx` |
+| Padding round a bar of the product's own, so the centre's round edge cuts no control: 4px above and below, 12px at the ends | the page; `Toolbar` has its own | the page; `.datum-toolbar` has its own | #378 | "a control at a block's corner", `toolbar.checks.mjs`, with a bar that has none as its negative case |
+| Each control's outline, its square inner dividers and its focus ring, at most 4px outside it | the component | the CSS | | the same check, against the control where nothing clips |
 
 ## Plain HTML
 
@@ -101,7 +116,7 @@ with tabs, a stacked dock and every custom property, is the header of
 | Prop | What it changes |
 | --- | --- |
 | `centreLabel`, `children` | The centre region's name; the surface |
-| `centreHeader`, `centreFooter` | Bars above and below the surface, in the same block |
+| `centreHeader`, `centreFooter` | Bars above and below the surface, in the same block. A bar of the product's own is padded as a toolbar, `--datum-space-4` by `--datum-space-12`: the block's edge is round and clips, and cuts the corner and the focus ring of a control against it (#378) |
 | `start`, `end`, `bottom` | Each dock: `name`, `views`, `arrangement`, `activeView`, `min` and its Hide and Show `icons` |
 | `layout`, `onLayoutChange` | Which docks are open, their sizes, hidden views and view sizes; every change, with its dock and view |
 | `bottomSpan` | `centre` (default) or `full` |

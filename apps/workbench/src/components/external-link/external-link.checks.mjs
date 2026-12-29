@@ -132,12 +132,13 @@ export default async function externalLinkChecks({ hash, check, open, active, en
     const lost = [];
     for (let i = 1; i < 24; i += 1) {
       await long.keyboard.press('Tab');
-      const seen = await long.evaluate(() => new Promise((done) => requestAnimationFrame(() => {
+      // WebKit may scroll a moment after the focus moves: out of sight is where the link stays, not where it starts.
+      const seen = await long.waitForFunction(() => {
         const body = document.querySelector('#long-links > div');
         const area = body.getBoundingClientRect();
         const link = document.activeElement;
-        done(body.contains(link) && [...link.getClientRects()].some((r) => r.bottom > area.top && r.top < area.bottom));
-      })));
+        return body.contains(link) && [...link.getClientRects()].some((r) => r.bottom > area.top && r.top < area.bottom);
+      }, null, { timeout: 1000 }).then(() => true, () => false);
       if (!seen) lost.push(i);
     }
     check(`external link (${name}): in a long scroller, Tab never leaves the focused link out of sight (#352)`, lost.length === 0, `out of sight: ${lost.join(' ') || 'none'}`);

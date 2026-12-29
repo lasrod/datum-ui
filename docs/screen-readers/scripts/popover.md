@@ -4,7 +4,7 @@ Anchored, non-modal content that can hold controls: a React Aria dialog named by
 description read as focus moves in. Focus moves in and returns to the trigger; Escape or a click outside closes it
 (decisions/0053).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Popover" ("Open popover", "Read-only"). Also
+**Where:** http://localhost:5180/#page=components&locale=en&example=popover, heading "Popover" ("Open popover", "Read-only"). Also
 the status bar's "Review R2" and "Review R3" under "Status-bar button".
 
 ## Setup

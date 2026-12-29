@@ -21,10 +21,13 @@ Every DATUM component meets these rules. The `ui-component-engineer` agent build
 
 | Layer of a screen | Lives in | Holds |
 | --- | --- | --- |
-| Workbench chrome | `App.tsx`, `workbench.css` `.wb-*` | Page list, theme, density, copy, fixture and specimen controls. Not product. It stays quieter than a specimen, and its look never sets a rule for one. |
+| Workbench chrome | `App.tsx`, `styles/shell.css` | Page list, theme, density, copy, fixture and specimen controls. Not product. It stays quieter than a specimen, and its look never sets a rule for one. |
 | Shared components | `packages/css`, `packages/react`, a folder per component in each (`decisions/0044`) | Controls and their states. A fix that any product would want goes here. |
-| Product composition | `screens/`, `workbench.css` `.scr-*` | How one product arranges those parts: which docks it has and what is in them, what is open, its bars. |
+| Product composition | `screens/`, `styles/screens.css`, `styles/compositions.css` | How one product arranges those parts: which docks it has and what is in them, what is open, its bars. |
 | Demonstration data | `lib/*Model.ts`, `lib/recording.ts`, `lib/copy.ts` | Fixture values, limits and mock signals. Never a design rule, and never a product requirement. Keep it plain data: this repository proves UI, and simulation or domain logic belongs in the products. |
+
+The examples on the workbench's pages have their own styles, `styles/examples.css`. `workbench.css` imports the four
+files in the order they apply, and a class is styled in only one of them.
 
 A composition's own grid and tier CSS is legitimate while one product has that arrangement. An
 arrangement a second product needs becomes a shared component, so its behaviour is written once:
@@ -138,6 +141,9 @@ shows several focused rows at once, which cannot happen and hides the real state
   playback controls.
 - List rows are `--datum-list-row-height`: control height less 8px when compact or
   comfortable, the full 48px at touch.
+- A bar of the product's own in a workspace's centre header or footer is padded as a toolbar, `--datum-space-4` by
+  `--datum-space-12` (#378). The centre's edge is round and clips, so a control against it loses its outer corner and
+  part of its focus ring. The seams between the segments of one control are square on purpose, and are not this.
 - A scroll area whose content takes focus is `.datum-scroll-area` (`decisions/0072`, #325). A scroller clips at its
   padding box, so a focus ring flush with its edge is cut. The area is padded on every side by the ring's reach,
   `--datum-focus-reach` (the focus width and the 2px the ring stands off: 4px), and pulled out by as much inline, so
@@ -243,6 +249,9 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   at an edge only while content is hidden past it (`decisions/0077`, #339). While it scrolls the body is a Tab stop with
   the dialog's name. In a window under 30rem tall the whole dialog scrolls. Plain HTML gives a body that can be long
   `tabindex="0"`, `role="group"` and `aria-labelledby`.
+- A scroll area of the product's own inside a dialog has `position: relative`, so what is placed absolutely in it, such
+  as visually hidden text, scrolls with it (#377). Without it that text counts as the dialog's own content: the body
+  scrolls into an empty area, draws its line and becomes a Tab stop. A `RadioList` and a `Panel` have it.
 - Japanese in a dialog's title and sentences, a popover's sentences (the `<p>`s straight in it), a field's hint or error, a radio's description, a `Table`'s cells and a `Status`
   breaks between phrases, not inside a word, where the browser can tell (`word-break: auto-phrase`, Chromium; others break as before). It needs `lang="ja"` on the root, or in a cell on the text itself.
 - **What a button in a modal dialog did** ("Pairing code copied.", "Could not copy.") is said beside it, in the dialog
@@ -471,7 +480,8 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   for, so a smaller window takes the room back from the panels, and gives it back when it grows.
 - Opening or closing a panel moves focus to the control that replaced the one pressed.
 - State that must outlive a layout change, such as an open confirmation, lives above the tier
-  split, so resizing a window never closes a question.
+  split, so resizing a window never closes a question. A `Workspace` draws its views anew at another tier: it keeps the
+  focus, a text's caret and which sections are open (#386), and the product keeps what was typed and what is selected.
 
 ### Workspace
 
@@ -612,8 +622,11 @@ A `ListBox` item may have a second line, and a list may stand in groups under he
 - **It summarises.** With a second line the label wraps to two lines at most and the line to one, each
   ending in an ellipsis. Give the full text elsewhere, such as the selected item's details. An item with no
   second line names an object and is never cut.
-- **An item's icon and meta sit on its label's first line**, also when the label wraps or has lines of its
-  own, so the eye reads across from a name to its meta (`decisions/0052`, #134). A tree's rows centre them.
+- **An item's icon and meta sit on its label's first line** while the label and the meta fit side by side
+  (`decisions/0052`, #134). A tree's rows centre them. Where they do not fit, the meta goes on a line of its own
+  under the label, at the row's end, and the label has the row's width (`decisions/0087`, #387). A meta of up to
+  four characters, such as "G1", stays beside the label, and so does that of an item with a second line. Plain
+  HTML marks a short meta with `data-short`; React sets it from the text.
 - **In forced colours a selected row has a bar on its inline-start edge**, in a list and a tree, and a 2px
   outline is the focus alone. The row a context menu is open for has a 1px `CanvasText` outline (`decisions/0065`).
 - **Groups are one list.** `groups` in place of `items`: each group a `role="group"` named by its heading,

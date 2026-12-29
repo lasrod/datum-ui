@@ -5,8 +5,8 @@ A live telemetry plot: a `<figure>` whose caption holds the title, unit and valu
 km/h, Target 1 …"). Arrows move a cursor through time, Shift and PageUp/PageDown by larger steps, Home the start, End
 the latest, Escape lets go. Values update about once a second for browsing; nothing is `aria-live`.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Time-series chart" (recorded data). Live:
-http://localhost:5180/#page=compositions&locale=en, heading "Live telemetry" (press Play).
+**Where:** http://localhost:5180/#page=components&locale=en&example=time-series-chart, heading "Time-series chart" (recorded data). Live:
+http://localhost:5180/#page=compositions&locale=en&example=live-telemetry, heading "Live telemetry" (press Play).
 
 ## Setup
 

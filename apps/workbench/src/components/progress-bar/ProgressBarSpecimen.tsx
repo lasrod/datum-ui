@@ -5,7 +5,7 @@ import { Block, Example } from '../../lib/specimen';
 export function ProgressBarSpecimen() {
   return (
     <>
-      <Block title="Progress bar" note="The value is always text as well as a fill, so the track can stay quiet. Indeterminate travels (it stops with reduced motion) and still says what it is doing. Failed keeps the bar where it stopped, in the error colour, with a text-prefixed reason.">
+      <Block title="Progress bar" id="progress-bar" group="Status and data" note="The value is always text as well as a fill, so the track can stay quiet. Indeterminate travels (it stops with reduced motion) and still says what it is doing. Failed keeps the bar where it stopped, in the error colour, with a text-prefixed reason.">
         <div className="wb-surface wb-examples">
           <Example caption="started"><ProgressBar label="Loading road network" value={0} detail="Step 1 of 5 · road_0412.xodr" /></Example>
           <Example caption="partway"><ProgressBar label="Loading road network" value={45} detail="Step 3 of 5 · road_0412.xodr" /></Example>
@@ -18,7 +18,7 @@ export function ProgressBarSpecimen() {
         </div>
       </Block>
 
-      <Block title="Inline progress on the frame" note="In a status bar the track is a 1px rail in the control-boundary colour and the fill is the 4px bar on it, because the block bar's track cannot be seen on the frame. A value that changes length reserves its longest text, so nothing beside it moves: the last two differ by a digit and end at the same place.">
+      <Block title="Inline progress on the frame" id="progress-inline" group="Status and data" note="In a status bar the track is a 1px rail in the control-boundary colour and the fill is the 4px bar on it, because the block bar's track cannot be seen on the frame. A value that changes length reserves its longest text, so nothing beside it moves: the last two differ by a digit and end at the same place.">
         <div className="wb-frame wb-examples" data-inline-progress="">
           <Example caption="started"><ProgressBar inline label="Tiles" value={0} maxValue={240} valueLabel="0 of 240" longestValueLabel="240 of 240" /></Example>
           <Example caption="partway"><ProgressBar inline label="Tiles" value={182} maxValue={240} valueLabel="182 of 240" longestValueLabel="240 of 240" /></Example>

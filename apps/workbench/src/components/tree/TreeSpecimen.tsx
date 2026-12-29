@@ -118,7 +118,7 @@ function StaticRow({ selected, target }: { selected: boolean; target: boolean })
         aria-selected={selected} tabIndex={-1} data-context-target={target ? '' : undefined}>
         <span className="datum-tree-toggle" aria-hidden="true" />
         <span className="datum-list-item-label">road_0412</span>
-        <span className="datum-list-item-meta">Road</span>
+        <span className="datum-list-item-meta" data-short="">Road</span>
       </li>
     </ul>
   );
@@ -200,7 +200,7 @@ export const treeCell = (label: string, selected: string | null) => (
 /** The Tree's block on the Components page; the stress fixture shows 5,010 rows. */
 export function TreeSpecimen({ fixture }: { fixture: string }) {
   return (
-    <Block title="Tree" note={fixture === 'stress'
+    <Block title="Tree" id="tree" group="Lists and tables" note={fixture === 'stress'
       ? 'Stress: 5,010 rows, every act and maneuver open, and the edits a product makes. Only the rows in view, 10 more at each end and the focused row are in the page; spacers stand for the rest, so the scrollbar is the whole list’s (decisions/0043).'
       : 'An outliner: the same rows, edge and indent as a list, with a mark for each branch and aligned space for a leaf. Indentation has no depth limit. ↑/↓ move and select, → opens or goes to the first child, ← closes or goes to the parent, Home/End, * opens the siblings, and typing a name moves to it. The mark toggles without selecting. The row a context menu is open for, when it is not the selected one, has a 1px outline in the control line while the menu is open (decisions/0065). A row below the roots can carry one part, here the line into it: Alt+↑ moves to it and selects it, in the row’s place, Alt+↓ back; a 1px elbow shows it selected, and its ring is the indent step and the mark column (decisions/0068).'}>
       {fixture === 'stress' ? null : (

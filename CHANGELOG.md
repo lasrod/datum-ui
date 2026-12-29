@@ -4,6 +4,37 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Fixed
+
+- A `Dialog`'s body no longer scrolls, draws its line or takes a Tab stop when all it holds is in view: a `RadioList`
+  keeps its hidden text in its own scroll area, and hidden text at the body's end takes no space (#377). A scroll area
+  of a product's own in a dialog needs `position: relative`, as the contract now says.
+- A `StatusBarButton` whose label wraps takes a 24px row for each line, with its tone's shape on the first, as a
+  message does (#382). One on a single line is as it was.
+- A `Workspace` that changes its arrangement for the room it has keeps each `Section` open or closed as it was, and with
+  it the focus, which went to another control when the sections had changed (#386). A section is known by its title: two
+  with the same title in one view need `open`. A quantity being typed keeps its caret or selection too.
+- At touch density a side seam's hit area no longer covers the start of the first tab in the dock beside it: the tab row
+  starts 8px in (#386). At the other densities nothing moves.
+- A control that a key scrolls to in a `Panel`'s body or a dock's tab keeps its whole focus ring (#386).
+- A long name in a list or tree row has the row's width: its meta goes under it where the two do not fit side by side
+  (#387, `docs/decisions/0087`). A row where they fit is as it was, and so is an item with a `description`.
+  A meta of up to four characters, such as "G1", stays beside the name: plain HTML marks it with `data-short`.
+
+- A primary button's pressed fill is told apart from its hover, in both palettes and themes (#388, `docs/decisions/0088`).
+- A `Select`'s open list takes the direction of its field, from the page's `dir` or one nearer, and not from the
+  interface locale (#388). A `Field`'s suggestions already did.
+
+### Documentation
+
+- `packages/css/examples/overlays.html` has tabs, a context menu and an anchored tooltip without a framework (#389).
+- A component's status needs a full NVDA pass on Windows to be stable, and a failed or incomplete screen-reader record
+  never promotes it (#389, `docs/decisions/0089`). The status page shows what is pending. No component changed.
+- A bar of a product's own in a `Workspace`'s centre header needs a toolbar's padding, or the centre's round edge cuts
+  the corner of its first control (#378). No component changed.
+
 ## 0.6.4
 
 Since 0.6.3, writers can insert references in prose, flag words for review and show text changes. Lists can

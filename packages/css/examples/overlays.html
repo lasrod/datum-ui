@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tabs, a context menu and an anchored tooltip</title>
+  <link rel="stylesheet" href="../../fonts/dist/datum-fonts.css">
+  <link rel="stylesheet" href="../dist/datum-ui.css">
+  <style>
+    body { max-inline-size: 40rem; margin: 0; padding: var(--datum-space-16); background: var(--datum-surface-panel); }
+    canvas { display: block; inline-size: 100%; max-inline-size: 360px; background: var(--datum-surface-canvas); }
+    #node-menu { position: fixed; inset: auto; margin: 0; }
+  </style>
+</head>
+<body data-datum data-datum-theme="light">
+<main>
+  <h1 class="datum-heading">Tabs, a context menu and an anchored tooltip</h1>
+
+  <!-- Tabs: one Tab stop on the selected tab. The arrows, Home and End move and select, past a disabled tab, and turn
+       right to left. The panel is the selected tab's, and only one is shown. -->
+  <h2 class="datum-subheading">Tabs</h2>
+  <div class="datum-tabs" role="tablist" aria-label="Case views">
+    <button type="button" class="datum-tab" role="tab" id="tab-problems" aria-selected="true" aria-controls="panel-problems">Problems</button>
+    <button type="button" class="datum-tab" role="tab" id="tab-review" aria-selected="false" aria-controls="panel-review" tabindex="-1">Review</button>
+    <button type="button" class="datum-tab" role="tab" id="tab-export" aria-selected="false" aria-controls="panel-export" tabindex="-1" disabled>Export</button>
+    <button type="button" class="datum-tab" role="tab" id="tab-evidence" aria-selected="false" aria-controls="panel-evidence" tabindex="-1">Evidence</button>
+  </div>
+  <div class="datum-tab-panel" role="tabpanel" id="panel-problems" aria-labelledby="tab-problems" tabindex="0"><p>One goal has no evidence.</p></div>
+  <div class="datum-tab-panel" role="tabpanel" id="panel-review" aria-labelledby="tab-review" tabindex="0" hidden><p>Nothing to review.</p></div>
+  <div class="datum-tab-panel" role="tabpanel" id="panel-export" aria-labelledby="tab-export" tabindex="0" hidden></div>
+  <div class="datum-tab-panel" role="tabpanel" id="panel-evidence" aria-labelledby="tab-evidence" tabindex="0" hidden><p>Two reports are located.</p></div>
+
+  <!-- A context menu: for the row under the pointer, or the row with the focus on Shift+F10 or the context-menu key. The
+       row is marked while it is open, and gets the focus back. An unavailable command stays in reach and says why. -->
+  <h2 class="datum-subheading" id="nodes-title">Nodes</h2>
+  <p id="nodes-help">Right-click a node, or press Shift+F10 on it, for its commands.</p>
+  <ul class="datum-list" role="listbox" aria-labelledby="nodes-title" aria-describedby="nodes-help" id="nodes">
+    <li class="datum-list-item" role="option" aria-selected="true" tabindex="0"><span class="datum-list-item-label">Braking is acceptably safe</span><span class="datum-list-item-meta" data-short>G1</span></li>
+    <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1"><span class="datum-list-item-label">Argument over each hazard</span><span class="datum-list-item-meta" data-short>S1</span></li>
+    <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1"><span class="datum-list-item-label">Fault tree</span><span class="datum-list-item-meta" data-short>Sn1</span></li>
+  </ul>
+  <p role="status" id="did"></p>
+  <div class="datum-popover" popover="manual" id="node-menu" data-kind="menu">
+    <div class="datum-menu" role="menu" tabindex="-1">
+      <div class="datum-menu-item" role="menuitem" tabindex="-1" data-command="Copied"><span class="datum-menu-item-label">Copy</span></div>
+      <div class="datum-menu-item" role="menuitem" tabindex="-1" aria-disabled="true" aria-labelledby="add-name" aria-describedby="add-why">
+        <span class="datum-menu-item-label"><span id="add-name">Add evidence</span>
+          <span class="datum-visually-hidden" id="add-why">Open the case for editing first</span></span></div>
+      <hr class="datum-menu-separator">
+      <div class="datum-menu-item" role="menuitem" tabindex="-1" data-tone="error" data-command="Removed"><span class="datum-menu-item-label">Remove…</span></div>
+    </div>
+    <span class="datum-visually-hidden" role="status" id="menu-said"></span>
+  </div>
+
+  <!-- An anchored tooltip: for a word drawn on a canvas, which no element stands for. The pointer opens it. It is never
+       the only route: the same definitions are in the list under the canvas. -->
+  <h2 class="datum-subheading">A term on a canvas</h2>
+  <canvas id="drawing" width="360" height="96" role="img" aria-label="Goal G1: The stopping distance is within the ODD"></canvas>
+  <dl><dt>ODD</dt><dd>Operational design domain: where the vehicle is meant to drive</dd></dl>
+
+  <!-- The page's one tooltip surface. What it says is elsewhere for a screen reader: a description, or the list above. -->
+  <div class="datum-tooltip" popover="manual" aria-hidden="true" id="tip"></div>
+</main>
+
+  <script>
+    const rtl = (el) => getComputedStyle(el).direction === 'rtl';
+    const tip = document.getElementById('tip');
+    const EDGE = 8;
+    /** Puts a shown popover at a point, back inside the window where it would leave it. */
+    function place(el, x, y, above = y) {
+      const { width, height } = el.getBoundingClientRect();
+      el.style.left = `${Math.max(EDGE, Math.min(x, innerWidth - width - EDGE))}px`;
+      el.style.top = `${Math.max(EDGE, y + height + EDGE > innerHeight ? above - height : y)}px`;
+    }
+    function showTip(text, x, y, above) {
+      tip.textContent = text;
+      if (!tip.matches(':popover-open')) tip.showPopover();
+      place(tip, x, y, above);
+    }
+    const hideTip = () => { if (tip.matches(':popover-open')) tip.hidePopover(); };
+
+    // Tabs.
+    const tablist = document.querySelector('[role="tablist"]');
+    const tabs = [...tablist.children];
+    function selectTab(tab) {
+      for (const each of tabs) {
+        const on = each === tab;
+        each.setAttribute('aria-selected', String(on));
+        each.tabIndex = on ? 0 : -1;
+        document.getElementById(each.getAttribute('aria-controls')).hidden = !on;
+      }
+    }
+    tablist.addEventListener('click', (event) => {
+      const tab = event.target.closest('[role="tab"]');
+      if (tab && !tab.disabled) selectTab(tab);
+    });
+    tablist.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      const open = tabs.filter((tab) => !tab.disabled);
+      const at = open.indexOf(document.activeElement);
+      const step = { ArrowRight: rtl(tablist) ? -1 : 1, ArrowLeft: rtl(tablist) ? 1 : -1 }[event.key];
+      const next = step ? open[(at + step + open.length) % open.length] : { Home: open[0], End: open.at(-1) }[event.key];
+      if (!next) return;
+      event.preventDefault();
+      selectTab(next);
+      next.focus();
+    });
+
+    // The list, and its context menu.
+    const nodes = document.getElementById('nodes');
+    const rows = [...nodes.children];
+    const popover = document.getElementById('node-menu');
+    const menu = popover.firstElementChild;
+    const items = [...menu.querySelectorAll('[role="menuitem"]')];
+    const said = document.getElementById('menu-said');
+    const nameOf = (row) => row.querySelector('.datum-list-item-label').textContent;
+    let target = null;
+    let reasonTimer = 0;
+    let typed = { text: '', at: 0 };
+    function selectRow(row) {
+      for (const each of rows) {
+        each.setAttribute('aria-selected', String(each === row));
+        each.tabIndex = each === row ? 0 : -1;
+      }
+      row.focus();
+    }
+    function openMenu(row, x, y, first) {
+      closeMenu(false);
+      target = row;
+      row.setAttribute('data-context-target', '');
+      menu.setAttribute('aria-label', nameOf(row));
+      popover.showPopover();
+      place(popover, rtl(nodes) ? x - popover.offsetWidth : x, y);
+      (first ? items[0] : menu).focus();
+    }
+    function closeMenu(back) {
+      if (!target) return;
+      const row = target;
+      target = null;
+      clearTimeout(reasonTimer);
+      hideTip();
+      said.replaceChildren();
+      row.removeAttribute('data-context-target');
+      popover.hidePopover();
+      if (back) row.focus();
+    }
+    /** An unavailable item's reason, beside the menu and level with the item; said as well when it is chosen. */
+    function showReason(item, chosen) {
+      const why = document.getElementById(item.getAttribute('aria-describedby')).textContent;
+      const [m, i] = [popover, item].map((el) => el.getBoundingClientRect());
+      showTip(why, m.right + 4, i.top);
+      if (tip.getBoundingClientRect().left < m.right) place(tip, m.left - tip.offsetWidth - 4, i.top);
+      if (tip.getBoundingClientRect().right > m.left && tip.getBoundingClientRect().left < m.right) place(tip, m.left, m.bottom + 4, m.top - 4);
+      if (chosen) said.replaceChildren(Object.assign(document.createElement('span'), { textContent: why }));
+    }
+    function choose(item) {
+      if (item.getAttribute('aria-disabled') === 'true') { showReason(item, true); return; }
+      document.getElementById('did').textContent = `${item.dataset.command}: ${nameOf(target)}`;
+      closeMenu(true);
+    }
+    nodes.addEventListener('click', (event) => { const row = event.target.closest('[role="option"]'); if (row) selectRow(row); });
+    nodes.addEventListener('keydown', (event) => {
+      const row = event.target.closest('[role="option"]');
+      if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
+        event.preventDefault();
+        const box = row.getBoundingClientRect();
+        openMenu(row, rtl(nodes) ? box.right : box.left, box.bottom, true);
+        return;
+      }
+      const at = rows.indexOf(row);
+      const next = { ArrowDown: rows[at + 1], ArrowUp: rows[at - 1], Home: rows[0], End: rows.at(-1) }[event.key];
+      if (next) { event.preventDefault(); selectRow(next); }
+    });
+    // The key's own contextmenu event, where a browser sends one as well, is refused: the menu is open already.
+    nodes.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      const row = event.target.closest('[role="option"]');
+      if (row && !target) openMenu(row, event.clientX, event.clientY, false);
+    });
+    popover.addEventListener('contextmenu', (event) => event.preventDefault());
+    menu.addEventListener('click', (event) => { const item = event.target.closest('[role="menuitem"]'); if (item) choose(item); });
+    menu.addEventListener('pointermove', (event) => { const item = event.target.closest('[role="menuitem"]'); if (item && item !== document.activeElement) item.focus(); });
+    menu.addEventListener('focusin', (event) => {
+      clearTimeout(reasonTimer);
+      hideTip();
+      if (event.target.getAttribute('aria-disabled') === 'true') reasonTimer = setTimeout(() => showReason(event.target, false), 300);
+    });
+    menu.addEventListener('keydown', (event) => {
+      const at = items.indexOf(document.activeElement);
+      if (event.key === 'Tab') { closeMenu(true); return; } // From its row, so Tab goes on from there.
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (tip.matches(':popover-open')) hideTip(); else closeMenu(true);
+        return;
+      }
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (at >= 0 && !event.repeat) choose(items[at]); return; }
+      let next = { ArrowDown: items[(at + 1) % items.length], ArrowUp: items[at <= 0 ? items.length - 1 : at - 1], Home: items[0], End: items.at(-1) }[event.key];
+      if (!next && event.key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        const now = performance.now();
+        typed = { text: (now - typed.at < 500 ? typed.text : '') + event.key.toLowerCase(), at: now };
+        const start = typed.text.length > 1 ? at : at + 1;
+        next = [...items.slice(Math.max(0, start)), ...items].find((item) => item.textContent.trim().toLowerCase().startsWith(typed.text));
+      }
+      if (next) { event.preventDefault(); next.focus(); }
+    });
+    addEventListener('pointerdown', (event) => { if (target && !popover.contains(event.target)) closeMenu(false); }, true);
+    addEventListener('wheel', () => closeMenu(false), { passive: true });
+    addEventListener('blur', () => closeMenu(false));
+
+    // The canvas, and its tooltip.
+    const canvas = document.getElementById('drawing');
+    const pen = canvas.getContext('2d');
+    const TERM = { text: 'ODD', meaning: 'Operational design domain: where the vehicle is meant to drive', box: null };
+    function draw() {
+      const ink = getComputedStyle(canvas);
+      const before = 'The stopping distance is within the ';
+      const scale = devicePixelRatio;
+      canvas.width = 360 * scale;
+      canvas.height = 96 * scale;
+      pen.scale(scale, scale);
+      pen.fillStyle = ink.color;
+      pen.font = `14px ${ink.fontFamily}`;
+      pen.fillText(before + TERM.text, 16, 52);
+      const x = 16 + pen.measureText(before).width;
+      const width = pen.measureText(TERM.text).width;
+      pen.fillRect(x, 56, width, 1);
+      TERM.box = { x, y: 38, width, height: 20 };
+    }
+    /** The term's box in the window, however wide the canvas is shown. */
+    function termAt() {
+      const shown = canvas.getBoundingClientRect();
+      const by = shown.width / 360;
+      return new DOMRect(shown.left + TERM.box.x * by, shown.top + TERM.box.y * by, TERM.box.width * by, TERM.box.height * by);
+    }
+    let over = false;
+    let termTimer = 0;
+    const leaveTerm = () => { clearTimeout(termTimer); if (over) hideTip(); over = false; };
+    canvas.addEventListener('pointermove', (event) => {
+      const box = termAt();
+      const inside = event.pointerType !== 'touch' && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+      if (inside === over) return;
+      if (!inside) { clearTimeout(termTimer); termTimer = setTimeout(leaveTerm, 200); return; } // Time to reach the tooltip.
+      clearTimeout(termTimer);
+      over = true;
+      termTimer = setTimeout(() => { const at = termAt(); showTip(TERM.meaning, at.left, at.bottom + 4, at.top - 4); }, 600);
+    });
+    canvas.addEventListener('pointerleave', () => { clearTimeout(termTimer); termTimer = setTimeout(leaveTerm, 200); });
+    tip.addEventListener('pointerenter', () => clearTimeout(termTimer));
+    tip.addEventListener('pointerleave', () => { if (over) leaveTerm(); });
+    // Escape dismisses it wherever the focus is, and leaves the focus there (WCAG 1.4.13).
+    addEventListener('keydown', (event) => {
+      if (!over || ['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
+      if (event.key === 'Escape' && tip.matches(':popover-open')) { event.preventDefault(); event.stopPropagation(); }
+      leaveTerm();
+    }, true);
+    addEventListener('scroll', leaveTerm, true);
+    draw();
+    document.fonts.ready.then(draw);
+  </script>
+</body>
+</html>

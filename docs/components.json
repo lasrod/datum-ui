@@ -1,6 +1,19 @@
 {
-  "about": "The DATUM component registry (#59). One row per component, with the files that make it and the evidence for it. scripts/component-registry.mjs checks every row against the repository, computes each status, and writes component-status.md. Status is computed, never set: draft until the row has a workbench matrix, a plain-HTML example, axe on the Components page and keyboard evidence; candidate with all four; stable when a screen-reader record is added as well. Deprecated is the one state set by hand. Paths are from the repository root.",
+  "about": "The DATUM component registry (#59). One row per component, with the files that make it and the evidence for it. scripts/component-registry.mjs checks every row against the repository, computes each status, and writes component-status.md. Status is computed, never set: draft until the row has a workbench matrix, a plain-HTML example, axe on the Components page and keyboard evidence; candidate with all four; stable when its last NVDA record on Windows passed every step of its listening script and no reader's last record failed (decisions/0089). Deprecated is the one state set by hand. Paths are from the repository root.",
   "browsersChecked": "Playwright's Chromium, Firefox and WebKit on Windows: the interaction checks, the plain-HTML consumer and axe run in all three (pnpm accept --engine), each page also right to left and, in Chromium and Firefox, in emulated forced colours, which WebKit does not apply (axe's colour contrast is not asked there: the system colours set it). Chromium alone: the accessibility tree read (Playwright reads no other engine's), main-thread task timing, and the visual baselines. Known failures in one engine are listed in interact.mjs and docs/backlog.md. Not checked: real screen readers, Safari on macOS and iOS, WebKitGTK, a touch device, Windows contrast themes on a real machine, and real right-to-left text beyond a number's order.",
+  "verification": [
+    {"kind": "automated", "what": "Keyboard, pointer and focus", "run": "pnpm accept: interact.mjs", "browsers": "Playwright 1.66.0: Chromium, Firefox, WebKit", "platform": "Windows (GitHub)", "version": "0.6.4", "date": "2026-12-27", "outcome": "pass", "evidence": "https://github.com/lasrod/datum-ui/actions/runs/52135221987"},
+    {"kind": "automated", "what": "Accessibility rules (axe), both themes, compact and touch, English and Japanese", "run": "pnpm accept: shoot.mjs", "browsers": "Playwright 1.66.0: Chromium, Firefox, WebKit", "platform": "Windows (GitHub)", "version": "0.6.4", "date": "2026-12-27", "outcome": "pass", "evidence": "https://github.com/lasrod/datum-ui/actions/runs/52135221987"},
+    {"kind": "automated", "what": "Responsive: narrow and low windows, larger text", "run": "interact.mjs: narrow-windows.mjs", "browsers": "Playwright 1.66.0: Chromium, Firefox, WebKit", "platform": "Windows 11 (local)", "version": "0.6.4 and later changes", "date": "2026-12-28", "outcome": "pass", "evidence": "`apps/workbench/scripts/narrow-windows.mjs`"},
+    {"kind": "automated", "what": "Plain-HTML consumer", "run": "pnpm accept: vanilla.mjs", "browsers": "Playwright 1.66.0: Chromium, Firefox, WebKit", "platform": "Windows (GitHub)", "version": "0.6.4", "date": "2026-12-27", "outcome": "pass", "evidence": "https://github.com/lasrod/datum-ui/actions/runs/52135221987"},
+    {"kind": "automated", "what": "Visual comparison", "run": "pnpm accept: visual.spec.ts", "browsers": "Playwright 1.66.0: Chromium", "platform": "Windows (GitHub)", "version": "0.6.4", "date": "2026-12-27", "outcome": "pass", "evidence": "https://github.com/lasrod/datum-ui/actions/runs/52135221987"},
+    {"kind": "manual", "what": "Safari", "run": "by hand", "browsers": "Safari", "platform": "macOS, iOS", "outcome": "pending", "evidence": "#63"},
+    {"kind": "manual", "what": "Touch", "run": "by hand", "browsers": "the device's own", "platform": "a touch device", "outcome": "pending", "evidence": "#63"},
+    {"kind": "manual", "what": "Contrast themes", "run": "by hand", "browsers": "Edge, Firefox", "platform": "Windows contrast themes", "outcome": "pending", "evidence": "#63"},
+    {"kind": "manual", "what": "Japanese input method", "run": "by hand", "browsers": "each", "platform": "Windows, macOS", "outcome": "pending", "evidence": "#63"},
+    {"kind": "assistive technology", "what": "NVDA", "run": "the listening scripts", "browsers": "Firefox, Chrome", "platform": "Windows", "outcome": "pending", "evidence": "#63"},
+    {"kind": "assistive technology", "what": "VoiceOver", "run": "the listening scripts", "browsers": "Safari", "platform": "macOS", "outcome": "pending", "evidence": "#63"}
+  ],
   "support": [
     { "exports": ["DatumRoot"], "react": "packages/react/src/DatumRoot.tsx", "purpose": "Sets theme, density and language on a subtree; not a control." },
     { "exports": ["safeHref", "TOGGLETIP_DELAY"], "react": "packages/react/src/components/toggletip/Toggletip.tsx", "purpose": "The Toggletip's link filter and its delay, for products that time their own." },
@@ -49,7 +62,7 @@
       "decisions": ["0015", "0016", "0042", "0051", "0060", "0066", "0081", "0086"],
       "keyboard": [
         { "in": "packages/react/src/components/field/Field.test.tsx", "label": "takes new lines from Enter" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "the field keeps focus after Enter" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "the field keeps focus after Enter" },
         { "in": "apps/workbench/src/components/field/caret.checks.mjs", "label": "caret suggestions keep focus and replace only the reference" },
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "suggestions: ↓ opens the list on the value it has" },
         { "in": "apps/workbench/src/components/field/field.checks.mjs", "label": "suggestions: in a dialog Escape closes the list, then puts the text back, then closes the dialog" },
@@ -119,8 +132,8 @@
       "contract": ["Quantities", "Editing"],
       "decisions": ["0011", "0017", "0054", "0074"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "an arrow key steps by the quantity" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "Escape returns to the text at focus" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "an arrow key steps by the quantity" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "Escape returns to the text at focus" },
         { "in": "packages/react/src/components/quantity/Quantity.test.tsx", "label": "steps by arrow key from the stored digits" }
       ],
       "screenReaders": []
@@ -172,10 +185,11 @@
       "css": ["packages/css/src/components/tabs/tabs.css"],
       "tests": ["packages/react/src/components/tabs/Tabs.test.tsx"],
       "matrix": ["Tabs"],
-      "html": [],
+      "html": [{ "in": "packages/css/examples/overlays.html", "contains": "datum-tab-panel" }],
       "contract": ["Families and their active edge"],
       "decisions": ["0039"],
       "keyboard": [
+        { "in": "apps/workbench/scripts/vanilla-overlays.mjs", "label": "plain tabs (" },
         { "in": "packages/react/src/components/tabs/Tabs.test.tsx", "label": "has one tab stop and moves selection with arrow keys" }
       ],
       "screenReaders": []
@@ -323,7 +337,7 @@
       "contract": ["Selection and subject", "Pending changes"],
       "decisions": ["0059", "0074"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "reference: focus moves to the new subject" }
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "reference: focus moves to the new subject" }
       ],
       "screenReaders": []
     },
@@ -531,11 +545,11 @@
       "contract": ["Overlays", "Keyboard"],
       "decisions": ["0009", "0028", "0048", "0073"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu: opening moves focus inside" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "menu: Escape returns focus to the trigger" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "menu: opening moves focus inside" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "menu: Escape returns focus to the trigger" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "submenu: → opens it on its first item" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "submenu: ← returns to its item" },
-        { "in": "apps/workbench/scripts/vanilla.mjs", "label": "a menu opens on its first item" },
+        { "in": "apps/workbench/scripts/vanilla-notices.mjs", "label": "a menu opens on its first item" },
         { "in": "packages/react/src/components/menu/Menu.test.tsx", "label": "opens from the keyboard, skips disabled items and returns focus on Escape" },
         { "in": "packages/react/src/components/menu/Menu.test.tsx", "label": "moves the focus by the physical key and runs nothing; Enter runs it" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "menu bar, ${engine}: an item's mnemonic moves to it and runs nothing, and Enter runs it" }
@@ -573,10 +587,11 @@
       "css": ["packages/css/src/components/menu/menu.css", "packages/css/src/components/popover/popover.css"],
       "tests": ["packages/react/src/components/context-menu/ContextMenu.test.tsx"],
       "matrix": ["Context menu"],
-      "html": [],
+      "html": [{ "in": "packages/css/examples/overlays.html", "contains": "data-context-target" }],
       "contract": ["Overlays"],
       "decisions": ["0028", "0065"],
       "keyboard": [
+        { "in": "apps/workbench/scripts/vanilla-overlays.mjs", "label": "plain context menu: " },
         { "in": "apps/workbench/src/components/context-menu/context-menu.checks.mjs", "label": "context menu: ↓ reaches the first item" },
         { "in": "apps/workbench/src/components/context-menu/context-menu.checks.mjs", "label": "context menu: Shift+F10 opens it" },
         { "in": "apps/workbench/src/components/context-menu/context-menu.checks.mjs", "label": "context menu: Enter chooses" },
@@ -599,8 +614,8 @@
       "contract": ["Overlays"],
       "decisions": ["0009"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "tooltip: shows on keyboard focus" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "tooltip: Escape dismisses it" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "tooltip: shows on keyboard focus" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "tooltip: Escape dismisses it" },
         { "in": "packages/react/src/components/tooltip/Tooltip.test.tsx", "label": "appears on keyboard focus, describes the control, and Escape dismisses it" }
       ],
       "screenReaders": []
@@ -612,10 +627,11 @@
       "css": ["packages/css/src/components/tooltip/tooltip.css"],
       "tests": ["packages/react/src/components/anchored-tooltip/AnchoredTooltip.test.tsx"],
       "matrix": ["Diagram canvas"],
-      "html": [],
+      "html": [{ "in": "packages/css/examples/overlays.html", "contains": "An anchored tooltip" }],
       "contract": ["Overlays", "Diagram canvas"],
       "decisions": ["0030"],
       "keyboard": [
+        { "in": "apps/workbench/scripts/vanilla-overlays.mjs", "label": "plain anchored tooltip: it stays" },
         { "in": "apps/workbench/src/components/anchored-tooltip/anchored-tooltip.checks.mjs", "label": "definitions: Escape dismisses it, and focus stays where it was" },
         { "in": "packages/react/src/components/anchored-tooltip/AnchoredTooltip.test.tsx", "label": "Escape dismisses it without moving focus, and goes no further" }
       ],
@@ -651,11 +667,11 @@
       "contract": ["Overlays"],
       "decisions": ["0009", "0053", "0055", "0056", "0060", "0077"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: starts on the safe choice" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "dialog: starts on the safe choice" },
         { "in": "apps/workbench/src/components/dialog/dialog.checks.mjs", "label": "dialog focus: starts on the field it names" },
         { "in": "apps/workbench/src/components/dialog/dialog.checks.mjs", "label": "dialog focus: when the control has gone, focus goes where the product says, with a ring after a key" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: Tab stays inside" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "dialog: Escape returns focus to the menu trigger" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "dialog: Tab stays inside" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "dialog: Escape returns focus to the menu trigger" },
         { "in": "apps/workbench/src/components/disclosure-list/disclosure-list.checks.mjs", "label": "about dialog: a key scrolls it, with the title and the actions in view" }
       ],
       "screenReaders": []
@@ -736,7 +752,7 @@
       "contract": ["Panels"],
       "decisions": ["0010"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "keyboard: an arrow key resizes" },
+        { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "keyboard: an arrow key resizes" },
         { "in": "packages/react/src/components/splitter-and-rail/SplitterAndRail.test.tsx", "label": "resizes with arrow keys, in bigger steps with Shift, within its limits" }
       ],
       "screenReaders": []
@@ -754,7 +770,7 @@
       "contract": ["Workspace"],
       "decisions": ["0022", "0024", "0026"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "stacked dock: End leaves the other view its minimum, and Home goes to this one" }
+        { "in": "apps/workbench/scripts/journeys-tasks.mjs", "label": "stacked dock: End leaves the other view its minimum, and Home goes to this one" }
       ],
       "screenReaders": []
     },
@@ -803,8 +819,8 @@
       "contract": ["Status bar"],
       "decisions": ["0037"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "status-bar button: Tab reaches it and Enter opens its popover" },
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "status-bar button: Escape closes it and returns focus" },
+        { "in": "apps/workbench/src/components/status-bar-button/status-bar.checks.mjs", "label": "status-bar button: Tab reaches it and Enter opens its popover" },
+        { "in": "apps/workbench/src/components/status-bar-button/status-bar.checks.mjs", "label": "status-bar button: Escape closes it and returns focus" },
         { "in": "packages/react/src/components/status-bar-button/StatusBarButton.test.tsx", "label": "passes button props through: aria-expanded, a click, Enter and Space" }
       ],
       "screenReaders": []
@@ -822,7 +838,7 @@
       "contract": ["Status bar"],
       "decisions": ["0037", "0058"],
       "keyboard": [
-        { "in": "apps/workbench/scripts/interact.mjs", "label": "status message: Undo is replaced by the next message, and focus moves to it" }
+        { "in": "apps/workbench/src/components/status-bar-button/status-bar.checks.mjs", "label": "status message: Undo is replaced by the next message, and focus moves to it" }
       ],
       "screenReaders": []
     },

@@ -1,11 +1,16 @@
 // Field's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running dev
 // server. Its helpers come from there, so every check prints and counts as the others do.
 export default async function fieldChecks({ hash, check, open, enginesToCompare }) {
+  // To the middle, and its scroll event heard: one that comes after a list opens closes the list, as it should.
+  const centre = (locator) => locator.evaluate((el) => new Promise((done) => {
+    el.scrollIntoView({ block: 'center' });
+    requestAnimationFrame(() => requestAnimationFrame(done));
+  }));
   // Suggestions right to left, by `dir` alone: the list reads and hangs as its field does.
   {
     const page = await open(hash({ page: 'components', dir: 'rtl' }));
     const field = page.getByTestId('suggestion-demo').getByRole('combobox');
-    await field.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await centre(field);
     await field.focus();
     await page.keyboard.press('ArrowDown');
     await page.getByRole('listbox', { name: 'Approval status' }).waitFor();
@@ -26,7 +31,7 @@ export default async function fieldChecks({ hash, check, open, enginesToCompare 
     const page = await open(hash({ page: 'components', density }), { viewport: { width, height: 800 } });
     const at = `${density}, ${width}px`;
     const demo = page.getByTestId('suggestion-demo');
-    await demo.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await centre(demo);
     const field = demo.getByRole('combobox', { name: 'Approval status' });
     const times = () => demo.locator('[data-times]').getAttribute('data-times');
     const now = () => field.evaluate((el) => ({ value: el.value, open: el.getAttribute('aria-expanded'), active: document.getElementById(el.getAttribute('aria-activedescendant') ?? '')?.textContent ?? null, focused: el === document.activeElement }));

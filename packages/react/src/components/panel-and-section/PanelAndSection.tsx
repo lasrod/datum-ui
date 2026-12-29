@@ -10,7 +10,8 @@ import {
   type ComponentPropsWithRef,
   type ReactNode,
 } from 'react';
-import { cx } from '../../internal';
+import { cx, textOf } from '../../internal';
+import { SectionMemoryContext } from '../../sectionMemory';
 
 /** The level of the heading a section's title sits under: a panel's title, or an outer section's. */
 const HeadingLevel = createContext(2);
@@ -47,7 +48,10 @@ export function Panel({ title, actions, level = 2, className, bodyClassName, foo
 
 type SectionProps = Omit<ComponentPropsWithRef<'div'>, 'title'> & {
   title: ReactNode;
-  /** Open at first. Without `open`, the section keeps its own state from here. */
+  /**
+   * Open at first. Without `open`, the section keeps its own state from here, also when a `Workspace` it is in changes
+   * its arrangement for the room it has. It is known by its title then: two in one view with the same title need `open`.
+   */
   defaultOpen?: boolean;
   /** Whether the body shows, when the product keeps the state. Give `onOpenChange` with it. */
   open?: boolean;
@@ -76,11 +80,14 @@ export function Section({ title, defaultOpen = true, open: controlled, onOpenCha
   const titleId = useId();
   const bodyId = useId();
   const body = useRef<HTMLDivElement>(null);
-  const [kept, setKept] = useState(defaultOpen);
+  const memory = useContext(SectionMemoryContext);
+  const words = textOf(title);
+  const [kept, setKept] = useState(() => memory?.recall(words) ?? defaultOpen);
   const open = controlled ?? kept;
   const change = useRef(onOpenChange);
   change.current = onOpenChange;
   const isControlled = controlled !== undefined;
+  useLayoutEffect(() => (memory && !isControlled ? memory.add({ title: words, open: kept }) : undefined), [memory, isControlled, words, kept]);
   const setOpen = useCallback((next: boolean) => {
     if (!isControlled) setKept(next);
     change.current?.(next);

@@ -62,8 +62,18 @@ Disabled tabs are skipped. The contract's [Keyboard](../component-contract.md#ke
 ```
 
 The page gives the keys: the CSS draws the states only. The recipe is the header of
-`packages/css/src/components/tabs/tabs.css`. No page without React uses tabs yet: `packages/css/examples` has
-none.
+`packages/css/src/components/tabs/tabs.css`. `packages/css/examples/overlays.html` is a
+working page, with the keys, and `vanilla-overlays.mjs` checks it in a browser.
+
+## Who does what
+
+| | React | Plain HTML |
+| --- | --- | --- |
+| The tab list's name | the page | the page |
+| Short labels that say what each view is | the page | the page |
+| Roles, names and states of tabs and panel | the component | the page |
+| Arrows, Home and End; one Tab stop | the component | the page |
+| A heading or name for what is in the panel | the page | the page |
 
 ## React
 

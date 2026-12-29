@@ -5,7 +5,7 @@ A standing state in the status bar that opens the panel holding it: a native but
 checked"), a tone that is glyph and colour only, and `aria-expanded` when it opens something. A changed count is not
 announced by the button (decisions/0037).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Status-bar button" (the live bar under the
+**Where:** http://localhost:5180/#page=components&locale=en&example=status-bar-button, heading "Status-bar button" (the live bar under the
 matrix, with "Check one more"). Also the Diagram workspace's bar.
 
 ## Setup

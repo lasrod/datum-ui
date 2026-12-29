@@ -22,6 +22,7 @@ use.
 - `pnpm format:check`: every tracked text file follows `.editorconfig`: LF, a final newline, no trailing space,
   spaces to indent. No formatter rewrites the code; its layout is the author's.
 - `pnpm docs:check`: every document on the map (`docs/README.md`), every relative link leads somewhere, no claim word (`docs/style.md`).
+- `pnpm scripts:test`: the release, CI-gate and audit scripts, against a registry made on this machine. Nothing is published.
 - `pnpm check`: types, tests, `lint`, `format:check`, `docs:check`, `css:lint`, the API reports and generated-file checks. Run it before saying work is done.
 - `pnpm accept`: interaction, vanilla consumer, axe and visual comparison in a real browser.
   `--update` rewrites baselines, after a person or reviewer has looked at what changed.

@@ -44,10 +44,10 @@ function ToggletipMatrix() {
   return (
     <div className="wb-surface wb-matrix wb-toggletip-states" style={{ ['--cols' as string]: MARK_STATES.length }} data-testid="toggletip-states">
       <span />
-      {MARK_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {MARK_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {hosts.map(([host, render]) => (['info', 'warning'] as const).map((variant) => (
         <div key={`${host} ${variant}`} style={{ display: 'contents' }}>
-          <span className="wb-matrix-head">{host}, {variant}</span>
+          <span className="wb-matrix-head" lang="en">{host}, {variant}</span>
           {MARK_STATES.map(([state, mark]) => (
             <div key={state}>{render(<StaticMark warning={variant === 'warning'} name={variant === 'warning' ? c.warning : c.more} {...mark} />)}</div>
           ))}
@@ -153,7 +153,7 @@ export function ToggletipSpecimen() {
   const ja = useCopy().lang.locale === 'ja';
   const why = ja ? '記録にこの速度がありません。' : 'This speed is missing from the test log.';
   return (
-    <Block title="Toggletip" note="A (?) or warning mark beside a label, and a sentence or two behind it, read when someone wants it: background on a setting, or a standing condition worth knowing before acting. Click, Enter or Space opens and pins it; the pointer resting on the mark for 300 ms opens it until the pointer leaves the mark and the text, and a click then pins it. Keyboard focus alone does not open it, so Tab through a panel stays quiet. Focus stays on the mark; the text is a polite live region; Escape, a press outside, a scroll and focus leaving close it, and Tab from an open one reaches its link. A warning has its own glyph, in the warning colour, and its text starts with Warning. The hit area is a list row, centred on the 16px glyph and outside the layout, so a label's line never grows. Not for an instruction needed to fill a field: that is the field's hint. Not for an icon-only control's name: that is a tooltip.">
+    <Block title="Toggletip" id="toggletip" group="Menus and overlays" note="A (?) or warning mark beside a label, and a sentence or two behind it, read when someone wants it: background on a setting, or a standing condition worth knowing before acting. Click, Enter or Space opens and pins it; the pointer resting on the mark for 300 ms opens it until the pointer leaves the mark and the text, and a click then pins it. Keyboard focus alone does not open it, so Tab through a panel stays quiet. Focus stays on the mark; the text is a polite live region; Escape, a press outside, a scroll and focus leaving close it, and Tab from an open one reaches its link. A warning has its own glyph, in the warning colour, and its text starts with Warning. The hit area is a list row, centred on the 16px glyph and outside the layout, so a label's line never grows. Not for an instruction needed to fill a field: that is the field's hint. Not for an icon-only control's name: that is a tooltip.">
       <div className="wb-surface"><HelpDemo /></div>
       <ToggletipMatrix />
       <ToggletipTexts />

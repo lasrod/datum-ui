@@ -4,8 +4,8 @@ One value from a list: a field-like button that opens a listbox (React Aria's Se
 (`detail`) and be grouped; an option that cannot be chosen now is unavailable with its reason, read as its
 description (decisions/0032).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Select" (the live fields at the top; the matrix
-and the three static lists below are for sight). Also http://localhost:5180/#page=compositions&locale=en, heading
+**Where:** http://localhost:5180/#page=components&locale=en&example=select, heading "Select" (the live fields at the top; the matrix
+and the three static lists below are for sight). Also http://localhost:5180/#page=compositions&locale=en&example=choosing-from-a-long-list, heading
 "Choosing from a long list" (the Add an away goal dialog).
 
 ## Setup

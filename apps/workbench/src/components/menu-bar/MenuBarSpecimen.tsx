@@ -87,7 +87,7 @@ function EndBar({ ja, label }: { ja?: boolean; label: string }) {
 /** The Menu bar block on the Components page. */
 export function MenuBarSpecimen() {
   return (
-    <Block title="Menu bar" note="The application's commands under titles that stay in view, drawn in the page so it is the same in a browser and a desktop shell. One Tab stop: ← and → move between titles, Enter, Space or ↓ opens a menu on its first item, and Escape returns to the title. In an open menu ← and → open the neighbouring menu, → on an item with a mark opens its submenu, and pointing at another title opens that one. An unavailable item keeps its place and says why; a shortcut is text only. A mnemonic moves to its title or item by the physical key, under any layout or input method, and is drawn after a label that does not start with it, as ファイル(F). An open title takes the pressed surface: it is not a selection, so it has no edge.">
+    <Block title="Menu bar" id="menu-bar" group="Menus and overlays" note="The application's commands under titles that stay in view, drawn in the page so it is the same in a browser and a desktop shell. One Tab stop: ← and → move between titles, Enter, Space or ↓ opens a menu on its first item, and Escape returns to the title. In an open menu ← and → open the neighbouring menu, → on an item with a mark opens its submenu, and pointing at another title opens that one. An unavailable item keeps its place and says why; a shortcut is text only. A mnemonic moves to its title or item by the physical key, under any layout or input method, and is drawn after a label that does not start with it, as ファイル(F). An open title takes the pressed surface: it is not a selection, so it has no edge.">
       <div className="wb-surface"><MenuBarDemo /></div>
       <div className="wb-row wb-menubar-ends" data-testid="menubar-ends">
         <Example caption="With a standing state at its end"><div style={{ inlineSize: '34rem', maxInlineSize: '100%' }}><EndBar label="Application, with an end" /></div></Example>
@@ -96,18 +96,18 @@ export function MenuBarSpecimen() {
       </div>
       <div className="wb-surface wb-matrix wb-menu-states" style={{ ['--cols' as string]: 5 }}>
         <span />
-        <span className="wb-matrix-head">default</span>
-        <span className="wb-matrix-head">hover</span>
-        <span className="wb-matrix-head">pressed</span>
-        <span className="wb-matrix-head">focus</span>
-        <span className="wb-matrix-head">open</span>
-        <span className="wb-matrix-head">title</span>
+        <span className="wb-matrix-head" lang="en">default</span>
+        <span className="wb-matrix-head" lang="en">hover</span>
+        <span className="wb-matrix-head" lang="en">pressed</span>
+        <span className="wb-matrix-head" lang="en">focus</span>
+        <span className="wb-matrix-head" lang="en">open</span>
+        <span className="wb-matrix-head" lang="en">title</span>
         <StaticBar />
         <StaticBar force="hover" />
         <StaticBar force="hover active" />
         <StaticBar force="focus" />
         <StaticBar open />
-        <span className="wb-matrix-head">title with a mnemonic</span>
+        <span className="wb-matrix-head" lang="en">title with a mnemonic</span>
         <StaticBar mnemonic />
         <StaticBar mnemonic force="hover" />
         <StaticBar mnemonic force="hover active" />

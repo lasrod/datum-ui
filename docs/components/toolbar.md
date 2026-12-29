@@ -46,6 +46,19 @@ keep their own keys and their own Tab stop.
   arrow key, move with an arrow and leave with Tab (`toolbar.checks.mjs`); axe runs on the Components page. No real
   screen reader has heard it ([screen-reader-passes.md](../screen-reader-passes.md)).
 
+## Who does what
+
+Where a rule has failed in use, the issue shows how.
+
+| Rule | React | Plain HTML | Failed in | Held by |
+| --- | --- | --- | --- | --- |
+| The toolbar's name | the page, `label` | the page | | its type: `label` is required |
+| A group's name, where it means something | the page | the page | | "makes a named group a group", `Toolbar.test.tsx` |
+| One Tab stop, from the first Tab | the component | the page | | "is not fooled by a tooltip wrapper", `Toolbar.test.tsx`; `toolbar.checks.mjs` |
+| Arrows, Home and End | the component | the page | | "keeps a single tab stop for its buttons", `Toolbar.test.tsx` |
+| Keys of a field or a segmented control in it | that control | that control | | `toolbar.checks.mjs` |
+| Which command is where, and what wraps | the page | the page | the Studio's playback strip, two rows at 1024px ([backlog.md](../backlog.md)) | |
+
 ## Plain HTML
 
 ```html

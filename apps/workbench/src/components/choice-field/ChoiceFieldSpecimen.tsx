@@ -64,10 +64,10 @@ function ChoiceFieldMatrix() {
   return (
     <div className="wb-surface wb-matrix wb-choice-states" style={{ ['--cols' as string]: COLUMNS.length }} data-testid="choice-field-states">
       <span />
-      {COLUMNS.map(([name]) => <span key={name} className="wb-matrix-head">{name}</span>)}
+      {COLUMNS.map(([name]) => <span key={name} className="wb-matrix-head" lang="en">{name}</span>)}
       {rows.map(([name, render]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {/* A disabled field takes no focus and no hover, so those cells show it at rest. */}
           {COLUMNS.map(([column, forced]) => <Forced key={column} {...(name === 'disabled' ? {} : forced)}>{render()}</Forced>)}
         </Fragment>
@@ -108,7 +108,7 @@ function ChoiceFieldDemo() {
 /** The Choice field block on the Components page. */
 export function ChoiceFieldSpecimen() {
   return (
-    <Block title="Choice field" note="A single-line text whose value carries one of a few options, such as a name and its language (decisions/0051). The choice is a segmented control at the field's height, before the text, and wraps above it when the field is narrow (the second field is 11rem). Text and choice are one draft: both boundaries dash while either differs from what is stored; Escape puts both back; Enter, or focus leaving the whole field, commits both as one value, once, and never during an input method's composition. Each option shows a code and is named by the language, in the interface's language; the text takes the chosen option's lang. Tab reaches the choice (arrows inside), then the text. Refused, the boundary of the part the owner's reason is about takes the error colour (the text, the choice, or both for the pair), with the reason under the field; a part not refused keeps its dash. Read-only shows the code as text. Unavailable keeps its Tab stops and says why.">
+    <Block title="Choice field" id="choice-field" group="Fields and choices" note="A single-line text whose value carries one of a few options, such as a name and its language (decisions/0051). The choice is a segmented control at the field's height, before the text, and wraps above it when the field is narrow (the second field is 11rem). Text and choice are one draft: both boundaries dash while either differs from what is stored; Escape puts both back; Enter, or focus leaving the whole field, commits both as one value, once, and never during an input method's composition. Each option shows a code and is named by the language, in the interface's language; the text takes the chosen option's lang. Tab reaches the choice (arrows inside), then the text. Refused, the boundary of the part the owner's reason is about takes the error colour (the text, the choice, or both for the pair), with the reason under the field; a part not refused keeps its dash. Read-only shows the code as text. Unavailable keeps its Tab stops and says why.">
       <div className="wb-surface"><ChoiceFieldDemo /></div>
       <ChoiceFieldMatrix />
     </Block>

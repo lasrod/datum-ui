@@ -3,6 +3,37 @@
 import { AxeBuilder } from '@axe-core/playwright';
 
 export default async function selectChecks({ hash, check, open }) {
+  // The list has its field's direction, from the page or from a `dir` nearer to it, whatever the locale (#388). The
+  // words of its options are put in Arabic, one with a Latin name in it: the page has no Arabic copy of its own.
+  for (const [pageDir, local, expected] of [['ltr', null, 'ltr'], ['rtl', null, 'rtl'], ['ltr', 'rtl', 'rtl'], ['rtl', 'ltr', 'ltr']]) {
+    const page = await open(hash({ page: 'components', dir: pageDir }));
+    const demo = page.locator('[data-select-demo="live"]');
+    if (local) await demo.evaluate((el, dir) => el.setAttribute('dir', dir), local);
+    const field = demo.locator('.datum-select').first();
+    await field.scrollIntoViewIfNeeded();
+    await field.click();
+    const list = page.locator('.datum-popover[data-kind="listbox"] [role="listbox"][data-rac]');
+    await list.waitFor();
+    await page.waitForTimeout(300);
+    const at = await list.evaluate((el) => {
+      const [box, over] = [document.querySelector('[data-select-demo="live"] .datum-select'), el.closest('.datum-popover')].map((each) => each.getBoundingClientRect());
+      const labels = [...el.querySelectorAll('.datum-select-option-label')].slice(0, 2);
+      labels.forEach((label, i) => { label.firstChild.data = ['المركبة', 'المركبة Ego_12 (AEB)'][i]; });
+      return { direction: getComputedStyle(el).direction, left: over.left - box.left, right: over.right - box.right, words: labels.map((label) => {
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        const [t, row] = [text.getBoundingClientRect(), label.closest('[role="option"]').getBoundingClientRect()];
+        return { start: getComputedStyle(el).direction === 'rtl' ? row.right - t.right : t.left - row.left, inside: t.left >= row.left && t.right <= row.right };
+      }) };
+    });
+    check(`select: the list reads and hangs as its field does (page ${pageDir}${local ? `, field ${local}` : ''}), with Arabic and mixed words`,
+      at.direction === expected && Math.abs(expected === 'rtl' ? at.right : at.left) <= 1 && at.words.length === 2 && at.words.every((w) => w.inside && w.start < 48), JSON.stringify(at));
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    const back = await field.evaluate((el) => document.activeElement === el);
+    check(`select: Escape gives the focus back (page ${pageDir}${local ? `, field ${local}` : ''})`, back);
+    await page.context().close();
+  }
   // Select: keys, an unavailable option's reason, the cut value's tooltip, right to left, forced colours
   {
     // The list that opened; the Components page also shows lists in place.

@@ -32,6 +32,12 @@ export function textOf(node: ReactNode): string {
   return '';
 }
 
+/** A row's meta of up to four characters, such as "G1", stays beside a name that wraps (decisions/0087): its attribute. */
+export const shortMeta = (meta: ReactNode) => {
+  const { length } = [...textOf(meta).trim()];
+  return length > 0 && length <= 4 ? { 'data-short': '' } : undefined;
+};
+
 /** Whether a description was given: `cond && text` gives none when `cond` is false. */
 export const isGiven = (description: ReactNode) => description !== undefined && description !== null && description !== false;
 

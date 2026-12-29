@@ -3,7 +3,7 @@
 A native checkbox with its label, a mixed state, an optional (?) beside the label (never inside it), and an
 unavailable state with a reason.
 
-**Where:** http://localhost:5180/#page=components&locale=en, headings "Checkbox" (the matrix), "Toggletip" (live
+**Where:** http://localhost:5180/#page=components&locale=en&example=checkbox, headings "Checkbox" (the matrix), "Toggletip" (live
 "Show hidden nodes" with a (?) and an informing message) and "Unavailable, with a reason" (unavailable ones).
 
 ## Setup

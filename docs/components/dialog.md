@@ -28,6 +28,8 @@ subheadings, Japanese, and a table in a narrow dialog. The diagram workspace's A
 
 - **Scrolling:** a thin line at the top edge of the body, the bottom one or both, while content is hidden past it.
 - **In a window under 30rem tall:** the whole dialog scrolls instead.
+- **A scroll area of the product's own in the body** has `position: relative`; without it, hidden text in it makes the
+  body scroll too (#377).
 
 ## Keyboard
 
@@ -59,6 +61,19 @@ table has the row.
   the results beside a button, and the system's colours in forced colours; and, in Firefox and WebKit too,
   scroll a tall dialog with the title and the actions in view (`disclosure-list.checks.mjs`); axe runs on the Components page. No real
   screen reader has heard it ([screen-reader-passes.md](../screen-reader-passes.md)).
+
+## Who does what
+
+Where a rule has failed in use, the issue shows how.
+
+| Rule | React | Plain HTML | Failed in | Held by |
+| --- | --- | --- | --- | --- |
+| Its title, and a description that says enough | the page | the page | #37, #159 | "has no description by default", `Dialog.test.tsx` |
+| Focus held inside, and Escape | the component | the browser, by `showModal()` | | "starts on the safe choice and keeps focus inside", `Dialog.test.tsx` |
+| Focus starts on the safe action | the component | the page, `autofocus` | #125 | "an alert dialog with a danger action starts on the first action that is not one", `Dialog.test.tsx` |
+| Where focus goes when the control that opened it has gone | the page names it, `returnFocus` | the page | #125, #226 | "returns focus to `returnFocus` when what opened it has gone", `Dialog.test.tsx` |
+| The body is a Tab stop only while it scrolls | the component | the page | #339, #377 | `dialog.checks.mjs`, "hidden text at its end does not make it scroll" |
+| Whether an action needs a dialog at all | the page | the page | | |
 
 ## Plain HTML
 
@@ -105,4 +120,5 @@ the header of `packages/css/src/components/dialog/dialog.css`; `packages/css/exa
 - `decisions/0055`: where a dialog's focus starts and returns (#125, #174, #226).
 - `decisions/0053`: what describes a dialog (#37, #159, #175).
 - `decisions/0009`: the overlays and their one surface.
+- #377 a dialog's body scrolls for nothing hidden.
 - #203 a dialog's body is no wider than the dialog.

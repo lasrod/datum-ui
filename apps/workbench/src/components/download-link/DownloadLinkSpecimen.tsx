@@ -15,7 +15,7 @@ const VARIANTS: ButtonVariant[] = ['secondary', 'primary', 'ghost', 'danger'];
 export function DownloadLinkSpecimen() {
   const state = (s: State) => ({ href: FILE, fileName: NAME, unavailable: s === 'disabled', reason: 'No file for this system' });
   return (
-    <Block title="Download link" note="A link that downloads a file, in the look of a button: its address can be copied, and Save link as… works. The file's name is its description where the label does not say it. The last column is unavailable, with its reason; it has no loading state, since the browser runs the download.">
+    <Block title="Download link" id="download-link" group="Actions and links" note="A link that downloads a file, in the look of a button: its address can be copied, and Save link as… works. The file's name is its description where the label does not say it. The last column is unavailable, with its reason; it has no loading state, since the browser runs the download.">
       <Matrix
         cols={LINK_STATES}
         rows={[

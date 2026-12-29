@@ -13,6 +13,7 @@ pnpm dev            # workbench at http://localhost:5180
 pnpm check          # types, tests, lint, docs, CSS lint, and the generated files and plugin copies
 pnpm accept         # interaction, vanilla consumer, axe and visual comparison in a real browser (Chromium)
 pnpm accept --engine firefox  # the same in Firefox, or webkit, without the visual comparison
+pnpm accept --part 1/3        # a third of it, as each machine in CI runs (decisions/0090)
 pnpm release:pack   # versioned tarballs and a manifest, in release/<version>/
 pnpm release:verify # install them outside the repository: Vite, Next.js, no build step
 ```
@@ -33,6 +34,20 @@ the workbench chrome. Pages:
   run on a small demonstration state, so selection, editing and validation work: its values
   and limits are fixture data. Telemetry is mock data, and the Studio's viewport is a schematic
   standing in for a renderer. This repository holds UI, not simulation logic.
+
+No page scrolls sideways, from a 320px window up. An example wider than its room scrolls by itself: `Block`
+(`apps/workbench/src/lib/specimen.tsx`) finds it, and makes it a named group and a Tab stop (#382).
+
+The page list has an index of the page's examples under it: type to find one by its name or group, then Enter or a click
+opens it. The address then names it, as in `#page=components&example=table`, with the theme, density, copy, direction
+and fixture as they were, so it can be sent, reloaded and left with Back. The name is the block's `id`, which stays when
+its title changes; `pnpm registry` refuses two blocks with one `id`. In a check or a screenshot, find an example by it:
+`--query example=table --crop '[data-example-id=table]'` (#383).
+
+The Components page draws all its examples at once, so the browser's Find and every check see them. Measured on
+2026-12-27 from a production build (Chromium on one Windows desktop, 1600 by 1000, median of nine loads), it first
+painted after 1.06 s, against 0.99 s without the index, with 11,677 elements. Rendering is not deferred: measure again
+before that is proposed.
 
 To screenshot pages and run axe-core with the dev server running:
 
