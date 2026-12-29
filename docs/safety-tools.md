@@ -33,7 +33,7 @@ releases can be traced and checked, and an honest record of what was tested.
   selection and layout checks, axe on the workbench's pages in both themes, and the plain-HTML consumer with no
   framework, each in Playwright's Chromium, Firefox and WebKit; visual comparison in Chromium against baselines for
   a bounded set of views, in both themes, at compact and touch density, in English and Japanese. A change
-  is merged once the Chromium ones pass. From the release after 0.6.4, a version is published only where its commit passed
+  is merged once the Chromium ones pass. From 0.6.5, a version is published only where its commit passed
   them in all three engines ([releasing.md](releasing.md)).
 - **Not tested, unless a component's status says so:** Safari itself (Playwright's WebKit is not Safari), screen
   readers (NVDA, JAWS, VoiceOver), a touch device, Windows' contrast themes beyond forced-colours emulation, and real
