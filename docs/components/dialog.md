@@ -62,6 +62,19 @@ table has the row.
   scroll a tall dialog with the title and the actions in view (`disclosure-list.checks.mjs`); axe runs on the Components page. No real
   screen reader has heard it ([screen-reader-passes.md](../screen-reader-passes.md)).
 
+## Who does what
+
+Where a rule has failed in use, the issue shows how.
+
+| Rule | React | Plain HTML | Failed in | Held by |
+| --- | --- | --- | --- | --- |
+| Its title, and a description that says enough | the page | the page | #37, #159 | "has no description by default", `Dialog.test.tsx` |
+| Focus held inside, and Escape | the component | the browser, by `showModal()` | | "starts on the safe choice and keeps focus inside", `Dialog.test.tsx` |
+| Focus starts on the safe action | the component | the page, `autofocus` | #125 | "an alert dialog with a danger action starts on the first action that is not one", `Dialog.test.tsx` |
+| Where focus goes when the control that opened it has gone | the page names it, `returnFocus` | the page | #125, #226 | "returns focus to `returnFocus` when what opened it has gone", `Dialog.test.tsx` |
+| The body is a Tab stop only while it scrolls | the component | the page | #339, #377 | `dialog.checks.mjs`, "hidden text at its end does not make it scroll" |
+| Whether an action needs a dialog at all | the page | the page | | |
+
 ## Plain HTML
 
 ```html

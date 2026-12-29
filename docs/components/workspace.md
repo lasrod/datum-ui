@@ -68,8 +68,21 @@ dragging: steppers the product hosts in its own dialog or menu.
   stacked dock's End and Home to its views' minimums; `workspace.checks.mjs` measures short and narrow hosts at each
   density, in the specimen and the Studio screen; axe runs on the Components page. No real screen reader has heard it
   ([screen-reader-passes.md](../screen-reader-passes.md)).
-- **Open** (`docs/backlog.md`): not yet in Simulation Studio or Assurance Forge; a view's default size from CSS in a
-  stacked dock; panel sizes are not kept between sessions.
+- **Open** (`docs/backlog.md`): a view's default size from CSS in a stacked dock. Neither Simulation Studio nor
+  Assurance Forge uses it yet ([pilots.md](../pilots.md)).
+
+## Who does what
+
+Where a rule has failed in use, the issue shows how.
+
+| Rule | React | Plain HTML | Failed in | Held by |
+| --- | --- | --- | --- | --- |
+| Which docks are open, their sizes, and keeping them between sessions | the page | the page | | "only reports a close: the application decides", `Workspace.test.tsx` |
+| Which dock holds a view at each width | the component | the page | #153 | `arrangement.test.ts` |
+| Focus and caret stay in the view as the layout changes | the component | the page | #153, #200, #386 | "focus across a tier change", `Workspace.test.tsx` |
+| Sections stay open or closed as the layout changes | the component, by title | the page | #386 | "sections across a tier change", `Workspace.test.tsx` |
+| A dock that cannot be sized says why | the component | the page | #353 | "says why a dock that takes its content's height cannot be sized", `Workspace.test.tsx` |
+| Padding round a bar of the product's own | the page | the page | #378 | no test yet (#395) |
 
 ## Plain HTML
 
