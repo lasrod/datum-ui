@@ -21,10 +21,13 @@ Every DATUM component meets these rules. The `ui-component-engineer` agent build
 
 | Layer of a screen | Lives in | Holds |
 | --- | --- | --- |
-| Workbench chrome | `App.tsx`, `workbench.css` `.wb-*` | Page list, theme, density, copy, fixture and specimen controls. Not product. It stays quieter than a specimen, and its look never sets a rule for one. |
+| Workbench chrome | `App.tsx`, `styles/shell.css` | Page list, theme, density, copy, fixture and specimen controls. Not product. It stays quieter than a specimen, and its look never sets a rule for one. |
 | Shared components | `packages/css`, `packages/react`, a folder per component in each (`decisions/0044`) | Controls and their states. A fix that any product would want goes here. |
-| Product composition | `screens/`, `workbench.css` `.scr-*` | How one product arranges those parts: which docks it has and what is in them, what is open, its bars. |
+| Product composition | `screens/`, `styles/screens.css`, `styles/compositions.css` | How one product arranges those parts: which docks it has and what is in them, what is open, its bars. |
 | Demonstration data | `lib/*Model.ts`, `lib/recording.ts`, `lib/copy.ts` | Fixture values, limits and mock signals. Never a design rule, and never a product requirement. Keep it plain data: this repository proves UI, and simulation or domain logic belongs in the products. |
+
+The examples on the workbench's pages have their own styles, `styles/examples.css`. `workbench.css` imports the four
+files in the order they apply, and a class is styled in only one of them.
 
 A composition's own grid and tier CSS is legitimate while one product has that arrangement. An
 arrangement a second product needs becomes a shared component, so its behaviour is written once:

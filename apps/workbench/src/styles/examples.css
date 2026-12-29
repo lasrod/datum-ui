@@ -1,0 +1,634 @@
+/* Pages of examples: a page and its blocks, the state matrix, and what each component's examples need. */
+@layer workbench {
+  /* --- Page furniture ------------------------------------------------------ */
+  /* No wider than the window, whatever is in it: text wraps, and what is wide scrolls by itself (#382). A flex column,
+   * and each block in it another: nested grids of minmax(0, 1fr) do the same, and WebKit laid the Components page out
+   * four times as slowly. */
+  .wb-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--datum-space-32);
+    padding: var(--datum-space-24) var(--datum-space-24) var(--datum-space-64);
+    max-inline-size: 80rem;
+  }
+
+  .wb-page > header {
+    display: grid;
+    gap: var(--datum-space-4);
+  }
+
+  .wb-page > header p {
+    margin: 0;
+    max-inline-size: 60ch;
+    color: var(--datum-text-secondary);
+  }
+
+  .wb-block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--datum-space-12);
+  }
+
+  .wb-block > h2 {
+    margin: 0;
+    font-size: var(--datum-type-control-size);
+    font-weight: var(--datum-font-weight-medium);
+  }
+
+  .wb-block > p {
+    margin: 0;
+    max-inline-size: 70ch;
+    color: var(--datum-text-secondary);
+  }
+
+  /* Where an example opened from the index or a link has its focus. */
+  .wb-block > h2[tabindex] {
+    align-self: start;
+    scroll-margin-block-start: var(--datum-space-16);
+  }
+
+  .wb-block > h2:focus-visible {
+    outline-offset: var(--datum-space-4);
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+  }
+
+  /* A specimen's block on the frame: the same step a product's regions make. */
+  .wb-surface {
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  /* An example wider than its room, which lib/specimen.tsx found: it scrolls, and not the page (#382). */
+  .wb-block [data-wide] {
+    position: relative; /* Hidden text in it scrolls with it. */
+    overflow-x: auto;
+  }
+
+  .wb-block [data-wide]:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  /* The frame's surface, for specimens of what sits on the frame: a status bar's parts. */
+  .wb-frame {
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  /* State matrix: rows of variants × columns of states. */
+  .wb-matrix {
+    position: relative; /* Hidden text in it scrolls with it, and does not widen the page (#382). */
+    display: grid;
+    grid-template-columns: 8rem repeat(var(--cols), minmax(max-content, 1fr));
+    align-items: center;
+    gap: var(--datum-space-12) var(--datum-space-16);
+    padding: var(--datum-space-16);
+    overflow-x: auto;
+  }
+
+  .wb-matrix-head {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+  }
+
+  .wb-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-12);
+    padding: var(--datum-space-16);
+  }
+
+  /* A matrix cell's rows above the one in its state (the Tree's line, decisions/0068) are context: the cell's
+     forced hover and focus are not theirs. */
+  .wb-matrix [data-wb-context].datum-list-item {
+    background: none;
+    outline: none;
+  }
+
+  /* Labelled examples for components whose states are values, not pseudo-classes. */
+  .wb-examples {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: var(--datum-space-24) var(--datum-space-24);
+    padding: var(--datum-space-16);
+  }
+
+  .wb-example {
+    display: grid;
+    align-content: start;
+    gap: var(--datum-space-8);
+    min-inline-size: 0;
+  }
+
+  .wb-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--datum-space-16);
+  }
+
+  .wb-swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 0;
+  }
+
+  .wb-swatch {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    align-items: center;
+    gap: var(--datum-space-12);
+    padding: var(--datum-space-8) var(--datum-space-12);
+    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .wb-swatch-chip {
+    block-size: 2rem;
+    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .wb-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wb-table :is(th, td) {
+    padding: var(--datum-space-4) var(--datum-space-12);
+    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    text-align: start;
+  }
+
+  .wb-table th {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    font-weight: var(--datum-font-weight-medium);
+  }
+
+  .wb-table td.wb-num {
+    text-align: end;
+  }
+
+  /* Overlays shown in place, in a matrix, rather than floating. */
+  .wb-static-overlay {
+    inline-size: min(24rem, 100%);
+  }
+
+  /* A notice in place, open: the component's surface and rows, out of its corner. */
+  .wb-static-notice.datum-notice {
+    position: static;
+    inline-size: auto;
+    max-inline-size: 22rem;
+  }
+
+  .wb-notice-states {
+    grid-template-columns: repeat(4, minmax(14rem, 22rem));
+    align-items: start;
+  }
+
+  /* A notice over a row of controls at its host's foot, at rest and risen clear of keyboard focus (#54). */
+  .wb-notice-rise {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(36rem, 100%), 1fr));
+    gap: var(--datum-space-16);
+    padding: var(--datum-space-16);
+  }
+
+  .wb-notice-rise > div {
+    display: grid;
+    gap: var(--datum-space-8);
+  }
+
+  .wb-notice-over {
+    position: relative;
+    block-size: 16rem;
+    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    border-radius: var(--datum-radius-structural);
+    --datum-notice-offset: var(--datum-space-8);
+  }
+
+  /* 16px in, so the control under the notice at rest lies wholly inside it: the notice is 8px in. */
+  .wb-notice-over-row {
+    position: absolute;
+    inset-inline: var(--datum-space-16);
+    inset-block-end: var(--datum-space-16);
+    display: flex;
+    justify-content: space-between;
+    gap: var(--datum-space-8);
+  }
+
+  /* The live notice's host: a corner to arrive in, with a field to be typing in. */
+  .wb-notice-host {
+    position: relative;
+    block-size: 15rem;
+    padding: var(--datum-space-16);
+    box-sizing: border-box;
+    --datum-notice-offset: var(--datum-space-8);
+  }
+
+  .wb-notice-host-work {
+    display: grid;
+    gap: var(--datum-space-12);
+    max-inline-size: 22rem;
+  }
+
+  .wb-notice-host-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-12);
+  }
+
+  /* Toggletips and consequence popovers (decisions/0036). */
+  .wb-toggletip-states {
+    grid-template-columns: 9rem repeat(var(--cols), minmax(10rem, 1fr));
+  }
+
+  /* A cell as narrow as a dock: a property grid in it stacks its rows, as in a narrow panel (property-grid.css). */
+  .wb-toggletip-dock {
+    container-type: inline-size;
+  }
+
+  /* A multi-line field takes the width it is given: each cell a narrow dock's, 14rem, down to 11rem. */
+  .wb-prose-states {
+    grid-template-columns: 8rem repeat(var(--cols), minmax(11rem, 14rem));
+    align-items: start;
+  }
+
+  /* A list of groups of fields that ends with a FieldAction, and a row after it (#288): the action's box is one group
+     gap after the last group, and the row is a step of the spacing scale further from the list than that. The gaps
+     are the composition's; the rule is the contract's. */
+  .wb-field-list-demo {
+    display: grid;
+    gap: var(--datum-space-16);
+    align-content: start;
+  }
+
+  .wb-field-list {
+    display: grid;
+    gap: var(--datum-space-12);
+  }
+
+  .wb-field-list-item {
+    display: grid;
+    gap: var(--datum-row-gap);
+  }
+
+  .wb-field-list-states {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 18rem));
+    gap: var(--datum-space-24);
+    align-items: start;
+    margin-block-start: var(--datum-space-12);
+    padding: var(--datum-space-16);
+  }
+
+  /* A product's own label | field grid, on the property grid's label column (property-grid.css). */
+  .wb-label-grid {
+    display: grid;
+    grid-template-columns: minmax(var(--datum-property-label-width, 7rem), min-content) minmax(0, 1fr);
+    column-gap: var(--datum-space-8);
+    row-gap: var(--datum-row-gap);
+    align-items: start;
+    max-inline-size: 24rem;
+    margin-block-start: var(--datum-space-12);
+    padding: var(--datum-space-16);
+  }
+
+  /* The open text in place, with room for its caret. */
+  /* In flow, and still the caret's containing block. */
+  .wb-static-toggletip.datum-toggletip-content {
+    position: relative;
+    margin-block: var(--datum-space-8);
+  }
+
+  .wb-toggletip-texts {
+    align-items: start;
+  }
+
+  .wb-static-consequence.datum-consequence {
+    position: static;
+    max-inline-size: 24rem;
+  }
+
+  .wb-consequence-states {
+    grid-template-columns: repeat(3, minmax(14rem, 24rem));
+    align-items: start;
+  }
+
+  /* The matrix's popovers take their cell's width, not their own. */
+  .wb-static-consequence.datum-consequence {
+    inline-size: auto;
+  }
+
+  /* A consequence bounded by its region: two regions on a frame, 8px apart, as a workspace's are. */
+  .wb-consequence-regions {
+    display: grid;
+    gap: var(--datum-space-8);
+  }
+
+  .wb-region-frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 14rem;
+    gap: var(--datum-space-8);
+    /* Room for the question under its header: two lines and a row of buttons. */
+    block-size: calc(2 * var(--datum-control-height) + 8rem);
+    padding: var(--datum-space-8);
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  /* Room for the narrowed question: three lines and two buttons, one above the other. */
+  .wb-region-frame[data-at="narrow"] {
+    block-size: calc(3 * var(--datum-control-height) + 9rem);
+  }
+
+  /* A region with its action in a bar at its foot, above a bottom dock (decisions/0036, D16). Each frame
+     takes its height from its regions, and each region from the lines and controls it must hold, so it
+     follows density, language and width: the regions are not sized in fixed units. */
+  .wb-region-frame:is([data-at="foot"], [data-at="short"]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    block-size: auto;
+  }
+
+  /* Room above the bar for the question inside the region: up to four lines of message, as it wraps in
+     Japanese or in a narrow window, and its row of buttons. */
+  .wb-region-frame[data-at="foot"] .wb-region-anchored .datum-panel-body {
+    min-block-size: calc(4 * var(--datum-type-control-line-height) + var(--datum-space-24));
+  }
+
+  /* The bottom dock: its title and a line of text, with the panel's own padding under it. */
+  .wb-region-frame[data-at="foot"] .datum-panel:not(.wb-region-anchored) .datum-panel-body {
+    min-block-size: calc(var(--datum-type-metadata-line-height) + var(--datum-space-16));
+  }
+
+  /* A strip no taller than its header, above a bottom dock tall enough to hold the question that crosses
+     into it: four lines, a row of buttons and the surface's padding. */
+  .wb-region-frame[data-at="short"] .datum-panel:not(.wb-region-anchored) {
+    min-block-size: calc(4 * var(--datum-type-control-line-height) + var(--datum-control-height) + var(--datum-space-48));
+  }
+
+  .wb-region-body {
+    margin: 0;
+    padding-inline: var(--datum-space-12);
+  }
+
+  .wb-region-anchored :is(.datum-panel-header, .datum-panel-footer) {
+    position: relative;
+  }
+
+  /* Where the rule puts it: 4px under the button, which is centred in the header, ending 8px inside the
+     region, and no wider than the region less 8px each side. The real one lands on the same spot. */
+  .wb-region-consequence.wb-static-consequence.datum-consequence {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: calc(50% + var(--datum-control-height) / 2 + var(--datum-space-4));
+    inset-inline-end: var(--datum-space-8);
+    inline-size: max-content;
+    max-inline-size: min(24rem, calc(100% - 2 * var(--datum-space-8)));
+  }
+
+  /* In a bar at the region's foot: 4px above the button, whose top is the bar's 8px padding, and
+     start-aligned with it, 12px in. The real one lands on the same spot. */
+  .wb-region-frame[data-at="foot"] .wb-region-consequence.wb-static-consequence.datum-consequence {
+    inset-block: auto calc(100% - var(--datum-space-8) + var(--datum-space-4));
+    inset-inline: var(--datum-space-12) auto;
+  }
+
+  .wb-help-demo {
+    padding: var(--datum-space-16);
+  }
+
+  .wb-help-demo-panel {
+    display: grid;
+    gap: var(--datum-space-12);
+    max-inline-size: 24rem;
+  }
+
+  .wb-help-demo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-12);
+  }
+
+  /* The List's changes that arrive while the focus is in it (decisions/0050). */
+  .wb-list-changes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-8) var(--datum-space-12);
+  }
+
+  /* A list that scrolls in its own box, as in a short dock, so a row action can be seen to follow its row (decisions/0067). */
+  .wb-list-scroll {
+    max-block-size: 10rem;
+    overflow-y: auto;
+  }
+
+  /* A stand-in for a canvas: somewhere to open a context menu. */
+  .wb-help-demo-board {
+    padding: var(--datum-space-16) var(--datum-space-12);
+    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    border-radius: var(--datum-radius-control);
+    background: var(--datum-surface-canvas);
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  .wb-help-demo-board:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .wb-menu-states {
+    grid-template-columns: 6rem repeat(5, minmax(9rem, 1fr));
+  }
+
+  /* Whole context menus in place, top-aligned, at the width a menu takes. */
+  .wb-context-specimens {
+    align-items: start;
+  }
+
+  .wb-context-specimen {
+    inline-size: min(18rem, 100%);
+  }
+
+  /* An unavailable control in place with its reason open: centred under it, 4px clear and 8px with
+     the focus ring, as the component places it. Cells start level, so a cell with a reason and one without line up. */
+  .wb-reason-states {
+    align-items: start;
+  }
+
+  .wb-reason-specimen {
+    display: inline-grid;
+    justify-items: center;
+    justify-self: start;
+    row-gap: var(--datum-space-4);
+  }
+
+  /* With the focus ring showing, the reason is 8px clear: 4px from the ring (decisions/0038). */
+  .wb-reason-specimen[data-force="focus"] {
+    row-gap: var(--datum-space-8);
+  }
+
+  .wb-reason-specimen > .datum-tooltip,
+  .wb-beside-chosen > .datum-tooltip {
+    inline-size: max-content;
+  }
+
+  /* Menus in place with an item chosen: a submenu shares its parent's boundary, and the reason is 4px
+     clear of the last menu, level with the item (its margin is measured by the specimen). */
+  .wb-beside-chosen {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .wb-beside-chosen > .datum-tooltip {
+    flex: none;
+    margin-inline-start: var(--datum-space-4);
+  }
+
+  .wb-reason-menu {
+    inline-size: max-content;
+  }
+
+  /* The forced states copy :focus-visible, and a menu item's forced-colours outline is on :focus: a
+     specimen's chosen item would show none, nor an unavailable item in the matrix's focus column. */
+  @media (forced-colors: active) {
+    .datum-menu-item[data-force~="focus"],
+    [data-force~="focus"] > .datum-menu-item[aria-disabled="true"] {
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
+    }
+  }
+
+  .wb-reason-submenu {
+    margin-block-start: calc(var(--datum-list-row-height) + var(--datum-space-4) - 5px);
+    margin-inline-start: -1px;
+  }
+
+  /* Two blocks on the frame, and the splitter in the 8px gap between them. */
+  .wb-split-demo {
+    display: flex;
+    min-block-size: 10rem;
+    padding: var(--datum-space-8);
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .wb-split-pane {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--datum-space-8);
+    flex: none;
+    padding: var(--datum-space-12);
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  /* The hit area fills the gap at compact density; at touch it reaches into both blocks. */
+  .wb-split-demo > .datum-splitter {
+    margin-inline: calc(-0.5 * (var(--datum-splitter-hit) - var(--datum-space-8)));
+  }
+
+  .wb-split-rest {
+    flex: 1 1 0;
+    padding: var(--datum-space-12);
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .wb-split-rest > .datum-meta {
+    display: block;
+    max-inline-size: 50ch;
+  }
+
+  .wb-split-states {
+    grid-template-columns: repeat(5, minmax(6rem, 1fr));
+  }
+
+  .wb-split-cell {
+    display: flex;
+    justify-content: center;
+    block-size: 4rem;
+    background: var(--datum-surface-frame);
+  }
+
+  .wb-split-cell > .datum-splitter[data-orientation='horizontal'] {
+    flex: 1 1 auto;
+    align-self: center;
+  }
+
+  /* Workspace examples: each on the frame, with the 8px edge a product's frame gives it. */
+  .wb-workspace-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--datum-space-24);
+  }
+
+  .wb-workspace-cell {
+    max-inline-size: 100%;
+    padding: var(--datum-space-8);
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  /* The host a product gives a short workspace (decisions/0022.7): a size container that scrolls. */
+  .wb-workspace-cell[data-host='scrolls'] {
+    container-type: size;
+    overflow: auto;
+  }
+
+  /* The bar on the frame, as a product has it, with the demonstration's note under it. */
+  .wb-menubar-demo {
+    display: grid;
+    gap: var(--datum-space-8);
+  }
+
+  .wb-menubar-demo > :is(.datum-menubar, .datum-menubar-row) {
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .wb-workspace-note {
+    margin: 0;
+    padding: var(--datum-space-12);
+  }
+
+  .wb-rails {
+    align-items: stretch;
+    min-block-size: 10rem;
+  }
+
+  .wb-space-bar {
+    block-size: 12px;
+    background: var(--datum-selection-indicator);
+  }
+
+  .wb-note {
+    margin: 0;
+    max-inline-size: 75ch;
+    color: var(--datum-text-secondary);
+  }
+
+  /* Columns a field's width, so a hint wraps under its field rather than widening the column. */
+  .wb-choice-states {
+    grid-template-columns: 8rem repeat(var(--cols), minmax(15rem, 1fr));
+    align-items: start;
+  }
+
+  .wb-choice-demo {
+    display: grid;
+    gap: var(--datum-space-16);
+    max-inline-size: 28rem;
+    padding: var(--datum-space-16);
+  }
+
+  .wb-choice-demo > p {
+    margin: 0;
+  }
+}
