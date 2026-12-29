@@ -60,7 +60,7 @@ export default async function exampleIndexChecks({ hash, check, open }) {
   await page.getByRole('listbox', { name: 'Pages' }).getByRole('option', { name: 'Compositions' }).click();
   await page.locator('[data-example-id="playback-strip"]').waitFor();
   const other = await page.evaluate(() => ({ address: location.hash, first: document.querySelector('.wb-index [role="option"]')?.textContent, typed: document.querySelector('.wb-index input').value }));
-  check('example index: another page has its own index, and drops the example from the address', !other.address.includes('example=') && other.first === 'Playback strip' && other.typed === '', JSON.stringify(other));
+  check('example index: another page has its own index, and drops the example from the address', !other.address.includes('example=') && other.first === 'Controls at a block\'s corners' && other.typed === '', JSON.stringify(other));
   await page.context().close();
 
   // On Compositions: Components twice over is some 23,000 elements, which Firefox on GitHub did not draw in 30 s.

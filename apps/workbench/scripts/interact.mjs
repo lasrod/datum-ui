@@ -16,6 +16,9 @@
 // Prints one line per check and exits 1 if any fail. It does not judge how anything
 // looks; read the screenshots from shoot.mjs for that.
 import { annotateFailure } from './browser-failure.mjs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
 import { timeAfterMove } from './timing.mjs';
 import tableChecks from '../src/components/table/table.checks.mjs';
@@ -156,6 +159,21 @@ async function open(hash, { engine: wanted = engine, ...options } = {}) {
   await settle(page, wanted);
   return page;
 }
+/**
+ * A page in Chromium at the browser's own zoom, as Ctrl and + sets it: the window holds fewer CSS pixels, and the page's
+ * pixel ratio rises. The zoom is a profile's default, which the headless shell does not read, so this is the full browser.
+ */
+async function zoomed(hash, zoom) {
+  const profile = mkdtempSync(join(tmpdir(), 'datum-zoom-'));
+  mkdirSync(join(profile, 'Default'));
+  writeFileSync(join(profile, 'Default', 'Preferences'), JSON.stringify({ partition: { default_zoom_level: { x: Math.log(zoom) / Math.log(1.2) } } }));
+  const context = await chromium.launchPersistentContext(profile, { channel: 'chromium', viewport: null, args: ['--window-size=1400,1000'] });
+  context.setDefaultNavigationTimeout(60000);
+  const page = await context.newPage();
+  await page.goto(hash);
+  await settle(page, 'chromium');
+  return { page, close: async () => { await context.close(); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } };
+}
 /** Waits for a page to load: its network quiet in Chromium, and its first render with its fonts in all. */
 async function settle(page, name = engine) {
   // WebKit's network-idle does not come against the dev server, with nothing pending: there, the first render.
@@ -224,7 +242,7 @@ const windowState = (list) => list.evaluate((el) => {
 
 // What a family took on GitHub, in seconds, as the mean of the three engines: a weight for --group, and no limit. 10 for one not here.
 const SECONDS = {
-  toolbarChecks: 3, studioJourneys: 162, treeChecks: 44, taskJourneys: 21, menuBarChecks: 42, workspaceChecks: 34,
+  toolbarChecks: 55, studioJourneys: 162, treeChecks: 44, taskJourneys: 21, menuBarChecks: 42, workspaceChecks: 34,
   contextMenuChecks: 14, anchoredTooltipChecks: 29, tableChecks: 89, selectChecks: 41, buttonChecks: 29,
   subjectCommitAndReferenceChecks: 9, overlayJourneys: 67, quantityChecks: 6, dialogChecks: 34, statusChecks: 34,
   noticeChecks: 20, toggletipChecks: 58, externalLinkChecks: 25, downloadLinkChecks: 13, listChecks: 123,
@@ -238,7 +256,7 @@ const SECONDS = {
 // Every family of checks, in the order they run. One that is not here is not run.
 const FAMILIES = [
   // --- Toolbar entry, before any arrow key -----------------------------------------
-  [toolbarChecks, { open, studio, check, active }],
+  [toolbarChecks, { open, studio, check, active, hash, zoomed, engine }],
   [studioJourneys, { active, box, browser, check, engine, hash, open, settle, studio }],
   // --- Tree: the outliner, and a long tree of 5,010 rows (decisions/0043) ----------------------
   [treeChecks, { open, hash, studio, check, active, box, windowState, longestTask }],
