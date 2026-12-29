@@ -20,6 +20,7 @@ import {
 } from '@assurance-forge/datum-quantity';
 import { FieldLabel } from '../../components/field/Field';
 import { PropertyRow } from '../../components/property-grid/PropertyGrid';
+import { Said } from '../../components/unavailable-with-a-reason/Reason';
 import { cx } from '../../internal';
 
 export interface QuantityFieldProps {
@@ -162,7 +163,7 @@ export function QuantityField({
   const message = view.problem?.code === 'owner' ? view.problem.message : view.problem ? describeProblem(view.problem) : hint;
   const unitless = def.unit === '';
   const describedBy = [unitless ? null : unitId, view.pending ? pendingId : null, message ? messageId : null].filter(Boolean).join(' ') || undefined;
-  const spoken = view.problem ? <>{label}: {errorLabel}: {message}{view.attempts % 2 ? '\u00a0' : ''}</> : null;
+  const spoken = view.problem ? { text: `${label}: ${errorLabel}: ${message}`, key: view.attempts } : null;
   return (
     <div className={cx('datum-quantity-cell', className)}>
       {row ? <FieldLabel htmlFor={inputId} toggletip={toggletip}>{label}</FieldLabel> : (
@@ -207,9 +208,8 @@ export function QuantityField({
         {view.pending ? <span id={pendingId} className="datum-visually-hidden">{pendingLabel}</span> : null}
       </div>
       {/* A description changing on a focused field is not spoken, so the problem is said
-          here, in a region mounted from the start. Its text toggles a trailing space, so
-          another attempt says it again. */}
-      <span role="status" className="datum-visually-hidden">{spoken}</span>
+          here, in a region mounted from the start, and again on another attempt. */}
+      <Said said={spoken} />
       {message ? (
         <p id={messageId} className="datum-field-message" data-tone={view.problem ? 'error' : undefined}>
           {view.problem ? <strong>{errorLabel}: </strong> : null}
