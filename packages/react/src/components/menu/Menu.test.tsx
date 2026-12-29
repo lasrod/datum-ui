@@ -215,7 +215,9 @@ describe('MenuItem, unavailable with a reason', () => {
     expect(region).toHaveTextContent(EMPTY);
     const first = region.firstElementChild;
     await user.keyboard(' ');
-    expect(region).toHaveTextContent(EMPTY);
+    // Emptied, then filled, so the same words are said again (#411).
+    expect(region).toBeEmptyDOMElement();
+    await waitFor(() => expect(region).toHaveTextContent(EMPTY));
     expect(region.firstElementChild).not.toBe(first);
     await user.click(paste);
     expect(tip()).toHaveTextContent(EMPTY);

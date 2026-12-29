@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -80,8 +80,9 @@ describe('Button, unavailable with a reason', () => {
     expect(region).toHaveTextContent(WHY);
     const first = region.firstElementChild;
     await user.keyboard('{Enter}');
-    // A new element each press, so the same words are announced again.
-    expect(region).toHaveTextContent(WHY);
+    // Emptied, then filled: the same words put back at once are not announced (#411).
+    expect(region).toBeEmptyDOMElement();
+    await waitFor(() => expect(region).toHaveTextContent(WHY));
     expect(region.firstElementChild).not.toBe(first);
     await user.keyboard(' ');
     expect(tip()).toHaveTextContent(WHY);

@@ -62,7 +62,10 @@ export default async function unavailableWithAReasonChecks({ hash, studio, check
     await page.keyboard.press('Enter');
     check('reason: Enter pins it and says it in the polite region', (await tipOf()) !== null && (await saidBy(run)) === 'Connect a runtime first', await saidBy(run));
     await page.keyboard.press('Space');
-    check('reason: Space does the same, and focus stays on the button', (await saidBy(run)) === 'Connect a runtime first' && await run.evaluate((el) => el === document.activeElement));
+    // The same words again are taken out and put back after a moment, or VoiceOver does not say them (#411).
+    const taken = await saidBy(run);
+    await page.waitForTimeout(400);
+    check('reason: Space does the same, the region emptied first, and focus stays on the button', taken === '' && (await saidBy(run)) === 'Connect a runtime first' && await run.evaluate((el) => el === document.activeElement));
     await page.keyboard.press('Escape');
     check('reason: Escape closes it, empties the region, and focus stays', (await tipOf()) === null && (await saidBy(run)) === '' && await run.evaluate((el) => el === document.activeElement));
     await page.keyboard.press('Enter');

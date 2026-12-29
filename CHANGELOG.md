@@ -28,6 +28,8 @@ break the contract, and this file says how to migrate. See
   A meta of up to four characters, such as "G1", stays beside the name: plain HTML marks it with `data-short`.
 
 - A primary button's pressed fill is told apart from its hover, in both palettes and themes (#388, `docs/decisions/0088`).
+- VoiceOver says an unavailable control's reason, and a `QuantityField`'s problem, on each press and not only the first
+  (#411). The hidden region is empty for 200 ms before the same words are put back.
 - A `SegmentedControl` in Firefox no longer shows a hairline of the accent down the seam beside the chosen segment at 125%
   and 150% (#378). The active edge is a background now, not an inset shadow: a product that overrides it by `box-shadow`
   needs `background-image`.

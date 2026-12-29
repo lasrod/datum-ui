@@ -14,7 +14,10 @@ const CLEAR_OF_RING = 4;
 /** A region is in the page this long before a reason that arrives with it is put there, so it is announced. */
 const SAID_AFTER_MOUNT = 100;
 
-/** What a press said, and which press: a new element each time, so the same words are announced again. */
+/** The region is empty this long before the same words are put back. VoiceOver in Safari said them after 150 ms, not 100 (#411). */
+export const SAID_AGAIN_AFTER = 200;
+
+/** What a press said, and which press, so the same words are announced again. */
 export type SaidText = { text: string; key: number } | null;
 
 /** The text for a polite region that is in the page, empty, before anything is said in it. */
@@ -29,11 +32,25 @@ export function useSaid(): [SaidText, (text: string | null) => void] {
 /**
  * The polite region a press fills: a description is read when focus arrives, and not again on a press
  * (decisions/0038). Visually hidden, always mounted, empty until then and again once the reason closes.
+ * The same words again are taken out and put back: swapped for a new element at once, VoiceOver says nothing.
  */
 export function Said({ said }: { said: SaidText }) {
+  const [shown, setShown] = useState<SaidText>(null);
+  const words = useRef<string | null>(null);
+  const text = said?.text ?? null;
+  const key = said?.key ?? 0;
+  useLayoutEffect(() => {
+    const now = text === null ? null : { text, key };
+    const again = now !== null && words.current === text;
+    words.current = text;
+    setShown(again ? null : now);
+    if (!again) return undefined;
+    const timer = setTimeout(() => setShown(now), SAID_AGAIN_AFTER);
+    return () => clearTimeout(timer);
+  }, [text, key]);
   return (
     <span role="status" className="datum-visually-hidden">
-      {said ? <span key={said.key}>{said.text}</span> : null}
+      {shown ? <span key={shown.key}>{shown.text}</span> : null}
     </span>
   );
 }

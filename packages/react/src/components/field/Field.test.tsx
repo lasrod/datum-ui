@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Dialog, Button, ChoiceField, DatumRoot, Field, FieldAction, FieldCommand, FieldLabel, FieldMenu, MenuItem, MenuSection, MenuSeparator, ReadOnlyField, Status, Toggletip, langOf } from '../../index';
 
@@ -465,7 +465,7 @@ describe('FieldCommand, one command at the label row\'s end (#309)', () => {
     await user.keyboard('{Enter}');
     await user.click(command);
     expect(stop).not.toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent('A reviewed case keeps its citations');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('A reviewed case keeps its citations'));
     // The reason takes the name tooltip's place: the two never show together.
     expect(screen.queryByRole('tooltip', { name: 'Stop citing' })).toBeNull();
   });
@@ -533,7 +533,7 @@ describe('FieldAction, a text action under a field (decisions/0066)', () => {
     await user.keyboard('{Enter}');
     await user.click(action);
     expect(add).not.toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent('A case holds up to 2 descriptions');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('A case holds up to 2 descriptions'));
   });
 });
 
