@@ -102,6 +102,7 @@ the table's up to 53 ms (a sort), against 32 to 387 ms and 51 to 493 ms before.
    density a row not yet seen counted 28px against 24px seen. A plain-HTML tree of 5,010 rows was 139,964px
    long until scrolled through, 16% too long, and its length changed as it was read. The size is now the
    row's height less that padding; a row that wraps is still remembered at its own height once seen.
+   *Amended 30 December 2026 (#413):* a tree's rows no longer have it, so each has its own height from the start.
 10. **When new data removes the focused row, focus stays near it.** It went to the Tab stop, which is the
     selection or the first row, so in a long list the view jumped to the top. Now, in a tree, it moves to
     the row's parent if that remains, else, in both, to the nearest row that remains, the next as they were
