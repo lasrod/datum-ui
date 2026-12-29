@@ -30,6 +30,14 @@ export default async function treeChecks({ open, hash, studio, check, active, wi
     await page.context().close();
   }
 
+  // A row's name for VoiceOver (#413): Safari leaves it out of what is said where a row has content-visibility: auto
+  {
+    const page = await open(hash({ page: 'components' }));
+    const rows = await page.locator('[role="treeitem"]').evaluateAll((items) => items.map((item) => getComputedStyle(item).contentVisibility));
+    check('tree: no row has content-visibility: auto, with which VoiceOver does not say its name', rows.length > 0 && rows.every((value) => value === 'visible'), `${rows.length} rows, ${[...new Set(rows)]}`);
+    await page.context().close();
+  }
+
   // A long tree: 5,010 rows, only those in view rendered (decisions/0043)
   {
     const page = await open(hash({ page: 'components', fixture: 'stress' }));

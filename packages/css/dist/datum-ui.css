@@ -5001,8 +5001,7 @@
  *
  * A tree is a vertical collection: its rows are list rows (list.css), with the same
  * selection edge, focus ring, hover, indentation and mark for the row a context menu is open
- * for (data-context-target, decisions/0065). This file adds the disclosure mark
- * and the long-tree rendering hint.
+ * for (data-context-target, decisions/0065). This file adds the disclosure mark.
  *
  * Rows are siblings in one list, in visible order, each with aria-level, aria-setsize and
  * aria-posinset. A flat list keeps the DOM the same shape as the rows on screen, so only the
@@ -5051,21 +5050,8 @@
  * on the row selects the row.
  */
 @layer datum.components {
-  /* Skips layout and paint of rows out of view; a remembered size keeps the scrollbar
-   * steady when a long name has wrapped. In plain HTML every row stays in the accessibility
-   * tree and in find in page; a windowed React tree has only the rows it renders. The size is
-   * the content's, inside the row's optical padding, so a row not yet seen is as tall as a
-   * one-line row that has been. */
-  .datum-tree > .datum-list-item {
-    content-visibility: auto;
-    contain-intrinsic-block-size: auto calc(var(--datum-list-row-height) - 2 * 2px);
-  }
-
-  /* A tree that renders only the rows in view (data-windowed, set by React) lays out each
-   * row it renders, so each is measured at its real height. */
-  .datum-tree[data-windowed] > .datum-list-item {
-    content-visibility: visible;
-  }
+  /* No content-visibility: auto on a row, though it would spare the layout and paint of rows out of view: Safari then
+   * leaves the row's name out of what VoiceOver says (#413). A long tree renders only the rows in view instead. */
 
   /* The toggle column is one indent step wide, followed by the row's gap, so a child's
    * mark is centred under the start of its parent's icon or name, whatever the depth. */
