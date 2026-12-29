@@ -549,7 +549,7 @@
         { "in": "apps/workbench/scripts/journeys-studio.mjs", "label": "menu: Escape returns focus to the trigger" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "submenu: → opens it on its first item" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "submenu: ← returns to its item" },
-        { "in": "apps/workbench/scripts/vanilla.mjs", "label": "a menu opens on its first item" },
+        { "in": "apps/workbench/scripts/vanilla-notices.mjs", "label": "a menu opens on its first item" },
         { "in": "packages/react/src/components/menu/Menu.test.tsx", "label": "opens from the keyboard, skips disabled items and returns focus on Escape" },
         { "in": "packages/react/src/components/menu/Menu.test.tsx", "label": "moves the focus by the physical key and runs nothing; Enter runs it" },
         { "in": "apps/workbench/src/components/menu-bar/menu-bar.checks.mjs", "label": "menu bar, ${engine}: an item's mnemonic moves to it and runs nothing, and Enter runs it" }
