@@ -46,6 +46,8 @@ const forcedColors = args['forced-colors'] ?? 'none';
 mkdirSync(out, { recursive: true });
 const browser = await { chromium, firefox, webkit }[engine].launch();
 const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, forcedColors });
+// As in interact.mjs: Firefox can take over 30 s for the Components page on a busy machine (#390).
+context.setDefaultNavigationTimeout(60000);
 let failed = false;
 
 for (const page of pages) {

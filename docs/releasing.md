@@ -12,6 +12,8 @@ How a version of DATUM reaches npm, what stops it, and what to do when it stops.
 | Before publication | A person's approval | The `npm` environment |
 | After publication | npm serves the six packages, signed, with provenance that names this repository, workflow, tag and commit | `release.yml`, the `published` job |
 
+`browser` and `browser-engines` each pass only when all three parts of that engine passed ([0090](decisions/0090-the-browser-checks-run-in-three-parts.md)).
+
 Firefox and WebKit are not required to merge because of their time. In the last four runs of CI before 28 December
 2026, the Chromium job took 21 to 29 minutes, WebKit 27 to 36 and Firefox 59 to 87. They run on every pull request all
 the same: read them before merging, since a failure there stops the next release.

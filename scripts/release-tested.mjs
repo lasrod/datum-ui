@@ -7,7 +7,10 @@
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-/** Every job of ci.yml, as GitHub names them. A new job is added here, or a release does not wait for it. */
+/**
+ * Every job of ci.yml, as GitHub names them. A new job is added here, or a release does not wait for it. The three
+ * parts of a browser's checks are not here: that browser's job passes only when they all did (docs/decisions/0090).
+ */
 export const REQUIRED = ['secrets', 'workflows', 'sbom', 'check', 'release', 'browser', 'browser-engines (firefox)', 'browser-engines (webkit)'];
 
 /**

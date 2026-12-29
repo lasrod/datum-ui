@@ -30,5 +30,8 @@ test('it asks for every job ci.yml has', () => {
   const jobs = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll('\r', '').split('\njobs:\n')[1];
   const engines = jobs.match(/engine: \[(.*)\]/)[1].split(', ');
   const names = [...jobs.matchAll(/^ {2}([\w-]+):$/gm)].flatMap(([, name]) => (name === 'browser-engines' ? engines.map((engine) => `${name} (${engine})`) : [name]));
-  assert.deepEqual(names.sort(), [...REQUIRED].sort());
+  // The parts of a browser job are not asked for by name: a required job needs them, and fails unless all passed.
+  const needed = [...jobs.matchAll(/^ {2}([\w-]+):\n([\s\S]*?)(?=^ {2}[\w-]+:$|(?![\s\S]))/gm)].filter(([, , body]) => /if: always\(\)/.test(body))
+    .flatMap(([, , body]) => [...body.matchAll(/needs\.([\w-]+)\.result/g)].map((each) => each[1]));
+  assert.deepEqual(names.filter((name) => !(name.endsWith('-parts') && needed.includes(name))).sort(), [...REQUIRED].sort());
 });
