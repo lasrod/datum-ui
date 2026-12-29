@@ -26,6 +26,8 @@ break the contract, and this file says how to migrate. See
 - A primary button's pressed fill is told apart from its hover, in both palettes and themes (#388, `docs/decisions/0088`).
 - A `Select`'s open list takes the direction of its field, from the page's `dir` or one nearer, and not from the
   interface locale (#388). A `Field`'s suggestions already did.
+- Words from an input method, such as Japanese, are kept in a multi-line `Field` with `suggestions` and a controlled value.
+  In Firefox 162.0.1 they were lost once the list had opened: that browser says the words are done before it says the value changed.
 
 ### Documentation
 

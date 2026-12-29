@@ -72,6 +72,27 @@ describe('Field, suggestions at the caret', () => {
     expect(screen.getByRole('option')).toHaveTextContent('橋');
   });
 
+  it('keeps the words of an input method where the browser says they are done before it says the value changed', () => {
+    // Firefox: compositionend, and then the input event that tells the owner of a controlled value.
+    function Notes() {
+      const [value, setValue] = useState('');
+      return <Field label="Notes" multiline value={value} onChange={(e) => setValue(e.target.value)} suggestions={{ trigger: '@', items: ['橋', '東口'] }} />;
+    }
+    render(<Notes />);
+    const area = screen.getByRole<HTMLTextAreaElement>('textbox');
+    fireEvent.input(area, { target: { value: '@' }, data: '@' });
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    fireEvent.compositionStart(area);
+    const write = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+    write.call(area, '@橋');
+    area.setSelectionRange(2, 2);
+    fireEvent.compositionEnd(area, { data: '橋' });
+    expect(area).toHaveValue('@橋');
+    fireEvent.input(area, { data: '橋', inputType: 'insertCompositionText' });
+    expect(area).toHaveValue('@橋');
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['橋']);
+  });
+
   it('waits for the IME to commit before matching and leaves composition keys alone', () => {
     render(<Field label="Notes" multiline suggestions={{ trigger: '[', items: ['橋'], countLabel: n => `${n} 件` }} />);
     const area = screen.getByRole('textbox');
