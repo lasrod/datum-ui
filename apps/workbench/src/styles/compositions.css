@@ -1,0 +1,310 @@
+/* Larger examples: the diagram and its workspace, code, guidelines, and dialogs' contents. */
+@layer workbench {
+  /* Diagram canvas (lib/DiagramCanvas.tsx): a viewport's block of surface.canvas. The canvas
+     draws everything; the items over it are the accessible structure and draw nothing. */
+  .wb-diagram {
+    position: relative;
+    overflow: hidden;
+    background: var(--datum-surface-canvas);
+    border-radius: var(--datum-radius-structural);
+    touch-action: none;
+    user-select: none;
+  }
+
+  .wb-diagram > canvas {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .wb-diagram-world {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  .wb-diagram-world > [role='treeitem'] {
+    position: absolute;
+  }
+
+  /* With an active node the ring is drawn on it; with none, the canvas shows its own. */
+  .wb-diagram:focus-visible {
+    outline: none;
+  }
+
+  .wb-diagram:not([data-active]):focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  .wb-diagram-matrix {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+    gap: var(--datum-space-12) var(--datum-space-16);
+    padding: var(--datum-space-16);
+  }
+
+  .wb-diagram-cell {
+    display: grid;
+    gap: var(--datum-space-4);
+    align-content: start;
+  }
+
+  .wb-diagram-cell:has(.wb-diagram-cell-wide) {
+    grid-column: span 2;
+  }
+
+  .wb-diagram-cell-canvas,
+  .wb-diagram-cell-wide {
+    block-size: 7.5rem;
+  }
+
+  /* A defined term with its definition, drawn in place: room under the node for the tooltip. */
+  .wb-diagram-cell:has(.wb-diagram-cell-tip) {
+    grid-column: span 2;
+  }
+
+  .wb-diagram-cell-tip {
+    block-size: 11rem;
+  }
+
+  .wb-diagram-tip {
+    position: absolute;
+    inline-size: max-content;
+    pointer-events: none;
+  }
+
+  .wb-diagram-zooms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(22.5rem, 1fr));
+    gap: var(--datum-space-12) var(--datum-space-16);
+    padding: var(--datum-space-16);
+  }
+
+  .wb-diagram-zoom {
+    block-size: 16rem;
+  }
+
+  .wb-diagram-zooms[data-stress] .wb-diagram-zoom {
+    block-size: 28rem;
+  }
+
+  .wb-diagram-live {
+    display: grid;
+    gap: var(--datum-space-8);
+    padding: var(--datum-space-8);
+  }
+
+  .wb-diagram-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-4);
+  }
+
+  /* Over the diagram's centre it is a toolbar, padded as one, so a bordered control at its end and a
+     focus ring are not cut by the centre's rounded, clipping edge. */
+  .datum-workspace-centre-header > .wb-diagram-bar {
+    padding: var(--datum-space-4) var(--datum-space-12);
+  }
+
+  /* What sits at the bar's end, such as a review's Cancel review. */
+  .wb-diagram-bar-end {
+    display: flex;
+    align-items: center;
+    gap: var(--datum-space-4);
+    margin-inline-start: auto;
+  }
+
+  .wb-diagram-bar .datum-quantity-cell {
+    inline-size: 6rem;
+  }
+
+  .wb-diagram-main {
+    block-size: 32rem;
+  }
+
+  /* The diagram in a Workspace: the canvas fills the centre without feeding back into its size. */
+  /* The frame: the menu bar and the status bar sit on it, at its edges, and the workspace
+     between them keeps the 8px edge a product's frame gives it. */
+  .wb-diagram-workspace {
+    position: relative;
+    display: grid;
+    grid-template-rows: max-content minmax(0, 1fr) max-content;
+    block-size: 42rem;
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .wb-diagram-workspace > .datum-workspace {
+    padding-inline: var(--datum-space-8);
+  }
+
+  .wb-diagram-statement {
+    margin: 0 0 var(--datum-space-8);
+    overflow-wrap: break-word;
+  }
+
+  .wb-diagram-description {
+    margin-block-start: var(--datum-space-16);
+  }
+
+  /* The terms a node uses, with their definitions: prose under a small heading. */
+  .wb-diagram-terms-title {
+    margin: var(--datum-space-16) 0 var(--datum-space-4);
+    font-weight: 400;
+  }
+
+  .wb-diagram-terms {
+    display: grid;
+    gap: var(--datum-space-8);
+    margin: 0;
+  }
+
+  .wb-diagram-terms dt {
+    color: var(--datum-text-primary);
+  }
+
+  .wb-diagram-terms dd {
+    margin: 0;
+    color: var(--datum-text-secondary);
+    overflow-wrap: break-word;
+  }
+
+  .wb-diagram-fill {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* A code block and its Copy, 8px under it (decisions/0061); two of them are 16px apart, as fields are. */
+  .wb-copy-code {
+    display: grid;
+    gap: var(--datum-space-8);
+  }
+
+  .wb-agent-setup {
+    display: grid;
+    gap: var(--datum-space-16);
+  }
+
+  .wb-disclosure-states {
+    grid-template-columns: 6rem repeat(3, minmax(9rem, 16rem));
+    align-items: start;
+  }
+
+  .wb-disclosure-cell {
+    padding-inline: var(--datum-space-8);
+  }
+
+  .wb-disclosure-examples {
+    align-items: flex-start;
+  }
+
+  .wb-disclosure-panel {
+    inline-size: 26rem;
+    max-inline-size: 100%;
+  }
+
+  .wb-code-states {
+    grid-template-columns: 6rem repeat(2, minmax(11rem, 26rem));
+    align-items: start;
+  }
+
+  .wb-code-copy {
+    max-inline-size: 30rem;
+    padding: var(--datum-space-16);
+  }
+
+  /* Add an away goal: the module and the filter side by side, and below them the goals in a
+     scroller of their own, where the table's heading row sticks. */
+  .wb-away-goal {
+    display: grid;
+    gap: var(--datum-space-12);
+  }
+
+  .wb-away-goal-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    align-items: start;
+    gap: var(--datum-space-12);
+  }
+
+  .wb-away-goal-table {
+    position: relative;
+    max-block-size: 15rem;
+    overflow: auto;
+  }
+
+  .wb-away-goal-specimen {
+    inline-size: min(28rem, 100%);
+  }
+
+  /* Edit finding, its guideline: the filter over the list, a field's distance apart, and the list in a
+     bounded block, where its groups scroll. */
+  .wb-guideline {
+    display: grid;
+    gap: var(--datum-space-16);
+    margin-block-start: var(--datum-space-8);
+  }
+
+  /* Fixed, not bounded: the filter changes what the list holds, and Cancel and Save stay where they are. */
+  .wb-guideline-list {
+    block-size: 16rem;
+  }
+
+  .wb-guideline-specimen {
+    inline-size: min(28rem, 100%);
+  }
+
+  /* The Radio block's examples: groups apart by more than a group's own spacing, and the described group as
+     wide as it may be, narrower where the page is. */
+  .wb-radio-examples {
+    align-items: flex-start;
+    column-gap: var(--datum-space-48);
+  }
+
+  .wb-radio-examples > :first-child {
+    flex: 0 1 22rem;
+    min-inline-size: 0;
+  }
+
+  /* Use pattern: one question per optional element, the statement over its answer. Each answer
+     takes the dialog's width, as its other fields would, so its message has a line to itself. */
+  .wb-use-pattern {
+    display: grid;
+    gap: var(--datum-space-16);
+  }
+
+  .wb-use-pattern-item {
+    display: grid;
+    gap: var(--datum-space-4);
+  }
+
+  .wb-use-pattern-statement {
+    margin: 0;
+    color: var(--datum-text-primary);
+  }
+
+  .wb-use-pattern-specimen {
+    inline-size: min(26rem, 100%);
+  }
+
+  /* Select specimens: fields at a form's width, and a list shown in place. */
+  .wb-select-states {
+    grid-template-columns: 6rem repeat(5, minmax(10rem, 1fr));
+  }
+
+  .wb-select-specimen {
+    inline-size: min(18rem, 100%);
+  }
+
+  .wb-select-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    align-items: start;
+    gap: var(--datum-space-16);
+    padding: var(--datum-space-16);
+  }
+}
