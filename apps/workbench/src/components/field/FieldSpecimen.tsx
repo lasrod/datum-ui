@@ -32,9 +32,9 @@ function SuggestionStates() {
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: PROSE_STATES.length }} data-testid="suggestion-states">
       <span />
-      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {rows.map(([name, field]) => (
-        <Fragment key={name}><span className="wb-matrix-head">{name}</span>{PROSE_STATES.map(([state, how]) => <ForcedBox key={state} force={how.force}>{field(how.disabled)}</ForcedBox>)}</Fragment>
+        <Fragment key={name}><span className="wb-matrix-head" lang="en">{name}</span>{PROSE_STATES.map(([state, how]) => <ForcedBox key={state} force={how.force}>{field(how.disabled)}</ForcedBox>)}</Fragment>
       ))}
     </div>
   );
@@ -95,10 +95,10 @@ function MultilineMatrix() {
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: PROSE_STATES.length }} data-testid="multiline-states">
       <span />
-      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {rows.map(([name, render]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {PROSE_STATES.map(([state, s]) => <div key={state}>{render(s)}</div>)}
         </Fragment>
       ))}
@@ -185,10 +185,10 @@ function LanguageFieldMatrix() {
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: PROSE_STATES.length }} data-testid="language-field-states">
       <span />
-      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {PROSE_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {rows.map(([name, render]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {PROSE_STATES.map(([state, s]) => <div key={state}>{render(s)}</div>)}
         </Fragment>
       ))}
@@ -264,10 +264,10 @@ function FieldActionMatrix() {
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: FIELD_ACTION_STATES.length }} data-testid="field-action-states">
       <span />
-      {FIELD_ACTION_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {FIELD_ACTION_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {rows.map(([name, render]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {FIELD_ACTION_STATES.map(([state, force]) => <ForcedFieldAction key={state} force={force}>{render()}</ForcedFieldAction>)}
         </Fragment>
       ))}
@@ -313,10 +313,10 @@ function FieldCommandMatrix() {
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: COMMAND_STATES.length }} data-testid="field-command-states">
       <span />
-      {COMMAND_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {COMMAND_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {rows.map(([name, render]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {COMMAND_STATES.map(([state, force]) => (
             <ForcedFieldAction key={state} force={force}
               part={name === 'beside a menu' ? '.datum-field-label-action:not([aria-haspopup])' : undefined}>{render()}</ForcedFieldAction>
@@ -358,28 +358,29 @@ const RAISED_LABELS = {
 };
 
 function TextActionMatrix() {
+  const whyId = useId();
   const l = useCopy().lang;
   const tag = { languageLabel: l.spoken, noLanguageLabel: l.noLanguage };
   const rows: Array<[string, (unavailable: boolean) => ReactNode]> = [
     ['under a field', (unavailable) => (
       <Field multiline rows={2} label={l.description} language="en" {...tag} defaultValue={LANG_TEXT.en}
-        action={<LanguageFieldMenu language="en" />} after={<FieldAction unavailable={unavailable} aria-describedby={unavailable ? 'wb-why-language' : undefined}>{l.addLanguage}</FieldAction>} />
+        action={<LanguageFieldMenu language="en" />} after={<FieldAction unavailable={unavailable} aria-describedby={unavailable ? whyId : undefined}>{l.addLanguage}</FieldAction>} />
     )],
     ['labels at control size', (unavailable) => (
       <div style={RAISED_LABELS}>
         <Field multiline rows={2} label={l.description} language="en" {...tag} defaultValue={LANG_TEXT.en}
-          action={<LanguageFieldMenu language="en" />} after={<FieldAction unavailable={unavailable} aria-describedby={unavailable ? 'wb-why-language' : undefined}>{l.addLanguage}</FieldAction>} />
+          action={<LanguageFieldMenu language="en" />} after={<FieldAction unavailable={unavailable} aria-describedby={unavailable ? whyId : undefined}>{l.addLanguage}</FieldAction>} />
       </div>
     )],
   ];
   return (
     <div className="wb-surface wb-matrix wb-prose-states" style={{ ['--cols' as string]: TEXT_ACTION_STATES.length }} data-testid="text-action-states">
-      <span className="datum-visually-hidden" id="wb-why-language">{l.noLanguageToAdd}</span>
+      <span className="datum-visually-hidden" id={whyId}>{l.noLanguageToAdd}</span>
       <span />
-      {TEXT_ACTION_STATES.map(([state]) => <span key={state} className="wb-matrix-head">{state}</span>)}
+      {TEXT_ACTION_STATES.map(([state]) => <span key={state} className="wb-matrix-head" lang="en">{state}</span>)}
       {rows.map(([name, render]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {TEXT_ACTION_STATES.map(([state, force, unavailable]) => (
             <ForcedFieldAction key={state} force={force} part=".datum-field-action">{render(unavailable)}</ForcedFieldAction>
           ))}
@@ -407,7 +408,7 @@ function FieldActionListStates() {
 export function FieldSpecimen() {
   return (
     <>
-      <Block title="Field" note="Text entry. Errors carry a text prefix, never colour alone. A value with a unit is a quantity, below. The last two rows are plain HTML: an input with no input group has the same boundary, error colour and ring.">
+      <Block title="Field" id="field" group="Fields and choices" note="Text entry. Errors carry a text prefix, never colour alone. A value with a unit is a quantity, below. The last two rows are plain HTML: an input with no input group has the same boundary, error colour and ring.">
         <Matrix
           cols={['default', 'hover', 'focus', 'disabled']}
           rows={[
@@ -425,28 +426,28 @@ export function FieldSpecimen() {
         </Example>
       </Block>
 
-      <Block title="Field with suggestions" note="A text that may be anything, with a few usual values offered (decisions/0081). A select's chevron in the field says that values are here; ↓ or a press on it opens the list, and typing or focus alone never does. All of them are offered whatever is typed. One chosen is typed for the person, so Ctrl+Z takes it back, and Enter and leaving commit it as they do any text. Where only these values are allowed, use a select.">
+      <Block title="Field with suggestions" id="field-with-suggestions" group="Fields and choices" note="A text that may be anything, with a few usual values offered (decisions/0081). A select's chevron in the field says that values are here; ↓ or a press on it opens the list, and typing or focus alone never does. All of them are offered whatever is typed. One chosen is typed for the person, so Ctrl+Z takes it back, and Enter and leaving commit it as they do any text. Where only these values are allowed, use a select.">
         <SuggestionStates />
         <div className="wb-row">
           <Example caption="live: what the product hears"><SuggestionDemo /></Example>
           <Example caption="in a dialog: Escape closes the list first"><SuggestionDialog /></Example>
         </div>
       </Block>
-      <Block title="Multi-line field" note="Prose: Field with multiline. It keeps its box, and grows with its text from 3 lines to 10, then scrolls inside the box, so a long text never pushes the hint and the next field out of reach. No resize grip: a box widened by hand would leave its dock. Its first line sits where a single-line field's text sits, so one line is one control tall. Where the browser cannot size a field to its content it keeps 3 lines and scrolls. Below it, FieldLabel as the label cell of a product's own label | field grid: each label's line is on its field's first line, and the mark's hit area stays in the label column.">
+      <Block title="Multi-line field" id="multi-line-field" group="Fields and choices" note="Prose: Field with multiline. It keeps its box, and grows with its text from 3 lines to 10, then scrolls inside the box, so a long text never pushes the hint and the next field out of reach. No resize grip: a box widened by hand would leave its dock. Its first line sits where a single-line field's text sits, so one line is one control tall. Where the browser cannot size a field to its content it keeps 3 lines and scrolls. Below it, FieldLabel as the label cell of a product's own label | field grid: each label's line is on its field's first line, and the mark's hit area stays in the label column.">
         <MultilineMatrix />
         <FieldLabelGrid />
       </Block>
 
-      <Block title="Suggestions at the caret" note="Type [ in the notes to choose a measurement point. Enter or Tab inserts its code. Escape keeps the text as typed.">
+      <Block title="Suggestions at the caret" id="suggestions-at-the-caret" group="Fields and choices" note="Type [ in the notes to choose a measurement point. Enter or Tab inserts its code. Escape keeps the text as typed.">
         <CaretDemo />
       </Block>
 
-      <Block title="Field in a language" note="A value in a language (decisions/0051): the label shows the primary subtag in capitals after a middle dot, and its name has the code, then the language in the interface's language, from Intl.DisplayNames ('Description EN, English'; 「説明 EN（英語）」). The control has lang. A full tag (en-GB) is in the description only. A value with no language says so and has lang=&quot;&quot;. A Status in the label row, outside the label, at the row's end, is the control's description ('Shown'), not part of its name and not a Tab stop; where the label leaves no room it takes a line of its own. Read-only is text in a group named by its label, not a Tab stop. Below, the label cell of a product's grid with both.">
+      <Block title="Field in a language" id="field-in-a-language" group="Fields and choices" note="A value in a language (decisions/0051): the label shows the primary subtag in capitals after a middle dot, and its name has the code, then the language in the interface's language, from Intl.DisplayNames ('Description EN, English'; 「説明 EN（英語）」). The control has lang. A full tag (en-GB) is in the description only. A value with no language says so and has lang=&quot;&quot;. A Status in the label row, outside the label, at the row's end, is the control's description ('Shown'), not part of its name and not a Tab stop; where the label leaves no room it takes a line of its own. Read-only is text in a group named by its label, not a Tab stop. Below, the label cell of a product's grid with both.">
         <LanguageFieldMatrix />
         <LanguageLabelGrid />
       </Block>
 
-      <Block title="Field action" note="Commands on one field (decisions/0066). At the label row's end, a menu trigger drawn as the mark beside a label is over a control: text.secondary at rest, text.primary on hover, focus and open, a chip 2px round the glyph, the focus ring on the chip's inner edge, and a 24px hit area that ends on the control's top edge. It comes after the mark and the status, in the row and in the Tab order, and is named from the label as it is read ('Actions for Description EN, English'; 「説明 EN（英語）の操作」). Its menu opens below with its end on the trigger's end, above where it does not fit: the field's own commands, then under a separator the whole text's, headed for it. Where a field has one command, a FieldCommand takes the menu's place (#309): the same button, hung and drawn the same, with the command's own icon at the same stroke, named by the command and described by the label; unavailable, it keeps its Tab stop and says why. Under a field, a quiet text action for a command that opens something, such as Add a language…: its first letter on the field's edge, the link colour, underlined on hover, its focus ring 1px round the words, its box a list row tall. It is set at the labels' size: with labels raised to control size by --datum-field-label-size it is raised with them. Unavailable, it keeps its Tab stop and says why. Last, a text action at the end of a list of groups of fields, adding an item there (#288): one group gap after the last group, and more space after it than before. Open each menu here; nothing is behind the commands.">
+      <Block title="Field action" id="field-action" group="Fields and choices" note="Commands on one field (decisions/0066). At the label row's end, a menu trigger drawn as the mark beside a label is over a control: text.secondary at rest, text.primary on hover, focus and open, a chip 2px round the glyph, the focus ring on the chip's inner edge, and a 24px hit area that ends on the control's top edge. It comes after the mark and the status, in the row and in the Tab order, and is named from the label as it is read ('Actions for Description EN, English'; 「説明 EN（英語）の操作」). Its menu opens below with its end on the trigger's end, above where it does not fit: the field's own commands, then under a separator the whole text's, headed for it. Where a field has one command, a FieldCommand takes the menu's place (#309): the same button, hung and drawn the same, with the command's own icon at the same stroke, named by the command and described by the label; unavailable, it keeps its Tab stop and says why. Under a field, a quiet text action for a command that opens something, such as Add a language…: its first letter on the field's edge, the link colour, underlined on hover, its focus ring 1px round the words, its box a list row tall. It is set at the labels' size: with labels raised to control size by --datum-field-label-size it is raised with them. Unavailable, it keeps its Tab stop and says why. Last, a text action at the end of a list of groups of fields, adding an item there (#288): one group gap after the last group, and more space after it than before. Open each menu here; nothing is behind the commands.">
         <FieldActionMatrix />
         <FieldCommandMatrix />
         <div className="wb-surface wb-field-list-states">

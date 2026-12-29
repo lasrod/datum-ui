@@ -2,7 +2,7 @@
 
 A list where each item unfolds: a named list of native `<details>` (decisions/0078).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Disclosure list", example "Under a Section title". Also
+**Where:** http://localhost:5180/#page=components&locale=en&example=disclosure-list, heading "Disclosure list", example "Under a Section title". Also
 the Diagram workspace's File > "About this workbench…".
 
 ## Setup

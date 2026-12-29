@@ -18,7 +18,7 @@ export function ExternalLinkSpecimen() {
   const open = (href: string) => setOpened(href);
   const opens = '(opens in the note below)';
   return (
-    <Block title="External link" note="A way out of the product to an address, with the address as its text: a real link, in the text's own colour with an underline, 2px under the pointer, an arrow after it, and where it opens in its name. Only http and https addresses open; anything else is the same text with no link. A text that is not the address, or is cut, shows the address in a tooltip, its host in punycode.">
+    <Block title="External link" id="external-link" group="Actions and links" note="A way out of the product to an address, with the address as its text: a real link, in the text's own colour with an underline, 2px under the pointer, an arrow after it, and where it opens in its name. Only http and https addresses open; anything else is the same text with no link. A text that is not the address, or is cut, shows the address in a tooltip, its host in punycode.">
       <Matrix
         cols={LINK_STATES}
         rows={[

@@ -3,15 +3,17 @@
 One script per DATUM component, named by its registry folder ([components.json](../../components.json),
 [decisions/0044](../../decisions/0044-a-folder-per-component.md)). Each takes a few minutes per reader. They say what the markup should make a reader say, derived from the React source and
 the workbench specimens; where a reader words a thing its own way, the script says so. They are a guide for listening,
-not a test that passes the component: write what was heard.
+so write what was heard, then pass or fail for each step.
 
 How to run, what every pass checks and how to record it are in
 [screen-reader-passes.md](../../screen-reader-passes.md); these scripts are the per-component steps it points at.
 
 ## Before you start
 
-- `pnpm dev`, then http://localhost:5180. Each script gives a URL with `#page=…&locale=en`. Sections have no anchors:
-  find a block by its heading (NVDA: H, or NVDA+F7 > Headings; VoiceOver: VO+U > Headings).
+- `pnpm dev`, then http://localhost:5180. Each script gives a URL with `#page=…&locale=en&example=…`,
+  which opens the page with the focus on that example's heading: Tab goes on into the example, and the reader says the
+  heading first. For another example on the page, use the index beside it ("Find an example", then the "Examples" list:
+  arrows move, Enter opens, Back returns), or its heading (NVDA: H, or NVDA+F7 > Headings; VoiceOver: VO+U > Headings).
 - Pairs: NVDA + Firefox and NVDA + Chrome on Windows; VoiceOver + Safari on macOS. VoiceOver + Safari on iOS where a
   script has an iOS column (touch-relevant components). For iOS, start the dev server so the phone can reach it (Vite's
   `--host` option) and open `http://<computer's address>:5180`.
@@ -74,9 +76,10 @@ your reader orders name, role, state and description, which the others rely on.
 | 39 | [download-link.md](download-link.md) | Connect an agent |
 | 40 | [disclosure-list.md](disclosure-list.md) | About dialog's components |
 | 41 | [document-block.md](document-block.md) | About dialog's licences |
+| 42 | [changed-text.md](changed-text.md) | Proposed changes in prose and tables |
 
-Tabs, Context menu and Anchored tooltip are **draft** (no plain-HTML example yet): a record is still worth keeping,
-but it will not make them stable until that gate is met (`docs/component-status.md`).
+A component that is still **draft** in `docs/component-status.md` needs its missing evidence as well: a record is worth
+keeping, but does not promote it.
 
 ## Recording a result
 

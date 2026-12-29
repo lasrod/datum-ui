@@ -3,7 +3,7 @@
 The window's or region's bottom edge: a `<footer>` with no role of DATUM's; its items carry their own (Status text,
 Status-bar buttons, a Status-bar message, plain text). Assurance Forge's frame.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Toolbar and status bar" (static), and heading
+**Where:** http://localhost:5180/#page=components&locale=en&example=toolbar-and-status-bar, heading "Toolbar and status bar" (static), and heading
 "Status-bar button" (the live bar under its matrix). Also the Diagram workspace's bar.
 
 ## Setup

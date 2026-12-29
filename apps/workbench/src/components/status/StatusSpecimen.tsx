@@ -4,7 +4,7 @@ import { Block, Example } from '../../lib/specimen';
 /** The Status block on the Components page. */
 export function StatusSpecimen() {
   return (
-    <Block title="Status" note="Shape plus text, so status survives greyscale and forced colours. The brand accent is never used to mean healthy.">
+    <Block title="Status" id="status" group="Status and data" note="Shape plus text, so status survives greyscale and forced colours. The brand accent is never used to mean healthy.">
       <div className="wb-surface wb-row">
         <Status>Idle</Status>
         <Status tone="success">Map validated</Status>

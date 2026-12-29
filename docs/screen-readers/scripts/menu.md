@@ -5,7 +5,7 @@ Escape closes and returns focus. Items can have a shortcut (said from `aria-keys
 a note, help (a description, with a tooltip beside the menu), be unavailable with a reason, or sit in checkable
 sections; submenus open to the side.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Menu" (live buttons "Actions", "View",
+**Where:** http://localhost:5180/#page=components&locale=en&example=menu, heading "Menu" (live buttons "Actions", "View",
 "Repair", "Export" above the matrix). Help and a confirming consequence: heading "Toggletip", button "Wall 3".
 
 ## Setup

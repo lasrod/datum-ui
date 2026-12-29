@@ -4,7 +4,7 @@ import { Block } from '../../lib/specimen';
 /** The Popover block on the Components page. */
 export function PopoverSpecimen() {
   return (
-    <Block title="Popover" note="Anchored and non-modal, and it can hold controls. Focus moves in and returns to the trigger; Escape or a click outside closes it. Its description, a sentence or two drawn first, is read as focus moves in.">
+    <Block title="Popover" id="popover" group="Menus and overlays" note="Anchored and non-modal, and it can hold controls. Focus moves in and returns to the trigger; Escape or a click outside closes it. Its description, a sentence or two drawn first, is read as focus moves in.">
       <div className="wb-surface wb-row">
         <Popover label="Findings on this scene" trigger={<Button>Open popover</Button>}>
           {(close) => (

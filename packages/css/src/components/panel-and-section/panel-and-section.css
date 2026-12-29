@@ -75,6 +75,8 @@
     flex: 1 1 auto;
     min-block-size: 0;
     overflow: auto;
+    /* A control a key scrolls to stops short of the edge, so its focus ring stays whole (#386). */
+    scroll-padding-block: var(--datum-focus-reach);
     container-type: inline-size;
   }
 

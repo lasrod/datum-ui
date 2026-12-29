@@ -5,8 +5,8 @@ have a description, a (?), or be unavailable with a reason. A RadioList holds ma
 inside one `role="radiogroup"` (decisions/0072).
 
 **Where:**
-- Group: http://localhost:5180/#page=components&locale=en, heading "Radio".
-- List: http://localhost:5180/#page=compositions&locale=en, heading "One choice from a long list" (the finding dialog).
+- Group: http://localhost:5180/#page=components&locale=en&example=radio, heading "Radio".
+- List: http://localhost:5180/#page=compositions&locale=en&example=one-choice-from-a-long-list, heading "One choice from a long list" (the finding dialog).
 
 ## Setup
 

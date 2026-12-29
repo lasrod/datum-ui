@@ -3,7 +3,7 @@
 A single-line text whose value carries one of a few options, such as a name and its language (decisions/0051). The
 choice is a segmented control before the text; the pair is committed together; a refusal names which part it is about.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Choice field". Use the live field at the top
+**Where:** http://localhost:5180/#page=components&locale=en&example=choice-field, heading "Choice field". Use the live field at the top
 (the matrix below it repeats the field about 40 times; skip it). Also the screen
 http://localhost:5180/#page=screen-languages&locale=en (Case languages).
 

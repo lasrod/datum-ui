@@ -261,19 +261,11 @@ those listed in `interact.mjs`'s `NOT_IN`. What such an item still asks for is a
 - **Numbers in other text, right to left (#63):** a quantity's value and input and a chart's values are left-to-right
   isolates (decisions/0074), so a sign and digit groups keep their order, as is a number in an end-aligned table cell.
   A grouped number inside a sentence is not: the product isolates it with `<bdi dir="ltr">`.
-- **A `Select`'s open list where only the page's `dir` is right to left (#63):** the list takes its direction from the
-  interface locale, so an Arabic interface is right, and `dir="rtl"` with an English locale has it left to right. A
+- **A menu where only the page's `dir` is right to left (#388):** a `Menu`, `MenuBar`, `FieldMenu` or `ContextMenu` takes its
+  direction from the interface locale, so an Arabic interface is right, and `dir="rtl"` with an English locale has it
+  left to right. Its submenus' arrow keys follow the locale too, and must turn with it. A `Select`'s list and a
   `Field`'s suggestions take the field's direction.
-- **Primary pressed state:** it looks almost the same as hover (`color-mix` derived); it
-  should get its own token or a clearer step.
-
-- **Long names in a list row:** a name wraps, but the kind and state stay beside it, so a very
-  long name in the stress fixture wraps into a narrow column.
-- **Section open state** does not survive a tier change: the region remounts. Keep it in the
-  model when the inspector moves to a product.
 - **Tab panels** always take a Tab stop, even when they hold focusable content.
-- **Comparison stages** repeat landmark names in Both mode (axe `landmark-unique`,
-  best-practice only).
 - **Geodata viewer:** the selected area is named in its readout, but not on the map, and its
   overlays have a border where the Studio's camera dock has none. Settle one overlay rule.
 
@@ -313,13 +305,6 @@ those listed in `interact.mjs`'s `NOT_IN`. What such an item still asks for is a
 - **A panel title breaks inside a word** when its dock is narrow ("Navigat/or"): `.datum-panel-title`
   has `overflow-wrap: anywhere` for identifiers, which also splits ordinary words. Seen in the Workspace
   examples at their minimum before their demonstration sizes were raised.
-- **A side seam's hit area at touch** reaches 8px into the start of the bottom dock's first tab when the
-  bottom dock runs between the side docks: the tab row's inset is 0 at touch. It was so before
-  `Workspace`; the touch check tests only the vertical overlap.
-- **A dock header's first control loses the top of its focus ring at compact density:** the Problems dock's
-  Hide button is flush with the dock's top, `.datum-workspace-dock` has `overflow: hidden`
-  (`packages/css/src/components/workspace/workspace.css`), and `--_seam-clear` is 0 at compact, so the ring's top edge is clipped.
-  It was so before #54.
 - **A short narrow workspace with a tall view, in a host with padding at its end** (#154): scrolled to the
   end, the dock sits on the host's edge without that padding (the Workspace examples' 8px). The workspace
   keeps `block-size: 100%`, so its tracks overflow its box, and a scroller adds its end padding after its

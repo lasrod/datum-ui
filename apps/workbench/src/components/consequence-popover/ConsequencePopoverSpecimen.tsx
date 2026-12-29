@@ -9,15 +9,15 @@ function ConsequenceStates() {
   const undo = [{ label: c.undo, ghost: true }];
   return (
     <div className="wb-surface wb-matrix wb-consequence-states" style={{ ['--cols' as string]: 3 }} data-testid="consequence-states">
-      <span className="wb-matrix-head">informing</span>
-      <span className="wb-matrix-head">informing, Undo focused (F6)</span>
-      <span className="wb-matrix-head">informing, wrapping</span>
+      <span className="wb-matrix-head" lang="en">informing</span>
+      <span className="wb-matrix-head" lang="en">informing, Undo focused (F6)</span>
+      <span className="wb-matrix-head" lang="en">informing, wrapping</span>
       <StaticConsequence message={c.hiddenDropped} actions={undo} />
       <StaticConsequence message={c.hiddenDropped} actions={undo} focus={c.undo} />
       <StaticConsequence message={c.hiddenLong} actions={undo} />
-      <span className="wb-matrix-head">confirming</span>
-      <span className="wb-matrix-head">confirming, risky (starts on Cancel)</span>
-      <span className="wb-matrix-head">informing, no undo</span>
+      <span className="wb-matrix-head" lang="en">confirming</span>
+      <span className="wb-matrix-head" lang="en">confirming, risky (starts on Cancel)</span>
+      <span className="wb-matrix-head" lang="en">informing, no undo</span>
       <StaticConsequence mode="confirm" message={c.detachAsk} actions={[{ label: c.cancel }, { label: c.detachVerb, primary: true }]} focus={c.detachVerb} />
       <StaticConsequence mode="confirm" message={c.checksAsk} actions={[{ label: c.cancel }, { label: c.turnOff }]} focus={c.cancel} />
       <StaticConsequence message={c.archived} actions={[]} />
@@ -34,13 +34,13 @@ function ConsequenceStates() {
 function ConsequenceRegions() {
   return (
     <div className="wb-surface wb-consequence-regions" data-testid="consequence-regions">
-      <span className="wb-matrix-head">confirming, its control at its region's end edge: moved back inside the region</span>
+      <span className="wb-matrix-head" lang="en">confirming, its control at its region's end edge: moved back inside the region</span>
       <ConsequenceRegion at="end" />
-      <span className="wb-matrix-head">confirming, its control in a 14rem region: narrowed to the region, the message and buttons wrapped</span>
+      <span className="wb-matrix-head" lang="en">confirming, its control in a 14rem region: narrowed to the region, the message and buttons wrapped</span>
       <ConsequenceRegion at="narrow" />
-      <span className="wb-matrix-head">confirming, its control in a bar at its region's foot, above a bottom dock: above the control, inside the region, though the window has room below</span>
+      <span className="wb-matrix-head" lang="en">confirming, its control in a bar at its region's foot, above a bottom dock: above the control, inside the region, though the window has room below</span>
       <ConsequenceRegion at="foot" />
-      <span className="wb-matrix-head">confirming, its control in a region too short for it on either side: the window decides, below, across the region's foot</span>
+      <span className="wb-matrix-head" lang="en">confirming, its control in a region too short for it on either side: the window decides, below, across the region's foot</span>
       <ConsequenceRegion at="short" />
     </div>
   );
@@ -121,7 +121,7 @@ function StaticConsequence({ mode = 'inform', message, actions, focus }: {
 /** The Consequence popover block on the Components page. */
 export function ConsequencePopoverSpecimen() {
   return (
-    <Block title="Consequence popover" note="One line at the moment of action, anchored to the control just used: below it, start-aligned, 4px clear, flipping above. Informing says what was done, with Undo: it takes no focus, its message is a polite live region, F6 moves to Undo and back, as do Tab and Shift+Tab from Undo, which also close it, and the next press, key, wheel or scroll closes it; it does not time out. Confirming asks first, with the action's own verb: a non-modal dialog that starts on the action, or on Cancel for a risky one, keeps Tab between the two, answers Escape, a press or a click outside and focus moving out with Cancel, follows its anchor through a scroll, and returns focus to the control. After a menu command it anchors to the menu's trigger, or the context menu's point. It stays inside the region that holds its control, the nearest dock, centre or panel, 8px in: where start-aligned would cross the region's end it moves back inside, and in a region narrower than itself it narrows and wraps, never crossing into the neighbouring one (decisions/0036, D15). Down, it goes below the control inside the region, else above it inside the region; only in a region too short for it on either side does the window decide, and it may then cross the region's edge (D16). Try the checkbox, the Wall 3 menu and the context menu above, and Cancel review below.">
+    <Block title="Consequence popover" id="consequence-popover" group="Menus and overlays" note="One line at the moment of action, anchored to the control just used: below it, start-aligned, 4px clear, flipping above. Informing says what was done, with Undo: it takes no focus, its message is a polite live region, F6 moves to Undo and back, as do Tab and Shift+Tab from Undo, which also close it, and the next press, key, wheel or scroll closes it; it does not time out. Confirming asks first, with the action's own verb: a non-modal dialog that starts on the action, or on Cancel for a risky one, keeps Tab between the two, answers Escape, a press or a click outside and focus moving out with Cancel, follows its anchor through a scroll, and returns focus to the control. After a menu command it anchors to the menu's trigger, or the context menu's point. It stays inside the region that holds its control, the nearest dock, centre or panel, 8px in: where start-aligned would cross the region's end it moves back inside, and in a region narrower than itself it narrows and wraps, never crossing into the neighbouring one (decisions/0036, D15). Down, it goes below the control inside the region, else above it inside the region; only in a region too short for it on either side does the window decide, and it may then cross the region's edge (D16). Try the checkbox, the Wall 3 menu and the context menu above, and Cancel review below.">
       <ConsequenceStates />
       <ConsequenceRegions />
     </Block>

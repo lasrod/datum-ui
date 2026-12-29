@@ -37,9 +37,20 @@ and touch: on the diagram, the selected node's details list its terms with their
 
 ## Plain HTML
 
-None yet: the registry row counts that as missing. The surface is `.datum-tooltip` from
+`packages/css/examples/overlays.html` is a working page, with a term drawn on a canvas, and `vanilla-overlays.mjs`
+checks it in a browser. The surface is `.datum-tooltip` from
 `packages/css/src/components/tooltip/tooltip.css`, which a page without React shows as a native `popover="manual"` and places
 itself.
+
+## Who does what
+
+| | React | Plain HTML |
+| --- | --- | --- |
+| The same text somewhere a key and a reader reach | the page | the page |
+| Which rectangle the pointer is on | the page | the page |
+| When it opens and closes | `useAnchoredTooltip` | the page |
+| Place, inside the window | the component | the page |
+| Escape, with the focus left where it is | the component | the page |
 
 ## React
 

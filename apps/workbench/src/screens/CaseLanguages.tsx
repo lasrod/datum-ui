@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
   ChoiceField,
   ConsequencePopover,
@@ -182,12 +182,23 @@ export function CaseLanguagesScreen({ fixture = 'reference', element }: { fixtur
 
 function CaseLanguagesFrame({ fixture, start }: { fixture: LanguagesFixture; start: CaseElement }) {
   const c = useCopy();
+  const fields = useId();
   const l = c.lang;
   const ui = l.locale;
   const [element, setElement] = useState<CaseElement>(start);
   const [replaced, setReplaced] = useState<{ before: CaseElement['name']; key: number } | null>(null);
   const [chose, setChose] = useState<string | null>(null);
   const choiceRef = useRef<HTMLFieldSetElement>(null);
+  // A Tab stop only while it has more than it shows, so a key can scroll it (WCAG 2.1.1).
+  const diagram = useRef<HTMLElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = diagram.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const sizes = new ResizeObserver(() => setScrolls(el.scrollHeight > el.clientHeight + 1));
+    for (const each of [el, ...el.children]) sizes.observe(each);
+    return () => sizes.disconnect();
+  }, []);
 
   const second = useMemo(() => secondLanguage(element, ui), [element, ui]);
   const nameLang = element.name.lang === null ? NO_TAG : primary(element.name.lang);
@@ -235,7 +246,8 @@ function CaseLanguagesFrame({ fixture, start }: { fixture: LanguagesFixture; sta
   const add = <FieldAction onClick={() => setChose(l.addLanguage)}>{l.addLanguage}</FieldAction>;
   return (
     <div className="scr-lg" data-fixture={fixture}>
-      <section className="scr-lg-canvas" aria-label={l.diagram}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A scroll area takes a Tab stop, so a key can scroll it. */}
+      <section ref={diagram} className="scr-lg-canvas" aria-label={l.diagram} tabIndex={scrolls ? 0 : undefined}>
         <div className="scr-lg-node" data-testid="diagram-node">
           <span className="datum-mono datum-meta">{element.id}</span>
           <span lang={element.name.lang ?? ''}>{element.name.text}</span>
@@ -247,12 +259,12 @@ function CaseLanguagesFrame({ fixture, start }: { fixture: LanguagesFixture; sta
       <Panel title={<Subject name={element.id} kind={l.goal} />} className="scr-lg-dock" data-datum-region="">
         <Section title={c.properties}>
           <div className="scr-lg-grid">
-            <FieldLabel htmlFor="scr-lg-id">{l.identifier}</FieldLabel>
+            <FieldLabel htmlFor={`${fields}-id`}>{l.identifier}</FieldLabel>
             <div className="datum-field">
-              <div className="datum-input-group"><input id="scr-lg-id" className="datum-input datum-mono" defaultValue={element.id} autoComplete="off" /></div>
+              <div className="datum-input-group"><input id={`${fields}-id`} className="datum-input datum-mono" defaultValue={element.id} autoComplete="off" /></div>
             </div>
-            <FieldLabel htmlFor="scr-lg-name">{l.name}</FieldLabel>
-            <ChoiceField<string> id="scr-lg-name" choiceLegend={l.nameLanguage} options={offered} choiceRef={choiceRef}
+            <FieldLabel htmlFor={`${fields}-name`}>{l.name}</FieldLabel>
+            <ChoiceField<string> id={`${fields}-name`} choiceLegend={l.nameLanguage} options={offered} choiceRef={choiceRef}
               value={{ text: element.name.text, choice: nameLang }} onCommit={commitName}
               errorLabel={c.levels.error} pendingLabel={c.notApplied} inputProps={{ 'data-testid': 'name' }} />
           </div>
@@ -282,7 +294,7 @@ function CaseLanguagesFrame({ fixture, start }: { fixture: LanguagesFixture; sta
         <span>{l.secondIs(second ? languageName(second, ui) : null)}</span>
         <span role="status">{chose ? l.chose(chose) : null}</span>
         <StatusBarSpacer />
-        {fixture === 'stress' ? <span>{l.narrow}</span> : null}
+        {fixture === 'stress' ? <span className="scr-lg-dock-note">{l.narrow}</span> : null}
       </StatusBar>
 
       <ConsequencePopover

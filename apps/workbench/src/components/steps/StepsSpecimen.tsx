@@ -4,7 +4,7 @@ import { Block, Example } from '../../lib/specimen';
 /** The Steps block on the Components page. */
 export function StepsSpecimen() {
   return (
-    <Block title="Steps" note="Stages of a long operation, each with its state as shape plus word. The current or failed step carries aria-current. Step names may wrap; state words do not.">
+    <Block title="Steps" id="steps" group="Status and data" note="Stages of a long operation, each with its state as shape plus word. The current or failed step carries aria-current. Step names may wrap; state words do not.">
       <div className="wb-surface wb-examples">
         <Example caption="running">
           <Steps aria-label="Import" steps={[

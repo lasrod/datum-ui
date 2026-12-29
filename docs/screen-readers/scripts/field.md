@@ -4,7 +4,7 @@ A labelled text input or text area, with a hint, an error with a text prefix, a 
 in its label, a status, a (?) and actions at the label row's end, and a text action under it (`FieldAction`). Also
 `ReadOnlyField`, a value shown and not edited, which is no Tab stop.
 
-**Where:** http://localhost:5180/#page=components&locale=en, headings "Field", "Multi-line field", "Field in a
+**Where:** http://localhost:5180/#page=components&locale=en&example=field, headings "Field", "Multi-line field", "Field in a
 language", "Field action". Also the screen http://localhost:5180/#page=screen-languages&locale=en.
 
 ## Setup

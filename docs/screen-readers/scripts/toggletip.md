@@ -5,7 +5,7 @@ with `aria-expanded`. Click, Enter or Space opens and pins its text; focus stays
 region in the page before it opens, filled as it opens, emptied as it closes; Tab from an open one reaches its link
 (decisions/0036). Keyboard focus alone does not open it.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Toggletip" (the live panel at the top).
+**Where:** http://localhost:5180/#page=components&locale=en&example=toggletip, heading "Toggletip" (the live panel at the top).
 
 ## Setup
 

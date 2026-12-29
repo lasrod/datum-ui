@@ -11,14 +11,18 @@
 // Every engine also renders the pages right to left and, but in WebKit, which has no such mode, in
 // forced colours: axe on each, and the checks of both in interaction (rtl-and-forced-colours.mjs).
 //
-// Starts a dev server of its own on a free port, and stops it again. It never uses one that is
-// already running: that one may serve another checkout, or a path from before a file moved (#120).
+// Builds the workbench once and serves that on a free port of its own, and stops it again. It never uses a server
+// that is already running: that one may serve another checkout, or a path from before a file moved (#120).
+// The build is React's development one, as `pnpm dev` serves: its warnings are errors in the console, which the axe
+// step fails on. It is in one file, where the dev server asks for hundreds at each page load: in Firefox a load took
+// twice as long, and one on GitHub more than its 30 s (#390).
 // Prints the browser and platform, so a result says what it was measured on.
 import { annotateFailure } from '../apps/workbench/scripts/browser-failure.mjs';
 import { spawn, spawnSync } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { platform, release } from 'node:os';
+import { platform, release, tmpdir } from 'node:os';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 
@@ -38,12 +42,13 @@ const shell = process.platform === 'win32';
 
 const port = await new Promise((done, fail) => {
   const probe = createServer().on('error', fail);
-  probe.listen(0, 'localhost', () => {
+  probe.listen(0, '127.0.0.1', () => {
     const free = probe.address().port;
     probe.close(() => done(free));
   });
 });
-const url = `http://localhost:${port}`;
+// The address, not localhost: a server on ::1 alone keeps Firefox waiting 2 s for each page while it tries 127.0.0.1.
+const url = `http://127.0.0.1:${port}`;
 const running = async () => fetch(url).then(() => true, () => false);
 
 let server = null;
@@ -54,17 +59,28 @@ function stopServer() {
   if (shell) spawnSync('taskkill', ['/pid', String(pid), '/t', '/f'], { stdio: 'ignore' });
   else try { process.kill(-pid); } catch { /* It has already gone. */ }
 }
-// However this run ends, a server it started does not outlive it.
-process.on('exit', stopServer);
+const built = mkdtempSync(join(tmpdir(), 'datum-accept-'));
+// However this run ends, a server it started does not outlive it, and neither does the build.
+process.on('exit', () => {
+  stopServer();
+  rmSync(built, { recursive: true, force: true, maxRetries: 5 });
+});
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(1));
+
+const build = spawnSync('pnpm', ['exec', 'vite', 'build', '--mode', 'development', '--minify', 'false', '--outDir', built, '--emptyOutDir', '--logLevel', 'warn'],
+  { cwd: workbench, stdio: 'inherit', shell, env: { ...process.env, NODE_ENV: 'development' } });
+if (build.status !== 0) {
+  console.error('The workbench did not build.');
+  process.exit(1);
+}
 
 // strictPort: if something takes the port first, this fails rather than testing that something.
 let ended = false;
-server = spawn('pnpm', ['exec', 'vite', '--port', String(port), '--strictPort'], { cwd: workbench, stdio: 'ignore', shell, detached: !shell });
+server = spawn('pnpm', ['exec', 'vite', 'preview', '--outDir', built, '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { cwd: workbench, stdio: 'ignore', shell, detached: !shell });
 server.on('exit', () => { ended = true; });
 for (let i = 0; i < 60 && !ended && !(await running()); i++) await new Promise((done) => setTimeout(done, 500));
 if (ended || !(await running())) {
-  console.error('The dev server did not start.');
+  console.error('The server did not start.');
   process.exit(1);
 }
 

@@ -7,7 +7,7 @@ const HEADING: QuantityDef = { unit: '°', displayDecimals: 1, min: 0, max: 360,
 /** The Subject, commit and reference block on the Components page. */
 export function SubjectCommitAndReferenceSpecimen() {
   return (
-    <Block title="Subject, commit and reference" note="What a panel is about: one active subject, or a selection set named as such. Commit actions say what is pending and stay focusable when unavailable. A reference opens the object that owns the data, in text colour, with an underline, because the accent means selected here. In a heading or a sentence it is inline: the text's own size, weight and line (decisions/0059).">
+    <Block title="Subject, commit and reference" id="subject-commit-and-reference" group="Text and values" note="What a panel is about: one active subject, or a selection set named as such. Commit actions say what is pending and stay focusable when unavailable. A reference opens the object that owns the data, in text colour, with an underline, because the accent means selected here. In a heading or a sentence it is inline: the text's own size, weight and line (decisions/0059).">
       <div className="wb-surface wb-examples">
         <Example caption="one object">
           <Panel title={<Subject name="Ego vehicle" kind="Vehicle" />} level={3} footer={<CommitBar note="1 change to apply" applyLabel="Apply" revertLabel="Revert" canApply canRevert onApply={() => {}} onRevert={() => {}} />}>

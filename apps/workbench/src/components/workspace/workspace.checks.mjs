@@ -154,4 +154,58 @@ export default async function workspaceChecks({ hash, check, open }) {
     }
     await page.context().close();
   }
+  // Work in progress across the tiers, and the seams' reach at touch, left to right and right to left (#386).
+  {
+    const page = await open(hash({ page: 'screen-studio', view: 'specimen' }), { viewport: { width: 1500, height: 900 } });
+    const tier = async (width, name) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.locator(`.datum-workspace[data-tier="${name}"]`).waitFor();
+      await page.waitForTimeout(250);
+    };
+    const heading = page.getByRole('spinbutton', { name: 'Heading' });
+    const sections = () => page.locator('.datum-workspace-dock .datum-section').evaluateAll((all) => all.map((el) => el.querySelector('.datum-section-header').getAttribute('aria-expanded')).join());
+    const last = page.locator('.datum-workspace-dock .datum-section-header').last();
+    await last.click();
+    await heading.fill('267');
+    await heading.evaluate((el) => el.setSelectionRange(1, 2));
+    const now = async () => JSON.stringify({ sections: await sections(), ...await page.evaluate(() => { const el = document.activeElement; return { role: el.getAttribute('role'), value: el.value, from: el.selectionStart, to: el.selectionEnd }; }) });
+    const before = await now();
+    const after = [];
+    for (const [width, name] of [[900, 'medium'], [600, 'narrow'], [900, 'medium'], [1500, 'wide']]) {
+      await tier(width, name);
+      after.push(await now());
+    }
+    check('tiers: the open sections, the text typed, its selection and the focus stay through every tier and back', after.every((each) => each === before), JSON.stringify({ before, after }));
+    await page.context().close();
+  }
+  for (const dir of ['ltr', 'rtl']) {
+    for (const [width, tier] of [[1500, 'wide'], [900, 'medium']]) {
+      const page = await open(hash({ page: 'screen-studio', view: 'specimen', density: 'touch', dir }), { viewport: { width, height: 900 }, hasTouch: true });
+      const got = await page.evaluate(() => {
+        const tabs = [...document.querySelectorAll('.datum-workspace-tabs > .datum-tabs-bar [role="tab"], .datum-workspace-tabs > .datum-tabs-bar .datum-button')];
+        const covered = tabs.filter((el) => {
+          const box = el.getBoundingClientRect();
+          return [[box.left + 1, box.top + box.height / 2], [box.right - 1, box.top + box.height / 2], [box.left + box.width / 2, box.top + 1], [box.left + box.width / 2, box.bottom - 1]]
+            .some(([x, y]) => document.elementFromPoint(x, y)?.closest('.datum-splitter'));
+        });
+        return { tier: document.querySelector('.datum-workspace').dataset.tier, tabs: tabs.length, covered: covered.map((el) => el.getAttribute('aria-label') ?? el.textContent) };
+      });
+      check(`seams at touch (${tier}, ${dir}): no seam takes a press on an edge of a tab or a dock's button`, got.tier === tier && got.tabs > 0 && got.covered.length === 0, JSON.stringify(got));
+      await page.context().close();
+    }
+  }
+  {
+    const page = await open(hash({ page: 'screen-studio', view: 'specimen' }), { viewport: { width: 900, height: 900 } });
+    const plots = page.locator('.datum-tab-panel .datum-chart-plot');
+    await plots.last().focus();
+    // WebKit scrolls to it a moment later.
+    await page.waitForTimeout(400);
+    const cut = await plots.last().evaluate((plot) => {
+      const pane = plot.closest('.datum-tab-panel').getBoundingClientRect();
+      const reach = parseFloat(getComputedStyle(plot).outlineWidth) + parseFloat(getComputedStyle(plot).outlineOffset);
+      return plot.getBoundingClientRect().bottom + reach - pane.bottom;
+    });
+    check('dock scroll: the last control\'s focus ring is whole at the end of the scroll', cut <= 0.5, `${cut.toFixed(1)}px cut`);
+    await page.context().close();
+  }
 }

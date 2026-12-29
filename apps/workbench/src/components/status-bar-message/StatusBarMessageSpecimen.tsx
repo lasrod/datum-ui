@@ -4,7 +4,7 @@ import { Block, Example } from '../../lib/specimen';
 /** The Status-bar message block on the Components page. */
 export function StatusBarMessageSpecimen() {
   return (
-    <Block title="Status-bar message" note="What just happened, in the bar's flexible middle, with at most one action. The message is a polite live region that is in the page from the start; the action is outside it. The next message replaces the last and nothing times out. A long message is never cut: it takes a row of its own and wraps there, a 24px row per line, and its action stays whole.">
+    <Block title="Status-bar message" id="status-bar-message" group="Layout and frame" note="What just happened, in the bar's flexible middle, with at most one action. The message is a polite live region that is in the page from the start; the action is outside it. The next message replaces the last and nothing times out. A long message is never cut: it takes a row of its own and wraps there, a 24px row per line, and its action stays whole.">
       <div className="wb-frame wb-examples">
         <Example caption="empty: the slot is the spacer">
           <StatusBar><Status tone="success">Saved</Status><StatusBarMessage /><span>SACM 2.3</span></StatusBar>

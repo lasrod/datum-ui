@@ -120,10 +120,68 @@
     overflow: auto;
   }
 
+  .wb-index {
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .wb-index-find {
+    display: grid;
+    gap: var(--datum-space-4);
+    padding: var(--datum-space-8) var(--datum-space-12);
+  }
+
+  .wb-index-find p {
+    margin: 0;
+  }
+
   .wb-main {
     grid-area: main;
     min-block-size: 0;
     overflow: auto;
+  }
+
+  /* In a narrow window the page list is over the page, not beside it, where it would leave the page a strip (#382). */
+  @media (max-width: 48rem) {
+    .wb[data-nav] {
+      grid-template-rows: auto auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'bar' 'nav' 'main';
+    }
+
+    .wb-nav {
+      max-block-size: 40dvh;
+      margin-inline-end: var(--datum-space-8);
+    }
+  }
+
+  /* In a low one, as at 400% zoom, the bar goes out of view with the page: kept there, wrapped onto four rows, it
+   * would leave the page less than half the window. A specimen then has the whole window's height. */
+  @media (max-height: 30rem) {
+    html,
+    body,
+    #root {
+      height: auto;
+    }
+
+    body {
+      overflow: auto;
+    }
+
+    .wb,
+    .wb[data-nav] {
+      block-size: auto;
+      min-block-size: 100dvh;
+      grid-template-rows: none;
+    }
+
+    .wb-main {
+      overflow: visible;
+    }
+
+    .wb-main[data-specimen] {
+      block-size: 100dvh;
+      overflow: auto;
+    }
   }
 
   /* Compare themes side by side while each still gets a useful width, then stack.
@@ -138,6 +196,17 @@
 
   .wb-compare[data-count='2'] {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--wb-compare-min)), 1fr));
+  }
+
+  /* Where an example opened from the index or a link has its focus. */
+  .wb-block > h2[tabindex] {
+    align-self: start;
+    scroll-margin-block-start: var(--datum-space-16);
+  }
+
+  .wb-block > h2:focus-visible {
+    outline-offset: var(--datum-space-4);
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
   }
 
   .wb-stage {
@@ -162,8 +231,12 @@
   }
 
   /* --- Page furniture ------------------------------------------------------ */
+  /* No wider than the window, whatever is in it: text wraps, and what is wide scrolls by itself (#382). A flex column,
+   * and each block in it another: nested grids of minmax(0, 1fr) do the same, and WebKit laid the Components page out
+   * four times as slowly. */
   .wb-page {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: var(--datum-space-32);
     padding: var(--datum-space-24) var(--datum-space-24) var(--datum-space-64);
     max-inline-size: 80rem;
@@ -181,7 +254,8 @@
   }
 
   .wb-block {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: var(--datum-space-12);
   }
 
@@ -203,6 +277,17 @@
     border-radius: var(--datum-radius-structural);
   }
 
+  /* An example wider than its room, which lib/specimen.tsx found: it scrolls, and not the page (#382). */
+  .wb-block [data-wide] {
+    position: relative; /* Hidden text in it scrolls with it. */
+    overflow-x: auto;
+  }
+
+  .wb-block [data-wide]:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
   /* The frame's surface, for specimens of what sits on the frame: a status bar's parts. */
   .wb-frame {
     background: var(--datum-surface-frame);
@@ -211,6 +296,7 @@
 
   /* State matrix: rows of variants × columns of states. */
   .wb-matrix {
+    position: relative; /* Hidden text in it scrolls with it, and does not widen the page (#382). */
     display: grid;
     grid-template-columns: 8rem repeat(var(--cols), minmax(max-content, 1fr));
     align-items: center;
@@ -249,13 +335,13 @@
 
   .wb-grid-2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
     gap: var(--datum-space-16);
   }
 
   .wb-swatches {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
     gap: 0;
   }
 
@@ -880,8 +966,24 @@
 
   /* The telemetry region: charts fill it, and it scrolls only below their minimums. */
   .scr-studio-charts {
+    /* The charts fold their headers by this height, so what does not fit overflows it, and its end padding with it. */
     block-size: 100%;
     padding: var(--datum-space-4) var(--datum-space-12) var(--datum-space-8);
+  }
+
+  /* The scroll then goes on past the last plot by the reach of its focus ring, which it would cut (#386). Out of the
+     flow, so no plot is a pixel shorter where they fit. */
+  .scr-studio-charts .datum-chart-stack > .datum-chart:last-child {
+    position: relative;
+  }
+
+  .scr-studio-charts .datum-chart-stack > .datum-chart:last-child::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    inline-size: var(--datum-stroke-structural);
+    block-size: var(--datum-focus-reach);
   }
 
   .scr-section-note {
@@ -1207,6 +1309,7 @@
 
   .scr-tl-state {
     display: grid;
+    inline-size: max-content; /* So the column has its button's width (#387). */
     justify-items: start;
     gap: var(--datum-space-4);
   }
@@ -1246,7 +1349,8 @@
       border-block-start: 0;
     }
 
-    .scr-tl-table td {
+    .scr-tl-table td,
+    .scr-tl-table td:not(:has(> textarea)) {
       display: block;
       padding: 0;
       inline-size: auto !important;
@@ -1267,7 +1371,8 @@
       box-shadow: inset var(--datum-stroke-active) 0 0 var(--datum-selection-indicator);
     }
 
-    .scr-tl-table tr[aria-current='true'] > td {
+    .scr-tl-table tr[aria-current='true'] > td,
+    .scr-tl-table tr[aria-current='true'] > td:first-child {
       background: transparent;
       box-shadow: none;
     }
@@ -1514,6 +1619,7 @@
   }
 
   .wb-away-goal-table {
+    position: relative;
     max-block-size: 15rem;
     overflow: auto;
   }
@@ -1644,6 +1750,25 @@
 
   .scr-lg-status {
     grid-area: status;
+  }
+
+  /* Too narrow for the two side by side: the diagram above the properties, each scrolling by itself, so an
+     edit still shows in the diagram (decisions/0087, #387). In a low window the stage scrolls. */
+  @container (inline-size < 40rem) {
+    .scr-lg {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(9rem, 2fr) minmax(14rem, 3fr) max-content;
+      grid-template-areas: 'canvas' 'dock' 'status';
+      row-gap: var(--datum-space-8);
+    }
+
+    .scr-lg-canvas {
+      padding: var(--datum-space-12);
+    }
+
+    .scr-lg-dock-note {
+      display: none; /* The dock has the screen's width here. */
+    }
   }
 
   /* The label | field grid of Identifier and Name, on the property grid's label column. */

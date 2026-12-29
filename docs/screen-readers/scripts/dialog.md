@@ -4,7 +4,7 @@ Modal (React Aria): focus is held inside, Escape closes, focus returns to what o
 its title; described only by its `description` (a form is not read out whole); an `alertdialog` is described by its
 paragraphs and starts on the safe action (decisions/0053, 0055).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Dialog" (live buttons first; the drawn dialogs
+**Where:** http://localhost:5180/#page=components&locale=en&example=dialog, heading "Dialog" (live buttons first; the drawn dialogs
 under them are static). Also the Diagram workspace's File > "Connect an agent…" and Edit > "Add an away goal…", and
 "Choosing from a long list" on the compositions page.
 

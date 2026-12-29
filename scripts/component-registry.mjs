@@ -7,12 +7,13 @@
 // Status is computed, never set (owner decision on #59, 10 December 2026):
 //   draft      a gate below is not met
 //   candidate  a workbench matrix, a plain-HTML example, axe on the Components page, and keyboard evidence
-//   stable     a candidate with a screen-reader record as well
+//   stable     a candidate whose last NVDA record on Windows passed, with no reader's last record failed (decisions/0089)
 //   deprecated set by hand, with "deprecated": "<why>"
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { latest, recordProblems, statusOf, stepsOf } from './component-evidence.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const at = (path) => resolve(root, path);
@@ -66,6 +67,16 @@ const specimens = [...read(MATRIX_PAGE).matchAll(/from '\.\.\/components\/([a-z0
 for (const path of specimens) if (!existsSync(at(path))) problem(MATRIX_PAGE, `imports ${path}, which is not there`);
 const blocks = new Set([MATRIX_PAGE, ...specimens.filter((path) => existsSync(at(path)))]
   .flatMap((path) => [...read(path).matchAll(/<Block\s+title="([^"]+)"/g)].map((m) => m[1])));
+// A block's id is its key in the workbench's index, in links and in checks (#383): each block has one of its own.
+const ids = new Map();
+for (const path of ['Components', 'Compositions', 'Foundations'].map((name) => `apps/workbench/src/pages/${name}.tsx`).concat(specimens)) {
+  if (!existsSync(at(path))) continue;
+  for (const [, title, id] of read(path).matchAll(/<Block\s+title="([^"]+)"(?:\s+id="([^"]*)")?/g)) {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id ?? '')) problem(path, `block "${title}": needs an id, in lower-case words joined by "-", after its title`);
+    else if (ids.has(id)) problem(path, `block "${title}": its id "${id}" is also that of "${ids.get(id)}"`);
+    else ids.set(id, title);
+  }
+}
 const headings = new Set([...read(CONTRACT).matchAll(/^#{2,4} (.+)$/gm)].map((m) => m[1].trim()));
 const decisions = readdirSync(at('docs/decisions')).filter((f) => /^\d{4}-.*\.md$/.test(f));
 // axe runs on the Components page, in both themes, as part of pnpm accept.
@@ -119,8 +130,12 @@ const rows = registry.components.map((row) => {
   } else if (row.keyboard?.native) keyboard = `native ${row.keyboard.native}`;
   else if (row.keyboard?.none) keyboard = 'no focus of its own';
   else problem(where, 'keyboard: give checks, { "native": element } or { "none": why }');
+  // Its listening script, whose steps a record answers.
+  const script = `docs/screen-readers/scripts/${row.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md`;
+  const steps = text(script) === null ? [] : stepsOf(text(script));
+  if (!steps.length) problem(where, `screenReaders: ${script} is not there, or has no numbered steps`);
   for (const record of row.screenReaders) {
-    for (const key of ['reader', 'browser', 'date', 'record']) if (!record[key]) problem(where, `screenReaders: a record has no ${key}`);
+    for (const what of recordProblems(record, steps)) problem(where, `screenReaders: ${what}`);
     if (record.record && !existsSync(at(record.record))) problem(where, `screenReaders: ${record.record} is not there`);
   }
 
@@ -131,10 +146,19 @@ const rows = registry.components.map((row) => {
     'keyboard evidence': Boolean(keyboard),
   };
   const missing = Object.entries(gates).filter(([, met]) => !met).map(([gate]) => gate);
-  const status = row.deprecated ? 'deprecated' : missing.length ? 'draft' : row.screenReaders.length ? 'stable' : 'candidate';
-  const next = row.deprecated ? `deprecated: ${row.deprecated}` : missing.length ? `needs ${missing.join(', ')}` : status === 'candidate' ? 'needs a screen-reader record' : '';
-  return { row, status, next, keyboard, decisionFiles };
+  const { status, next } = statusOf({ deprecated: row.deprecated, missing, records: row.screenReaders, steps });
+  return { row, status, next, keyboard, decisionFiles, heard: latest(row.screenReaders, steps) };
 });
+
+// How the whole library was last checked, by kind. What has not been tried is there as pending, and is no pass.
+const KINDS = ['automated', 'manual', 'assistive technology'];
+for (const v of registry.verification) {
+  const where = `verification (${v.what})`;
+  if (!KINDS.includes(v.kind)) problem(where, `its kind is "${v.kind}", not ${KINDS.join(', ')}`);
+  if (!['pass', 'incomplete', 'fail', 'pending'].includes(v.outcome)) problem(where, `its outcome is "${v.outcome}"`);
+  for (const key of ['what', 'run', 'browsers', 'platform', 'evidence', ...(v.outcome === 'pending' ? [] : ['version', 'date'])]) if (!v[key]) problem(where, `has no ${key}`);
+}
+const evidence = (s) => (/^https:/.test(s) ? `[run](${s})` : s);
 
 // The page.
 // Backslashes first, so that the escape added for a pipe cannot be undone by one already there.
@@ -148,7 +172,21 @@ const lines = [
   'What is true of each DATUM component today, computed from the evidence in',
   '[components.json](components.json). A component is **draft** until it has a workbench state matrix, a',
   'plain-HTML example, axe on the Components page and keyboard evidence; **candidate** with all four;',
-  '**stable** with a screen-reader record as well. **Deprecated** is set by hand.',
+  '**stable** when its last NVDA record on Windows passed every step of its listening script and no reader\'s last',
+  'record failed ([decisions/0089](decisions/0089-what-makes-a-component-stable.md)). An incomplete or failed record',
+  'never promotes. **Deprecated** is set by hand. The passes still to do by hand are in #63.',
+  '',
+  '## How the library was last checked',
+  '',
+  ...KINDS.flatMap((kind) => [
+    `### ${kind[0].toUpperCase()}${kind.slice(1)}`,
+    '',
+    '| What | Outcome | Version | Date | Browsers | Platform | How | Evidence |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...registry.verification.filter((v) => v.kind === kind).map((v) => `| ${[v.what, v.outcome, v.version ?? 'none', v.date ?? 'not yet', v.browsers, v.platform, v.run, evidence(v.evidence)].map((s) => cell(s)).join(' | ')} |`),
+    '',
+  ]),
+  '## Components',
   '',
   `**Browsers:** ${registry.browsersChecked}`,
   '',
@@ -157,7 +195,7 @@ const lines = [
   '',
   '| Component | Status | What is missing | Exports | Matrix | Plain HTML | Keyboard | Screen readers | Contract | Decisions |',
   '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-  ...rows.map(({ row, status, next, keyboard, decisionFiles }) => '| ' + [
+  ...rows.map(({ row, status, next, keyboard, decisionFiles, heard }) => '| ' + [
     row.name,
     status,
     next || '',
@@ -165,7 +203,7 @@ const lines = [
     row.matrix.join('; ') || 'none',
     row.html.map((h) => h.in.split('/').pop()).join(', ') || 'none',
     keyboard || 'none',
-    row.screenReaders.map((r) => `${r.reader}, ${r.browser}, ${r.date}`).join('; ') || 'none yet',
+    heard.map(({ record: r, outcome }) => `${outcome}: [${r.reader} ${r.version}, ${r.browser}, ${r.platform}, DATUM ${r.datum}, ${r.date}](${r.record.replace(/^docs\//, '')})`).join('; ') || 'pending',
     row.contract.map((h) => `[${h}](component-contract.md#${h.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-')})`).join(', ') || 'none',
     decisionFiles.filter(Boolean).map((f) => `[${f.slice(0, 4)}](decisions/${f})`).join(', ') || 'none',
   ].map(cell).join(' | ') + ' |'),

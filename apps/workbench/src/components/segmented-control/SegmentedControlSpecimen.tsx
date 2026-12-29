@@ -39,10 +39,10 @@ function SegmentedStates() {
   return (
     <div className="wb-surface wb-matrix wb-states" data-segmented-states="" style={{ ['--cols' as string]: cols.length }}>
       <span />
-      {cols.map(([name]) => <span key={name} className="wb-matrix-head">{name}</span>)}
+      {cols.map(([name]) => <span key={name} className="wb-matrix-head" lang="en">{name}</span>)}
       {rows.map(([name, row]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {cols.map(([col, state]) => <SegmentSpecimen key={col} {...row} {...state} />)}
         </Fragment>
       ))}
@@ -139,7 +139,7 @@ function SegmentedRows() {
 export function SegmentedControlSpecimen() {
   const [camera, setCamera] = useState<'chase' | 'cockpit' | 'free'>('chase');
   return (
-    <Block title="Segmented selector" note="Mutually exclusive modes, or a question with a few answers. Native radios in a radio group: arrow keys move the selection. A 1px control boundary round the group in every state, with dividers inside; the selected segment keeps its edge inside it. With no value no radio is checked, and with nothing chosen the box still says it is one control. Required is said to assistive technology and changes nothing visible: not yet answered stays neutral until the product sets an error, after Apply, which draws the box in the error colour with a prefixed message under it. Disabled takes the divider's boundary. Recenter is an action, so it is a button beside the group, not a segment. In a property grid, SegmentedRow puts the label and its toggletip in the label column and the segments at the value column's edge. A key that does the same from elsewhere is quiet text after the segments; no key is bound here, since handling it is the product's.">
+    <Block title="Segmented selector" id="segmented-control" group="Fields and choices" note="Mutually exclusive modes, or a question with a few answers. Native radios in a radio group: arrow keys move the selection. A 1px control boundary round the group in every state, with dividers inside; the selected segment keeps its edge inside it. With no value no radio is checked, and with nothing chosen the box still says it is one control. Required is said to assistive technology and changes nothing visible: not yet answered stays neutral until the product sets an error, after Apply, which draws the box in the error colour with a prefixed message under it. Disabled takes the divider's boundary. Recenter is an action, so it is a button beside the group, not a segment. In a property grid, SegmentedRow puts the label and its toggletip in the label column and the segments at the value column's edge. A key that does the same from elsewhere is quiet text after the segments; no key is bound here, since handling it is the product's.">
       <SegmentedStates />
       <div className="wb-surface wb-row">
         <SegmentedControl legend="Camera" value={camera} onChange={setCamera}

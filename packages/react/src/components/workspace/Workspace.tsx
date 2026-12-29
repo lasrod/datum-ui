@@ -18,6 +18,7 @@ import { Tabs } from '../../components/tabs/Tabs';
 import { tabbables } from '../../interaction';
 import { Rail, Splitter } from '../../components/splitter-and-rail/Splitter';
 import { cx } from '../../internal';
+import { SectionMemory, SectionMemoryContext } from '../../sectionMemory';
 
 export type WorkspaceDockId = 'start' | 'end' | 'bottom';
 export type WorkspaceTier = 'wide' | 'medium' | 'narrow';
@@ -261,8 +262,15 @@ interface Held { view: string; on: 'control' | 'tab' | 'hide'; index: number; el
 /** A text field drawn anew keeps its caret or selection, where it holds the same text. The old one still says where. */
 function sameCaret(from: Element, to: Element) {
   const isText = (element: Element): element is HTMLInputElement | HTMLTextAreaElement => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
-  if (from === to || !isText(from) || !isText(to) || from.value !== to.value || from.selectionStart === null || to.selectionStart === null) return;
-  to.setSelectionRange(from.selectionStart, from.selectionEnd, from.selectionDirection ?? undefined);
+  if (from === to || !isText(from) || !isText(to) || from.selectionStart === null || to.selectionStart === null) return;
+  const { value, selectionStart, selectionEnd, selectionDirection } = from;
+  const give = () => {
+    if (to.value !== value) return false;
+    to.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? undefined);
+    return true;
+  };
+  // A quantity shows its decimals until it has the focus, and what was typed after: 267.0, then 267 (#386).
+  if (!give()) requestAnimationFrame(() => { if (document.activeElement === to) give(); });
 }
 
 /** Focus in an overlay counts as inside: an overlay is portalled out of the workspace. */
@@ -364,10 +372,18 @@ export function Workspace({
   // The tier, from the width the workspace actually has: a comparison column is narrower
   // than the window. Because a tier change remounts regions, note whether focus was inside, and where.
   const { wide, medium } = tiers;
+  // What each view's sections were, for the ones drawn at the next tier.
+  const memories = useRef(new Map<string, SectionMemory>());
+  const memoryOf = (view: string) => {
+    const known = memories.current.get(view) ?? new SectionMemory();
+    memories.current.set(view, known);
+    return known;
+  };
   const leaving = useRef<(next: WorkspaceTier) => void>(() => {});
   // The view that has the focus goes with it: it is the one chosen where it is next, if that is open (#153).
   leaving.current = (next) => {
     if (next === tier) return;
+    memories.current.forEach((memory) => memory.hold());
     held.current = heldNow();
     const view = held.current?.view;
     const to = Object.values(arrange(next, { start, end, bottom }, copy)).find((host) => host?.views.some((other) => other.id === view));
@@ -414,6 +430,7 @@ export function Workspace({
   // subject or first control, else what stands for the view (its tab, Hide or rail button). Where no view
   // had it, to the first of RESCUE.
   useEffect(() => {
+    memories.current.forEach((memory) => memory.release());
     const was = held.current;
     held.current = null;
     if (!hadFocus.current) return;
@@ -705,20 +722,24 @@ export function Workspace({
     );
   };
 
+  const contentOf = (view: WorkspaceView) => (
+    <SectionMemoryContext.Provider value={memoryOf(view.id)}>{view.content}</SectionMemoryContext.Provider>
+  );
+
   const panelOf = (view: WorkspaceView, title: ReactNode, actions: ReactNode) => (
     <Panel title={title} actions={actions} footer={view.footer}
       {...(view.regionLabel ? { 'aria-label': view.regionLabel, 'aria-labelledby': undefined } : {})}>
-      {view.content}
+      {contentOf(view)}
     </Panel>
   );
 
   // In a tab, a view with a title keeps its own header; one without shows its body, and its footer below.
   const inTab = (view: WorkspaceView) => {
     if (view.title !== undefined || view.actions !== undefined) return panelOf(view, view.title ?? view.label, view.actions);
-    if (view.footer === undefined) return view.content;
+    if (view.footer === undefined) return contentOf(view);
     return (
       <div className="datum-workspace-view">
-        <div className="datum-workspace-view-body">{view.content}</div>
+        <div className="datum-workspace-view-body">{contentOf(view)}</div>
         <footer className="datum-panel-footer">{view.footer}</footer>
       </div>
     );

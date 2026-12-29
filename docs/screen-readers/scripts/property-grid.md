@@ -3,7 +3,7 @@
 A `<dl>` of label, value and unit rows that share columns. A missing value is a dash drawn and "No value" said; an
 editable row holds a `QuantityField`.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Property grid". Also the "Inspector" composition
+**Where:** http://localhost:5180/#page=components&locale=en&example=property-grid, heading "Property grid". Also the "Inspector" composition
 (http://localhost:5180/#page=compositions&locale=en).
 
 ## Setup

@@ -82,7 +82,7 @@ function ScopeGroup({ invalid }: { invalid?: boolean }) {
 /** The Radio block on the Components page. */
 export function RadioSpecimen() {
   return (
-    <Block title="Radio" note="One choice among several, each a native radio with one name, its keys the browser's: one Tab stop, and the arrows move and choose. None chosen is allowed; Tab then reaches a radio and chooses nothing. Chosen is the ring and an 8px dot in the accent on the canvas; a radio never shows a mixed state. A description sits under the label, where it starts, and a (?) after the label's last word, its hit area kept to the label's line. The whole row is the target. Unavailable keeps its place in the arrows' order, its label and description dimmed, and choosing it says why and puts the choice back. Invalid draws the open rings in the error colour, with a prefixed message.">
+    <Block title="Radio" id="radio" group="Fields and choices" note="One choice among several, each a native radio with one name, its keys the browser's: one Tab stop, and the arrows move and choose. None chosen is allowed; Tab then reaches a radio and chooses nothing. Chosen is the ring and an 8px dot in the accent on the canvas; a radio never shows a mixed state. A description sits under the label, where it starts, and a (?) after the label's last word, its hit area kept to the label's line. The whole row is the target. Unavailable keeps its place in the arrows' order, its label and description dimmed, and choosing it says why and puts the choice back. Invalid draws the open rings in the error colour, with a prefixed message.">
       <StateMatrix />
       <div className="wb-surface wb-row wb-radio-examples">
         <Example caption="description and (?), none chosen"><ChallengeGroup /></Example>

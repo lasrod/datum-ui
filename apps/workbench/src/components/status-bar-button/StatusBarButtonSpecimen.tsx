@@ -34,10 +34,10 @@ function StatusBarButtonStates({ states }: { states: BarState[] }) {
   return (
     <div className="wb-matrix" style={{ ['--cols' as string]: states.length }}>
       <span />
-      {states.map((state) => <span key={state.name} className="wb-matrix-head">{state.name}</span>)}
+      {states.map((state) => <span key={state.name} className="wb-matrix-head" lang="en">{state.name}</span>)}
       {BAR_ROWS.map(([name, row]) => (
         <Fragment key={name}>
-          <span className="wb-matrix-head">{name}</span>
+          <span className="wb-matrix-head" lang="en">{name}</span>
           {states.map((state) => (
             <div key={state.name} className="datum-statusbar" style={{ paddingInline: 0 }} data-force={state.force}>
               <StatusBarButton tone={row.tone} progress={row.progress} tabIndex={-1}
@@ -96,7 +96,7 @@ function StatusBarLive() {
 /** The Status-bar button block on the Components page. */
 export function StatusBarButtonSpecimen() {
   return (
-    <Block title="Status-bar button" note="A standing state that opens the panel holding it. At rest a 1px line in the control-boundary colour runs under the label only; the tone is the glyph and the words, inside the target. Hover and pressed turn the line to the text's colour, since their surfaces barely differ from the frame. Open takes the selection family's edge on the hover surface in place of the line, and focused it shows just inside the ring. The label says the condition in words; the tone only repeats it. With progress the track and the count are the button's state, and the count is in its name. 24px at every density.">
+    <Block title="Status-bar button" id="status-bar-button" group="Layout and frame" note="A standing state that opens the panel holding it. At rest a 1px line in the control-boundary colour runs under the label only; the tone is the glyph and the words, inside the target. Hover and pressed turn the line to the text's colour, since their surfaces barely differ from the frame. Open takes the selection family's edge on the hover surface in place of the line, and focused it shows just inside the ring. The label says the condition in words; the tone only repeats it. With progress the track and the count are the button's state, and the count is in its name. 24px at every density.">
       <StatusBarButtonMatrix />
       <StatusBarLive />
     </Block>

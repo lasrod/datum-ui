@@ -1,6 +1,36 @@
 // The Button's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
 export default async function buttonChecks({ hash, check, open, chevronPoints }) {
+  // A primary button's hover and pressed fills are told apart, and its label only gets clearer (decisions/0088, #388).
+  for (const palette of ['moss', 'blue']) {
+    for (const theme of ['light', 'dark']) {
+      const page = await open(hash({ page: 'components', palette, theme }));
+      const button = page.locator('[data-example-id="button"] .datum-button[data-variant="primary"]:not([aria-disabled="true"], :disabled, [data-loading], [aria-haspopup])').first();
+      await button.scrollIntoViewIfNeeded();
+      await page.addStyleTag({ content: '.datum-button { transition: none !important; }' });
+      const read = () => button.evaluate((el) => {
+        const context = document.createElement('canvas').getContext('2d');
+        const rgb = (colour) => { context.fillStyle = colour; context.fillRect(0, 0, 1, 1); return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+        return { fill: rgb(getComputedStyle(el).backgroundColor), text: rgb(getComputedStyle(el).color) };
+      });
+      await page.mouse.move(0, 0);
+      const rest = await read();
+      await button.hover();
+      const hover = await read();
+      await page.mouse.down();
+      const pressed = await read();
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+      const light = ([r, g, b]) => [r, g, b].map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const contrast = ({ fill, text }) => { const [a, b] = [light(fill), light(text)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); };
+      const step = (a, b) => Math.hypot(...a.fill.map((v, i) => v - b.fill[i]));
+      const steps = [step(rest, hover), step(hover, pressed)];
+      const ratios = [rest, hover, pressed].map(contrast);
+      check(`primary button (${palette}, ${theme}): pressed is told apart from hover, and the label's contrast rises`,
+        steps[0] > 4 && steps[1] > 2 * steps[0] && ratios[0] >= 4.5 && ratios[1] > ratios[0] && ratios[2] > ratios[1], JSON.stringify({ steps, ratios }));
+      await page.context().close();
+    }
+  }
   // Menu button (decisions/0070): Select's chevron at the end, after the label and the icon; none on an
   // icon-only trigger or a popover's; it does not turn while open; the open trigger is pressed; mirrored.
   {

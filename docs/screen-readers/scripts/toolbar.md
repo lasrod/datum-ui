@@ -3,8 +3,8 @@
 A WAI-ARIA toolbar named by its label: one Tab stop for its buttons, the arrow keys move between them (mirrored right
 to left); other controls inside keep their own Tab stops. Groups (`ToolbarGroup`) are `role="group"`.
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Toolbar and status bar". A real one:
-http://localhost:5180/#page=compositions&locale=en, heading "Playback strip", and the Simulation Studio screen.
+**Where:** http://localhost:5180/#page=components&locale=en&example=toolbar-and-status-bar, heading "Toolbar and status bar". A real one:
+http://localhost:5180/#page=compositions&locale=en&example=playback-strip, heading "Playback strip", and the Simulation Studio screen.
 
 ## Setup
 

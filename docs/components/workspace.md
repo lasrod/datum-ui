@@ -50,7 +50,8 @@ No pattern of its own: its parts' patterns, the WAI-ARIA window splitter on each
 | Enter, Space on Hide | Closes the dock or hides the view; focus goes to the rail button of the view that was on |
 | Enter, Space on a rail button | Opens the dock on that view, or shows it; focus goes to its tab or Hide |
 
-A tier change keeps focus in its view, on the same control (#153, #200). `ref.focus(dock)` moves focus into a dock
+A tier change keeps focus in its view, on the same control, with a text's caret or selection (#153, #200), and each
+`Section` open or closed as it was, known by its title (#386). What is typed is kept where the product holds it. `ref.focus(dock)` moves focus into a dock
 the application opened; `ref.showView` and `ref.hideView` move none. `WorkspaceSizes` is the route that needs no
 dragging: steppers the product hosts in its own dialog or menu.
 
@@ -101,7 +102,7 @@ with tabs, a stacked dock and every custom property, is the header of
 | Prop | What it changes |
 | --- | --- |
 | `centreLabel`, `children` | The centre region's name; the surface |
-| `centreHeader`, `centreFooter` | Bars above and below the surface, in the same block |
+| `centreHeader`, `centreFooter` | Bars above and below the surface, in the same block. A bar of the product's own is padded as a toolbar, `--datum-space-4` by `--datum-space-12`: the block's edge is round and clips, and cuts the corner and the focus ring of a control against it (#378) |
 | `start`, `end`, `bottom` | Each dock: `name`, `views`, `arrangement`, `activeView`, `min` and its Hide and Show `icons` |
 | `layout`, `onLayoutChange` | Which docks are open, their sizes, hidden views and view sizes; every change, with its dock and view |
 | `bottomSpan` | `centre` (default) or `full` |

@@ -2,7 +2,11 @@ packages:
   - packages/*
   - apps/*
 
-# jsdom 26, in the unit tests alone, asks for a parse5 with a known denial of service (Dependabot alert 11). A newer jsdom
-# names elements differently and fails 49 tests: take it on its own.
+# jsdom 26, in the unit tests alone, asks for a parse5 with a known denial of service (Dependabot alert 11).
+# Reviewed on 27 December 2026 (#381): jsdom 31.3 asks for a fixed parse5, so it would end this override, but 48 tests fail
+# on it. Most are names and descriptions: the library that computes them for Testing Library (dom-accessibility-api 0.5)
+# then drops the space at the edge of an inline element, "HIL run 0412(opens in a new tab)". Chromium's accessibility
+# tree has the space, so the components are right and the tests' reading is not. Take jsdom up, and drop this, once that
+# library keeps the space, and check the names in a browser again as it is done.
 overrides:
   jsdom>parse5: ^8.1.1

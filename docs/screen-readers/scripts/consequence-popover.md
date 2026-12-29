@@ -5,7 +5,7 @@ region already in the page, Undo is outside it, no focus is taken, F6 moves to U
 closes it. Confirming: a non-modal dialog named by its message; focus moves to its action (or Cancel when risky); Tab
 stays between the two; focus returns to the control (decisions/0036).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Toggletip" (the live panel: the checkbox, "Wall
+**Where:** http://localhost:5180/#page=components&locale=en&example=toggletip, heading "Toggletip" (the live panel: the checkbox, "Wall
 3" > Detach, the board's context menu) and heading "Consequence popover" (the "Cancel review" buttons in the region
 examples). Also the Diagram workspace's "Cancel review" at the end of the diagram's bar.
 

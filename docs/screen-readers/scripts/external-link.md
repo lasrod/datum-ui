@@ -4,7 +4,7 @@ A real `<a href>` out of the product, with the address (or given words) as its t
 where it opens in its name ("(opens in a new tab)", here "(opens in the note below)"). An address that may not open
 (not http or https) is plain text (decisions/0045, 0046).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "External link". The workbench routes opening to
+**Where:** http://localhost:5180/#page=components&locale=en&example=external-link, heading "External link". The workbench routes opening to
 the note under the block, so nothing leaves the page. Also the Diagram workspace's Details and Evidence tab.
 
 ## Setup

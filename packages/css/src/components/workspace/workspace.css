@@ -25,7 +25,9 @@
  *          data-orientation="vertical" aria-orientation="vertical" aria-controls="ws-start"
  *          aria-label="Resize Outliner" aria-valuenow="14" aria-valuemin="11" aria-valuemax="30"></div>
  *     <section class="datum-workspace-centre" aria-label="Viewport">
- *       <div class="datum-workspace-centre-header">…a toolbar…</div>      optional
+ *       <div class="datum-workspace-centre-header">…a toolbar…</div>      optional; the centre's edge is
+ *                                                                        round and clips, so a bar of the
+ *                                                                        page's own is padded as a toolbar
  *       <div class="datum-workspace-surface">…a canvas at position: absolute; inset: 0…</div>
  *       <div class="datum-workspace-centre-footer">…a toolbar…</div>      optional
  *     </section>
@@ -281,12 +283,20 @@
     flex: none;
   }
 
+  /* At touch a side seam's hit area reaches into the block beside it, and a tab at that edge is small enough to lose a
+     real part of itself: the row starts clear of it (#386). The controls at its end stand 12px in already. */
+  .datum-workspace:not([data-tier="narrow"]) > .datum-workspace-dock[data-dock="end"] > .datum-workspace-tabs > .datum-tabs-bar,
+  .datum-workspace[data-start="open"]:not([data-tier="narrow"], [data-bottom-span="full"]) > .datum-workspace-dock[data-dock="bottom"] > .datum-workspace-tabs > .datum-tabs-bar {
+    padding-inline-start: var(--_seam-clear);
+  }
+
   /* A view's body is a size container, as a panel's is, so a narrow dock stacks property labels
      over their values here too. */
   .datum-workspace-tabs > .datum-tab-panel {
     flex: 1 1 auto;
     min-block-size: 0;
     overflow: auto;
+    scroll-padding-block: var(--datum-focus-reach);
     container-type: inline-size;
   }
 

@@ -11,8 +11,9 @@ table; for one value of a form, a select.
 - `.datum-list-group`: a `role="group"` `<ul>`, named by its `.datum-list-heading`, a `role="presentation"` row.
 - `.datum-list-item`: each `role="option"`, indented by `data-level`.
 - Inside an item, in order: an icon, `.datum-list-item-label`, or `.datum-list-item-text` holding the label and a
-  `.datum-list-item-description` under it, then `.datum-list-item-meta`. The icon and the meta stay on the label's
-  first line.
+  `.datum-list-item-description` under it, then `.datum-list-item-meta`. The icon stays on the label's
+  first line, and so does the meta where it fits beside the label; else it goes under it,
+  unless it has `data-short`, for a code of up to four characters (`decisions/0087`).
 - `.datum-list-row-action`: the "⋯" on the selected row, a button after the list; where the pointer hovers, a second
   one with `data-hover` on the row under it.
 

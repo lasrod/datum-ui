@@ -9,7 +9,8 @@ their parents. For a flat list, use a list; for items with several columns, a ta
 - `.datum-list-item`: each `role="treeitem"`, flat siblings in visible order, with `aria-level`, `aria-setsize` and
   `aria-posinset`, indented by `--datum-level`.
 - Inside a row, in order: `.datum-tree-toggle`, the disclosure mark of a branch and only space on a leaf, hidden from
-  assistive technology; an icon; `.datum-list-item-label`; `.datum-list-item-meta`.
+  assistive technology; an icon; `.datum-list-item-label`; `.datum-list-item-meta`, under the
+  label where it does not fit beside it, unless it has `data-short`, for up to four characters (`decisions/0087`).
 - `.datum-tree-part`: inside the toggle of a row that carries a part, such as the line into it (`decisions/0068`).
 - `.datum-list-spacer`: in a long tree, one for each run of rows not rendered.
 
@@ -77,7 +78,7 @@ In a long tree the focused row and the Tab stop stay rendered, and an arrow key 
       aria-expanded="true" aria-selected="false" tabindex="0">
     <span class="datum-tree-toggle" aria-hidden="true"></span>
     <span class="datum-list-item-label">G1 System is acceptably safe</span>
-    <span class="datum-list-item-meta">goal</span>
+    <span class="datum-list-item-meta" data-short>goal</span>
   </li>
 </ul>
 ```

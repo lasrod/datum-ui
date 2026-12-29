@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { focusRowInView } from '../../interaction';
-import { CONTROLS, cx, nextIndex, shownText, textOf } from '../../internal';
+import { CONTROLS, cx, nextIndex, shownText, shortMeta, textOf } from '../../internal';
 import { Menu } from '../../components/menu/Menu';
 import type { MenuAnchor } from '../../menuList';
 
@@ -626,7 +626,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
             <span className="datum-list-item-description" id={descriptionId}>{item.description}</span>
           </span>
         ) : itemLabel}
-        {item.meta ? <span className="datum-list-item-meta" id={metaId}>{item.meta}</span> : null}
+        {item.meta ? <span className="datum-list-item-meta" id={metaId} {...shortMeta(item.meta)}>{item.meta}</span> : null}
       </li>
     );
   };

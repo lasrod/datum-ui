@@ -3,7 +3,7 @@
 A long text to read, such as a licence: a `role="group"` named by its label, one Tab stop, in its own language
 (decisions/0079).
 
-**Where:** http://localhost:5180/#page=components&locale=en, heading "Document block".
+**Where:** http://localhost:5180/#page=components&locale=en&example=document-block, heading "Document block".
 
 ## Setup
 

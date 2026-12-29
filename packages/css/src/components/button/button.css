@@ -113,12 +113,13 @@
     --_border: var(--datum-action-primary);
   }
 
+  /* Pressed goes the way hover does and well past it, so the two are told apart (decisions/0088, #388). */
   .datum-button[data-variant="primary"]:not(:disabled, [aria-disabled="true"]):hover {
-    --_bg: color-mix(in srgb, var(--datum-action-primary) 72%, var(--datum-text-primary));
+    --_bg: color-mix(in srgb, var(--datum-action-primary) 80%, var(--datum-text-primary));
   }
 
   .datum-button[data-variant="primary"]:not(:disabled, [aria-disabled="true"]):active {
-    --_bg: color-mix(in srgb, var(--datum-action-primary) 56%, var(--datum-text-primary));
+    --_bg: color-mix(in srgb, var(--datum-action-primary) 30%, var(--datum-text-primary));
   }
 
   .datum-button[data-variant="ghost"] {
@@ -181,7 +182,7 @@
   }
 
   .datum-button[data-variant="primary"]:is([aria-haspopup="true"], [aria-haspopup="menu"])[aria-expanded="true"]:not(:disabled, [aria-disabled="true"]) {
-    --_bg: color-mix(in srgb, var(--datum-action-primary) 56%, var(--datum-text-primary));
+    --_bg: color-mix(in srgb, var(--datum-action-primary) 30%, var(--datum-text-primary));
   }
 
   .datum-button:disabled,
