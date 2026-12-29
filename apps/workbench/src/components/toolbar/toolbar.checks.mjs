@@ -33,6 +33,9 @@ export default async function toolbarChecks({ open, studio, check, active, hash,
     @supports not (overflow-clip-margin: 8px) { .wb-placement .datum-workspace-centre { overflow: visible !important; } }`;
   const still = '*, ::before, ::after { transition: none !important; animation: none !important; caret-color: transparent !important; }';
   const bare = '.wb-placement :is(.datum-toolbar, .wb-placement-bar) { padding: 0 !important; }';
+  // The example alone (#397), so it always starts on a whole pixel. On half a device pixel, WebKit's rounding takes up to
+  // one from the ring's outer edge, which is the block's own; an example added above it moved it there.
+  const alone = { page: 'compositions', view: 'frame', example: 'controls-at-a-blocks-corners', density: 'compact' };
   const blockOf = async (page) => {
     await page.addStyleTag({ content: still });
     const block = page.locator('[data-example-id="controls-at-a-blocks-corners"] .wb-placements');
@@ -41,7 +44,7 @@ export default async function toolbarChecks({ open, studio, check, active, hash,
   };
   for (const theme of ['dark', 'light']) {
     for (const scale of [1, 1.25, 1.5, 2]) {
-      const page = await open(hash({ page: 'compositions', theme, density: 'compact' }), { deviceScaleFactor: scale, viewport: { width: 1280, height: 900 } });
+      const page = await open(hash({ ...alone, theme }), { deviceScaleFactor: scale, viewport: { width: 1280, height: 900 } });
       const block = await blockOf(page);
       const cut = await differences(page, block, unclipped, ['', 'hover', 'hover active', 'focus']);
       check(`a control at a block's corner (${theme}, ${scale}x): the same pixels as unclipped, at rest, hovered, pressed and focused`,
@@ -61,7 +64,7 @@ export default async function toolbarChecks({ open, studio, check, active, hash,
   // The browser's own zoom, which also narrows the page, so more of the bars wrap. Chromium alone has a way to set it here.
   if (engine === 'chromium') {
     for (const zoom of [1.25, 1.5, 2]) {
-      const { page, close } = await zoomed(hash({ page: 'compositions', theme: 'dark', density: 'compact' }), zoom);
+      const { page, close } = await zoomed(hash(alone), zoom);
       const block = await blockOf(page);
       const ratio = await page.evaluate(() => devicePixelRatio);
       const cut = await differences(page, block, unclipped, ['', 'hover', 'hover active', 'focus']);

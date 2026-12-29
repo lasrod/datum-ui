@@ -10,6 +10,7 @@ import { UsePatternSpecimen } from '../lib/usePattern';
 import { DiagramWorkspace } from '../lib/diagramDemo';
 import { CameraControls, PlaybackStrip, SimProvider, StartupPanel, Telemetry, TelemetryCharts } from '../lib/parts';
 import { Inspector, StudioProvider } from '../lib/studio';
+import { CentreHeaderExample, LongDialogExample } from '../shared/SharedExamples';
 import { PlacementSpecimen } from '../components/toolbar/PlacementSpecimen';
 
 const METRES: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
@@ -175,6 +176,8 @@ export function CompositionsPage() {
       </Block>
 
       <PlacementSpecimen />
+      <CentreHeaderExample />
+      <LongDialogExample />
     </div>
   );
 }

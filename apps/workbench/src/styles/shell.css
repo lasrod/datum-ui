@@ -177,6 +177,109 @@
     }
   }
 
+  /* One example by itself: its own bar under the workbench's, and the window it is drawn in (#397). */
+  .wb[data-view='example'] {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: 'bar' 'alone' 'main';
+  }
+
+  .wb-alone-bar {
+    grid-area: alone;
+    margin-inline: var(--datum-space-8);
+    border-radius: var(--datum-radius-structural);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+  }
+
+  .wb-alone-back {
+    color: var(--datum-text-link);
+  }
+
+  .wb-alone-back:focus-visible {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+  }
+
+  .wb-alone-title {
+    margin: 0;
+    font-size: var(--datum-type-control-size);
+    line-height: var(--datum-type-control-line-height);
+    font-weight: var(--datum-font-weight-semibold);
+  }
+
+  .wb-alone-window {
+    inline-size: 13rem;
+  }
+
+  .wb-alone {
+    grid-area: main;
+    display: grid;
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: var(--datum-space-8);
+  }
+
+  .wb-alone-none {
+    margin: 0;
+    padding: var(--datum-space-12);
+  }
+
+  .wb-alone-code {
+    min-inline-size: 0;
+    overflow: auto;
+    padding: var(--datum-space-12);
+    background: var(--datum-surface-panel);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .wb-alone-windows {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--datum-space-8);
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: auto;
+  }
+
+  .wb-alone-windows[hidden] {
+    display: none;
+  }
+
+  /* Its edge is outside its own size, so the window in it is exactly the one named. */
+  .wb-alone-window-frame {
+    box-sizing: content-box;
+    flex: 1 1 20rem;
+    min-inline-size: 0;
+    block-size: calc(100% - 2 * var(--datum-stroke-structural));
+    border: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  .wb-alone-windows[data-sized] {
+    align-items: flex-start;
+  }
+
+  .wb-alone-windows[data-sized] > .wb-alone-window-frame {
+    flex: none;
+  }
+
+  /* Where the bars take most of the window, the page scrolls and the example keeps a useful height. */
+  @media (max-width: 48rem) {
+    .wb[data-view='example'] {
+      overflow: auto;
+      grid-template-rows: auto auto minmax(24rem, 1fr);
+    }
+  }
+
+  /* In the frame: the example alone, and the window scrolls. */
+  .wb-alone-stage {
+    block-size: 100%;
+    overflow: auto;
+    background: var(--datum-surface-frame);
+  }
+
+  .wb-alone-stage .wb-compare {
+    min-block-size: 100dvh;
+  }
+
   /* Compare themes side by side while each still gets a useful width, then stack.
    * The gap is the one seam between the stages, in either arrangement. */
   .wb-compare {
