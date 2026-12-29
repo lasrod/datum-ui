@@ -1,6 +1,35 @@
 // The Segmented control's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a
 // running dev server. Its helpers come from there, so every check prints and counts as the others do.
 export default async function segmentedControlChecks({ hash, check, open, enginesToCompare }) {
+  // The seam beside the chosen segment (#378)
+  // It stays the divider's grey. The active edge as an inset shadow left a hairline of the accent down it in Firefox, at some
+  // positions of a fractional scale: so the control is moved a tenth of a pixel at a time and the 6px round the seam are read.
+  for (const scale of [1.25, 1.5]) {
+    const page = await open(hash({ page: 'compositions', view: 'frame', example: 'controls-at-a-blocks-corners', density: 'compact' }), { deviceScaleFactor: scale });
+    const group = page.locator('.datum-segmented:has(> label:first-child > input:checked)').first();
+    const accented = [];
+    for (let tenth = 0; tenth < 10; tenth += 1) {
+      await group.evaluate((el, by) => { el.style.marginInlineStart = `${by / 10}px`; }, tenth);
+      const box = await group.locator('label').first().boundingBox();
+      const shot = await page.screenshot({ clip: { x: box.x + box.width - 3, y: box.y + box.height / 2 - 3, width: 6, height: 4 } });
+      const accent = await page.evaluate(async (png) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${png}`;
+        await image.decode();
+        const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d');
+        context.drawImage(image, 0, 0);
+        const { data } = context.getImageData(0, 0, image.width, image.height);
+        // The accent is yellow-green, and the greys beside it are near neutral: green and blue tell them apart.
+        let most = 0;
+        for (let i = 0; i < data.length; i += 4) most = Math.max(most, data[i + 1] - data[i + 2]);
+        return most;
+      }, shot.toString('base64'));
+      if (accent > 25) accented.push([tenth / 10, accent]);
+    }
+    check(`segmented control (${scale}x): the seam beside the chosen segment holds no line of the accent (#378)`, accented.length === 0, JSON.stringify(accented));
+    await page.context().close();
+  }
+
   // A segment's target is the control's full height, wrapped too (#246)
   // Each segment of a segmented choice is as tall as the control, so it meets WCAG 2.5.8 without the
   // spacing exception; when the choice wraps, its rows do not share a pixel. Measured on a copy of a

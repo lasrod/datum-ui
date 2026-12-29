@@ -222,14 +222,16 @@
   }
 
   .datum-segmented > label:hover > span {
-    background: var(--datum-surface-hover);
+    background-color: var(--datum-surface-hover);
     color: var(--datum-text-primary);
   }
 
+  /* The active edge is a background, not an inset shadow: at a fractional scale Firefox draws such a shadow down
+   * the seam as well, a hairline of the accent (#378). */
   .datum-segmented > label > input:checked + span {
-    background: var(--datum-surface-raised);
+    --_edge: var(--datum-selection-indicator);
+    background: linear-gradient(var(--_edge), var(--_edge)) bottom / 100% var(--datum-stroke-active) no-repeat var(--datum-surface-raised);
     color: var(--datum-selection-text);
-    box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-selection-indicator);
   }
 
   /* The segment's own last pixel row takes its fill, so on a row the next one wraps under, the fill meets the
@@ -250,7 +252,7 @@
   /* Selected and focused: one rectangle. The ring stays on the outline, and the active
    * edge shows just inside it, so the selection still reads through the ring. */
   .datum-segmented > label > input:checked:is(:focus-visible, [data-focus-visible]) + span {
-    box-shadow: inset 0 calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 var(--datum-selection-indicator);
+    background-size: 100% calc(var(--datum-focus-width) + var(--datum-stroke-active));
   }
 
   /* There, but not available now. It looks unavailable and stays reachable, so the
@@ -261,20 +263,20 @@
 
   .datum-segmented > label[data-unavailable] > span,
   .datum-segmented > label[data-unavailable]:hover > span {
-    background: transparent;
+    background-color: transparent;
     color: var(--datum-text-disabled);
   }
 
   /* One that is on still says so, in the disabled colour, like an unavailable toggle. */
   .datum-segmented > label[data-unavailable] > input:checked + span {
-    background: transparent;
+    --_edge: var(--datum-text-disabled);
+    background-color: transparent;
     color: var(--datum-text-disabled);
-    box-shadow: inset 0 calc(-1 * var(--datum-stroke-active)) 0 var(--datum-text-disabled);
   }
 
   /* Focused, it shows just inside the ring, as any selected segment does. */
   .datum-segmented > label[data-unavailable] > input:checked:is(:focus-visible, [data-focus-visible]) + span {
-    box-shadow: inset 0 calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 var(--datum-text-disabled);
+    background-size: 100% calc(var(--datum-focus-width) + var(--datum-stroke-active));
   }
 
   .datum-segmented > label:has(> input:disabled) {
@@ -282,12 +284,13 @@
   }
 
   .datum-segmented > label > input:disabled + span {
-    background: transparent;
+    background-color: transparent;
     color: var(--datum-text-disabled);
   }
 
   @media (forced-colors: active) {
     .datum-segmented > label > input:checked + span {
+      background-image: none;
       outline: var(--datum-focus-width) solid Highlight;
       outline-offset: calc(-1 * var(--datum-focus-width));
     }
