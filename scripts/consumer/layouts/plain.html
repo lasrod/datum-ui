@@ -1,0 +1,139 @@
+<!doctype html>
+<!-- The same layouts with no framework and no build: the unpacked tarballs' own files, and ?example=<id>. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DATUM product layouts in plain HTML</title>
+  <link rel="stylesheet" href="fonts/package/dist/datum-fonts.css">
+  <link rel="stylesheet" href="css/package/dist/datum-ui.css">
+  <link rel="stylesheet" href="product.css">
+</head>
+<body>
+  <template id="af-header">
+    <div class="product-frame" data-datum data-datum-theme="dark" data-datum-palette="blue" data-datum-density="compact">
+      <div class="datum-workspace" data-tier="wide" data-bottom-span="centre" data-start="closed" data-end="closed" data-bottom="closed">
+        <section class="datum-workspace-centre" aria-label="Diagram">
+          <div class="datum-workspace-centre-header">
+            <div class="product-header">
+              <fieldset class="datum-segmented-group" role="radiogroup">
+                <legend class="datum-visually-hidden">View</legend>
+                <div class="datum-segmented">
+                  <label><input type="radio" name="view" value="overview"><span>Overview</span></label>
+                  <label><input type="radio" name="view" value="diagram" checked><span>Diagram</span></label>
+                </div>
+              </fieldset>
+              <div class="datum-toolbar-group"><button type="button" class="datum-button">Zoom out</button><button type="button" class="datum-button">Zoom in</button></div>
+              <div class="datum-toolbar-spacer"></div>
+              <button type="button" class="datum-button">Legend</button>
+            </div>
+          </div>
+          <div class="datum-workspace-surface"></div>
+        </section>
+      </div>
+    </div>
+  </template>
+
+  <template id="af-picker">
+    <div class="product-frame" data-datum data-datum-theme="light" data-datum-palette="blue" data-datum-density="compact">
+      <dialog class="datum-dialog" aria-labelledby="t">
+        <div class="datum-dialog-content">
+          <h2 class="datum-dialog-title" id="t">File a finding</h2>
+          <div class="datum-dialog-body">
+            <div class="datum-field">
+              <label class="datum-field-label" for="filter">Filter</label>
+              <div class="datum-input-group"><input id="filter" class="datum-input"></div>
+            </div>
+            <div class="datum-radio-list product-guidelines" role="radiogroup" aria-labelledby="g">
+              <span class="datum-field-label" id="g">Guideline</span>
+              <div class="datum-radio-list-frame">
+                <div class="datum-radio-list-body datum-scroll-area" tabindex="-1">
+                  <fieldset class="datum-radio-list-group"><legend>Structure</legend></fieldset>
+                  <span role="status" class="datum-visually-hidden"></span>
+                </div>
+              </div>
+            </div>
+            <span role="status" class="datum-visually-hidden">24 guidelines</span>
+          </div>
+          <div class="datum-dialog-actions"><button type="button" class="datum-button">Cancel</button><button type="button" class="datum-button" data-variant="primary">File</button></div>
+        </div>
+      </dialog>
+    </div>
+  </template>
+
+  <template id="studio-inspector">
+    <div class="product-frame" data-datum data-datum-theme="dark" data-datum-density="compact">
+      <div class="product-dock">
+        <section class="datum-panel" aria-labelledby="p">
+          <header class="datum-panel-header"><h2 class="datum-panel-title" id="p">Shibuya crossing, northbound lane 2</h2></header>
+          <div class="datum-panel-body">
+            <details class="datum-section" open><summary class="datum-section-header">Geometry</summary><div class="datum-section-body"><dl class="datum-property-grid">
+              <div class="datum-property-row"><dt>Road</dt><dd class="datum-quantity"><span class="datum-quantity-value datum-mono">road_0412_northbound</span></dd></div>
+              <div class="datum-property-row"><dt>Length</dt><dd class="datum-quantity"><span class="datum-quantity-value">1 204.4</span><span class="datum-quantity-unit">m</span></dd></div>
+              <div class="datum-property-row">
+                <dt><label for="w">Lane width</label></dt>
+                <dd>
+                  <div class="datum-quantity-cell">
+                    <div class="datum-quantity" data-editable>
+                      <input id="w" class="datum-quantity-input" inputmode="decimal" role="spinbutton" aria-invalid="true" aria-describedby="w-unit w-message" value="1.20">
+                      <span id="w-unit" class="datum-quantity-unit">m</span>
+                    </div>
+                    <p class="datum-field-message" id="w-message" data-tone="error"><strong>Error:</strong> Enter 2.50 m or more.</p>
+                  </div>
+                </dd>
+              </div>
+            </dl></div></details>
+          </div>
+        </section>
+      </div>
+    </div>
+  </template>
+
+  <template id="translation-editor">
+    <div class="product-frame" data-datum data-datum-theme="light" data-datum-density="comfortable">
+      <section class="datum-panel" aria-labelledby="s">
+        <header class="datum-panel-header"><h2 class="datum-panel-title" id="s">Segment 12</h2></header>
+        <div class="datum-panel-body">
+          <div class="product-languages">
+            <div class="datum-field">
+              <label class="datum-field-label" for="en">Source<span class="datum-field-language" aria-hidden="true">EN</span><span class="datum-visually-hidden"> EN, English</span></label>
+              <textarea id="en" class="datum-input" lang="en" rows="2" readonly>The braking system stops the vehicle within the stated distance.</textarea>
+            </div>
+            <div class="datum-field">
+              <label class="datum-field-label" for="ja">Translation<span class="datum-field-language" aria-hidden="true">JA</span><span class="datum-visually-hidden"> JA, Japanese</span></label>
+              <textarea id="ja" class="datum-input" lang="ja" rows="2">ブレーキシステムは、規定の距離以内で車両を停止させる。</textarea>
+            </div>
+            <div class="datum-field">
+              <label class="datum-field-label" for="de">Translation<span class="datum-field-language" aria-hidden="true">DE</span><span class="datum-visually-hidden"> DE, German</span></label>
+              <textarea id="de" class="datum-input" lang="de" rows="2" aria-invalid="true" aria-describedby="de-message">Die Bremsanlage hält das Fahrzeug innerhalb der Straßenverkehrszulassungsordnungsstrecke an.</textarea>
+              <p class="datum-field-message" id="de-message" data-tone="error"><strong>Error:</strong> Bremsanlage is not the term agreed for this project.</p>
+            </div>
+          </div>
+        </div>
+        <footer class="datum-panel-footer"><div class="product-actions"><button type="button" class="datum-button">Skip</button><button type="button" class="datum-button" data-variant="primary">Confirm</button></div></footer>
+      </section>
+    </div>
+  </template>
+
+  <script type="module">
+    const id = new URLSearchParams(location.search).get('example');
+    // The page measures the workspace for its tier, as React's does; this one has the two ends alone.
+    const tier = innerWidth < 640 ? 'narrow' : 'wide';
+    const long = id === 'af-picker-long';
+    document.body.append(document.getElementById(long ? 'af-picker' : id).content.cloneNode(true));
+    document.querySelector('.datum-workspace')?.setAttribute('data-tier', tier);
+    const group = document.querySelector('.datum-radio-list-group');
+    for (let i = 0; group && i < 24; i += 1) {
+      const row = document.createElement('label');
+      row.className = 'datum-radio';
+      row.innerHTML = `<input type="radio" name="rule"${i === 1 ? ' checked' : ''}><span>Guideline ${i + 1}: each claim is one sentence that is true or false</span>`;
+      group.append(row);
+    }
+    for (let i = 0; long && i < 30; i += 1) {
+      const note = document.createElement('p');
+      note.textContent = `Note ${i + 1}: what the reviewer saw, in a sentence that wraps in a narrow dialog.`;
+      document.querySelector('.datum-dialog-body > [role=status]').before(note);
+    }
+    document.querySelector('dialog')?.showModal();
+  </script>
+</body>
+</html>
