@@ -13,7 +13,10 @@ import {
   type Theme,
 } from '@assurance-forge/datum-react';
 import { COPY, CopyContext, type Locale } from './lib/copy';
+import { AloneContext } from './lib/alone';
+import { ExampleAlone, tellDrew } from './lib/ExampleAlone';
 import { ExampleIndex, dropExample, useExamples } from './lib/ExampleIndex';
+import { ALONE_KEYS, settingsFrom } from './lib/exampleSettings';
 import { PaletteContext, ThemeContext } from './lib/theme';
 import { FoundationsPage } from './pages/Foundations';
 import { ComponentsPage } from './pages/Components';
@@ -80,7 +83,8 @@ const STAGE_NAMES: Record<Locale, Record<Theme, string>> = {
 };
 
 type ThemeMode = Theme | 'both';
-type View = 'workbench' | 'specimen';
+/** `example`: one example by itself, with its settings. `frame`: what that draws it in, with nothing round it. */
+type View = 'workbench' | 'specimen' | 'example' | 'frame';
 type NavState = 'auto' | 'open' | 'closed';
 
 /** What reads the address: told of a change made here, which fires no event, and of one made by Back or a link. */
@@ -106,16 +110,24 @@ function useHashState<T extends string>(key: string, fallback: T, allowed: reado
     const now = new URLSearchParams(location.hash.slice(1)).get(key) as T | null;
     return now && allowed.includes(now) ? now : fallback;
   });
-  const update = (next: T) => {
-    const params = new URLSearchParams(location.hash.slice(1));
-    params.set(key, next);
-    // An example belongs to its page.
-    if (key === 'page') dropExample(params);
-    history.replaceState(history.state, '', `#${params}`);
-    readers.forEach((reader) => reader());
-  };
+  const update = (next: T) => writeAddress({ [key]: next });
   return [value, update];
 }
+
+/** Puts settings in the address, and takes out those given as null. */
+function writeAddress(settings: Record<string, string | null>) {
+  const params = new URLSearchParams(location.hash.slice(1));
+  // An example belongs to its page.
+  if (settings.page) dropExample(params);
+  for (const [key, value] of Object.entries(settings)) {
+    if (value === null) params.delete(key);
+    else params.set(key, value);
+  }
+  history.replaceState(history.state, '', `#${params}`);
+  readers.forEach((reader) => reader());
+}
+
+const useHash = () => useSyncExternalStore(subscribe, () => location.hash);
 
 /** Below this window width the page list gives its room to the stage, unless asked for. */
 const NAV_QUERY = '(min-width: 75rem)';
@@ -133,7 +145,7 @@ function useNavRoom() {
 
 const withoutView = () => {
   const params = new URLSearchParams(location.hash.slice(1));
-  params.delete('view');
+  for (const key of ['view', ...ALONE_KEYS]) params.delete(key);
   return `#${params}`;
 };
 
@@ -143,19 +155,26 @@ export function App() {
   const [palette, setPalette] = useHashState<Palette>('palette', 'moss', ['moss', 'blue']);
   const [density, setDensity] = useHashState<Density>('density', 'compact', ['compact', 'comfortable', 'touch']);
   const [locale, setLocale] = useHashState<Locale>('locale', 'en', ['en', 'ja']);
-  const [view, setView] = useHashState<View>('view', 'workbench', ['workbench', 'specimen']);
+  const [view, setView] = useHashState<View>('view', 'workbench', ['workbench', 'specimen', 'example', 'frame']);
   const [nav, setNav] = useHashState<NavState>('nav', 'auto', ['auto', 'open', 'closed']);
   // Right to left for checks and review (#63): the whole page, chrome and stage, as a product's root would set it.
   // Only in the address, as the copy has no right-to-left language to switch to.
   const [dir] = useHashState<'ltr' | 'rtl'>('dir', 'ltr', ['ltr', 'rtl']);
   const [fixtureParam, setFixture] = useHashState<FixtureId>('fixture', 'reference', ['reference', 'validation', 'stress', 'running', 'failed', 'english']);
   const navRoom = useNavRoom();
-  const { examples, open: openExample } = useExamples(page);
+  const params = new URLSearchParams(useHash().slice(1));
+  const example = params.get('example');
+  const alone = view === 'example' && example !== null;
+  const framed = view === 'frame' && example !== null;
+  const { examples, open: openExample } = useExamples(page, !alone && !framed);
   const current = PAGES.find((p) => p.value === page) ?? PAGES[0]!;
   const fixtures = current.fixtures;
   const fixture = fixtures?.find((f) => f.value === fixtureParam)?.value ?? fixtures?.[0]?.value ?? 'reference';
   const specimenView = view === 'specimen' && current.specimen;
   const navOpen = nav === 'auto' ? navRoom : nav === 'open';
+
+  const [missing, setMissing] = useState(false);
+  useEffect(() => { if (framed) setMissing(!tellDrew(example)); }, [framed, example, page]);
 
   useEffect(() => {
     document.documentElement.lang = locale === 'ja' ? 'ja' : 'en';
@@ -168,10 +187,43 @@ export function App() {
   const themes: Theme[] = theme === 'both' ? ['dark', 'light'] : [theme];
   // Two stages hold the same landmarks: each stage is one of its own then, named by its theme (#384).
   const stageName = (t: Theme) => (themes.length < 2 ? {} : { role: 'region', 'aria-label': STAGE_NAMES[locale][t] });
+  const stages = (
+    <PaletteContext.Provider value={palette}>
+      <CopyContext.Provider value={COPY[locale]}>
+        <div className="wb-compare" data-count={themes.length}>
+          {themes.map((t) => (
+            <ThemeContext.Provider key={t} value={t}>
+              <DatumRoot theme={t} density={density} className="wb-stage" lang={locale === 'ja' ? 'ja' : undefined} {...stageName(t)}>
+                {current.render(fixture)}
+              </DatumRoot>
+            </ThemeContext.Provider>
+          ))}
+        </div>
+      </CopyContext.Provider>
+    </PaletteContext.Provider>
+  );
+
+  if (framed) {
+    return (
+      <DatumRoot app theme={theme === 'light' ? 'light' : 'dark'} palette={palette} density={density} className="wb-alone-stage" data-alone="">
+        <main>
+          <AloneContext.Provider value={{ id: example, values: settingsFrom(example, params) }}>{stages}</AloneContext.Provider>
+          {missing ? <p className="wb-alone-none">This page has no example “{example}”.</p> : null}
+        </main>
+      </DatumRoot>
+    );
+  }
+
+  // An entry in the history, so Back returns to the page.
+  const openAlone = () => {
+    const next = new URLSearchParams(location.hash.slice(1));
+    next.set('view', 'example');
+    location.hash = String(next);
+  };
   const navLabel = navOpen ? 'Hide page list' : 'Show page list';
 
   return (
-    <DatumRoot app theme={theme === 'light' ? 'light' : 'dark'} palette={palette} density="compact" className="wb" data-view={specimenView ? 'specimen' : undefined} data-nav={navOpen ? '' : undefined}>
+    <DatumRoot app theme={theme === 'light' ? 'light' : 'dark'} palette={palette} density="compact" className="wb" data-view={specimenView ? 'specimen' : alone ? 'example' : undefined} data-nav={navOpen && !alone ? '' : undefined}>
       {specimenView ? (
         <header className="wb-strip" lang="en">
           <span>Specimen: {current.label}</span>
@@ -181,13 +233,13 @@ export function App() {
         <>
           <Toolbar label="Workbench" className="wb-bar" lang="en">
             <ToolbarGroup>
-              <Button variant="ghost" iconOnly icon={navOpen ? <PanelLeftClose /> : <PanelLeftOpen />} aria-label={navLabel} title={navLabel}
-                aria-expanded={navOpen} onClick={() => setNav(navOpen ? 'closed' : 'open')} />
+              {alone ? null : <Button variant="ghost" iconOnly icon={navOpen ? <PanelLeftClose /> : <PanelLeftOpen />} aria-label={navLabel} title={navLabel}
+                aria-expanded={navOpen} onClick={() => setNav(navOpen ? 'closed' : 'open')} />}
               <span className="wb-brand">
                 <span className="wb-brand-mark" aria-hidden="true" />
                 DATUM <span className="datum-meta wb-hint">workbench</span>
               </span>
-              {navOpen ? null : <span className="datum-toolbar-label">{current.label}</span>}
+              {navOpen || alone ? null : <span className="datum-toolbar-label">{current.label}</span>}
             </ToolbarGroup>
             <ToolbarSpacer />
             {fixtures ? (
@@ -216,6 +268,9 @@ export function App() {
               <SegmentedControl legend="Copy language" value={locale} onChange={setLocale}
                 options={[{ value: 'en', label: 'EN' }, { value: 'ja', label: <span lang="ja">日本語</span> }]} />
             </ToolbarGroup>
+            {example !== null && !alone && !current.specimen ? (
+              <ToolbarGroup><Button variant="ghost" icon={<Maximize2 />} onClick={openAlone}>Example only</Button></ToolbarGroup>
+            ) : null}
             {current.specimen ? (
               <ToolbarGroup>
                 {navRoom
@@ -224,7 +279,7 @@ export function App() {
               </ToolbarGroup>
             ) : null}
           </Toolbar>
-          {navOpen ? (
+          {navOpen && !alone ? (
             <nav className="wb-nav" aria-label="Workbench pages" lang="en">
               <ListBox label="Pages" items={PAGES} value={page} onChange={setPage} />
               {examples.length ? <ExampleIndex key={page} examples={examples} onOpen={openExample} /> : null}
@@ -232,22 +287,12 @@ export function App() {
           ) : null}
         </>
       )}
+      {alone ? <ExampleAlone key={`${page} ${example}`} id={example} params={params} themes={themes} change={writeAddress} back={withoutView()} /> : (
       <main className="wb-main" data-specimen={current.specimen ? '' : undefined}>
         {current.specimen ? <h1 className="datum-visually-hidden" lang="en">{current.label}</h1> : null}
-        <PaletteContext.Provider value={palette}>
-        <CopyContext.Provider value={COPY[locale]}>
-          <div className="wb-compare" data-count={themes.length}>
-            {themes.map((t) => (
-              <ThemeContext.Provider key={t} value={t}>
-                <DatumRoot theme={t} density={density} className="wb-stage" lang={locale === 'ja' ? 'ja' : undefined} {...stageName(t)}>
-                  {current.render(fixture)}
-                </DatumRoot>
-              </ThemeContext.Provider>
-            ))}
-          </div>
-        </CopyContext.Provider>
-        </PaletteContext.Provider>
+        {stages}
       </main>
+      )}
     </DatumRoot>
   );
 }

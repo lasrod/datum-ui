@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Field, ListBox } from '@assurance-forge/datum-react';
+import { ALONE_KEYS } from './exampleSettings';
 import { examplesIn, findExamples, type ExampleEntry } from './examples';
 
 const KEY = 'example';
 const params = () => new URLSearchParams(location.hash.slice(1));
 
-export const dropExample = (from: URLSearchParams) => from.delete(KEY);
+/** The example, and what is set on it, leave the address together. */
+export const dropExample = (from: URLSearchParams) => [KEY, ...ALONE_KEYS].forEach((key) => from.delete(key));
 
 /** The first of the stages: with both themes shown each example is there twice. */
 const stage = () => document.querySelector('.wb-stage');
@@ -28,9 +30,9 @@ function reveal() {
  * The page's examples, and opening one. Each opened is an entry in the browser's history: Back goes to the example
  * before it, or to the index and the place the page was scrolled to.
  */
-export function useExamples(page: string) {
+export function useExamples(page: string, on: boolean) {
   const [examples, setExamples] = useState<ExampleEntry[]>([]);
-  useLayoutEffect(() => setExamples(examplesIn(stage())), [page]);
+  useLayoutEffect(() => setExamples(on ? examplesIn(stage()) : []), [page, on]);
 
   const [visits, setVisits] = useState(0);
   useEffect(() => {
@@ -39,6 +41,7 @@ export function useExamples(page: string) {
     return () => removeEventListener('popstate', onVisit);
   }, []);
   useEffect(() => {
+    if (!on) return undefined;
     if (params().has(KEY)) {
       reveal();
       if (visits > 0) return undefined;
@@ -55,12 +58,13 @@ export function useExamples(page: string) {
     scroller()?.scrollTo({ top: from });
     document.querySelector<HTMLElement>('.wb-index [role="option"][tabindex="0"]')?.focus({ preventScroll: true });
     return undefined;
-  }, [visits]);
+  }, [visits, on]);
 
   const open = (id: string) => {
     const next = params();
     if (next.get(KEY) !== id) {
       if (!next.has(KEY)) history.replaceState({ from: scroller()?.scrollTop ?? 0 }, '');
+      dropExample(next);
       next.set(KEY, id);
       history.pushState(null, '', `#${next}`);
     }

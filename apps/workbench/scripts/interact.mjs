@@ -57,6 +57,7 @@ import panelAndSectionChecks from '../src/components/panel-and-section/panel-and
 import rtlAndForcedColoursChecks from './rtl-and-forced-colours.mjs';
 import narrowWindowChecks from './narrow-windows.mjs';
 import exampleIndexChecks from './example-index.mjs';
+import exampleAloneChecks from './example-alone.mjs';
 import comparisonChecks from './comparison.mjs';
 import studioJourneys from './journeys-studio.mjs';
 import taskJourneys from './journeys-tasks.mjs';
@@ -250,6 +251,7 @@ const SECONDS = {
   documentBlockChecks: 10, disclosureListChecks: 26, choiceFieldChecks: 21, consequencePopoverChecks: 29,
   statusBarChecks: 17, unavailableWithAReasonChecks: 46, panelAndSectionChecks: 17, segmentedControlChecks: 21,
   radioChecks: 42, menuChecks: 19, rtlAndForcedColoursChecks: 60, narrowWindowChecks: 49, exampleIndexChecks: 20,
+  exampleAloneChecks: 25,
   comparisonChecks: 13,
 };
 
@@ -317,6 +319,7 @@ const FAMILIES = [
   // --- The workbench's own pages in narrow and low windows (#382) -------------------------------------
   [narrowWindowChecks, { hash, check, open }],
   [exampleIndexChecks, { hash, check, open }],
+  [exampleAloneChecks, { hash, check, open }],
   [comparisonChecks, { hash, check, open }],
 ];
 

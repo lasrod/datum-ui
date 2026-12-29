@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { ExampleGroup } from './examples';
+import { useDrawn } from './alone';
 
 /** What in a block may scroll sideways by itself: a surface, a matrix (which is one) or a captioned example. */
 const MAY_SCROLL = '.wb-surface, .wb-example';
@@ -78,14 +79,21 @@ function useWideExamples() {
 
 /**
  * One component's place on a page: its name, what it is for, and its states. `id` is its key in the index, the address
- * (`example=`), screenshots and checks (#383): it stays when the title changes, and no other block has it.
+ * (`example=`), screenshots and checks (#383): it stays when the title changes, and no other block has it. Where one is
+ * shown alone (#397) the others are not drawn, and its title is for a screen reader: the bar over it shows it.
  */
-export function Block({ title, id, group, children, note }: { title: string; id: string; group: ExampleGroup; children: ReactNode; note?: ReactNode }) {
+type BlockProps = { title: string; id: string; group: ExampleGroup; children: ReactNode; note?: ReactNode };
+export function Block(props: BlockProps) {
+  const { drawn, alone } = useDrawn(props.id);
+  return drawn ? <DrawnBlock {...props} alone={alone} /> : null;
+}
+
+function DrawnBlock({ title, id, group, children, note, alone }: BlockProps & { alone: boolean }) {
   const ref = useWideExamples();
   return (
     <section ref={ref} className="wb-block" data-example-id={id} data-example-group={group}>
-      <h2 tabIndex={-1} lang="en">{title}</h2>
-      {note ? <p lang="en">{note}</p> : null}
+      <h2 tabIndex={-1} lang="en" className={alone ? 'datum-visually-hidden' : undefined}>{title}</h2>
+      {note && !alone ? <p lang="en">{note}</p> : null}
       {children}
     </section>
   );

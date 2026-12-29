@@ -23,6 +23,15 @@
     color: var(--datum-text-secondary);
   }
 
+  /* One example by itself: the words about the page are not about it (#397). */
+  [data-alone] .wb-page {
+    padding: var(--datum-space-16);
+  }
+
+  [data-alone] .wb-page > :is(header, .wb-note) {
+    display: none;
+  }
+
   .wb-block {
     display: flex;
     flex-direction: column;
@@ -606,6 +615,13 @@
     align-items: center;
     gap: var(--datum-space-4) var(--datum-space-12);
     padding: var(--datum-space-4) var(--datum-space-12);
+  }
+
+  /* A window's worth of a block under its header, with the frame round it. */
+  .wb-shared-header {
+    block-size: 16rem;
+    padding: var(--datum-space-8);
+    background: var(--datum-surface-frame);
   }
 
   .wb-placement-field {

@@ -44,6 +44,12 @@ and fixture as they were, so it can be sent, reloaded and left with Back. The na
 its title changes; `pnpm registry` refuses two blocks with one `id`. In a check or a screenshot, find an example by it:
 `--query example=table --crop '[data-example-id=table]'` (#383).
 
+"Example only", in the bar once an example is open, shows it by itself in a window of a chosen size: a phone's, a low one,
+or all the room (#397, `decisions/0092`). The window is a frame, so a dialog and a media query see that size. Its address
+opens the same example again: `#page=compositions&view=example&example=long-dialog&window=phone&state=refused`.
+`centre-header` and `long-dialog` also have settings of their own and code to copy; give another example its settings in
+`apps/workbench/src/lib/exampleSettings.ts`. A setting an example does not have is as if it were not in the address.
+
 The Components page draws all its examples at once, so the browser's Find and every check see them. Measured on
 2026-12-27 from a production build (Chromium on one Windows desktop, 1600 by 1000, median of nine loads), it first
 painted after 1.06 s, against 0.99 s without the index, with 11,677 elements. Rendering is not deferred: measure again
@@ -56,7 +62,11 @@ node apps/workbench/scripts/shoot.mjs --out ./screens --pages components,screen-
 node apps/workbench/scripts/shoot.mjs --out ./screens/stress --pages screen-studio --query 'fixture=stress&view=specimen'
 node apps/workbench/scripts/shoot.mjs --out ./screens/rtl --pages components --dir rtl --engine firefox
 node apps/workbench/scripts/shoot.mjs --out ./screens/forced --pages components --forced-colors active
+node apps/workbench/scripts/shoot.mjs --out ./screens/phone --pages compositions --example long-dialog,centre-header --width 390 --height 844
 ```
+
+`--example` draws those examples alone, one image each, so one far down a page is not cut by WebKit's limit on an image's
+height. Their settings go in `--query`, as in `--query 'state=focus&content=long'`.
 
 `--engine` is `chromium` (the default), `firefox` or `webkit`. `--dir rtl` lays the page out right to left, as `dir=rtl`
 in the workbench's address does; there is no switch for it in the bar, as the copy has no right-to-left language.
