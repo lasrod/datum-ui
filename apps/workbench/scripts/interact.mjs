@@ -220,14 +220,17 @@ const windowState = (list) => list.evaluate((el) => {
   };
 });
 
-// What a family took in Chromium, in seconds, where it is far from 10: a weight for --group, and no limit.
+// What a family took on GitHub, in seconds, as the mean of the three engines: a weight for --group, and no limit. 10 for one not here.
 const SECONDS = {
-  toolbarChecks: 5, studioJourneys: 158, treeChecks: 25, taskJourneys: 17, menuBarChecks: 31, workspaceChecks: 24,
-  anchoredTooltipChecks: 30, tableChecks: 70, selectChecks: 20, buttonChecks: 17,
-  subjectCommitAndReferenceChecks: 5, overlayJourneys: 43, quantityChecks: 3, dialogChecks: 44, statusChecks: 18,
-  noticeChecks: 15, toggletipChecks: 49, externalLinkChecks: 37, listChecks: 74, fieldChecks: 101,
-  documentBlockChecks: 5, disclosureListChecks: 16, consequencePopoverChecks: 18, unavailableWithAReasonChecks: 33,
-  segmentedControlChecks: 42, radioChecks: 47, rtlAndForcedColoursChecks: 48, narrowWindowChecks: 40,
+  toolbarChecks: 3, studioJourneys: 162, treeChecks: 44, taskJourneys: 21, menuBarChecks: 42, workspaceChecks: 34,
+  contextMenuChecks: 14, anchoredTooltipChecks: 29, tableChecks: 89, selectChecks: 41, buttonChecks: 29,
+  subjectCommitAndReferenceChecks: 9, overlayJourneys: 67, quantityChecks: 6, dialogChecks: 34, statusChecks: 34,
+  noticeChecks: 20, toggletipChecks: 58, externalLinkChecks: 25, downloadLinkChecks: 13, listChecks: 123,
+  reorderChecks: 8, fieldChecks: 123, caretChecks: 7, codeBlockChecks: 15, changedTextChecks: 12,
+  documentBlockChecks: 10, disclosureListChecks: 26, choiceFieldChecks: 21, consequencePopoverChecks: 29,
+  statusBarChecks: 17, unavailableWithAReasonChecks: 46, panelAndSectionChecks: 17, segmentedControlChecks: 21,
+  radioChecks: 42, menuChecks: 19, rtlAndForcedColoursChecks: 60, narrowWindowChecks: 49, exampleIndexChecks: 20,
+  comparisonChecks: 13,
 };
 
 // Every family of checks, in the order they run. One that is not here is not run.

@@ -7,6 +7,8 @@
 //   pnpm accept --engine firefox
 //   pnpm accept --engine webkit interaction, vanilla and axe in that engine. No visual comparison: the
 //                               baselines are Chromium's, on Windows
+//   pnpm accept --part 1/3      one of three equal parts of the same steps, as CI runs them on three machines
+//                               (docs/decisions/0090). --list names the steps of a run and does none of them
 //
 // Every engine also renders the pages right to left and, but in WebKit, which has no such mode, in
 // forced colours: axe on each, and the checks of both in interaction (rtl-and-forced-colours.mjs).
@@ -18,6 +20,7 @@
 // twice as long, and one on GitHub more than its 30 s (#390).
 // Prints the browser and platform, so a result says what it was measured on.
 import { annotateFailure } from '../apps/workbench/scripts/browser-failure.mjs';
+import { groupOf, pick } from '../apps/workbench/scripts/families.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,6 +55,44 @@ const url = `http://127.0.0.1:${port}`;
 const began = performance.now();
 const since = (from) => `${Math.round((performance.now() - from) / 1000)} s`;
 const running = async () => fetch(url).then(() => true, () => false);
+
+// One part of several has its share of the interaction's families, which interact.mjs picks, and of the other steps,
+// by the seconds they took in Chromium on GitHub. Where a time is missing or old, the parts are less even; every step
+// is still in exactly one.
+const part = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1] : undefined;
+const STEP_SECONDS = {
+  'Visual comparison': 160, 'Vanilla consumer': 37, 'Screens and axe 1': 73, 'Screens and axe 2': 3, 'Screens and axe 3': 3,
+  'Screens and axe 4': 3, 'Screens and axe 5': 3, 'Screens and axe 6': 60, 'Screens and axe 7': 66, 'Screens and axe 8': 30,
+};
+const others = [];
+const add = (name, command, args, cwd) => others.push({ name, command, args, cwd });
+add('Vanilla consumer', 'node', ['apps/workbench/scripts/vanilla.mjs', '--engine', engine]);
+const SCREENS = 'components,compositions,screen-studio,screen-geo,screen-translation';
+const AXE = [
+  ['--pages', 'components,compositions,foundations,screen-studio,screen-geo,screen-translation,screen-startup,screen-languages', '--themes', 'dark,light'],
+  ['--pages', 'screen-studio', '--themes', 'dark', '--density', 'touch', '--locale', 'ja'],
+  ['--pages', 'screen-studio', '--themes', 'light', '--width', '640', '--height', '800'],
+  ['--pages', 'screen-studio', '--themes', 'dark', '--query', 'fixture=validation'],
+  ['--pages', 'screen-studio', '--themes', 'dark', '--query', 'fixture=stress'],
+  // The blue palette (decisions/0063): every contrast axe measures, in both themes.
+  ['--pages', 'components,compositions,foundations,screen-languages', '--themes', 'dark,light', '--query', 'palette=blue'],
+  // Right to left, and forced colours (#63): WebKit forces no colour, so it has no forced-colours run.
+  ['--pages', SCREENS, '--themes', 'dark,light', '--dir', 'rtl'],
+  ...(engine === 'webkit' ? [] : [['--pages', SCREENS, '--themes', 'dark', '--forced-colors', 'active']]),
+];
+// Each engine's screenshots go to a folder of their own, so a run in one does not overwrite another's.
+const shots = engine === 'chromium' ? 'accept' : `accept-${engine}`;
+AXE.forEach((args, i) => add(`Screens and axe ${i + 1}`, 'node',
+  ['apps/workbench/scripts/shoot.mjs', '--url', url, '--engine', engine, '--out', `apps/workbench/screenshots/${shots}-${i}`, ...args]));
+if (engine === 'chromium') add('Visual comparison', 'pnpm', ['exec', 'playwright', 'test', ...(update ? ['--update-snapshots'] : [])], workbench);
+const steps = [
+  { name: 'Interaction', command: 'node', args: ['apps/workbench/scripts/interact.mjs', '--url', url, '--engine', engine, ...(part ? ['--group', part] : [])] },
+  ...pick(others, groupOf(part), STEP_SECONDS),
+];
+if (process.argv.includes('--list')) {
+  for (const { name } of steps) console.log(name);
+  process.exit(0);
+}
 
 let server = null;
 function stopServer() {
@@ -102,26 +143,7 @@ function step(name, command, args, cwd = root) {
   results.push([name, status === 0, since(from)]);
 }
 
-step('Interaction', 'node', ['apps/workbench/scripts/interact.mjs', '--url', url, '--engine', engine]);
-step('Vanilla consumer', 'node', ['apps/workbench/scripts/vanilla.mjs', '--engine', engine]);
-const SCREENS = 'components,compositions,screen-studio,screen-geo,screen-translation';
-const AXE = [
-  ['--pages', 'components,compositions,foundations,screen-studio,screen-geo,screen-translation,screen-startup,screen-languages', '--themes', 'dark,light'],
-  ['--pages', 'screen-studio', '--themes', 'dark', '--density', 'touch', '--locale', 'ja'],
-  ['--pages', 'screen-studio', '--themes', 'light', '--width', '640', '--height', '800'],
-  ['--pages', 'screen-studio', '--themes', 'dark', '--query', 'fixture=validation'],
-  ['--pages', 'screen-studio', '--themes', 'dark', '--query', 'fixture=stress'],
-  // The blue palette (decisions/0063): every contrast axe measures, in both themes.
-  ['--pages', 'components,compositions,foundations,screen-languages', '--themes', 'dark,light', '--query', 'palette=blue'],
-  // Right to left, and forced colours (#63): WebKit forces no colour, so it has no forced-colours run.
-  ['--pages', SCREENS, '--themes', 'dark,light', '--dir', 'rtl'],
-  ...(engine === 'webkit' ? [] : [['--pages', SCREENS, '--themes', 'dark', '--forced-colors', 'active']]),
-];
-// Each engine's screenshots go to a folder of their own, so a run in one does not overwrite another's.
-const shots = engine === 'chromium' ? 'accept' : `accept-${engine}`;
-AXE.forEach((args, i) => step(`Screens and axe ${i + 1} of ${AXE.length}`, 'node',
-  ['apps/workbench/scripts/shoot.mjs', '--url', url, '--engine', engine, '--out', `apps/workbench/screenshots/${shots}-${i}`, ...args]));
-if (engine === 'chromium') step('Visual comparison', 'pnpm', ['exec', 'playwright', 'test', ...(update ? ['--update-snapshots'] : [])], workbench);
+for (const { name, command, args, cwd } of steps) step(name, command, args, cwd);
 
 stopServer();
 

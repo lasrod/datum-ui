@@ -13,6 +13,7 @@ pnpm dev            # workbench at http://localhost:5180
 pnpm check          # types, tests, lint, docs, CSS lint, and the generated files and plugin copies
 pnpm accept         # interaction, vanilla consumer, axe and visual comparison in a real browser (Chromium)
 pnpm accept --engine firefox  # the same in Firefox, or webkit, without the visual comparison
+pnpm accept --part 1/3        # a third of it, as each machine in CI runs (decisions/0090)
 pnpm release:pack   # versioned tarballs and a manifest, in release/<version>/
 pnpm release:verify # install them outside the repository: Vite, Next.js, no build step
 ```

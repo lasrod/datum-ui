@@ -1,0 +1,57 @@
+# The browser checks of one engine, in three parts that run at once (#390, docs/decisions/0090). ci.yml calls it, and
+# has a job for each engine that passes only when every part has: merging and releasing wait for those jobs.
+name: Browser parts
+
+on:
+  workflow_call:
+    inputs:
+      engine:
+        description: chromium, firefox or webkit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  # Baselines are per platform, and these were captured on Windows, so this runs there too.
+  # See docs/designs/quantity-telemetry.md for the recorded environment.
+  part:
+    runs-on: windows-latest
+    strategy:
+      # A part that fails does not stop the others: one run says all that is wrong.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    env:
+      ENGINE: ${{ inputs.engine }}
+      PART: ${{ matrix.part }}/${{ strategy.job-total }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pnpm install --frozen-lockfile
+      # Some of Chromium's checks compare with the other two.
+      - run: pnpm --filter @assurance-forge/datum-workbench exec playwright install chromium webkit firefox
+        if: inputs.engine == 'chromium'
+      - run: pnpm --filter @assurance-forge/datum-workbench exec playwright install $env:ENGINE
+        if: inputs.engine != 'chromium'
+      - run: pnpm accept --engine $env:ENGINE --part $env:PART
+      # From the part that has the visual comparison.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && inputs.engine == 'chromium'
+        with:
+          name: visual-report-${{ matrix.part }}
+          path: |
+            apps/workbench/playwright-report
+            apps/workbench/test-results
+          if-no-files-found: ignore
+          retention-days: 14
