@@ -15,7 +15,7 @@ pnpm accept         # interaction, vanilla consumer, axe and visual comparison i
 pnpm accept --engine firefox  # the same in Firefox, or webkit, without the visual comparison
 pnpm accept --part 1/3        # a third of it, as each machine in CI runs (decisions/0090)
 pnpm release:pack   # versioned tarballs and a manifest, in release/<version>/
-pnpm release:verify # install them outside the repository: Vite, Next.js, no build step
+pnpm release:verify # install them outside the repository: Vite, Next.js, no build step, and product layouts in Chromium
 ```
 
 The workbench's top bar switches between dark, light and both themes side by side; the moss and blue palettes; 32, 40

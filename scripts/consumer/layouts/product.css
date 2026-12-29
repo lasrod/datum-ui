@@ -1,0 +1,32 @@
+/* A product's own styles round DATUM's: outside every layer, as theirs are. */
+html, body, #root { margin: 0; block-size: 100%; }
+
+.product-frame {
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: var(--datum-space-8);
+  background: var(--datum-surface-frame);
+}
+
+/* A product with denser rows than compact sets the token, on every root, so its overlays have it too. */
+[data-datum][data-datum-palette='blue'] { --datum-control-min-height-compact: 28px; }
+
+.product-guidelines { block-size: 12rem; }
+/* The bar's padding keeps a control clear of the block's round corners. */
+.product-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--datum-space-4) var(--datum-space-12);
+  padding: var(--datum-space-4) var(--datum-space-12);
+}
+
+.product-dock { inline-size: 17rem; }
+.product-actions { display: flex; justify-content: flex-end; gap: var(--datum-space-8); padding: var(--datum-space-8) var(--datum-space-12); }
+
+.product-languages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--datum-space-16);
+  padding: var(--datum-space-12);
+}

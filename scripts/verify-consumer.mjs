@@ -5,6 +5,8 @@
 //   next     npm, Next.js 15, a server component: the Translation Lab's shape
 //   vanilla  no installer and no build: the geodata viewer's shape
 //
+// Vite's and vanilla's are then opened in Chromium with product layouts in them (scripts/consumer, decisions/0091).
+//
 //   pnpm release:verify [--keep] [--only vite,next,vanilla]
 //
 // Needs network access for third-party packages. Nothing here is published.
@@ -15,6 +17,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkLayouts } from './consumer/layouts.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const version = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).version;
@@ -30,7 +33,9 @@ if (!existsSync(resolve(release, 'manifest.json'))) {
 const manifest = JSON.parse(readFileSync(resolve(release, 'manifest.json'), 'utf8'));
 console.log(`Verifying ${version} from ${manifest.commit.slice(0, 7)}${manifest.dirty ? ' (dirty)' : ''}`);
 
-const base = mkdtempSync(join(tmpdir(), 'datum-consumer-'));
+// The folder's full name: GitHub's is short (RUNNER~1), and Vite 6 reads a file by either name, by when Windows answers
+// `net use`. React by two names is two Reacts, and hooks fail.
+const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'datum-consumer-')));
 if (base.startsWith(root)) throw new Error('The consumer must be outside the repository.');
 let failed = 0;
 const check = (name, ok, detail = '') => {
@@ -74,6 +79,30 @@ function checkIsolation(dir, label) {
   }
 }
 
+const layouts = resolve(root, 'scripts/consumer/layouts');
+const revision = `DATUM ${version} from ${manifest.commit.slice(0, 7)}${manifest.dirty ? ' (dirty)' : ''}`;
+const { chromium } = createRequire(resolve(root, 'apps/workbench/package.json'))('playwright');
+
+/** Serves `dir` while `use` runs, with the address and a browser. */
+async function withPage(dir, use) {
+  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
+  const server = createServer((request, response) => {
+    const path = new URL(request.url, 'http://x').pathname;
+    const file = join(dir, path === '/' ? 'index.html' : path);
+    if (path === '/favicon.ico') { response.writeHead(204).end(); return; }
+    if (!existsSync(file)) { response.writeHead(404).end(); return; }
+    response.writeHead(200, { 'content-type': types[extname(file)] ?? 'text/plain' }).end(readFileSync(file));
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const browser = await chromium.launch();
+  try {
+    await use(`http://127.0.0.1:${server.address().port}`, browser);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
 const SOURCE = `import { useState } from 'react';
 import { Button, ChartGroup, CommitBar, DatumRoot, Panel, PropertyGrid, PropertyRow, QuantityField, QuantityRow, ReferenceLink, Subject, TimeSeriesChart, type QuantityDef } from '@assurance-forge/datum-react';
 import { formatQuantity, parseQuantity, stepQuantity } from '@assurance-forge/datum-quantity';
@@ -110,7 +139,7 @@ const CSS = `@layer legacy, datum.tokens, datum.base, datum.components, app;
 @import "@assurance-forge/datum-css";
 `;
 
-function verifyVite() {
+async function verifyVite() {
   const dir = join(base, 'vite');
   mkdirSync(dir, { recursive: true });
   vendor(dir);
@@ -128,6 +157,9 @@ function verifyVite() {
     include: ['src'],
   }, null, 2));
   write(dir, 'index.html', '<!doctype html><div id="root"></div><script type="module" src="/src/main.tsx"></script>');
+  write(dir, 'layouts.html', '<!doctype html><html lang="en"><meta charset="utf-8"><title>Product layouts</title><div id="root"></div><script type="module" src="/src/layouts.tsx"></script></html>');
+  write(dir, 'vite.config.js', "export default { build: { rollupOptions: { input: ['index.html', 'layouts.html'] } } };\n");
+  for (const file of ['examples.tsx', 'layouts.tsx', 'product.css']) cpSync(join(layouts, file), join(dir, 'src', file));
   write(dir, 'src/Inspector.tsx', SOURCE);
   write(dir, 'src/app.css', CSS);
   write(dir, 'src/css.d.ts', "declare module '*.css';\n");
@@ -140,8 +172,8 @@ createRoot(document.getElementById('root')!).render(<Inspector />);
   checkIsolation(dir, 'vite');
   check('vite: strict TypeScript accepts the published declarations', run('pnpm', ['exec', 'tsc', '--noEmit'], dir));
   check('vite: builds', run('pnpm', ['exec', 'vite', 'build'], dir));
-  const css = readdirSync(join(dir, 'dist/assets')).find((file) => file.endsWith('.css'));
-  check('vite: the DATUM CSS reached the bundle', css !== undefined && readFileSync(join(dir, 'dist/assets', css), 'utf8').includes('datum-quantity'));
+  const css = readdirSync(join(dir, 'dist/assets')).filter((file) => file.endsWith('.css'));
+  check('vite: the DATUM CSS reached the bundle', css.some((file) => readFileSync(join(dir, 'dist/assets', file), 'utf8').includes('datum-quantity')));
   const assets = readdirSync(join(dir, 'dist/assets'));
   const woff2 = assets.filter((file) => file.endsWith('.woff2')).length;
   check('vite: the fonts reached the bundle, as woff2 only', woff2 > 300 && !assets.some((file) => file.endsWith('.woff')), `${woff2} woff2`);
@@ -152,6 +184,7 @@ createRoot(document.getElementById('root')!).render(<Inspector />);
   const measured = ['measured.css', 'measured/IBMPlexSans-Regular.ttf', 'measured/IBMPlexSansJP-SemiBold.ttf', 'measured/IBMPlexMono-Regular.ttf']
     .map((path) => { try { return realpathSync(consumer.resolve(`@assurance-forge/datum-fonts/${path}`)); } catch { return null; } });
   check('vite: the measured faces resolve by package path', measured.every((file) => file && !file.startsWith(root)));
+  await withPage(join(dir, 'dist'), (address, browser) => checkLayouts({ browser, consumer: 'vite', url: (id) => `${address}/layouts.html?example=${id}`, revision, check }));
 }
 
 function verifyNext() {
@@ -218,21 +251,19 @@ const chart = createTimeSeriesChart(document.getElementById('plot'), { label: 'F
 chart.push(0, [1]);
 window.ready = true;
 </script></body></html>`);
-  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
-  const server = createServer((request, response) => {
-    const path = new URL(request.url, 'http://x').pathname;
-    const file = join(dir, path === '/' ? 'index.html' : path);
-    if (!existsSync(file)) { response.writeHead(404).end(); return; }
-    response.writeHead(200, { 'content-type': types[extname(file)] ?? 'text/plain' }).end(readFileSync(file));
+  for (const file of ['plain.html', 'product.css']) cpSync(join(layouts, file), join(dir, file));
+  await withPage(dir, async (address, browser) => {
+    await checkVanilla(address, browser);
+    await checkLayouts({ browser, consumer: 'vanilla', url: (id) => `${address}/plain.html?example=${id}`, revision, check });
   });
-  await new Promise((done) => server.listen(0, '127.0.0.1', done));
-  const { chromium } = createRequire(resolve(root, 'apps/workbench/package.json'))('playwright');
-  const browser = await chromium.launch();
+}
+
+async function checkVanilla(address, browser) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.goto(`${address}/`);
   await page.waitForFunction(() => window.ready === true, undefined, { timeout: 10000 }).catch(() => {});
   check('vanilla: the bundles load with no build step', errors.length === 0, errors.join('; '));
   const field = page.getByRole('spinbutton', { name: 'Altitude' });
@@ -276,11 +307,10 @@ window.ready = true;
   check('vanilla: the measured semibold is its own face', widths.semibold > widths.sans);
   check('vanilla: a canvas measures an identifier with the measured Plex Mono', Math.abs(widths.mono - 300) < 0.01, `${widths.mono}px for five characters at 100px`);
   check('vanilla: in an identifier, Plex Mono draws what it has and the measured Plex Sans JP the rest', widths.jpOne > 0 && Math.abs(widths.monoMixed - 120 - widths.jpOne) < 0.01, `${widths.monoMixed}px, of which the kanji is ${widths.jpOne}px`);
-  await browser.close();
-  server.close();
+  await page.close();
 }
 
-if (only.includes('vite')) verifyVite();
+if (only.includes('vite')) await verifyVite();
 if (only.includes('next')) verifyNext();
 if (only.includes('vanilla')) await verifyVanilla();
 
