@@ -82,19 +82,19 @@ jobs:
   # The browser checks, in three parts an engine that run at once (docs/decisions/0090).
   chromium-parts:
     needs: check
-    uses: ./.github/workflows/browser-parts.yml
+    uses: $/.github/workflows/browser-parts.yml
     with:
       engine: chromium
 
   firefox-parts:
     needs: check
-    uses: ./.github/workflows/browser-parts.yml
+    uses: $/.github/workflows/browser-parts.yml
     with:
       engine: firefox
 
   webkit-parts:
     needs: check
-    uses: ./.github/workflows/browser-parts.yml
+    uses: $/.github/workflows/browser-parts.yml
     with:
       engine: webkit
 
