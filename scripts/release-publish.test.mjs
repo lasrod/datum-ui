@@ -118,6 +118,14 @@ test('the registry fails or is offline: that is never taken for "not published"'
   nothingWritten();
 });
 
+test('npm shows what it was given only after a while: the release waits for it, and publishes nothing twice', async () => {
+  pack();
+  const publishLate = (path, tag) => { world.published.push(basename(path)); setTimeout(() => put(path, tag), 60); };
+  await go({ npm: { publish: publishLate }, attempts: 100, wait: 10 });
+  assert.equal(world.published.length, 6);
+  assert.notEqual(world.created, undefined);
+});
+
 test('a dist-tag that names another version stops the GitHub release', async () => {
   pack();
   await assert.rejects(go({ npm: { publish: (path) => world.published.push(put(path, 'other')) } }), /latest is not set/);

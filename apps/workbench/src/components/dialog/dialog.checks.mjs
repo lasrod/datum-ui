@@ -1,6 +1,36 @@
 // The Dialog's checks in a real browser, run by apps/workbench/scripts/interact.mjs against a running dev
 // server. Its helpers come from there, so every check prints and counts as the others do.
 export default async function dialogChecks({ hash, check, open, active, enginesToCompare }) {
+  // --- Option+Tab, which reaches every control in Safari, stays in a dialog and closes a menu (#418) ---
+  {
+    const page = await open(hash({ page: 'components' }));
+    await page.getByRole('button', { name: 'Open dialog', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Export scenario' });
+    await dialog.waitFor();
+    for (const key of ['Alt+Tab', 'Alt+Shift+Tab']) {
+      const at = [];
+      for (let i = 0; i < 12; i += 1) {
+        await page.keyboard.press(key);
+        at.push(await dialog.evaluate((el) => (el.contains(document.activeElement) ? [...el.querySelectorAll('*')].indexOf(document.activeElement) : 'outside')));
+      }
+      check(`dialog: ${key} goes round the dialog and never out of it (#418)`, !at.includes('outside') && new Set(at).size > 1 && new Set(at).size < at.length, JSON.stringify(at));
+    }
+    await page.context().close();
+  }
+  {
+    const page = await open(hash({ page: 'compositions' }));
+    const title = page.locator('.wb-diagram-workspace .datum-menubar-item').first();
+    await title.scrollIntoViewIfNeeded();
+    await title.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.datum-popover:not(.wb-static-overlay) [role=menu]').waitFor();
+    await page.keyboard.press('Alt+Tab');
+    await page.waitForTimeout(300);
+    const after = { open: await page.locator('.datum-popover:not(.wb-static-overlay) [role=menu]').count(), inMenu: await page.evaluate(() => !!document.activeElement?.closest('[role=menu]')), at: await active(page) };
+    check('menu: Alt+Tab closes it, and the focus goes on (#418)', after.open === 0 && !after.inMenu, JSON.stringify(after));
+    await page.context().close();
+  }
+
   // --- A dialog's body: its paragraphs, and what follows them, are apart ---------------------------
   for (const density of ['compact', 'touch']) {
     const page = await open(hash({ page: 'components', density }));

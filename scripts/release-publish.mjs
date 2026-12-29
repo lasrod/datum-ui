@@ -110,7 +110,7 @@ export function compareAssets(dir, assets) {
  * Publishes what is missing. `npm.publish(path, distTag)` uploads one tarball; `github.assets()` is the release's files
  * by name and SHA-256, or null with no release; `github.create()` and `github.upload(paths)` write to it.
  */
-export async function publish({ dir, tag, commit, npm, github, registry, fetch: get, log = console.log, attempts = 20, wait = 6000 }) {
+export async function publish({ dir, tag, commit, npm, github, registry, fetch: get, log = console.log, attempts = 60, wait = 15_000 }) {
   const release = readRelease(dir, { tag, commit });
   const { version } = release;
   const distTag = distTagOf(version);
@@ -125,7 +125,7 @@ export async function publish({ dir, tag, commit, npm, github, registry, fetch: 
     }
   }
 
-  // The registry can take a while to show what it was given.
+  // The registry can take some minutes to show what it was given: over two for 0.6.5. It is given fifteen.
   let missing = [];
   for (let i = 0; i < attempts; i += 1) {
     if (i) await new Promise((done) => setTimeout(done, wait));

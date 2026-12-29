@@ -4,6 +4,13 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Fixed
+
+- Option+Tab, which reaches every control in Safari, stays inside a modal `Dialog` and closes a menu, as Tab does (#418).
+  An overlay's key handlers see it as a plain Tab.
+
 ## 0.6.5
 
 Fixes since 0.6.4, most of them for the keyboard, screen readers and narrow windows. Two of them can need a change in a
