@@ -149,6 +149,8 @@ const engines = { [engine]: browser };
 async function open(hash, { engine: wanted = engine, ...options } = {}) {
   engines[wanted] ??= await { chromium, firefox, webkit }[wanted].launch();
   const context = await engines[wanted].newContext({ viewport: { width: 1600, height: 1000 }, ...options });
+  // As long as settle() allows for the first render: Firefox takes 5 to 25 s over the Components page, by the machine (#390).
+  context.setDefaultNavigationTimeout(60000);
   const page = await context.newPage();
   await page.goto(hash);
   await settle(page, wanted);
