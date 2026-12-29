@@ -149,7 +149,10 @@ export function SuggestTextarea({ suggestions, labelId, ref, onInput, onSelect, 
         onInput={(event) => {
           const input = event.nativeEvent as InputEvent;
           if (input.isComposing) setQuery(null);
-          else update(event.currentTarget, input.data);
+          else {
+            update(event.currentTarget, input.data);
+            composingQuery.current = null;
+          }
           onInput?.(event);
         }}
         onCompositionStart={(event) => {
@@ -160,8 +163,12 @@ export function SuggestTextarea({ suggestions, labelId, ref, onInput, onSelect, 
         }}
         onCompositionEnd={(event) => {
           composing.current = false;
-          update(event.currentTarget, event.data);
-          composingQuery.current = null;
+          // Firefox says the words are done before it says the value changed. The owner of a controlled value does not
+          // have them yet, and drawing now would put its old value back over them: the input event that follows does it.
+          if (props.value === undefined || props.value === event.currentTarget.value) {
+            update(event.currentTarget, event.data);
+            composingQuery.current = null;
+          }
           onCompositionEnd?.(event);
         }}
         onSelect={(event) => {
