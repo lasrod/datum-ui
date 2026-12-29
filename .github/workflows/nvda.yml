@@ -1,0 +1,51 @@
+# What NVDA says at each step of the listening scripts (#63), on a Windows machine that nobody is using. It proves nothing
+# by itself: a record in docs/screen-readers is written from what it prints. Not part of CI, and required by nothing.
+name: NVDA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [issue-63-nvda]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nvda-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  listen:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: A portable NVDA, checked against the digest recorded here
+        run: |
+          $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+          $setup = "$env:RUNNER_TEMP\nvda_setup.exe"; $to = "$env:RUNNER_TEMP\nvda"
+          Invoke-WebRequest https://github.com/nvaccess/nvda/releases/download/release-2026.3/nvda_2026.3.exe -OutFile $setup
+          if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne 'a8a87cb823da0c62cfbae4a444ae5ae238d54dc82ad6d46d3fdb3fef082799b2') { throw 'NVDA has other bytes' }
+          $p = Start-Process $setup -ArgumentList '--minimal', '--create-portable-silent', "--portable-path=$to" -PassThru
+          foreach ($i in 1..90) { if ((Test-Path "$to\nvda.exe") -and $p.HasExited) { break }; Start-Sleep 1 }
+          Get-ChildItem $to | Select-Object -First 5 Name
+          New-Item -ItemType Directory -Force "$to\userConfig" | Out-Null
+          Set-Content "$to\userConfig\nvda.ini" -Encoding ascii -Value @('[general]', 'showWelcomeDialogAtStartup = False', '[update]', 'autoCheck = False', 'askedAllowUsageStats = True', '[speech]', 'synth = silence')
+      - name: Listen
+        shell: bash
+        run: |
+          cd apps/workbench
+          NODE_ENV=development pnpm exec vite build --mode development --outDir "$RUNNER_TEMP/site" --logLevel warn
+          pnpm exec vite preview --outDir "$RUNNER_TEMP/site" --port 5180 --strictPort --host 127.0.0.1 > /dev/null 2>&1 &
+          sleep 5
+          cd ../..
+          node -e "console.log(require('os').version(), require('os').release())"
+          node apps/workbench/scripts/nvda/run.mjs --nvda "$RUNNER_TEMP/nvda/nvda.exe"
