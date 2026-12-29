@@ -65,6 +65,9 @@ arrangement repeats, so it becomes a shared component.
     again. `content-visibility: auto` skips rows out of view. The heading row sticks to the top of the
     nearest scroller, which is the region's (a dock's body): the table has none of its own. A row brought
     into view stops below it, through `scroll-margin` from the heading row's measured height.
+    *Amended 30 December 2026 (#415):* `content-visibility` is taken off the rows. With it, VoiceOver in Safari read every
+    cell as "blank". A plain-HTML table of 5,010 rows takes about twice as long to appear; React renders only the rows in
+    view past 200 (0043).
 11. **The owner's choices**, made on 29 November 2026 from captures of the live table, both themes, with
     the rows scrolled under the heading row:
     - **Rules between rows:** a `line.divider` between rows, owned by the later row. Where rows wrap, the

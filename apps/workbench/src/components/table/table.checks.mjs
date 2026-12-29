@@ -2,6 +2,14 @@
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
 // Table: one Tab stop, rows, headings, sort, the sticky head, cut cells
 export default async function tableChecks({ open, hash, check, windowState, longestTask, chromiumOnly, TRACE, AX_TREE, engine, enginesToCompare }) {
+  // A row's cells for VoiceOver (#415): Safari reads each as blank where the row has content-visibility: auto
+  {
+    const page = await open(hash({ page: 'components' }));
+    const rows = await page.locator('.datum-table-row').evaluateAll((items) => items.map((item) => getComputedStyle(item).contentVisibility));
+    check('table: no row has content-visibility: auto, with which VoiceOver reads its cells as blank', rows.length > 0 && rows.every((value) => value === 'visible'), `${rows.length} rows, ${[...new Set(rows)]}`);
+    await page.context().close();
+  }
+
   {
     const page = await open(hash({ page: 'components' }));
     const surface = page.locator('[data-table-demo="live"]');

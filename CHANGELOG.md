@@ -11,6 +11,8 @@ break the contract, and this file says how to migrate. See
 - A `Dialog`'s body no longer scrolls, draws its line or takes a Tab stop when all it holds is in view: a `RadioList`
   keeps its hidden text in its own scroll area, and hidden text at the body's end takes no space (#377). A scroll area
   of a product's own in a dialog needs `position: relative`, as the contract now says.
+- VoiceOver in Safari reads a `Table` row's cells, and not "blank" for each (#415). As in a tree, below, the rows no longer
+  have `content-visibility: auto`.
 - VoiceOver in Safari says a `Tree` row's name, not only its state and position (#413). The rows no longer have
   `content-visibility: auto`: a plain-HTML tree of 5,010 rows takes up to 53 ms longer to appear, measured in Chromium.
 - A `StatusBarButton` whose label wraps takes a 24px row for each line, with its tone's shape on the first, as a
