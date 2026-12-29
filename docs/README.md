@@ -25,7 +25,8 @@ how to install and build it.
 | [screen-reader-passes.md](screen-reader-passes.md) | How to run a component with NVDA or VoiceOver, what to listen for in each, and how to record the pass that makes it stable. |
 | [screen-readers/](screen-readers/) | A listening script per component, in [scripts/](screen-readers/scripts/README.md) with the order to run them in, and the record of each pass beside them. |
 | [releasing.md](releasing.md) | How a version reaches npm: what must pass to merge and to publish, the checklist, what to do when it stops, and what to do about an advisory. |
-| [backlog.md](backlog.md) | Known gaps, highest value first. |
+| [backlog.md](backlog.md) | What DATUM lacks: confirmed defects, what is not built, what needs a person or a device, and what was closed. |
+| [pilots.md](pilots.md) | What each product has still to do with DATUM, and what it has asked for. |
 | [safety-tools.md](safety-tools.md) | What DATUM gives a safety or security tool, what it does not claim, and what was tested. |
 | [threat-model.md](threat-model.md) | What DATUM trusts, what could go wrong between this repository and a product that installs it, and the defence for each. |
 | [history/](history/) | The first draft (v0.1.0) and the research it rested on, kept as they were. Superseded by the documents above. |
