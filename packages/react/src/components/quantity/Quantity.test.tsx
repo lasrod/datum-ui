@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { Button, Dialog, PropertyGrid, PropertyRow, QuantityField, QuantityRow, Toggletip } from '../../index';
@@ -77,10 +77,11 @@ describe('QuantityField', () => {
     expect(region).toHaveTextContent('');
     await user.clear(field);
     await user.type(field, '9{Enter}');
-    const first = region.textContent;
-    expect(first).toContain('t lateral: Error: Enter 6.000 m or less.');
+    expect(region).toHaveTextContent('t lateral: Error: Enter 6.000 m or less.');
+    // Emptied, then filled: the same words put back at once are not announced (#411).
     await user.keyboard('{Enter}');
-    expect(region.textContent).not.toBe(first);
+    expect(region).toBeEmptyDOMElement();
+    await waitFor(() => expect(region).toHaveTextContent('t lateral: Error: Enter 6.000 m or less.'));
   });
 
   it('commits at once in immediate mode', async () => {

@@ -604,10 +604,11 @@ describe('Table', () => {
       expect(onAction).not.toHaveBeenCalled();
       expect(said()).toContain('Already cited by Sn1');
       expect(screen.getByRole('tooltip')).toHaveTextContent('Already cited by Sn1');
-      // Said again on the next press: a new element each time.
+      // Said again on the next press: taken out, then put back (#411).
       const first = screen.getByText('Already cited by Sn1', { selector: '[role="status"] > span' });
       await user.keyboard('{Enter}');
-      expect(screen.getByText('Already cited by Sn1', { selector: '[role="status"] > span' })).not.toBe(first);
+      expect(first).not.toBeInTheDocument();
+      expect(await screen.findByText('Already cited by Sn1', { selector: '[role="status"] > span' })).not.toBe(first);
       expect(onAction).not.toHaveBeenCalled();
       // Escape closes the reason; the row keeps the focus.
       await user.keyboard('{Escape}');
