@@ -577,6 +577,41 @@
     border-radius: var(--datum-radius-structural);
   }
 
+  /* Controls at a block's corners (#395): each a workspace's centre, with a bar at its top and its foot. */
+  .wb-placements {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--datum-space-24);
+  }
+
+  .wb-placement {
+    inline-size: 30rem;
+    /* Two bars of one row, the surface's 3rem between them, and this padding. */
+    block-size: calc(2 * var(--datum-control-height) + 6rem);
+    padding: var(--datum-space-8);
+    background: var(--datum-surface-frame);
+    border-radius: var(--datum-radius-structural);
+  }
+
+  .wb-placement[data-placement='wrapped'] {
+    inline-size: 14rem;
+    /* Three rows in each bar. */
+    block-size: calc(6 * var(--datum-control-height) + 8rem);
+  }
+
+  /* A bar of the page's own: its padding keeps a control clear of the block's corners (#378). */
+  .wb-placement-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--datum-space-4) var(--datum-space-12);
+    padding: var(--datum-space-4) var(--datum-space-12);
+  }
+
+  .wb-placement-field {
+    inline-size: 7rem;
+  }
+
   /* The host a product gives a short workspace (decisions/0022.7): a size container that scrolls. */
   .wb-workspace-cell[data-host='scrolls'] {
     container-type: size;

@@ -82,7 +82,8 @@ Where a rule has failed in use, the issue shows how.
 | Focus and caret stay in the view as the layout changes | the component | the page | #153, #200, #386 | "focus across a tier change", `Workspace.test.tsx` |
 | Sections stay open or closed as the layout changes | the component, by title | the page | #386 | "sections across a tier change", `Workspace.test.tsx` |
 | A dock that cannot be sized says why | the component | the page | #353 | "says why a dock that takes its content's height cannot be sized", `Workspace.test.tsx` |
-| Padding round a bar of the product's own | the page | the page | #378 | no test yet (#395) |
+| Padding round a bar of the product's own, so the centre's round edge cuts no control: 4px above and below, 12px at the ends | the page; `Toolbar` has its own | the page; `.datum-toolbar` has its own | #378 | "a control at a block's corner", `toolbar.checks.mjs`, with a bar that has none as its negative case |
+| Each control's outline, its square inner dividers and its focus ring, at most 4px outside it | the component | the CSS | | the same check, against the control where nothing clips |
 
 ## Plain HTML
 
