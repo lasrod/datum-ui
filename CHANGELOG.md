@@ -18,6 +18,7 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
+- A `Toolbar` given a `ref` keeps its arrow keys and its one Tab stop, and sets the `ref` (#422).
 - Option+Tab, which reaches every control in Safari, stays inside a modal `Dialog` and closes a menu, as Tab does (#418).
   An overlay's key handlers see it as a plain Tab.
 
