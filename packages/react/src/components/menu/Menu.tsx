@@ -22,7 +22,7 @@ import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY, TOOLTIP_OFFSET } from '../../compon
 import { useOverlayRoot } from '../../DatumRoot';
 import { quietFocusReturn, useInputTracking } from '../../focusReturn';
 import { useOneOpenTip } from '../../interaction';
-import { cx, ids, isRtl } from '../../internal';
+import { cx, ids, isGiven, isRtl } from '../../internal';
 import { MenuActionContext, MenuLeaveContext, MenuList, MenuSayContext, MnemonicMark, type MenuAction, type MenuAnchor } from '../../menuList';
 import { mnemonicOf } from '../../mnemonic';
 import { OVERLAY_OFFSET, Opener, saysWhy, type Placement, type PressableElement } from '../../trigger';
@@ -142,6 +142,12 @@ type MenuItemProps = {
    * "Control+Z"), or one with keys of its own. Key values joined by "+", several separated by a space.
    */
   keyshortcuts?: string;
+  /**
+   * How many the item stands for, such as the results a filter's value gives: at the item's end, where the counts of a
+   * menu make one column, in tabular figures. Part of the item's name, after the label: "Goal 14". Typeahead leaves it
+   * out. An item with a `shortcut` or `help` has those after it, so give a menu that is compared by its counts neither.
+   */
+  count?: ReactNode;
   /** Destructive: says so in colour as well as in its wording. */
   danger?: boolean;
   /** Skipped by the arrow keys. Use it for an item that cannot become available here. */
@@ -213,10 +219,9 @@ function drawn(node: ReactNode): ReactNode {
   });
 }
 
-export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, disabled, unavailable, textValue, mnemonic, note, noteMono, reason, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
-  const menu = useContext(MenuActionContext);
+/** What an unavailable item says and when: its reason is pinned as it is chosen, and unpinned as it is left. */
+function useWhy(unavailable: boolean | undefined, reason: string | undefined) {
   const say = useContext(MenuSayContext);
-  const item = useRef<HTMLDivElement>(null);
   // Which choice pinned the reason, counted so that choosing again says it again; 0 when none has.
   const [chosen, setChosen] = useState(0);
   const unpin = useCallback(() => {
@@ -224,6 +229,18 @@ export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, d
     say(null);
   }, [say]);
   const why = unavailable && reason ? reason : undefined;
+  // Choosing an unavailable item runs nothing and keeps the menu: it shows and says why.
+  const explain = why ? () => {
+    setChosen((n) => n + 1);
+    say(why);
+  } : undefined;
+  return { why, chosen, unpin, explain };
+}
+
+export function MenuItem({ id, children, icon, count, shortcut, keyshortcuts, danger, disabled, unavailable, textValue, mnemonic, note, noteMono, reason, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
+  const menu = useContext(MenuActionContext);
+  const item = useRef<HTMLDivElement>(null);
+  const { why, chosen, unpin, explain } = useWhy(unavailable, reason);
   // On an unavailable item the reason is what there is to say: the help is about a command that cannot run.
   const about = why ? undefined : help;
   const lead = about && helpVariant === 'warning' ? warningLead : undefined;
@@ -234,6 +251,8 @@ export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, d
   // unavailable while its menu is open (#215).
   const textId = useId();
   const keyId = useId();
+  const countId = useId();
+  const counted = isGiven(count);
   const describedBy = ids(note || hidden ? textId : null, shortcut ? keyId : null);
   const keys = keyshortcuts ?? ariaKeyShortcuts(shortcut);
   const text = textValue ?? (typeof children === 'string' ? children : undefined);
@@ -243,17 +262,15 @@ export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, d
     onAction?.(anchor);
     menu.onAction?.(id, anchor);
   };
-  // Choosing an unavailable item runs nothing and keeps the menu: it shows and says why.
-  const explain = why ? () => {
-    setChosen((n) => n + 1);
-    say(why);
-  } : undefined;
   return (
     <AriaMenuItem ref={item} id={id} className="datum-menu-item" data-tone={danger ? 'error' : undefined} isDisabled={disabled}
       data-mnemonic={key} aria-describedby={describedBy}
       shouldCloseOnSelect={unavailable ? false : undefined}
-      // React Aria passes neither attribute on, so the item's element takes them here.
-      render={unavailable || keys ? (props) => <div {...(props as ComponentProps<'div'>)} aria-disabled={unavailable ? 'true' : (props as ComponentProps<'div'>)['aria-disabled']} aria-keyshortcuts={keys} /> : undefined}
+      // React Aria passes none of these on, so the item's element takes them here. Its name is the label, and the count after it.
+      render={unavailable || keys || counted ? (props) => {
+        const own = props as ComponentProps<'div'>;
+        return <div {...own} aria-disabled={unavailable ? 'true' : own['aria-disabled']} aria-keyshortcuts={keys} aria-labelledby={counted ? ids(own['aria-labelledby'], countId) : own['aria-labelledby']} />;
+      } : undefined}
       textValue={text}
       onAction={unavailable ? explain : run}>
       {({ isFocused }) => (
@@ -271,6 +288,7 @@ export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, d
             ) : null}
             {note || hidden ? <span id={textId} className="datum-visually-hidden">{note && hidden ? (typeof note === 'string' ? `${note} ${hidden}` : <>{note} {hidden}</>) : note || hidden}</span> : null}
           </span>
+          {counted ? <span id={countId} className="datum-menu-item-count">{count}</span> : null}
           {/* The shortcut is drawn, from data-keys, and said in the item's description and aria-keyshortcuts. Its
               characters are not text in the item, so they are not counted in its visible name, which is the label
               alone: a shortcut is a hint, not part of the label (#241, WCAG 2.5.3). */}
@@ -420,7 +438,15 @@ type SubmenuProps = {
   /** The item that opens it. It also names the submenu. */
   label: ReactNode;
   icon?: ReactNode;
+  /** Skipped by the arrow keys. Use it for a submenu that cannot become available here. */
   disabled?: boolean;
+  /**
+   * There, but not available now, as `MenuItem`'s: it keeps its place in the arrow-key order and its mark, and opens
+   * nothing. Choosing it, resting on it, or the arrow key that would open it only says why.
+   */
+  unavailable?: boolean;
+  /** Why an `unavailable` submenu cannot be opened now, in a few plain words, shown and said as `MenuItem`'s is. */
+  reason?: string;
   /** The plain text of the label, when it is not a string. */
   textValue?: string;
   /** Moves the focus to the item that opens it, as `MenuItem`'s does. */
@@ -436,7 +462,63 @@ type SubmenuProps = {
  * same `onAction` as the menu's own. Keep to two levels where you can: each is a step further
  * from the command.
  */
-export function Submenu({ id, label, icon, disabled, textValue, mnemonic, children }: SubmenuProps) {
+export function Submenu({ unavailable, reason, ...props }: SubmenuProps) {
+  // Set as an open submenu that has the focus goes because its item became unavailable: the item takes the focus.
+  const left = useRef(false);
+  // Unavailable, it has no trigger behind it, so no key, press or hover opens it.
+  return unavailable ? <UnavailableSubmenu {...props} reason={reason} left={left} /> : <OpeningSubmenu {...props} left={left} />;
+}
+
+/** Inside an item that has just been drawn: gives it the focus its submenu had. */
+function TakeFocus({ item, left }: { item: RefObject<HTMLDivElement | null>; left: RefObject<boolean> }) {
+  useEffect(() => {
+    if (!left.current) return;
+    left.current = false;
+    item.current?.focus({ preventScroll: true });
+  }, [item, left]);
+  return null;
+}
+
+function UnavailableSubmenu({ id, label, icon, disabled, reason, textValue, mnemonic, left }: Omit<SubmenuProps, 'unavailable'> & { left: RefObject<boolean> }) {
+  const item = useRef<HTMLDivElement>(null);
+  const { why, chosen, unpin, explain } = useWhy(true, reason);
+  const { direction } = useLocale();
+  const textId = useId();
+  const text = textValue ?? (typeof label === 'string' ? label : undefined);
+  const key = mnemonicOf(mnemonic);
+  const opens = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  return (
+    <AriaMenuItem ref={item} id={id} className="datum-menu-item" isDisabled={disabled} textValue={text} data-mnemonic={key}
+      aria-describedby={why ? textId : undefined} shouldCloseOnSelect={false} onAction={explain}
+      render={(props) => {
+        const own = props as ComponentProps<'div'>;
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- React Aria's props make it a focusable menuitem
+        return <div {...own} aria-disabled="true" aria-haspopup="menu" aria-expanded="false" onKeyDown={(event) => {
+          // The key that would open it says why, and goes no further: in a menu bar it would move to the next menu.
+          if (explain && !disabled && event.key === opens && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
+            event.preventDefault();
+            event.stopPropagation();
+            explain();
+          } else own.onKeyDown?.(event);
+        }} />;
+      }}>
+      {({ isFocused }) => (
+        <>
+          {icon}
+          <span className="datum-menu-item-label">
+            <Text slot="label">{label}</Text>
+            <MnemonicMark label={text} mnemonic={key} />
+            {why ? <span id={textId} className="datum-visually-hidden">{why}</span> : null}
+          </span>
+          <TakeFocus item={item} left={left} />
+          {why && isFocused ? <MenuItemTip text={why} item={item} chosen={chosen} onUnpin={unpin} /> : null}
+        </>
+      )}
+    </AriaMenuItem>
+  );
+}
+
+function OpeningSubmenu({ id, label, icon, disabled, textValue, mnemonic, children, left }: Omit<SubmenuProps, 'unavailable' | 'reason'> & { left: RefObject<boolean> }) {
   const root = useOverlayRoot();
   const text = textValue ?? (typeof label === 'string' ? label : undefined);
   const key = mnemonicOf(mnemonic);
@@ -444,6 +526,10 @@ export function Submenu({ id, label, icon, disabled, textValue, mnemonic, childr
   const popover = useRef<HTMLElement>(null);
   const over = useRef(false);
   const [side, setSide] = useState<string | null>(null);
+  useLayoutEffect(() => () => {
+    // The popover as it is when this goes, not as it was when this came.
+    left.current = popover.current?.contains(document.activeElement) ?? false;
+  }, [left]);
   const rtl = direction === 'rtl';
   const getTargetRect = useCallback((item: Element) => {
     const at = submenuRect(item.getBoundingClientRect(), popover.current?.offsetWidth ?? 0, rtl);

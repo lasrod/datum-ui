@@ -616,7 +616,7 @@ type MenuBarMenuProps = { id: string; label: string; mnemonic?: string; onAction
 type MenuBarProps = { label: string; children: ReactNode; end?: ReactNode; className?: string; };
 
 // src/components/menu/Menu.tsx
-type MenuItemProps = { id: string; children: ReactNode; icon?: ReactNode; shortcut?: string; keyshortcuts?: string; danger?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; mnemonic?: string; note?: ReactNode; noteMono?: boolean; help?: string; helpVariant?: "info" | "warning"; warningLead?: string; onAction?: (anchor: MenuAnchor | null) => void; };
+type MenuItemProps = { id: string; children: ReactNode; icon?: ReactNode; shortcut?: string; keyshortcuts?: string; count?: ReactNode; danger?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; mnemonic?: string; note?: ReactNode; noteMono?: boolean; help?: string; helpVariant?: "info" | "warning"; warningLead?: string; onAction?: (anchor: MenuAnchor | null) => void; };
 
 // src/components/menu/Menu.tsx
 type MenuProps = { label: string; trigger: PressableElement; tooltip?: string; placement?: Placement; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
@@ -688,7 +688,7 @@ type StatusBarMessageProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLSpanEleme
 type SubjectProps = { name: ReactNode; kind?: ReactNode; ref?: Ref<HTMLSpanElement>; };
 
 // src/components/menu/Menu.tsx
-type SubmenuProps = { id: string; label: ReactNode; icon?: ReactNode; disabled?: boolean; textValue?: string; mnemonic?: string; children: ReactNode; };
+type SubmenuProps = { id: string; label: ReactNode; icon?: ReactNode; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; mnemonic?: string; children: ReactNode; };
 
 // src/components/field/Field.tsx
 type SuggestingFieldProps = Omit<SingleLineFieldProps, "unit" | "numeric" | "suggestions"> & { suggestions: ReadonlyArray<string>; unit?: never; numeric?: never; };

@@ -479,3 +479,126 @@ describe('MenuItem with a mnemonic (#333)', () => {
     expect(item('Print…')).toHaveFocus();
   });
 });
+
+describe('MenuItem with a count (#428)', () => {
+  it('has the count at its end and in its name, not in its label, and typeahead leaves it out', async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu label="Kinds" trigger={<Button>Kinds</Button>}>
+        <MenuSection title="Kind" selection="multiple" selected={['goal']} onSelectionChange={() => {}}>
+          <MenuItem id="goal" count={14}>Goal</MenuItem>
+          <MenuItem id="context" count={0}>Context</MenuItem>
+          <MenuItem id="solution">Solution</MenuItem>
+        </MenuSection>
+        <MenuItem id="all" count="1,204" shortcut="Ctrl+A" unavailable reason="Every kind is shown">All</MenuItem>
+      </Menu>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Kinds' }));
+    const goal = screen.getByRole('menuitemcheckbox', { name: 'Goal 14' });
+    expect(goal.querySelector('.datum-menu-item-label')).toHaveTextContent(/^Goal$/);
+    expect(goal.lastElementChild).toHaveClass('datum-menu-item-count');
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Context 0' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Solution' }).querySelector('.datum-menu-item-count')).toBeNull();
+    const all = screen.getByRole('menuitem', { name: 'All 1,204' });
+    expect(all).toHaveAttribute('aria-disabled', 'true');
+    expect(all).toHaveAttribute('aria-keyshortcuts', 'Control+A');
+    expect(all).toHaveAccessibleDescription('Every kind is shown Ctrl+A');
+    await user.keyboard('1');
+    expect(all).not.toHaveFocus();
+    await user.keyboard('s');
+    await waitFor(() => expect(screen.getByRole('menuitemcheckbox', { name: 'Solution' })).toHaveFocus());
+  });
+});
+
+describe('Submenu, unavailable with a reason (#428)', () => {
+  const WHY = 'Select an element first';
+  const tip = () => document.querySelector('.datum-tooltip');
+  const region = (name: string) => screen.getByRole('menu', { name }).parentElement!.querySelector(':scope > [role="status"]')!;
+  function Filters({ unavailable = true, onAction }: { unavailable?: boolean; onAction?: (id: string) => void }) {
+    return (
+      <Menu label="Filters" onAction={onAction} trigger={<Button>Filters</Button>}>
+        <MenuItem id="kind">Kind</MenuItem>
+        <Submenu id="under" label="Under" unavailable={unavailable} reason={WHY}>
+          <MenuItem id="g1">G1</MenuItem>
+        </Submenu>
+      </Menu>
+    );
+  }
+  const under = () => screen.getByRole('menuitem', { name: 'Under' });
+
+  it('keeps its place and its mark, and its reason is its description', async () => {
+    const user = userEvent.setup();
+    render(<Filters />);
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(under()).toHaveAttribute('aria-disabled', 'true');
+    expect(under()).toHaveAttribute('aria-haspopup', 'menu');
+    expect(under()).toHaveAttribute('aria-expanded', 'false');
+    expect(under()).toHaveAccessibleDescription(WHY);
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await waitFor(() => expect(under()).toHaveFocus());
+    await waitFor(() => expect(tip()).toHaveTextContent(WHY));
+    expect(region('Filters')).toBeEmptyDOMElement();
+  });
+
+  it.each([['Enter', '{Enter}'], ['Space', ' '], ['the arrow key that opens a submenu', '{ArrowRight}']])('on %s says why at once, opens nothing and keeps the menu', async (_, key) => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<Filters onAction={onAction} />);
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await user.keyboard(key);
+    expect(tip()).toHaveTextContent(WHY);
+    expect(region('Filters')).toHaveTextContent(WHY);
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
+    expect(under()).toHaveFocus();
+    expect(onAction).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(tip()).toBeNull());
+    expect(screen.getByRole('menu', { name: 'Filters' })).toBeInTheDocument();
+  });
+
+  it('opens nothing on a click or a hover longer than a submenu waits', async () => {
+    const user = userEvent.setup();
+    render(<Filters />);
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    await user.hover(under());
+    await waitFor(() => expect(tip()).toHaveTextContent(WHY));
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
+    await user.click(under());
+    expect(region('Filters')).toHaveTextContent(WHY);
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
+  });
+
+  it('changes while its menu is open: the focus stays on it, and an open submenu closes', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Filters />);
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await waitFor(() => expect(under()).toHaveFocus());
+    rerender(<Filters unavailable={false} />);
+    await waitFor(() => expect(under()).toHaveFocus());
+    expect(under()).not.toHaveAttribute('aria-disabled');
+    await user.keyboard('{ArrowRight}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'G1' })).toHaveFocus());
+    rerender(<Filters />);
+    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'G1' })).toBeNull());
+    await waitFor(() => expect(under()).toHaveFocus());
+  });
+
+  it('in a menu bar, → on it says why and does not move to the next menu', async () => {
+    const user = userEvent.setup();
+    render(
+      <MenuBar label="Application">
+        <MenuBarMenu id="edit" label="Edit"><Submenu id="under" label="Under" unavailable reason={WHY}><MenuItem id="g1">G1</MenuItem></Submenu></MenuBarMenu>
+        <MenuBarMenu id="view" label="View"><MenuItem id="reset">Reset</MenuItem></MenuBarMenu>
+      </MenuBar>,
+    );
+    await user.tab();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(under()).toHaveFocus());
+    await user.keyboard('{ArrowRight}');
+    expect(tip()).toHaveTextContent(WHY);
+    expect(screen.getByRole('menu', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.queryByRole('menu', { name: 'View' })).toBeNull();
+  });
+});

@@ -6043,6 +6043,14 @@
  *           data-text="https://wiki.example.org/display/SAF/HIL-run-0412"></span>
  *     <span class="datum-visually-hidden" id="open-n">https://wiki.example.org/display/SAF/HIL-run-0412</span></span>
  *
+ * A count at an item's end, such as how many results a filter's value gives, is a .datum-menu-item-count after the label.
+ * It is part of the name, so it is text, and the item is labelled by both. The counts of a menu end on one line:
+ *
+ *   <div class="datum-menu-item" role="menuitemcheckbox" aria-checked="false" tabindex="-1" aria-labelledby="goal goal-n">
+ *     <span class="datum-menu-item-label" id="goal">Goal</span>
+ *     <span class="datum-menu-item-count" id="goal-n">14</span>
+ *   </div>
+ *
  * A mnemonic is one letter or digit that moves to its item while the menu is open, matched by the physical key
  * (event.code, KeyO for "O"), so it is the same key under any layout and with an input method on, and alongside
  * typeahead: a label typeahead cannot reach, such as 開く, is reached by O. It is the item's data-mnemonic. After a
@@ -6203,8 +6211,16 @@
   }
 
   /* Its own line height, so its smaller text on the label's baseline does not make the item taller. */
-  .datum-menu-item:has(> .datum-menu-item-label > .datum-menu-item-note) > .datum-menu-shortcut {
+  .datum-menu-item:has(> .datum-menu-item-label > .datum-menu-item-note) > :is(.datum-menu-shortcut, .datum-menu-item-count) {
     line-height: var(--datum-type-metadata-line-height);
+  }
+
+  /* A count: at the item's end, as a list heading's is, its figures one width so that a column of them lines up. */
+  .datum-menu-item-count {
+    flex: none;
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    font-variant-numeric: tabular-nums;
   }
 
   /* A shortcut drawn from its data-keys: its characters are not text in the item, so a checker does not
@@ -6286,7 +6302,7 @@
     color: var(--datum-text-disabled);
   }
 
-  .datum-menu-item[aria-disabled="true"] > :is(svg, .datum-menu-shortcut) {
+  .datum-menu-item[aria-disabled="true"] > :is(svg, .datum-menu-shortcut, .datum-menu-item-count) {
     color: inherit;
   }
 

@@ -6,6 +6,11 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Added
+
+- `MenuItem`'s `count`: a number at the item's end, in one column with the others, and part of the item's name (#428).
+- `Submenu`'s `unavailable` and `reason`: it keeps its place, opens nothing and says why, as an unavailable `MenuItem` does (#428).
+
 ### Fixed
 
 - `Tree`, `Table`, `Workspace` and `ListBox` give their `ref` one handle for the component's life, also where the `ref`
