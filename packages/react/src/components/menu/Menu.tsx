@@ -1,9 +1,10 @@
-import { Children, cloneElement, Fragment, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { Children, cloneElement, Fragment, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import {
   Header,
   MenuItem as AriaMenuItem,
   MenuSection as AriaMenuSection,
   MenuTrigger,
+  OverlayTriggerStateContext,
   Popover as AriaPopover,
   Pressable,
   Separator,
@@ -462,96 +463,100 @@ type SubmenuProps = {
  * same `onAction` as the menu's own. Keep to two levels where you can: each is a step further
  * from the command.
  */
-export function Submenu({ unavailable, reason, ...props }: SubmenuProps) {
-  // Set as an open submenu that has the focus goes because its item became unavailable: the item takes the focus.
-  const left = useRef(false);
-  // Unavailable, it has no trigger behind it, so no key, press or hover opens it.
-  return unavailable ? <UnavailableSubmenu {...props} reason={reason} left={left} /> : <OpeningSubmenu {...props} left={left} />;
-}
-
-/** Inside an item that has just been drawn: gives it the focus its submenu had. */
-function TakeFocus({ item, left }: { item: RefObject<HTMLDivElement | null>; left: RefObject<boolean> }) {
-  useEffect(() => {
-    if (!left.current) return;
-    left.current = false;
-    item.current?.focus({ preventScroll: true });
-  }, [item, left]);
-  return null;
-}
-
-function UnavailableSubmenu({ id, label, icon, disabled, reason, textValue, mnemonic, left }: Omit<SubmenuProps, 'unavailable'> & { left: RefObject<boolean> }) {
-  const item = useRef<HTMLDivElement>(null);
-  const { why, chosen, unpin, explain } = useWhy(true, reason);
-  const { direction } = useLocale();
-  const textId = useId();
-  const text = textValue ?? (typeof label === 'string' ? label : undefined);
-  const key = mnemonicOf(mnemonic);
-  const opens = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-  return (
-    <AriaMenuItem ref={item} id={id} className="datum-menu-item" isDisabled={disabled} textValue={text} data-mnemonic={key}
-      aria-describedby={why ? textId : undefined} shouldCloseOnSelect={false} onAction={explain}
-      render={(props) => {
-        const own = props as ComponentProps<'div'>;
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- React Aria's props make it a focusable menuitem
-        return <div {...own} aria-disabled="true" aria-haspopup="menu" aria-expanded="false" onKeyDown={(event) => {
-          // The key that would open it says why, and goes no further: in a menu bar it would move to the next menu.
-          if (explain && !disabled && event.key === opens && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
-            event.preventDefault();
-            event.stopPropagation();
-            explain();
-          } else own.onKeyDown?.(event);
-        }} />;
-      }}>
-      {({ isFocused }) => (
-        <>
-          {icon}
-          <span className="datum-menu-item-label">
-            <Text slot="label">{label}</Text>
-            <MnemonicMark label={text} mnemonic={key} />
-            {why ? <span id={textId} className="datum-visually-hidden">{why}</span> : null}
-          </span>
-          <TakeFocus item={item} left={left} />
-          {why && isFocused ? <MenuItemTip text={why} item={item} chosen={chosen} onUnpin={unpin} /> : null}
-        </>
-      )}
-    </AriaMenuItem>
-  );
-}
-
-function OpeningSubmenu({ id, label, icon, disabled, textValue, mnemonic, children, left }: Omit<SubmenuProps, 'unavailable' | 'reason'> & { left: RefObject<boolean> }) {
+export function Submenu({ id, label, icon, disabled, unavailable, reason, textValue, mnemonic, children }: SubmenuProps) {
   const root = useOverlayRoot();
   const text = textValue ?? (typeof label === 'string' ? label : undefined);
   const key = mnemonicOf(mnemonic);
   const { direction } = useLocale();
+  const item = useRef<HTMLDivElement>(null);
   const popover = useRef<HTMLElement>(null);
   const over = useRef(false);
   const [side, setSide] = useState<string | null>(null);
-  useLayoutEffect(() => () => {
-    // The popover as it is when this goes, not as it was when this came.
-    left.current = popover.current?.contains(document.activeElement) ?? false;
-  }, [left]);
+  const { why, chosen, unpin, explain } = useWhy(unavailable, reason);
+  const textId = useId();
   const rtl = direction === 'rtl';
-  const getTargetRect = useCallback((item: Element) => {
-    const at = submenuRect(item.getBoundingClientRect(), popover.current?.offsetWidth ?? 0, rtl);
+  const getTargetRect = useCallback((element: Element) => {
+    const at = submenuRect(element.getBoundingClientRect(), popover.current?.offsetWidth ?? 0, rtl);
     over.current = at.over;
     return at.rect;
   }, [rtl]);
+  // Unavailable, it keeps React Aria's trigger, so it stays a submenu's item in a section with a `selection` too, and
+  // comes back as it was. What would open it is taken before the trigger hears it, and only says why.
+  const held = unavailable && !disabled;
   return (
-    <SubmenuTrigger>
-      <AriaMenuItem id={id} className="datum-menu-item" isDisabled={disabled} textValue={text} data-mnemonic={key}
+    <SubmenuTrigger delay={unavailable ? NEVER : undefined}>
+      <AriaMenuItem ref={item} id={id} className="datum-menu-item" isDisabled={disabled} textValue={text} data-mnemonic={key}
+        aria-describedby={why ? textId : undefined}
         // The mark points where the submenu is: back, where it had no room on the other side.
-        data-opens={side === (rtl ? 'right' : 'left') ? 'start' : undefined}>
-        {icon}
-        <span className="datum-menu-item-label">{label}<MnemonicMark label={text} mnemonic={key} /></span>
+        data-opens={side === (rtl ? 'right' : 'left') ? 'start' : undefined}
+        render={unavailable ? (props) => {
+          const own = props as ComponentProps<'div'>;
+          return <div {...own} aria-disabled="true" {...(held ? holding(own, rtl ? 'ArrowLeft' : 'ArrowRight', explain) : undefined)} />;
+        } : undefined}>
+        {({ isFocused }) => (
+          <>
+            {icon}
+            <span className="datum-menu-item-label">
+              <Text slot="label">{label}</Text>
+              <MnemonicMark label={text} mnemonic={key} />
+              {why ? <span id={textId} className="datum-visually-hidden">{why}</span> : null}
+            </span>
+            {why && isFocused ? <MenuItemTip text={why} item={item} chosen={chosen} onUnpin={unpin} /> : null}
+          </>
+        )}
       </AriaMenuItem>
       <AriaPopover {...root} ref={popover} className="datum-popover" data-kind="menu" offset={SUBMENU_OFFSET} crossOffset={SUBMENU_CROSS_OFFSET} getTargetRect={getTargetRect}>
         {({ placement }) => (
           <>
             <MenuList>{children}</MenuList>
             <SubmenuSide side={over.current ? null : placement} tell={setSide} />
+            {unavailable ? <CloseSubmenu item={item} /> : null}
           </>
         )}
       </AriaPopover>
     </SubmenuTrigger>
   );
+}
+
+/** The longest a timer waits: the hover that opens a submenu, on one that is unavailable. */
+const NEVER = 2 ** 31 - 1;
+
+/** The handlers of an unavailable submenu's item: a press, Enter, Space and the key that would open it say why, no more. */
+function holding(own: ComponentProps<'div'>, opens: string, explain: (() => void) | undefined): ComponentProps<'div'> {
+  const stop = (event: SyntheticEvent) => event.stopPropagation();
+  return {
+    onPointerDown: stop,
+    onMouseDown: stop,
+    onPointerUp: stop,
+    onMouseUp: stop,
+    // A touch, and a screen reader's click, come with no hover to have focused it.
+    onClick: (event) => {
+      event.stopPropagation();
+      event.currentTarget.focus({ preventScroll: true });
+      explain?.();
+    },
+    onKeyDown: (event) => {
+      const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
+      if (event.key !== 'Enter' && event.key !== ' ' && !(plain && event.key === opens)) {
+        own.onKeyDown?.(event);
+        return;
+      }
+      // No further: in a menu bar the arrow key would move to the next menu.
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) explain?.();
+    },
+  };
+}
+
+/** In a submenu whose item became unavailable while it was open: closes it, and those open from it, and gives its item the focus. */
+function CloseSubmenu({ item }: { item: RefObject<HTMLDivElement | null> }) {
+  const state = useContext(OverlayTriggerStateContext);
+  const close = useRef(state?.close);
+  close.current = state?.close;
+  useEffect(() => {
+    item.current?.focus({ preventScroll: true });
+    close.current?.();
+  }, [item]);
+  return null;
 }

@@ -585,6 +585,72 @@ describe('Submenu, unavailable with a reason (#428)', () => {
     await waitFor(() => expect(under()).toHaveFocus());
   });
 
+  it('in a section with a selection is no option, and choosing it changes no selection', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    render(
+      <Menu label="Filters" trigger={<Button>Filters</Button>}>
+        <MenuSection title="Kind" selection="multiple" selected={['goal']} onSelectionChange={onSelectionChange}>
+          <MenuItem id="goal">Goal</MenuItem>
+          <Submenu id="under" label="Under" unavailable reason={WHY}><MenuItem id="g1">G1</MenuItem></Submenu>
+        </MenuSection>
+      </Menu>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(under()).not.toHaveAttribute('aria-checked');
+    await user.click(under());
+    expect(region('Filters')).toHaveTextContent(WHY);
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
+  });
+
+  it('takes the focus from a submenu two deep, and opens again once it is available, after another has', async () => {
+    const user = userEvent.setup();
+    const Deep = ({ unavailable }: { unavailable: boolean }) => (
+      <Menu label="Filters" trigger={<Button>Filters</Button>}>
+        <Submenu id="under" label="Under" unavailable={unavailable} reason={WHY}>
+          <Submenu id="more" label="More"><MenuItem id="deep">Deep</MenuItem></Submenu>
+        </Submenu>
+        <Submenu id="other" label="Other"><MenuItem id="o1">O1</MenuItem></Submenu>
+      </Menu>
+    );
+    const { rerender } = render(<Deep unavailable={false} />);
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    await user.keyboard('{ArrowDown}{ArrowRight}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'More' })).toHaveFocus());
+    await user.keyboard('{ArrowRight}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Deep' })).toHaveFocus());
+    rerender(<Deep unavailable />);
+    await waitFor(() => expect(screen.getAllByRole('menu')).toHaveLength(1));
+    await waitFor(() => expect(under()).toHaveFocus());
+    rerender(<Deep unavailable={false} />);
+    await user.keyboard('{ArrowDown}{ArrowRight}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'O1' })).toHaveFocus());
+    await user.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Other' })).toHaveFocus());
+    await user.keyboard('{ArrowUp}{ArrowRight}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'More' })).toHaveFocus());
+  });
+
+  it.each([['with a reason', WHY], ['with none', undefined]])('in a menu bar, → on one %s does not move to the next menu', async (_, reason) => {
+    const user = userEvent.setup();
+    render(
+      <MenuBar label="Application">
+        <MenuBarMenu id="edit" label="Edit"><Submenu id="under" label="Under" unavailable reason={reason}><MenuItem id="g1">G1</MenuItem></Submenu></MenuBarMenu>
+        <MenuBarMenu id="view" label="View"><MenuItem id="reset">Reset</MenuItem></MenuBarMenu>
+      </MenuBar>,
+    );
+    await user.tab();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(under()).toHaveFocus());
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('menu', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.queryByRole('menu', { name: 'View' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'G1' })).toBeNull();
+  });
+
   it('in a menu bar, → on it says why and does not move to the next menu', async () => {
     const user = userEvent.setup();
     render(
