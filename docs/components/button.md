@@ -25,7 +25,9 @@ per task group. Its own states:
 - **Pressed**, primary: well past hover, the same way, darker in light and paler in dark (`decisions/0088`).
 - **Wrapped** (`data-wrap`): for text the product does not write, such as a chosen module's name. It breaks between
   words, or inside one that is too long, and the button grows in height, never past what holds it. One line is as high
-  as any button. Write other labels short instead.
+  as any button. Beside other buttons in a row it gives way first, down to a few letters, so a row of them needs
+  `flex-wrap`. In plain HTML, text with an element in it, such as a `<mark>`, goes in one `<span>`. Write other labels
+  short instead.
 - **Menu open** (`aria-expanded="true"` on a menu button): the pressed surface. The chevron does not turn.
 
 The Button block on the Components page shows every state in a matrix.

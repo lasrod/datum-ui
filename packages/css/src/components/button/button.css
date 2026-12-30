@@ -10,7 +10,7 @@
  *
  * data-wrap: for text the product does not write, such as a chosen module's name in a narrow dock. The text breaks
  * between words, or anywhere where one word is too long, and the button grows in height and is never wider than what
- * holds it. On one line it looks as any button. Without it a button's text stays on one line: write it short.
+ * holds it. Text with an element in it, such as a <mark>, goes in one <span>. On one line it looks as any button. Without it a button's text stays on one line: write it short.
  *
  * Menu button: a button that opens a menu, aria-haspopup="menu" or "true" (which ARIA defines as a
  * menu, and React Aria's MenuTrigger sets), draws Select's chevron at its end, after its label and
@@ -88,6 +88,7 @@
 
   /* Text of any length. One line is a control's height, as without it, and each more adds a line. */
   .datum-button[data-wrap]:not([data-icon-only]) {
+    flex-shrink: 1000; /* It gives way before a button beside it, which cannot break its text. */
     max-inline-size: 100%;
     padding-block: max(0px, (var(--datum-control-height) - 1lh) / 2 - var(--datum-stroke-structural));
     white-space: normal;

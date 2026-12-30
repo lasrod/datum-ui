@@ -9,7 +9,8 @@ name, cut at the end (`decisions/0048`). A search can find hundreds, and a list 
 
 ## Decision
 
-1. **`descriptionLines={2}`** lets the line under the name be an excerpt on two lines.
+1. **`descriptionLines={2}`** lets the line under the name be an excerpt on two lines. The name over it is then whole:
+   cut, it could be read only by opening the result.
 2. **`detail`** is a line after it that wraps and is never cut: which words are missing, and where the item is. The option
    is described by the excerpt and then the detail.
 3. **`MarkedText`** puts what was found in `<mark>`: semibold, with a solid 1px underline, and the primary text colour in a
@@ -19,7 +20,7 @@ name, cut at the end (`decisions/0048`). A search can find hundreds, and a list 
 5. **`more`** is the last option of its group. The arrows, Home and End reach it; it is never selected, not even in a
    list that selects as the arrows move, and typing a name passes it. Enter, Space or a click calls `onMore`.
 6. **When the new rows come, the focus goes to the first of them**, also when they come later, but only if it is still on
-   that option.
+   that option. A second press before the product renders the list again asks for nothing more.
 7. **Every row is in the page.** `content-visibility` is not used: with it VoiceOver in Safari lost the names of tree rows
    (#413) and the cells of tables (#415).
 

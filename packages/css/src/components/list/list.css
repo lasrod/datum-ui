@@ -48,8 +48,8 @@
  *       </span>
  *     </li>
  *
- * A result of a search (decisions/0094): the description on two lines, with data-description-lines="2" on the list, and a
- * detail under it that says why the row is there and where it is. The detail wraps and is never cut; the option is
+ * A result of a search (decisions/0094): the description on two lines, with data-description-lines="2" on the list, under
+ * a label that is then never cut, and a detail under it that says why the row is there and where it is. The detail wraps and is never cut; the option is
  * described by both, in order. What was found is in <mark> (marked-text.css). Without a description the detail follows
  * the label.
  *
@@ -276,6 +276,15 @@
     line-clamp: 2;
   }
 
+  /* Over an excerpt the name is whole: with the text under it on two lines, a cut name could be read only by opening
+   * the item. */
+  .datum-list[data-description-lines="2"] .datum-list-item-text > .datum-list-item-label {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+  }
+
   .datum-list-item-description {
     overflow: hidden;
     color: var(--datum-text-secondary);
@@ -320,6 +329,11 @@
     line-height: var(--datum-type-metadata-line-height);
     font-weight: var(--datum-font-weight-medium);
     overflow-wrap: anywhere;
+  }
+
+  /* The first item of a group stops the scroll one heading's height early, so Home and ↑ show the heading with it. */
+  .datum-list-heading + .datum-list-item {
+    scroll-margin-block-start: calc(var(--datum-space-12) + var(--datum-type-metadata-line-height) + var(--datum-space-4));
   }
 
   /* A heading with its count: the count on the heading's first line, at the row's end, as a row's meta is. */

@@ -78,6 +78,8 @@ export function FindDemo({ width }: { width: string }) {
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<ListBoxHandle<string>>(null);
   const listId = useId();
+  // The text was searched for since the focus was last in the results, or one was opened: ↓ then goes to the first, not to the opened one.
+  const fresh = useRef(false);
   // The other language has its own words.
   useEffect(() => { setText(w.start); setAsked(w.start); setOpen(null); setShown({}); }, [w]);
 
@@ -105,7 +107,7 @@ export function FindDemo({ width }: { width: string }) {
       more: left > 0 ? { label: w.more(Math.min(left, SHOWN)), onMore: () => setShown((before) => ({ ...before, [id]: limit + SHOWN })) } : undefined,
     };
   });
-  const openPart = (id: string) => { setOpen(id); setTimes((n) => n + 1); };
+  const openPart = (id: string) => { fresh.current = false; setOpen(id); setTimes((n) => n + 1); };
   const first = groups.flatMap((group) => group.items)[0];
 
   return (
@@ -114,13 +116,13 @@ export function FindDemo({ width }: { width: string }) {
         <div className="wb-find-head">
           <SearchField ref={field} label={w.find} placeholder={w.placeholder} clearLabel={w.clear} value={text} onChange={setText} aria-controls={found.length ? listId : undefined}
             toggletip={<Toggletip label={w.about}>{w.help}</Toggletip>}
-            onSearch={(next) => { setAsked(next); setShown({}); }}
+            onSearch={(next) => { fresh.current = true; setAsked(next); setShown({}); }}
             onSubmit={() => { if (first) openPart(first.value); }}
-            onMoveToResults={() => list.current?.focus()} />
+            onMoveToResults={() => { if (list.current?.focus(fresh.current ? first?.value : undefined)) fresh.current = false; }} />
           <p className="datum-meta" role="status" data-find-count="">{asked.trim() ? w.count(found.length) : ''}</p>
         </div>
         {found.length ? (
-          <div id={listId} className="wb-find-results">
+          <div id={listId} className="wb-find-results" tabIndex={-1}>
             <ListBox ref={list} label={w.results} groups={groups} value={open} onChange={openPart} activation="manual" descriptionLines={2}
               onLeaveStart={() => field.current?.focus()}
               rowAction={{ actionLabel: w.actions, children: () => <MenuItem id="connections">{w.connections}</MenuItem> }} />

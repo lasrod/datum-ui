@@ -342,6 +342,20 @@ function RowActionDemo() {
   );
 }
 
+/** A group that shows more, in a list that selects as the arrows move: the row that comes stands where the option did. */
+function MoreDemo() {
+  const [value, setValue] = useState<string | null>('r1');
+  const [shown, setShown] = useState(2);
+  return (
+    <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem' }} data-list-more="">
+      <ListBox label="Reviews" value={value} onChange={setValue} groups={[{
+        id: 'all', heading: 'All reviews', count: 6, items: Array.from({ length: shown }, (_, i) => ({ value: `r${i + 1}`, label: `Review R${i + 1}` })),
+        more: shown < 6 ? { label: 'Show 2 more', onMore: () => setShown((n) => n + 2) } : undefined,
+      }]} />
+    </div>
+  );
+}
+
 /** Commands on some rows only: a context has none, so no "⋯" and no Tab stop, and its text still ends where the others do. */
 function RowActionWhenDemo() {
   const locale = useCopy().lang.locale === 'ja' ? 'ja' : 'en';
@@ -446,6 +460,9 @@ export function ListSpecimen({ fixture = 'reference' }: { fixture?: 'reference' 
         <div className="wb-examples">
           <Example caption="A thousand rows, none left out">
             <LongListDemo />
+          </Example>
+          <Example caption="More of a group, in a list that selects by itself">
+            <MoreDemo />
           </Example>
         </div>
       ) : null}

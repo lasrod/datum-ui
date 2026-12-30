@@ -1,6 +1,6 @@
 import { useCallback, useId, useRef, type ChangeEvent, type ComponentPropsWithRef, type ReactNode, type Ref } from 'react';
 import { mergeProps, useFocusRing } from 'react-aria';
-import { assignRef, cx, ids, useUnavailableWarning } from '../../internal';
+import { assignRefs, cx, ids, useUnavailableWarning } from '../../internal';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
 
 type RadioProps = Omit<ComponentPropsWithRef<'input'>, 'type'> & {
@@ -45,14 +45,8 @@ export function Radio({
   const { focusProps, isFocusVisible } = useFocusRing();
   const row = useRef<HTMLDivElement>(null);
   const own = useRef<HTMLInputElement>(null);
-  const setRef = useCallback((node: HTMLInputElement | null) => {
-    own.current = node;
-    assignRef(ref, node);
-  }, [ref]);
-  const setRow = useCallback((node: HTMLDivElement | null) => {
-    row.current = node;
-    assignRef(rowRef, node);
-  }, [rowRef]);
+  const setRef = useCallback((node: HTMLInputElement | null) => assignRefs(node, own, ref), [ref]);
+  const setRow = useCallback((node: HTMLDivElement | null) => assignRefs(node, row, rowRef), [rowRef]);
   const auto = useId();
   const inputId = id ?? auto;
   const descriptionId = `${inputId}-description`;

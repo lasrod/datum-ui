@@ -33,6 +33,18 @@ describe('SearchField', () => {
     expect(c.onSearch.mock.calls).toEqual([['G'], ['G4']]);
   });
 
+  it('does each key once while it is held, and keeps the held key from the page', () => {
+    const c = calls();
+    const outside = vi.fn();
+    render(<div onKeyDown={(event) => { if (event.key === 'Escape') outside(); }}><Demo start="G4" {...c} /></div>);
+    for (const key of ['Enter', 'ArrowDown', 'Escape']) {
+      expect(fireEvent.keyDown(box(), { key })).toBe(false);
+      expect(fireEvent.keyDown(box(), { key, repeat: true })).toBe(false);
+    }
+    expect([c.onSubmit, c.onMoveToResults, c.onEscape].map((each) => each.mock.calls.length)).toEqual([1, 1, 1]);
+    expect(outside).not.toHaveBeenCalled();
+  });
+
   it('submits the text now in the field with Enter, goes to the results with ↓ and leaves with Escape, keeping the text', async () => {
     const user = userEvent.setup();
     const c = calls();

@@ -1,5 +1,5 @@
 import { useCallback, useId, useLayoutEffect, useRef, type ComponentPropsWithRef, type MouseEvent, type ReactNode } from 'react';
-import { assignRef, cx, isRtl } from '../../internal';
+import { assignRefs, cx, isRtl } from '../../internal';
 import { useRootLang } from '../../DatumRoot';
 import { ReferenceLink } from '../../components/subject-commit-and-reference/SubjectCommitAndReference';
 
@@ -22,10 +22,7 @@ export type TableListProps = Omit<ComponentPropsWithRef<'span'>, 'role'> & {
  */
 export function TableList({ marks, className, children, ref, ...rest }: TableListProps) {
   const own = useRef<HTMLSpanElement | null>(null);
-  const setRef = useCallback((node: HTMLSpanElement | null) => {
-    own.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setRef = useCallback((node: HTMLSpanElement | null) => assignRefs(node, own, ref), [ref]);
   useLayoutEffect(() => {
     const list = own.current;
     if (list) return watchList(list);

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
-import { assignRef, cx, ids, textOf, useUnavailableWarning } from '../../internal';
+import { assignRefs, cx, ids, textOf, useUnavailableWarning } from '../../internal';
 import { useRootLang } from '../../DatumRoot';
 import { LanguageLabel, langOf, languageDetail, spokenLanguage, type LanguageProps } from './language';
 import { Menu } from '../../components/menu/Menu';
@@ -395,10 +395,7 @@ function CommandButton({
 }: ComponentPropsWithRef<'button'> & { unavailable?: boolean; reason?: string }) {
   const labelId = useContext(FieldContext);
   const own = useRef<HTMLButtonElement>(null);
-  const setRef = useCallback((node: HTMLButtonElement | null) => {
-    own.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setRef = useCallback((node: HTMLButtonElement | null) => assignRefs(node, own, ref), [ref]);
   const reasonId = useId();
   const why = unavailable && reason ? reason : undefined;
   useUnavailableWarning('FieldCommand', unavailable, !!reason || !!describedBy);
@@ -441,10 +438,7 @@ export function FieldAction({
 }: FieldActionProps) {
   const labelId = useContext(FieldContext);
   const own = useRef<HTMLButtonElement>(null);
-  const setRef = useCallback((node: HTMLButtonElement | null) => {
-    own.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setRef = useCallback((node: HTMLButtonElement | null) => assignRefs(node, own, ref), [ref]);
   const reasonId = useId();
   const why = unavailable && reason ? reason : undefined;
   useUnavailableWarning('FieldAction', unavailable, !!reason || !!describedBy);

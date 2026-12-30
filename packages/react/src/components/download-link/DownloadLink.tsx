@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, type ComponentPropsWithRef, type KeyboardEvent, type ReactNode } from 'react';
-import { assignRef, cx, ids, textOf, useUnavailableWarning } from '../../internal';
+import { assignRefs, cx, ids, textOf, useUnavailableWarning } from '../../internal';
 import type { ButtonVariant } from '../button/Button';
 import { ReasonTip } from '../unavailable-with-a-reason/Reason';
 
@@ -61,10 +61,7 @@ export function DownloadLink({
   ...rest
 }: DownloadLinkProps) {
   const own = useRef<HTMLAnchorElement>(null);
-  const setRef = useCallback((node: HTMLAnchorElement | null) => {
-    own.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setRef = useCallback((node: HTMLAnchorElement | null) => assignRefs(node, own, ref), [ref]);
   const id = useId();
   const why = unavailable && reason ? reason : undefined;
   useUnavailableWarning('DownloadLink', unavailable, !!reason || !!describedBy);

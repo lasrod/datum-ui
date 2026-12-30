@@ -5,10 +5,25 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
 
-/** Gives a node to a ref of either kind: a component that needs its own ref keeps the caller's too. */
-export function assignRef<T>(ref: ((node: T | null) => unknown) | { current: T | null } | null | undefined, node: T | null) {
-  if (typeof ref === 'function') ref(node);
-  else if (ref) ref.current = node;
+type AnyRef<T> = ((node: T | null) => unknown) | { current: T | null } | null | undefined;
+
+/** Gives a node to a ref of either kind, and returns what undoes it: the ref's own cleanup, or null given to it. */
+function assignRef<T>(ref: AnyRef<T>, node: T | null): () => void {
+  if (typeof ref === 'function') {
+    const cleanup = ref(node);
+    return typeof cleanup === 'function' ? () => { cleanup(); } : () => { ref(null); };
+  }
+  if (ref) ref.current = node;
+  return () => { if (ref) ref.current = null; };
+}
+
+/**
+ * Gives one node to several refs: a component that needs its own ref keeps the caller's too. Return what it returns from
+ * the ref callback, so that React runs it as the node goes: with a cleanup, React does not call the callback with null.
+ */
+export function assignRefs<T>(node: T | null, ...refs: Array<AnyRef<T>>): () => void {
+  const undo = refs.map((ref) => assignRef(ref, node));
+  return () => { for (const each of undo) each(); };
 }
 
 /** A space-separated id list for `aria-describedby`, or undefined when there is none. */

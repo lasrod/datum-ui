@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, type ComponentPropsWithRef, type KeyboardEvent, type ReactNode } from 'react';
-import { assignRef, cx, ids, isComposing } from '../../internal';
+import { assignRefs, cx, ids, isComposing } from '../../internal';
 import { FieldMessage, useSaidError } from '../field/Field';
 import { typeOver } from '../field/Suggestions';
 import { Tooltip } from '../tooltip/Tooltip';
@@ -38,8 +38,8 @@ export type SearchFieldProps = OwnProps & Omit<ComponentPropsWithRef<'input'>, k
  * results are a list of their own and not a popup that completes the text. A magnifier at its start, and, while there is
  * text, a × that empties it and keeps the focus. The × is no Tab stop: the keys empty the field as any text.
  *
- * Enter calls `onSubmit`, ↓ `onMoveToResults` and Escape `onEscape`, each only where given and with no modifier. All
- * belong to an input method while it composes, with the Enter that ends it. `onKeyDown` comes first, and one it prevents
+ * Enter calls `onSubmit`, ↓ `onMoveToResults` and Escape `onEscape`, each only where given and with no modifier, once
+ * while it is held. All belong to an input method while it composes, with the Enter that ends it. `onKeyDown` comes first, and one it prevents
  * does nothing here. The other props, and `ref`, are the `<input>`'s: `aria-controls` names the results.
  */
 export function SearchField({
@@ -51,10 +51,7 @@ export function SearchField({
   const messageId = `${inputId}-message`;
   const [said, unsay] = useSaidError(error, inputId, messageId);
   const field = useRef<HTMLInputElement>(null);
-  const setField = useCallback((node: HTMLInputElement | null) => {
-    field.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setField = useCallback((node: HTMLInputElement | null) => assignRefs(node, field, ref), [ref]);
   const composing = useRef(false);
   // The text searched for as a composition ended, until the browser is done with that event: Firefox may still send the
   // same text as input after it.
@@ -75,11 +72,11 @@ export function SearchField({
       if (!event.repeat) onSubmit(event.currentTarget.value);
     } else if (event.key === 'ArrowDown' && onMoveToResults) {
       event.preventDefault();
-      onMoveToResults();
+      if (!event.repeat) onMoveToResults();
     } else if (event.key === 'Escape' && onEscape) {
       event.preventDefault();
       event.stopPropagation();
-      onEscape();
+      if (!event.repeat) onEscape();
     }
   };
 

@@ -66,6 +66,48 @@ export default async function resultsChecks({ open, hash, check, engine }) {
       now[shown.length - 1].startsWith((await focused(page)).slice(0, 2)) && !shown.includes(now[shown.length - 1]) && (await opened()) === '6 G7', `${await focused(page)} ${now.length} of ${shown.length}`);
     await page.context().close();
   }
+  {
+    // The results scroll: Tab passes from the (?) to a row, not to the scroller (Firefox), and a changed text starts over.
+    const page = await open(hash({ page: 'compositions' }));
+    const demo = page.locator('[data-find-demo]').first();
+    const field = demo.getByRole('searchbox');
+    await field.fill('a');
+    const opens = demo.getByRole('option', { name: /^Show \d more$/ });
+    while (await opens.count()) {
+      const count = await demo.getByRole('option').count();
+      await opens.first().click();
+      await page.waitForFunction((n) => document.querySelector('[data-find-demo]').querySelectorAll('[role="option"]').length !== n, count);
+    }
+    const scrolls = await demo.locator('.wb-find-results').evaluate((el) => el.scrollHeight - el.clientHeight);
+    await field.focus();
+    const stops = [];
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press('Tab');
+      stops.push(await page.evaluate(() => document.activeElement.getAttribute('role') ?? document.activeElement.getAttribute('aria-label') ?? document.activeElement.className));
+    }
+    check('results: what scrolls is no Tab stop of its own', scrolls > 100 && stops.join() === 'About Find,option', `${scrolls} ${stops}`);
+
+    // Home and ↑ show the heading over the first row of a group, not the row alone at the edge.
+    const heading = () => demo.evaluate((el) => {
+      const [box, head] = [el.querySelector('.wb-find-results'), document.activeElement.previousElementSibling].map((node) => node.getBoundingClientRect());
+      return { heading: document.activeElement.previousElementSibling.className, by: Math.round(head.top - box.top) };
+    });
+    await page.keyboard.press('End');
+    await page.keyboard.press('Home');
+    const home = await heading();
+    check('results: Home shows the heading of the first group', home.heading === 'datum-list-heading' && home.by >= 0, JSON.stringify(home));
+
+    await demo.getByRole('option').nth(2).click();
+    await field.focus();
+    await page.keyboard.press('ArrowDown');
+    const same = await demo.getByRole('option').evaluateAll((els) => els.indexOf(document.activeElement));
+    await field.fill('at');
+    const at = await demo.getByRole('option', { selected: true }).count();
+    await page.keyboard.press('ArrowDown');
+    const anew = await demo.getByRole('option').evaluateAll((els) => els.indexOf(document.activeElement));
+    check('results: ↓ goes to the opened row, and after a changed text to the first', same === 2 && at === 1 && anew === 0, `${same} ${at} ${anew}`);
+    await page.context().close();
+  }
   for (const [theme, density, locale, forcedColors] of [
     ['light', 'compact', 'en', 'none'], ['dark', 'touch', 'ja', 'none'], ...(engine === 'webkit' ? [] : [['light', 'compact', 'en', 'active']]),
   ]) {
@@ -80,6 +122,12 @@ export default async function resultsChecks({ open, hash, check, engine }) {
         excerpt: Math.max(...[...el.querySelectorAll('.datum-list-item-description')].map(lines)),
         details: [...el.querySelectorAll('.datum-list-item-detail')].every((node) => inside(node) && getComputedStyle(node).webkitLineClamp === 'none' && getComputedStyle(node).textOverflow !== 'ellipsis'),
         width: Math.round(el.querySelector('.wb-find').getBoundingClientRect().width), list: inside(el.querySelector('.datum-list')),
+        names: [...el.querySelectorAll('.datum-list-item-text > .datum-list-item-label')].every((node) => {
+          node.append(' and a name that goes on for more lines than two in a narrow panel');
+          const whole = node.scrollHeight <= node.clientHeight + 1 && lines(node) > 2;
+          node.lastChild.remove();
+          return whole;
+        }),
         counts: [...el.querySelectorAll('.datum-list-heading')].every((h) => {
           const count = h.querySelector('.datum-list-heading-count').getBoundingClientRect();
           return Math.abs(count.right - (h.getBoundingClientRect().right - parseFloat(getComputedStyle(h).paddingRight))) < 1;
@@ -87,8 +135,8 @@ export default async function resultsChecks({ open, hash, check, engine }) {
         row: Math.min(...[...el.querySelectorAll('[role="option"]')].map((o) => o.getBoundingClientRect().height)),
       };
     });
-    check(`results: at 280px an excerpt has two lines at most, a detail all its text, and nothing is wider than the panel (${mode})`,
-      drawn.width === 280 && drawn.excerpt === 2 && drawn.details && drawn.list && drawn.counts && drawn.row >= (density === 'touch' ? 40 : 24), JSON.stringify(drawn));
+    check(`results: at 280px an excerpt has two lines at most, a name and a detail all their text, and nothing is wider than the panel (${mode})`,
+      drawn.width === 280 && drawn.excerpt === 2 && drawn.details && drawn.names && drawn.list && drawn.counts && drawn.row >= (density === 'touch' ? 40 : 24), JSON.stringify(drawn));
     if (forcedColors === 'active') {
       const bar = (which) => demo.locator(`[role="option"][aria-selected="${which}"]`).first().evaluate((el) => { const s = getComputedStyle(el, '::before'); return s.content === 'none' ? 0 : parseFloat(s.inlineSize); });
       const bars = [await bar('true'), await bar('false')];
@@ -113,6 +161,17 @@ export default async function resultsChecks({ open, hash, check, engine }) {
     const one = await drawn();
     check('list row action: a row with no commands has no ⋯, and the texts end on one line all the same',
       none.length === 0 && one.join() === 'Actions for G7: No hazard named' && before.length === 1 && (await ends()).join() === before.join(), JSON.stringify({ none, one, before }));
+    await page.context().close();
+  }
+  {
+    // A double click on `more`, in a list that selects by itself: the second click is on a row that came there.
+    const page = await open(hash({ page: 'components', view: 'frame', example: 'list', fixture: 'stress' }));
+    const demo = page.locator('[data-list-more]');
+    const chosen = () => demo.getByRole('option', { selected: true }).textContent();
+    const before = [await chosen(), await demo.getByRole('option').count()];
+    await demo.getByRole('option', { name: 'Show 2 more' }).dblclick();
+    const after = [await chosen(), await demo.getByRole('option').count()];
+    check('list more: a double click adds the rows once and opens none of them', after[0] === before[0] && after[1] === before[1] + 2, `${before} | ${after}`);
     await page.context().close();
   }
   {

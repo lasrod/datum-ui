@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type ComponentPropsWithRef, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Focusable, Tooltip as AriaTooltip, TooltipTrigger } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
-import { assignRef, cx } from '../../internal';
+import { assignRefs, cx } from '../../internal';
 import { langOf } from '../../components/field/language';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY, TOOLTIP_OFFSET } from '../../components/tooltip/Tooltip';
 
@@ -128,10 +128,7 @@ export function ExternalLink({
   const anywhere = breakAnywhere ?? children === undefined;
   const root = useOverlayRoot();
   const own = useRef<HTMLAnchorElement | null>(null);
-  const setRef = useCallback((node: HTMLAnchorElement | null) => {
-    own.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setRef = useCallback((node: HTMLAnchorElement | null) => assignRefs(node, own, ref), [ref]);
 
   // Cut: the link reaches past the inline edges of the box that clips it, the nearest ancestor whose
   // overflow is not visible. A truncating table cell shows its own tooltip, so the link adds none there.

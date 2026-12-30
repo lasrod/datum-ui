@@ -2,7 +2,7 @@ import { cloneElement, useCallback, type ComponentProps, type Ref } from 'react'
 import { mergeProps } from 'react-aria/mergeProps';
 import { Focusable, Tooltip as AriaTooltip, TooltipTrigger } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
-import { assignRef } from '../../internal';
+import { assignRefs } from '../../internal';
 import { repeatsName, saysWhy, type Placement } from '../../trigger';
 
 /** One element that accepts a ref and its focus props, usually a DATUM Button. */
@@ -18,10 +18,7 @@ function Undescribed({ child, tip, ref, ...given }: { child: FocusableElement; t
   const props: Record<string, unknown> = { ...given };
   if (repeatsName(child, tip)) delete props['aria-describedby'];
   const own = (child.props as { ref?: Ref<HTMLElement> }).ref;
-  const setRef = useCallback((node: HTMLElement | null) => {
-    assignRef(own, node);
-    assignRef(ref, node);
-  }, [own, ref]);
+  const setRef = useCallback((node: HTMLElement | null) => assignRefs(node, own, ref), [own, ref]);
   return cloneElement(child, { ...mergeProps(props, child.props as object), ref: setRef } as object);
 }
 

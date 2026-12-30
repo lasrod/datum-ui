@@ -13,7 +13,7 @@ export type ListItem<V extends string> = {
    * A second line under the label (decisions/0048, #136), such as a finding's marks. It describes the
    * option (`aria-describedby`) and is not part of its name. With one, the label wraps to two lines at
    * most and the second line to one, each cut with an ellipsis: give the full text elsewhere, such as
-   * in the selected item's details.
+   * in the selected item's details. Over a description of two lines (`descriptionLines`) the label is whole.
    */
   description?: ReactNode;
   /**
@@ -47,6 +47,7 @@ export type ListGroupMore = {
   /** Copy, such as "Show 50 more". */
   label: string;
   /** Give the group more items, then or later; leave `more` out of it once it shows them all. */
+  /** Not called again until the product has rendered the list again, with the rows or, after a failure, without them. */
   onMore: () => void;
 };
 
@@ -66,7 +67,7 @@ type ListBoxCommon<V extends string> = {
   label: string;
   className?: string;
   ref?: Ref<ListBoxHandle<V>>;
-  /** The lines an item's `description` may take before it is cut: 1 by default. For an excerpt, 2. */
+  /** The lines an item's `description` may take before it is cut: 1 by default. For an excerpt, 2, under a label that is never cut. */
   descriptionLines?: 1 | 2;
   /**
    * ↑ on the first available item, in place of going round to the last: for a list under the field it belongs to, whose
@@ -475,6 +476,11 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   const [caret, setCaret] = useState<{ item: V; value: V | null; apart?: boolean } | null>(null);
   // The group whose `more` was pressed and how many items it had, until the first one more is drawn.
   const asked = useRef<{ group: string; count: number } | null>(null);
+  // The groups whose `more` was called since the product last rendered the list: a second press adds nothing. Its next
+  // render, with the rows or without them, ends that. The list's own renders keep the same props.
+  const calling = useRef<{ props: ListBoxProps<V>; groups: string[] }>({ props, groups: [] });
+  // Whether the last single click was on a `more`: the click after it, of a double click, may be on a row that came there.
+  const clickedMore = useRef(false);
   // The option that has the focus, while the focus is in the list (#145). An option that moves to another
   // group is mounted again under that group, and one that goes is removed: either way the browser leaves
   // the focus on the page's body, and the effect below gives it back.
@@ -581,7 +587,9 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     focusRowInView(options()?.[index]);
   };
 
-  useImperativeHandle(props.ref, () => ({
+  // One handle for the list's life, so a `ref` that keeps it in state is set once. Its methods are the latest.
+  const latest = useRef<ListBoxHandle<V>>(null);
+  latest.current = {
     reveal: (wanted) => {
       options()?.[items.findIndex((item) => item.value === wanted)]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     },
@@ -591,7 +599,11 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       land(index);
       return true;
     },
-  }));
+  };
+  useImperativeHandle(props.ref, () => ({
+    reveal: (wanted) => latest.current?.reveal(wanted),
+    focus: (wanted) => latest.current?.focus(wanted) ?? false,
+  }), []);
 
   // Typing a name (#129): the next available item whose label starts with it. The label is read from the
   // page, since it may be any node, without its visually hidden text; never the meta, the second line or a group's heading.
@@ -694,7 +706,10 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       const { group, onMore } = item.more;
       asked.current = { group: group.id, count: group.items.length };
       if (!roves) setCaret({ item: item.value, value, apart: true });
+      const already = calling.current.props === props ? calling.current.groups : [];
+      if (already.includes(group.id)) return;
       onMore();
+      calling.current = { props, groups: [...already, group.id] };
     } else if (props.onAction) props.onAction(item.value);
     else if (roves) props.onChange(item.value);
     else select(item.value);
@@ -750,7 +765,8 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
           // The next letter starts a new name.
           typed.current.text = '';
           // Once per press: the second click of a double click opens nothing more.
-          if ((roves || item.more) && event.detail > 1) return;
+          if (event.detail > 1 && (roves || item.more || clickedMore.current)) return;
+          clickedMore.current = item.more !== undefined;
           press(item);
         }}
       >

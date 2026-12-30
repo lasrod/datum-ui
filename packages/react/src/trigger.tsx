@@ -1,7 +1,7 @@
 import { cloneElement, isValidElement, useCallback, type ComponentProps, type ReactElement, type ReactNode, type Ref, type SyntheticEvent } from 'react';
 import { mergeProps } from 'react-aria/mergeProps';
 import type { Pressable } from 'react-aria-components';
-import { assignRef, textOf } from './internal';
+import { assignRefs, textOf } from './internal';
 
 /*
  * An overlay's trigger: the element it takes, where the overlay opens from it, and a press that opens nothing
@@ -46,10 +46,7 @@ export function Opener({ trigger, tip, ref, ...given }: { trigger: PressableElem
     };
   }
   const own = (trigger.props as { ref?: Ref<HTMLElement> }).ref;
-  const setRef = useCallback((node: HTMLElement | null) => {
-    assignRef(own, node);
-    assignRef(ref, node);
-  }, [own, ref]);
+  const setRef = useCallback((node: HTMLElement | null) => assignRefs(node, own, ref), [own, ref]);
   return cloneElement(trigger, { ...mergeProps(guarded, trigger.props as object), ref: setRef } as object);
 }
 

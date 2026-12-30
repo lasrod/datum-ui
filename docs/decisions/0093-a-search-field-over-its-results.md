@@ -22,7 +22,7 @@ result is open, and has no row menu.
    composition ends. Enter, ↓ and Escape are the input method's, with the Enter WebKit sends after it (key code 229).
 5. **`activation="manual"` on a selection list:** the arrows, Home, End and typing a name move the focus only. Enter,
    Space on its release, or a click calls `onChange`, also for the selected row. `aria-selected` stays on the opened row,
-   which keeps its row menu. When `value` changes from outside the list, the next Tab arrives on that row.
+   which keeps its row menu. When `value` changes while the focus is elsewhere, the next Tab arrives on that row.
 6. **When items go from under the focus**, it stays at that place and does not jump to the opened row, which the person
    had moved away from. Otherwise `decisions/0050` holds.
 7. **`ref` gives `reveal(value)` and `focus(value)`.** Neither selects anything. Both scroll the least distance, so the

@@ -314,6 +314,42 @@ describe('ListBox with more of a group (decisions/0094)', () => {
     expect(onMore).toHaveBeenCalledTimes(1);
   });
 
+  it('chooses nothing with the second click of a double click, on the row that came under the pointer', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Results mode="automatic" total={9} onChange={onChange} />);
+    await user.click(option('Show more'));
+    // The browser counts the clicks at a place, whatever is there now.
+    fireEvent.click(option('Row 3'), { detail: 2 });
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(option('Row 4'));
+    fireEvent.click(option('Row 4'), { detail: 2 });
+    expect(onChange).toHaveBeenLastCalledWith('r4');
+  });
+
+  it('asks once while the rows are awaited, for each group, and again when the product has rendered without them', async () => {
+    const user = userEvent.setup();
+    const [a, b] = [vi.fn(), vi.fn()];
+    const draw = (count = 1) => (
+      <ListBox label="Results" activation="manual" value={null} onChange={() => {}} groups={[
+        { id: 'a', heading: 'A', items: page(0, count), more: { label: 'More of A', onMore: a } },
+        { id: 'b', heading: 'B', items: [{ value: 'z', label: 'Zed' }], more: { label: 'More of B', onMore: b } },
+      ]} />
+    );
+    const { rerender } = render(draw());
+    act(() => option('More of A').focus());
+    await user.keyboard('{Enter}{Enter} ');
+    await user.click(option('More of B'));
+    await user.click(option('More of A'));
+    expect([a, b].map((each) => each.mock.calls.length)).toEqual([1, 1]);
+    // It failed: the same rows again.
+    rerender(draw());
+    await user.click(option('More of A'));
+    expect(a).toHaveBeenCalledTimes(2);
+    rerender(draw(2));
+    expect(option('Row 2')).toHaveFocus();
+  });
+
   it('waits for rows that come later, and takes the focus from no other row or control', async () => {
     const user = userEvent.setup();
     const later: { give?: () => void } = {};
@@ -371,5 +407,24 @@ describe('ListBox with more of a group (decisions/0094)', () => {
     await user.hover(option('Show more'));
     expect(screen.queryByRole('button', { name: /Show more/ })).toBeNull();
     hover.mockRestore();
+  });
+});
+
+describe('ListBox\'s ref', () => {
+  it('is one handle for the list\'s life, with the items as they are now, so it may be kept in state', () => {
+    let handle: ListBoxHandle<string> | null = null;
+    function InState({ items }: { items: typeof ITEMS }) {
+      const [list, setList] = useState<ListBoxHandle<string> | null>(null);
+      handle = list;
+      return <ListBox ref={setList} label="Results" value={null} onChange={() => {}} items={items} />;
+    }
+    const { rerender } = render(<InState items={ITEMS.slice(0, 1)} />);
+    const before = handle!;
+    rerender(<InState items={ITEMS} />);
+    expect(handle).toBe(before);
+    let focused = false;
+    act(() => { focused = before.focus('g4'); });
+    expect(focused).toBe(true);
+    expect(option('G4')).toHaveFocus();
   });
 });

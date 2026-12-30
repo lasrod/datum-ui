@@ -654,11 +654,12 @@ What a search found is a `ListBox` under a `SearchField` (`decisions/0093`, `dec
   chooses, again too; the opened row stays selected and keeps its row menu. The default selects as the focus moves.
 - **`onLeaveStart` is ↑ on the first available row:** give the focus back to the field. The `ref` has `focus(value)`, by
   default the selected row or the first, and `reveal(value)`, which only scrolls. Neither selects.
-- **An excerpt has two lines** with `descriptionLines={2}` (`data-description-lines="2"`), ending in an ellipsis. **A
-  `detail` is never cut:** what is missing, and where the item is. The option is described by both, in that order.
+- **An excerpt has two lines** with `descriptionLines={2}` (`data-description-lines="2"`), ending in an ellipsis. The label
+  over it is whole. **A `detail` is never cut:** what is missing, and where the item is. The option is described by both, in that order.
 - **A `count` stands at the heading's end** and is part of the group's name.
 - **`more` is the last option of a group that shows only some of its items.** It is never selected. The focus goes to the
-  first new row when it comes, if it is still on that option. Say how many: "Show 50 more".
+  first new row when it comes, if it is still on that option. A second press before the list is rendered again is
+  ignored; after a failure, render it again. Say how many: "Show 50 more".
 - **Show some 50 rows a group.** Every row is in the page, so a thousand of three lines take most of a second to appear
   (`decisions/0094`).
 

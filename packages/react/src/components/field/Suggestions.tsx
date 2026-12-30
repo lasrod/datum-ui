@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type Ref } from 'react';
 import { Popover as AriaPopover, useLocale } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
-import { assignRef, isComposing, isRtl } from '../../internal';
+import { assignRefs, isComposing, isRtl } from '../../internal';
 import { OVERLAY_OFFSET } from '../../trigger';
 
 /** Puts a text in the field as typing does, so `onChange` hears it and Ctrl+Z takes it back (as `ChoiceField`, #187). */
@@ -145,9 +145,9 @@ export function SuggestInput({ suggestions, labelId, ref, onKeyDown, onBlur, onI
 
 /** One callback for the caller's ref and this component's own. It changes only when the caller's does. */
 function useMergedRef(ref: Ref<HTMLInputElement> | undefined, own: (node: HTMLInputElement | null) => void) {
-  const merged = useRef<{ ref: typeof ref; set: (node: HTMLInputElement | null) => void }>(undefined);
+  const merged = useRef<{ ref: typeof ref; set: (node: HTMLInputElement | null) => () => void }>(undefined);
   if (!merged.current || merged.current.ref !== ref) {
-    merged.current = { ref, set: (node) => { own(node); assignRef(ref, node); } };
+    merged.current = { ref, set: (node) => assignRefs(node, own, ref) };
   }
   return merged.current.set;
 }

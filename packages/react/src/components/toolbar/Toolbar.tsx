@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type ComponentPropsWithRef, type FocusEvent, type KeyboardEvent } from 'react';
-import { assignRef, cx, isRtl, nextIndex } from '../../internal';
+import { assignRefs, cx, isRtl, nextIndex } from '../../internal';
 
 const TOOLBAR_ITEMS = '.datum-button:not(:disabled)';
 
@@ -15,10 +15,7 @@ type ToolbarProps = ComponentPropsWithRef<'div'> & {
  */
 export function Toolbar({ label, className, children, onKeyDown, onFocus, ref, ...rest }: ToolbarProps) {
   const own = useRef<HTMLDivElement>(null);
-  const setRef = useCallback((node: HTMLDivElement | null) => {
-    own.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setRef = useCallback((node: HTMLDivElement | null) => assignRefs(node, own, ref), [ref]);
   const lastFocused = useRef<HTMLElement | null>(null);
 
   // Keep exactly one button tabbable: the one last focused, else the first available.
