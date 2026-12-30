@@ -231,12 +231,17 @@ export function Tree<V extends string>({ label, nodes, selected, selectedPart = 
     setTarget(null);
     reach(target.value, target.focus);
   });
-  useImperativeHandle(handle, () => ({
+  // One handle for the tree's life, so a `ref` that keeps it in state is set once. Its method is the latest.
+  const methods = useRef<TreeHandle<V>>(null);
+  methods.current = {
     scrollToRow: (value) => {
       const row = shown(value);
       if (row !== null && !reach(row, false)) setTarget({ value: row, focus: false });
     },
-  }));
+  };
+  useImperativeHandle(handle, () => ({
+    scrollToRow: (value) => methods.current?.scrollToRow(value),
+  }), []);
 
   // If a branch closes over the focused row, focus moves to the branch. If new data removed the
   // row, it moves to its parent if that remains, else to the nearest row that remains, after it

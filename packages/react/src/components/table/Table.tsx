@@ -191,11 +191,16 @@ export function Table<R, K extends string>({
     setTarget(null);
     reach(target.id, target.focus);
   });
-  useImperativeHandle(handle, () => ({
+  // One handle for the table's life, so a `ref` that keeps it in state is set once. Its method is the latest.
+  const methods = useRef<TableHandle<K>>(null);
+  methods.current = {
     scrollToRow: (id) => {
       if (indexOf.has(id) && !reach(id, false)) setTarget({ id, focus: false });
     },
-  }));
+  };
+  useImperativeHandle(handle, () => ({
+    scrollToRow: (id) => methods.current?.scrollToRow(id),
+  }), []);
 
   // If new data removed the focused row, focus moves to the nearest row that remains, after it
   // and then before it, as they were drawn; else to the Tab stop. Never to <body>.

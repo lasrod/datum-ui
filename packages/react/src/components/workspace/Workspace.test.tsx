@@ -439,6 +439,35 @@ describe('Workspace, for a product\'s View menu', () => {
     expect(onStartView).toHaveBeenLastCalledWith('arguments');
     expect(screen.getByRole('tab', { name: 'Argument navigator' })).toHaveAttribute('aria-selected', 'true');
   });
+
+  it('is one handle for the workspace\'s life, with the layout as it is now, so it may be kept in state (#424)', () => {
+    layoutOf({ root: 1600 });
+    const given = vi.fn();
+    const onChange = vi.fn();
+    function InState() {
+      const [workspace, setWorkspace] = useState<WorkspaceHandle | null>(null);
+      given(workspace);
+      return <Stacked handle={setWorkspace} onChange={onChange} />;
+    }
+    render(<InState />);
+    const first = given.mock.lastCall![0] as WorkspaceHandle;
+    act(() => first.hideView('arguments'));
+    expect(screen.queryByRole('region', { name: 'Argument navigator' })).not.toBeInTheDocument();
+    // The same handle, after the layout changed: it shows what is hidden now.
+    act(() => first.showView('arguments'));
+    expect(onChange).toHaveBeenLastCalledWith({ ...ALL_OPEN, hidden: [] }, { dock: 'start', kind: 'open', view: 'arguments' });
+    expect(screen.getByRole('region', { name: 'Argument navigator' })).toBeInTheDocument();
+    expect(new Set(given.mock.calls.map(([handle]) => handle).filter((handle) => handle !== null)).size).toBe(1);
+  });
+
+  it('gives the handle to a ref that does not change once, over several renders (#424)', () => {
+    layoutOf({ root: 1600 });
+    const given = vi.fn();
+    const { rerender } = render(<Stacked handle={given} />);
+    rerender(<Stacked handle={given} />);
+    rerender(<Stacked handle={given} />);
+    expect(given).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('WorkspaceSizes', () => {
