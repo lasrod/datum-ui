@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find a place</title>
+  <link rel="stylesheet" href="../../fonts/dist/datum-fonts.css">
+  <link rel="stylesheet" href="../dist/datum-ui.css">
+</head>
+<!-- A search field over its results, with no framework (docs/decisions/0093 and 0094). The markup is what React's SearchField,
+     ListBox and MarkedText draw; the keys, the marks and the rest of a long group are this page's script. -->
+<body data-datum data-datum-theme="light" style="max-inline-size: 20rem; background: var(--datum-surface-panel)">
+  <h1 class="datum-heading">Find a place</h1>
+  <div class="datum-field datum-search-field">
+    <label class="datum-visually-hidden" for="find">Find</label>
+    <div class="datum-search-field-row">
+      <div class="datum-input-group">
+        <input id="find" class="datum-input" type="text" role="searchbox" autocomplete="off" enterkeyhint="search"
+          placeholder="A name or a ward" aria-controls="results">
+        <button type="button" class="datum-search-field-clear" tabindex="-1" aria-label="Clear" hidden></button>
+      </div>
+    </div>
+  </div>
+  <p class="datum-meta" role="status" id="count"></p>
+  <div id="results"></div>
+  <p class="datum-meta" id="opened">Nothing opened yet.</p>
+  <script>
+    const PLACES = [
+      ['Shibuya station area', 'The scramble crossing and the station square', 'Shibuya'],
+      ['Yoyogi Park', 'A park beside Harajuku station, with an open-air stage', 'Shibuya'],
+      ['Harajuku station', 'The west exit is beside the park', 'Shibuya'],
+      ['Shinjuku west exit', 'The bus terminal and the station square', 'Shinjuku'],
+      ['Shinjuku Gyoen', 'A garden and park with three gates', 'Shinjuku'],
+      ['Ueno station', 'The park exit leads to the museums', 'Taitō'],
+      ['Umeda', 'Offices round the Osaka station square', 'Kita'],
+    ];
+    const STEP = 3;
+    const field = document.getElementById('find');
+    const clear = document.querySelector('.datum-search-field-clear');
+    const results = document.getElementById('results');
+    let shown = STEP;
+    let open = null;
+    let composing = false;
+
+    const el = (tag, props = {}, ...children) => {
+      const node = document.createElement(tag);
+      for (const [name, value] of Object.entries(props)) node.setAttribute(name, value);
+      node.append(...children);
+      return node;
+    };
+    const marked = (text, word) => {
+      const at = text.toLowerCase().indexOf(word);
+      return at < 0 ? el('span', { class: 'datum-marked-text' }, text)
+        : el('span', { class: 'datum-marked-text' }, text.slice(0, at), el('mark', {}, text.slice(at, at + word.length)), text.slice(at + word.length));
+    };
+    const options = () => [...results.querySelectorAll('[role="option"]')];
+    const goTo = (option) => {
+      if (!option) return;
+      for (const each of options()) each.tabIndex = each === option ? 0 : -1;
+      option.focus({ preventScroll: true });
+      option.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+
+    // Draws the answer. The Tab stop is the opened row where it is there, else the first.
+    function draw() {
+      const word = field.value.trim().toLowerCase();
+      const found = word ? PLACES.filter((place) => place.join(' ').toLowerCase().includes(word)) : [];
+      clear.hidden = !field.value;
+      document.getElementById('count').textContent = word ? (found.length ? `${found.length} found` : 'No match') : '';
+      results.replaceChildren();
+      if (!found.length) return;
+      const group = el('ul', { class: 'datum-list-group', role: 'group', 'aria-labelledby': 'places' },
+        el('li', { class: 'datum-list-heading', role: 'presentation', id: 'places' },
+          el('span', { class: 'datum-list-heading-text' }, 'Places'), ' ', el('span', { class: 'datum-list-heading-count' }, String(found.length))));
+      found.slice(0, shown).forEach(([name, text, ward], i) => {
+        group.append(el('li', { class: 'datum-list-item', role: 'option', 'aria-selected': String(name === open), tabindex: '-1', 'data-name': name,
+          'aria-labelledby': `r${i}-label`, 'aria-describedby': `r${i}-description r${i}-detail` },
+          el('span', { class: 'datum-list-item-text' },
+            el('span', { class: 'datum-list-item-label', id: `r${i}-label` }, marked(name, word)),
+            el('span', { class: 'datum-list-item-description', id: `r${i}-description` }, marked(text, word)),
+            el('span', { class: 'datum-list-item-detail', id: `r${i}-detail` }, `In ${ward}`))));
+      });
+      if (found.length > shown) {
+        group.append(el('li', { class: 'datum-list-item', role: 'option', 'aria-selected': 'false', tabindex: '-1', 'data-more': '' },
+          el('span', { class: 'datum-list-item-label' }, `Show ${Math.min(STEP, found.length - shown)} more`)));
+      }
+      results.append(el('div', { class: 'datum-list', role: 'listbox', 'aria-label': 'Results', 'data-activation': 'manual', 'data-description-lines': '2' }, group));
+      (results.querySelector('[aria-selected="true"]') ?? options()[0]).tabIndex = 0;
+    }
+
+    function press(option) {
+      if (option.hasAttribute('data-more')) {
+        // The focus goes to the first new row, where the option stood.
+        const at = options().indexOf(option);
+        shown += STEP;
+        draw();
+        goTo(options()[at]);
+        return;
+      }
+      open = option.dataset.name;
+      for (const each of options()) each.setAttribute('aria-selected', String(each === option));
+      goTo(option);
+      document.getElementById('opened').textContent = `Opened ${open}: nothing is behind it here.`;
+    }
+
+    field.addEventListener('compositionstart', () => { composing = true; });
+    field.addEventListener('compositionend', () => { composing = false; shown = STEP; draw(); });
+    field.addEventListener('input', () => {
+      clear.hidden = !field.value;
+      if (composing) return;
+      shown = STEP;
+      draw();
+    });
+    field.addEventListener('keydown', (event) => {
+      // An input method's keys are its own, with the Enter WebKit sends after it (key code 229).
+      if (composing || event.isComposing || event.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === 'Enter' && options()[0]) press(options()[0]), field.focus();
+      else if (event.key === 'ArrowDown' && options()[0]) goTo(results.querySelector('[aria-selected="true"]') ?? options()[0]);
+      else return;
+      event.preventDefault();
+    });
+    clear.addEventListener('mousedown', (event) => event.preventDefault());
+    clear.addEventListener('click', () => { field.value = ''; draw(); field.focus(); });
+    results.addEventListener('click', (event) => {
+      const option = event.target.closest('[role="option"]');
+      if (option) press(option);
+    });
+    results.addEventListener('keydown', (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const all = options();
+      const at = all.indexOf(document.activeElement);
+      if (at < 0) return;
+      if (event.key === 'ArrowUp' && at === 0) field.focus();
+      else if (event.key === 'ArrowUp') goTo(all[at - 1]);
+      else if (event.key === 'ArrowDown') goTo(all[(at + 1) % all.length]);
+      else if (event.key === 'Home') goTo(all[0]);
+      else if (event.key === 'End') goTo(all.at(-1));
+      else if (event.key === 'Enter' || event.key === ' ') { if (!event.repeat) press(all[at]); } else return;
+      event.preventDefault();
+    });
+  </script>
+</body>
+</html>

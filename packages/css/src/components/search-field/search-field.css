@@ -1,0 +1,145 @@
+/* Search field (decisions/0093): a text to search for, over a list of results that stays. A field's input group
+ * (field.css) with a magnifier at its start and, while there is text, a button that empties it at its end. The label is
+ * hidden and is the name. role="searchbox" on a text input: type="search" empties on Escape in some browsers and draws
+ * a button of its own. Not a combobox: the results are a list of their own (list.css), named in aria-controls.
+ *
+ *   <div class="datum-field datum-search-field">
+ *     <label class="datum-visually-hidden" for="find">Find</label>
+ *     <div class="datum-search-field-row">
+ *       <div class="datum-input-group">
+ *         <input id="find" class="datum-input" type="text" role="searchbox" autocomplete="off" enterkeyhint="search"
+ *           placeholder="Identifier or words" aria-controls="results">
+ *         <button type="button" class="datum-search-field-clear" tabindex="-1" aria-label="Clear" hidden></button>
+ *       </div>
+ *     </div>
+ *   </div>
+ *
+ * The page shows the button while there is text, empties the field with it and gives the focus back to the field, and
+ * handles the keys: Enter, the arrow down to the results, and Escape, none while an input method composes (isComposing, or
+ * key code 229). A toggletip goes after the input group, in the row. A message goes after the row, as in any field. */
+@layer datum.components {
+  .datum-search-field-row {
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  .datum-search-field-row > .datum-input-group {
+    position: relative;
+    flex: 1 1 auto;
+  }
+
+  /* Lucide's search (ISC licence, quoted in toggletip.css), at stroke 1.5. Over the input's own padding and out of the
+     pointer's way, so a press on it is a press on the input. */
+  .datum-search-field .datum-input-group::before {
+    --_datum-glyph-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+    content: "";
+    position: absolute;
+    inset-block-start: calc(50% - var(--datum-icon-size-small) / 2);
+    inset-inline-start: var(--datum-space-8);
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-icon-size-small);
+    background: var(--datum-text-secondary);
+    mask: var(--_datum-glyph-search) center / contain no-repeat;
+    pointer-events: none;
+  }
+
+  .datum-search-field .datum-input {
+    padding-inline-start: calc(2 * var(--datum-space-8) + var(--datum-icon-size-small));
+  }
+
+  .datum-search-field .datum-input-group:has(.datum-input:disabled)::before {
+    background: var(--datum-text-disabled);
+  }
+
+  /* As a list row's action (list.css): quiet at rest, Lucide's x at 16px in a chip 2px round it. It is as wide as the
+     field is high, so its glyph is as far from the end as the magnifier is from the start. It reaches over the field's
+     border, so it is 24px square also where a product makes its controls 24px high (WCAG 2.5.8). */
+  .datum-search-field-clear {
+    --_datum-glyph-clear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E");
+    --_glyph: var(--datum-icon-size-small);
+    --_chip: calc(var(--_glyph) + 2 * var(--datum-optical-offset-2));
+
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    inline-size: max(var(--datum-control-height), var(--datum-space-24));
+    margin: calc(-1 * var(--datum-stroke-structural));
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: var(--datum-text-secondary);
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .datum-search-field-clear[hidden] {
+    display: none;
+  }
+
+  .datum-search-field-clear::before,
+  .datum-search-field-clear::after {
+    content: "";
+    position: absolute;
+    inset-block-start: calc(50% - var(--_size) / 2);
+    inset-inline-start: calc(50% - var(--_size) / 2);
+    inline-size: var(--_size);
+    block-size: var(--_size);
+  }
+
+  .datum-search-field-clear::before {
+    --_size: var(--_chip);
+    z-index: -1;
+    border-radius: var(--datum-radius-control);
+    transition: background-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-search-field-clear::after {
+    --_size: var(--_glyph);
+    background: currentColor;
+    mask: var(--_datum-glyph-clear) center / contain no-repeat;
+  }
+
+  .datum-search-field-clear:is(:hover, :focus-visible) {
+    color: var(--datum-text-primary);
+  }
+
+  .datum-search-field-clear:hover::before {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-search-field-clear:active::before {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-search-field-clear:focus-visible::before {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  /* A mark after the field: its whole hit area is in the row, so it neither covers the button that empties the field nor
+     reaches past the panel the field fills. */
+  .datum-search-field-row > .datum-toggletip {
+    margin-inline: var(--datum-space-4) 0;
+  }
+
+  @media (forced-colors: active) {
+    .datum-search-field .datum-input-group::before,
+    .datum-search-field-clear::after {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+
+    .datum-search-field .datum-input-group:has(.datum-input:disabled)::before {
+      background: GrayText;
+    }
+
+    .datum-search-field-clear:is(:hover, :active)::before {
+      background: none;
+      outline: var(--datum-stroke-structural) solid ButtonText;
+      outline-offset: calc(-1 * var(--datum-stroke-structural));
+    }
+  }
+}

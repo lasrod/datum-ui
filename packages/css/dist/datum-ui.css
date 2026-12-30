@@ -3198,6 +3198,44 @@
     text-underline-offset: var(--datum-optical-offset-1);
   }
 }
+/* Marked text (decisions/0094): a text with the parts a search found in <mark>. The marks are heavier and underlined,
+ * so they show without colour, on any surface and with no fill of their own. Nothing is added to the text: it is read,
+ * and names what it labels, as the plain text is. Keep the spaces in the pieces.
+ *
+ *   <span class="datum-marked-text" lang="en">Pedal <mark>sensor</mark>s, brake control unit</span>
+ *
+ * A mark has the colour of the text it is in. In a list's description or detail, which are secondary, it has the
+ * primary text colour.
+ */
+@layer datum.components {
+  .datum-marked-text > mark {
+    background: none;
+    color: inherit;
+    font-weight: var(--datum-font-weight-semibold);
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--datum-stroke-structural);
+    text-decoration-skip-ink: none;
+    text-underline-offset: var(--datum-optical-offset-2);
+  }
+
+  .datum-list-item:not([aria-disabled="true"]) > .datum-list-item-text > :is(.datum-list-item-description, .datum-list-item-detail) .datum-marked-text > mark {
+    color: var(--datum-text-primary);
+  }
+
+  /* The system's own highlight for a <mark> would be taken for a selection: the underline and the weight say it, in the
+   * system's text colour, as the text round it is. */
+  @media (forced-colors: active) {
+    .datum-marked-text > mark,
+    .datum-list-item:not([aria-disabled="true"]) > .datum-list-item-text > :is(.datum-list-item-description, .datum-list-item-detail) .datum-marked-text > mark {
+      forced-color-adjust: none;
+      color: CanvasText;
+    }
+
+    .datum-list-item[aria-disabled="true"] .datum-marked-text > mark {
+      color: GrayText;
+    }
+  }
+}
 /* Document block: a long text to read, such as a licence, as it was given (decisions/0079). A command or a
  * configuration is a code block (code-block.css), whose lines never wrap.
  *
@@ -4445,6 +4483,27 @@
  *       </span>
  *     </li>
  *
+ * A result of a search (decisions/0094): the description on two lines, with data-description-lines="2" on the list, and a
+ * detail under it that says why the row is there and where it is. The detail wraps and is never cut; the option is
+ * described by both, in order. What was found is in <mark> (marked-text.css). Without a description the detail follows
+ * the label.
+ *
+ *   <div class="datum-list" role="listbox" aria-label="Results" data-activation="manual" data-description-lines="2">
+ *     …
+ *     <li class="datum-list-item" role="option" aria-selected="true" tabindex="0"
+ *         aria-labelledby="c3-label" aria-describedby="c3-description c3-detail">
+ *       <span class="datum-list-item-text">
+ *         <span class="datum-list-item-label" id="c3-label">C3 Braking function</span>
+ *         <span class="datum-list-item-description" id="c3-description"><span class="datum-marked-text" lang="en">Pedal
+ *           <mark>sensor</mark>s, brake control unit</span></span>
+ *         <span class="datum-list-item-detail" id="c3-detail">Lacks: failure · Under G1</span>
+ *       </span>
+ *     </li>
+ *
+ * A list whose selection waits for a press (decisions/0093), where choosing an item does much: data-activation="manual"
+ * on the list. The arrows move the focus only; Enter, Space or a click chooses, the selected item too. The selected
+ * item keeps aria-selected="true" while the focus goes along the others.
+ *
  * Groups under headings in one list (decisions/0048, #137), the WAI-ARIA listbox with grouped
  * options: the list is a <div>, each group a role="group" <ul> named by its heading, the group's
  * first row with role="presentation". A heading is never focusable; the list keeps one Tab stop
@@ -4456,6 +4515,16 @@
  *       <li class="datum-list-item" role="option" aria-selected="true" tabindex="0">…</li>
  *     </ul>
  *   </div>
+ *
+ * How many a group has, at its heading's end, with a space before it so the group's name has the two apart; and, where
+ * it shows only some, an option at its end for more (decisions/0094). It is never aria-selected="true". A press gives the
+ * group more items, and the focus goes to the first new one:
+ *
+ *       <li class="datum-list-heading" role="presentation" id="some"><span class="datum-list-heading-text">Some of the
+ *         words</span> <span class="datum-list-heading-count">21</span></li>
+ *       …
+ *       <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1" data-more>
+ *         <span class="datum-list-item-label">Show 11 more</span></li>
  *
  * A list among headings, text and fields of a padded page or panel (decisions/0059, #141):
  * data-inset lines its labels up with them. The rows reach 8px past the text on each side, so
@@ -4651,6 +4720,26 @@
     white-space: nowrap;
   }
 
+  /* An excerpt (decisions/0094): two lines of the description, wrapping as prose does. */
+  .datum-list[data-description-lines="2"] .datum-list-item-description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-break: strict;
+  }
+
+  /* Why the row is there and where it is: all of it, on as many lines as it needs. */
+  .datum-list-item-detail {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    overflow-wrap: anywhere;
+    line-break: strict;
+  }
+
   /* Groups (decisions/0048): a heading in the section-label role over its items, the space above it
    * the only separation between groups. */
   .datum-list-group {
@@ -4666,6 +4755,22 @@
     line-height: var(--datum-type-metadata-line-height);
     font-weight: var(--datum-font-weight-medium);
     overflow-wrap: anywhere;
+  }
+
+  /* A heading with its count: the count on the heading's first line, at the row's end, as a row's meta is. */
+  .datum-list-heading:has(> .datum-list-heading-count) {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--datum-space-8);
+  }
+
+  .datum-list-heading-text {
+    min-inline-size: 0;
+  }
+
+  .datum-list-heading-count {
+    flex: none;
+    font-variant-numeric: tabular-nums;
   }
 
   /* The list's own 4px is the space above the first heading. */
@@ -4744,6 +4849,18 @@
     background: var(--datum-surface-pressed);
   }
 
+  /* Where the selection waits for a press, the press shows as it does in an action list. So it does on a group's `more`,
+   * in any list. The selected item keeps its own surface, as it does under the pointer. */
+  :is(.datum-list[data-activation="manual"], :where(.datum-list[data-activation="manual"] > .datum-list-group)) > .datum-list-item:is(:active, [data-pressed]):not([aria-disabled="true"], [aria-selected="true"]),
+  .datum-list-item[data-more]:is(:active, [data-pressed]) {
+    background: var(--datum-surface-pressed);
+  }
+
+  /* The rest of a group, as a text action is: it does something, and names no item. */
+  .datum-list-item[data-more] {
+    color: var(--datum-text-link);
+  }
+
   /* Stands for rows a long list does not render (React only, decisions/0043): their height in
    * --datum-list-spacer-size, and nothing else. Never the anchor the browser keeps in place
    * when rows above change height, which must be a row.
@@ -4754,7 +4871,7 @@
   }
 
   .datum-list-item[aria-disabled="true"] > .datum-list-item-meta,
-  .datum-list-item[aria-disabled="true"] > .datum-list-item-text > .datum-list-item-description {
+  .datum-list-item[aria-disabled="true"] > .datum-list-item-text > :is(.datum-list-item-description, .datum-list-item-detail) {
     color: inherit;
   }
 
@@ -7350,6 +7467,151 @@
 
     .datum-review-mark[role="button"]:is(:hover, :active, [aria-expanded="true"]) {
       text-decoration-thickness: calc(2 * var(--datum-stroke-structural));
+    }
+  }
+}
+/* Search field (decisions/0093): a text to search for, over a list of results that stays. A field's input group
+ * (field.css) with a magnifier at its start and, while there is text, a button that empties it at its end. The label is
+ * hidden and is the name. role="searchbox" on a text input: type="search" empties on Escape in some browsers and draws
+ * a button of its own. Not a combobox: the results are a list of their own (list.css), named in aria-controls.
+ *
+ *   <div class="datum-field datum-search-field">
+ *     <label class="datum-visually-hidden" for="find">Find</label>
+ *     <div class="datum-search-field-row">
+ *       <div class="datum-input-group">
+ *         <input id="find" class="datum-input" type="text" role="searchbox" autocomplete="off" enterkeyhint="search"
+ *           placeholder="Identifier or words" aria-controls="results">
+ *         <button type="button" class="datum-search-field-clear" tabindex="-1" aria-label="Clear" hidden></button>
+ *       </div>
+ *     </div>
+ *   </div>
+ *
+ * The page shows the button while there is text, empties the field with it and gives the focus back to the field, and
+ * handles the keys: Enter, the arrow down to the results, and Escape, none while an input method composes (isComposing, or
+ * key code 229). A toggletip goes after the input group, in the row. A message goes after the row, as in any field. */
+@layer datum.components {
+  .datum-search-field-row {
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  .datum-search-field-row > .datum-input-group {
+    position: relative;
+    flex: 1 1 auto;
+  }
+
+  /* Lucide's search (ISC licence, quoted in toggletip.css), at stroke 1.5. Over the input's own padding and out of the
+     pointer's way, so a press on it is a press on the input. */
+  .datum-search-field .datum-input-group::before {
+    --_datum-glyph-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+    content: "";
+    position: absolute;
+    inset-block-start: calc(50% - var(--datum-icon-size-small) / 2);
+    inset-inline-start: var(--datum-space-8);
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-icon-size-small);
+    background: var(--datum-text-secondary);
+    mask: var(--_datum-glyph-search) center / contain no-repeat;
+    pointer-events: none;
+  }
+
+  .datum-search-field .datum-input {
+    padding-inline-start: calc(2 * var(--datum-space-8) + var(--datum-icon-size-small));
+  }
+
+  .datum-search-field .datum-input-group:has(.datum-input:disabled)::before {
+    background: var(--datum-text-disabled);
+  }
+
+  /* As a list row's action (list.css): quiet at rest, Lucide's x at 16px in a chip 2px round it. It is as wide as the
+     field is high, so its glyph is as far from the end as the magnifier is from the start. It reaches over the field's
+     border, so it is 24px square also where a product makes its controls 24px high (WCAG 2.5.8). */
+  .datum-search-field-clear {
+    --_datum-glyph-clear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E");
+    --_glyph: var(--datum-icon-size-small);
+    --_chip: calc(var(--_glyph) + 2 * var(--datum-optical-offset-2));
+
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    inline-size: max(var(--datum-control-height), var(--datum-space-24));
+    margin: calc(-1 * var(--datum-stroke-structural));
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: var(--datum-text-secondary);
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .datum-search-field-clear[hidden] {
+    display: none;
+  }
+
+  .datum-search-field-clear::before,
+  .datum-search-field-clear::after {
+    content: "";
+    position: absolute;
+    inset-block-start: calc(50% - var(--_size) / 2);
+    inset-inline-start: calc(50% - var(--_size) / 2);
+    inline-size: var(--_size);
+    block-size: var(--_size);
+  }
+
+  .datum-search-field-clear::before {
+    --_size: var(--_chip);
+    z-index: -1;
+    border-radius: var(--datum-radius-control);
+    transition: background-color var(--datum-motion-duration-quick) var(--datum-motion-ease-standard);
+  }
+
+  .datum-search-field-clear::after {
+    --_size: var(--_glyph);
+    background: currentColor;
+    mask: var(--_datum-glyph-clear) center / contain no-repeat;
+  }
+
+  .datum-search-field-clear:is(:hover, :focus-visible) {
+    color: var(--datum-text-primary);
+  }
+
+  .datum-search-field-clear:hover::before {
+    background: var(--datum-surface-hover);
+  }
+
+  .datum-search-field-clear:active::before {
+    background: var(--datum-surface-pressed);
+  }
+
+  .datum-search-field-clear:focus-visible::before {
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  /* A mark after the field: its whole hit area is in the row, so it neither covers the button that empties the field nor
+     reaches past the panel the field fills. */
+  .datum-search-field-row > .datum-toggletip {
+    margin-inline: var(--datum-space-4) 0;
+  }
+
+  @media (forced-colors: active) {
+    .datum-search-field .datum-input-group::before,
+    .datum-search-field-clear::after {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+
+    .datum-search-field .datum-input-group:has(.datum-input:disabled)::before {
+      background: GrayText;
+    }
+
+    .datum-search-field-clear:is(:hover, :active)::before {
+      background: none;
+      outline: var(--datum-stroke-structural) solid ButtonText;
+      outline-offset: calc(-1 * var(--datum-stroke-structural));
     }
   }
 }

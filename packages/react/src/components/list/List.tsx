@@ -1,6 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import { focusRowInView } from '../../interaction';
-import { CONTROLS, cx, nextIndex, shownText, shortMeta, textOf } from '../../internal';
+import { CONTROLS, cx, ids, isGiven, nextIndex, shownText, shortMeta, textOf } from '../../internal';
 import { Menu } from '../../components/menu/Menu';
 import type { MenuAnchor } from '../../menuList';
 
@@ -16,6 +16,12 @@ export type ListItem<V extends string> = {
    * in the selected item's details.
    */
   description?: ReactNode;
+  /**
+   * A line under the description, or under the label where there is none, that explains the row, such as why a
+   * search found it and where it is (decisions/0094). It wraps and is never cut. It describes the option after
+   * the description, and is not part of its name.
+   */
+  detail?: ReactNode;
   /** 1-based nesting level for outliner-style indentation. */
   level?: number;
   disabled?: boolean;
@@ -25,12 +31,48 @@ export type ListItem<V extends string> = {
 export type ListGroup<V extends string> = {
   id: string;
   heading: ReactNode;
+  /** How many the group has in all, at the heading's end and in the group's name: "Some of the words 21". */
+  count?: ReactNode;
   items: ReadonlyArray<ListItem<V>>;
+  /** The rest of a long group, from an option at its end, while there is more to show. */
+  more?: ListGroupMore;
+};
+
+/**
+ * The last option of a group that has more items than it shows (decisions/0094). The arrows, Home and End reach it as
+ * any option, and it is never selected: Enter, Space or a click calls `onMore`, and nothing else does. When the items
+ * it asked for arrive, the focus goes from it to the first of them, unless the person has moved on.
+ */
+export type ListGroupMore = {
+  /** Copy, such as "Show 50 more". */
+  label: string;
+  /** Give the group more items, then or later; leave `more` out of it once it shows them all. */
+  onMore: () => void;
+};
+
+/** What a product can ask of a list from outside it, by `ref`. */
+export type ListBoxHandle<V extends string> = {
+  /** Scrolls an item's row into view, the least distance that shows it. It moves neither focus nor selection. */
+  reveal: (value: V) => void;
+  /**
+   * Gives an item the focus and the Tab stop, in view, and selects and opens nothing. With no value, the selected item,
+   * else the first available one. False, and nothing done, where the item is not in the list as drawn, or is unavailable:
+   * after adding items, call it from an effect.
+   */
+  focus: (value?: V) => boolean;
 };
 
 type ListBoxCommon<V extends string> = {
   label: string;
   className?: string;
+  ref?: Ref<ListBoxHandle<V>>;
+  /** The lines an item's `description` may take before it is cut: 1 by default. For an excerpt, 2. */
+  descriptionLines?: 1 | 2;
+  /**
+   * ↑ on the first available item, in place of going round to the last: for a list under the field it belongs to, whose
+   * ↓ came here. A held ↑ stops at the first item, and leaves with the next press.
+   */
+  onLeaveStart?: () => void;
   /**
    * For a list among the headings, text and fields of a padded page or panel: its labels line up with
    * them, and its rows reach 8px past them (decisions/0059). What holds it needs at least 8px of inline
@@ -69,6 +111,13 @@ type ListBoxSelect<V extends string> = ListBoxCommon<V> & {
   value: V | null;
   onChange: (value: V) => void;
   onAction?: never;
+  /**
+   * `manual` where choosing an item does much, such as opening it in another view (decisions/0093): the arrows, Home, End
+   * and typing a name move the focus only, and Enter, Space or a click calls `onChange` with the item, also when it is
+   * the selected one already. The selected item stays marked while the focus goes along the others.
+   * `automatic`, the default: the selection follows the focus.
+   */
+  activation?: 'automatic' | 'manual';
   /** A menu of commands on the selected row, and on the row under the pointer (decisions/0067). */
   rowAction?: ListRowAction<V>;
 };
@@ -81,11 +130,21 @@ type ListBoxAction<V extends string> = ListBoxCommon<V> & {
   onAction: (value: V) => void;
   value?: never;
   onChange?: never;
+  /** An action list's arrows only move already, and it has no selected row. */
+  activation?: never;
   /** Only in a selection list: an action list has no selected row to hold it. */
   rowAction?: never;
 };
 
 type ListBoxProps<V extends string> = ListBoxSelect<V> | ListBoxAction<V>;
+
+/** An item as the list draws it: a group's `more` is an option too, in its place among the items, and never a value. */
+type Row<V extends string> = ListItem<V> & { more?: { group: ListGroup<V>; onMore: () => void } };
+
+/** A group's items and its `more`, in order. */
+const rowsOf = <V extends string>(group: ListGroup<V>): ReadonlyArray<Row<V>> => group.more
+  ? [...group.items, { value: `datum-more:${group.id}` as V, label: group.more.label, more: { group, onMore: group.more.onMore } }]
+  : group.items;
 
 /** How long after a key the next one still adds to the name being typed, as in a `Tree`. */
 const TYPEAHEAD_MS = 500;
@@ -125,7 +184,7 @@ declare const process: { env: { NODE_ENV?: string } };
  * hover, and the buttons' places on their rows, kept as the rows scroll, wrap, resize or are drawn again.
  */
 function useRowAction<V extends string>(
-  rowAction: ListRowAction<V> | undefined, items: ReadonlyArray<ListItem<V>>, value: V | null, list: RefObject<HTMLElement | null>,
+  rowAction: ListRowAction<V> | undefined, items: ReadonlyArray<Row<V>>, value: V | null, list: RefObject<HTMLElement | null>,
 ) {
   const on = rowAction !== undefined;
   const frame = useRef<HTMLDivElement>(null);
@@ -225,7 +284,7 @@ function useRowAction<V extends string>(
     if (!target || target.closest('.datum-list-row-action')) return hover;
     const row = target.closest<HTMLElement>('[role="option"]');
     const item = row && list.current?.contains(row) ? items[Number(row.dataset.index)] : undefined;
-    return item && !item.disabled ? item.value : null;
+    return item && !item.disabled && !item.more ? item.value : null;
   };
   const rehover = useRef(() => {});
   rehover.current = () => {
@@ -339,7 +398,7 @@ function useRowAction<V extends string>(
           if (target.closest('.datum-list-row-action')) return;
           const row = target.closest<HTMLElement>('[role="option"]');
           const item = row && list.current?.contains(row) ? items[Number(row.dataset.index)] : undefined;
-          const next = item && !item.disabled ? item.value : null;
+          const next = item && !item.disabled && !item.more ? item.value : null;
           if (next !== hover) setHover(next);
         }}
         onPointerLeave={() => {
@@ -382,24 +441,34 @@ function useRowAction<V extends string>(
  * has one too, not a Tab stop, which opens that row's menu without selecting it. The row a menu is open for has
  * `data-context-target` while it is open. The list is then in a `.datum-list-frame`, and `className` stays on the list.
  *
+ * `activation="manual"`, in a selection list, is an action list's keys with a selection (decisions/0093): the arrows move
+ * the focus, and Enter, Space or a click chooses, the selected item too. The Tab stop is the item last focused; when
+ * `value` changes while the focus is elsewhere, it is the selected item again. Items that go under the focus leave it on
+ * the item now at their place, not on the selected one, which the person had moved away from.
+ *
  * For an expandable hierarchy use `Tree`; `level` here only
  * indents a flat list.
  */
 export function ListBox<V extends string>(props: ListBoxProps<V>) {
-  const { label, className, inset } = props;
+  const { label, className, inset, descriptionLines = 1, onLeaveStart } = props;
   const groups = props.groups?.filter((group) => group.items.length > 0);
   // Every item in order, across the groups: the keys and the Tab stop work on this.
-  const items: ReadonlyArray<ListItem<V>> = groups ? groups.flatMap((group) => group.items) : props.items ?? [];
+  const items: ReadonlyArray<Row<V>> = groups ? groups.flatMap(rowsOf) : props.items ?? [];
   const action = props.onAction !== undefined;
+  // The arrows move the focus only, and a press acts: an action list, and a selection list with manual activation.
+  const roves = action || props.activation === 'manual';
   const id = useId();
   const ref = useRef<HTMLElement>(null);
-  // An action list's Tab stop: the item last focused, kept when the focus leaves the list (a blur to
-  // another window has no related target, and must not lose it).
+  // The Tab stop where the arrows only move the focus: the item last focused, kept when the focus leaves the list (a
+  // blur to another window has no related target, and must not lose it).
   const [last, setLast] = useState<V | null>(null);
   // A selection list's Tab stop while nothing available is selected, once the focus was given back to an
   // item after its own went (#145), or moved from there by a choice the product has not taken. It holds
-  // only while `value` is what it was then: any new value, the product's own included, ends it.
-  const [caret, setCaret] = useState<{ item: V; value: V | null } | null>(null);
+  // only while `value` is what it was then: any new value, the product's own included, ends it. `apart`: it holds beside
+  // an available selected item too, on what the focus reaches without selecting it (decisions/0094).
+  const [caret, setCaret] = useState<{ item: V; value: V | null; apart?: boolean } | null>(null);
+  // The group whose `more` was pressed and how many items it had, until the first one more is drawn.
+  const asked = useRef<{ group: string; count: number } | null>(null);
   // The option that has the focus, while the focus is in the list (#145). An option that moves to another
   // group is mounted again under that group, and one that goes is removed: either way the browser leaves
   // the focus on the page's body, and the effect below gives it back.
@@ -418,16 +487,16 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   if (caret && caret.value !== value) setCaret(null);
   // An unavailable item holds the Tab stop only when no item is available, so a list that is unavailable for
   // a moment keeps the user's place.
-  const holds = (item: ListItem<V>) => !item.disabled || firstEnabled < 0;
-  const lastIndex = action ? items.findIndex((item) => item.value === last && holds(item)) : -1;
+  const holds = (item: Row<V>) => !item.disabled || firstEnabled < 0;
+  const lastIndex = roves ? items.findIndex((item) => item.value === last && holds(item)) : -1;
   const selectedAvailable = selectedIndex >= 0 && !items[selectedIndex]?.disabled;
-  const caretIndex = !action && !selectedAvailable && caret && caret.value === value
+  const caretIndex = !roves && caret && caret.value === value && (caret.apart || !selectedAvailable)
     ? items.findIndex((item) => item.value === caret.item && holds(item)) : -1;
   // With no available item, the first: the list is still reached and read, and says it is unavailable (#129).
   const first = Math.max(firstEnabled, 0);
-  const focusIndex = action
-    ? (lastIndex >= 0 ? lastIndex : first)
-    : selectedAvailable ? selectedIndex : caretIndex >= 0 ? caretIndex : selectedIndex >= 0 ? selectedIndex : first;
+  const focusIndex = roves
+    ? (lastIndex >= 0 ? lastIndex : selectedAvailable ? selectedIndex : first)
+    : caretIndex >= 0 ? caretIndex : selectedIndex >= 0 ? selectedIndex : first;
 
   // After the items change, give the focus back if the change lost it (#145, decisions/0050): its option
   // was mounted again under another group, removed, or moved and not given back. Only when the focus was in
@@ -441,18 +510,32 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     drawnValue.current = value;
     // A value other than the one the name being typed chose, such as the product's own, ends that choice.
     if (value !== valueBefore && value !== typed.current.chosen) typed.current.chosen = null;
-    if (!was) return;
+    // With manual activation, an item selected from elsewhere is where the next Tab arrives.
+    if (roves && value !== valueBefore && !was) setLast(null);
     const active = document.activeElement;
+    // More items came where a group's `more` stood: the focus goes to the first of them, if it is still on that option
+    // or was lost with it.
+    const waiting = asked.current;
+    const group = waiting ? groups?.find((each) => each.id === waiting.group) : undefined;
+    const added = group?.items[waiting!.count];
+    if (waiting && (added || !group)) asked.current = null;
+    if (added && was?.value === `datum-more:${waiting!.group}` && (!active || active === document.body || active === was.element)) {
+      const at = items.indexOf(added);
+      const open = items.findIndex((item, i) => i >= at && !item.disabled);
+      land(open >= 0 ? open : at);
+      return;
+    }
+    if (!was) return;
     if (active === was.element || (active && active !== document.body)) return;
     held.current = null;
     const index = refocusIndex(items, was.value, before.findIndex((item) => item.value === was.value),
-      action ? -1 : selectedIndex, !action && value !== valueBefore);
+      roves ? -1 : selectedIndex, !roves && value !== valueBefore);
     const item = items[index];
     if (!item) return;
-    // The Tab stop goes with the focus: an action list's is the item focused; a selection list's is the
-    // selected item, or the item the focus is given to when that is another.
-    if (action) setLast(item.value);
-    else if (index !== selectedIndex) setCaret({ item: item.value, value });
+    // The Tab stop goes with the focus: where the arrows only move it, the item focused; else the selected item,
+    // or the item the focus is given to when that is another.
+    if (roves) setLast(item.value);
+    else if (index !== selectedIndex) setCaret({ item: item.value, value, apart: caret?.apart });
     focusRowInView(options()?.[index]);
   });
 
@@ -483,6 +566,27 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
 
   const options = () => ref.current?.querySelectorAll<HTMLElement>('[role="option"]');
 
+  /** Gives an item the focus and the Tab stop, and selects nothing. */
+  const land = (index: number) => {
+    const item = items[index];
+    if (!item) return;
+    if (roves) setLast(item.value);
+    else setCaret(index === selectedIndex ? null : { item: item.value, value, apart: true });
+    focusRowInView(options()?.[index]);
+  };
+
+  useImperativeHandle(props.ref, () => ({
+    reveal: (wanted) => {
+      options()?.[items.findIndex((item) => item.value === wanted)]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    },
+    focus: (wanted) => {
+      const index = wanted !== undefined ? items.findIndex((item) => item.value === wanted) : selectedAvailable ? selectedIndex : firstEnabled;
+      if (!items[index] || items[index].disabled) return false;
+      land(index);
+      return true;
+    },
+  }));
+
   // Typing a name (#129): the next available item whose label starts with it. The label is read from the
   // page, since it may be any node, without its visually hidden text; never the meta, the second line or a group's heading.
   const typed = useRef<{ text: string; at: number; chosen: V | null }>({ text: '', at: 0, chosen: null });
@@ -497,7 +601,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     const names = options();
     for (let i = 0; i < items.length; i++) {
       const index = (start + i) % items.length;
-      if (items[index]?.disabled) continue;
+      if (items[index]?.disabled || items[index]?.more) continue;
       const label = names?.[index]?.querySelector('.datum-list-item-label');
       // A label with nothing but hidden text, beside an icon, is found by that.
       const name = label ? shownText(label).trim() || (label.textContent ?? '').trim() : '';
@@ -513,7 +617,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     // With nothing selected, a selection list's keys start from before the first item, as a native list
     // box's do (#140). Not when the focus was given back to an item after its own went (#145): the keys go
     // on from there.
-    const unselected = !action && selectedIndex < 0 && caretIndex < 0;
+    const unselected = !roves && selectedIndex < 0 && caretIndex < 0;
     // A space within a name being typed is part of it; on its own it is a press.
     if (event.key.length === 1 && (event.key !== ' ' || typing())
       && !(event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing)) {
@@ -524,13 +628,13 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       // A longer name that still fits the item chosen says nothing new: the choice is said once. What this
       // name chose last comes before `value`, which a product may set later.
       const found = items[index]!.value;
-      if (!action && found === (typed.current.chosen ?? value)) focusRowInView(options()?.[index]);
+      if (!roves && !caret?.apart && found === (typed.current.chosen ?? value)) focusRowInView(options()?.[index]);
       else goTo(index);
       typed.current.chosen = found;
       return;
     }
     if (event.key !== 'Shift') typed.current.text = '';
-    if (action && (event.key === 'Enter' || event.key === ' ')) {
+    if (roves && (event.key === 'Enter' || event.key === ' ')) {
       if (!plain(event)) return;
       // Space never scrolls the page. It opens when it comes up, as a button's does: opened on the way
       // down, a dialog the product opens would take the key's release on its first button.
@@ -539,17 +643,22 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       const item = itemAt(event.target);
       if (!item || item.disabled) return;
       setPressed(item.value);
-      if (event.key === 'Enter') props.onAction(item.value);
+      if (event.key === 'Enter') press(item);
       return;
     }
-    if (!action && (event.key === 'Enter' || event.key === ' ')) {
+    if (event.key === 'Enter' || event.key === ' ') {
       // Chooses the focused item when it is not the one chosen already (#148): Tab, then Enter. The event
       // still bubbles, for an action of the product's own; Space never scrolls the page.
       if (!plain(event)) return;
       const item = itemAt(event.target);
-      const chooses = item !== undefined && !item.disabled && item.value !== value;
+      const chooses = item !== undefined && !item.disabled && (item.more !== undefined || item.value !== value);
       if (event.key === ' ' || chooses) event.preventDefault();
-      if (chooses && !event.repeat) select(item.value);
+      if (chooses && !event.repeat) press(item);
+      return;
+    }
+    if (onLeaveStart && event.key === 'ArrowUp' && plain(event) && itemAt(event.target) === items[first]) {
+      event.preventDefault();
+      if (!event.repeat) onLeaveStart();
       return;
     }
     // Down selects the first available item, the one holding the Tab stop, and Up the last (#140).
@@ -560,28 +669,47 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     goTo(index);
   };
 
-  /** Moves the focus to an item, and in a selection list selects it. */
+  /** Moves the focus to an item, and in a selection list that follows the focus selects it. */
   const goTo = (index: number) => {
     const item = items[index];
     if (!item) return;
-    if (action) setLast(item.value);
-    else select(item.value);
+    // Back on the selected item from one that was not selected on the way: nothing new is chosen.
+    if (roves || item.more || (caret?.apart && index === selectedIndex)) {
+      land(index);
+      return;
+    }
+    select(item.value);
     focusRowInView(options()?.[index]);
+  };
+
+  /** What Enter, Space or a click on an item does. */
+  const press = (item: Row<V>) => {
+    if (item.more) {
+      const { group, onMore } = item.more;
+      asked.current = { group: group.id, count: group.items.length };
+      if (!roves) setCaret({ item: item.value, value, apart: true });
+      onMore();
+    } else if (props.onAction) props.onAction(item.value);
+    else if (roves) props.onChange(item.value);
+    else select(item.value);
   };
 
   // A choice from the item the focus was given back to carries that Tab stop to the item chosen, in case
   // the product does not take it; once it does, the new value ends it.
   const select = (chosen: V) => {
     if (action) return;
-    if (caretIndex >= 0) setCaret({ item: chosen, value });
+    if (caretIndex >= 0) setCaret({ item: chosen, value, apart: caret?.apart });
     props.onChange(chosen);
   };
 
-  const option = (item: ListItem<V>, index: number) => {
-    const text = item.description != null && item.description !== false && item.description !== '';
+  const option = (item: Row<V>, index: number) => {
+    const described = isGiven(item.description) && item.description !== '';
+    const detailed = isGiven(item.detail) && item.detail !== '';
+    const text = described || detailed;
     const labelId = text ? `${id}-${index}-label` : undefined;
     const metaId = text && item.meta ? `${id}-${index}-meta` : undefined;
-    const descriptionId = text ? `${id}-${index}-description` : undefined;
+    const descriptionId = described ? `${id}-${index}-description` : undefined;
+    const detailId = detailed ? `${id}-${index}-detail` : undefined;
     const itemLabel = <span className="datum-list-item-label" id={labelId}>{item.label}</span>;
     return (
       // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- a press on the row; its keys are the listbox's, on the option
@@ -591,21 +719,23 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
         className="datum-list-item"
         aria-selected={action ? false : item.value === value}
         aria-disabled={item.disabled || undefined}
-        // With a second line, the name is the label (and meta) alone, and the line its description.
+        // With lines under it, the name is the label (and meta) alone, and the lines its description.
         aria-labelledby={labelId ? [labelId, metaId].filter(Boolean).join(' ') : undefined}
-        aria-describedby={descriptionId}
+        aria-describedby={ids(descriptionId, detailId)}
         data-level={item.level}
         data-index={index}
-        data-pressed={action && pressed === item.value ? '' : undefined}
+        data-more={item.more ? '' : undefined}
+        data-pressed={roves && pressed === item.value ? '' : undefined}
         {...row.optionProps(item)}
         tabIndex={index === focusIndex ? 0 : -1}
         onFocus={(event) => {
           held.current = { element: event.currentTarget, value: item.value };
-          if (action) setLast(item.value);
+          if (!item.more) asked.current = null;
+          if (roves) setLast(item.value);
         }}
-        // An unavailable item in an action list does not take the focus from a click, so the arrows and
+        // Where the arrows only move the focus, an unavailable item does not take it from a click, so they and
         // the Tab stop go on from the item that had it.
-        onMouseDown={action && item.disabled ? (event) => event.preventDefault() : undefined}
+        onMouseDown={roves && item.disabled ? (event) => event.preventDefault() : undefined}
         onClick={(event) => {
           // So is a click, which Enter or Space on the control also makes.
           const at = event.target as Element;
@@ -613,17 +743,17 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
           if (item.disabled) return;
           // The next letter starts a new name.
           typed.current.text = '';
-          if (props.onAction) {
-            // Once per press: the second click of a double click opens nothing more.
-            if (event.detail <= 1) props.onAction(item.value);
-          } else select(item.value);
+          // Once per press: the second click of a double click opens nothing more.
+          if ((roves || item.more) && event.detail > 1) return;
+          press(item);
         }}
       >
         {item.icon}
         {text ? (
           <span className="datum-list-item-text">
             {itemLabel}
-            <span className="datum-list-item-description" id={descriptionId}>{item.description}</span>
+            {described ? <span className="datum-list-item-description" id={descriptionId}>{item.description}</span> : null}
+            {detailed ? <span className="datum-list-item-detail" id={detailId}>{item.detail}</span> : null}
           </span>
         ) : itemLabel}
         {item.meta ? <span className="datum-list-item-meta" id={metaId} {...shortMeta(item.meta)}>{item.meta}</span> : null}
@@ -636,16 +766,16 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     'aria-label': label,
     className: cx('datum-list', className),
     onKeyDown,
-    onKeyUp: action ? (event: KeyboardEvent<HTMLElement>) => {
+    onKeyUp: roves ? (event: KeyboardEvent<HTMLElement>) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       const item = itemAt(event.target);
       const was = pressed;
       setPressed(null);
       // Only the Space that went down on this item, with no modifier, opens it.
-      if (event.key === ' ' && plain(event) && item && !item.disabled && item.value === was) props.onAction?.(item.value);
+      if (event.key === ' ' && plain(event) && item && !item.disabled && item.value === was) press(item);
     } : undefined,
     onBlur: (event: FocusEvent<HTMLElement>) => {
-      if (action) setPressed(null);
+      if (roves) setPressed(null);
       const to = event.relatedTarget as Node | null;
       if (to && ref.current?.contains(to)) return;
       const was = held.current;
@@ -660,6 +790,8 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       });
     },
     'data-action': action ? '' : undefined,
+    'data-activation': roves && !action ? 'manual' : undefined,
+    'data-description-lines': descriptionLines === 2 ? 2 : undefined,
     'data-inset': inset ? '' : undefined,
   };
 
@@ -672,11 +804,17 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
         {groups.map((group, g) => {
           const headingId = `${id}-group-${g}`;
           const first = at;
-          at += group.items.length;
+          const rows = rowsOf(group);
+          at += rows.length;
           return (
             <ul key={group.id} role="group" className="datum-list-group" aria-labelledby={headingId}>
-              <li role="presentation" className="datum-list-heading" id={headingId}>{group.heading}</li>
-              {group.items.map((item, i) => option(item, first + i))}
+              <li role="presentation" className="datum-list-heading" id={headingId}>
+                {isGiven(group.count)
+                  // A space between the two, so the group's name has them apart.
+                  ? <><span className="datum-list-heading-text">{group.heading}</span>{' '}<span className="datum-list-heading-count">{group.count}</span></>
+                  : group.heading}
+              </li>
+              {rows.map((item, i) => option(item, first + i))}
             </ul>
           );
         })}

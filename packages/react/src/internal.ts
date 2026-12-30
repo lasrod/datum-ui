@@ -1,4 +1,5 @@
-import { isValidElement, useEffect, type ReactNode } from 'react';
+import { isValidElement, useEffect, type KeyboardEvent, type ReactNode } from 'react';
+import { MarkedText, type MarkedTextProps } from './components/marked-text/MarkedText';
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -23,11 +24,12 @@ export function shownText(element: Element | DocumentFragment): string {
   return copy.textContent ?? '';
 }
 
-/** A label's words as text, for a name made from them: the strings in it, through its elements. */
+/** A label's words as text, for a name made from them: the strings in it, through its elements, and a `MarkedText`'s pieces. */
 export function textOf(node: ReactNode): string {
   if (node === null || node === undefined || typeof node === 'boolean') return '';
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(textOf).join('');
+  if (isValidElement(node) && node.type === MarkedText) return (node.props as MarkedTextProps).pieces.map((piece) => piece.text).join('');
   if (isValidElement(node)) return textOf((node.props as { children?: ReactNode }).children);
   return '';
 }
@@ -43,6 +45,12 @@ export const isGiven = (description: ReactNode) => description !== undefined && 
 
 /** A control of its own, inside something that takes keys and clicks. */
 export const CONTROLS = 'button, a[href], input, select, textarea';
+
+/**
+ * Whether a key is an input method's: while it composes, and, in WebKit, the Enter that ends the composition, which
+ * comes after `compositionend` with key code 229.
+ */
+export const isComposing = (event: KeyboardEvent) => event.nativeEvent.isComposing || event.keyCode === 229;
 
 export type Orientation = 'horizontal' | 'vertical';
 
