@@ -3,7 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 // dev server. Its helpers come from there, so every check prints and counts as the others do.
 // List with an action (#128, decisions/0047): the arrows move only, Enter, Space or a click opens, a held
 // key opens once, the Tab stop is kept across a lost window focus, and focus is never drawn as a selection.
-export default async function listChecks({ open, hash, check }) {
+export default async function listChecks({ open, hash, check, engine, chromiumOnly }) {
   {
     const page = await open(hash({ page: 'components' }));
     const list = page.locator('[data-list-action-demo]').getByRole('listbox', { name: 'Recent files' });
@@ -561,9 +561,54 @@ export default async function listChecks({ open, hash, check }) {
     check('list row action: its command acts on that row, which is still not selected and no longer marked',
       said.includes('G3: No evidence linked') && after.selected === 'false' && !after.target, `${said} ${JSON.stringify(after)}`);
 
+    // Closed, by a command and by Escape, its menu gives the focus to that row, not to the list's Tab stop elsewhere.
+    const focusAt = () => page.evaluate(() => {
+      const el = document.activeElement;
+      const list = el.closest('[role="listbox"]')?.getBoundingClientRect();
+      const row = el.getBoundingClientRect();
+      return { name: el.getAttribute('role') === 'option' ? el.querySelector('.datum-list-item-label').textContent.slice(0, 2) : el.getAttribute('aria-label') ?? el.tagName, tabindex: el.tabIndex, in: !!list && row.top >= list.top - 0.5 && row.bottom <= list.bottom + 0.5 };
+    });
+    // The Tab stop is drawn after the focus moves, late in WebKit: waited for, up to 2s.
+    const rowLanded = () => page.waitForFunction(() => document.activeElement.matches('[role="option"][tabindex="0"]'), null, { timeout: 2000 }).catch(() => {});
+    await rowLanded();
+    const commanded = await focusAt();
+    await g3.hover();
+    await pointer.click();
+    await page.getByRole('menu', { name: 'Actions for G3: No evidence linked' }).waitFor();
+    await page.keyboard.press('Escape');
+    await rowLanded();
+    const escaped = await focusAt();
+    check('list row action: closing a menu the pointer opened gives its row the focus and the Tab stop',
+      [commanded, escaped].every((f) => f.name === 'G3' && f.tabindex === 0 && f.in), JSON.stringify({ commanded, escaped }));
+
+    // Shift+F10 on a row that is not selected: its menu, from the first item, and back to the row, with its ring.
+    await page.mouse.move(0, 0);
+    for (const key of ['Shift+F10', 'ContextMenu']) {
+      const row = list.getByRole('option', { name: /G9/ });
+      await row.focus();
+      await page.keyboard.press(key);
+      await page.getByRole('menu', { name: 'Actions for G9: Claim is not measurable' }).waitFor();
+      await page.waitForFunction(() => document.activeElement.getAttribute('role') === 'menuitem', null, { timeout: 2000 }).catch(() => {});
+      const inMenu = await page.evaluate(() => {
+        const popover = document.activeElement.closest('.datum-popover');
+        const menu = popover.getBoundingClientRect();
+        const button = document.querySelector('[data-list-row-action-demo] .datum-list-row-action[aria-expanded="true"]').getBoundingClientRect();
+        return { item: document.activeElement.textContent, menus: document.querySelectorAll('.datum-popover[data-trigger="MenuTrigger"]').length, near: Math.min(Math.abs(menu.top - button.bottom), Math.abs(menu.bottom - button.top)), button: button.width };
+      });
+      await page.keyboard.press('Escape');
+      await rowLanded();
+      const back = await focusAt();
+      const ring = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+      const selected = await row.getAttribute('aria-selected');
+      check(`list row action: ${key} opens the focused row's own menu, and Escape goes back to the row`,
+        inMenu.item === 'Hide problems like this' && inMenu.menus === 1 && inMenu.near <= 8 && inMenu.button >= 24 && back.name === 'G9' && back.in && ring === 'solid' && selected === 'false', JSON.stringify({ inMenu, back, ring, selected }));
+    }
+
     // The rows move under a pointer at rest: the row under it now has the hover, not the one it was on (review of #253).
     await list.evaluate((el) => { el.scrollTop = 0; });
     await g3.hover();
+    // Drawn first: WebKit may draw the hover after the scroll is asked for, and the wait below would pass before it.
+    await list.locator('[data-index="0"][data-hover]').waitFor({ timeout: 2000 }).catch(() => {});
     await list.evaluate((el) => { el.scrollTop = 24; });
     // WebKit can take over 300 ms to say that it scrolled; read what is there after two seconds at most.
     await page.waitForFunction(() => !document.querySelector('[data-list-row-action-demo] [role="option"][data-index="0"]').hasAttribute('data-hover'), null, { timeout: 2000 }).catch(() => {});
@@ -589,13 +634,39 @@ export default async function listChecks({ open, hash, check }) {
     await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 2000 }).catch(() => {});
     await page.waitForTimeout(100);
     // Its trigger is hidden once the menu has closed, its row out of view: the focus goes to the list, not the page.
-    const landed = await page.evaluate(() => ({ role: document.activeElement?.getAttribute('role'), body: document.activeElement === document.body }));
-    check('list row action: Escape from a menu whose row is scrolled out puts the focus on the list', landed.role === 'option' && !landed.body, JSON.stringify(landed));
+    const landed = await focusAt();
+    check('list row action: Escape from a menu whose row is scrolled out puts the focus on the row, in view', landed.name === 'Sn' && landed.in, JSON.stringify(landed));
     await list.evaluate((el) => { el.scrollTop = 0; });
 
     const axe = await new AxeBuilder({ page }).include('[data-list-row-action-demo]').include('[data-testid="list-row-action-states"]').analyze();
     check('list row action: axe finds nothing in the list, its actions and the matrix, nested-interactive included',
       axe.violations.length === 0, axe.violations.map((v) => `${v.id}: ${v.nodes.length}`).join(', '));
     await page.context().close();
+  }
+
+  // Under a finger the "⋯" is the only way to a row's commands: at least 48px wide, as high as its row up to 48px, within
+  // the row, and drawn where it was. Firefox and WebKit give Playwright no coarse pointer.
+  for (const [density, example, demo] of [['compact', 'list', '[data-list-row-action-demo]'], ['touch', 'list', '[data-list-row-action-demo]'], ['compact', 'find', '[data-find-demo]']]) {
+    const at = {};
+    for (const touch of [false, true]) {
+      if (touch && engine !== 'chromium') break;
+      const page = await open(hash(example === 'list' ? { page: 'components', view: 'frame', example, density } : { page: 'compositions', density }), touch ? { hasTouch: true, isMobile: true, viewport: { width: 800, height: 900 } } : { viewport: { width: 800, height: 900 } });
+      const box = page.locator(demo).first();
+      await box.getByRole('option').first().click();
+      await page.waitForTimeout(100);
+      at[touch ? 'touch' : 'mouse'] = await box.evaluate((el) => {
+        const button = el.querySelector('.datum-list-row-action:not([data-hover])');
+        const [b, r, list] = [button, el.querySelector('[role="option"][aria-selected="true"]'), el].map((node) => node.getBoundingClientRect());
+        const glyph = getComputedStyle(button, '::after');
+        const n = (v) => Math.round(v * 10) / 10;
+        return { coarse: matchMedia('(pointer: coarse)').matches, width: n(b.width), height: n(b.height), row: n(r.height), within: b.top >= r.top - 0.5 && b.bottom <= r.bottom + 0.5 && b.left >= r.left && b.right <= r.right,
+          glyph: [n(b.left + parseFloat(glyph.left) - list.left), n(b.top + parseFloat(glyph.top) - r.top), n(parseFloat(glyph.width)), n(parseFloat(glyph.height))],
+          hit: [[2, 2], [b.width - 2, b.height - 2]].every(([x, y]) => document.elementFromPoint(b.left + x, b.top + y) === button) };
+      });
+      await page.context().close();
+    }
+    const touched = chromiumOnly('a coarse pointer is emulated in Chromium only');
+    touched(`list row action (${example}, ${density}): under a coarse pointer it is a finger's, within its row, and drawn where it was`,
+      at.touch?.coarse && at.touch.width >= 48 && at.touch.height >= Math.min(at.touch.row, 48) - 0.5 && at.touch.within && at.touch.hit && at.touch.row === at.mouse.row && at.touch.glyph.join() === at.mouse.glyph.join(), JSON.stringify(at));
   }
 }

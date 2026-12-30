@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { MenuTrigger, Popover as AriaPopover, Pressable, useLocale } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
-import { useNextInteraction } from '../../interaction';
+import { isMenuKey, KEY_TO_EVENT_MS, useNextInteraction } from '../../interaction';
 import { isRtl } from '../../internal';
 import { MenuActionContext, MenuLeaveContext, MenuList, type MenuAction } from '../../menuList';
 
@@ -174,13 +174,6 @@ export type ContextMenuTrigger = {
   openAt: (position: ContextMenuPosition, source?: ContextMenuSource, anchor?: Element | null) => void;
   close: () => void;
 };
-
-/** A keyboard's context-menu key, and Shift+F10, which Windows and Linux use for it. */
-const isMenuKey = (event: KeyboardEvent) =>
-  !event.altKey && !event.ctrlKey && !event.metaKey && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'));
-
-/** How long after the menu key a `contextmenu` event still belongs to it. */
-const KEY_TO_EVENT_MS = 1000;
 
 /** What has focus in the element: its active descendant, else its focused child, else itself. */
 function focusIn(element: HTMLElement): Element {

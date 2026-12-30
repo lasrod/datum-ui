@@ -126,6 +126,9 @@
  * Where the pointer can hover, a second one may stand on the row under it, data-hover and tabindex="-1", named for
  * that row: it opens the menu for that row without selecting it. The row has data-hover while the pointer is on
  * the button, so it keeps its hover surface. Under a touch screen's pointer it is not shown.
+ *
+ * Under a coarse pointer the button is 48px wide, and as high as its row up to 48px where the page gives the row's
+ * height, --datum-row-block-size: 40px, on the button; else a one-line row's. What is drawn stays where it is.
  */
 @property --datum-level {
   syntax: "<integer>";
@@ -552,6 +555,21 @@
   @media (hover: none), (pointer: coarse), (pointer: none) {
     .datum-list-row-action[data-hover] {
       display: none;
+    }
+  }
+
+  /* For a finger, whatever the density, the hit area grows: over the end of the row's text, never past the row, so
+     no press on another row reaches it. The chip and the glyph stay where they are, half a list row from its end. */
+  @media (pointer: coarse) {
+    .datum-list-row-action {
+      inline-size: max(var(--datum-list-row-height), var(--datum-space-48));
+      block-size: max(var(--datum-list-row-height), min(var(--datum-row-block-size, 0px), var(--datum-space-48)));
+    }
+
+    .datum-list-row-action::before,
+    .datum-list-row-action::after {
+      inset-inline: auto calc((var(--datum-list-row-height) - var(--_size)) / 2);
+      inline-size: var(--_size);
     }
   }
 

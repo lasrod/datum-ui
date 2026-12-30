@@ -96,7 +96,7 @@ The APG listbox, one Tab stop, with focus following selection in a selection lis
 | Enter, Space (manual activation) | Choose the focused item, the selected one too: Enter once while held, Space on its release. The arrows only move |
 | ↑ on the first item | With `onLeaveStart`, leaves the list for what is before it |
 | Enter, Space on a group's `more` | Asks for more, once until the list is rendered again; the focus goes to the first new row |
-| Shift+F10, the context-menu key | Open a [context menu](context-menu.md) on the focused row, if the product has one |
+| Shift+F10, the context-menu key | Open the focused row's own menu, with a `rowAction`; closing it goes back to the row. Else a [context menu](context-menu.md) on the row, if the product has one |
 | Tab (row action) | From the list to the selected row's "⋯"; Enter opens its menu, Escape returns to it |
 
 Enter and Space with a modifier are left alone. When the items change, the focus stays on its item, also in another
@@ -117,7 +117,9 @@ group; if the item goes, the focus goes to the item now at its place, and only w
   example with `new AxeBuilder({ page }).exclude(…)`; that selector removes the three findings in `vanilla.html` and
   nothing else.
 - **Row action:** a button named for its row ("Actions for Sn1: Evidence is stale"), as its menu is; the row has
-  `aria-expanded` while the menu is open. The context target is visual only.
+  `aria-expanded` while the menu is open. The context target is visual only. The button has
+  `aria-keyshortcuts="Shift+F10"`. The option has not: the attribute is for what activates the element it is on, and
+  it would be read on every row.
 - **Checked so far:** in jsdom, the keys, selection and opening, groups, second lines, typeahead, focus when the items
   change and the row action (`List.test.tsx`). In Chromium, `list.checks.mjs` checks the keys, groups, typeahead,
   forced colours, the context target and the row action, and runs axe on the list, its actions and the matrix; axe runs

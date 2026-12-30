@@ -685,6 +685,12 @@ a screen reader and fails axe's `nested-interactive`, so a (?) that was in a row
   edge, the pressed chip while open; its hit area a list row square.
 - **Where the pointer can hover, the row under it has one too,** not a Tab stop, which opens that row's menu without
   selecting it; the row has `data-context-target` while the menu is open. None on touch.
+- **Shift+F10 and the context-menu key on a row open its menu,** selected or not, from the first item. A row with no
+  commands leaves the key to the product. A product's own context menu on the list still has the right click.
+- **Closed, the menu gives the focus to its row,** which becomes the Tab stop; to the "⋯" where that opened it on the
+  selected row and still shows. If the row has gone, the list's Tab stop takes it, in view.
+- **Under a coarse pointer its hit area is at least 48px wide** and as high as the row up to 48px, at every density.
+  Nothing drawn moves. It reaches over the end of the row's text, not past the row.
 - **A row with no commands has no "⋯"** (`when`), and no Tab stop for one. It keeps the room, so the texts line up.
 - Only a selection list: an action list's rows already open something.
 

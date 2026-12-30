@@ -121,4 +121,82 @@ export default async function menuChecks({ hash, check, open }) {
       one(actions.starts) && one(view.starts) && view.marks.every((d) => d === 'block'), JSON.stringify({ actions, view }));
     await page.context().close();
   }
+
+  // In a window of 320 CSS px (WCAG 1.4.10) a submenu fits on neither side of its item: it lies wholly in the window under
+  // it, and a long item wraps. So it is in a menu, a context menu and a menu bar, which share it, two submenus deep too.
+  const steps = async (page) => {
+    const seen = [];
+    // Every submenu that opens from the one before it.
+    for (let depth = 0; depth < 3; depth += 1) {
+      const count = await page.locator('.datum-popover .datum-menu:visible').count();
+      const item = page.locator('.datum-popover .datum-menu').last().locator('.datum-menu-item[aria-haspopup]').first();
+      if (await item.count() === 0) break;
+      await item.focus();
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction((n) => document.querySelectorAll('.datum-popover .datum-menu').length > n, count, { timeout: 3000 });
+      await page.waitForTimeout(100);
+      seen.push(await page.evaluate(() => {
+        const menus = [...document.querySelectorAll('.datum-popover[data-kind="menu"]:not(.wb-static-overlay)')];
+        const sub = menus.at(-1);
+        const from = menus.at(-2).querySelector('.datum-menu-item[aria-expanded="true"]');
+        // A label longer than the window, in the menu as it is open.
+        const label = sub.querySelector('.datum-menu-item-label');
+        label.append(' and a name that goes on for longer than a window of three hundred and twenty pixels has room for');
+        return new Promise((done) => { setTimeout(() => {
+          const [box, item, text] = [sub, from, label].map((node) => node.getBoundingClientRect());
+          const words = document.createRange();
+          words.selectNodeContents(label);
+          const out = { left: Math.round(box.left), right: Math.round(box.right), top: Math.round(box.top), bottom: Math.round(box.bottom), window: document.documentElement.clientWidth, tall: innerHeight,
+            over: box.top < item.bottom - 1 && box.bottom > item.top + 1 && box.left < item.right && box.right > item.left,
+            wraps: text.height > 30 && words.getBoundingClientRect().right <= box.right && sub.scrollWidth <= sub.clientWidth, focus: sub.contains(document.activeElement) };
+          label.lastChild.remove();
+          done(out);
+        }, 150); });
+      }));
+    }
+    return seen;
+  };
+  const inside = (all, deep) => all.length === deep && all.every((m) => m.left >= 6 && m.right <= m.window - 6 && m.top >= 0 && m.bottom <= m.tall && m.wraps && m.focus && !m.over);
+  for (const [density, locale, dir] of [['compact', 'en', 'ltr'], ['touch', 'ja', 'ltr'], ['compact', 'en', 'rtl']]) {
+    const at = `${density}, ${locale}, ${dir}`;
+    const narrow = { viewport: { width: 320, height: 800 } };
+    let page = await open(hash({ page: 'components', view: 'frame', example: 'menu', density, locale, dir }), narrow);
+    await page.getByRole('button', { name: 'Actions', exact: true }).first().click();
+    const menu = await steps(page);
+    check(`submenu at 320px: a menu's lies in the window, under its item, and wraps (${at})`, inside(menu, 1), JSON.stringify(menu));
+    await page.context().close();
+    page = await open(hash({ page: 'components', view: 'frame', example: 'list', density, locale, dir }), narrow);
+    await page.locator('[data-list-menu-demo] [role="option"]').first().click({ button: 'right' });
+    const context = await steps(page);
+    check(`submenu at 320px: a context menu's does too (${at})`, inside(context, 1), JSON.stringify(context));
+    await page.context().close();
+    page = await open(hash({ page: 'components', view: 'frame', example: 'menu-bar', density, locale, dir }), narrow);
+    await page.getByRole('menubar').first().getByRole('menuitem', { name: 'View' }).click();
+    const bar = await steps(page);
+    check(`submenu at 320px: a menu bar's does too, two deep (${at})`, inside(bar, 2), JSON.stringify(bar));
+    await page.context().close();
+  }
+  // Where it has room on the other side only, it opens there, and its item's mark turns to it.
+  {
+    const page = await open(hash({ page: 'components', view: 'frame', example: 'list' }), { viewport: { width: 640, height: 700 } });
+    await page.locator('[data-list-menu-demo]').evaluate((el) => { el.style.cssText += ';position:fixed;inset-block-start:0;inset-inline-end:0;inline-size:14rem;z-index:1'; });
+    const row = page.locator('[data-list-menu-demo] [role="option"]').first();
+    await row.click({ button: 'right', position: { x: 200, y: 10 } });
+    const item = page.locator('.datum-menu-item[aria-haspopup]').last();
+    const mark = () => item.evaluate((el) => getComputedStyle(el, '::after').rotate);
+    const before = await mark();
+    await item.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(250);
+    const open2 = await page.evaluate(() => {
+      const [menu, sub] = [...document.querySelectorAll('.datum-popover[data-kind="menu"]:not(.wb-static-overlay)')].slice(-2).map((el) => el.getBoundingClientRect());
+      return { left: sub.left >= 0 && Math.abs(sub.right - menu.left) <= 2 };
+    });
+    const turned = await mark();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(250);
+    check('submenu: opened back for want of room, its item\'s mark points there, and turns again as it closes',
+      open2.left && before === '-45deg' && turned === '135deg' && (await mark()) === '-45deg', JSON.stringify({ open2, before, turned }));
+    await page.context().close();
+  }
 }

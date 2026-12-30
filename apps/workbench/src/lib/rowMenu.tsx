@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ContextMenu, MenuItem, MenuSeparator, treeTarget, useContextMenu, type ContextMenuTrigger } from '@assurance-forge/datum-react';
+import { ContextMenu, MenuItem, MenuSeparator, Submenu, treeTarget, useContextMenu, type ContextMenuTrigger } from '@assurance-forge/datum-react';
 
 /**
  * A context menu on the rows of a list or a tree, as a product gives one (#252, decisions/0065): the trigger
@@ -19,7 +19,7 @@ export function useRowMenu(): { triggerProps: ContextMenuTrigger['triggerProps']
       setRow(name);
     },
   });
-  const commands: Record<string, string> = { rename: 'Rename…', duplicate: 'Duplicate', delete: `Delete ${row}` };
+  const commands: Record<string, string> = { rename: 'Rename…', duplicate: 'Duplicate', top: 'Move to the top', end: 'Move to the end', delete: `Delete ${row}` };
   const triggerProps: ContextMenuTrigger['triggerProps'] = {
     ...menu.triggerProps,
     onKeyDown(event) {
@@ -37,6 +37,7 @@ export function useRowMenu(): { triggerProps: ContextMenuTrigger['triggerProps']
         onAction={(id) => setSaid(`Chose ${commands[String(id)] ?? String(id)} for ${row}: nothing is behind it here.`)}>
         <MenuItem id="rename">{commands.rename}</MenuItem>
         <MenuItem id="duplicate">{commands.duplicate}</MenuItem>
+        <Submenu id="move" label="Move to"><MenuItem id="top">The top</MenuItem><MenuItem id="end">The end</MenuItem></Submenu>
         <MenuSeparator />
         <MenuItem id="delete" danger>{commands.delete}</MenuItem>
       </ContextMenu>

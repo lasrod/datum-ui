@@ -1,7 +1,7 @@
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref, type RefObject } from 'react';
-import { focusRowInView } from '../../interaction';
+import { focusRowInView, isMenuKey, KEY_TO_EVENT_MS } from '../../interaction';
 import { CONTROLS, cx, ids, isGiven, nextIndex, shownText, shortMeta, textOf } from '../../internal';
-import { Menu } from '../../components/menu/Menu';
+import { OpenableMenu } from '../../components/menu/Menu';
 import type { MenuAnchor } from '../../menuList';
 
 export type ListItem<V extends string> = {
@@ -191,16 +191,22 @@ declare const process: { env: { NODE_ENV?: string } };
  */
 function useRowAction<V extends string>(
   rowAction: ListRowAction<V> | undefined, items: ReadonlyArray<Row<V>>, value: V | null, list: RefObject<HTMLElement | null>,
+  /** Gives a row the focus and the Tab stop, in view; false when it is gone or unavailable. */
+  landOn: RefObject<(value: V) => boolean>,
 ) {
   const on = rowAction !== undefined;
   const frame = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLButtonElement>(null);
   const second = useRef<HTMLButtonElement>(null);
+  const [openers] = useState(() => ({ main: { current: null as (() => void) | null }, second: { current: null as (() => void) | null } }));
   // The row under a pointer that can hover, when it is available, and where that pointer last was.
   const [hover, setHover] = useState<V | null>(null);
   const pointerAt = useRef<{ x: number; y: number } | null>(null);
-  // The row a menu is open for, and whether it was opened from the row under the pointer.
-  const [opened, setOpen] = useState<{ value: V; hover: boolean } | null>(null);
+  // The row a menu is open for, whether from the second button, on a row that is not selected, and whether by the menu key.
+  const [opened, setOpen] = useState<{ value: V; hover: boolean; key: boolean } | null>(null);
+  // The row whose menu the menu key asked for, until it opens. `byKey` is that menu, until it has given the focus back.
+  const [asked, setAsked] = useState<V | null>(null);
+  const byKey = useRef<V | null>(null);
   // The pointer's row as its menu closes: its button stays until the focus is back from the menu, so it is
   // never lost with the button.
   const [closing, setClosing] = useState<V | null>(null);
@@ -208,7 +214,7 @@ function useRowAction<V extends string>(
   const found = value === null ? undefined : items.find((item) => item.value === value);
   // An unavailable row, or one the product says has no commands, has no action, selected or under the pointer.
   const selected = found && acts(found) ? found : undefined;
-  const pointed = (opened?.hover ? opened.value : null) ?? closing ?? hover;
+  const pointed = (opened?.hover ? opened.value : null) ?? asked ?? closing ?? hover;
   const pointedItem = pointed !== null && pointed !== value ? items.find((item) => item.value === pointed && acts(item)) : undefined;
   // A menu whose trigger is gone, because its row was unselected, selected, removed or made unavailable, is closed:
   // nothing is marked for it and nothing acts on another row.
@@ -226,17 +232,21 @@ function useRowAction<V extends string>(
   const lostWith = (node: HTMLButtonElement) => {
     const had = focused.current === node || node.contains(document.activeElement);
     if (focused.current === node) focused.current = null;
-    if (!(had || node.getAttribute('aria-expanded') === 'true')) return;
-    handBack(node);
+    const wasOpen = node.getAttribute('aria-expanded') === 'true';
+    if (had || wasOpen) handBack(node, wasOpen ? rowOf.current : null);
   };
-  // Once a closing menu has given the focus back: if it found nothing to land on (the trigger gone or hidden), the
-  // list's Tab stop takes it.
-  const handBack = (node: HTMLButtonElement) => {
+  // The row whose menu opened last.
+  const rowOf = useRef<V | null>(null);
+  // Once a closing menu has given the focus back: if it found nothing to land on (the trigger gone or hidden), or, with
+  // `always`, its trigger, which is no place to stay, the row the menu was for takes it. If that has gone, the list's
+  // Tab stop does.
+  const handBack = (node: HTMLButtonElement | null, row: V | null, always = false, then?: () => void) => {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const active = document.activeElement;
-      if (!active || active === document.body || !active.isConnected || (active === node && node.hidden)) {
-        tabStopRef.current()?.focus({ preventScroll: true });
+      if (!active || active === document.body || !active.isConnected || (active === node && (always || node.hidden))) {
+        if (row === null || !landOn.current(row)) focusRowInView(tabStopRef.current());
       }
+      then?.();
     }));
   };
   // One ref function per button for the hook's life, so its cleanup runs when the button goes, not on every render.
@@ -277,6 +287,8 @@ function useRowAction<V extends string>(
       const row = rows.querySelector<HTMLElement>(`[role="option"][data-index="${items.indexOf(item)}"]`);
       button.hidden = false;
       const at = row?.getBoundingClientRect();
+      // Under a coarse pointer it is as high as its row, up to 48px (list.css).
+      if (at) button.style.setProperty('--datum-row-block-size', `${at.height}px`);
       const size = button.offsetHeight;
       const y = at ? at.top + (at.height - size) / 2 : 0;
       button.style.insetBlockStart = `${y - from}px`;
@@ -356,40 +368,86 @@ function useRowAction<V extends string>(
     const name = nameOf(item);
     const act = rowAction?.onAction;
     return (
-      <Menu key={`${pointer ? 'pointer' : 'selected'} ${item.value}`} label={name} tooltip={name} placement="bottom end"
+      <OpenableMenu key={`${pointer ? 'pointer' : 'selected'} ${item.value}`} label={name} tooltip={name} placement="bottom end" opener={pointer ? openers.second : openers.main}
         onAction={act ? (id, anchor) => act(id, item.value, anchor) : undefined}
         onOpenChange={(next) => {
+          const key = byKey.current === item.value;
           if (next) {
-            setOpen({ value: item.value, hover: pointer });
+            rowOf.current = item.value;
+            setAsked(null);
+            setOpen({ value: item.value, hover: pointer, key });
             return;
           }
           setOpen(null);
-          // The selected row's button may be hidden by now, its row scrolled out while the menu was open: the focus
-          // the menu gives back then goes to the list.
+          byKey.current = null;
+          // The selected row's button keeps the focus the menu gives back to it, unless it is hidden by now, its row
+          // scrolled out while the menu was open, or the row had the focus when the menu key opened it.
           if (!pointer) {
-            if (main.current) handBack(main.current);
+            handBack(main.current, item.value, key);
             return;
           }
-          // The pointer's button is not a Tab stop and goes with the pointer: the focus that comes back to it from
-          // the menu goes on to the list.
+          // The second button is not a Tab stop and goes with the pointer: the focus goes on to its row.
           setClosing(item.value);
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            if (second.current && document.activeElement === second.current) tabStop()?.focus({ preventScroll: true });
-            setClosing(null);
-          }));
+          handBack(second.current, item.value, true, () => setClosing(null));
         }}
         trigger={(
           <button type="button" ref={pointer ? tracked.second : tracked.main} className="datum-list-row-action" aria-label={name}
-            data-hover={pointer ? '' : undefined} tabIndex={pointer ? -1 : undefined}
+            aria-keyshortcuts="Shift+F10"
+            data-hover={pointer && asked !== item.value && !(opened?.key && opened.value === item.value) ? '' : undefined} tabIndex={pointer ? -1 : undefined}
             onFocus={(event) => { focused.current = event.currentTarget; }}
             onBlur={(event) => { if (focused.current === event.currentTarget) focused.current = null; }} />
         )}>
         {rowAction?.children(item)}
-      </Menu>
+      </OpenableMenu>
     );
   };
 
+  const hasMenu = (item: Row<V>) => on && !item.more && acts(item);
+  // The menu key's menu opens once its button is drawn and placed, and shown, or it would have no place.
+  const openFrom = (button: HTMLButtonElement | null, open: (() => void) | null) => {
+    if (button) button.hidden = false;
+    open?.();
+  };
+  useEffect(() => {
+    if (asked === null) return;
+    if (second.current && pointedItem?.value === asked) openFrom(second.current, openers.second.current);
+    else byKey.current = null;
+    setAsked(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each ask, with the button of that render
+  }, [asked]);
+  // Some platforms send a `contextmenu` event after the key: it is spent on this menu, so neither the browser's nor the
+  // product's own menu opens over it.
+  const spend = useRef(() => {});
+  useEffect(() => () => spend.current(), []);
+  const spendContextMenu = () => {
+    spend.current();
+    const until = (event: MouseEvent) => {
+      const { pointerType } = event as MouseEvent & { pointerType?: string };
+      if (pointerType) return;
+      event.preventDefault();
+      event.stopPropagation();
+      spend.current();
+    };
+    const timer = setTimeout(() => spend.current(), KEY_TO_EVENT_MS);
+    document.addEventListener('contextmenu', until, true);
+    spend.current = () => {
+      clearTimeout(timer);
+      document.removeEventListener('contextmenu', until, true);
+      spend.current = () => {};
+    };
+  };
+
   return {
+    hasMenu,
+    /** Opens a row's menu for the menu key; false when the row has none. */
+    openByKey: (item: Row<V>): boolean => {
+      if (!hasMenu(item)) return false;
+      spendContextMenu();
+      byKey.current = item.value;
+      if (selected?.value === item.value) openFrom(main.current, openers.main.current);
+      else setAsked(item.value);
+      return true;
+    },
     /** What the list's options take: the row under the pointer's look, and the mark of the row a menu is open for. */
     optionProps: (item: ListItem<V>) => on ? {
       'data-hover': hover === item.value && open?.value !== item.value ? '' : undefined,
@@ -492,7 +550,8 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
   // The item an Enter or Space is pressing, for the pressed look, until the key comes up.
   const [pressed, setPressed] = useState<V | null>(null);
   const value = action ? null : props.value;
-  const row = useRowAction(action ? undefined : props.rowAction, items, value, ref);
+  const landOn = useRef<(wanted: V) => boolean>(() => false);
+  const row = useRowAction(action ? undefined : props.rowAction, items, value, ref, landOn);
   const firstEnabled = items.findIndex((item) => !item.disabled);
   const selectedIndex = items.findIndex((item) => item.value === value);
   // A new value ends the caret for good, so a value cleared again later starts from the first (decisions/0049).
@@ -587,6 +646,13 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     focusRowInView(options()?.[index]);
   };
 
+  landOn.current = (wanted) => {
+    const index = items.findIndex((item) => item.value === wanted);
+    if (!items[index] || items[index].disabled) return false;
+    land(index);
+    return true;
+  };
+
   // One handle for the list's life, so a `ref` that keeps it in state is set once. Its methods are the latest.
   const latest = useRef<ListBoxHandle<V>>(null);
   latest.current = {
@@ -595,9 +661,7 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
     },
     focus: (wanted) => {
       const index = wanted !== undefined ? items.findIndex((item) => item.value === wanted) : selectedAvailable ? selectedIndex : firstEnabled;
-      if (!items[index] || items[index].disabled) return false;
-      land(index);
-      return true;
+      return items[index] !== undefined && landOn.current(items[index].value);
     },
   };
   useImperativeHandle(props.ref, () => ({
@@ -652,6 +716,12 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       return;
     }
     if (event.key !== 'Shift') typed.current.text = '';
+    // The menu key opens the row's own menu, where it has one; else the key is the product's or the browser's.
+    if (isMenuKey(event)) {
+      const item = itemAt(event.target);
+      if (item && (event.repeat ? row.hasMenu(item) : row.openByKey(item))) event.preventDefault();
+      return;
+    }
     if (roves && (event.key === 'Enter' || event.key === ' ')) {
       if (!plain(event)) return;
       // Space never scrolls the page. It opens when it comes up, as a button's does: opened on the way

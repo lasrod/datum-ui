@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { Children, cloneElement, Fragment, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import {
   Header,
   MenuItem as AriaMenuItem,
@@ -11,6 +11,7 @@ import {
   Text,
   Tooltip as AriaTooltip,
   TooltipTrigger,
+  useLocale,
   type Key,
   type Selection,
 } from 'react-aria-components';
@@ -46,19 +47,39 @@ type MenuProps = {
  * Escape closes and returns focus to the trigger. Not for navigation or for
  * choosing a form value; use links or a select for those.
  */
-export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAction, onOpenChange, children }: MenuProps) {
+export function Menu(props: MenuProps) {
+  return <OpenableMenu {...props} />;
+}
+
+/**
+ * `Menu`, which a component of DATUM's own can also open from a key it hears elsewhere, such as a list's row: `opener`
+ * is set to what does it, as Enter on the trigger would, with the focus on the first item.
+ */
+export function OpenableMenu({ label, trigger, tooltip, placement = 'bottom start', onAction, onOpenChange, opener, children }: MenuProps & { opener?: RefObject<(() => void) | null> }) {
   const root = useOverlayRoot();
   const triggerRef = useRef<HTMLElement>(null);
   useInputTracking();
   const action = useMemo(() => ({ onAction, anchor: () => triggerRef.current }), [onAction]);
   const [open, setOpen] = useState(false);
+  const [called, setCalled] = useState(false);
   const told = useRef(onOpenChange);
   told.current = onOpenChange;
   const change = (next: boolean) => {
     setOpen(next);
+    if (!next) setCalled(false);
     quietFocusReturn(next);
     told.current?.(next);
   };
+  useLayoutEffect(() => {
+    if (!opener) return undefined;
+    opener.current = () => {
+      // The menu gives the focus back to what had it as it opened.
+      triggerRef.current?.focus({ preventScroll: true });
+      setCalled(true);
+      change(true);
+    };
+    return () => { opener.current = null; };
+  }, [opener]);
   // A trigger that becomes unavailable or loading while its menu is open closes it, and the focus goes back to
   // it, where its reason is read: its commands were offered for a state that has gone (#245). Read from the
   // element, as `Opener` reads it, so a product's own trigger counts too. Only a change after the menu opened
@@ -94,7 +115,7 @@ export function Menu({ label, trigger, tooltip, placement = 'bottom start', onAc
           </TooltipTrigger>
         ) : <Pressable ref={triggerRef}><Opener trigger={trigger} /></Pressable>}
         <AriaPopover {...root} className="datum-popover" data-kind="menu" placement={placement} offset={OVERLAY_OFFSET}>
-          <MenuList label={label}>{children}</MenuList>
+          <MenuList label={label} autoFocus={called ? 'first' : undefined}>{children}</MenuList>
         </AriaPopover>
       </MenuTrigger>
       </MenuLeaveContext.Provider>
@@ -152,8 +173,9 @@ type MenuItemProps = {
    * Standing text on the item, a line under its name, and its accessible description, read after the
    * name and not as part of it. For a `disabled` item, which takes no focus and so has no other way
    * to say why, or where a product wants the text to stand. An `unavailable` item says why with `reason`.
+   * Text, or text in elements, such as a `<span lang="ja">` round words in another language (WCAG 3.1.2).
    */
-  note?: string;
+  note?: ReactNode;
   /**
    * The note is an address or a path, such as the web address an "Open evidence" item opens: in mono, and
    * breaking between any two characters, so a long one wraps at the menu's widest (24rem, or the window less
@@ -177,6 +199,19 @@ type MenuItemProps = {
   /** Receives where the menu came from, to anchor a consequence of the command. */
   onAction?: (anchor: MenuAnchor | null) => void;
 };
+
+/**
+ * A note's elements with their words drawn from `data-text`, as a plain note is, so none is text in the item (#315). What
+ * a component of the product's draws is not reached, and stays text.
+ */
+function drawn(node: ReactNode): ReactNode {
+  return Children.map(node, (child) => {
+    if (typeof child === 'string' || typeof child === 'number') return <span data-text={child} />;
+    if (!isValidElement<{ children?: ReactNode }>(child) || (typeof child.type !== 'string' && child.type !== Fragment)) return child;
+    const inner = drawn(child.props.children);
+    return child.type === Fragment ? <>{inner}</> : cloneElement(child, { id: undefined } as object, inner);
+  });
+}
 
 export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, disabled, unavailable, textValue, mnemonic, note, noteMono, reason, help, helpVariant = 'info', warningLead = 'Warning:', onAction }: MenuItemProps) {
   const menu = useContext(MenuActionContext);
@@ -232,9 +267,9 @@ export function MenuItem({ id, children, icon, shortcut, keyshortcuts, danger, d
             <MnemonicMark label={text} mnemonic={key} />
             {note ? (
               <span className={cx('datum-menu-item-note', noteMono && 'datum-mono')} data-break={noteMono ? 'anywhere' : undefined}
-                data-text={note} aria-hidden="true" />
+                data-text={typeof note === 'string' ? note : undefined} aria-hidden="true">{typeof note === 'string' ? null : drawn(note)}</span>
             ) : null}
-            {note || hidden ? <span id={textId} className="datum-visually-hidden">{note && hidden ? `${note} ${hidden}` : note || hidden}</span> : null}
+            {note || hidden ? <span id={textId} className="datum-visually-hidden">{note && hidden ? (typeof note === 'string' ? `${note} ${hidden}` : <>{note} {hidden}</>) : note || hidden}</span> : null}
           </span>
           {/* The shortcut is drawn, from data-keys, and said in the item's description and aria-keyshortcuts. Its
               characters are not text in the item, so they are not counted in its visible name, which is the label
@@ -354,6 +389,31 @@ export function MenuSeparator() {
  */
 const SUBMENU_OFFSET = 4;
 const SUBMENU_CROSS_OFFSET = -5;
+/** The distance React Aria keeps an overlay from the window's edges. */
+const WINDOW_EDGE = 12;
+
+/**
+ * What a submenu is placed beside: its item, or, where it fits on neither side of it, as at 320px, a line under the item
+ * from which it lies in the window, over its parent. The item it opened from stays in view above it.
+ */
+function submenuRect(item: DOMRect, size: number, rtl: boolean): { rect: DOMRect; over: boolean } {
+  const width = document.documentElement.clientWidth;
+  const room = size + SUBMENU_OFFSET + WINDOW_EDGE;
+  if (item.right + room <= width || item.left - room >= 0) return { rect: item, over: false };
+  // As far to the side it opens as the window lets it be; one nearly as wide as the window, in its middle.
+  const slack = Math.min(WINDOW_EDGE, Math.max((width - size) / 2, 0));
+  const x = rtl ? slack + size + SUBMENU_OFFSET : width - slack - size - SUBMENU_OFFSET;
+  return { rect: new DOMRect(x, item.bottom - SUBMENU_CROSS_OFFSET, 0, 0), over: true };
+}
+
+/** Tells the item which side its submenu came to, and that it has gone. */
+function SubmenuSide({ side, tell }: { side: string | null; tell: (side: string | null) => void }) {
+  useLayoutEffect(() => {
+    tell(side);
+    return () => tell(null);
+  }, [side, tell]);
+  return null;
+}
 
 type SubmenuProps = {
   id: string;
@@ -371,7 +431,8 @@ type SubmenuProps = {
 
 /**
  * An item that opens a further menu beside it: → or Enter opens it and moves in, ← or Escape
- * returns to the item, and the pointer may cross to it diagonally. Its items report to the
+ * returns to the item, and the pointer may cross to it diagonally. Where it fits on neither side it lies over its
+ * menu, under the item. Its items report to the
  * same `onAction` as the menu's own. Keep to two levels where you can: each is a step further
  * from the command.
  */
@@ -379,14 +440,31 @@ export function Submenu({ id, label, icon, disabled, textValue, mnemonic, childr
   const root = useOverlayRoot();
   const text = textValue ?? (typeof label === 'string' ? label : undefined);
   const key = mnemonicOf(mnemonic);
+  const { direction } = useLocale();
+  const popover = useRef<HTMLElement>(null);
+  const over = useRef(false);
+  const [side, setSide] = useState<string | null>(null);
+  const rtl = direction === 'rtl';
+  const getTargetRect = useCallback((item: Element) => {
+    const at = submenuRect(item.getBoundingClientRect(), popover.current?.offsetWidth ?? 0, rtl);
+    over.current = at.over;
+    return at.rect;
+  }, [rtl]);
   return (
     <SubmenuTrigger>
-      <AriaMenuItem id={id} className="datum-menu-item" isDisabled={disabled} textValue={text} data-mnemonic={key}>
+      <AriaMenuItem id={id} className="datum-menu-item" isDisabled={disabled} textValue={text} data-mnemonic={key}
+        // The mark points where the submenu is: back, where it had no room on the other side.
+        data-opens={side === (rtl ? 'right' : 'left') ? 'start' : undefined}>
         {icon}
         <span className="datum-menu-item-label">{label}<MnemonicMark label={text} mnemonic={key} /></span>
       </AriaMenuItem>
-      <AriaPopover {...root} className="datum-popover" data-kind="menu" offset={SUBMENU_OFFSET} crossOffset={SUBMENU_CROSS_OFFSET}>
-        <MenuList>{children}</MenuList>
+      <AriaPopover {...root} ref={popover} className="datum-popover" data-kind="menu" offset={SUBMENU_OFFSET} crossOffset={SUBMENU_CROSS_OFFSET} getTargetRect={getTargetRect}>
+        {({ placement }) => (
+          <>
+            <MenuList>{children}</MenuList>
+            <SubmenuSide side={over.current ? null : placement} tell={setSide} />
+          </>
+        )}
       </AriaPopover>
     </SubmenuTrigger>
   );

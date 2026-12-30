@@ -8,7 +8,9 @@ for choosing a form value, a select; for a few modes, a segmented control.
 - `.datum-popover[data-kind="menu"]`: the surface, a popover (`popover.css`), at most 24rem wide.
 - `.datum-menu`: the `role="menu"`, named by `aria-label`.
 - `.datum-menu-item`: each `role="menuitem"`, `menuitemcheckbox` or `menuitemradio`; with `aria-haspopup="menu"`
-  it opens a submenu, another `.datum-popover[data-kind="menu"]` beside it.
+  it opens a submenu, another `.datum-popover[data-kind="menu"]` beside it. Where it fits on neither side, as at 320px, it
+  goes under the item, over the menu, wholly in the window. `data-opens="start"` on the item turns its mark, where the
+  submenu had to open back.
 - Inside an item, in order: an icon (`<svg>`, first), `.datum-menu-item-label` with the name, then a
   mnemonic's `.datum-menu-mnemonic` (drawn as "(O)" from `data-key`, after the whole name, `decisions/0073`), and an optional
   `.datum-menu-item-note` under it (drawn from `data-text`, its words a visually hidden description, #315),
@@ -112,7 +114,7 @@ working menus with their script.
 | `MenuItem` `icon`, `shortcut`, `keyshortcuts` | An icon before the label; the shortcut drawn and described; its ARIA form |
 | `MenuItem` `mnemonic`, `Submenu` `mnemonic` | A letter that moves to the item by its physical key; drawn as 開く(O) where the label does not start with it |
 | `MenuItem` `danger`, `disabled`, `unavailable`, `reason` | Destructive; skipped; in reach, with why it cannot be chosen now |
-| `MenuItem` `note`, `noteMono` | Standing text under the name, and its description; mono and breaking anywhere |
+| `MenuItem` `note`, `noteMono` | Standing text under the name, and its description; mono and breaking anywhere. Words in another language go in an element with their `lang` |
 | `MenuItem` `help`, `helpVariant`, `warningLead` | A mark and a text beside the menu (`decisions/0036`) |
 | `MenuSection` `title`, `label`, `selection`, `selected` | A group, its heading, and checkbox or radio items |
 | `Submenu` `label`, `icon`, `disabled` | The item that opens a further menu, which it names |

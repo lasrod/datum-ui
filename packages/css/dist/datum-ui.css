@@ -4577,6 +4577,9 @@
  * Where the pointer can hover, a second one may stand on the row under it, data-hover and tabindex="-1", named for
  * that row: it opens the menu for that row without selecting it. The row has data-hover while the pointer is on
  * the button, so it keeps its hover surface. Under a touch screen's pointer it is not shown.
+ *
+ * Under a coarse pointer the button is 48px wide, and as high as its row up to 48px where the page gives the row's
+ * height, --datum-row-block-size: 40px, on the button; else a one-line row's. What is drawn stays where it is.
  */
 @property --datum-level {
   syntax: "<integer>";
@@ -5003,6 +5006,21 @@
   @media (hover: none), (pointer: coarse), (pointer: none) {
     .datum-list-row-action[data-hover] {
       display: none;
+    }
+  }
+
+  /* For a finger, whatever the density, the hit area grows: over the end of the row's text, never past the row, so
+     no press on another row reaches it. The chip and the glyph stay where they are, half a list row from its end. */
+  @media (pointer: coarse) {
+    .datum-list-row-action {
+      inline-size: max(var(--datum-list-row-height), var(--datum-space-48));
+      block-size: max(var(--datum-list-row-height), min(var(--datum-row-block-size, 0px), var(--datum-space-48)));
+    }
+
+    .datum-list-row-action::before,
+    .datum-list-row-action::after {
+      inset-inline: auto calc((var(--datum-list-row-height) - var(--_size)) / 2);
+      inline-size: var(--_size);
     }
   }
 
@@ -5965,7 +5983,9 @@
  * label-content-name-mismatch on the item.
  *
  * An item with aria-haspopup opens a submenu, and draws the mark that says so; the submenu is
- * another .datum-popover[data-kind="menu"], placed beside the item. An item with
+ * another .datum-popover[data-kind="menu"], placed beside the item. Where it fits on neither side of it, as at 320px,
+ * it goes under the item, over the menu, wholly in the window. data-opens="start" on the item turns its mark, where the
+ * submenu opened back. An item with
  * aria-disabled="true" that keeps a tabindex is unavailable rather than skipped, and says why
  * when it is chosen (decisions/0038). Its reason is its description, visually hidden inside its
  * label, after the name in a span of its own, so the menu keeps its size:
@@ -6011,6 +6031,9 @@
  *       <span class="datum-visually-hidden" id="hide-n">SACM-MULT-001 · 162 problems</span></span>
  *   </div>
  *
+ * Words of a note in another language are in elements with their lang, in both places: the drawn one holds
+ * <span lang="ja"><span data-text="…"></span></span>, and the description <span lang="ja">…</span>.
+ *
  * A note that is an address or a path, such as the web address an item opens, is in mono and breaks
  * between any two characters (data-break="anywhere"), so it is whole, before the item is chosen, and a
  * long one wraps at the menu's widest, 24rem (or the window less 8px each side), rather than widening it:
@@ -6044,6 +6067,12 @@
  * consumer.
  */
 @layer datum.components {
+  /* As wide as its items ask, up to its largest, wherever it is placed: not narrower for the room after its start, which
+     would change as it is placed. */
+  .datum-popover[data-kind="menu"] {
+    inline-size: max-content;
+  }
+
   .datum-menu {
     min-inline-size: 11rem;
     padding: var(--datum-space-4);
@@ -6134,7 +6163,8 @@
 
   /* A note drawn from its data-text: its characters are not text in the item, so a checker does not count
    * them in the item's visible name (#315). The text is said in a visually hidden description. */
-  .datum-menu-item-note[data-text]::before {
+  .datum-menu-item-note[data-text]::before,
+  .datum-menu-item-note [data-text]::before {
     content: attr(data-text);
   }
 
@@ -6207,6 +6237,17 @@
   .datum-menu-item[aria-haspopup]:dir(rtl)::after {
     rotate: 45deg;
     translate: 2px 0;
+  }
+
+  /* Its submenu opened back, for want of room on the other side: the mark points there while it is open. */
+  .datum-menu-item[aria-haspopup][data-opens="start"]::after {
+    rotate: 135deg;
+    translate: 2px 0;
+  }
+
+  .datum-menu-item[aria-haspopup][data-opens="start"]:dir(rtl)::after {
+    rotate: -135deg;
+    translate: -2px 0;
   }
 
   /* With a note, on the label's first line, as the icon is (above). translate applies before rotate. */

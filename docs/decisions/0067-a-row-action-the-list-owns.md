@@ -81,6 +81,19 @@ or a command that shows it), or into the selected row's details, where the full 
 whose every row is asked about is a `Table` with a `Toggletip` column (decisions/0056). No workbench composition puts
 a control inside an option; only `List.test.tsx` does, to keep #177's keys working for a product that has not moved.
 
+## Changed on 2026-12-31 (#422)
+
+An accessibility audit of Assurance Forge found three faults in it.
+
+- **Closing a menu gave the focus to the list's Tab stop,** which could be another row, out of view (5). Now the row
+  whose menu it was takes the focus and the Tab stop, and is brought into view. If it has gone, the list's Tab stop does.
+- **Shift+F10 on a row that is not selected said nothing of its menu** (8). Now that key and the context-menu key open
+  the row's own menu, and the list keeps the key from a `useContextMenu` round it. Where `when` is false it does not.
+  The right click stays the product's.
+- **The "⋯" was 24px on a touch screen at compact** (4). Under a coarse pointer it is now at least 48px wide and as high
+  as its row up to 48px. A row of one line keeps its height, so there it is 24px high at compact: the touch density
+  gives 48px.
+
 ## Rejected
 
 - **A. Nothing more than the context menu:** no visible route, none on touch.

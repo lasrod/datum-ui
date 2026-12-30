@@ -161,6 +161,13 @@ export function focusRowInView(element: HTMLElement | undefined) {
   element?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 }
 
+/** A keyboard's context-menu key, and Shift+F10, which Windows and Linux use for it. */
+export const isMenuKey = (event: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>) =>
+  !event.altKey && !event.ctrlKey && !event.metaKey && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'));
+
+/** How long after the menu key a `contextmenu` event still belongs to it. */
+export const KEY_TO_EVENT_MS = 1000;
+
 /* --- F6 ---------------------------------------------------------------------- */
 
 /** The surfaces F6 reaches now, the latest opened last: only that one answers. */

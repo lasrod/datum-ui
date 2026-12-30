@@ -14,10 +14,17 @@ break the contract, and this file says how to migrate. See
   `detail`, `descriptionLines={2}`, a group's `count` and `more`, `onLeaveStart`, and a `ref` with `focus` and `reveal`.
 - `Button`'s `wrap`: text of any length takes more lines, and the button never leaves its container (#422).
 - `ListRowAction`'s `when`: no "⋯" and no Tab stop on a row with no commands; the room stays (#422).
+- `MenuItem`'s `note` takes elements as well as a string, so words in another language can have their `lang` (#422).
 - `MarkedText`: what a search found, in `<mark>`, with nothing added to the text (#422).
 
 ### Fixed
 
+- A list's row menu gives the focus back to its row as it closes, in view, not to another row that was the Tab stop (#422).
+- Shift+F10 and the context-menu key on a `ListBox` row with a `rowAction` open that row's menu. A `useContextMenu` round
+  such a list no longer gets the key there, only the right click (#422).
+- A row's "⋯" has a hit area at least 48px wide on a touch screen at every density (#422).
+- A submenu that fits on neither side of its item, as at 320px, lies in the window under it. It was cut off at its start.
+  One that opens back turns its item's mark (#422).
 - A `Toolbar` given a `ref` keeps its arrow keys and its one Tab stop, and sets the `ref` (#422).
 - A `ref` callback that returns a cleanup (React 19) has it run as the control goes, and is not called with null, in
   `Button`, `Checkbox`, `Radio`, the fields, the links, `StatusBar`, `StatusBarButton`, `TableList`, `Tooltip` and the
