@@ -746,6 +746,17 @@ describe('Table\'s ref (#424)', () => {
     }
   });
 
+  it('gives an inline ref that keeps it in state the same handle each time', () => {
+    const given = vi.fn();
+    function Inline({ selected }: { selected: string | null }) {
+      const [, setTable] = useState<TableHandle<string> | null>(null);
+      return table(ROWS, (handle) => { if (handle) given(handle); setTable(handle); }, selected);
+    }
+    const { rerender } = render(<Inline selected={null} />);
+    rerender(<Inline selected="a" />);
+    expect(new Set(given.mock.calls.map(([handle]) => handle as unknown)).size).toBe(1);
+  });
+
   it('gives the handle to a ref that does not change once, over several renders', () => {
     const given = vi.fn();
     const { rerender } = render(table(ROWS, given));

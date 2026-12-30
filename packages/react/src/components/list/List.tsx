@@ -686,10 +686,12 @@ export function ListBox<V extends string>(props: ListBoxProps<V>) {
       return items[index] !== undefined && landOn.current(items[index].value);
     },
   };
-  useImperativeHandle(props.ref, () => ({
+  // The same object for a `ref` that changes too: React makes the handle again for each new `ref`, as an inline one is.
+  const [stable] = useState<ListBoxHandle<V>>(() => ({
     reveal: (wanted) => latest.current?.reveal(wanted),
     focus: (wanted) => latest.current?.focus(wanted) ?? false,
-  }), []);
+  }));
+  useImperativeHandle(props.ref, () => stable, [stable]);
 
   // Typing a name (#129): the next available item whose label starts with it. The label is read from the
   // page, since it may be any node, without its visually hidden text; never the meta, the second line or a group's heading.

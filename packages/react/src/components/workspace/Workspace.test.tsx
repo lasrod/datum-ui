@@ -460,6 +460,18 @@ describe('Workspace, for a product\'s View menu', () => {
     expect(new Set(given.mock.calls.map(([handle]) => handle).filter((handle) => handle !== null)).size).toBe(1);
   });
 
+  it('gives an inline ref that keeps it in state the same handle each time (#424)', () => {
+    layoutOf({ root: 1600 });
+    const given = vi.fn();
+    function Inline() {
+      const [, setWorkspace] = useState<WorkspaceHandle | null>(null);
+      return <Stacked handle={(handle) => { if (handle) given(handle); setWorkspace(handle); }} />;
+    }
+    const { rerender } = render(<Inline />);
+    rerender(<Inline />);
+    expect(new Set(given.mock.calls.map(([handle]) => handle as unknown)).size).toBe(1);
+  });
+
   it('gives the handle to a ref that does not change once, over several renders (#424)', () => {
     layoutOf({ root: 1600 });
     const given = vi.fn();

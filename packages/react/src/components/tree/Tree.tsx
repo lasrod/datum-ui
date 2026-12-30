@@ -239,9 +239,9 @@ export function Tree<V extends string>({ label, nodes, selected, selectedPart = 
       if (row !== null && !reach(row, false)) setTarget({ value: row, focus: false });
     },
   };
-  useImperativeHandle(handle, () => ({
-    scrollToRow: (value) => methods.current?.scrollToRow(value),
-  }), []);
+  // The same object for a `ref` that changes too: React makes the handle again for each new `ref`, as an inline one is.
+  const [stable] = useState<TreeHandle<V>>(() => ({ scrollToRow: (value) => methods.current?.scrollToRow(value) }));
+  useImperativeHandle(handle, () => stable, [stable]);
 
   // If a branch closes over the focused row, focus moves to the branch. If new data removed the
   // row, it moves to its parent if that remains, else to the nearest row that remains, after it

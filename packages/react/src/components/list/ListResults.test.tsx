@@ -411,6 +411,17 @@ describe('ListBox with more of a group (decisions/0094)', () => {
 });
 
 describe('ListBox\'s ref', () => {
+  it('gives an inline ref that keeps it in state the same handle each time (#424)', () => {
+    const given = vi.fn();
+    function Inline({ items }: { items: typeof ITEMS }) {
+      const [, setList] = useState<ListBoxHandle<string> | null>(null);
+      return <ListBox ref={(handle) => { if (handle) given(handle); setList(handle); }} label="Results" value={null} onChange={() => {}} items={items} />;
+    }
+    const { rerender } = render(<Inline items={ITEMS.slice(0, 1)} />);
+    rerender(<Inline items={ITEMS} />);
+    expect(new Set(given.mock.calls.map(([handle]) => handle as unknown)).size).toBe(1);
+  });
+
   it('is one handle for the list\'s life, with the items as they are now, so it may be kept in state', () => {
     let handle: ListBoxHandle<string> | null = null;
     function InState({ items }: { items: typeof ITEMS }) {

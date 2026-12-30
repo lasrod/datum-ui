@@ -8,8 +8,8 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
-- `Tree`, `Table` and `Workspace` give their `ref` one handle for the component's life, as `ListBox` does. A new one on
-  every render made a product that keeps the handle in state render without end (#424).
+- `Tree`, `Table`, `Workspace` and `ListBox` give their `ref` one handle for the component's life, also where the `ref`
+  is written inline. A new one made a product that keeps the handle in state render without end (#424).
 
 ## 0.6.6
 

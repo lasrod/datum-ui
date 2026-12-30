@@ -440,11 +440,13 @@ export function Workspace({
       else close(found.host, undefined, false);
     },
   };
-  useImperativeHandle(ref, () => ({
+  // The same object for a `ref` that changes too: React makes the handle again for each new `ref`, as an inline one is.
+  const [stable] = useState<WorkspaceHandle>(() => ({
     focus: (dock) => methods.current?.focus(dock),
     showView: (id) => methods.current?.showView(id),
     hideView: (id) => methods.current?.hideView(id),
-  }), []);
+  }));
+  useImperativeHandle(ref, () => stable, [stable]);
 
   const change = (dock: WorkspaceDockId, kind: WorkspaceChange['kind'], next: { open?: boolean; size?: number | null; hidden?: string[] }, view?: string) =>
     onLayoutChange({

@@ -438,6 +438,18 @@ describe('Tree\'s ref (#424)', () => {
     }
   });
 
+  it('gives an inline ref that keeps it in state the same handle each time', () => {
+    const given = vi.fn();
+    function Inline({ selected }: { selected: string | null }) {
+      const [, setTree] = useState<TreeHandle<string> | null>(null);
+      return <Tree ref={(handle) => { if (handle) given(handle); setTree(handle); }} label="Argument" nodes={[{ value: 'a', label: 'Node a' }]} selected={selected} onSelect={() => {}}
+        expanded={new Set<string>()} onExpandedChange={() => {}} />;
+    }
+    const { rerender } = render(<Inline selected={null} />);
+    rerender(<Inline selected="a" />);
+    expect(new Set(given.mock.calls.map(([handle]) => handle as unknown)).size).toBe(1);
+  });
+
   it('gives the handle to a ref that does not change once, over several renders', () => {
     const given = vi.fn();
     const props = { label: 'Argument', nodes: [{ value: 'a', label: 'Node a' }], selected: null, onSelect: () => {}, expanded: new Set<string>(), onExpandedChange: () => {} };
