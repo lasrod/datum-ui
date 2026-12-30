@@ -6,6 +6,14 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Added
+
+- `SearchField`: a text to search for over results that stay, with a magnifier, a × and an input method's keys left alone
+  (#422, `decisions/0093`). Plain HTML: `packages/css/examples/find.html`.
+- `ListBox` for results (#422, `decisions/0093`, `decisions/0094`), all of it opt-in: `activation="manual"`, an item's
+  `detail`, `descriptionLines={2}`, a group's `count` and `more`, `onLeaveStart`, and a `ref` with `focus` and `reveal`.
+- `MarkedText`: what a search found, in `<mark>`, with nothing added to the text (#422).
+
 ### Fixed
 
 - Option+Tab, which reaches every control in Safari, stays inside a modal `Dialog` and closes a menu, as Tab does (#418).

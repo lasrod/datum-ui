@@ -108,6 +108,7 @@ status page lists these as pending for each component; #63 holds the work.
 | A real input method | Enter that confirms a Japanese conversion must not commit a `ChoiceField` or a language field; a menu's mnemonics |
 | Voice control | "Click DE" on a language's code; a tree row's part, whose name axe reports as a mismatch (`decisions/0068`) |
 | Arabic or Hebrew text | The checks lay out English and Japanese right to left. A `Select`'s Arabic list is checked; runs in other parts, and icons that point, are not |
+| Find and its results | No screen reader has read the search field, a manual list, `more` or a `<mark>`; and no real Japanese input method or Android keyboard has typed in it (`decisions/0093`) |
 | Real operators | Whether a dock that scrolls suits long telemetry (`decisions/0008`) |
 
 ## The repository
@@ -133,6 +134,6 @@ What the backlog said until 2026-12-29 and no longer holds, with what shows it.
 | A list item's wrapping label squeezes its meta | The meta goes below when it does not fit, and a short code stays beside (`decisions/0087`, #387); `listChecks` |
 | No screen wires a context menu on a tree | The List and Tree examples do (`lib/rowMenu.tsx`) |
 | No plain-HTML context menu, tabs or anchored tooltip | `packages/css/examples/overlays.html` has them, and `vanilla-overlays.mjs` checks them (#389) |
-| Many components have no page | All 42 have one (`docs/components/`) |
+| Many components have no page | All 44 have one (`docs/components/`) |
 | The status-bar checks are a section of `interact.mjs`, and the engineer agent names an old CSS path | They are in `status-bar.checks.mjs` (#390), and the agent names `components/<name>/<name>.css` |
 | Firefox and WebKit are unchecked, per component | Every interaction check runs in both, except forced colours in WebKit (`NOT_IN` in `interact.mjs`). Safari is still open, above |

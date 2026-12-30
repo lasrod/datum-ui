@@ -77,6 +77,8 @@ your reader orders name, role, state and description, which the others rely on.
 | 40 | [disclosure-list.md](disclosure-list.md) | About dialog's components |
 | 41 | [document-block.md](document-block.md) | About dialog's licences |
 | 42 | [changed-text.md](changed-text.md) | Proposed changes in prose and tables |
+| 43 | [search-field.md](search-field.md) | Find, with its results |
+| 44 | [marked-text.md](marked-text.md) | What a search found, in a result |
 
 A component that is still **draft** in `docs/component-status.md` needs its missing evidence as well: a record is worth
 keeping, but does not promote it.

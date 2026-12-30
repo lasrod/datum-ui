@@ -169,7 +169,8 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Segmented | one per group (native radios); with no value, Tab reaches the first radio, Shift+Tab the last | arrows (native) move and choose. An `unavailable` option stays in the order, shows its reason on focus and after the pointer rests 300 ms, as an unavailable button does, and choosing it does nothing but say the reason in a polite region; an arrow key that arrives on it opens the reason and says nothing; the first Escape dismisses the reason and goes no further, in a dialog too. One that is on keeps its edge, in the disabled colour |
 | Radio, radio list | one per group (native radios with one `name`, across a list's groups too); with none chosen, arriving chooses nothing. The keys are the browser's and differ by engine: Firefox's Shift+Tab reaches the first radio, Chromium's the last; in WebKit, with none chosen, radios separated by a (?) are each a Tab stop | arrows (native) move and choose, across a list's groups (WebKit does not wrap); nothing clears a choice; a choice the keyboard reaches in a list is scrolled into view whole. An `unavailable` choice stays in the order: arriving shows its reason and says nothing; a press, Space or an arrow onto it is cancelled, puts the choice back and says the reason in a polite region; the first Escape dismisses the reason and goes no further (`decisions/0072`) |
 | Unavailable button or checkbox with a `reason` | its own: it stays in the Tab order | focus shows the reason under it; Enter or Space on a button, Space on a checkbox (Enter does nothing on a native checkbox), a click or a tap pins it, says it, and does nothing else (a checkbox keeps its state). The first Escape closes the reason and goes no further, in a dialog too; Tab moves on and closes it (`decisions/0038-unavailable-controls-say-why.md`) |
-| ListBox | one, on the first item when none is available | ↑/↓ move and select, Home/End; with nothing selected, ↓ selects the first available item and ↑ the last, as a native list box does (`decisions/0049`), and Enter or Space the focused one. Typing a name goes to the next available item whose label starts with it, and selects it in a selection list (`decisions/0052`). A key or a click on a control inside an item is the control's. With `onAction` (a list whose items open something): ↑/↓, Home/End move only and nothing is selected; Enter, or Space on its release, with no modifier, or a click, opens the focused item, once while held and once for a double click; the Tab stop is the item last focused (`decisions/0047`). With `groups`, one Tab stop and the keys cross the groups, past their headings (`decisions/0048`). When the items change under the focus, it stays on its item, also in another group, or goes to the item at its place (`decisions/0050`) |
+| ListBox | one, on the first item when none is available | ↑/↓ move and select, Home/End; with nothing selected, ↓ selects the first available item and ↑ the last, as a native list box does (`decisions/0049`), and Enter or Space the focused one. Typing a name goes to the next available item whose label starts with it, and selects it in a selection list (`decisions/0052`). A key or a click on a control inside an item is the control's. With `onAction` (a list whose items open something): ↑/↓, Home/End move only and nothing is selected; Enter, or Space on its release, with no modifier, or a click, opens the focused item, once while held and once for a double click; the Tab stop is the item last focused (`decisions/0047`). With `groups`, one Tab stop and the keys cross the groups, past their headings (`decisions/0048`). When the items change under the focus, it stays on its item, also in another group, or goes to the item at its place (`decisions/0050`). With `activation="manual"`: ↑/↓, Home/End and typing move only; Enter, Space on its release, or a click chooses, the selected item too, and the selection stays where it was (`decisions/0093`). A group's `more` is an option that is never selected (`decisions/0094`) |
+| Search field | one; its × is none | Enter submits, ↓ goes to the results, Escape leaves, each once while held and none while an input method composes. ↑ on the first result goes back to it (`decisions/0093`) |
 | Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`). Alt+↑ moves from a row to its part, such as the line into it, and selects it; Alt+↓ back to the row. The part takes the row's place at its level and position, named by the product, and the other keys act from it as from its row; a root, or a row with no part, ignores Alt+↑ (`decisions/0068`) |
 | Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action, or on an `unavailable` row its reason, said, and nothing else (`decisions/0071`). ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`). F2, or Enter on a row with no action, moves into the row's links; ←/→, Home/End along them; Escape or F2 back to the row (`decisions/0046`) |
@@ -639,6 +640,23 @@ A `ListBox` item may have a second line, and a list may stand in groups under he
   last, if the list is shorter), and the Tab stop and the arrows go with it; nothing is selected by it. Only
   when the focus was in the list: it is never taken from elsewhere. With no available item left, the
   product moves the focus.
+
+## A list of results
+
+What a search found is a `ListBox` under a `SearchField` (`decisions/0093`, `decisions/0094`, #422). Its parts work in any
+`ListBox`.
+
+- **`activation="manual"` where choosing an item does much,** such as opening another view. The focus moves alone; a press
+  chooses, again too; the opened row stays selected and keeps its row menu. The default selects as the focus moves.
+- **`onLeaveStart` is ↑ on the first available row:** give the focus back to the field. The `ref` has `focus(value)`, by
+  default the selected row or the first, and `reveal(value)`, which only scrolls. Neither selects.
+- **An excerpt has two lines** with `descriptionLines={2}` (`data-description-lines="2"`), ending in an ellipsis. **A
+  `detail` is never cut:** what is missing, and where the item is. The option is described by both, in that order.
+- **A `count` stands at the heading's end** and is part of the group's name.
+- **`more` is the last option of a group that shows only some of its items.** It is never selected. The focus goes to the
+  first new row when it comes, if it is still on that option. Say how many: "Show 50 more".
+- **Show some 50 rows a group.** Every row is in the page, so a thousand of three lines take most of a second to appear
+  (`decisions/0094`).
 
 ## Reordering a list
 
@@ -1167,6 +1185,13 @@ surface. Where the distinction must be heard, give each change a localised `spok
 and `Added:`. In plain HTML put the prefix and a space in a `datum-visually-hidden` span inside the change.
 Some readers already announce the elements. Check the result with the product's readers.
 
+## Marked text
+
+What a search found is in `<mark>` inside `.datum-marked-text`; `MarkedText` in React (`decisions/0094`). A mark is
+semibold with a solid 1px underline and no fill, so it is not taken for a selection and shows without colour. In a
+list's description or detail it has the primary text colour. Nothing is added to the text: a row's name is the plain
+text. Keep the spaces in the pieces. Never use it for emphasis, for a link or for a change.
+
 ## Document block
 
 A long text to read, such as a licence, as it was given (`DocumentBlock`, `.datum-document-block`, `decisions/0079`). A
@@ -1280,6 +1305,18 @@ command, a configuration or a table drawn with spaces is a `CodeBlock`.
   ARIA form is the control's `aria-keyshortcuts`. The control wraps before the key moves; a message goes under both.
   Where the control is disabled the key is in `text.disabled`. The product handles the key. A segmented control draws it from
   `shortcut`; no other control has the property yet.
+
+## Search field
+
+`SearchField` is a text to search for over results that stay (`decisions/0093`): a search box, not a combobox. It has a
+field's look, states and error.
+
+- **The label is hidden and is the name.** The magnifier shows the kind of field; the placeholder says what may be typed.
+- **× while there is text.** It empties the field, keeps the focus and can be undone. It is not a Tab stop.
+- **Search with `onSearch`, not `onChange`:** it waits for an input method's composition to end. Wait for a rest in the
+  typing yourself, and keep the last results until the next come.
+- **It stands outside what scrolls,** with the number of results: stuck over the rows, it hides the one the focus goes to.
+- **Say the number of results in a `role="status"`.** Never move the focus to the results by yourself.
 
 ## Radio
 

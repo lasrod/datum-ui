@@ -40,6 +40,8 @@ Problems: http://localhost:5180/#page=compositions&locale=en&example=diagram-wor
     so the Problems list changes under focus. **Expect:** focus stays on its item, or the item now in its place, and
     that item is said (backlog: the option focus is given back to).
 
+12. **Do:** the results list, as in [search-field.md](search-field.md), steps 3 to 8. **Expect:** as there.
+
 ## Results
 
 Write what was said, word for word where it matters, then pass / fail.
@@ -61,3 +63,4 @@ Write what was said, word for word where it matters, then pass / fail.
 | 9 | | | | |
 | 10 | | | | |
 | 11 | | | | |
+| 12 | | | | |

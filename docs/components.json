@@ -226,17 +226,23 @@
       "exports": ["ListBox", "ReorderableList"],
       "react": ["packages/react/src/components/list/List.tsx", "packages/react/src/components/list/ReorderableList.tsx"],
       "css": ["packages/css/src/components/list/list.css"],
-      "tests": ["packages/react/src/components/list/List.test.tsx", "packages/react/src/components/list/ReorderableList.test.tsx"],
+      "tests": ["packages/react/src/components/list/List.test.tsx", "packages/react/src/components/list/ReorderableList.test.tsx", "packages/react/src/components/list/ListResults.test.tsx"],
       "matrix": ["List"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-list" },
         { "in": "packages/css/examples/vanilla.html", "contains": "data-inset" },
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-list-row-action" },
-        { "in": "packages/css/examples/reorder.html", "contains": "datum-list-grip" }
+        { "in": "packages/css/examples/reorder.html", "contains": "datum-list-grip" },
+        { "in": "packages/css/examples/find.html", "contains": "data-more" }
       ],
-      "contract": ["Reordering a list", "Long lists", "A list whose items open something", "A list among other content", "A list item with a second line, and groups", "A row action"],
-      "decisions": ["0047", "0048", "0049", "0050", "0052", "0056", "0059", "0065", "0067", "0085"],
+      "contract": ["Reordering a list", "Long lists", "A list whose items open something", "A list among other content", "A list item with a second line, and groups", "A list of results", "A row action"],
+      "decisions": ["0047", "0048", "0049", "0050", "0052", "0056", "0059", "0065", "0067", "0085", "0093", "0094"],
       "keyboard": [
+        { "in": "packages/react/src/components/list/ListResults.test.tsx", "label": "moves the focus alone with the arrows" },
+        { "in": "packages/react/src/components/list/ListResults.test.tsx", "label": "opens with Enter, Space and a click, the row already opened too" },
+        { "in": "apps/workbench/src/components/list/results.checks.mjs", "label": "results: the arrows move the focus alone" },
+        { "in": "apps/workbench/src/components/list/results.checks.mjs", "label": "results: ↑ on the first result goes back to the field" },
+        { "in": "apps/workbench/src/components/list/results.checks.mjs", "label": "results: Show more gives the focus to the first new row" },
         { "in": "apps/workbench/src/components/list/reorder.checks.mjs", "label": "reorder: Alt+Up keeps focus" },
         { "in": "apps/workbench/src/components/list/reorder.checks.mjs", "label": "reorder: Escape cancels a drag" },
         { "in": "packages/react/src/components/list/List.test.tsx", "label": "selects with arrow keys" },
@@ -463,6 +469,42 @@
       "contract": ["Changed text"],
       "decisions": ["0084"],
       "keyboard": { "none": "Inline text in a sentence or cell." },
+      "screenReaders": []
+    },
+    {
+      "name": "Marked text",
+      "exports": ["MarkedText"],
+      "react": ["packages/react/src/components/marked-text/MarkedText.tsx"],
+      "css": ["packages/css/src/components/marked-text/marked-text.css"],
+      "tests": ["packages/react/src/components/marked-text/MarkedText.test.tsx"],
+      "matrix": ["Marked text"],
+      "html": [
+        { "in": "packages/css/examples/find.html", "contains": "datum-marked-text" }
+      ],
+      "contract": ["Marked text"],
+      "decisions": ["0094"],
+      "keyboard": { "none": "Inline text in a sentence or a row." },
+      "screenReaders": []
+    },
+    {
+      "name": "Search field",
+      "exports": ["SearchField"],
+      "react": ["packages/react/src/components/search-field/SearchField.tsx"],
+      "css": ["packages/css/src/components/search-field/search-field.css"],
+      "tests": ["packages/react/src/components/search-field/SearchField.test.tsx"],
+      "matrix": ["Search field"],
+      "html": [
+        { "in": "packages/css/examples/find.html", "contains": "datum-search-field" }
+      ],
+      "contract": ["Search field"],
+      "decisions": ["0093"],
+      "keyboard": [
+        { "in": "packages/react/src/components/search-field/SearchField.test.tsx", "label": "leaves Enter, ↓ and Escape to it, with the Enter that WebKit sends" },
+        { "in": "apps/workbench/src/components/search-field/search-field.checks.mjs", "label": "search field: Enter, ↓ and Escape each call what they are for" },
+        { "in": "apps/workbench/src/components/search-field/search-field.checks.mjs", "label": "search field: a key with key code 229 is the input method" },
+        { "in": "apps/workbench/src/components/search-field/search-field.checks.mjs", "label": "search field: Tab goes past the ×" },
+        { "in": "apps/workbench/src/components/list/results.checks.mjs", "label": "results: ↓ in the field goes to the first result" }
+      ],
       "screenReaders": []
     },
     {
