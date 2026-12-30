@@ -1,5 +1,5 @@
 import { useCallback, useId, useRef, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
-import { assignRef, cx, ids, useUnavailableWarning } from '../../internal';
+import { assignRefs, cx, ids, useUnavailableWarning } from '../../internal';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
 import type { Tone } from '../../components/status/Status';
 
@@ -56,10 +56,7 @@ export type StatusBarButtonProps = Omit<ComponentPropsWithRef<'button'>, 'childr
 export function StatusBarButton({ tone = 'neutral', progress, unavailable, reason, className, children, type = 'button', onClick, ref, 'aria-describedby': describedBy, ...rest }: StatusBarButtonProps) {
   const share = progress ? Math.min(1, Math.max(0, progress.value / (progress.max ?? 100))) : 0;
   const own = useRef<HTMLButtonElement>(null);
-  const setRef = useCallback((node: HTMLButtonElement | null) => {
-    own.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setRef = useCallback((node: HTMLButtonElement | null) => assignRefs(node, own, ref), [ref]);
   const reasonId = useId();
   const why = unavailable && reason ? reason : undefined;
   useUnavailableWarning('StatusBarButton', unavailable, !!reason || !!describedBy);

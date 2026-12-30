@@ -4,10 +4,38 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.6.6
+
+A search field over results that stay on screen, and repairs to a list's row menus and to submenus. One change can need a
+change in a product: a `useContextMenu` round a `ListBox` with a `rowAction` no longer gets the menu key there, only the
+right click.
+
+No screen reader and no touch device has been tried on the new components (#63). The release tag is `v0.6.6` and the npm
+dist-tag is `latest`.
+
+### Added
+
+- `SearchField`: a text to search for over results that stay, with a magnifier, a × and an input method's keys left alone
+  (#422, `decisions/0093`). Plain HTML: `packages/css/examples/find.html`.
+- `ListBox` for results (#422, `decisions/0093`, `decisions/0094`), all of it opt-in: `activation="manual"`, an item's
+  `detail`, `descriptionLines={2}`, a group's `count` and `more`, `onLeaveStart`, and a `ref` with `focus` and `reveal`.
+- `Button`'s `wrap`: text of any length takes more lines, and the button never leaves its container (#422).
+- `ListRowAction`'s `when`: no "⋯" and no Tab stop on a row with no commands; the room stays (#422).
+- `MenuItem`'s `note` takes elements as well as a string, so words in another language can have their `lang` (#422).
+- `MarkedText`: what a search found, in `<mark>`, with nothing added to the text (#422).
 
 ### Fixed
 
+- A list's row menu gives the focus back to its row as it closes, in view, not to another row that was the Tab stop (#422).
+- Shift+F10 and the context-menu key on a `ListBox` row with a `rowAction` open that row's menu. A `useContextMenu` round
+  such a list no longer gets the key there, only the right click (#422).
+- A row's "⋯" has a hit area at least 48px wide on a touch screen at every density (#422).
+- A submenu that fits on neither side of its item, as at 320px, lies in the window under it. It was cut off at its start.
+  One that opens back turns its item's mark (#422).
+- A `Toolbar` given a `ref` keeps its arrow keys and its one Tab stop, and sets the `ref` (#422).
+- A `ref` callback that returns a cleanup (React 19) has it run as the control goes, and is not called with null, in
+  `Button`, `Checkbox`, `Radio`, the fields, the links, `StatusBar`, `StatusBarButton`, `TableList`, `Tooltip` and the
+  triggers of menus, popovers and dialogs (#422).
 - Option+Tab, which reaches every control in Safari, stays inside a modal `Dialog` and closes a menu, as Tab does (#418).
   An overlay's key handlers see it as a plain Tab.
 

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ComponentPropsWithRef } from 'react';
-import { assignRef, cx } from '../../internal';
+import { assignRefs, cx } from '../../internal';
 
 /**
  * The window's or region's status bar. It tells its parent how tall it is, as
@@ -22,7 +22,7 @@ export function StatusBar({ className, children, ref, ...rest }: ComponentPropsW
     };
   }, []);
   return (
-    <footer ref={(node) => { own.current = node; assignRef(ref, node); }} className={cx('datum-statusbar', className)} {...rest}>
+    <footer ref={(node) => assignRefs(node, own, ref)} className={cx('datum-statusbar', className)} {...rest}>
       {children}
     </footer>
   );

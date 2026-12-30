@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ComponentPropsWith
 import { createPortal } from 'react-dom';
 import { useOverlayPosition } from 'react-aria/useOverlayPosition';
 import { useOverlayRoot } from '../../DatumRoot';
-import { assignRef } from '../../internal';
+import { assignRefs } from '../../internal';
 import { OVERLAY_OFFSET } from '../../trigger';
 
 export type CaretSuggestions = {
@@ -52,10 +52,7 @@ export function SuggestTextarea({ suggestions, labelId, ref, onInput, onSelect, 
   const root = useOverlayRoot();
   const field = useRef<HTMLTextAreaElement>(null);
   const popup = useRef<HTMLDivElement>(null);
-  const setField = useCallback((node: HTMLTextAreaElement | null) => {
-    field.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setField = useCallback((node: HTMLTextAreaElement | null) => assignRefs(node, field, ref), [ref]);
   const composing = useRef(false);
   const composingQuery = useRef<number | null>(null);
   const inserting = useRef(false);

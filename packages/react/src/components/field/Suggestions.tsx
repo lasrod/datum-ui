@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type Ref } from 'react';
 import { Popover as AriaPopover, useLocale } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
-import { assignRef, isRtl } from '../../internal';
+import { assignRefs, isComposing, isRtl } from '../../internal';
 import { OVERLAY_OFFSET } from '../../trigger';
 
 /** Puts a text in the field as typing does, so `onChange` hears it and Ctrl+Z takes it back (as `ChoiceField`, #187). */
-function typeOver(field: HTMLInputElement, text: string) {
+export function typeOver(field: HTMLInputElement, text: string) {
   field.focus();
   if (field.value === text) return;
   field.select();
-  if (typeof document.execCommand === 'function' && document.execCommand('insertText', false, text)) return;
+  if (typeof document.execCommand === 'function' && document.execCommand(text ? 'insertText' : 'delete', false, text)) return;
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, text);
   field.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -66,7 +66,7 @@ export function SuggestInput({ suggestions, labelId, ref, onKeyDown, onBlur, onI
 
   const onKey = (event: KeyboardEvent<HTMLInputElement>) => {
     // A key of an input method's composition is the input method's: Enter there chooses its words, not ours.
-    if (!event.nativeEvent.isComposing && event.keyCode !== 229 && !event.ctrlKey && !event.metaKey && !event.shiftKey && handled(event)) {
+    if (!isComposing(event) && !event.ctrlKey && !event.metaKey && !event.shiftKey && handled(event)) {
       event.preventDefault();
       event.stopPropagation();
       return;
@@ -145,9 +145,9 @@ export function SuggestInput({ suggestions, labelId, ref, onKeyDown, onBlur, onI
 
 /** One callback for the caller's ref and this component's own. It changes only when the caller's does. */
 function useMergedRef(ref: Ref<HTMLInputElement> | undefined, own: (node: HTMLInputElement | null) => void) {
-  const merged = useRef<{ ref: typeof ref; set: (node: HTMLInputElement | null) => void }>(undefined);
+  const merged = useRef<{ ref: typeof ref; set: (node: HTMLInputElement | null) => () => void }>(undefined);
   if (!merged.current || merged.current.ref !== ref) {
-    merged.current = { ref, set: (node) => { own(node); assignRef(ref, node); } };
+    merged.current = { ref, set: (node) => assignRefs(node, own, ref) };
   }
   return merged.current.set;
 }

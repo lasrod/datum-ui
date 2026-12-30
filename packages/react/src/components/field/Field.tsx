@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
-import { assignRef, cx, ids, textOf, useUnavailableWarning } from '../../internal';
+import { assignRefs, cx, ids, textOf, useUnavailableWarning } from '../../internal';
 import { useRootLang } from '../../DatumRoot';
 import { LanguageLabel, langOf, languageDetail, spokenLanguage, type LanguageProps } from './language';
 import { Menu } from '../../components/menu/Menu';
@@ -174,18 +174,30 @@ export function Field({
       )}
       {control}
       {detail ? <span id={detailId} className="datum-visually-hidden">{detail}</span> : null}
+      <FieldMessage id={messageId} hint={hint} error={error} errorLabel={errorLabel} said={said} />
+      {after ? <FieldContext.Provider value={labelId}>{after}</FieldContext.Provider> : null}
+    </div>
+  );
+}
+
+/** The one message under a control, the hint or the error in its place, and the region that says an error (#251). Not exported from the package. */
+export function FieldMessage({ id, hint, error, errorLabel, said }: {
+  id: string; hint?: ReactNode; error?: ReactNode; errorLabel: ReactNode; said: ReturnType<typeof useSaidError>[0];
+}) {
+  const message = error ?? hint;
+  return (
+    <>
       {/* A description changing on a focused field is not spoken, so an error that comes while it has focus is
           said here, in a region in the page from the start; each is a new element, so the same words are said
           again for a new error (#251). It holds nothing once the error has gone, in the same render. */}
       <span role="status" className="datum-visually-hidden">{said && error ? <span key={said.key}>{errorLabel}: {said.text}</span> : null}</span>
       {message ? (
-        <p id={messageId} className="datum-field-message" data-tone={error ? 'error' : undefined}>
+        <p id={id} className="datum-field-message" data-tone={error ? 'error' : undefined}>
           {error ? <strong>{errorLabel}: </strong> : null}
           {message}
         </p>
       ) : null}
-      {after ? <FieldContext.Provider value={labelId}>{after}</FieldContext.Provider> : null}
-    </div>
+    </>
   );
 }
 
@@ -194,7 +206,7 @@ export function Field({
  * message of a field checked as it is typed. Compared by its text, so an error given as new elements each render
  * is not said again; one that comes while the focus is elsewhere is read as the description when it arrives.
  */
-function useSaidError(error: ReactNode, controlId: string, messageId: string) {
+export function useSaidError(error: ReactNode, controlId: string, messageId: string) {
   const [said, setSaid] = useState<{ text: string; key: number } | null>(null);
   // Undefined until the first render is in: an error the field starts with is its description, read when the
   // focus arrives, autofocus included, and is not said again.
@@ -383,10 +395,7 @@ function CommandButton({
 }: ComponentPropsWithRef<'button'> & { unavailable?: boolean; reason?: string }) {
   const labelId = useContext(FieldContext);
   const own = useRef<HTMLButtonElement>(null);
-  const setRef = useCallback((node: HTMLButtonElement | null) => {
-    own.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setRef = useCallback((node: HTMLButtonElement | null) => assignRefs(node, own, ref), [ref]);
   const reasonId = useId();
   const why = unavailable && reason ? reason : undefined;
   useUnavailableWarning('FieldCommand', unavailable, !!reason || !!describedBy);
@@ -429,10 +438,7 @@ export function FieldAction({
 }: FieldActionProps) {
   const labelId = useContext(FieldContext);
   const own = useRef<HTMLButtonElement>(null);
-  const setRef = useCallback((node: HTMLButtonElement | null) => {
-    own.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setRef = useCallback((node: HTMLButtonElement | null) => assignRefs(node, own, ref), [ref]);
   const reasonId = useId();
   const why = unavailable && reason ? reason : undefined;
   useUnavailableWarning('FieldAction', unavailable, !!reason || !!describedBy);

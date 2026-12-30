@@ -17,6 +17,7 @@ export {
   type FieldProps,
   type ReadOnlyFieldProps,
 } from './components/field/Field';
+export { SearchField, type SearchFieldProps } from './components/search-field/SearchField';
 export type { CaretSuggestions } from './components/field/CaretSuggestions';
 export { Checkbox } from './components/checkbox/Checkbox';
 export { Radio } from './components/radio/Radio';
@@ -49,7 +50,7 @@ export { Status, type Tone } from './components/status/Status';
 export { StatusBar, StatusBarSpacer } from './components/status-bar/StatusBar';
 export { StatusBarButton, type StatusBarButtonProgress, type StatusBarButtonTone } from './components/status-bar-button/StatusBarButton';
 export { StatusBarMessage } from './components/status-bar-message/StatusBarMessage';
-export { ListBox, type ListGroup, type ListItem, type ListRowAction } from './components/list/List';
+export { ListBox, type ListBoxHandle, type ListGroup, type ListGroupMore, type ListItem, type ListRowAction } from './components/list/List';
 export { ReorderableList, type ReorderableListProps } from './components/list/ReorderableList';
 export { Tree, treeRows, treeTarget, type TreeHandle, type TreeNode, type TreePart, type TreeRow, type TreeTarget } from './components/tree/Tree';
 export { Table, tableColumns, type TableColumn, type TableHandle, type TableSort, type TableSortDirection } from './components/table/Table';
@@ -100,6 +101,7 @@ export {
   type WorkspaceViewMeasure,
 } from './components/workspace/Workspace';
 export { CodeBlock, type CodeBlockProps } from './components/code-block/CodeBlock';
+export { MarkedText, type MarkedTextPiece, type MarkedTextProps } from './components/marked-text/MarkedText';
 export { ChangedText, type ChangedTextProps } from './components/changed-text/ChangedText';
 export { DocumentBlock, type DocumentBlockProps } from './components/document-block/DocumentBlock';
 export { Disclosure, DisclosureList, type DisclosureListProps, type DisclosureProps } from './components/disclosure-list/DisclosureList';

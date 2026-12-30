@@ -16,6 +16,7 @@ import { suggestionChecks, selectChecks, toggletipChecks, reasonChecks } from '.
 import { consequencePopoverChecks, noticeChecks, statusBarChecks, heldNoticeChecks, shortWindowNoticeChecks, boundedPopoverChecks } from './vanilla-notices.mjs';
 import { fontChecks, workspaceChecks, sectionChecks, multiLineChecks } from './vanilla-layout.mjs';
 import overlayChecks from './vanilla-overlays.mjs';
+import findChecks from './vanilla-find.mjs';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, resolve } from 'node:path';
@@ -91,6 +92,7 @@ for (const family of FAMILIES) await run(family, { url, page, browser, errors, c
 
 if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla.png') });
 await run(overlayChecks, { url: url.replace('vanilla.html', 'overlays.html'), check, browser, errors });
+await run(findChecks, { url: url.replace('vanilla.html', 'find.html'), check, browser, errors });
 
 check('no console errors', errors.length === 0, errors.join('; '));
 

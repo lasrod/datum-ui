@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { FieldLabel } from '../../components/field/Field';
-import { cx, ids, useUnavailableWarning } from '../../internal';
+import { cx, ids, useUnavailableWarning, isComposing } from '../../internal';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
 import { OptionName, type Option } from '../../option';
 import { SegmentedControl } from '../../components/segmented-control/SegmentedControl';
@@ -125,8 +125,6 @@ const same = <V extends string>(a: ChoiceFieldValue<V>, b: ChoiceFieldValue<V>) 
 /** A reply's refusal, if it is one. A reason alone is about the pair. */
 const refusalOf = (reply: Reply): ChoiceFieldRefusal | null =>
   typeof reply === 'string' ? (reply ? { reason: reply, part: 'both' } : null) : reply && reply.reason ? reply : null;
-
-const composing = (event: KeyboardEvent) => event.nativeEvent.isComposing || event.keyCode === 229;
 
 /**
  * A single-line text whose value carries one of a few options, such as a name and its language
@@ -325,7 +323,7 @@ export function ChoiceField<V extends string>({
     [...(group.current?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? [])].find((radio) => radio.value === choice);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (composing(event)) return;
+    if (isComposing(event)) return;
     if (event.key === 'Escape') {
       // Nothing to put back: the key goes on, to a dialog or a panel.
       if (!pending && !refused) return;

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { Button, Toolbar, ToolbarGroup, Tooltip } from '../../index';
 
 describe('Toolbar', () => {
@@ -31,6 +31,19 @@ describe('Toolbar', () => {
     expect(screen.getByRole('button', { name: 'Stop' })).toHaveFocus();
     await user.tab();
     expect(document.body).toHaveFocus();
+  });
+
+  it('keeps its Tab stop and its arrow keys where the product gives it a ref, and sets that ref', async () => {
+    const user = userEvent.setup();
+    const ref = createRef<HTMLDivElement>();
+    render(<Toolbar label="Playback" ref={ref}><Button>Play</Button><Button>Stop</Button></Toolbar>);
+    expect(ref.current).toBe(screen.getByRole('toolbar', { name: 'Playback' }));
+    expect(screen.getByRole('button', { name: 'Stop' })).toHaveAttribute('tabindex', '-1');
+    await user.tab();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Stop' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'Play' })).toHaveFocus();
   });
 
   it('is one tab stop from the start, before any arrow key', async () => {

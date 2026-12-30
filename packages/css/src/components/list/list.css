@@ -48,6 +48,27 @@
  *       </span>
  *     </li>
  *
+ * A result of a search (decisions/0094): the description on two lines, with data-description-lines="2" on the list, under
+ * a label that is then never cut, and a detail under it that says why the row is there and where it is. The detail wraps and is never cut; the option is
+ * described by both, in order. What was found is in <mark> (marked-text.css). Without a description the detail follows
+ * the label.
+ *
+ *   <div class="datum-list" role="listbox" aria-label="Results" data-activation="manual" data-description-lines="2">
+ *     …
+ *     <li class="datum-list-item" role="option" aria-selected="true" tabindex="0"
+ *         aria-labelledby="c3-label" aria-describedby="c3-description c3-detail">
+ *       <span class="datum-list-item-text">
+ *         <span class="datum-list-item-label" id="c3-label">C3 Braking function</span>
+ *         <span class="datum-list-item-description" id="c3-description"><span class="datum-marked-text" lang="en">Pedal
+ *           <mark>sensor</mark>s, brake control unit</span></span>
+ *         <span class="datum-list-item-detail" id="c3-detail">Lacks: failure · Under G1</span>
+ *       </span>
+ *     </li>
+ *
+ * A list whose selection waits for a press (decisions/0093), where choosing an item does much: data-activation="manual"
+ * on the list. The arrows move the focus only; Enter, Space or a click chooses, the selected item too. The selected
+ * item keeps aria-selected="true" while the focus goes along the others.
+ *
  * Groups under headings in one list (decisions/0048, #137), the WAI-ARIA listbox with grouped
  * options: the list is a <div>, each group a role="group" <ul> named by its heading, the group's
  * first row with role="presentation". A heading is never focusable; the list keeps one Tab stop
@@ -59,6 +80,16 @@
  *       <li class="datum-list-item" role="option" aria-selected="true" tabindex="0">…</li>
  *     </ul>
  *   </div>
+ *
+ * How many a group has, at its heading's end, with a space before it so the group's name has the two apart; and, where
+ * it shows only some, an option at its end for more (decisions/0094). It is never aria-selected="true". A press gives the
+ * group more items, and the focus goes to the first new one:
+ *
+ *       <li class="datum-list-heading" role="presentation" id="some"><span class="datum-list-heading-text">Some of the
+ *         words</span> <span class="datum-list-heading-count">21</span></li>
+ *       …
+ *       <li class="datum-list-item" role="option" aria-selected="false" tabindex="-1" data-more>
+ *         <span class="datum-list-item-label">Show 11 more</span></li>
  *
  * A list among headings, text and fields of a padded page or panel (decisions/0059, #141):
  * data-inset lines its labels up with them. The rows reach 8px past the text on each side, so
@@ -95,6 +126,9 @@
  * Where the pointer can hover, a second one may stand on the row under it, data-hover and tabindex="-1", named for
  * that row: it opens the menu for that row without selecting it. The row has data-hover while the pointer is on
  * the button, so it keeps its hover surface. Under a touch screen's pointer it is not shown.
+ *
+ * Under a coarse pointer the button is 48px wide, and as high as its row up to 48px where the page gives the row's
+ * height, --datum-row-block-size: 40px, on the button; else a one-line row's. What is drawn stays where it is.
  */
 @property --datum-level {
   syntax: "<integer>";
@@ -245,6 +279,15 @@
     line-clamp: 2;
   }
 
+  /* Over an excerpt the name is whole: with the text under it on two lines, a cut name could be read only by opening
+   * the item. */
+  .datum-list[data-description-lines="2"] .datum-list-item-text > .datum-list-item-label {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+  }
+
   .datum-list-item-description {
     overflow: hidden;
     color: var(--datum-text-secondary);
@@ -252,6 +295,26 @@
     line-height: var(--datum-type-metadata-line-height);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* An excerpt (decisions/0094): two lines of the description, wrapping as prose does. */
+  .datum-list[data-description-lines="2"] .datum-list-item-description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-break: strict;
+  }
+
+  /* Why the row is there and where it is: all of it, on as many lines as it needs. */
+  .datum-list-item-detail {
+    color: var(--datum-text-secondary);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    overflow-wrap: anywhere;
+    line-break: strict;
   }
 
   /* Groups (decisions/0048): a heading in the section-label role over its items, the space above it
@@ -269,6 +332,27 @@
     line-height: var(--datum-type-metadata-line-height);
     font-weight: var(--datum-font-weight-medium);
     overflow-wrap: anywhere;
+  }
+
+  /* The first item of a group stops the scroll one heading's height early, so Home and ↑ show the heading with it. */
+  .datum-list-heading + .datum-list-item {
+    scroll-margin-block-start: calc(var(--datum-space-12) + var(--datum-type-metadata-line-height) + var(--datum-space-4));
+  }
+
+  /* A heading with its count: the count on the heading's first line, at the row's end, as a row's meta is. */
+  .datum-list-heading:has(> .datum-list-heading-count) {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--datum-space-8);
+  }
+
+  .datum-list-heading-text {
+    min-inline-size: 0;
+  }
+
+  .datum-list-heading-count {
+    flex: none;
+    font-variant-numeric: tabular-nums;
   }
 
   /* The list's own 4px is the space above the first heading. */
@@ -347,6 +431,18 @@
     background: var(--datum-surface-pressed);
   }
 
+  /* Where the selection waits for a press, the press shows as it does in an action list. So it does on a group's `more`,
+   * in any list. The selected item keeps its own surface, as it does under the pointer. */
+  :is(.datum-list[data-activation="manual"], :where(.datum-list[data-activation="manual"] > .datum-list-group)) > .datum-list-item:is(:active, [data-pressed]):not([aria-disabled="true"], [aria-selected="true"]),
+  .datum-list-item[data-more]:is(:active, [data-pressed]) {
+    background: var(--datum-surface-pressed);
+  }
+
+  /* The rest of a group, as a text action is: it does something, and names no item. */
+  .datum-list-item[data-more] {
+    color: var(--datum-text-link);
+  }
+
   /* Stands for rows a long list does not render (React only, decisions/0043): their height in
    * --datum-list-spacer-size, and nothing else. Never the anchor the browser keeps in place
    * when rows above change height, which must be a row.
@@ -357,7 +453,7 @@
   }
 
   .datum-list-item[aria-disabled="true"] > .datum-list-item-meta,
-  .datum-list-item[aria-disabled="true"] > .datum-list-item-text > .datum-list-item-description {
+  .datum-list-item[aria-disabled="true"] > .datum-list-item-text > :is(.datum-list-item-description, .datum-list-item-detail) {
     color: inherit;
   }
 
@@ -459,6 +555,21 @@
   @media (hover: none), (pointer: coarse), (pointer: none) {
     .datum-list-row-action[data-hover] {
       display: none;
+    }
+  }
+
+  /* For a finger, whatever the density, the hit area grows: over the end of the row's text, never past the row, so
+     no press on another row reaches it. The chip and the glyph stay where they are, half a list row from its end. */
+  @media (pointer: coarse) {
+    .datum-list-row-action {
+      inline-size: max(var(--datum-list-row-height), var(--datum-space-48));
+      block-size: max(var(--datum-list-row-height), min(var(--datum-row-block-size, 0px), var(--datum-space-48)));
+    }
+
+    .datum-list-row-action::before,
+    .datum-list-row-action::after {
+      inset-inline: auto calc((var(--datum-list-row-height) - var(--_size)) / 2);
+      inline-size: var(--_size);
     }
   }
 

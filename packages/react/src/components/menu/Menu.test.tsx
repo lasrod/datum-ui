@@ -334,6 +334,28 @@ describe('MenuItem, unavailable with a reason', () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 
+  it('takes a note in elements, so its words can have a language of their own, drawn and in the description', async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu label="Problems" trigger={<Button>Problems</Button>}>
+        <MenuItem id="hide" note={<>Rule 3: <span lang="ja" id="own">証拠がありません</span></>}>Hide</MenuItem>
+        <MenuItem id="save" unavailable note={<span lang="ja">保存済み</span>} reason="Nothing has changed">Save</MenuItem>
+      </Menu>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Problems' }));
+    const hide = screen.getByRole('menuitem', { name: 'Hide' });
+    expect(hide).toHaveAccessibleDescription('Rule 3: 証拠がありません');
+    const note = hide.querySelector('.datum-menu-item-note')!;
+    // Drawn, as a plain note is: no text of the item, so no checker counts it in the visible name (#315).
+    expect(note).toHaveTextContent('');
+    expect(note).not.toHaveAttribute('data-text');
+    expect([...note.querySelectorAll('[data-text]')].map((node) => [node.getAttribute('data-text'), node.closest('[lang]')?.getAttribute('lang') ?? null]))
+      .toEqual([['Rule 3: ', null], ['証拠がありません', 'ja']]);
+    expect(hide.querySelectorAll('#own')).toHaveLength(1);
+    expect(hide.querySelector('.datum-visually-hidden [lang="ja"]')).toHaveTextContent('証拠がありません');
+    expect(screen.getByRole('menuitem', { name: 'Save' })).toHaveAccessibleDescription('保存済み Nothing has changed');
+  });
+
   it('keeps a standing note as it is, and with a reason too the note shows and both describe the item', async () => {
     const user = userEvent.setup();
     render(

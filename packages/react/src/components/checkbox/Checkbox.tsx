@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
-import { assignRef, cx, ids, useUnavailableWarning } from '../../internal';
+import { assignRefs, cx, ids, useUnavailableWarning } from '../../internal';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
 
 type CheckboxProps = Omit<ComponentPropsWithRef<'input'>, 'type'> & {
@@ -27,10 +27,7 @@ type CheckboxProps = Omit<ComponentPropsWithRef<'input'>, 'type'> & {
 export function Checkbox({ label, indeterminate, toggletip, unavailable, reason, className, ref, 'aria-describedby': describedBy, ...input }: CheckboxProps) {
   const row = useRef<HTMLLabelElement>(null);
   const own = useRef<HTMLInputElement>(null);
-  const setRef = useCallback((node: HTMLInputElement | null) => {
-    own.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setRef = useCallback((node: HTMLInputElement | null) => assignRefs(node, own, ref), [ref]);
   const reasonId = useId();
   const why = unavailable && reason ? reason : undefined;
   useUnavailableWarning('Checkbox', unavailable, !!reason || !!describedBy);
@@ -55,7 +52,7 @@ export function Checkbox({ label, indeterminate, toggletip, unavailable, reason,
           type="checkbox"
           ref={(node) => {
             if (node) node.indeterminate = !!indeterminate;
-            setRef(node);
+            return setRef(node);
           }}
           aria-disabled={unavailable || undefined}
           aria-describedby={ids(describedBy, why && reasonId)}

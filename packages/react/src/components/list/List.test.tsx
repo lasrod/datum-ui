@@ -1207,6 +1207,142 @@ describe('ListBox with a row action (#253, decisions/0067)', () => {
     }
   });
 
+  it.each([20, 60, 200])('gives the focus to the row whose menu a pointer opened when the menu takes %i ms to go', async (ms) => {
+    const restore = mouse();
+    const before = Object.getOwnPropertyDescriptor(Element.prototype, 'getAnimations');
+    try {
+      const user = userEvent.setup();
+      render(<Problems />);
+      fireEvent.pointerMove(screen.getByRole('option', { name: /G3/ }), { pointerType: 'mouse' });
+      await user.click(screen.getByRole('button', { name: 'Actions for G3: No evidence linked' }));
+      const menu = screen.getByRole('menu');
+      await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+      // The menu stays on the page, with the focus, for as long as something on it is animated.
+      vi.stubGlobal('CSSTransition', class {});
+      const gone = new Promise((done) => { setTimeout(done, ms); });
+      Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [{ finished: gone, playState: 'running' }] });
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(menu).not.toBeInTheDocument());
+      const row = await screen.findByRole('option', { name: /G3/ });
+      await waitFor(() => expect(row).toHaveFocus());
+      expect(row).toHaveAttribute('tabindex', '0');
+      await new Promise((done) => { setTimeout(done, 60); });
+      expect(row).toHaveFocus();
+    } finally {
+      if (before) Object.defineProperty(Element.prototype, 'getAnimations', before);
+      else delete (Element.prototype as { getAnimations?: unknown }).getAnimations;
+      vi.unstubAllGlobals();
+      restore();
+    }
+  });
+
+  it.each(['{Escape}', '{Enter}'])('gives the focus and the Tab stop to the row whose menu a pointer opened, not to the selected one (%s)', async (key) => {
+    const restore = mouse();
+    try {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Problems onChange={onChange} />);
+      fireEvent.pointerMove(screen.getByRole('option', { name: /G3/ }), { pointerType: 'mouse' });
+      await user.click(screen.getByRole('button', { name: 'Actions for G3: No evidence linked' }));
+      await waitFor(() => expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true));
+      if (key === '{Enter}') await user.keyboard('{ArrowDown}');
+      await user.keyboard(key);
+      const row = await screen.findByRole('option', { name: /G3/ });
+      await waitFor(() => expect(row).toHaveFocus());
+      expect(row).toHaveAttribute('tabindex', '0');
+      expect(row).toHaveAttribute('aria-selected', 'false');
+      expect(onChange).not.toHaveBeenCalled();
+      // The pointer's button goes, and does not take the focus with it.
+      await new Promise((done) => { setTimeout(done, 60); });
+      expect(row).toHaveFocus();
+    } finally {
+      restore();
+    }
+  });
+
+  it('brings what gets the focus into view when the row has gone', async () => {
+    const restore = mouse();
+    const into = vi.fn();
+    const before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function scrolled(this: Element) { into(this); };
+    try {
+      const user = userEvent.setup();
+      function Hiding() {
+        const [rows, setRows] = useState(PROBLEMS);
+        return <ListBox label="Problems" value="sn1" onChange={() => {}} items={rows}
+          rowAction={{ children: () => <MenuItem id="hide">Hide</MenuItem>, onAction: (_id, value) => setRows((all) => all.filter((row) => row.value !== value)) }} />;
+      }
+      render(<Hiding />);
+      fireEvent.pointerMove(screen.getByRole('option', { name: /G7/ }), { pointerType: 'mouse' });
+      await user.click(screen.getByRole('button', { name: 'Actions for G7: No hazard named' }));
+      into.mockClear();
+      await user.click(screen.getByRole('menuitem', { name: 'Hide' }));
+      await waitFor(() => expect(screen.getByRole('option', { name: /Sn1/ })).toHaveFocus());
+      expect(into).toHaveBeenCalledWith(screen.getByRole('option', { name: /Sn1/ }));
+    } finally {
+      Element.prototype.scrollIntoView = before;
+      restore();
+    }
+  });
+
+  describe.each(['{Shift>}{F10}{/Shift}', '{ContextMenu}'])('and %s on a row', (key) => {
+    it.each(['Sn1', 'G7'])('opens the menu of the row with the focus, selected or not, and closing it goes back to the row (%s)', async (name) => {
+      const user = userEvent.setup();
+      const onAction = vi.fn();
+      const onChange = vi.fn();
+      const outside = vi.fn((event: { defaultPrevented: boolean }) => event.defaultPrevented);
+      render(<div onKeyDown={outside}><ListBox label="Problems" activation="manual" value="sn1" onChange={onChange} items={PROBLEMS}
+        rowAction={{ children: () => <><MenuItem id="hide">Hide</MenuItem><MenuItem id="show">Show</MenuItem></>, onAction }} /></div>);
+      await user.tab();
+      if (name === 'G7') await user.keyboard('{ArrowDown}');
+      const row = screen.getByRole('option', { name: new RegExp(name) });
+      expect(row).toHaveFocus();
+      outside.mockClear();
+      await user.keyboard(key);
+      expect(await screen.findByRole('menu', { name: new RegExp(`^Actions for ${name}`) })).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Hide' })).toHaveFocus());
+      expect(outside).toHaveLastReturnedWith(true);
+      expect(row).toHaveAttribute('data-context-target');
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(row).toHaveFocus());
+      expect(row).toHaveAttribute('tabindex', '0');
+      await user.keyboard(key);
+      await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Hide' })).toHaveFocus());
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(row).toHaveFocus());
+      expect(onAction.mock.calls.map((call) => call.slice(0, 2))).toEqual([['hide', name.toLowerCase()]]);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('leaves the key alone on a row with no commands, and in a list with no row action', async () => {
+      const user = userEvent.setup();
+      const outside = vi.fn((event: { defaultPrevented: boolean }) => event.defaultPrevented);
+      const { rerender } = render(<div onKeyDown={outside}><ListBox label="Problems" value="sn1" onChange={() => {}} items={PROBLEMS}
+        rowAction={{ when: () => false, children: () => <MenuItem id="hide">Hide</MenuItem> }} /></div>);
+      await user.tab();
+      await user.keyboard(key);
+      expect(outside).toHaveLastReturnedWith(false);
+      expect(screen.queryByRole('menu')).toBeNull();
+      rerender(<div onKeyDown={outside}><ListBox label="Problems" value="sn1" onChange={() => {}} items={PROBLEMS} /></div>);
+      act(() => screen.getByRole('option', { name: /Sn1/ }).focus());
+      await user.keyboard(key);
+      expect(outside).toHaveLastReturnedWith(false);
+    });
+  });
+
+  it('spends the contextmenu event that comes after the key, and no later one', async () => {
+    const user = userEvent.setup();
+    const onContextMenu = vi.fn();
+    render(<div onContextMenu={onContextMenu}><Problems /></div>);
+    await user.tab();
+    const row = screen.getByRole('option', { name: /Sn1/ });
+    await user.keyboard('{ContextMenu}');
+    expect(fireEvent.contextMenu(row)).toBe(false);
+    expect(onContextMenu).not.toHaveBeenCalled();
+    fireEvent.contextMenu(row);
+    expect(onContextMenu).toHaveBeenCalledTimes(1);
+  });
+
   it('closes the selected row\'s menu when the selection moves, so nothing acts on or marks the wrong row', async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();

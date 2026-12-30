@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ComponentPropsWithRef, type FocusEvent, type KeyboardEvent } from 'react';
-import { cx, isRtl, nextIndex } from '../../internal';
+import { useCallback, useEffect, useRef, type ComponentPropsWithRef, type FocusEvent, type KeyboardEvent } from 'react';
+import { assignRefs, cx, isRtl, nextIndex } from '../../internal';
 
 const TOOLBAR_ITEMS = '.datum-button:not(:disabled)';
 
@@ -13,15 +13,16 @@ type ToolbarProps = ComponentPropsWithRef<'div'> & {
  * Other controls inside (segmented, fields) keep their own keyboard behaviour
  * and their own Tab stop.
  */
-export function Toolbar({ label, className, children, onKeyDown, onFocus, ...rest }: ToolbarProps) {
-  const ref = useRef<HTMLDivElement>(null);
+export function Toolbar({ label, className, children, onKeyDown, onFocus, ref, ...rest }: ToolbarProps) {
+  const own = useRef<HTMLDivElement>(null);
+  const setRef = useCallback((node: HTMLDivElement | null) => assignRefs(node, own, ref), [ref]);
   const lastFocused = useRef<HTMLElement | null>(null);
 
   // Keep exactly one button tabbable: the one last focused, else the first available.
   // This remembers the focus itself: an attribute cannot say, because a wrapper such
   // as a tooltip may put tabindex="0" on any button.
   useEffect(() => {
-    const root = ref.current;
+    const root = own.current;
     if (!root) return;
     const items = [...root.querySelectorAll<HTMLElement>(TOOLBAR_ITEMS)];
     const stop = items.find((item) => item === lastFocused.current)
@@ -32,7 +33,7 @@ export function Toolbar({ label, className, children, onKeyDown, onFocus, ...res
 
   const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
     onFocus?.(event);
-    const root = ref.current;
+    const root = own.current;
     const target = event.target as HTMLElement;
     if (!root || !target.matches(TOOLBAR_ITEMS)) return;
     lastFocused.current = target;
@@ -41,7 +42,7 @@ export function Toolbar({ label, className, children, onKeyDown, onFocus, ...res
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
-    const root = ref.current;
+    const root = own.current;
     if (event.defaultPrevented || !root) return;
     const items = [...root.querySelectorAll<HTMLElement>(TOOLBAR_ITEMS)];
     const current = items.indexOf(document.activeElement as HTMLElement);
@@ -54,7 +55,7 @@ export function Toolbar({ label, className, children, onKeyDown, onFocus, ...res
 
   return (
     <div
-      ref={ref}
+      ref={setRef}
       role="toolbar"
       aria-label={label}
       className={cx('datum-toolbar', className)}

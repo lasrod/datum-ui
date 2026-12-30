@@ -129,4 +129,36 @@ export default async function buttonChecks({ hash, check, open, chevronPoints })
       marks.length >= 15 && marks.every((m) => m.chevron === m.text) && open_ === highlight, JSON.stringify({ sample: marks.slice(0, 2), open_, highlight }));
     await page.context().close();
   }
+
+  // Text of any length (#422): in 14rem, and in 8rem, nothing leaves the box at any density, and one line is a button's height.
+  for (const [density, locale] of [['compact', 'en'], ['comfortable', 'ja'], ['touch', 'en'], ['touch', 'ja']]) {
+    const page = await open(hash({ page: 'components', view: 'frame', example: 'button', density, locale }));
+    const seen = await page.locator('[data-button-wrap]').evaluate((el) => ['14rem', '8rem'].map((width) => {
+      el.style.inlineSize = width;
+      const style = getComputedStyle(el);
+      const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const buttons = [...el.querySelectorAll('.datum-button')].map((button) => {
+        const text = document.createRange();
+        text.selectNodeContents(button);
+        const [box, words] = [button.getBoundingClientRect(), text.getBoundingClientRect()];
+        return { width: box.width, height: box.height, inside: words.left >= box.left && words.right <= box.right + 0.5 && words.top >= box.top && words.bottom <= box.bottom };
+      });
+      return { room, buttons };
+    }));
+    check(`button that wraps (${density}, ${locale}): its text breaks inside it, and it is no wider than what holds it`,
+      seen.every(({ room, buttons }) => buttons.slice(0, 4).every((b) => b.inside && b.width <= room + 0.5) && buttons.slice(0, 3).every((b) => b.height > buttons[4].height + 10)), JSON.stringify(seen));
+    check(`button that wraps (${density}, ${locale}): on one line it is as any button`,
+      seen[0].buttons[3].height === seen[0].buttons[4].height && Math.abs(seen[0].buttons[3].width - seen[0].buttons[4].width) < 0.5, JSON.stringify(seen[0].buttons.slice(3)));
+    // In a row that does not wrap, it gives way, and the button beside it, which cannot break its text, keeps its width.
+    const beside = await page.locator('[data-button-wrap]').evaluate((el) => {
+      el.style.inlineSize = '14rem';
+      const [long, , , , plain] = el.querySelectorAll('.datum-button');
+      const own = plain.getBoundingClientRect().width;
+      for (const each of el.querySelectorAll('.datum-button')) if (each !== long && each !== plain) each.style.display = 'none';
+      el.style.flexWrap = 'nowrap';
+      return { own, now: plain.getBoundingClientRect().width, inside: plain.scrollWidth <= plain.clientWidth };
+    });
+    check(`button that wraps (${density}, ${locale}): it does not crush the button beside it`, beside.own - beside.now < 1 && beside.inside, JSON.stringify(beside));
+    await page.context().close();
+  }
 }

@@ -1,5 +1,5 @@
 import { useCallback, useId, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
-import { assignRef, cx, ids, useUnavailableWarning } from '../../internal';
+import { assignRefs, cx, ids, useUnavailableWarning } from '../../internal';
 import { ReasonTip } from '../../components/unavailable-with-a-reason/Reason';
 
 export type ButtonVariant = 'secondary' | 'primary' | 'ghost' | 'danger';
@@ -29,8 +29,17 @@ type CommonProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
 
 /** An icon-only button must carry an accessible name. */
 export type ButtonProps =
-  | (CommonProps & { icon?: ReactNode; children: ReactNode; iconOnly?: false })
-  | (CommonProps & { icon: ReactNode; iconOnly: true; 'aria-label': string; children?: never });
+  | (CommonProps & {
+    icon?: ReactNode;
+    children: ReactNode;
+    iconOnly?: false;
+    /**
+     * Lets the text break on to more lines, and the button grow in height, in place of running out of what holds it: for
+     * text the product does not write, such as a chosen module's name. Off by default: write a button's text short.
+     */
+    wrap?: boolean;
+  })
+  | (CommonProps & { icon: ReactNode; iconOnly: true; 'aria-label': string; children?: never; wrap?: never });
 
 export function Button({
   variant,
@@ -40,6 +49,7 @@ export function Button({
   reason,
   icon,
   iconOnly,
+  wrap,
   children,
   className,
   type = 'button',
@@ -50,10 +60,7 @@ export function Button({
 }: ButtonProps) {
   const inert = unavailable || loading;
   const own = useRef<HTMLButtonElement>(null);
-  const setRef = useCallback((node: HTMLButtonElement | null) => {
-    own.current = node;
-    assignRef(ref, node);
-  }, [ref]);
+  const setRef = useCallback((node: HTMLButtonElement | null) => assignRefs(node, own, ref), [ref]);
   const reasonId = useId();
   const why = unavailable && reason ? reason : undefined;
   useUnavailableWarning('Button', unavailable, !!reason || !!describedBy);
@@ -65,6 +72,7 @@ export function Button({
         className={cx('datum-button', className)}
         data-variant={variant && variant !== 'secondary' ? variant : undefined}
         data-icon-only={iconOnly ? '' : undefined}
+        data-wrap={wrap ? '' : undefined}
         data-loading={loading ? '' : undefined}
         aria-busy={loading || undefined}
         aria-pressed={pressed}
@@ -74,7 +82,8 @@ export function Button({
         {...rest}
       >
         {icon}
-        {iconOnly ? null : children}
+        {/* One element, so that words with a mark or a code among them wrap as one text, and not as columns. */}
+        {iconOnly ? null : wrap ? <span>{children}</span> : children}
       </button>
       {why ? <ReasonTip id={reasonId} reason={why} control={own} /> : null}
     </>

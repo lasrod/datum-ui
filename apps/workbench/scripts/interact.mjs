@@ -32,6 +32,9 @@ import downloadLinkChecks from '../src/components/download-link/download-link.ch
 import externalLinkChecks from '../src/components/external-link/external-link.checks.mjs';
 import listChecks from '../src/components/list/list.checks.mjs';
 import reorderChecks from '../src/components/list/reorder.checks.mjs';
+import resultsChecks from '../src/components/list/results.checks.mjs';
+import searchFieldChecks from '../src/components/search-field/search-field.checks.mjs';
+import markedTextChecks from '../src/components/marked-text/marked-text.checks.mjs';
 import choiceFieldChecks from '../src/components/choice-field/choice-field.checks.mjs';
 import codeBlockChecks from '../src/components/code-block/code-block.checks.mjs';
 import disclosureListChecks from '../src/components/disclosure-list/disclosure-list.checks.mjs';
@@ -252,7 +255,7 @@ const SECONDS = {
   statusBarChecks: 17, unavailableWithAReasonChecks: 46, panelAndSectionChecks: 17, segmentedControlChecks: 21,
   radioChecks: 42, menuChecks: 19, rtlAndForcedColoursChecks: 60, narrowWindowChecks: 49, exampleIndexChecks: 20,
   exampleAloneChecks: 25,
-  comparisonChecks: 13,
+  comparisonChecks: 13, resultsChecks: 20, searchFieldChecks: 20, markedTextChecks: 12,
 };
 
 // Every family of checks, in the order they run. One that is not here is not run.
@@ -293,6 +296,10 @@ const FAMILIES = [
   [downloadLinkChecks, { hash, check, open }],
   [listChecks, { hash, check, open }],
   [reorderChecks, { hash, check, open }],
+  // --- A search field over its results: manual activation, more of a group, marks, a thousand rows (decisions/0093, 0094) ---
+  [resultsChecks, { hash, check, open }],
+  [searchFieldChecks, { hash, check, open }],
+  [markedTextChecks, { hash, check, open }],
   [fieldChecks, { hash, check, open }],
   [caretChecks, { hash, check, open, engine }],
   [codeBlockChecks, { hash, check, open }],

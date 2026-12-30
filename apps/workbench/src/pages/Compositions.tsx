@@ -1,3 +1,4 @@
+import { FindDemo } from '../components/search-field/FindDemo';
 import { CaretDemo } from '../components/field/CaretDemo';
 import { useState } from 'react';
 import { ChangedText, PropertyGrid, ReviewMark, QuantityField, QuantityRow, type QuantityDef, type QuantityValue } from '@assurance-forge/datum-react';
@@ -90,6 +91,13 @@ export function CompositionsPage() {
 
       <Block title="Reference a measurement point" id="reference-a-measurement-point" group="Editing and review" note="Choose a point by name to insert its code in the notes.">
         <CaretDemo />
+      </Block>
+
+      <Block title="Find and its results" id="find-and-its-results" group="Editing and review" note="A search field over a list whose selection waits for a press: Enter in the field opens the first result, ↓ goes to the results and ↑ on the first comes back. The arrows move the focus only; Enter, Space or a click opens, and the opened row stays marked. As narrow as a side dock, and wider.">
+        <div className="wb-examples">
+          <FindDemo width="280px" />
+          <FindDemo width="420px" />
+        </div>
       </Block>
 
       <Block title="Waypoint order" id="waypoint-order" group="Editing and review" note="Keep the start fixed. Drag a grip, use Alt+↑ or Alt+↓, or select a stop and press Move up or Move down.">

@@ -19,6 +19,7 @@
 @import "./components/select/select.css";
 @import "./components/code-block/code-block.css";
 @import "./components/changed-text/changed-text.css";
+@import "./components/marked-text/marked-text.css";
 @import "./components/document-block/document-block.css";
 @import "./components/toolbar/toolbar.css";
 @import "./components/panel-and-section/panel-and-section.css";
@@ -41,6 +42,7 @@
 @import "./components/download-link/download-link.css";
 @import "./components/notice/notice.css";
 @import "./components/toggletip/toggletip.css";
+@import "./components/search-field/search-field.css";
 @import "./components/consequence-popover/consequence-popover.css";
 @import "./components/splitter-and-rail/splitter-and-rail.css";
 @import "./components/workspace/workspace.css";

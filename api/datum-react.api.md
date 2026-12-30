@@ -18,7 +18,7 @@ type AnchorRect = { x: number; y: number; width: number; height: number; };
 
 function Button(props: ButtonProps): JSX.Element;
 
-type ButtonProps = (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { variant?: ButtonVariant; loading?: boolean; pressed?: boolean; unavailable?: boolean; reason?: string; } & { icon?: ReactNode; children: ReactNode; iconOnly?: false; }) | (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { variant?: ButtonVariant; loading?: boolean; pressed?: boolean; unavailable?: boolean; reason?: string; } & { icon: ReactNode; iconOnly: true; 'aria-label': string; children?: never; });
+type ButtonProps = (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { variant?: ButtonVariant; loading?: boolean; pressed?: boolean; unavailable?: boolean; reason?: string; } & { icon?: ReactNode; children: ReactNode; iconOnly?: false; wrap?: boolean; }) | (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { variant?: ButtonVariant; loading?: boolean; pressed?: boolean; unavailable?: boolean; reason?: string; } & { icon: ReactNode; iconOnly: true; 'aria-label': string; children?: never; wrap?: never; });
 
 type ButtonVariant = "secondary" | "primary" | "ghost" | "danger";
 
@@ -153,11 +153,21 @@ type LanguageProps = { language?: string | null; languageName?: string; locale?:
 
 function ListBox<V extends string>(props: ListBoxProps<V>): string | number | bigint | boolean | JSX.Element | Iterable<ReactNode> | Promise<AwaitedReactNode> | null | undefined;
 
-type ListGroup<V extends string> = { id: string; heading: ReactNode; items: ReadonlyArray<ListItem<V>>; };
+type ListBoxHandle<V extends string> = { reveal: (value: V) => void; focus: (value?: V) => boolean; };
 
-type ListItem<V extends string> = { value: V; label: ReactNode; icon?: ReactNode; meta?: ReactNode; description?: ReactNode; level?: number; disabled?: boolean; };
+type ListGroup<V extends string> = { id: string; heading: ReactNode; count?: ReactNode; items: ReadonlyArray<ListItem<V>>; more?: ListGroupMore; };
 
-type ListRowAction<V extends string> = { children: (item: ListItem<V>) => ReactNode; onAction?: (id: string, value: V, anchor: MenuAnchor | null) => void; actionLabel?: (name: string) => string; label?: (item: ListItem<V>) => string; };
+type ListGroupMore = { label: string; onMore: () => void; };
+
+type ListItem<V extends string> = { value: V; label: ReactNode; icon?: ReactNode; meta?: ReactNode; description?: ReactNode; detail?: ReactNode; level?: number; disabled?: boolean; };
+
+type ListRowAction<V extends string> = { when?: (item: ListItem<V>) => boolean; children: (item: ListItem<V>) => ReactNode; onAction?: (id: string, value: V, anchor: MenuAnchor | null) => void; actionLabel?: (name: string) => string; label?: (item: ListItem<V>) => string; };
+
+function MarkedText(props: MarkedTextProps): JSX.Element;
+
+type MarkedTextPiece = { text: string; found?: boolean; };
+
+type MarkedTextProps = Omit<Omit<DetailedHTMLProps<HTMLAttributes<HTMLSpanElement>, HTMLSpanElement>, "ref">, "children"> & { pieces: ReadonlyArray<MarkedTextPiece>; };
 
 function Menu(props: MenuProps): JSX.Element;
 
@@ -294,6 +304,10 @@ type ReorderableListProps<V extends string> = { label: string; items: ReadonlyAr
 function ReviewMark(props: { children: string; explanation?: string; }): JSX.Element;
 
 function safeHref(href: string): string | null;
+
+function SearchField(props: SearchFieldProps): JSX.Element;
+
+type SearchFieldProps = OwnProps & Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, "children" | "type" | "defaultValue" | "role" | "size" | keyof OwnProps>;
 
 function Section(props: SectionProps): JSX.Element;
 
@@ -584,16 +598,16 @@ type FocusableElement = ReactElement<DOMAttributes<FocusableElement>, string>;
 type GroupLayout = "stack" | "row";
 
 // src/components/list/List.tsx
-type ListBoxAction<V extends string> = ListBoxCommon<V> & { onAction: (value: V) => void; value?: never; onChange?: never; rowAction?: never; };
+type ListBoxAction<V extends string> = ListBoxCommon<V> & { onAction: (value: V) => void; value?: never; onChange?: never; activation?: never; rowAction?: never; };
 
 // src/components/list/List.tsx
-type ListBoxCommon<V extends string> = { label: string; className?: string; inset?: boolean; } & ({ items: ReadonlyArray<ListItem<V>>; groups?: never; } | { groups: ReadonlyArray<ListGroup<V>>; items?: never; });
+type ListBoxCommon<V extends string> = { label: string; className?: string; ref?: Ref<ListBoxHandle<V>>; descriptionLines?: 1 | 2; onLeaveStart?: () => void; inset?: boolean; } & ({ items: ReadonlyArray<ListItem<V>>; groups?: never; } | { groups: ReadonlyArray<ListGroup<V>>; items?: never; });
 
 // src/components/list/List.tsx
 type ListBoxProps<V extends string> = ListBoxSelect<V> | ListBoxAction<V>;
 
 // src/components/list/List.tsx
-type ListBoxSelect<V extends string> = ListBoxCommon<V> & { value: V | null; onChange: (value: V) => void; onAction?: never; rowAction?: ListRowAction<V>; };
+type ListBoxSelect<V extends string> = ListBoxCommon<V> & { value: V | null; onChange: (value: V) => void; onAction?: never; activation?: "automatic" | "manual"; rowAction?: ListRowAction<V>; };
 
 // src/components/menu-bar/MenuBar.tsx
 type MenuBarMenuProps = { id: string; label: string; mnemonic?: string; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
@@ -602,7 +616,7 @@ type MenuBarMenuProps = { id: string; label: string; mnemonic?: string; onAction
 type MenuBarProps = { label: string; children: ReactNode; end?: ReactNode; className?: string; };
 
 // src/components/menu/Menu.tsx
-type MenuItemProps = { id: string; children: ReactNode; icon?: ReactNode; shortcut?: string; keyshortcuts?: string; danger?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; mnemonic?: string; note?: string; noteMono?: boolean; help?: string; helpVariant?: "info" | "warning"; warningLead?: string; onAction?: (anchor: MenuAnchor | null) => void; };
+type MenuItemProps = { id: string; children: ReactNode; icon?: ReactNode; shortcut?: string; keyshortcuts?: string; danger?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; mnemonic?: string; note?: ReactNode; noteMono?: boolean; help?: string; helpVariant?: "info" | "warning"; warningLead?: string; onAction?: (anchor: MenuAnchor | null) => void; };
 
 // src/components/menu/Menu.tsx
 type MenuProps = { label: string; trigger: PressableElement; tooltip?: string; placement?: Placement; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
@@ -615,6 +629,9 @@ type MultiLineFieldProps = LanguageProps & { label: ReactNode; hideLabel?: boole
 
 // src/internal.ts
 type Orientation = "horizontal" | "vertical";
+
+// src/components/search-field/SearchField.tsx
+type OwnProps = { label: string; value: string; onChange: (text: string) => void; onSearch?: (text: string) => void; onSubmit?: (text: string) => void; onMoveToResults?: () => void; onEscape?: () => void; clearLabel?: string; error?: ReactNode; errorLabel?: string; toggletip?: ReactNode; };
 
 // src/components/panel-and-section/PanelAndSection.tsx
 type PanelProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>, "title"> & { title: ReactNode; actions?: ReactNode; level?: 2 | 3 | 4; bodyClassName?: string; footer?: ReactNode; };

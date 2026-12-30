@@ -1,0 +1,38 @@
+/* Marked text (decisions/0094): a text with the parts a search found in <mark>. The marks are heavier and underlined,
+ * so they show without colour, on any surface and with no fill of their own. Nothing is added to the text: it is read,
+ * and names what it labels, as the plain text is. Keep the spaces in the pieces.
+ *
+ *   <span class="datum-marked-text" lang="en">Pedal <mark>sensor</mark>s, brake control unit</span>
+ *
+ * A mark has the colour of the text it is in. In a list's description or detail, which are secondary, it has the
+ * primary text colour.
+ */
+@layer datum.components {
+  .datum-marked-text > mark {
+    background: none;
+    color: inherit;
+    font-weight: var(--datum-font-weight-semibold);
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--datum-stroke-structural);
+    text-decoration-skip-ink: none;
+    text-underline-offset: var(--datum-optical-offset-2);
+  }
+
+  .datum-list-item:not([aria-disabled="true"]) > .datum-list-item-text > :is(.datum-list-item-description, .datum-list-item-detail) .datum-marked-text > mark {
+    color: var(--datum-text-primary);
+  }
+
+  /* The system's own highlight for a <mark> would be taken for a selection: the underline and the weight say it, in the
+   * system's text colour, as the text round it is. */
+  @media (forced-colors: active) {
+    .datum-marked-text > mark,
+    .datum-list-item:not([aria-disabled="true"]) > .datum-list-item-text > :is(.datum-list-item-description, .datum-list-item-detail) .datum-marked-text > mark {
+      forced-color-adjust: none;
+      color: CanvasText;
+    }
+
+    .datum-list-item[aria-disabled="true"] .datum-marked-text > mark {
+      color: GrayText;
+    }
+  }
+}

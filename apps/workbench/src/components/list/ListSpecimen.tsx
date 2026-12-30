@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FileText } from 'lucide-react';
-import { Button, ListBox, MenuItem, MenuSeparator, type ListGroup } from '@assurance-forge/datum-react';
+import { Button, ListBox, MarkedText, MenuItem, MenuSeparator, type ListGroup } from '@assurance-forge/datum-react';
 import { Block, Example, Matrix, type State } from '../../lib/specimen';
 import { useCopy } from '../../lib/copy';
 import { useRowMenu } from '../../lib/rowMenu';
@@ -38,6 +38,58 @@ function StaticTwoLine({ action, selected, disabled }: { action: boolean; select
           </span>
         </li>
       </ul>
+    </div>
+  );
+}
+
+/** One result of a search in a list that waits for a press: a count, an excerpt on two lines, and a detail (decisions/0093, 0094). */
+function StaticResult({ selected, disabled }: { selected: boolean; disabled: boolean }): ReactNode {
+  const id = useId();
+  return (
+    <div className="datum-list" role="listbox" aria-label="Results" data-activation="manual" data-description-lines="2" style={{ maxInlineSize: '12rem' }}>
+      <ul className="datum-list-group" role="group" aria-labelledby={`${id}-heading`}>
+        <li className="datum-list-heading" role="presentation" id={`${id}-heading`}><span className="datum-list-heading-text">Some of the words</span>{' '}<span className="datum-list-heading-count">21</span></li>
+        <li className="datum-list-item" role="option" aria-selected={selected} aria-disabled={disabled || undefined} tabIndex={-1}
+          aria-labelledby={`${id}-label`} aria-describedby={`${id}-description ${id}-detail`}>
+          <span className="datum-list-item-text">
+            <span className="datum-list-item-label" id={`${id}-label`}>C3 Braking function</span>
+            <span className="datum-list-item-description" id={`${id}-description`}>
+              <MarkedText pieces={[{ text: 'Pedal ' }, { text: 'sensor', found: true }, { text: 's, brake control unit, electric actuators and the hydraulic backup' }]} /></span>
+            <span className="datum-list-item-detail" id={`${id}-detail`}>Lacks: failure · Under G1 · Braking function</span>
+          </span>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+/** The option at the end of a group that has more items than it shows. */
+function StaticMore(): ReactNode {
+  return (
+    <ul className="datum-list" role="listbox" aria-label="Results" data-activation="manual">
+      <li className="datum-list-item" role="option" aria-selected={false} tabIndex={-1} data-more=""><span className="datum-list-item-label">Show 50 more</span></li>
+    </ul>
+  );
+}
+
+/**
+ * A thousand results of three lines and more, in a short dock: what a long search's list costs with no row left out.
+ * Drawn when asked for: its 8,000 elements would be in the times measured of the long tree and table on this page.
+ */
+const THOUSAND: ReadonlyArray<ListGroup<string>> = [{ id: 'all', heading: 'All the words', count: '1,000', items: Array.from({ length: 1000 }, (_, i) => ({
+  value: `r${i + 1}`,
+  label: `R${i + 1} The braking function meets its requirement`,
+  description: <MarkedText pieces={[{ text: 'The pedal ' }, { text: 'sensor', found: true }, { text: ` of channel ${i % 7} reports a ` }, { text: 'failure', found: true }, { text: ' within 200 ms, and the hydraulic backup takes over' }]} />,
+  detail: `Under G${(i % 40) + 1} · Braking function`,
+})) }];
+
+function LongListDemo() {
+  const [open, setOpen] = useState<string | null>(null);
+  const [shown, setShown] = useState(false);
+  if (!shown) return <Button onClick={() => setShown(true)}>Draw a thousand rows</Button>;
+  return (
+    <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem' }} data-list-thousand="">
+      <ListBox label="A thousand results" value={open} onChange={setOpen} groups={THOUSAND} activation="manual" descriptionLines={2} className="wb-list-scroll" />
     </div>
   );
 }
@@ -295,8 +347,35 @@ function RowActionDemo() {
   );
 }
 
+/** A group that shows more, in a list that selects as the arrows move: the row that comes stands where the option did. */
+function MoreDemo() {
+  const [value, setValue] = useState<string | null>('r1');
+  const [shown, setShown] = useState(2);
+  return (
+    <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem' }} data-list-more="">
+      <ListBox label="Reviews" value={value} onChange={setValue} groups={[{
+        id: 'all', heading: 'All reviews', count: 6, items: Array.from({ length: shown }, (_, i) => ({ value: `r${i + 1}`, label: `Review R${i + 1}` })),
+        more: shown < 6 ? { label: 'Show 2 more', onMore: () => setShown((n) => n + 2) } : undefined,
+      }]} />
+    </div>
+  );
+}
+
+/** Commands on some rows only: a context has none, so no "⋯" and no Tab stop, and its text still ends where the others do. */
+function RowActionWhenDemo() {
+  const locale = useCopy().lang.locale === 'ja' ? 'ja' : 'en';
+  const w = ROW_ACTION_WORDS[locale];
+  const [problem, setProblem] = useState<string | null>('c1');
+  return (
+    <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem' }} data-list-row-action-when="">
+      <ListBox label={w.list} value={problem} onChange={setProblem} items={(locale === 'ja' ? PROBLEMS_JA : PROBLEMS).slice(3, 6)}
+        rowAction={{ when: (item) => item.value !== 'c1', actionLabel: w.actionsFor, children: () => <MenuItem id="show">{w.show}</MenuItem> }} />
+    </div>
+  );
+}
+
 /** The List block on the Components page. */
-export function ListSpecimen() {
+export function ListSpecimen({ fixture = 'reference' }: { fixture?: 'reference' | 'stress' }) {
   const [entity, setEntity] = useState<string | null>('ego');
   const [kept, setKept] = useState<string | null>('aeb');
   const [opened, setOpened] = useState<{ value: string; count: number } | null>(null);
@@ -304,7 +383,7 @@ export function ListSpecimen() {
   const named = (value: string) => RECENT.find((r) => r.value === value)?.label
     ?? FINDINGS.flatMap((group) => group.items).find((item) => item.value === value)?.description ?? value;
   return (
-    <Block title="List" id="list" group="Lists and tables" note="Selection marks the inline-start edge (the list family's edge), with the full selected surface: a list selection names the object being worked on. A list whose items open something has an action instead (decisions/0047): the arrows move the focus only, nothing is ever selected, and Enter, Space or a click opens the focused item. An item may have a second line, read as its description, not its name; and a list may stand in groups under headings, with one Tab stop and the arrows crossing the groups (decisions/0048). When the items change under the focus, it stays on its item, also in another group, or goes to the item now in its place (decisions/0050). Enter or Space chooses the focused item, and typing a name goes to it (decisions/0052). The row a context menu is open for, when it is not the selected one, has a 1px outline in the control line while the menu is open (decisions/0065). A row action is a “⋯” the list owns, after it, on the selected row, and with a mouse on the row under the pointer too, which opens without selecting; every row keeps its room (decisions/0067).">
+    <Block title="List" id="list" group="Lists and tables" note="Selection marks the inline-start edge (the list family's edge), with the full selected surface: a list selection names the object being worked on. A list whose items open something has an action instead (decisions/0047): the arrows move the focus only, nothing is ever selected, and Enter, Space or a click opens the focused item. An item may have a second line, read as its description, not its name; and a list may stand in groups under headings, with one Tab stop and the arrows crossing the groups (decisions/0048). When the items change under the focus, it stays on its item, also in another group, or goes to the item now in its place (decisions/0050). Enter or Space chooses the focused item, and typing a name goes to it (decisions/0052). The row a context menu is open for, when it is not the selected one, has a 1px outline in the control line while the menu is open (decisions/0065). A row action is a “⋯” the list owns, after it, on the selected row, and with a mouse on the row under the pointer too, which opens without selecting; every row keeps its room (decisions/0067). A list of results waits for a press: the arrows move the focus and the opened row stays marked (decisions/0093); a row may have an excerpt on two lines and a detail that is never cut, and a group its count and an option for more (decisions/0094). The Find and its results composition has them working.">
       <Matrix
         rows={[
           ['selection', (state: State) => <StaticOption action={false} selected={false} disabled={state === 'disabled'} />],
@@ -315,6 +394,9 @@ export function ListSpecimen() {
           ['context target, action', (state: State) => <StaticOption action selected={false} disabled={state === 'disabled'} target />],
           ['second line', (state: State) => <StaticTwoLine action={false} selected={false} disabled={state === 'disabled'} />],
           ['second line, selected', (state: State) => <StaticTwoLine action={false} selected disabled={state === 'disabled'} />],
+          ['result', (state: State) => <StaticResult selected={false} disabled={state === 'disabled'} />],
+          ['result, selected', (state: State) => <StaticResult selected disabled={state === 'disabled'} />],
+          ['more of a group', (state: State) => (state === 'disabled' ? <span className="datum-meta">not used</span> : <StaticMore />)],
           ['second line, action', (state: State) => <StaticTwoLine action selected={false} disabled={state === 'disabled'} />],
         ]}
       />
@@ -375,7 +457,20 @@ export function ListSpecimen() {
         <Example caption="A row action: the selected row's menu, after the list in the Tab order">
           <RowActionDemo />
         </Example>
+        <Example caption="A row action on some rows: the context has none">
+          <RowActionWhenDemo />
+        </Example>
       </div>
+      {fixture === 'stress' ? (
+        <div className="wb-examples">
+          <Example caption="A thousand rows, none left out">
+            <LongListDemo />
+          </Example>
+          <Example caption="More of a group, in a list that selects by itself">
+            <MoreDemo />
+          </Example>
+        </div>
+      ) : null}
       <h3 className="wb-matrix-head" lang="en">Change the order with Alt+↑ or Alt+↓, the grips or the buttons</h3>
       <ReorderDemo />
       <p className="wb-note" data-list-opened={opened?.count ?? 0}>{opened

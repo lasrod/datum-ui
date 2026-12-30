@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Crosshair, Download, Ellipsis, PanelsTopLeft, Play, Plus } from 'lucide-react';
+import { Crosshair, Download, Ellipsis, ListFilter, PanelsTopLeft, Play, Plus } from 'lucide-react';
 import { Button, type ButtonVariant } from '@assurance-forge/datum-react';
 import { Block, Matrix, type State } from '../../lib/specimen';
+import { useCopy } from '../../lib/copy';
 
 /** Loading keeps the width (decisions/0062): after 300 ms the spinner is in the label's place, and Cancel stays where it was. */
 function LoadingDemo() {
@@ -13,6 +14,25 @@ function LoadingDemo() {
       <Button variant="primary" loading={busy === 20} onClick={() => run(20)}>Create in 20 ms</Button>
       <Button loading={busy === 2000} onClick={() => run(2000)}>Create in 2 s</Button>
       <span className="datum-meta">Press one: a quick answer shows no spinner. Demonstration: nothing is made.</span>
+    </div>
+  );
+}
+
+const LONG = {
+  en: { name: 'Module: Braking function of the second axle, with its hydraulic backup', word: 'BrakingFunctionSecondAxleHydraulicBackup_2026-12-30', short: 'Undeveloped (1)' },
+  ja: { name: 'モジュール: 第二車軸のブレーキ機能と油圧バックアップの安全性論証', word: 'BrakingFunctionSecondAxleHydraulicBackup_2026-12-30', short: '未展開 (1)' },
+};
+
+/** Text the product does not write, in a dock of 14rem: it wraps, and one line is as high as any button. */
+function WrapDemo() {
+  const w = LONG[useCopy().lang.locale === 'ja' ? 'ja' : 'en'];
+  return (
+    <div className="wb-surface" style={{ inlineSize: '14rem', maxInlineSize: '100%', display: 'flex', flexWrap: 'wrap', gap: 'var(--datum-space-8)', padding: 'var(--datum-space-8)' }} data-button-wrap="">
+      <Button wrap pressed icon={<ListFilter />}>{w.name}</Button>
+      <Button wrap>{w.word}</Button>
+      <Button wrap aria-haspopup="true" aria-expanded={false}>{w.name}</Button>
+      <Button wrap>{w.short}</Button>
+      <Button>{w.short}</Button>
     </div>
   );
 }
@@ -68,6 +88,7 @@ export function ButtonSpecimen() {
         <span className="datum-meta">Loading, in every variant: the spinner is in the label's place</span>
       </div>
       <LoadingDemo />
+      <WrapDemo />
       <div className="wb-surface wb-row">
         <Button unavailable reason="Connect a runtime first">Run on device</Button>
         <Button pressed={toggle} onClick={() => setToggle(!toggle)}>Wireframe</Button>

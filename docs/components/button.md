@@ -7,7 +7,7 @@ that stays on is a button with `pressed`.
 
 - `.datum-button`: the `<button>`, with `data-variant` (`primary`, `ghost`, `danger`; none is secondary).
 - An icon, before the label. `data-icon-only` when the icon is the whole button.
-- The label: the button's accessible name.
+- The label: the button's accessible name. On one line, unless `data-wrap` lets it break.
 - After the label, a menu button's chevron, drawn by the CSS from `aria-haspopup` (`decisions/0070`).
 - During loading, a spinner in the label's place, in the same width (`decisions/0062`).
 - When unavailable, a description, a polite region and a tooltip, all after the button, never inside it
@@ -23,6 +23,11 @@ per task group. Its own states:
 - **Loading** (`aria-busy`): the spinner after 300 ms, in the same width; clicks are ignored.
 - **Unavailable** (`aria-disabled`): it keeps its Tab stop, and says why on hover, focus and a press.
 - **Pressed**, primary: well past hover, the same way, darker in light and paler in dark (`decisions/0088`).
+- **Wrapped** (`data-wrap`): for text the product does not write, such as a chosen module's name. It breaks between
+  words, or inside one that is too long, and the button grows in height, never past what holds it. One line is as high
+  as any button. Beside other buttons in a row it gives way first, down to a few letters, so a row of them needs
+  `flex-wrap`. In plain HTML, text with an element in it, such as a `<mark>`, goes in one `<span>`. Write other labels
+  short instead.
 - **Menu open** (`aria-expanded="true"` on a menu button): the pressed surface. The chevron does not turn.
 
 The Button block on the Components page shows every state in a matrix.
@@ -62,6 +67,7 @@ The full recipe, with loading and an unavailable button's reason, is the header 
 | --- | --- |
 | `variant` | `secondary` (default), `primary`, `ghost`, `danger` |
 | `icon`, `iconOnly` | An icon before the label; with `iconOnly`, `aria-label` is required |
+| `wrap` | The label may take more lines |
 | `pressed` | A toggle's state |
 | `loading` | Busy: ignores clicks, the spinner after 300 ms |
 | `unavailable`, `reason` | Focusable but unavailable, and why |
@@ -73,6 +79,7 @@ The full recipe, with loading and an unavailable button's reason, is the header 
 
 ## Records
 
+- `wrap` came with Assurance Forge's filters (#422).
 - `decisions/0070`: a menu button's chevron at its end (#281).
 - `decisions/0062`: a loading button keeps its width.
 - `decisions/0038`: an unavailable control says why.

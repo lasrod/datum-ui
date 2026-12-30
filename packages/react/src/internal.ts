@@ -1,13 +1,29 @@
-import { isValidElement, useEffect, type ReactNode } from 'react';
+import { isValidElement, useEffect, type KeyboardEvent, type ReactNode } from 'react';
+import { MarkedText, type MarkedTextProps } from './components/marked-text/MarkedText';
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
 
-/** Gives a node to a ref of either kind: a component that needs its own ref keeps the caller's too. */
-export function assignRef<T>(ref: ((node: T | null) => unknown) | { current: T | null } | null | undefined, node: T | null) {
-  if (typeof ref === 'function') ref(node);
-  else if (ref) ref.current = node;
+type AnyRef<T> = ((node: T | null) => unknown) | { current: T | null } | null | undefined;
+
+/** Gives a node to a ref of either kind, and returns what undoes it: the ref's own cleanup, or null given to it. */
+function assignRef<T>(ref: AnyRef<T>, node: T | null): () => void {
+  if (typeof ref === 'function') {
+    const cleanup = ref(node);
+    return typeof cleanup === 'function' ? () => { cleanup(); } : () => { ref(null); };
+  }
+  if (ref) ref.current = node;
+  return () => { if (ref) ref.current = null; };
+}
+
+/**
+ * Gives one node to several refs: a component that needs its own ref keeps the caller's too. Return what it returns from
+ * the ref callback, so that React runs it as the node goes: with a cleanup, React does not call the callback with null.
+ */
+export function assignRefs<T>(node: T | null, ...refs: Array<AnyRef<T>>): () => void {
+  const undo = refs.map((ref) => assignRef(ref, node));
+  return () => { for (const each of undo) each(); };
 }
 
 /** A space-separated id list for `aria-describedby`, or undefined when there is none. */
@@ -23,11 +39,12 @@ export function shownText(element: Element | DocumentFragment): string {
   return copy.textContent ?? '';
 }
 
-/** A label's words as text, for a name made from them: the strings in it, through its elements. */
+/** A label's words as text, for a name made from them: the strings in it, through its elements, and a `MarkedText`'s pieces. */
 export function textOf(node: ReactNode): string {
   if (node === null || node === undefined || typeof node === 'boolean') return '';
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(textOf).join('');
+  if (isValidElement(node) && node.type === MarkedText) return (node.props as MarkedTextProps).pieces.map((piece) => piece.text).join('');
   if (isValidElement(node)) return textOf((node.props as { children?: ReactNode }).children);
   return '';
 }
@@ -43,6 +60,12 @@ export const isGiven = (description: ReactNode) => description !== undefined && 
 
 /** A control of its own, inside something that takes keys and clicks. */
 export const CONTROLS = 'button, a[href], input, select, textarea';
+
+/**
+ * Whether a key is an input method's: while it composes, and, in WebKit, the Enter that ends the composition, which
+ * comes after `compositionend` with key code 229.
+ */
+export const isComposing = (event: KeyboardEvent) => event.nativeEvent.isComposing || event.keyCode === 229;
 
 export type Orientation = 'horizontal' | 'vertical';
 
