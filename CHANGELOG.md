@@ -4,6 +4,13 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Fixed
+
+- The release waits until npm serves each package's tarball, not only until it shows the version. 0.6.6's check after
+  publication failed on a tarball npm did not serve yet (#427).
+
 ## 0.6.6
 
 A search field over results that stay on screen, and repairs to a list's row menus and to submenus. One change can need a

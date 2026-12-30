@@ -70,8 +70,8 @@ export function readRelease(dir, { tag, commit }) {
 }
 
 /**
- * What the registry holds of a package: every version's integrity, and its dist-tags. A package it does not know is
- * empty. Any other answer, or none, throws: it must never read as "not published".
+ * What the registry holds of a package: every version's integrity and tarball address, and its dist-tags. A package
+ * it does not know is empty. Any other answer, or none, throws: it must never read as "not published".
  */
 export async function registryState(name, { registry = NPM, fetch: get = fetch } = {}) {
   let response;
@@ -80,11 +80,34 @@ export async function registryState(name, { registry = NPM, fetch: get = fetch }
   } catch (error) {
     throw new Error(`${name}: the registry could not be reached (${error.cause?.code ?? error.message})`);
   }
-  if (response.status === 404) return { integrity: {}, tags: {} };
+  if (response.status === 404) return { integrity: {}, tarball: {}, tags: {} };
   if (!response.ok) throw new Error(`${name}: the registry answered ${response.status}`);
   const found = await response.json();
   if (!found.versions || !found['dist-tags']) throw new Error(`${name}: the registry's answer is not a package`);
-  return { integrity: Object.fromEntries(Object.entries(found.versions).map(([version, each]) => [version, each.dist?.integrity ?? 'none recorded'])), tags: found['dist-tags'] };
+  const versions = Object.entries(found.versions);
+  return {
+    integrity: Object.fromEntries(versions.map(([version, each]) => [version, each.dist?.integrity ?? 'none recorded'])),
+    tarball: Object.fromEntries(versions.map(([version, each]) => [version, each.dist?.tarball])),
+    tags: found['dist-tags'],
+  };
+}
+
+/**
+ * Whether the registry serves a published version's tarball yet. It can show a version some minutes before (#427), and
+ * an install then fails. A 404 is "not yet". Other bytes, any other answer, or none, throws.
+ */
+export async function tarballServed({ name, integrity, tarball }, { fetch: get = fetch } = {}) {
+  if (!tarball) return false;
+  let response;
+  try {
+    response = await get(tarball, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(60_000) });
+  } catch (error) {
+    throw new Error(`${name}: its tarball could not be reached (${error.cause?.code ?? error.message})`);
+  }
+  if (response.status === 404) return false;
+  if (!response.ok) throw new Error(`${name}: the registry answered ${response.status} for its tarball`);
+  if (integrityOf(Buffer.from(await response.arrayBuffer())) !== integrity) throw new Error(`${name}: npm serves a tarball with other bytes than the ones published`);
+  return true;
 }
 
 /** Which of the release's packages npm already has. Throws where it has one with other bytes, or cannot say. */
@@ -95,7 +118,7 @@ export async function comparePublished({ version, packages }, options) {
     throw new Error(`npm has ${version} with other bytes, and a version cannot be replaced: ${conflicts.map((each) => each.name).join(', ')}.\n`
       + 'Run the failed jobs again, not all of them, so the same tarballs are used; or release a new version.');
   }
-  return packages.map((each, i) => ({ ...each, published: version in states[i].integrity, tags: states[i].tags }));
+  return packages.map((each, i) => ({ ...each, published: version in states[i].integrity, tarball: states[i].tarball[version], tags: states[i].tags }));
 }
 
 /** Which files the GitHub release lacks. Throws where it has one with other bytes. `assets`: name to SHA-256. */
@@ -125,19 +148,22 @@ export async function publish({ dir, tag, commit, npm, github, registry, fetch: 
     }
   }
 
-  // The registry can take some minutes to show what it was given: over two for 0.6.5. It is given fifteen.
+  // The registry can take some minutes to show what it was given: over two for 0.6.5. It is given fifteen. It can
+  // show a version before it serves its tarball, as for 0.6.6 (#427): each is downloaded too, within the same limit.
   let missing = [];
   for (let i = 0; i < attempts; i += 1) {
     if (i) await new Promise((done) => setTimeout(done, wait));
     const now = await comparePublished(release, { registry, fetch: get });
-    missing = now.flatMap((each) => [
+    const served = await Promise.all(now.map((each) => each.published && tarballServed(each, { fetch: get })));
+    missing = now.flatMap((each, at) => [
       ...(each.published ? [] : [`${each.name}@${version} is not on npm`]),
+      ...(each.published && !served[at] ? [`${each.name}@${version}: npm shows it, and does not serve its tarball`] : []),
       ...(each.tags[distTag] === version ? [] : [`${each.name}: ${distTag} is ${each.tags[distTag] ?? 'not set'}`]),
     ]);
     if (!missing.length) break;
   }
-  if (missing.length) throw new Error(`npm does not show the whole release, so the GitHub release is not made:\n- ${missing.join('\n- ')}`);
-  log(`All six are on npm as ${distTag}.`);
+  if (missing.length) throw new Error(`npm does not show and serve the whole release, so the GitHub release is not made:\n- ${missing.join('\n- ')}`);
+  log(`All six are on npm as ${distTag}, and their tarballs download.`);
 
   const assets = await github.assets();
   if (!assets) github.create({ prerelease: distTag === 'next' });
