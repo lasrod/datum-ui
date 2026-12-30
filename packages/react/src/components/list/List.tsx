@@ -93,6 +93,11 @@ type ListBoxCommon<V extends string> = {
  * in the Tab order, and, where the pointer can hover, on the row under it, which it opens without selecting.
  */
 export type ListRowAction<V extends string> = {
+  /**
+   * Whether a row has commands now. Where it is false there is no "⋯" on the row and no Tab stop for one; the room at its
+   * end stays, so the texts line up. Without it every available row has them.
+   */
+  when?: (item: ListItem<V>) => boolean;
   /** The menu's items for a row: `MenuItem`, `MenuSection`, `MenuSeparator` and `Submenu`. */
   children: (item: ListItem<V>) => ReactNode;
   /** Every item's id, the row's value, and the trigger, to anchor a consequence of the command. */
@@ -198,11 +203,12 @@ function useRowAction<V extends string>(
   // The pointer's row as its menu closes: its button stays until the focus is back from the menu, so it is
   // never lost with the button.
   const [closing, setClosing] = useState<V | null>(null);
+  const acts = (item: Row<V>) => !item.disabled && (rowAction?.when?.(item) ?? true);
   const found = value === null ? undefined : items.find((item) => item.value === value);
-  // An unavailable row has no action, selected or under the pointer: its commands cannot run on it now.
-  const selected = found && !found.disabled ? found : undefined;
+  // An unavailable row, or one the product says has no commands, has no action, selected or under the pointer.
+  const selected = found && acts(found) ? found : undefined;
   const pointed = (opened?.hover ? opened.value : null) ?? closing ?? hover;
-  const pointedItem = pointed !== null && pointed !== value ? items.find((item) => item.value === pointed && !item.disabled) : undefined;
+  const pointedItem = pointed !== null && pointed !== value ? items.find((item) => item.value === pointed && acts(item)) : undefined;
   // A menu whose trigger is gone, because its row was unselected, selected, removed or made unavailable, is closed:
   // nothing is marked for it and nothing acts on another row.
   const open = opened && (opened.hover ? pointedItem?.value === opened.value : selected?.value === opened.value) ? opened : null;
@@ -406,7 +412,7 @@ function useRowAction<V extends string>(
           setHover(null);
         }}>
         {listElement}
-        {/* With no row selected, or an unavailable one, the button is there, hidden, so the rows keep its room. */}
+        {/* With no row selected, or one with no action, the button is there, hidden, so the rows keep its room. */}
         {selected ? menu(selected, false) : <button type="button" className="datum-list-row-action" hidden tabIndex={-1} />}
         {pointedItem ? menu(pointedItem, true) : null}
       </div>

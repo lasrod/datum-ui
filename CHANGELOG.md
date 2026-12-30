@@ -12,6 +12,8 @@ break the contract, and this file says how to migrate. See
   (#422, `decisions/0093`). Plain HTML: `packages/css/examples/find.html`.
 - `ListBox` for results (#422, `decisions/0093`, `decisions/0094`), all of it opt-in: `activation="manual"`, an item's
   `detail`, `descriptionLines={2}`, a group's `count` and `more`, `onLeaveStart`, and a `ref` with `focus` and `reveal`.
+- `Button`'s `wrap`: text of any length takes more lines, and the button never leaves its container (#422).
+- `ListRowAction`'s `when`: no "⋯" and no Tab stop on a row with no commands; the room stays (#422).
 - `MarkedText`: what a search found, in `<mark>`, with nothing added to the text (#422).
 
 ### Fixed

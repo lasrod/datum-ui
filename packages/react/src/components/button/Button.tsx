@@ -29,8 +29,17 @@ type CommonProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
 
 /** An icon-only button must carry an accessible name. */
 export type ButtonProps =
-  | (CommonProps & { icon?: ReactNode; children: ReactNode; iconOnly?: false })
-  | (CommonProps & { icon: ReactNode; iconOnly: true; 'aria-label': string; children?: never });
+  | (CommonProps & {
+    icon?: ReactNode;
+    children: ReactNode;
+    iconOnly?: false;
+    /**
+     * Lets the text break on to more lines, and the button grow in height, in place of running out of what holds it: for
+     * text the product does not write, such as a chosen module's name. Off by default: write a button's text short.
+     */
+    wrap?: boolean;
+  })
+  | (CommonProps & { icon: ReactNode; iconOnly: true; 'aria-label': string; children?: never; wrap?: never });
 
 export function Button({
   variant,
@@ -40,6 +49,7 @@ export function Button({
   reason,
   icon,
   iconOnly,
+  wrap,
   children,
   className,
   type = 'button',
@@ -65,6 +75,7 @@ export function Button({
         className={cx('datum-button', className)}
         data-variant={variant && variant !== 'secondary' ? variant : undefined}
         data-icon-only={iconOnly ? '' : undefined}
+        data-wrap={wrap ? '' : undefined}
         data-loading={loading ? '' : undefined}
         aria-busy={loading || undefined}
         aria-pressed={pressed}

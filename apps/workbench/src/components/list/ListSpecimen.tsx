@@ -342,6 +342,19 @@ function RowActionDemo() {
   );
 }
 
+/** Commands on some rows only: a context has none, so no "⋯" and no Tab stop, and its text still ends where the others do. */
+function RowActionWhenDemo() {
+  const locale = useCopy().lang.locale === 'ja' ? 'ja' : 'en';
+  const w = ROW_ACTION_WORDS[locale];
+  const [problem, setProblem] = useState<string | null>('c1');
+  return (
+    <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem' }} data-list-row-action-when="">
+      <ListBox label={w.list} value={problem} onChange={setProblem} items={(locale === 'ja' ? PROBLEMS_JA : PROBLEMS).slice(3, 6)}
+        rowAction={{ when: (item) => item.value !== 'c1', actionLabel: w.actionsFor, children: () => <MenuItem id="show">{w.show}</MenuItem> }} />
+    </div>
+  );
+}
+
 /** The List block on the Components page. */
 export function ListSpecimen({ fixture = 'reference' }: { fixture?: 'reference' | 'stress' }) {
   const [entity, setEntity] = useState<string | null>('ego');
@@ -424,6 +437,9 @@ export function ListSpecimen({ fixture = 'reference' }: { fixture?: 'reference' 
       <div className="wb-examples">
         <Example caption="A row action: the selected row's menu, after the list in the Tab order">
           <RowActionDemo />
+        </Example>
+        <Example caption="A row action on some rows: the context has none">
+          <RowActionWhenDemo />
         </Example>
       </div>
       {fixture === 'stress' ? (

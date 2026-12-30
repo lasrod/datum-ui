@@ -101,6 +101,21 @@ export default async function resultsChecks({ open, hash, check, engine }) {
     await page.context().close();
   }
   {
+    // Commands on some rows only (`when`): no button and no Tab stop on the others, whose text ends where the rest does.
+    const page = await open(hash({ page: 'components', view: 'frame', example: 'list' }));
+    const demo = page.locator('[data-list-row-action-when]');
+    const drawn = () => demo.locator('.datum-list-row-action').evaluateAll((els) => els.filter((el) => el.offsetParent).map((el) => el.getAttribute('aria-label')));
+    const ends = () => demo.locator('.datum-list-item-meta').evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().right)))]);
+    const before = await ends();
+    await demo.getByRole('option', { selected: true }).hover();
+    const none = await drawn();
+    await demo.getByRole('option').first().click();
+    const one = await drawn();
+    check('list row action: a row with no commands has no ⋯, and the texts end on one line all the same',
+      none.length === 0 && one.join() === 'Actions for G7: No hazard named' && before.length === 1 && (await ends()).join() === before.join(), JSON.stringify({ none, one, before }));
+    await page.context().close();
+  }
+  {
     // A thousand rows, every one drawn: the keys reach both ends and the focus stays in view.
     const page = await open(hash({ page: 'components', view: 'frame', example: 'list', fixture: 'stress' }));
     const list = page.locator('[data-list-thousand]').getByRole('listbox');

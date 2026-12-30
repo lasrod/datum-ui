@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { ListBox, MenuItem, type ListBoxHandle, type ListGroup } from '../../index';
@@ -213,6 +213,35 @@ describe('ListBox item detail, excerpt lines and a group\'s count (decisions/009
     ]} />);
     expect(screen.getAllByRole('group').map((g) => document.getElementById(g.getAttribute('aria-labelledby')!)!.textContent)).toEqual(['Some of the words 21', 'None counted 0', 'Plain']);
     expect(screen.getByRole('group', { name: 'Some of the words 21' })).toBeInTheDocument();
+  });
+});
+
+describe('ListBox row action on some rows', () => {
+  it('has no button and no Tab stop on a row with no commands, and keeps the room', async () => {
+    const user = userEvent.setup();
+    const hover = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: true, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }));
+    const list = (value: string) => (
+      <><ListBox label="L" value={value} onChange={() => {}} items={ITEMS} rowAction={{ when: (item) => item.value !== 'a1', children: () => <MenuItem id="a">A</MenuItem> }} /><button>After</button></>
+    );
+    const { container, rerender } = render(list('c3'));
+    await user.tab();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Actions for C3' })).toHaveFocus();
+    await user.hover(option('A1'));
+    expect(screen.queryByRole('button', { name: 'Actions for A1' })).toBeNull();
+    await user.hover(option('G4'));
+    expect(screen.getByRole('button', { name: 'Actions for G4' })).toBeInTheDocument();
+    await user.unhover(option('G4'));
+
+    // The row with none is selected while the other's button has the focus: the focus goes to the list, not nowhere.
+    rerender(list('a1'));
+    expect(screen.queryByRole('button', { name: /^Actions/ })).toBeNull();
+    // The room is the hidden button's (list.css), which stays.
+    expect(container.querySelector('.datum-list-row-action')).not.toBeVisible();
+    await waitFor(() => expect(option('A1')).toHaveFocus());
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    hover.mockRestore();
   });
 });
 

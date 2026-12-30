@@ -33,7 +33,7 @@
       "exports": ["Button"],
       "react": ["packages/react/src/components/button/Button.tsx"],
       "css": ["packages/css/src/components/button/button.css"],
-      "tests": ["packages/react/src/datum.test.tsx", "packages/react/src/components/unavailable-with-a-reason/Reason.test.tsx"],
+      "tests": ["packages/react/src/components/button/Button.test.tsx", "packages/react/src/datum.test.tsx", "packages/react/src/components/unavailable-with-a-reason/Reason.test.tsx"],
       "matrix": ["Button"],
       "html": [
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-button" }

@@ -18,7 +18,7 @@ type AnchorRect = { x: number; y: number; width: number; height: number; };
 
 function Button(props: ButtonProps): JSX.Element;
 
-type ButtonProps = (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { variant?: ButtonVariant; loading?: boolean; pressed?: boolean; unavailable?: boolean; reason?: string; } & { icon?: ReactNode; children: ReactNode; iconOnly?: false; }) | (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { variant?: ButtonVariant; loading?: boolean; pressed?: boolean; unavailable?: boolean; reason?: string; } & { icon: ReactNode; iconOnly: true; 'aria-label': string; children?: never; });
+type ButtonProps = (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { variant?: ButtonVariant; loading?: boolean; pressed?: boolean; unavailable?: boolean; reason?: string; } & { icon?: ReactNode; children: ReactNode; iconOnly?: false; wrap?: boolean; }) | (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { variant?: ButtonVariant; loading?: boolean; pressed?: boolean; unavailable?: boolean; reason?: string; } & { icon: ReactNode; iconOnly: true; 'aria-label': string; children?: never; wrap?: never; });
 
 type ButtonVariant = "secondary" | "primary" | "ghost" | "danger";
 
@@ -161,7 +161,7 @@ type ListGroupMore = { label: string; onMore: () => void; };
 
 type ListItem<V extends string> = { value: V; label: ReactNode; icon?: ReactNode; meta?: ReactNode; description?: ReactNode; detail?: ReactNode; level?: number; disabled?: boolean; };
 
-type ListRowAction<V extends string> = { children: (item: ListItem<V>) => ReactNode; onAction?: (id: string, value: V, anchor: MenuAnchor | null) => void; actionLabel?: (name: string) => string; label?: (item: ListItem<V>) => string; };
+type ListRowAction<V extends string> = { when?: (item: ListItem<V>) => boolean; children: (item: ListItem<V>) => ReactNode; onAction?: (id: string, value: V, anchor: MenuAnchor | null) => void; actionLabel?: (name: string) => string; label?: (item: ListItem<V>) => string; };
 
 function MarkedText(props: MarkedTextProps): JSX.Element;
 

@@ -142,7 +142,7 @@ target and the row action are in the header of `packages/css/src/components/list
 | `ref` | `focus(value)` and `reveal(value)` (`ListBoxHandle`) |
 | `onAction` | An action list, in place of `value`: the item opened |
 | `inset` | Labels in line with a padded page's text |
-| `rowAction` | A selection list's "⋯": `children` for a row's menu, `onAction`, `actionLabel` (copy) and `label` |
+| `rowAction` | A selection list's "⋯": `children` for a row's menu, `onAction`, `actionLabel` (copy), `label`, and `when` for rows with no commands |
 
 ```tsx
 <ListBox label="Entities" value={selected} onChange={select}

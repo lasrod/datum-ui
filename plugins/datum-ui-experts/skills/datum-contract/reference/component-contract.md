@@ -106,6 +106,8 @@ shows several focused rows at once, which cannot happen and hides the real state
 - Minimum heights come from density: `--datum-control-height` is 32 (compact), 40
   (comfortable) or 48 (touch). These are minimums: text may grow a control. Never set a
   fixed `height`.
+- A button's text stays on one line, so write it short. `wrap` (`data-wrap`) is for text the product does not write, such
+  as a chosen module's name: it takes more lines, and the button is never wider than what holds it.
 - Surfaces: regions are blocks of `surface.panel` on `surface.frame`, 8px apart, and no rule runs
   between them (`decisions/0018-surface-stack.md`). The project bar (`data-frame`) and the status
   bar sit on the frame. `surface.canvas` is the work surface inside a region: a viewport's ground, a
@@ -684,6 +686,7 @@ a screen reader and fails axe's `nested-interactive`, so a (?) that was in a row
   edge, the pressed chip while open; its hit area a list row square.
 - **Where the pointer can hover, the row under it has one too,** not a Tab stop, which opens that row's menu without
   selecting it; the row has `data-context-target` while the menu is open. None on touch.
+- **A row with no commands has no "⋯"** (`when`), and no Tab stop for one. It keeps the room, so the texts line up.
 - Only a selection list: an action list's rows already open something.
 
 ## Long lists

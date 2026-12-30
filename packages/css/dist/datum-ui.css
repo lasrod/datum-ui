@@ -406,6 +406,11 @@
  *   <button class="datum-button" aria-pressed="true">Snap</button>      toggle
  *   <button class="datum-button" data-loading aria-busy="true">Save</button>
  *   <button class="datum-button" aria-haspopup="menu" aria-expanded="false" popovertarget="m">Repair</button>
+ *   <button class="datum-button" data-wrap>…svg…A name of any length</button>
+ *
+ * data-wrap: for text the product does not write, such as a chosen module's name in a narrow dock. The text breaks
+ * between words, or anywhere where one word is too long, and the button grows in height and is never wider than what
+ * holds it. On one line it looks as any button. Without it a button's text stays on one line: write it short.
  *
  * Menu button: a button that opens a menu, aria-haspopup="menu" or "true" (which ARIA defines as a
  * menu, and React Aria's MenuTrigger sets), draws Select's chevron at its end, after its label and
@@ -479,6 +484,16 @@
     flex: none;
     inline-size: var(--datum-icon-size-small);
     block-size: var(--datum-icon-size-small);
+  }
+
+  /* Text of any length. One line is a control's height, as without it, and each more adds a line. */
+  .datum-button[data-wrap]:not([data-icon-only]) {
+    max-inline-size: 100%;
+    padding-block: max(0px, (var(--datum-control-height) - 1lh) / 2 - var(--datum-stroke-structural));
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-break: strict;
+    text-align: start;
   }
 
   .datum-button:hover {
