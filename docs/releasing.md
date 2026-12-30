@@ -40,8 +40,9 @@ the same: read them before merging, since a failure there stops the next release
   compromise: see [SECURITY.md](../SECURITY.md). Otherwise release a new version.
 - **"the registry answered …" or "could not be reached":** npm did not say what it holds, so nothing was published. Try again
   when it answers.
-- **"npm does not show the whole release":** npm took the packages and had not shown them all after fifteen minutes. Wait
-  until it shows six at the version, so that nothing is published twice, then choose **Re-run failed jobs**.
+- **"npm does not show and serve the whole release":** npm took the packages, and after fifteen minutes had not shown them
+  all, or showed one whose tarball it did not serve yet (#427). Wait until it shows six at the version, so that nothing
+  is published twice, then choose **Re-run failed jobs**.
 - **A dist-tag names another version:** the packages are out, and the GitHub release is not made. Set it with
   `npm dist-tag add <package>@<version> latest`, then re-run the failed jobs.
 - **`published` failed:** the version is out. Read which check failed. Where the source or commit is not this release's,

@@ -26,12 +26,20 @@ let server;
 let world;
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'datum-release-test-'));
-  world = { npm: {}, github: null, status: 200, published: [], uploaded: [] };
+  // `tarballs`: the bytes served, by file. `notYet`: how many times each tarball is still answered with 404.
+  world = { npm: {}, tarballs: {}, notYet: 0, asked: {}, github: null, status: 200, published: [], uploaded: [] };
   server = createServer((request, response) => {
     if (world.status !== 200) return response.writeHead(world.status).end('{}');
+    if (request.url.startsWith('/tarballs/')) {
+      const file = request.url.slice('/tarballs/'.length);
+      world.asked[file] = (world.asked[file] ?? 0) + 1;
+      if (!world.tarballs[file] || world.asked[file] <= world.notYet) return response.writeHead(404).end('{}');
+      return response.end(world.tarballs[file]);
+    }
     const held = world.npm[decodeURIComponent(request.url.slice(1))];
     if (!held) return response.writeHead(404).end('{}');
-    return response.end(JSON.stringify({ versions: Object.fromEntries(Object.entries(held.versions).map(([v, integrity]) => [v, { dist: { integrity } }])), 'dist-tags': held.tags }));
+    const tarball = (v) => `http://127.0.0.1:${server.address().port}/tarballs/${held.files?.[v]}`;
+    return response.end(JSON.stringify({ versions: Object.fromEntries(Object.entries(held.versions).map(([v, integrity]) => [v, { dist: { integrity, tarball: tarball(v) } }])), 'dist-tags': held.tags }));
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
 });
@@ -53,8 +61,10 @@ function pack(version = '1.2.3', changes = {}) {
 }
 const put = (path, tag, version = '1.2.3') => {
   const name = PACKAGES.find((each) => basename(path).startsWith(`${each.slice(1).replace('/', '-')}-`));
-  const held = (world.npm[name] ??= { versions: {}, tags: {} });
+  const held = (world.npm[name] ??= { versions: {}, files: {}, tags: {} });
   held.versions[version] = integrityOf(readFileSync(path));
+  held.files[version] = basename(path);
+  world.tarballs[basename(path)] = readFileSync(path);
   held.tags[tag] = version;
   return name;
 };
@@ -124,6 +134,40 @@ test('npm shows what it was given only after a while: the release waits for it, 
   await go({ npm: { publish: publishLate }, attempts: 100, wait: 10 });
   assert.equal(world.published.length, 6);
   assert.notEqual(world.created, undefined);
+});
+
+test('npm shows a version before it serves its tarball: the release waits until each one downloads (#427)', async () => {
+  pack();
+  world.notYet = 2;
+  await go({ attempts: 3 });
+  assert.deepEqual(Object.values(world.asked), [3, 3, 3, 3, 3, 3]);
+  assert.notEqual(world.created, undefined);
+});
+
+test('a tarball that downloaded is not asked for again while another is waited for', async () => {
+  const [tokens] = pack();
+  world.notYet = 2;
+  world.asked[tokens.file] = 2;
+  await go({ attempts: 3 });
+  assert.deepEqual(Object.values(world.asked).sort(), [3, 3, 3, 3, 3, 3]);
+  assert.equal(world.asked[tokens.file], 3);
+});
+
+test('a tarball that is still not served at the limit stops the GitHub release', async () => {
+  pack();
+  world.notYet = 2;
+  await assert.rejects(go({ attempts: 2 }), /datum-tokens@1\.2\.3: npm shows it, and does not serve its tarball/);
+  assert.equal(world.created, undefined);
+  // The packages are out: a second run publishes nothing again, and finishes.
+  await go();
+  assert.equal(world.published.length, 6);
+  assert.notEqual(world.created, undefined);
+});
+
+test('a tarball served with other bytes stops the GitHub release', async () => {
+  const [tokens] = pack();
+  await assert.rejects(go({ npm: { publish: (path, tag) => { world.published.push(put(path, tag)); world.tarballs[tokens.file] = tarball(PACKAGES[0], '1.2.3', 'changed'); } } }), /serves a tarball with other bytes/);
+  assert.equal(world.created, undefined);
 });
 
 test('a dist-tag that names another version stops the GitHub release', async () => {
