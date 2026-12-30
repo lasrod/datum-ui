@@ -35,6 +35,8 @@ import { ChangedTextSpecimen } from '../components/changed-text/ChangedTextSpeci
 import { DocumentBlockSpecimen } from '../components/document-block/DocumentBlockSpecimen';
 import { DownloadLinkSpecimen } from '../components/download-link/DownloadLinkSpecimen';
 import { ExternalLinkSpecimen } from '../components/external-link/ExternalLinkSpecimen';
+import { SearchFieldSpecimen } from '../components/search-field/SearchFieldSpecimen';
+import { MarkedTextSpecimen } from '../components/marked-text/MarkedTextSpecimen';
 import { FieldSpecimen } from '../components/field/FieldSpecimen';
 import { CheckboxSpecimen } from '../components/checkbox/CheckboxSpecimen';
 import { RadioSpecimen } from '../components/radio/RadioSpecimen';
@@ -72,6 +74,8 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
 
       <FieldSpecimen />
 
+      <SearchFieldSpecimen />
+
       <QuantitySpecimen />
 
       <SubjectCommitAndReferenceSpecimen />
@@ -83,6 +87,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
       <CodeBlockSpecimen />
 
       <ChangedTextSpecimen />
+      <MarkedTextSpecimen />
       <DocumentBlockSpecimen />
 
       <DisclosureListSpecimen />
@@ -101,7 +106,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
 
       <SelectSpecimen />
 
-      <ListSpecimen />
+      <ListSpecimen fixture={fixture} />
 
       <TreeSpecimen fixture={fixture} />
 

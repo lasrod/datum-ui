@@ -264,6 +264,16 @@
     align-items: start;
   }
 
+  /* A state forced on the search field's box is the field's alone: the button in it is at rest, as it is under real focus. */
+  [data-testid="search-field-states"] .datum-input-group[data-force] > .datum-search-field-clear {
+    color: var(--datum-text-secondary);
+  }
+
+  [data-testid="search-field-states"] .datum-input-group[data-force] > .datum-search-field-clear::before {
+    background: none;
+    outline: none;
+  }
+
   /* A list of groups of fields that ends with a FieldAction, and a row after it (#288): the action's box is one group
      gap after the last group, and the row is a step of the spacing scale further from the list than that. The gaps
      are the composition's; the rule is the contract's. */
@@ -433,6 +443,31 @@
   /* A list that scrolls in its own box, as in a short dock, so a row action can be seen to follow its row (decisions/0067). */
   .wb-list-scroll {
     max-block-size: 10rem;
+    overflow-y: auto;
+  }
+
+  /* A search field over its results, as in a side dock: the head stays and the results scroll. */
+  .wb-find {
+    display: flex;
+    flex-direction: column;
+    max-block-size: 30rem;
+    overflow: hidden;
+  }
+
+  .wb-find-head {
+    display: grid;
+    flex: none;
+    gap: var(--datum-space-8);
+    padding: var(--datum-space-8) var(--datum-space-12);
+  }
+
+  .wb-find-head > p {
+    margin: 0;
+    min-block-size: 1lh;
+  }
+
+  .wb-find-results {
+    position: relative; /* What the list places absolutely scrolls with it. */
     overflow-y: auto;
   }
 
