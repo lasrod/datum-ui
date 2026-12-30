@@ -4,7 +4,14 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.6.6
+
+A search field over results that stay on screen, and repairs to a list's row menus and to submenus. One change can need a
+change in a product: a `useContextMenu` round a `ListBox` with a `rowAction` no longer gets the menu key there, only the
+right click.
+
+No screen reader and no touch device has been tried on the new components (#63). The release tag is `v0.6.6` and the npm
+dist-tag is `latest`.
 
 ### Added
 
