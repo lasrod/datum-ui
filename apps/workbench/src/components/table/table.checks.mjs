@@ -710,13 +710,15 @@ export default async function tableChecks({ open, hash, check, windowState, long
     const comp = await open(hash({ page: 'compositions' }));
     const units = comp.locator('[data-work-units]');
     await units.scrollIntoViewIfNeeded();
-    await units.getByRole('button', { name: 'Show DPT.1-2' }).click();
+    // By the keyboard: a click does not focus a button in WebKit, and the focus is what this reads.
+    await units.getByRole('button', { name: 'Show DPT.1-2' }).focus();
+    await comp.keyboard.press('Enter');
     await comp.waitForTimeout(100);
     const shown = await units.locator('[data-work-units-table]').evaluate((el) => {
       const box = el.getBoundingClientRect();
       const row = el.querySelector('[data-id="DPT.1-2"]').getBoundingClientRect();
       const group = el.querySelector('[data-group="dpt"]').getBoundingClientRect();
-      return { top: row.top - box.top, bottom: row.bottom - box.top, height: el.clientHeight, groupBottom: group.bottom - box.top, selected: el.querySelector('[aria-selected="true"]')?.dataset.id, focus: document.activeElement?.textContent };
+      return { top: row.top - box.top, bottom: row.bottom - box.top, height: el.clientHeight, groupBottom: group.bottom - box.top, selected: el.querySelector('[aria-selected="true"]')?.dataset.id, focus: document.activeElement?.textContent.trim().slice(0, 40) };
     });
     check('table groups: scrollToRow brings a record of another group into view, below its group\'s row, and leaves the focus',
       shown.top >= shown.groupBottom - 0.5 && shown.bottom <= shown.height + 0.5 && shown.selected === 'DPT.1-2' && shown.focus === 'Show DPT.1-2', JSON.stringify(shown));

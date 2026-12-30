@@ -116,7 +116,7 @@ status page lists these as pending for each component; #63 holds the work.
 
 ## The repository
 
-- **References off Windows:** the 56 screenshots are compared on Windows only.
+- **References off Windows:** the 59 screenshots are compared on Windows only.
 - **The table's time budget** is 100 ms for a longest task in the development build, where the tree's is 50.
 - **The Components page is slow in Firefox:** 5 to 24 s to open on the author's machine, mostly in one pause of the
   browser's own (#390). It is the workbench's page, with about 23,000 elements; no product loads it.

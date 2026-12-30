@@ -109,5 +109,7 @@ In jsdom (`TableGroups.test.tsx`): the roles and names, the one Tab stop, every 
 Space and Enter on a group's row, a click, the headings above, the focus when a group goes, `scrollToRow`, and
 windowing with groups. In Chromium, Firefox and WebKit (`table.checks.mjs`, "table groups" and "long table groups"):
 the structure, the rules, the keys, the stuck row and the one that pushes it off, a record never left under either,
-`scrollToRow` in the Compositions page, right to left, forced colours, and 3,000 rows in 60 groups. Looked at in both
-themes, three densities, English and Japanese, 360px wide, right to left and forced colours.
+`scrollToRow` in the Compositions page, right to left, forced colours, and 3,000 rows in 60 groups. The accessibility
+tree is read in Chromium alone, and forced colours in Chromium and Firefox. Looked at in Chromium, in both themes,
+three densities, English and Japanese, 360px wide, right to left and forced colours. No screen reader has read it
+(`docs/screen-readers/scripts/table.md`, steps 14 to 17).

@@ -82,8 +82,9 @@ const blocks: Array<View & { title: string }> = [
   { page: 'components', title: 'Table' },
   { page: 'components', title: 'Table', theme: 'light', density: 'touch' },
   // Rows in groups (#425): a group's row among the rows, a group with none, a heading that wraps, and its states.
-  { page: 'components', title: 'Table, rows in groups', height: 1400 },
-  { page: 'components', title: 'Table, rows in groups', theme: 'light', density: 'touch', locale: 'ja', height: 1800 },
+  // Taller than the others: the whole block is in the window, so the image holds it.
+  { page: 'components', title: 'Table, rows in groups', height: 2200 },
+  { page: 'components', title: 'Table, rows in groups', theme: 'light', density: 'touch', locale: 'ja', height: 3200 },
   // A multi-line field in every state, short, past its limit, with a mark and a hint, invalid, and a label |
   // field grid (#50). Taller than 1000px at touch density.
   { page: 'components', title: 'Multi-line field', height: 1600 },

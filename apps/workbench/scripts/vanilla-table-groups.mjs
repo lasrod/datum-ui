@@ -10,14 +10,15 @@ export default async function tableGroupsChecks({ url, check, browser, errors })
   await page.evaluate(() => document.fonts.ready);
   const state = () => page.evaluate(() => {
     const region = document.querySelector('.region');
-    const box = region.getBoundingClientRect();
+    // From the top of what the region shows, inside its border.
+    const top = region.getBoundingClientRect().top + region.clientTop;
     const head = region.querySelector('.datum-table-head').getBoundingClientRect();
-    const at = (el) => { const r = el.getBoundingClientRect(); return { top: Math.round((r.top - box.top) * 10) / 10, bottom: Math.round((r.bottom - box.top) * 10) / 10 }; };
+    const at = (el) => { const r = el.getBoundingClientRect(); return { top: Math.round((r.top - top) * 10) / 10, bottom: Math.round((r.bottom - top) * 10) / 10 }; };
     const active = document.activeElement.closest('[role="row"]');
     return {
-      scrollTop: region.scrollTop, height: region.clientHeight, headBottom: Math.round((head.bottom - box.top) * 10) / 10,
+      scrollTop: region.scrollTop, height: region.clientHeight, headBottom: Math.round((head.bottom - top) * 10) / 10,
       groups: [...region.querySelectorAll('.datum-table-group')].map(at),
-      focus: active ? { ...at(active), text: active.textContent.trim().slice(0, 9), group: active.classList.contains('datum-table-group') } : null,
+      focus: active ? { ...at(active), text: active.querySelector('.datum-table-cell-text, .datum-table-group-text').textContent.slice(0, 9), group: active.classList.contains('datum-table-group') } : null,
       selected: [...region.querySelectorAll('[aria-selected="true"]')].map((row) => row.querySelector('.datum-table-cell-text').textContent),
       stops: region.querySelectorAll('[role="row"][tabindex="0"]').length,
     };
@@ -42,7 +43,9 @@ export default async function tableGroupsChecks({ url, check, browser, errors })
   const { violations } = await new AxeBuilder({ page }).include('body').disableRules(['region', 'landmark-one-main']).analyze();
   check('plain table groups: passes axe', violations.length === 0, violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 80)}`).join(', '));
 
+  // Tab reaches the scrolling region itself first in Firefox, as it does any scroller there, and then the row.
   await page.keyboard.press('Tab');
+  if (await page.evaluate(() => document.activeElement.matches('.region'))) await page.keyboard.press('Tab');
   const entered = await state();
   check('plain table groups: one Tab stop, the selected record', entered.stops === 1 && entered.focus?.text === 'COV.2-2', JSON.stringify(entered));
   await page.keyboard.press('ArrowDown');
