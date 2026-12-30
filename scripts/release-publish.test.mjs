@@ -144,6 +144,15 @@ test('npm shows a version before it serves its tarball: the release waits until 
   assert.notEqual(world.created, undefined);
 });
 
+test('a tarball that downloaded is not asked for again while another is waited for', async () => {
+  const [tokens] = pack();
+  world.notYet = 2;
+  world.asked[tokens.file] = 2;
+  await go({ attempts: 3 });
+  assert.deepEqual(Object.values(world.asked).sort(), [3, 3, 3, 3, 3, 3]);
+  assert.equal(world.asked[tokens.file], 3);
+});
+
 test('a tarball that is still not served at the limit stops the GitHub release', async () => {
   pack();
   world.notYet = 2;

@@ -99,14 +99,16 @@ export async function registryState(name, { registry = NPM, fetch: get = fetch }
 export async function tarballServed({ name, integrity, tarball }, { fetch: get = fetch } = {}) {
   if (!tarball) return false;
   let response;
+  let bytes;
   try {
     response = await get(tarball, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(60_000) });
+    if (response.ok) bytes = Buffer.from(await response.arrayBuffer());
   } catch (error) {
     throw new Error(`${name}: its tarball could not be reached (${error.cause?.code ?? error.message})`);
   }
   if (response.status === 404) return false;
   if (!response.ok) throw new Error(`${name}: the registry answered ${response.status} for its tarball`);
-  if (integrityOf(Buffer.from(await response.arrayBuffer())) !== integrity) throw new Error(`${name}: npm serves a tarball with other bytes than the ones published`);
+  if (integrityOf(bytes) !== integrity) throw new Error(`${name}: npm serves a tarball with other bytes than the ones published`);
   return true;
 }
 
@@ -151,10 +153,15 @@ export async function publish({ dir, tag, commit, npm, github, registry, fetch: 
   // The registry can take some minutes to show what it was given: over two for 0.6.5. It is given fifteen. It can
   // show a version before it serves its tarball, as for 0.6.6 (#427): each is downloaded too, within the same limit.
   let missing = [];
+  const downloaded = new Set();
   for (let i = 0; i < attempts; i += 1) {
     if (i) await new Promise((done) => setTimeout(done, wait));
     const now = await comparePublished(release, { registry, fetch: get });
-    const served = await Promise.all(now.map((each) => each.published && tarballServed(each, { fetch: get })));
+    // One that downloaded with the right bytes is not asked for again.
+    const served = await Promise.all(now.map(async (each) => {
+      if (each.published && !downloaded.has(each.name) && await tarballServed(each, { fetch: get })) downloaded.add(each.name);
+      return downloaded.has(each.name);
+    }));
     missing = now.flatMap((each, at) => [
       ...(each.published ? [] : [`${each.name}@${version} is not on npm`]),
       ...(each.published && !served[at] ? [`${each.name}@${version}: npm shows it, and does not serve its tarball`] : []),
