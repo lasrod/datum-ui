@@ -177,6 +177,7 @@ export default async function resultsChecks({ open, hash, check, engine }) {
   {
     // A thousand rows, every one drawn: the keys reach both ends and the focus stays in view.
     const page = await open(hash({ page: 'components', view: 'frame', example: 'list', fixture: 'stress' }));
+    await page.getByRole('button', { name: 'Draw a thousand rows' }).click();
     const list = page.locator('[data-list-thousand]').getByRole('listbox');
     await list.getByRole('option').first().focus();
     const state = () => list.evaluate((el) => {

@@ -72,7 +72,10 @@ function StaticMore(): ReactNode {
   );
 }
 
-/** A thousand results of three lines and more, in a short dock: what a long search's list costs with no row left out. */
+/**
+ * A thousand results of three lines and more, in a short dock: what a long search's list costs with no row left out.
+ * Drawn when asked for: its 8,000 elements would be in the times measured of the long tree and table on this page.
+ */
 const THOUSAND: ReadonlyArray<ListGroup<string>> = [{ id: 'all', heading: 'All the words', count: '1,000', items: Array.from({ length: 1000 }, (_, i) => ({
   value: `r${i + 1}`,
   label: `R${i + 1} The braking function meets its requirement`,
@@ -82,6 +85,8 @@ const THOUSAND: ReadonlyArray<ListGroup<string>> = [{ id: 'all', heading: 'All t
 
 function LongListDemo() {
   const [open, setOpen] = useState<string | null>(null);
+  const [shown, setShown] = useState(false);
+  if (!shown) return <Button onClick={() => setShown(true)}>Draw a thousand rows</Button>;
   return (
     <div className="wb-surface" style={{ inlineSize: '100%', maxInlineSize: '20rem' }} data-list-thousand="">
       <ListBox label="A thousand results" value={open} onChange={setOpen} groups={THOUSAND} activation="manual" descriptionLines={2} className="wb-list-scroll" />
