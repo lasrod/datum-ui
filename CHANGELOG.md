@@ -4,6 +4,17 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Added
+
+- `Table`'s `groups`, in place of `rows`: records in groups in one grid, with one heading row and one Tab stop (#425,
+  `decisions/0095`). Each group is a body under a row of its own, with a heading and a count in whole words, that sticks
+  under the column headings while its records scroll. The arrow keys, Home, End, PageUp and PageDown go through every
+  group; a group's row takes the focus and is never selected; a group with no records is kept. Past 200 rows only
+  those in view are rendered, as before. Plain HTML: `packages/css/examples/table-groups.html`. No screen reader has
+  read it (#63).
+
 ## 0.6.6
 
 A search field over results that stay on screen, and repairs to a list's row menus and to submenus. One change can need a

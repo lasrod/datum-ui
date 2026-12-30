@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Work units in groups</title>
+  <link rel="stylesheet" href="../../fonts/dist/datum-fonts.css">
+  <link rel="stylesheet" href="../dist/datum-ui.css">
+  <style>
+    /* The page's own: the region that scrolls. The table has no scroller of its own. */
+    .region { block-size: 14rem; overflow: auto; border: 1px solid var(--datum-line-divider); border-radius: var(--datum-radius-structure); }
+  </style>
+</head>
+<!-- A table whose rows stand in groups, with no framework (docs/decisions/0095, #425). The markup is what React's Table draws
+     with `groups`: one grid, one heading row, and a body per group whose first row is the group's own. The group's row sticks
+     under the heading row by CSS alone. The keys, the selection and the two sizes a record stops below are this page's script. -->
+<body data-datum data-datum-theme="light" style="max-inline-size: 36rem; background: var(--datum-surface-panel)">
+  <h1 class="datum-heading">Work units</h1>
+  <div class="region">
+    <table class="datum-table" role="grid" aria-label="Work units" id="units"
+           style="--datum-table-columns: 5.5rem minmax(10rem, 2fr) minmax(6rem, 1fr)">
+      <thead class="datum-table-head" role="rowgroup">
+        <tr class="datum-table-row" role="row">
+          <th class="datum-table-heading" role="columnheader">Identifier</th>
+          <th class="datum-table-heading" role="columnheader">Work unit</th>
+          <th class="datum-table-heading" role="columnheader">Verdict</th>
+        </tr>
+      </thead>
+      <tbody class="datum-table-body" role="rowgroup" aria-labelledby="g-cov">
+        <tr class="datum-table-row datum-table-group" role="row" tabindex="-1">
+          <th class="datum-table-group-heading" role="rowheader" scope="rowgroup" aria-colspan="3" id="g-cov"><span
+            class="datum-table-group-text">ATE_COV.2 Analysis of coverage</span> <span
+            class="datum-table-group-count">2 of 4 decided</span></th>
+        </tr>
+        <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
+          <td class="datum-table-cell datum-mono" role="gridcell"><span class="datum-table-cell-text">COV.2-1</span></td>
+          <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">The coverage analysis names every interface of the functional specification</span></th>
+          <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text">Pass</span></td>
+        </tr>
+        <tr class="datum-table-row" role="row" aria-selected="true" tabindex="0">
+          <td class="datum-table-cell datum-mono" role="gridcell"><span class="datum-table-cell-text">COV.2-2</span></td>
+          <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">Each interface has at least one test</span></th>
+          <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text">Pass</span></td>
+        </tr>
+        <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
+          <td class="datum-table-cell datum-mono" role="gridcell"><span class="datum-table-cell-text">COV.2-3</span></td>
+          <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">The tests match the test documentation</span></th>
+          <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text">Not decided</span></td>
+        </tr>
+        <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
+          <td class="datum-table-cell datum-mono" role="gridcell"><span class="datum-table-cell-text">COV.2-4</span></td>
+          <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">The analysis is complete</span></th>
+          <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text">Not decided</span></td>
+        </tr>
+      </tbody>
+      <!-- A group with no records is kept: its row alone, and its count says it is empty. -->
+      <tbody class="datum-table-body" role="rowgroup" aria-labelledby="g-ind">
+        <tr class="datum-table-row datum-table-group" role="row" tabindex="-1">
+          <th class="datum-table-group-heading" role="rowheader" scope="rowgroup" aria-colspan="3" id="g-ind"><span
+            class="datum-table-group-text">ATE_IND.2 Independent testing, sample</span> <span
+            class="datum-table-group-count">0 of 0 decided</span></th>
+        </tr>
+      </tbody>
+      <tbody class="datum-table-body" role="rowgroup" aria-labelledby="g-fun">
+        <tr class="datum-table-row datum-table-group" role="row" tabindex="-1">
+          <th class="datum-table-group-heading" role="rowheader" scope="rowgroup" aria-colspan="3" id="g-fun"><span
+            class="datum-table-group-text">ATE_FUN.1 Functional testing, with the test plans, the expected results and the actual results the developer recorded for each security function</span> <span
+            class="datum-table-group-count">1 of 3 decided</span></th>
+        </tr>
+        <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
+          <td class="datum-table-cell datum-mono" role="gridcell"><span class="datum-table-cell-text">FUN.1-1</span></td>
+          <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">The test documentation has plans, expected results and actual results</span></th>
+          <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text">Pass</span></td>
+        </tr>
+        <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
+          <td class="datum-table-cell datum-mono" role="gridcell"><span class="datum-table-cell-text">FUN.1-2</span></td>
+          <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">The test plans say how each test is run</span></th>
+          <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text">Not decided</span></td>
+        </tr>
+        <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
+          <td class="datum-table-cell datum-mono" role="gridcell"><span class="datum-table-cell-text">FUN.1-3</span></td>
+          <th class="datum-table-cell" role="rowheader" scope="row"><span class="datum-table-cell-text">The actual results agree with the expected results</span></th>
+          <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text">Not decided</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="datum-meta" id="chosen">COV.2-2 is selected.</p>
+  <script>
+    const table = document.getElementById('units');
+    const head = table.querySelector('.datum-table-head');
+    const rows = () => [...table.querySelectorAll('tbody [role="row"]')];
+    const isGroup = (row) => row.classList.contains('datum-table-group');
+
+    // The two sizes a record brought into view stops below: the heading row's, and its group's row's with the rule under
+    // it (not the one above it, which goes under the heading row's when the row sticks). Kept as they change.
+    const sizes = new ResizeObserver(() => {
+      table.style.setProperty('--datum-table-head-size', `${head.offsetHeight}px`);
+      for (const group of table.querySelectorAll('.datum-table-group')) {
+        group.parentElement.style.setProperty('--datum-table-group-size', `${group.offsetHeight - group.clientTop}px`);
+      }
+    });
+    sizes.observe(head);
+    for (const group of table.querySelectorAll('.datum-table-group')) sizes.observe(group);
+
+    // One Tab stop: the focused row while the focus is in the table, else the selected record.
+    const stopAt = (row) => { for (const each of rows()) each.tabIndex = each === row ? 0 : -1; };
+    const select = (row) => {
+      for (const each of rows()) if (each.hasAttribute('aria-selected')) each.setAttribute('aria-selected', String(each === row));
+      document.getElementById('chosen').textContent = `${row.querySelector('.datum-table-cell-text').textContent} is selected.`;
+    };
+    // A group's row takes the focus and is never selected: the selection stays where it was.
+    const goTo = (row) => {
+      if (!row) return;
+      if (!isGroup(row)) select(row);
+      stopAt(row);
+      row.focus({ preventScroll: true });
+      // A group's row that is stuck is drawn away from its place: its body starts where the row belongs.
+      const body = row.parentElement;
+      if (isGroup(row) && row.getBoundingClientRect().top - body.getBoundingClientRect().top > 0.5) body.scrollIntoView({ block: 'start', inline: 'nearest' });
+      else row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    table.addEventListener('keydown', (event) => {
+      const row = event.target.closest('tbody [role="row"]');
+      if (!row || event.altKey || event.metaKey) return;
+      const all = rows();
+      const at = all.indexOf(row);
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
+      if (to !== undefined) {
+        event.preventDefault();
+        goTo(all[Math.max(0, Math.min(all.length - 1, to))]);
+      } else if (event.key === ' ' || event.key === 'Enter') {
+        // On a group's row neither does anything; on a record Space selects it.
+        event.preventDefault();
+        if (!isGroup(row) && event.key === ' ') select(row);
+      }
+    });
+    table.addEventListener('click', (event) => {
+      const row = event.target.closest('tbody [role="row"]');
+      if (row && !isGroup(row)) select(row);
+    });
+    table.addEventListener('focusin', (event) => {
+      const row = event.target.closest('tbody [role="row"]');
+      if (row) stopAt(row);
+    });
+    table.addEventListener('focusout', (event) => {
+      if (!table.contains(event.relatedTarget)) stopAt(table.querySelector('[aria-selected="true"]') ?? rows()[0]);
+    });
+  </script>
+</body>
+</html>

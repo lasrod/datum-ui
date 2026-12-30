@@ -16,6 +16,7 @@ import { DiagramLive, DiagramMatrix, DiagramZooms } from '../lib/diagramDemo';
 import { Block } from '../lib/specimen';
 import { TableHelpSpecimen, TableLinksSpecimen, TableSpecimen, TableUnavailableSpecimen, tableCell } from '../components/table/TableSpecimen';
 import { TableListSpecimen } from '../components/table/TableListSpecimen';
+import { TableGroupsSpecimen } from '../components/table/TableGroupsSpecimen';
 import { TreeSpecimen, treeCell } from '../components/tree/TreeSpecimen';
 import { SelectSpecimen } from '../components/select/SelectSpecimen';
 import { ChoiceFieldSpecimen } from '../components/choice-field/ChoiceFieldSpecimen';
@@ -114,6 +115,7 @@ export function ComponentsPage({ fixture = 'reference' }: { fixture?: 'reference
       <TableLinksSpecimen />
       <TableHelpSpecimen />
       <TableUnavailableSpecimen />
+      <TableGroupsSpecimen fixture={fixture} />
       <TableListSpecimen fixture={fixture} />
 
       <Block title="Selection and focus" id="selection-and-focus" group="Lists and tables" note="Only one thing has focus at a time, so each cell here shows one control in one state. The ring stays on the outline and the active edge shows just inside it, so a focused selection is one clean rectangle that still reads as selected. Compare the cells at real size.">

@@ -3,11 +3,13 @@
 A read-only WAI-ARIA grid of records: one Tab stop; Up and Down move and select a row; Up from the first row reaches
 the sortable headings, where Enter sorts and a polite message says the new order. Enter on a row runs its action
 (described by `actionHint`); F2 moves into a row's links, Escape returns. A row can be unavailable with a reason; a
-cell can hold a list (`TableList`) with references (decisions/0029, 0045, 0069, 0071).
+cell can hold a list (`TableList`) with references (decisions/0029, 0045, 0069, 0071). Its rows can stand in groups,
+each a row group under a row of its own that the arrows stop on and that is never selected (decisions/0095).
 
 **Where:** http://localhost:5180/#page=components&locale=en&example=table, headings "Table", "Table, several links in a cell",
-"Table, a (?) on every row", "Table, a row that is unavailable", "Table, a list in a cell". Long table: add
-`&fixture=stress`. Also the Diagram workspace's Evidence tab (bottom dock).
+"Table, a (?) on every row", "Table, a row that is unavailable", "Table, rows in groups", "Table, a list in a cell".
+Long table: add `&fixture=stress`. Also the Diagram workspace's Evidence tab (bottom dock), and "Work units in groups"
+on the Compositions page.
 
 ## Setup
 
@@ -51,6 +53,25 @@ cell can hold a list (`TableList`) with references (decisions/0029, 0045, 0069, 
     description read again on the button in browse mode ("Sn3, button, Counter-evidence Field incident record
     Observation"): write whether it is, with "Report object descriptions" on and off. It is not changed before this
     pass, since taking either copy away would leave one mode without the meaning.
+14. **Do:** under "Table, rows in groups", Tab into "Work units". **Expect:** "Work units, grid/table", then the selected
+    row "COV.2-2, Each interface has at least one test, Pass", "selected". **Listen for:** whether the reader names the
+    group on entering ("ATE_COV.2 Analysis of coverage 2 of 4 decided"); write what it says, and nothing is wrong if it
+    does not: the row group's name is there for a reader that uses it.
+15. **Do:** Down to COV.2-4, then Down once more. **Expect:** the next group's row, read once: "ATE_IND.2 Independent
+    testing, sample 0 of 0 decided", with "row header" or the reader's word for it, and not "selected". The heading and
+    the count are heard apart, not run together ("sample0 of 0"). **Listen for:** "column 1 through 3" or another word
+    for the span; whether "not selected" is said (it has no `aria-selected`, so it should not be); and whether the
+    column headings are read for it (they should not be: it is one row header).
+16. **Do:** Space, then Enter, on that row. **Expect:** nothing said and nothing changed: COV.2-4 is still the selected
+    row (Up reads it with "selected"). Then Down twice from the group's row. **Expect:** the next group's row
+    ("ATE_FUN.1 Functional testing, …, 1 of 3 decided"), read whole though it takes two lines, then its first record
+    with "selected". **Listen for:** the group's heading read again with each record; it should be heard once, at the
+    boundary.
+17. **Do:** Home, then End. **Expect:** Home: the first group's row, "ATE_COV.2 Analysis of coverage 2 of 4 decided";
+    End: the last record, "DPT.1-2 …, selected". Then browse mode (NVDA+Space; VoiceOver: VO arrows) down the table.
+    **Expect:** each group's row met as one cell that spans the row, between the records, in order; the empty group met
+    too. With `&fixture=stress`: End says the last row with its true number ("row 3001 of 3001"), and browse mode meets
+    only the groups near the view (documented in decisions/0043 and 0095).
 
 ## Results
 
@@ -75,3 +96,7 @@ Write what was said, word for word where it matters, then pass / fail.
 | 11 | | | | |
 | 12 | | | | |
 | 13 | | | | |
+| 14 | | | | |
+| 15 | | | | |
+| 16 | | | | |
+| 17 | | | | |

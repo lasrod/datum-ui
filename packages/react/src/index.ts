@@ -53,7 +53,7 @@ export { StatusBarMessage } from './components/status-bar-message/StatusBarMessa
 export { ListBox, type ListBoxHandle, type ListGroup, type ListGroupMore, type ListItem, type ListRowAction } from './components/list/List';
 export { ReorderableList, type ReorderableListProps } from './components/list/ReorderableList';
 export { Tree, treeRows, treeTarget, type TreeHandle, type TreeNode, type TreePart, type TreeRow, type TreeTarget } from './components/tree/Tree';
-export { Table, tableColumns, type TableColumn, type TableHandle, type TableSort, type TableSortDirection } from './components/table/Table';
+export { Table, tableColumns, type TableColumn, type TableGroup, type TableHandle, type TableSort, type TableSortDirection } from './components/table/Table';
 export { TableList, TableListItem, type TableListItemProps, type TableListMark, type TableListProps } from './components/table/TableList';
 export { Menu, MenuItem, MenuSection, MenuSeparator, Submenu } from './components/menu/Menu';
 export type { MenuAction, MenuAnchor } from './menuList';
