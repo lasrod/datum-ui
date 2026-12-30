@@ -177,6 +177,9 @@ function refocusIndex<V extends string>(
   return items.length > 0 ? Math.max(same >= 0 ? same : selectedIndex, 0) : -1;
 }
 
+/** The most frames a closing menu is waited for to give the focus back. */
+const MENU_GONE_FRAMES = 120;
+
 const ACTION_LABEL = (name: string) => `Actions for ${name}`;
 
 /** A pointer that can rest on a row without pressing it: a mouse or a trackpad, not a touch screen. */
@@ -237,17 +240,35 @@ function useRowAction<V extends string>(
   };
   // The row whose menu opened last.
   const rowOf = useRef<V | null>(null);
+  // How many menus have opened, so one that closed knows whether another has opened since.
+  const openings = useRef(0);
   // Once a closing menu has given the focus back: if it found nothing to land on (the trigger gone or hidden), or, with
   // `always`, its trigger, which is no place to stay, the row the menu was for takes it. If that has gone, the list's
   // Tab stop does.
+  // The menu may take longer than a frame to go, and gives the focus back a frame after that: it is waited for while
+  // the focus is still in it, and two frames more. A menu opened since then has the focus, and its own closing.
   const handBack = (node: HTMLButtonElement | null, row: V | null, always = false, then?: () => void) => {
-    requestAnimationFrame(() => requestAnimationFrame(() => {
+    const opening = openings.current;
+    let left = MENU_GONE_FRAMES;
+    let settled = 0;
+    const look = () => {
       const active = document.activeElement;
+      if (openings.current !== opening) {
+        then?.();
+        return;
+      }
+      settled = active?.closest('[role="menu"]') ? 0 : settled + 1;
+      if (settled < 2 && left > 0) {
+        left -= 1;
+        requestAnimationFrame(look);
+        return;
+      }
       if (!active || active === document.body || !active.isConnected || (active === node && (always || node.hidden))) {
         if (row === null || !landOn.current(row)) focusRowInView(tabStopRef.current());
       }
       then?.();
-    }));
+    };
+    requestAnimationFrame(look);
   };
   // One ref function per button for the hook's life, so its cleanup runs when the button goes, not on every render.
   const tabStopRef = useRef(tabStop);
@@ -374,6 +395,7 @@ function useRowAction<V extends string>(
           const key = byKey.current === item.value;
           if (next) {
             rowOf.current = item.value;
+            openings.current += 1;
             setAsked(null);
             setOpen({ value: item.value, hover: pointer, key });
             return;
@@ -388,7 +410,7 @@ function useRowAction<V extends string>(
           }
           // The second button is not a Tab stop and goes with the pointer: the focus goes on to its row.
           setClosing(item.value);
-          handBack(second.current, item.value, true, () => setClosing(null));
+          handBack(second.current, item.value, true, () => setClosing((row) => (row === item.value ? null : row)));
         }}
         trigger={(
           <button type="button" ref={pointer ? tracked.second : tracked.main} className="datum-list-row-action" aria-label={name}

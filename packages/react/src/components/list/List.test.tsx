@@ -1207,6 +1207,35 @@ describe('ListBox with a row action (#253, decisions/0067)', () => {
     }
   });
 
+  it.each([20, 60, 200])('gives the focus to the row whose menu a pointer opened when the menu takes %i ms to go', async (ms) => {
+    const restore = mouse();
+    const before = Object.getOwnPropertyDescriptor(Element.prototype, 'getAnimations');
+    try {
+      const user = userEvent.setup();
+      render(<Problems />);
+      fireEvent.pointerMove(screen.getByRole('option', { name: /G3/ }), { pointerType: 'mouse' });
+      await user.click(screen.getByRole('button', { name: 'Actions for G3: No evidence linked' }));
+      const menu = screen.getByRole('menu');
+      await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+      // The menu stays on the page, with the focus, for as long as something on it is animated.
+      vi.stubGlobal('CSSTransition', class {});
+      const gone = new Promise((done) => { setTimeout(done, ms); });
+      Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [{ finished: gone, playState: 'running' }] });
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(menu).not.toBeInTheDocument());
+      const row = await screen.findByRole('option', { name: /G3/ });
+      await waitFor(() => expect(row).toHaveFocus());
+      expect(row).toHaveAttribute('tabindex', '0');
+      await new Promise((done) => { setTimeout(done, 60); });
+      expect(row).toHaveFocus();
+    } finally {
+      if (before) Object.defineProperty(Element.prototype, 'getAnimations', before);
+      else delete (Element.prototype as { getAnimations?: unknown }).getAnimations;
+      vi.unstubAllGlobals();
+      restore();
+    }
+  });
+
   it.each(['{Escape}', '{Enter}'])('gives the focus and the Tab stop to the row whose menu a pointer opened, not to the selected one (%s)', async (key) => {
     const restore = mouse();
     try {
