@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useState } from 'react';
-import { Button, DatumRoot, Dialog, ExternalLink, Table, tableColumns, Toggletip, type TableColumn, type TableSort } from '../../index';
+import { Button, DatumRoot, Dialog, ExternalLink, Table, tableColumns, Toggletip, type TableColumn, type TableHandle, type TableSort } from '../../index';
 
 type Row = { id: string; ident: string; name: string; size: number };
 const ROWS: Row[] = [
@@ -715,5 +715,53 @@ describe('Table', () => {
         vi.useRealTimers();
       }
     });
+  });
+});
+
+describe('Table\'s ref (#424)', () => {
+  const table = (rows: Row[], ref: React.Ref<TableHandle<string>>, selected: string | null = null) => (
+    <Table ref={ref} label="Evidence" columns={COLUMNS} rows={rows} getRowId={(r) => r.id} selected={selected} onSelect={() => {}} emptyLabel="No evidence yet" />
+  );
+
+  it('is one handle for the table\'s life, with the rows as they are now, so it may be kept in state', () => {
+    const scrolled = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      const given = vi.fn();
+      function InState({ rows }: { rows: Row[] }) {
+        const [handle, setTable] = useState<TableHandle<string> | null>(null);
+        given(handle);
+        return table(rows, setTable);
+      }
+      const { rerender } = render(<InState rows={ROWS.slice(0, 1)} />);
+      rerender(<InState rows={ROWS.slice(0, 2)} />);
+      rerender(<InState rows={ROWS} />);
+      const handles = new Set(given.mock.calls.map(([handle]) => handle as TableHandle<string> | null).filter((handle) => handle !== null));
+      expect(handles.size).toBe(1);
+      act(() => [...handles][0]!.scrollToRow('c'));
+      expect(scrolled.mock.contexts.at(-1)).toBe(row(/Code review record/));
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('gives an inline ref that keeps it in state the same handle each time', () => {
+    const given = vi.fn();
+    function Inline({ selected }: { selected: string | null }) {
+      const [, setTable] = useState<TableHandle<string> | null>(null);
+      return table(ROWS, (handle) => { if (handle) given(handle); setTable(handle); }, selected);
+    }
+    const { rerender } = render(<Inline selected={null} />);
+    rerender(<Inline selected="a" />);
+    expect(new Set(given.mock.calls.map(([handle]) => handle as unknown)).size).toBe(1);
+  });
+
+  it('gives the handle to a ref that does not change once, over several renders', () => {
+    const given = vi.fn();
+    const { rerender } = render(table(ROWS, given));
+    rerender(table(ROWS, given, 'a'));
+    rerender(table(ROWS.slice(1), given));
+    expect(given).toHaveBeenCalledTimes(1);
   });
 });

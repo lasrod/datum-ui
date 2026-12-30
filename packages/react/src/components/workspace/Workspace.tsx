@@ -419,7 +419,9 @@ export function Workspace({
     if (focusTarget && root.current) standsFor(root.current, focusTarget.dock, focusTarget.view)?.focus();
   }, [focusTarget]);
   const holding = (id: string) => findView(arranged, id);
-  useImperativeHandle(ref, () => ({
+  // One handle for the workspace's life, so a `ref` that keeps it in state is set once. Its methods are the latest.
+  const methods = useRef<WorkspaceHandle>(null);
+  methods.current = {
     focus: (dock) => {
       const host = hostFor(tier, arranged, dock);
       if (host) setFocusTarget({ dock: host.id });
@@ -437,7 +439,14 @@ export function Workspace({
       if (isStacked(found.host)) hideView(found.host, found.view, false);
       else close(found.host, undefined, false);
     },
+  };
+  // The same object for a `ref` that changes too: React makes the handle again for each new `ref`, as an inline one is.
+  const [stable] = useState<WorkspaceHandle>(() => ({
+    focus: (dock) => methods.current?.focus(dock),
+    showView: (id) => methods.current?.showView(id),
+    hideView: (id) => methods.current?.hideView(id),
   }));
+  useImperativeHandle(ref, () => stable, [stable]);
 
   const change = (dock: WorkspaceDockId, kind: WorkspaceChange['kind'], next: { open?: boolean; size?: number | null; hidden?: string[] }, view?: string) =>
     onLayoutChange({
