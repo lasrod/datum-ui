@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
-import { ContextMenu, MenuItem, Tree, treeRows, treeTarget, useContextMenu, type TreeNode } from '../../index';
+import { ContextMenu, MenuItem, Tree, treeRows, treeTarget, useContextMenu, type TreeHandle, type TreeNode } from '../../index';
 
 describe('Tree', () => {
   const NODES: TreeNode<string>[] = [
@@ -409,5 +409,53 @@ describe('Tree: a row\'s part (decisions/0068)', () => {
     onSelect.mockClear();
     await user.keyboard(' ');
     expect(onSelect).toHaveBeenCalledWith('g2', true);
+  });
+});
+
+describe('Tree\'s ref (#424)', () => {
+  it('is one handle for the tree\'s life, with the rows as they are now, so it may be kept in state', () => {
+    const scrolled = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      const given = vi.fn();
+      const nodes = (values: string[]) => values.map((value) => ({ value, label: `Node ${value}` }));
+      function InState({ values }: { values: string[] }) {
+        const [tree, setTree] = useState<TreeHandle<string> | null>(null);
+        given(tree);
+        return <Tree ref={setTree} label="Argument" nodes={nodes(values)} selected={null} onSelect={() => {}}
+          expanded={new Set<string>()} onExpandedChange={() => {}} />;
+      }
+      const { rerender } = render(<InState values={['a']} />);
+      rerender(<InState values={['a', 'b']} />);
+      rerender(<InState values={['a', 'b', 'c']} />);
+      const handles = new Set(given.mock.calls.map(([handle]) => handle as TreeHandle<string> | null).filter((handle) => handle !== null));
+      expect(handles.size).toBe(1);
+      act(() => [...handles][0]!.scrollToRow('c'));
+      expect(scrolled.mock.contexts.at(-1)).toBe(screen.getByRole('treeitem', { name: 'Node c' }));
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('gives an inline ref that keeps it in state the same handle each time', () => {
+    const given = vi.fn();
+    function Inline({ selected }: { selected: string | null }) {
+      const [, setTree] = useState<TreeHandle<string> | null>(null);
+      return <Tree ref={(handle) => { if (handle) given(handle); setTree(handle); }} label="Argument" nodes={[{ value: 'a', label: 'Node a' }]} selected={selected} onSelect={() => {}}
+        expanded={new Set<string>()} onExpandedChange={() => {}} />;
+    }
+    const { rerender } = render(<Inline selected={null} />);
+    rerender(<Inline selected="a" />);
+    expect(new Set(given.mock.calls.map(([handle]) => handle as unknown)).size).toBe(1);
+  });
+
+  it('gives the handle to a ref that does not change once, over several renders', () => {
+    const given = vi.fn();
+    const props = { label: 'Argument', nodes: [{ value: 'a', label: 'Node a' }], selected: null, onSelect: () => {}, expanded: new Set<string>(), onExpandedChange: () => {} };
+    const { rerender } = render(<Tree ref={given} {...props} />);
+    rerender(<Tree ref={given} {...props} selected="a" />);
+    rerender(<Tree ref={given} {...props} />);
+    expect(given).toHaveBeenCalledTimes(1);
   });
 });

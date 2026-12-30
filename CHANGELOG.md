@@ -8,6 +8,8 @@ break the contract, and this file says how to migrate. See
 
 ### Fixed
 
+- `Tree`, `Table`, `Workspace` and `ListBox` give their `ref` one handle for the component's life, also where the `ref`
+  is written inline. A new one made a product that keeps the handle in state render without end (#424).
 - The release waits until npm serves each package's tarball, not only until it shows the version. 0.6.6's check after
   publication failed on a tarball npm did not serve yet (#427).
 

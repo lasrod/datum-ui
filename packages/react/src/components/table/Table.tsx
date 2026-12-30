@@ -191,11 +191,16 @@ export function Table<R, K extends string>({
     setTarget(null);
     reach(target.id, target.focus);
   });
-  useImperativeHandle(handle, () => ({
+  // One handle for the table's life, so a `ref` that keeps it in state is set once. Its method is the latest.
+  const methods = useRef<TableHandle<K>>(null);
+  methods.current = {
     scrollToRow: (id) => {
       if (indexOf.has(id) && !reach(id, false)) setTarget({ id, focus: false });
     },
-  }));
+  };
+  // The same object for a `ref` that changes too: React makes the handle again for each new `ref`, as an inline one is.
+  const [stable] = useState<TableHandle<K>>(() => ({ scrollToRow: (id) => methods.current?.scrollToRow(id) }));
+  useImperativeHandle(handle, () => stable, [stable]);
 
   // If new data removed the focused row, focus moves to the nearest row that remains, after it
   // and then before it, as they were drawn; else to the Tab stop. Never to <body>.
