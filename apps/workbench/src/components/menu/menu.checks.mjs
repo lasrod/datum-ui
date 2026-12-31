@@ -84,7 +84,7 @@ export default async function menuChecks({ hash, check, open }) {
     await page.waitForTimeout(600);
     const hovered = { menus: await menus(), tip: await tip.isVisible() };
     const seen = {};
-    // Each is pressed with the reason closed, and read sooner than resting on the item would show it.
+    // Each is pressed with the reason closed by Escape: resting on the item does not show it again, so what shows is the key's.
     const region = page.locator('.datum-popover[data-kind="menu"]:not(.wb-static-overlay) > [role="status"]');
     for (const key of ['ArrowRight', 'Enter', 'Space', 'click']) {
       await page.keyboard.press('Escape');
@@ -97,7 +97,7 @@ export default async function menuChecks({ hash, check, open }) {
       }
       else await page.keyboard.press(key);
       const said = await region.filter({ hasText: 'Select an element first' }).waitFor({ timeout: 1000 }).then(() => true, () => false);
-      seen[key] = { menus: await menus(), said, tip: await tip.isVisible(), focus: await under.evaluate((el) => el === document.activeElement) };
+      seen[key] = { menus: await menus(), said, tip: await tip.waitFor({ timeout: 1000 }).then(() => true, () => false), focus: await under.evaluate((el) => el === document.activeElement) };
     }
     check('menu: an unavailable submenu opens on no hover, →, Enter, Space or click, and each says why with its menu open (#428)',
       hovered.menus === 1 && hovered.tip && Object.values(seen).every((s) => s.menus === 1 && s.said && s.tip && s.focus), JSON.stringify({ hovered, seen }));
