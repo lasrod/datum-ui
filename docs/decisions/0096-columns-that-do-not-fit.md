@@ -54,7 +54,7 @@ sideways, to this issue.
     is whole in the second line, and wraps.
 12. **← and → on a row scroll the pane**, as in any region the browser scrolls. ↑ and ↓ keep the place sideways.
 13. **In a long table** a row reached by a key is kept in view while the rows drawn above it are measured, since rows
-    grow as columns leave. WebKit does not keep a scroller's place by itself (`decisions/0043`).
+    grow as columns leave. So is the focused row as the width changes, if it was in view. WebKit does not keep a scroller's place by itself (`decisions/0043`).
 
 ## Rejected
 

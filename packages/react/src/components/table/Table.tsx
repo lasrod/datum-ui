@@ -266,7 +266,7 @@ export function Table<R, K extends string>({
   }, [groups, entries]);
   const view = useRowWindow({ list: groups ? ref : body, keys: ids, attribute: 'data-id', rows: groups ? GROUPED_ROWS : undefined,
     keep, ancestors: groupRow, enabled: entries.length > windowFrom });
-  // The row a key went to in a long table. The rows drawn above it may turn out taller than was reckoned, as when columns
+  // The row a key went to in a long table, or that had the focus in view as the table's width changed. The rows drawn above it may turn out taller than was reckoned, as when columns
   // have just left (#426), and WebKit, which keeps no place in a scroller, then moves it out of view: it is brought back
   // as they are measured.
   const settling = useRef<string | null>(null);
@@ -276,6 +276,34 @@ export function Table<R, K extends string>({
     const element = settling.current === null ? null : rowElement(settling.current);
     if (element && element === document.activeElement && !displacedFrom(element)) element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   });
+  const settle = (id: string) => {
+    settling.current = id;
+    window.clearTimeout(settled.current);
+    settled.current = window.setTimeout(() => { settling.current = null; }, 200);
+  };
+  // Whether the focused row is in view, read as it takes the focus and as anything scrolls: once the width has changed,
+  // it is too late to ask. A row the person has scrolled away from is left there.
+  const focusSeen = useRef(false);
+  const width = useRef(0);
+  const readFocusSeen = useCallback(() => {
+    const row = document.activeElement?.closest<HTMLElement>('.datum-table-body > [role="row"]');
+    const table = ref.current;
+    if (!row || !table?.contains(row)) { focusSeen.current = false; return; }
+    const box = row.getBoundingClientRect();
+    let top = 0;
+    let bottom = window.innerHeight;
+    for (let parent = table.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+      if (!/auto|scroll|hidden|clip|overlay/.test(getComputedStyle(parent).overflowY)) continue;
+      const clip = parent.getBoundingClientRect();
+      top = Math.max(top, clip.top);
+      bottom = Math.min(bottom, clip.bottom);
+    }
+    focusSeen.current = box.bottom > top + (head.current?.offsetHeight ?? 0) && box.top < bottom;
+  }, []);
+  useEffect(() => {
+    window.addEventListener('scroll', readFocusSeen, { capture: true, passive: true });
+    return () => window.removeEventListener('scroll', readFocusSeen, { capture: true });
+  }, [readFocusSeen]);
   const reach = (id: string, focus: boolean) => {
     const element = rowElement(id);
     if (!element) return false;
@@ -290,11 +318,7 @@ export function Table<R, K extends string>({
       body.scrollIntoView({ block: 'start', inline: 'nearest' });
     } else if (focus) focusRowInView(element);
     else element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    if (focus && view.slices) {
-      settling.current = id;
-      window.clearTimeout(settled.current);
-      settled.current = window.setTimeout(() => { settling.current = null; }, 200);
-    }
+    if (focus && view.slices) settle(id);
     view.update();
     return true;
   };
@@ -368,6 +392,16 @@ export function Table<R, K extends string>({
   // focus goes to its row, or to another heading, before the browser drops it.
   useSideways(ref, head, fit, () => {
     const active = document.activeElement;
+    // A new width makes the rows taller or shorter: the focused one stays in view if it was.
+    const now = ref.current?.clientWidth ?? 0;
+    const changed = width.current > 0 && now !== width.current;
+    width.current = now;
+    const held = changed && focusSeen.current && view.slices ? active?.closest<HTMLElement>('.datum-table-body > [role="row"]') : null;
+    const key = held && ref.current?.contains(held) ? keyOfRow(held) : undefined;
+    if (held && key && !displacedFrom(held)) {
+      settle(key);
+      held.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
     if (!(active instanceof HTMLElement) || !ref.current?.contains(active) || !isAway(active)) return;
     const row = active.closest<HTMLElement>('.datum-table-body [role="row"]');
     if (row) { row.focus({ preventScroll: true }); return; }
@@ -838,6 +872,7 @@ export function Table<R, K extends string>({
               displacedFrom(row)?.scrollIntoView({ block: 'start', inline: 'nearest' });
             }
             focused.current = key;
+            readFocusSeen();
             setWithin({ row: key });
             if (pending.current && !row.contains(pending.current.anchor)) hide(true);
             // A link that has keyboard focus in a cut cell shows the cell's whole text, so the address is seen

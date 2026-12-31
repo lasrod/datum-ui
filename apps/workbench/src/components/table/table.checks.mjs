@@ -1234,6 +1234,13 @@ export default async function tableChecks({ open, hash, check, windowState, long
     check('long table fit: as columns leave the rows grow, and the focused row keeps the focus and stays in view, with no gap between rows',
       after.index === before.index && after.row && after.height > before.height && after.total > before.total * 1.3 && after.meets && after.inView && !after.blank && after.rendered < 60, JSON.stringify({ before, after }));
     check('long table fit: ↓ then goes on from it and End reaches the last row, in view', on.index === before.index + 1 && on.inView && last.index === 3001 && last.inView && last.meets, JSON.stringify({ on, last }));
+    // A focused row the person has scrolled away from is left there when the width changes.
+    await long.evaluate((el) => { el.scrollTop = 4000; });
+    await stress.waitForTimeout(400);
+    await long.evaluate((el) => { el.style.inlineSize = '860px'; });
+    await stress.waitForTimeout(400);
+    const far = await long.evaluate((el) => ({ index: document.activeElement.getAttribute('aria-rowindex'), top: el.scrollTop, end: el.scrollHeight - el.clientHeight }));
+    check('long table fit: a new width does not bring back a focused row that was scrolled away from', far.index === '3001' && far.top < far.end / 2, JSON.stringify(far));
     await stress.context().close();
 
     // Right to left, and forced colours.
