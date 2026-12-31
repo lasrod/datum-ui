@@ -1083,8 +1083,8 @@ in its flexible middle, what just happened (`decisions/0037-status-bar-button-in
   at 1280px wide, 48px at 520px and 72px at 320px. A single row sits where it always did. The one exception is a button whose own label is longer than the bar: the label wraps
   inside the button at the metadata line height, so keep a label shorter than the narrowest bar.
 - **A state that only says** is a `Status`: a shape and words, never colour alone. The shapes are a circle (success), a
-  triangle (warning), a bar (info), a square (neutral) and a circle with a cross cut out of it (error), the same in the
-  button and the message. An error is never a diamond, which GSN uses for an undeveloped element
+  triangle (warning), a bar (info), a square (neutral) and a circle with a cross cut out of it (error). The
+  button and the message draw the same shape for each tone they have, and none without a tone. An error is never a diamond, which GSN uses for an undeveloped element
   (`decisions/0097-an-errors-mark.md`).
 - **A state that opens its panel** is a `StatusBarButton` (`.datum-statusbar-button`), a native button, at
   least 24px wide. At rest a 1px line in `line.control` runs under its label only, 3px under the baseline:

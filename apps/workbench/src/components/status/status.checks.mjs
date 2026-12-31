@@ -73,6 +73,8 @@ export default async function statusChecks({ hash, check, open }) {
   }
 
   // --- An error's mark: a circle with a cross cut out, the same in the three components (#433, decisions/0097) ---
+  // The path's numbers, since each engine spaces its text in its own way: the circle, then the cross.
+  const drawn = '5 0 5 5 0 1 1 5 10 5 5 0 1 1 5 0 6.91 2.1 7.9 3.09 5.99 5 7.9 6.91 6.91 7.9 5 5.99 3.09 7.9 2.1 6.91 4.01 5 2.1 3.09 3.09 2.1 5 4.01';
   for (const forcedColors of ['none', 'active']) {
     const page = await open(hash({ page: 'components' }), { forcedColors });
     const marks = await page.evaluate(() => ['.datum-status', '.datum-statusbar-button', '.datum-statusbar-message-text'].map((name) => {
@@ -81,8 +83,8 @@ export default async function statusChecks({ hash, check, open }) {
       const mark = getComputedStyle(el, '::before');
       return { name, size: `${mark.inlineSize} ${mark.blockSize}`, turned: mark.rotate, shape: mark.clipPath, filled: mark.backgroundColor !== 'rgba(0, 0, 0, 0)' };
     }));
-    check(`status (forced colours ${forcedColors}): an error's mark is one 10px circle with a cross cut out, in a status, a button and a message`,
-      marks.every((m) => m.size === '10px 10px' && m.turned === 'none' && m.filled && m.shape.startsWith('path(evenodd') && m.shape === marks[0].shape), JSON.stringify(marks));
+    check(`status${forcedColors === 'active' ? ' (forced colours)' : ''}: an error's mark is one 10px circle with a cross cut out, in a status, a button and a message`,
+      marks.every((m) => m.size === '10px 10px' && m.turned === 'none' && m.filled && m.shape.startsWith('path(evenodd') && m.shape.match(/[\d.]+/g).join(' ') === drawn), JSON.stringify(marks));
     await page.context().close();
   }
 }
