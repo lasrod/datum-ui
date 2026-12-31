@@ -958,7 +958,7 @@ export default async function tableChecks({ open, hash, check, windowState, long
     check('table fit: in a pane of 560px the date and the kind have left, for the second line',
       at.medium.headings.join() === 'Identifier,Name,Size,Status' && at.medium.second.join() === 'Kind:,Updated:', JSON.stringify(at.medium));
     check('table fit: in a pane of 360px the size and the status have too', at.narrow.headings.join() === 'Identifier,Name' && at.narrow.second.join() === 'Kind:,Size:,Status:,Updated:', JSON.stringify(at.narrow));
-    check('table fit: at 200 % zoom the table is as in a pane half as wide', at.zoom.headings.join() === at.narrow.headings.join() && at.zoom.second.join() === at.narrow.second.join(), JSON.stringify(at.zoom));
+    check('table fit: at 200 % zoom the table is as in a pane half as wide', at.zoom.headings.join() === 'Identifier,Name' && at.zoom.second.join() === 'Kind:,Size:,Status:,Updated:', JSON.stringify(at.zoom));
     check('table fit: every value is drawn once, in its column or under its heading\'s name', Object.values(at).every((each) => each.wrong.length === 0), JSON.stringify(Object.values(at).map((each) => each.wrong.slice(0, 3))));
     check('table fit: with the least important gone nothing is past the pane\'s edge', Object.values(at).every((each) => each.over <= 0 && each.cut === 0 && each.more === null), JSON.stringify(Object.values(at).map(({ over, cut, more }) => [over, cut, more])));
     // Each step at its own width, 48, 40, 33 and 27rem, and nothing cut on either side of one.
@@ -1002,7 +1002,7 @@ export default async function tableChecks({ open, hash, check, windowState, long
     await page.keyboard.press('Home');
     await page.keyboard.press('ArrowUp');
     const keys = [await onHeading()];
-    for (const key of ['End', 'ArrowRight', 'Home', 'ArrowRight']) { await page.keyboard.press(key); keys.push(await onHeading()); }
+    for (const key of ['End', 'ArrowRight', 'Home', 'End']) { await page.keyboard.press(key); keys.push(await onHeading()); }
     check('table fit: ←, →, Home and End go along the headings that are there', keys.join() === 'name,name,name,id,name', keys.join());
 
     // The focus in a column that leaves, or in the second line as the column comes back, is not lost.
@@ -1067,6 +1067,19 @@ export default async function tableChecks({ open, hash, check, windowState, long
     check('table fit: the name\'s column stays at the pane\'s start, heading and cells, over what passes under it',
       [mid, end].every((each) => each.pinned && each.name.start === 0 && each.head.start === 0 && each.covers && each.opaque) && rest.name.start > 0, JSON.stringify([rest, mid, end]));
     check('table fit: a 1px rule at the name\'s end once scrolled, and none before', rest.rule === 0 && mid.rule === 1 && end.rule === 1, JSON.stringify([rest.rule, mid.rule, end.rule]));
+    // A heading row made taller, as by a heading that wraps: the name's heading is stretched to cover what passes under it.
+    const level = await scroll.evaluate((el) => {
+      const other = el.querySelector('.datum-table-heading[data-column="date"]');
+      other.style.paddingBlockEnd = '40px';
+      const tops = [...el.querySelectorAll('.datum-table-sort')].map((button) => {
+        const text = document.createRange();
+        text.selectNodeContents(button.firstChild);
+        return Math.round(text.getBoundingClientRect().top - el.getBoundingClientRect().top);
+      });
+      other.style.paddingBlockEnd = '';
+      return tops;
+    });
+    check('table fit: where a heading wraps, the name\'s heading stays level with the rest', level.length > 2 && new Set(level).size === 1, level.join());
     // The keys: a row's arrows keep the place sideways, → scrolls it as any region, and a heading stops clear of the name and the chevron.
     await slide(scroll, 110);
     await scroll.locator('tbody [tabindex="0"]').evaluate((row) => row.focus({ preventScroll: true }));

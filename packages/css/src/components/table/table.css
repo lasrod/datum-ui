@@ -764,6 +764,11 @@
     align-content: start;
   }
 
+  /* First lines stay level where another heading wraps. */
+  .datum-table[data-pinned] .datum-table-heading[data-pin] {
+    align-items: start;
+  }
+
   /* Scrolled: one rule at its end, where the others pass under it. */
   .datum-table[data-pinned][data-more~="start"] .datum-table-row > [data-pin]::after {
     content: "";
@@ -805,7 +810,7 @@
   }
 
   /* More columns lie to the end: a chevron at the pane's edge in the heading row, over the heading that is cut there.
-   * The first is its ground, the second Lucide's chevron-right, under the ISC licence quoted in toggletip.css. */
+   * On the headings' first line. The first is its ground, the second Lucide's chevron-right, under the ISC licence quoted in toggletip.css. */
   .datum-table[data-more~="end"] > .datum-table-head::before,
   .datum-table[data-more~="end"] > .datum-table-head::after {
     --_datum-table-sign: calc(var(--datum-icon-size-small) + 2 * var(--datum-space-4));
@@ -829,7 +834,7 @@
   .datum-table[data-more~="end"] > .datum-table-head::after {
     margin-block-start: calc(-1 * var(--_datum-table-head-row));
     background: var(--datum-text-secondary);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / var(--datum-icon-size-small) no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") 50% calc((var(--datum-list-row-height) - var(--datum-icon-size-small)) / 2) / var(--datum-icon-size-small) no-repeat;
   }
 
   .datum-table[data-more~="end"]:dir(rtl) > .datum-table-head::after {
