@@ -7,9 +7,9 @@ break the contract, and this file says how to migrate. See
 ## 0.6.7
 
 A table can hold its records in groups, and has an answer for columns that do not fit. An error's mark is
-no longer a diamond, and icons can be seen in forced colours. No product has to change its code. Three things look
-different after the upgrade: an error's mark, a table that scrolls sideways, and a row with a `Status`, which can be 1px
-shorter.
+no longer a diamond, and icons can be seen in forced colours. A product that uses the components as they are has no code to
+change; a TypeScript wrapper that takes its type from `Table`'s props may (see Changed). Three things look different after
+the upgrade: an error's mark, a table that scrolls sideways, and a row with a `Status`, which can be 1px shorter.
 
 No screen reader and no touch device has been tried on what is new here (#63). The release tag is `v0.6.7` and the npm
 dist-tag is `latest`.
@@ -31,8 +31,10 @@ dist-tag is `latest`.
 
 ### Changed
 
-- Every `Table` that still does not fit its pane keeps the `rowHeader` column in place as it scrolls sideways, with a rule
-  at its end, and shows a chevron in the heading row while more columns lie that way (#426). Before, a scrollbar was the
+- `Table`'s props are a union: `rows`, or `groups`. `Omit<ComponentProps<typeof Table>, …>` makes both optional, and an
+  `interface` cannot extend them: such a wrapper names `rows` itself, or is a `type` that keeps the union (#425).
+- Every `Table` that still does not fit its pane keeps the `rowHeader` column in place as it scrolls sideways, where another
+  column has room beside it, with a rule at its end, and shows a chevron in the heading row while more columns lie that way (#426). Before, a scrollbar was the
   only sign. There is nothing to change in a product. The focused row's ring is then drawn by `::after`, not by `outline`.
 - The error mark of `Status`, `StatusBarButton` and `StatusBarMessage` is a circle with a cross cut out of it, no longer a
   filled diamond, which GSN uses for an undeveloped element (#433, `decisions/0097`). It is 10px, not 8px, so the words
