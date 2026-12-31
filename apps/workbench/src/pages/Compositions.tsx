@@ -5,6 +5,7 @@ import { ChangedText, PropertyGrid, ReviewMark, QuantityField, QuantityRow, type
 import { Block } from '../lib/specimen';
 import { useCopy } from '../lib/copy';
 import { ReorderDemo } from '../components/list/ReorderDemo';
+import { WorkUnitsDemo } from '../components/table/TableGroupsSpecimen';
 import { AwayGoalSpecimen } from '../lib/awayGoal';
 import { GuidelinePickerSpecimen } from '../lib/guidelinePicker';
 import { UsePatternSpecimen } from '../lib/usePattern';
@@ -98,6 +99,10 @@ export function CompositionsPage() {
           <FindDemo width="280px" />
           <FindDemo width="420px" />
         </div>
+      </Block>
+
+      <Block title="Work units in groups" id="work-units-in-groups" group="Editing and review" note="A register whose records stand in groups, in a dock's body, with the selected work unit beside it. One table and one Tab stop: the arrows go through every group, and a group's row is read on the way and selects nothing. The button selects a work unit in another group and brings it into view, below the column headings and its group's row; the focus stays on the button.">
+        <WorkUnitsDemo />
       </Block>
 
       <Block title="Waypoint order" id="waypoint-order" group="Editing and review" note="Keep the start fixed. Drag a grip, use Alt+↑ or Alt+↓, or select a stop and press Move up or Move down.">

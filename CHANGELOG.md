@@ -6,6 +6,17 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
+### Added
+
+- `Table`'s `groups`, in place of `rows`: records in groups in one grid, with one heading row and one Tab stop (#425,
+  `decisions/0095`). Each group is a body under a row of its own, with a heading and a count in whole words, that sticks
+  under the column headings while its records scroll. The arrow keys, Home, End, PageUp and PageDown go through every
+  group; a group's row takes the focus and is never selected; a group with no records is kept. Past 200 rows only
+  those in view are rendered, as before. Plain HTML: `packages/css/examples/table-groups.html`. No screen reader has
+  read it (#63).
+- `MenuItem`'s `count`: a number at the item's end, in one column with the others, and part of the item's name (#428).
+- `Submenu`'s `unavailable` and `reason`: it keeps its place, opens nothing and says why, as an unavailable `MenuItem` does (#428).
+
 ### Fixed
 
 - `Tree`, `Table`, `Workspace` and `ListBox` give their `ref` one handle for the component's life, also where the `ref`

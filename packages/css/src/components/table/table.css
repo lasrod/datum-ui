@@ -105,6 +105,31 @@
  * data-windowed, each run of rows left out is one spacer row of their height, and the table
  * says its size with aria-rowcount and each row's place with aria-rowindex:
  *   <tr class="datum-table-spacer" aria-hidden="true" style="--datum-table-spacer-size: 2500px"></tr>
+ *
+ * Rows in groups (#425, decisions/0095): one table, one heading row, and a body per group. A group's first row
+ * is its heading: a row among rows, one row high, with one row header that spans the columns (aria-colspan) and
+ * holds the heading and, at the row's end, a count in whole words, a space between the two so the row reads
+ * "ATE_COV.2 Analysis of coverage 2 of 4 decided". The body is named by that cell. The group's row is in the arrow
+ * keys' order (tabindex="-1") and is never selected, so it has no aria-selected. A group with no records is its
+ * heading alone: it is kept, and its count says it is empty.
+ *
+ *   <tbody class="datum-table-body" role="rowgroup" aria-labelledby="g-cov">
+ *     <tr class="datum-table-row datum-table-group" role="row" tabindex="-1">
+ *       <th class="datum-table-group-heading" role="rowheader" scope="rowgroup" aria-colspan="3" id="g-cov"><span
+ *         class="datum-table-group-text">ATE_COV.2 Analysis of coverage</span> <span
+ *         class="datum-table-group-count">2 of 4 decided</span></th>
+ *     </tr>
+ *     <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">…</tr>
+ *   </tbody>
+ *   <tbody class="datum-table-body" role="rowgroup" aria-labelledby="g-ind">…</tbody>
+ *
+ * The group's row sticks under the heading row while its records scroll, and the next group's pushes it off. It
+ * sticks at --datum-table-head-size, the heading row's height with its rule: one list row and the rule unless the
+ * page sets it, as React does, so a page whose column headings wrap sets it on the table. A record brought into
+ * view stops below both, by --datum-table-group-size, the group's row's height with its rule, on the body: one
+ * list row and the rule unless set, so a page whose group headings wrap sets it on each body, as React does.
+ * Windowed, a body holds its own spacers, and bodies wholly out of view are one body of one spacer, with
+ * aria-hidden.
  */
 @layer datum.components {
   .datum-table {
@@ -150,8 +175,89 @@
 
   /* Rows that wrap are where a rule is information: it says which cells are one record.
    * The later row owns it, so it is never doubled. A row after a spacer is a later row too. */
-  .datum-table-body > :is(.datum-table-row, .datum-table-spacer) + .datum-table-row {
+  .datum-table-body > :is(.datum-table-row:not(.datum-table-group), .datum-table-spacer) + .datum-table-row {
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  /* Each group is a layer of its own, under the heading row's: in it the group's row is over whatever a record's cell
+   * positions, such as a link or a list's item, and never over the column headings. */
+  .datum-table-body:has(> .datum-table-group) {
+    isolation: isolate;
+  }
+
+  /* A group's row (#425, decisions/0095): a row among rows, ruled as every row is. It sticks under the heading
+   * row while its group scrolls, inside its own body, so the next group's pushes it off; so it owns the rule under
+   * it, which stays with it as records pass beneath, on the pixel the first record's rule would have. The panel's
+   * surface covers those records. A group with no records has no rule under it: the next group's row owns that one. */
+  .datum-table-group {
+    position: sticky;
+    z-index: 1;
+    inset-block-start: var(--datum-table-head-size, calc(var(--datum-list-row-height) + var(--datum-stroke-structural)));
+    background: var(--datum-surface-panel);
+  }
+
+  .datum-table-group:not(:only-child) {
+    border-block-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  /* The later row owns the rule: a group's row after another group. Stuck, or brought into view, that rule goes
+   * under the heading row's own, one rule and not two, and the heading's text stops where the first group's does. */
+  .datum-table-body ~ .datum-table-body > .datum-table-group {
+    inset-block-start: calc(var(--datum-table-head-size, calc(var(--datum-list-row-height) + var(--datum-stroke-structural))) - var(--datum-stroke-structural));
+    scroll-margin-block-start: calc(var(--datum-table-head-size, calc(var(--datum-list-row-height) + var(--datum-stroke-structural))) - var(--datum-stroke-structural));
+    border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
+  }
+
+  /* A group's row that is stuck is drawn away from its place, so React brings its body to the start instead: to
+   * where the row belongs, its rule under the heading row's. The first group's row has no rule above it. */
+  .datum-table-body:has(> .datum-table-group) {
+    scroll-margin-block-start: calc(var(--datum-table-head-size, calc(var(--datum-list-row-height) + var(--datum-stroke-structural))) - var(--datum-stroke-structural));
+  }
+
+  .datum-table-head + .datum-table-body:has(> .datum-table-group) {
+    scroll-margin-block-start: var(--datum-table-head-size, calc(var(--datum-list-row-height) + var(--datum-stroke-structural)));
+  }
+
+  /* A record brought into view stops below the group's row too. */
+  .datum-table-group ~ .datum-table-row {
+    scroll-margin-block-start: calc(
+      var(--datum-table-head-size, calc(var(--datum-list-row-height) + var(--datum-stroke-structural)))
+      + var(--datum-table-group-size, calc(var(--datum-list-row-height) + var(--datum-stroke-structural))));
+  }
+
+  /* The heading and its count: the row's type, the heading medium and the count regular and secondary, at the
+   * row's end. A long heading wraps as a cell does, and the count keeps its line. */
+  .datum-table-group-heading {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    gap: var(--datum-space-16);
+    min-inline-size: 0;
+    margin: 0;
+    padding: calc((var(--datum-list-row-height) - var(--datum-type-control-line-height)) / 2) 0;
+    text-align: start;
+    font-weight: var(--datum-font-weight-medium);
+  }
+
+  .datum-table-group-text {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  .datum-table-group-text:lang(ja) {
+    word-break: auto-phrase;
+  }
+
+  /* A count often starts with a number. Its own first letter gives its direction, so "1 of 3 decided" keeps its
+   * order in a right-to-left page, where it would be drawn "of 3 decided 1"; it still stands at the row's end. */
+  .datum-table-group-count {
+    flex: none;
+    color: var(--datum-text-secondary);
+    font-weight: var(--datum-font-weight-regular);
+    font-variant-numeric: tabular-nums;
+    unicode-bidi: plaintext;
   }
 
   /* Stands for rows the body does not render: their height, and nothing else. Never the
@@ -443,8 +549,9 @@
     rotate: 180deg;
   }
 
-  /* A selected row keeps its surface under the pointer, as a list row does. */
-  .datum-table-body > .datum-table-row:not([aria-selected="true"]):hover {
+  /* A selected row keeps its surface under the pointer, as a list row does. A group's row does nothing when
+   * pressed, so it has no hover. */
+  .datum-table-body > .datum-table-row:not([aria-selected="true"], .datum-table-group):hover {
     background: var(--datum-surface-hover);
   }
 
@@ -457,6 +564,20 @@
   .datum-table-row:focus-visible {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  /* A group's row has its ring between its rules, not over them: stuck, the one above it is under the heading row. */
+  .datum-table-group:focus-visible {
+    outline: none;
+  }
+
+  .datum-table-group:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+    pointer-events: none;
   }
 
   /* Selected and focused: one rectangle, the edge just inside the ring. */

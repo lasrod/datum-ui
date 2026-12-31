@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffe
 import { Tooltip as AriaTooltip, TooltipTriggerStateContext } from 'react-aria-components';
 import { useOverlayRoot } from '../../DatumRoot';
 import { focusRowInView, useOneOpenTip } from '../../interaction';
-import { cx, ids as describedBy, isRtl } from '../../internal';
+import { cx, ids as describedBy, isGiven, isRtl } from '../../internal';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../components/tooltip/Tooltip';
 import { REASON_DELAY, Said, useSaid } from '../../components/unavailable-with-a-reason/Reason';
 import { useRowWindow, WINDOW_FROM } from '../../windowing';
@@ -41,12 +41,33 @@ export type TableColumn<R> = {
 export type TableSortDirection = 'ascending' | 'descending';
 export type TableSort = { column: string; direction: TableSortDirection };
 
-type TableProps<R, K extends string> = {
+/**
+ * A group of records under a heading (#425, decisions/0095). `id` keys it and is never shown. The heading and the
+ * count are text: the table needs no string of them, so either may be a node, but neither holds a control.
+ */
+export type TableGroup<R> = {
+  id: string;
+  heading: ReactNode;
+  /** What the group holds, in whole words, at the row's end and in the row's text: "2 of 4 decided". */
+  count?: ReactNode;
+  /** In the order to show. The product sorts them, within the group. None, and the group is its heading alone. */
+  rows: ReadonlyArray<R>;
+};
+
+type TableProps<R, K extends string> = (
+  /** In the order to show. The product sorts them. */
+  | { rows: ReadonlyArray<R>; groups?: never }
+  /**
+   * The records in groups, each under a heading row that spans the columns, in one grid with one heading row
+   * (#425, decisions/0095). One Tab stop, and the arrow keys go through every group: a group's row is a stop
+   * of theirs, and is never selected. A group with no rows is kept, as its heading. Row ids are unique across
+   * the groups.
+   */
+  | { groups: ReadonlyArray<TableGroup<R>>; rows?: never }
+) & {
   label: string;
   /** Keep them stable (module level or `useMemo`): a row renders again when they change. */
   columns: ReadonlyArray<TableColumn<R>>;
-  /** In the order to show. The product sorts them. */
-  rows: ReadonlyArray<R>;
   getRowId: (row: R) => K;
   /** The selected row. Selection is the application's, so it survives new data and a sort. */
   selected: K | null;
@@ -106,6 +127,35 @@ export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, '
   return columns.map((column) => column.width ?? `minmax(${column.minWidth ?? '6rem'}, ${column.share ?? 1}fr)`).join(' ');
 }
 
+/** A group's row's key among the rows' ids: no id a product gives starts with this. */
+const GROUP_KEY = '\u0000';
+/** A row's key, from its element: a record's id, or its group's. */
+const keyOfRow = (row: Element) => {
+  const group = row.getAttribute('data-group');
+  return group !== null ? GROUP_KEY + group : row.getAttribute('data-id') ?? undefined;
+};
+/** The rows of a table in groups, for the window (decisions/0043): in several bodies, below a heading row that sticks. */
+const GROUPED_ROWS = {
+  select: ':scope > .datum-table-body > :is([data-id], [data-group])',
+  keyOf: (row: Element) => keyOfRow(row)!,
+  top: (table: HTMLElement) => table.getBoundingClientRect().top + (table.querySelector<HTMLElement>(':scope > .datum-table-head')?.offsetHeight ?? 0),
+};
+const NO_ROWS: ReadonlyArray<number> = [];
+
+/** A row of the grid, in order: a record, or the heading of a group. `key` is the record's id, or the group's with GROUP_KEY. */
+type Entry<R> = { key: string; group: TableGroup<R>; row?: undefined } | { key: string; row: R; group?: undefined };
+
+/** The body of a group's row that is drawn away from its place: stuck, or pushed off by the next group's. Else null. */
+function displacedFrom(row: HTMLElement): HTMLElement | null {
+  const body = row.matches('.datum-table-group') ? row.parentElement : null;
+  return body && row.getBoundingClientRect().top - body.getBoundingClientRect().top > 0.5 ? body : null;
+}
+
+/** Tells a group's body the height of its row, with the rule under it and not the one above. */
+function sizeGroup(row: HTMLElement) {
+  row.parentElement?.style.setProperty('--datum-table-group-size', `${row.offsetHeight - row.clientTop}px`);
+}
+
 /**
  * A read-only table of records (WAI-ARIA grid, `decisions/0029-table.md`): one Tab stop.
  * Up and Down move and select a row, without wrapping; Home and End go to the first and
@@ -126,29 +176,39 @@ export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, '
  * `aria-rowindex`; the focused row and the Tab stop are always rendered (decisions/0043). Find
  * in page and a screen reader's browse mode then reach only the rendered rows; its focus mode,
  * in the grid, reaches every row.
+ *
+ * With `groups` in place of `rows`, the records stand in groups, each a body of the one grid under a heading row
+ * that spans the columns and sticks under the column headings while its group scrolls (#425, decisions/0095). The
+ * arrow keys, Home, End, PageUp and PageDown go through every row of every group. A group's row takes the focus
+ * and is read, and is never selected: the selection stays where it was, and Space and Enter do nothing there. The
+ * Tab stop is the selected record; with none, the first row, which is the first group's.
  */
 export function Table<R, K extends string>({
-  label, columns, rows, getRowId, selected, onSelect, sort = null, onSortChange, onAction, actionHint, unavailable,
+  label, columns, rows: records, groups, getRowId, selected, onSelect, sort = null, onSortChange, onAction, actionHint, unavailable,
   linksHint = 'F2 moves to the row\'s links, Escape back', emptyLabel = 'Nothing to list', sortedLabel = defaultSorted, className, windowFrom = WINDOW_FROM, ref: handle,
 }: TableProps<R, K>) {
   const ref = useRef<HTMLTableElement>(null);
   const head = useRef<HTMLTableSectionElement>(null);
   const body = useRef<HTMLTableSectionElement>(null);
-  const ids = useMemo(() => rows.map(getRowId), [rows, getRowId]);
-  const indexOf = useMemo(() => new Map(ids.map((id, index) => [id, index])), [ids]);
+  // Every row in order, a group's own row before its records: the keys, the Tab stop and the window work on this.
+  const entries = useMemo<ReadonlyArray<Entry<R>>>(() => (groups
+    ? groups.flatMap((group) => [{ key: GROUP_KEY + group.id, group }, ...group.rows.map((row) => ({ key: getRowId(row) as string, row }))])
+    : (records ?? []).map((row) => ({ key: getRowId(row) as string, row }))), [groups, records, getRowId]);
+  const ids = useMemo(() => entries.map((entry) => entry.key), [entries]);
+  const indexOf = useMemo(() => new Map<string, number>(ids.map((id, index) => [id, index])), [ids]);
   const sortable = useMemo(() => columns.filter((column) => column.sortable && onSortChange), [columns, onSortChange]);
   const tracks = useMemo(() => tableColumns(columns), [columns]);
   // Each unavailable row's reason, by its id (#298).
   const reasons = useMemo(() => {
-    const found = new Map<K, string>();
-    if (unavailable) rows.forEach((row, index) => { const why = unavailable(row); if (why) found.set(ids[index]!, why); });
+    const found = new Map<string, string>();
+    if (unavailable) entries.forEach((entry) => { const why = entry.group ? null : unavailable(entry.row); if (why) found.set(entry.key, why); });
     return found;
-  }, [rows, ids, unavailable]);
+  }, [entries, unavailable]);
 
   // While focus is in the table, the focused row or heading keeps the Tab stop, so Tab leaves
   // from where it is. Otherwise the stop shows the selection, else the first row; an empty
-  // table's stop is its first heading that sorts.
-  const [within, setWithin] = useState<{ row: K } | { column: string } | null>(null);
+  // table's stop is its first heading that sorts. In groups the first row is the first group's.
+  const [within, setWithin] = useState<{ row: string } | { column: string } | null>(null);
   const withinRow = within && 'row' in within && indexOf.has(within.row) ? within.row : null;
   const withinColumn = within && 'column' in within && sortable.some((c) => c.id === within.column) ? within.column : null;
   const rowStop = withinColumn !== null ? null : withinRow ?? (selected !== null && indexOf.has(selected) ? selected : ids[0] ?? null);
@@ -167,22 +227,42 @@ export function Table<R, K extends string>({
     latest.current.onAction?.(id);
   }, []);
 
-  const rowElement = (id: K) => ref.current?.querySelector<HTMLElement>(`[role="row"][data-id="${CSS.escape(id)}"]`);
+  const rowElement = (id: string) => ref.current?.querySelector<HTMLElement>(id.startsWith(GROUP_KEY)
+    ? `[role="row"][data-group="${CSS.escape(id.slice(GROUP_KEY.length))}"]`
+    : `[role="row"][data-id="${CSS.escape(id)}"]`);
   const headingButton = (column: string) => head.current?.querySelector<HTMLElement>(`[data-column="${CSS.escape(column)}"] button`);
 
   // A row to focus or bring into view that is not rendered yet: it is rendered, then reached.
-  const [target, setTarget] = useState<{ id: K; focus: boolean } | null>(null);
+  const [target, setTarget] = useState<{ id: string; focus: boolean } | null>(null);
   const keep = [rowStop, target?.id].flatMap((id) => (id != null && indexOf.has(id) ? [indexOf.get(id)!] : []));
-  const view = useRowWindow({ list: body, keys: ids, attribute: 'data-id', keep, enabled: rows.length > windowFrom });
-  const reach = (id: K, focus: boolean) => {
+  // In groups, the group's row of each run of rows rendered is rendered too: it is the one that sticks above them.
+  const groupRow = useMemo(() => {
+    if (!groups) return undefined;
+    const starts = new Int32Array(entries.length);
+    let start = 0;
+    entries.forEach((entry, index) => { if (entry.group) start = index; starts[index] = start; });
+    return (index: number) => (starts[index] === index ? NO_ROWS : [starts[index]!]);
+  }, [groups, entries]);
+  const view = useRowWindow({ list: groups ? ref : body, keys: ids, attribute: 'data-id', rows: groups ? GROUPED_ROWS : undefined,
+    keep, ancestors: groupRow, enabled: entries.length > windowFrom });
+  const reach = (id: string, focus: boolean) => {
     const element = rowElement(id);
     if (!element) return false;
-    if (focus) focusRowInView(element);
+    // Its group's row may have been rendered with it just now, and not measured yet: the record stops below it.
+    const group = element.parentElement?.querySelector<HTMLElement>(':scope > .datum-table-group');
+    if (group) sizeGroup(group);
+    // A group's row that is stuck, or pushed off by the next group's, is drawn away from its place, and the browser
+    // would scroll to where it is drawn. Its body starts where the row belongs, so the body is brought to the start.
+    const body = displacedFrom(element);
+    if (body) {
+      if (focus) element.focus({ preventScroll: true });
+      body.scrollIntoView({ block: 'start', inline: 'nearest' });
+    } else if (focus) focusRowInView(element);
     else element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     view.update();
     return true;
   };
-  const focusRow = (id: K) => {
+  const focusRow = (id: string) => {
     if (!reach(id, true)) setTarget({ id, focus: true });
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- runs after every render on purpose, and sets state only behind its guard
@@ -203,18 +283,25 @@ export function Table<R, K extends string>({
   useImperativeHandle(handle, () => stable, [stable]);
 
   // If new data removed the focused row, focus moves to the nearest row that remains, after it
-  // and then before it, as they were drawn; else to the Tab stop. Never to <body>.
-  const focused = useRef<K | null>(null);
+  // and then before it, as they were drawn; else to the Tab stop. Never to <body>. A record that went to another
+  // group, or out of its group as the groups went, is drawn again there, and takes the focus back.
+  const focused = useRef<string | null>(null);
+  // The row that had the focus when the window lost it: the window's return is no move to the row, and scrolls nothing.
+  const away = useRef<EventTarget | null>(null);
   const previousIds = useRef(ids);
   useLayoutEffect(() => {
     const id = focused.current;
-    if (id === null || indexOf.has(id)) return;
+    if (id === null) return;
     const active = document.activeElement;
+    if (indexOf.has(id)) {
+      if (!active || active === document.body) focusRow(id);
+      return;
+    }
     if (active && active !== document.body && ref.current?.contains(active)) return;
     if (active && active !== document.body) { focused.current = null; return; }
     const before = previousIds.current;
     const at = before.indexOf(id);
-    let nearest: K | null = null;
+    let nearest: string | null = null;
     for (let i = at + 1; at >= 0 && i < before.length && nearest === null; i++) if (indexOf.has(before[i]!)) nearest = before[i]!;
     for (let i = at - 1; i >= 0 && nearest === null; i--) if (indexOf.has(before[i]!)) nearest = before[i]!;
     const stop = nearest ?? rowStop;
@@ -238,13 +325,32 @@ export function Table<R, K extends string>({
     return () => observer.disconnect();
   }, []);
 
+  // A group's row takes the focus only: the selection stays where it was (decisions/0095).
   const moveTo = (index: number) => {
-    const id = ids[Math.max(0, Math.min(ids.length - 1, index))];
-    if (id === undefined) return;
-    onSelect(id);
-    focused.current = id;
-    focusRow(id);
+    const entry = entries[Math.max(0, Math.min(entries.length - 1, index))];
+    if (entry === undefined) return;
+    if (!entry.group) onSelect(entry.key as K);
+    focused.current = entry.key;
+    focusRow(entry.key);
   };
+
+  // A record brought into view stops below its group's row, however the heading wraps: its height with its rule
+  // under it, on the body. Not the rule above it, which goes under the heading row's when it sticks.
+  const groupSizes = useRef<ResizeObserver | null>(null);
+  const watchGroup = useCallback((row: HTMLTableRowElement | null) => {
+    if (!row || typeof ResizeObserver === 'undefined') return;
+    groupSizes.current ??= new ResizeObserver((changed) => {
+      for (const { target } of changed) {
+        if (target.isConnected) sizeGroup(target as HTMLElement);
+      }
+    });
+    groupSizes.current.observe(row);
+    return () => groupSizes.current?.unobserve(row);
+  }, []);
+  useEffect(() => () => {
+    groupSizes.current?.disconnect();
+    groupSizes.current = null;
+  }, []);
 
   const toHeading = (column: string | undefined) => {
     if (column === undefined) return;
@@ -252,14 +358,20 @@ export function Table<R, K extends string>({
     headingButton(column)?.focus();
   };
 
-  // The rows a screenful holds: the nearest scroller's height below the heading row, by the
-  // focused row's height, less one so a row stays in view across the move.
+  // The rows a screenful holds: the nearest scroller's height below the heading row, and the group's row that
+  // sticks under it, by the focused row's height, less one so a row stays in view across the move.
   const pageRows = (from: number) => {
     let box: HTMLElement | null = ref.current?.parentElement ?? null;
     while (box && box.scrollHeight <= box.clientHeight) box = box.parentElement;
     const height = box?.clientHeight ?? window.innerHeight;
-    const row = rowElement(ids[from]!)?.offsetHeight || 1;
-    return Math.max(1, Math.floor((height - (head.current?.offsetHeight ?? 0)) / row) - 1);
+    const element = rowElement(ids[from]!);
+    const stuck = element?.parentElement?.querySelector<HTMLElement>(':scope > .datum-table-group')?.offsetHeight ?? 0;
+    // From a group's row, which may wrap, by a record's height: its first, or any that is rendered, never a spacer.
+    const by = element?.matches('.datum-table-group')
+      ? element.parentElement?.querySelector<HTMLElement>(':scope > [data-id]') ?? ref.current?.querySelector<HTMLElement>('.datum-table-body > [data-id]') ?? element
+      : element;
+    const row = by?.offsetHeight || 1;
+    return Math.max(1, Math.floor((height - (head.current?.offsetHeight ?? 0) - stuck) / row) - 1);
   };
 
   // Up a row; from the first, to the sorted heading, else the last one chosen, else the first that sorts.
@@ -312,8 +424,9 @@ export function Table<R, K extends string>({
       return;
     }
     const row = target.closest<HTMLElement>('[role="row"]');
-    const current = row ? indexOf.get(row.dataset.id as K) : undefined;
+    const current = row ? indexOf.get(keyOfRow(row) ?? '') : undefined;
     if (current === undefined) return;
+    const onGroup = !!entries[current]!.group;
     let handled = true;
     if (event.ctrlKey) {
       if (event.key === 'Home') moveTo(0);
@@ -324,8 +437,10 @@ export function Table<R, K extends string>({
     else if (event.key === 'End') moveTo(ids.length - 1);
     else if (event.key === 'PageDown') moveTo(current + pageRows(current));
     else if (event.key === 'PageUp') moveTo(current - pageRows(current));
+    // On a group's row Space and Enter do nothing, and go no further: neither a scroll nor a dialog's default button.
+    else if (onGroup) handled = event.key === ' ' || event.key === 'Enter';
     else if (event.key === ' ') {
-      if (!event.repeat && ids[current] !== selected) onSelect(ids[current]!);
+      if (!event.repeat && ids[current] !== selected) onSelect(ids[current] as K);
     } else if (event.key === 'F2') {
       // Into the row's links and buttons, the APG grid's way into a cell's widgets.
       const first = row!.querySelector<HTMLElement>(TABLE_CELL_WIDGETS);
@@ -337,11 +452,11 @@ export function Table<R, K extends string>({
       // default button of a dialog the table is in.
       // With no action, Enter still goes into the row's links and buttons, as on any row.
       const first = onAction ? null : row!.querySelector<HTMLElement>(TABLE_CELL_WIDGETS);
-      if (reasons.has(ids[current]!) && !first) { explain(ids[current]!); event.preventDefault(); return; }
-      if (onAction) act(ids[current]!);
+      if (reasons.has(ids[current]!) && !first) { explain(ids[current] as K); event.preventDefault(); return; }
+      if (onAction) act(ids[current] as K);
       else if (first) first.focus();
       else {
-        if (ids[current] !== selected) onSelect(ids[current]!);
+        if (ids[current] !== selected) onSelect(ids[current] as K);
         handled = false;
       }
     } else handled = false;
@@ -356,7 +471,7 @@ export function Table<R, K extends string>({
     const at = widgets.indexOf(widget);
     const rtl = isRtl(ref.current);
     const key = rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : event.key;
-    const current = indexOf.get(row.dataset.id as K);
+    const current = indexOf.get(keyOfRow(row) ?? '');
     let handled = true;
     if (key === 'Escape' || key === 'F2') focusRowInView(row);
     else if (key === 'ArrowRight') widgets[Math.min(widgets.length - 1, at + 1)]?.focus();
@@ -403,20 +518,23 @@ export function Table<R, K extends string>({
   // memoised), and each link or button is taken out of the Tab order: the grid is one Tab stop.
   const [seenWidgets, setSeenWidgets] = useState(false);
   const hasWidgets = seenWidgets || columns.some((column) => column.links);
+  const grouped = !!groups;
   const settleWidgets = useCallback(() => {
-    const widgets = body.current?.querySelectorAll<HTMLElement>(TABLE_CELL_WIDGETS) ?? [];
+    // In groups the bodies are several, so they are found from the table, and the headings' own buttons are not theirs.
+    const widgets = (grouped ? ref.current?.querySelectorAll<HTMLElement>(`.datum-table-body :is(${TABLE_CELL_WIDGETS})`)
+      : body.current?.querySelectorAll<HTMLElement>(TABLE_CELL_WIDGETS)) ?? [];
     widgets.forEach((widget) => { if (widget.tabIndex !== -1) widget.tabIndex = -1; });
     if (widgets.length > 0) setSeenWidgets(true);
-  }, []);
+  }, [grouped]);
   // After each render, and after any change in the body between them.
   useLayoutEffect(settleWidgets);
   useLayoutEffect(() => {
-    const element = body.current;
+    const element = grouped ? ref.current : body.current;
     if (!element || typeof MutationObserver === 'undefined') return;
     const observer = new MutationObserver(settleWidgets);
     observer.observe(element, { childList: true, subtree: true });
     return () => observer.disconnect();
-  }, [settleWidgets]);
+  }, [settleWidgets, grouped]);
 
   // The full text of a truncated cell that is cut (decisions/0029): on hover of the cell, and
   // on the row that has keyboard focus, one line per cut cell. It opens after the tooltip
@@ -465,7 +583,7 @@ export function Table<R, K extends string>({
   // cell that names the row, so it stays put as the pointer crosses the row.
   const nameCell = (row: HTMLElement) => row.querySelector<HTMLElement>('[role="rowheader"]') ?? row.querySelector<HTMLElement>('[role="gridcell"]');
   const showReason = (row: HTMLElement, source: 'hover' | 'focus', delay: number) => {
-    const reason = reasons.get(row.dataset.id as K);
+    const reason = reasons.get(row.dataset.id ?? '');
     const at = nameCell(row);
     if (!reason || !at) return;
     show(at, [...row.querySelectorAll<HTMLElement>('[data-truncate]')], true, source, { reason, delay });
@@ -494,7 +612,7 @@ export function Table<R, K extends string>({
   }, [tip]); // eslint-disable-line react-hooks/exhaustive-deps
   const onPointerOver = (event: PointerEvent<HTMLTableElement>) => {
     const over = (event.target as HTMLElement).closest<HTMLElement>('.datum-table-body > [role="row"]');
-    if (over && reasons.has(over.dataset.id as K)) {
+    if (over && reasons.has(over.dataset.id ?? '')) {
       const at = nameCell(over);
       // Its tooltip shows, or waits to: across the row it stays.
       if (at && at === tip?.anchor) { window.clearTimeout(timer.current); return; }
@@ -515,7 +633,7 @@ export function Table<R, K extends string>({
   // Leaving the cell the pointer opened a tooltip for closes it, shown or waiting.
   const onPointerOut = (event: PointerEvent<HTMLTableElement>) => {
     const left = (event.target as HTMLElement).closest<HTMLElement>('.datum-table-body > [role="row"]');
-    if (left && reasons.has(left.dataset.id as K) && !left.contains(event.relatedTarget as Node)
+    if (left && reasons.has(left.dataset.id ?? '') && !left.contains(event.relatedTarget as Node)
       && pending.current?.source === 'hover' && left.contains(pending.current.anchor)) {
       hide();
       return;
@@ -527,7 +645,7 @@ export function Table<R, K extends string>({
   // A row that has keyboard focus shows its cut cells, labelled by their headings.
   const tipRow = (row: HTMLElement) => {
     if (!row.matches(':focus-visible')) return;
-    if (reasons.has(row.dataset.id as K)) { showReason(row, 'focus', REASON_DELAY); return; }
+    if (reasons.has(row.dataset.id ?? '')) { showReason(row, 'focus', REASON_DELAY); return; }
     const cells = [...row.querySelectorAll<HTMLElement>('[data-truncate]')];
     const first = cells.find(cut);
     if (first) show(first, cells, cells.filter(cut).length > 1, 'focus');
@@ -555,10 +673,75 @@ export function Table<R, K extends string>({
   const described: ReactNode[] = [];
   const reasonIdBase = `${hintId}-why`;
 
+  const spacer = (start: number, end: number) => (
+    <tr key={`s${start}`} className="datum-table-spacer" aria-hidden="true"
+      style={{ '--datum-table-spacer-size': `${view.span(start, end)}px` } as CSSProperties} />
+  );
+  // A row as it is drawn, at its place among every row: a record, or its group's row.
+  const rowAt = (index: number, headingId?: string) => {
+    const entry = entries[index]!;
+    const rowIndex = view.slices ? index + 2 : undefined;
+    if (entry.group) {
+      return (
+        <TableGroupRow key={`g${entry.group.id}`} id={entry.group.id} heading={entry.group.heading} count={entry.group.count} headingId={headingId!}
+          span={columns.length} tabbable={entry.key === rowStop} rowIndex={rowIndex} watch={watchGroup} />
+      );
+    }
+    const id = entry.key as K;
+    const reason = reasons.get(id);
+    const reasonId = reason ? `${reasonIdBase}-${index}` : undefined;
+    // Hidden, and read only as the row's description: not stray text after the table in browse mode.
+    if (reason) described.push(<span key={reasonId} id={reasonId} hidden>{reason}</span>);
+    return (
+      <TableRow key={`r${id}`} id={id} row={entry.row} columns={columns} selected={id === selected}
+        tabbable={id === rowStop} rowIndex={rowIndex} onSelect={select} onAction={onAction ? act : undefined}
+        reason={reason} reasonId={reasonId} onExplain={explain} />
+    );
+  };
+  // A body per group, named by its heading (#425). Windowed, a body holds its own spacers between its rows, and the
+  // groups wholly left out are one hidden body of one spacer, so the page holds only the groups in view.
+  const groupBodies = () => {
+    const slices = view.slices ?? [{ kind: 'rows' as const, start: 0, end: entries.length }];
+    const bodies: ReactNode[] = [];
+    let at = 0;
+    let skipped: { start: number; end: number } | null = null;
+    const flush = () => {
+      if (!skipped) return;
+      bodies.push(<tbody key={`s${skipped.start}`} className="datum-table-body" aria-hidden="true" data-windowed="">{spacer(skipped.start, skipped.end)}</tbody>);
+      skipped = null;
+    };
+    let start = 0;
+    groups!.forEach((group, g) => {
+      const end = start + 1 + group.rows.length;
+      while (slices[at]!.end <= start) at += 1;
+      if (slices[at]!.kind === 'gap' && slices[at]!.end >= end) {
+        skipped = { start: skipped?.start ?? start, end };
+      } else {
+        flush();
+        const headingId = `${hintId}-group-${g}`;
+        const rows: ReactNode[] = [];
+        for (let i = at; i < slices.length && slices[i]!.start < end; i++) {
+          const from = Math.max(slices[i]!.start, start);
+          const to = Math.min(slices[i]!.end, end);
+          if (slices[i]!.kind === 'gap') rows.push(spacer(from, to));
+          else for (let index = from; index < to; index++) rows.push(rowAt(index, headingId));
+        }
+        bodies.push(
+          <tbody key={`g${group.id}`} className="datum-table-body" role="rowgroup" aria-labelledby={headingId} data-windowed={view.slices ? '' : undefined}>
+            {rows}
+          </tbody>,
+        );
+      }
+      start = end;
+    });
+    flush();
+    return bodies;
+  };
+
   return (
     <>
       <table ref={ref} role="grid" aria-label={label} aria-describedby={describedBy(onAction && actionHint && hintId, hasWidgets && linksHint && linksHintId)}
-        aria-rowcount={view.slices ? rows.length + 1 : undefined}
+        aria-rowcount={view.slices ? entries.length + 1 : undefined}
         className={cx('datum-table', className)} style={{ '--datum-table-columns': tracks } as CSSProperties}
         onKeyDown={onKeyDown}
         // The second click of a double click on a link opens nothing more: the first opened it (#122).
@@ -569,12 +752,21 @@ export function Table<R, K extends string>({
         onPointerOut={onPointerOut}
         onFocus={(event) => {
           const target = event.target as HTMLElement;
+          const returned = away.current === target;
+          away.current = null;
           const heading = target.closest<HTMLElement>('[role="columnheader"]');
           if (heading?.dataset.column) { focused.current = null; setWithin({ column: heading.dataset.column }); return; }
           const row = target.closest<HTMLElement>('[role="row"]');
-          if (row?.dataset.id) {
-            focused.current = row.dataset.id as K;
-            setWithin({ row: row.dataset.id as K });
+          const key = row ? keyOfRow(row) : undefined;
+          if (row && key) {
+            // Tab from a heading or from outside to a group's row that is stuck: the browser scrolls to where it is
+            // drawn, not to its place.
+            const from = event.relatedTarget?.closest('.datum-table-body');
+            if (!returned && target === row && row.matches(':focus-visible') && !(from && ref.current?.contains(from))) {
+              displacedFrom(row)?.scrollIntoView({ block: 'start', inline: 'nearest' });
+            }
+            focused.current = key;
+            setWithin({ row: key });
             if (pending.current && !row.contains(pending.current.anchor)) hide(true);
             // A link that has keyboard focus in a cut cell shows the cell's whole text, so the address is seen
             // before Enter opens it (#122); back on the row, the row's cut cells show again.
@@ -592,6 +784,7 @@ export function Table<R, K extends string>({
         }}
         onBlur={(event) => {
           const next = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+          away.current = !next && !document.hasFocus() ? event.target : null;
           // The focused row's tooltip, shown or waiting, goes with the focus.
           const own = pending.current;
           if (own?.source === 'focus' && !(next && own.anchor.closest('[role="row"]')?.contains(next))) hide(true);
@@ -625,29 +818,18 @@ export function Table<R, K extends string>({
             })}
           </tr>
         </thead>
-        <tbody ref={body} className="datum-table-body" role="rowgroup" data-windowed={view.slices ? '' : undefined}>
-          {rows.length === 0 ? (
-            <tr ref={emptyRow} className="datum-table-row datum-table-empty" role="row" tabIndex={emptyStop ? 0 : undefined}>
-              <td className="datum-table-cell" role="gridcell" aria-colspan={columns.length}>{emptyLabel}</td>
-            </tr>
-          ) : (view.slices ?? [{ kind: 'rows', start: 0, end: rows.length }]).flatMap((slice) => slice.kind === 'gap'
-            // One flat list of keyed rows and spacers, so a row keeps its element, and the focus, as the view moves.
-            ? [<tr key={`s${slice.start}`} className="datum-table-spacer" aria-hidden="true"
-              style={{ '--datum-table-spacer-size': `${view.span(slice.start, slice.end)}px` } as CSSProperties} />]
-            : rows.slice(slice.start, slice.end).map((row, offset) => {
-              const index = slice.start + offset;
-              const id = ids[index]!;
-              const reason = reasons.get(id);
-              const reasonId = reason ? `${reasonIdBase}-${index}` : undefined;
-              // Hidden, and read only as the row's description: not stray text after the table in browse mode.
-              if (reason) described.push(<span key={reasonId} id={reasonId} hidden>{reason}</span>);
-              return (
-                <TableRow key={`r${id}`} id={id} row={row} columns={columns} selected={id === selected}
-                  tabbable={id === rowStop} rowIndex={view.slices ? index + 2 : undefined} onSelect={select} onAction={onAction ? act : undefined}
-                  reason={reason} reasonId={reasonId} onExplain={explain} />
-              );
-            }))}
-        </tbody>
+        {!groups || entries.length === 0 ? (
+          <tbody ref={body} className="datum-table-body" role="rowgroup" data-windowed={view.slices ? '' : undefined}>
+            {entries.length === 0 ? (
+              <tr ref={emptyRow} className="datum-table-row datum-table-empty" role="row" tabIndex={emptyStop ? 0 : undefined}>
+                <td className="datum-table-cell" role="gridcell" aria-colspan={columns.length}>{emptyLabel}</td>
+              </tr>
+            ) : (view.slices ?? [{ kind: 'rows', start: 0, end: entries.length }]).flatMap((slice) => slice.kind === 'gap'
+              // One flat list of keyed rows and spacers, so a row keeps its element, and the focus, as the view moves.
+              ? [spacer(slice.start, slice.end)]
+              : entries.slice(slice.start, slice.end).map((_, offset) => rowAt(slice.start + offset)))}
+          </tbody>
+        ) : groupBodies()}
       </table>
       {/* A tooltip with no trigger of its own: the state a TooltipTrigger would give it is the table's. */}
       <TooltipTriggerStateContext.Provider value={tipState}>
@@ -756,6 +938,37 @@ type TableRowProps<R, K extends string> = {
   /** Says the reason: Enter, or a double click, on an unavailable row. */
   onExplain: (id: K, source?: 'hover' | 'focus') => void;
 };
+
+type TableGroupRowProps = {
+  id: string;
+  heading: ReactNode;
+  count?: ReactNode;
+  /** The id of the cell, which names the group's body. */
+  headingId: string;
+  /** How many columns the heading spans: all of them. */
+  span: number;
+  tabbable: boolean;
+  rowIndex?: number;
+  /** Keeps the group's height on its body, for the records brought into view under it. */
+  watch: (row: HTMLTableRowElement | null) => void | (() => void);
+};
+
+/**
+ * A group's row (#425, decisions/0095): one row header across the columns, the heading and its count as text, a
+ * space between them so the row reads with the two apart. In the arrow keys' order and never selected, so it has
+ * no `aria-selected`.
+ */
+const TableGroupRow = memo(function TableGroupRow({ id, heading, count, headingId, span, tabbable, rowIndex, watch }: TableGroupRowProps) {
+  return (
+    <tr ref={watch} className="datum-table-row datum-table-group" role="row" data-group={id} aria-rowindex={rowIndex} tabIndex={tabbable ? 0 : -1}>
+      <th className="datum-table-group-heading" role="rowheader" scope="rowgroup" aria-colspan={span} id={headingId}>
+        <span className="datum-table-group-text">{heading}</span>
+        {isGiven(count) && count !== ''
+          ? <>{' '}<span className="datum-table-group-count">{count}</span></> : null}
+      </th>
+    </tr>
+  );
+});
 
 /** Whether an event began in the row, not in what a control in it drew elsewhere in the page: React passes it on from there too. */
 const inRow = (event: MouseEvent<HTMLElement>) => event.currentTarget.contains(event.target as Node);

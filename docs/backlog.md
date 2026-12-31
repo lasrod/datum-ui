@@ -81,6 +81,8 @@ By component. An item here is a gap, not a fault: build it when a product needs 
 - **Table** (`decisions/0029`, `decisions/0069`, `decisions/0071`): selecting several rows, resizing and reordering
   columns, a control in a cell with a key to reach it, editing, typeahead, a loading state, and cutting a path at its
   start or middle. A list in a cell is all in its row's name; a shorter one was raised in #261. A row that becomes unavailable with the focus on it does not say so.
+  Rows in groups (`decisions/0095`): folding a group is not built; and where the region is narrower than the columns'
+  minimums, a group's heading and count scroll sideways with the table, so the count can be out of view (#426).
 - **Toggletip** (`decisions/0036`, `decisions/0041`): after a label that wraps, its mark takes a line of its own, except
   in a section's title. Beside a mark at a dock's end, its text can cross into the next dock.
 - **Tree** (`decisions/0019`, `decisions/0043`): selecting several, drag and drop, and renaming in the row. Find in page
@@ -109,11 +111,12 @@ status page lists these as pending for each component; #63 holds the work.
 | Voice control | "Click DE" on a language's code; a tree row's part, whose name axe reports as a mismatch (`decisions/0068`) |
 | Arabic or Hebrew text | The checks lay out English and Japanese right to left. A `Select`'s Arabic list is checked; runs in other parts, and icons that point, are not |
 | Find and its results | No screen reader has read the search field, a manual list, `more` or a `<mark>`; and no real Japanese input method or Android keyboard has typed in it (`decisions/0093`) |
+| A table's rows in groups | No screen reader has read a group's row or its row group: steps 14 to 17 of the table's script (`decisions/0095`) |
 | Real operators | Whether a dock that scrolls suits long telemetry (`decisions/0008`) |
 
 ## The repository
 
-- **References off Windows:** the 56 screenshots are compared on Windows only.
+- **References off Windows:** the 59 screenshots are compared on Windows only.
 - **The table's time budget** is 100 ms for a longest task in the development build, where the tree's is 50.
 - **The Components page is slow in Firefox:** 5 to 24 s to open on the author's machine, mostly in one pause of the
   browser's own (#390). It is the workbench's page, with about 23,000 elements; no product loads it.

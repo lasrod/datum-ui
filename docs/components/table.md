@@ -11,6 +11,9 @@ use a list; for a hierarchy, a tree; for one object's properties, a property gri
 - `.datum-table-heading`: each `role="columnheader"`; a sortable one holds a `.datum-table-sort` button with its
   `.datum-table-sort-mark`.
 - `.datum-table-body` and `.datum-table-row`: the `role="row"`s; `.datum-table-empty` is the one row of an empty table.
+- With rows in groups (`decisions/0095`): a `.datum-table-body` per group, named by its first row, a
+  `.datum-table-row.datum-table-group` whose one `.datum-table-group-heading` (`role="rowheader"`, across the columns)
+  holds `.datum-table-group-text` and `.datum-table-group-count`.
 - `.datum-table-cell`: a `role="gridcell"`, or the `role="rowheader"` that names the record, with its text in
   `.datum-table-cell-text`.
 - In a cell: links (`external-link.css`), a toggletip's mark, or a `.datum-table-list` of `.datum-table-list-item`s,
@@ -43,12 +46,18 @@ rows in view is [Long lists](../component-contract.md#long-lists). Its own:
   both are three looks; links keep their colour. It stays selectable and in the arrows' order. Its reason is the
   first line of the table's tooltip, under the row's name, after the pointer rests 300 ms and on keyboard focus.
 - **Empty:** the heading row, and one row that says so.
+- **A group's row** (`.datum-table-group`, `decisions/0095`, #425): a row among rows, the heading medium and the count
+  regular and secondary at the row's end. No hover and no selected look: it is never selected. Focused, it has the
+  row's ring. It sticks under the heading row while its group scrolls, with the rule under it; a group with no
+  records is its row alone.
 - **Forced colours:** a selected row keeps an outline; an unavailable row is `GrayText`.
 
 The Table block on the Components page shows the rows' matrix and a long table with the stress fixture; "Table,
 several links in a cell", "Table, a (?) on every row" and "Table, a list in a cell" show what a cell may hold;
-"Table, a row that is unavailable" shows its matrix beside an available row's, and a live table. The away-goal dialog
-on the Compositions page lists goals cited already.
+"Table, a row that is unavailable" shows its matrix beside an available row's, and a live table; "Table, rows in
+groups" shows a group's row in each state, a group with none and a heading that wraps, and 3,000 rows in 60 groups
+with the stress fixture. The away-goal dialog on the Compositions page lists goals cited already, and "Work units in
+groups" there holds a register in groups beside its selected record.
 
 ## Keyboard
 
@@ -66,10 +75,12 @@ The APG grid, as rows: one Tab stop, and selection follows the focus.
 | ← →, Home, End (in a row's links) | Along the row's links and references, in reading order, without wrapping |
 | Escape, F2 (in a row's links) | Back to the row; an Escape while a cut cell's tooltip shows closes only that |
 | Escape (row) | Closes a tooltip that shows, a reason too, and goes no further |
+| ↑ ↓, Home, End, PageUp, PageDown (rows in groups) | Through every row of every group; onto a group's row they move the focus and leave the selection |
+| Space, Enter (a group's row) | Nothing, and they go no further |
 
-The Tab stop is the focused row while the focus is in the table, else the selected row, else the first; an empty
-table's is its first sortable heading. When the focused row goes, the focus goes to the nearest row that remains,
-never to the page's body, and only when it was in the table.
+The Tab stop is the focused row while the focus is in the table, else the selected row, else the first, which in
+groups is the first group's row; an empty table's is its first sortable heading. When the focused row goes, the focus goes to the nearest row that remains,
+never to the page's body, and only when it was in the table. A focused record that goes to another group keeps it.
 
 ## Assistive technology
 
@@ -83,6 +94,9 @@ never to the page's body, and only when it was in the table.
   says the reason in a second polite region, as a new element each time, emptied when the reason closes.
 - **Long tables:** past `windowFrom` rows, `aria-rowcount` and `aria-rowindex` say the size and each row's place; find
   in page and browse mode reach only the rendered rows.
+- **Rows in groups** (`decisions/0095`): each group is a row group named by its heading and count; its first row is
+  a row with one row header across the columns (`aria-colspan`), with no `aria-selected`. The arrows stop on it, so
+  focus mode reads the heading once at the boundary and reaches a group with no records.
 - **A list in a cell:** a list a screen reader counts; a mark that means something is read by its meaning. Each
   reference is described by its item's marks and text, so moving along the references reads each item whole (#322).
   A stacked item (#330) changes the layout only: the reading order and the names stay.
@@ -92,7 +106,10 @@ never to the page's body, and only when it was in the table.
   the edge right to left, follows the keys, links, a (?) on a row, a long table of 3,000 rows within a 100 ms task
   budget, a long list in cells, a long reference in a 190px column and in a cut one (in WebKit and Firefox too, #330), and an unavailable row (its description in Chromium's accessibility tree, the keys,
   its tooltip, Enter in a table and in a dialog), and checks forced colours; axe runs on the Components page.
-  `vanilla.mjs` checks the plain-HTML row. No real screen reader
+  Rows in groups: `TableGroups.test.tsx` in jsdom, and the "table groups" checks of `table.checks.mjs` for the
+  structure, the keys, the stuck row, right to left, forced colours, 3,000 rows in 60 groups, and Chromium's
+  accessibility tree (a named row group per group).
+  `vanilla.mjs` checks the plain-HTML row, and `table-groups.html`. No real screen reader
   has heard it ([screen-reader-passes.md](../screen-reader-passes.md)). Open in `docs/backlog.md`: NVDA and VoiceOver
   on row focus and sorting, WebKit; multiple selection, resizing and reordering columns, a cell that holds a control,
   editing, a loading state; a `Table` row a context menu is opened on is not marked; a row that becomes unavailable
@@ -127,6 +144,23 @@ measure again when the list's width changes or a font loads. Links, a list in a 
 header of `packages/css/src/components/table/table.css`; `packages/css/examples/vanilla.html` has a table with a link,
 and an unavailable row with a script that shows and says its reason.
 
+Rows in groups (`decisions/0095`) are a body per group, and need no script to stick:
+
+```html
+<tbody class="datum-table-body" role="rowgroup" aria-labelledby="g-cov">
+  <tr class="datum-table-row datum-table-group" role="row" tabindex="-1">
+    <th class="datum-table-group-heading" role="rowheader" scope="rowgroup" aria-colspan="2" id="g-cov"><span
+      class="datum-table-group-text">ATE_COV.2 Analysis of coverage</span> <span
+      class="datum-table-group-count">2 of 4 decided</span></th>
+  </tr>
+  <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">…</tr>
+</tbody>
+```
+
+`packages/css/examples/table-groups.html` has three groups, one with no records, with the page's script for the keys.
+A page whose column headings or group headings wrap sets `--datum-table-head-size` on the table and
+`--datum-table-group-size` on each body, as that page does, so a record brought into view stops below both.
+
 ## React
 
 `Table`, `TableList` and `TableListItem`, from `@assurance-forge/datum-react`:
@@ -134,6 +168,7 @@ and an unavailable row with a script that shows and says its reason.
 | Prop | What it changes |
 | --- | --- |
 | `label`, `rows`, `getRowId` | The grid's name; the rows, in the order shown; each row's key |
+| `groups` | In place of `rows`: `{ id, heading, count?, rows }` each, in the order shown. A group with no rows is kept |
 | `columns` | Each with `id`, `header`, `cell`, `icon`, `width`, `share`, `minWidth`, `align`, `truncate`, `sortable`, `rowHeader`, `links` |
 | `selected`, `onSelect` | The selected row, kept by the product |
 | `sort`, `onSortChange`, `sortedLabel` | The sorted column and direction; a heading chosen; the words said (copy) |
@@ -155,6 +190,7 @@ and an unavailable row with a script that shows and says its reason.
 
 ## Records
 
+- `decisions/0095`: a table's rows in groups, each under a row of its own, in one grid (#425).
 - `decisions/0071`: a table row that is unavailable says why, and stays selectable (#298).
 - `decisions/0069`: a list in a table cell, and the item the product has selected (#261).
 - `decisions/0056`: a toggletip on a list's rows, and why such a list is a table (#97).

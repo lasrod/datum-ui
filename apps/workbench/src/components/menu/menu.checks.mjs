@@ -58,6 +58,52 @@ export default async function menuChecks({ hash, check, open }) {
     await page.context().close();
   }
 
+  // Menu: the counts of a menu end on one line, clear of a label that wraps (#428)
+  for (const density of ['compact', 'touch']) {
+    const page = await open(hash({ page: 'components', density }));
+    const rows = await page.locator('[data-menu-counts]').evaluate((el) => [...el.querySelectorAll('.datum-menu-item')].map((item) => {
+      const count = item.querySelector('.datum-menu-item-count');
+      const box = count.getBoundingClientRect();
+      const name = item.querySelector('.datum-menu-item-label').getBoundingClientRect();
+      return { end: Math.round(box.right * 10) / 10, clear: Math.round(box.left - name.right), figures: getComputedStyle(count).fontVariantNumeric, cut: count.scrollWidth > count.clientWidth + 1 };
+    }));
+    check(`menu: at ${density}, the counts end on one line, clear of the labels, in tabular figures (#428)`,
+      rows.length === 6 && rows.every((r) => r.end === rows[0].end && r.clear >= 8 && r.figures === 'tabular-nums' && !r.cut), JSON.stringify(rows));
+    await page.context().close();
+  }
+
+  // Menu: a submenu that is unavailable opens on nothing, says why, and keeps its menu (#428)
+  {
+    const page = await open(hash({ page: 'components' }));
+    await page.getByRole('button', { name: 'Filters', exact: true }).first().click();
+    const under = page.getByRole('menuitem', { name: 'Under', exact: true }).last();
+    const menus = () => page.locator('.datum-popover[data-kind="menu"]:not(.wb-static-overlay)').count();
+    // The live one, not the specimen's, which stands in the page with the same words.
+    const tip = page.locator('.datum-tooltip:not(.wb-beside-chosen *)').filter({ hasText: 'Select an element first' });
+    await under.hover();
+    await page.waitForTimeout(600);
+    const hovered = { menus: await menus(), tip: await tip.isVisible() };
+    const seen = {};
+    // Each is pressed with the reason closed by Escape: resting on the item does not show it again, so what shows is the key's.
+    const region = page.locator('.datum-popover[data-kind="menu"]:not(.wb-static-overlay) > [role="status"]');
+    for (const key of ['ArrowRight', 'Enter', 'Space', 'click']) {
+      await page.keyboard.press('Escape');
+      await tip.waitFor({ state: 'hidden' });
+      await region.evaluate((el) => new Promise((done) => { const wait = () => (el.textContent ? setTimeout(wait, 20) : done()); wait(); }));
+      if (key === 'click') {
+        // By the mouse: Playwright's own click waits for an item that is not aria-disabled.
+        const at = await under.boundingBox();
+        await page.mouse.click(at.x + 20, at.y + at.height / 2);
+      }
+      else await page.keyboard.press(key);
+      const said = await region.filter({ hasText: 'Select an element first' }).waitFor({ timeout: 1000 }).then(() => true, () => false);
+      seen[key] = { menus: await menus(), said, tip: await tip.waitFor({ timeout: 1000 }).then(() => true, () => false), focus: await under.evaluate((el) => el === document.activeElement) };
+    }
+    check('menu: an unavailable submenu opens on no hover, →, Enter, Space or click, and each says why with its menu open (#428)',
+      hovered.menus === 1 && hovered.tip && Object.values(seen).every((s) => s.menus === 1 && s.said && s.tip && s.focus), JSON.stringify({ hovered, seen }));
+    await page.context().close();
+  }
+
   // Menu: once any item has an icon, every label leaves its room, so labels share one start (#248, decisions/0064)
   {
     const page = await open(hash({ page: 'components' }));

@@ -11,10 +11,12 @@ function StaticMenu({ force, children }: { force?: string; children: ReactNode }
   return <div className="datum-menu" role="menu" aria-label="Example" data-force={force}>{children}</div>;
 }
 
-export function StaticItem({ role = 'menuitem', checked, disabled, danger, children, shortcut, mnemonic, submenu, note, noteMono, reason, chosen, help, force, icon }: {
+export function StaticItem({ role = 'menuitem', checked, disabled, danger, children, count, shortcut, mnemonic, submenu, note, noteMono, reason, chosen, help, force, icon }: {
   role?: string; checked?: boolean; disabled?: boolean; danger?: boolean; children: ReactNode; shortcut?: string;
   /** A mnemonic drawn after the label, as 開く(O) (decisions/0073): give it only where the label does not start with it. */
   mnemonic?: string;
+  /** At the item's end, and in its name (#428). */
+  count?: string;
   /** An icon before the label, as `MenuItem`'s: decorative. */
   icon?: ReactNode;
   /** A help mark at the end (decisions/0036): its text is the item's description, and a tooltip beside the menu. */
@@ -35,9 +37,10 @@ export function StaticItem({ role = 'menuitem', checked, disabled, danger, child
   const noteId = useId();
   const nameId = useId();
   const keyId = useId();
+  const countId = useId();
   const described = [note || help || reason ? noteId : null, shortcut ? keyId : null].filter(Boolean).join(' ') || undefined;
   return (
-    <div className="datum-menu-item" role={role} aria-labelledby={help || reason || shortcut || note || mnemonic ? nameId : undefined} data-mnemonic={mnemonic} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
+    <div className="datum-menu-item" role={role} aria-labelledby={count ? `${nameId} ${countId}` : help || reason || shortcut || note || mnemonic ? nameId : undefined} data-mnemonic={mnemonic} aria-checked={checked} aria-disabled={disabled || undefined} data-tone={danger ? 'error' : undefined} tabIndex={-1}
       aria-haspopup={submenu ? 'menu' : undefined} aria-expanded={submenu ? submenu === 'open' : undefined}
       // The shortcut's ARIA form, as MenuItem gives it (#241); the specimen's are all Ctrl or Shift and a key.
       aria-keyshortcuts={shortcut?.replace(/^Ctrl\+/, 'Control+')}
@@ -52,6 +55,7 @@ export function StaticItem({ role = 'menuitem', checked, disabled, danger, child
         {help && !note ? <span className="datum-visually-hidden" id={noteId}>{help.text}</span> : null}
         {reason && !note && !help ? <span className="datum-visually-hidden" id={noteId}>{reason}</span> : null}
       </span>
+      {count ? <span className="datum-menu-item-count" id={countId}>{count}</span> : null}
       {/* Drawn from data-keys, not text in the item, and said in its description by id (#241). */}
       {shortcut ? <kbd className="datum-menu-shortcut" data-keys={shortcut} aria-hidden="true" /> : null}
       {shortcut ? <span className="datum-visually-hidden" id={keyId}>{shortcut}</span> : null}
@@ -105,6 +109,16 @@ function ReasonMenus() {
           </div>
         </BesideChosen>
       </Example>
+      <Example caption="a submenu that cannot open now: its mark stays, and its reason is where the submenu would be">
+        <BesideChosen reason="Select an element first">
+          <div className="datum-popover wb-static-overlay wb-reason-menu" data-kind="menu">
+            <StaticMenu>
+              <StaticItem submenu="closed">Kind</StaticItem>
+              <StaticItem submenu="closed" disabled reason="Select an element first" chosen>Under</StaticItem>
+            </StaticMenu>
+          </div>
+        </BesideChosen>
+      </Example>
       <Example caption="in a submenu: beside the submenu">
         <BesideChosen reason="Nothing is grouped yet">
           <div className="datum-popover wb-static-overlay wb-reason-menu" data-kind="menu">
@@ -128,6 +142,7 @@ function ReasonMenus() {
 }
 
 function MenuDemo() {
+  const [kinds, setKinds] = useState(['goal']);
   const [panels, setPanels] = useState(['outliner', 'dock']);
   const [layout, setLayout] = useState(['default']);
   const [last, setLast] = useState('none yet');
@@ -156,6 +171,18 @@ function MenuDemo() {
           <MenuItem id="default">Default sizes</MenuItem>
           <MenuItem id="wide">Largest viewport</MenuItem>
         </MenuSection>
+      </Menu>
+      {/* Counts in one column, and a submenu that cannot open yet and says why (#428). */}
+      <Menu label="Filters" trigger={<Button>Filters</Button>}>
+        <MenuSection title="Kind" selection="multiple" selected={kinds} onSelectionChange={setKinds}>
+          <MenuItem id="goal" count="14">Goal</MenuItem>
+          <MenuItem id="strategy" count="1">Strategy</MenuItem>
+          <MenuItem id="solution" count="1,204">Solution</MenuItem>
+        </MenuSection>
+        <MenuSeparator />
+        <Submenu id="under" label="Under" unavailable reason="Select an element first">
+          <MenuItem id="under-g1">G1</MenuItem>
+        </Submenu>
       </Menu>
       {/* A trigger that cannot act now opens nothing, and says why or that it is busy (#225). */}
       <Menu label="Repairs" trigger={<Button unavailable reason="The case is still being checked">Repair</Button>}><MenuItem id="goal">Add a goal</MenuItem></Menu>
@@ -207,6 +234,12 @@ export function MenuSpecimen() {
         <StaticMenu force="hover active"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
         <StaticMenu force="focus"><StaticItem submenu="closed">Export</StaticItem></StaticMenu>
         <StaticMenu><StaticItem submenu="closed" disabled>Export</StaticItem></StaticMenu>
+        <span className="wb-matrix-head" lang="en">count</span>
+        <StaticMenu><StaticItem role="menuitemcheckbox" checked count="14">Goal</StaticItem></StaticMenu>
+        <StaticMenu force="hover"><StaticItem role="menuitemcheckbox" checked count="14">Goal</StaticItem></StaticMenu>
+        <StaticMenu force="hover active"><StaticItem role="menuitemcheckbox" checked count="14">Goal</StaticItem></StaticMenu>
+        <StaticMenu force="focus"><StaticItem role="menuitemcheckbox" checked count="14">Goal</StaticItem></StaticMenu>
+        <StaticMenu><StaticItem role="menuitemcheckbox" checked disabled count="14">Goal</StaticItem></StaticMenu>
         <span className="wb-matrix-head" lang="en">help mark</span>
         <StaticMenu><StaticItem shortcut="Ctrl+D" help={{ text: 'Warning: Later changes to the template will not reach it.', variant: 'warning' }}>Detach from template</StaticItem></StaticMenu>
         <StaticMenu force="hover"><StaticItem shortcut="Ctrl+D" help={{ text: 'Warning: Later changes to the template will not reach it.', variant: 'warning' }}>Detach from template</StaticItem></StaticMenu>
@@ -251,6 +284,19 @@ export function MenuSpecimen() {
               <StaticItem role="menuitemcheckbox" checked>Outliner</StaticItem>
               <StaticItem role="menuitemcheckbox" checked={false}>Inspector</StaticItem>
               <StaticItem role="menuitemcheckbox" checked icon={<PanelBottom aria-hidden="true" />}>Bottom dock</StaticItem>
+            </StaticMenu>
+          </div>
+        </Example>
+        <Example caption="Counts at the items' ends, in one column; a long name wraps beside its count">
+          <div className="datum-popover wb-static-overlay" data-kind="menu" data-menu-counts="">
+            <StaticMenu>
+              <div className="datum-menu-heading">Kind</div>
+              <StaticItem role="menuitemcheckbox" checked count="14">Goal</StaticItem>
+              <StaticItem role="menuitemcheckbox" checked={false} count="1">Strategy</StaticItem>
+              <StaticItem role="menuitemcheckbox" checked={false} count="1,204">Solution</StaticItem>
+              <StaticItem role="menuitemcheckbox" checked={false} count="17">Independent review of the perception system&apos;s safety requirements, second round</StaticItem>
+              <StaticItem role="menuitemcheckbox" checked={false} count="3" note="In another module">Away goal</StaticItem>
+              <StaticItem role="menuitemcheckbox" checked={false} count="26"><span lang="ja">前提条件</span></StaticItem>
             </StaticMenu>
           </div>
         </Example>

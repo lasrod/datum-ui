@@ -175,7 +175,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Search field | one; its × is none | Enter submits, ↓ goes to the results, Escape leaves, each once while held and none while an input method composes. ↑ on the first result goes back to it (`decisions/0093`) |
 | Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`). Alt+↑ moves from a row to its part, such as the line into it, and selects it; Alt+↓ back to the row. The part takes the row's place at its level and position, named by the product, and the other keys act from it as from its row; a root, or a row with no part, ignores Alt+↑ (`decisions/0068`) |
-| Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action, or on an `unavailable` row its reason, said, and nothing else (`decisions/0071`). ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`). F2, or Enter on a row with no action, moves into the row's links; ←/→, Home/End along them; Escape or F2 back to the row (`decisions/0046`) |
+| Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action, or on an `unavailable` row its reason, said, and nothing else (`decisions/0071`). ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`). F2, or Enter on a row with no action, moves into the row's links; ←/→, Home/End along them; Escape or F2 back to the row (`decisions/0046`). With `groups`, one Tab stop and the keys go through every group: a group's row takes the focus and is never selected, and Space and Enter do nothing there (`decisions/0095`) |
 | Section | one per header, then its toggletip's mark | Enter/Space toggle: a native `<details>`, or a heading holding a `<button aria-expanded>` (the APG accordion), which `Section` always renders. A mark after the title is beside the heading, never in it or the button: it never toggles, and Tab goes header, mark, body. Closed, the body is `hidden="until-found"`, so find in page opens it (`decisions/0041`) |
 | Disclosure list | one per row (native `<summary>`) | Enter or Space opens and closes; Tab goes on into an open row, then to the next (`decisions/0078`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
@@ -185,7 +185,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Document block | one each, none with `maxRows={null}` (`role="group"`) | ↑/↓, PageUp/PageDown and Home/End scroll it, the browser's own (`decisions/0079`) |
 | Status-bar button | one each (native `<button>`) | Enter or Space opens its panel or popover; `aria-expanded` says which. Escape in a popover returns focus to it (`decisions/0037`) |
 | Status-bar message | its action, if it has one | Tab reaches the action after the message; when the action goes while focused, focus moves to the message that replaced it, and nowhere if there is none |
-| Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓, typeahead and an item's mnemonic (by `event.code`, before typeahead, running nothing, `decisions/0073`) move; Enter chooses; Escape closes and returns focus. On an item with a submenu, → or Enter opens it on its first item, and ← or Escape returns to the item. Enter or Space on an `unavailable` item with a `reason` shows it beside the menu and keeps the menu open; resting on it 300 ms shows it too. The first Escape closes a reason or a `help` text that is showing, however it opened, and keeps the menu; the next closes the submenu or menu. Tab and Shift+Tab run no item: they close the menu and its submenus and move on from the trigger, as Tab there would; inside a modal dialog they wrap as its trap does, and past the page's last stop the focus stays on the trigger (#273). Option+Tab, which reaches every control in Safari, does the same (#418) |
+| Menu | one (the trigger) | Enter, Space or ↓ opens; ↑/↓, typeahead and an item's mnemonic (by `event.code`, before typeahead, running nothing, `decisions/0073`) move; Enter chooses; Escape closes and returns focus. On an item with a submenu, → or Enter opens it on its first item, and ← or Escape returns to the item. Enter or Space on an `unavailable` item with a `reason` shows it beside the menu and keeps the menu open, as → does on an `unavailable` submenu; resting on it 300 ms shows it too. The first Escape closes a reason or a `help` text that is showing, however it opened, and keeps the menu; the next closes the submenu or menu. Tab and Shift+Tab run no item: they close the menu and its submenus and move on from the trigger, as Tab there would; inside a modal dialog they wrap as its trap does, and past the page's last stop the focus stays on the trigger (#273). Option+Tab, which reaches every control in Safari, does the same (#418) |
 | Context menu | none of its own: the element it belongs to keeps its stop | the context-menu key or Shift+F10 opens it at the point the product gives (the selected node), on its first item; a right click at the pointer, on the menu. Then a menu's keys; Escape returns focus to the element, and Tab moves on from it (`decisions/0028-context-menu.md`) |
 | Menu bar | one for its titles (`role="menubar"`); it returns to the last focused; then one for each control at its end (`decisions/0080`) | ←/→ move between titles and wrap, Home/End, a letter moves to the next title that starts with it, or to the next with that mnemonic, by `event.code` (`decisions/0073`). Enter, Space or ↓ opens a menu on its first item, ↑ on its last. In an open menu ←/→ open the neighbouring menu, Escape returns to the title, and Tab leaves the bar (mirrored in RTL; `decisions/0025-menu-bar.md`) |
 | Popover, Dialog | focus moves in | Tab inside; Escape closes and returns focus to what had it before; when that has gone, a dialog's `returnFocus` names where it goes. A dialog holds focus inside until it closes, from Option+Tab too, which reaches every control in Safari (#418). A dialog's body that scrolls is a stop, where ↑/↓, PageUp/PageDown and Home/End scroll it (`decisions/0077`) |
@@ -302,6 +302,14 @@ inside the specimen at that moment, so it never takes back focus someone had mov
   `noteMono`: it is in mono and breaks between any two characters, so it is whole before the item is chosen,
   and read as its description. A menu is at most 24rem wide, or the window less 8px each side, so a
   300-character address wraps at that width rather than widening the menu across the window (#123).
+- A `count` is how many an item stands for, such as the results a filter's value gives: at the item's end, where a menu's
+  counts make one column, secondary, in tabular figures, as a list heading's count is. It is part of the item's name,
+  after the label ("Goal 14"), and typeahead leaves it out. Never write it into the label, where it ends wherever the
+  name does. A shortcut, a help mark or a submenu's chevron stands after it, so items compared by their counts have none (#428).
+- A submenu that cannot be opened now is `unavailable` with a `reason`, as an item is: it keeps its place and its chevron,
+  opens on no key, press or hover, and says why when it is chosen, rested on, or given the arrow key that would open it.
+  Do not open a submenu that holds only the instruction (#428). In plain HTML it keeps `aria-haspopup="menu"` and
+  `aria-expanded="false"`, with `aria-disabled="true"`.
 - A submenu is an item with a drawn chevron at its end (`Submenu`). It stays marked while its submenu
   is open, and the submenu shares its parent's boundary. Keep to two levels where you can. A shortcut
   on an item is text: binding the key is the application's.
@@ -579,6 +587,30 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   select the row, show the reason at once and say it in a polite region, and run nothing; Enter goes no further.
   With no `onAction`, Enter goes into the row's links, as on any row. The row's links and buttons take
   `aria-disabled="false"`: they still open what they name.
+- **Rows in groups** (`groups`, `decisions/0095`, #425): records that stand in groups are one table with one heading
+  row, not a table per group. Each group is a body (`<tbody role="rowgroup">`) named by its first row, the group's
+  row: one `rowheader` across the columns (`scope="rowgroup"`, `aria-colspan`) that holds the heading and, at the
+  row's end, a count in whole words ("2 of 4 decided"), with a space between them in the page so the row reads with
+  the two apart.
+  - **A row among rows.** One row high, the row's type, the heading medium in `text.primary`, the count regular in
+    `text.secondary`, ruled as every row is. No fill and no hover: pressing it does nothing.
+  - **The keys.** One Tab stop. ↑/↓, Home, End, PageUp and PageDown go through every row of every group. A group's
+    row takes the focus, so it is read once on the way and an empty group is reached; it is never selected and has
+    no `aria-selected`. The selection stays where it was, and Space and Enter do nothing there and go no further.
+    The Tab stop is the selected record; with none, the first row, which is the first group's.
+  - **An empty group is kept**, as its row alone, and its count says it is empty. A `ListBox` leaves an empty
+    group out (`decisions/0048`); a register shows that the group exists and holds nothing.
+  - **The group's row sticks** under the heading row while its records scroll, and the next group's pushes it off.
+    It owns the rule under it, on the pixel the first record's rule would have; after an empty group there is one
+    rule, not two. A record brought into view, by a key or by `scrollToRow`, stops below both.
+  - **The heading is text.** It may be a node, for a `lang` or an emphasis, and holds no link or button. The table
+    takes no string of it: it has no typeahead, and the row's name is its content.
+  - **The product sorts within each group**; a heading reports the request, as before. Row ids are unique across
+    the groups.
+  - **Sideways.** Where the region is narrower than the columns' minimums the table scrolls sideways, and the
+    heading and its count scroll with it: the count is at the table's end, not the region's (#426).
+  - **Folding a group is not built.** The group's row is in the keys' order and takes Space and Enter, which leaves
+    room for it.
 - The heading row sticks in the region's scroller; the table has none of its own.
 
 ## A list whose items open something
@@ -718,6 +750,9 @@ the number; `Infinity` renders every row.
   `aria-rowcount` and `aria-rowindex`; a tree's rows already carry their level and position.
 - **A product brings a row into view** with `ref.scrollToRow(…)` (`TreeHandle`, `TableHandle`): no change of
   focus or selection. A change of `selected` does not scroll by itself.
+- **A table in groups** (`decisions/0095`) counts its groups' rows among its rows, in the threshold, in
+  `aria-rowcount` and in `aria-rowindex`. A body holds its own spacers; the groups wholly out of view are one hidden
+  body of one spacer; and the row of the group in view is always in the page, since it is the one that sticks.
 - **It needs a bounded scroller**, as a dock's body is; without one the window is the browser's viewport.
   Keep `nodes`, `rows` and `columns` stable between renders, as before.
 - **Plain HTML renders every row.** Windowing is React's behaviour; the markup and CSS are unchanged.

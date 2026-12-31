@@ -364,6 +364,8 @@ type TableColumn<R> = { id: string; header: string; cell: (row: R) => ReactNode;
 
 function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, "width" | "share" | "minWidth">>): string;
 
+type TableGroup<R> = { id: string; heading: ReactNode; count?: ReactNode; rows: ReadonlyArray<R>; };
+
 interface TableHandle<K extends string> {
   scrollToRow: (id: K) => void;
 }
@@ -616,7 +618,7 @@ type MenuBarMenuProps = { id: string; label: string; mnemonic?: string; onAction
 type MenuBarProps = { label: string; children: ReactNode; end?: ReactNode; className?: string; };
 
 // src/components/menu/Menu.tsx
-type MenuItemProps = { id: string; children: ReactNode; icon?: ReactNode; shortcut?: string; keyshortcuts?: string; danger?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; mnemonic?: string; note?: ReactNode; noteMono?: boolean; help?: string; helpVariant?: "info" | "warning"; warningLead?: string; onAction?: (anchor: MenuAnchor | null) => void; };
+type MenuItemProps = { id: string; children: ReactNode; icon?: ReactNode; shortcut?: string; keyshortcuts?: string; count?: ReactNode; danger?: boolean; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; mnemonic?: string; note?: ReactNode; noteMono?: boolean; help?: string; helpVariant?: "info" | "warning"; warningLead?: string; onAction?: (anchor: MenuAnchor | null) => void; };
 
 // src/components/menu/Menu.tsx
 type MenuProps = { label: string; trigger: PressableElement; tooltip?: string; placement?: Placement; onAction?: MenuAction; onOpenChange?: (open: boolean) => void; children: ReactNode; };
@@ -688,7 +690,7 @@ type StatusBarMessageProps = Omit<DetailedHTMLProps<HTMLAttributes<HTMLSpanEleme
 type SubjectProps = { name: ReactNode; kind?: ReactNode; ref?: Ref<HTMLSpanElement>; };
 
 // src/components/menu/Menu.tsx
-type SubmenuProps = { id: string; label: ReactNode; icon?: ReactNode; disabled?: boolean; textValue?: string; mnemonic?: string; children: ReactNode; };
+type SubmenuProps = { id: string; label: ReactNode; icon?: ReactNode; disabled?: boolean; unavailable?: boolean; reason?: string; textValue?: string; mnemonic?: string; children: ReactNode; };
 
 // src/components/field/Field.tsx
 type SuggestingFieldProps = Omit<SingleLineFieldProps, "unit" | "numeric" | "suggestions"> & { suggestions: ReadonlyArray<string>; unit?: never; numeric?: never; };
@@ -697,7 +699,7 @@ type SuggestingFieldProps = Omit<SingleLineFieldProps, "unit" | "numeric" | "sug
 type TabItem<V extends string> = Option<V> & { panel: ReactNode; };
 
 // src/components/table/Table.tsx
-type TableProps<R, K extends string> = { label: string; columns: ReadonlyArray<TableColumn<R>>; rows: ReadonlyArray<R>; getRowId: (row: R) => K; selected: K | null; onSelect: (id: K) => void; sort?: TableSort | null; onSortChange?: (sort: TableSort) => void; onAction?: (id: K) => void; actionHint?: string; unavailable?: (row: R) => string | null | undefined; linksHint?: string; emptyLabel?: ReactNode; sortedLabel?: (header: string, direction: TableSortDirection) => string; className?: string; windowFrom?: number; ref?: Ref<TableHandle<K>>; };
+type TableProps<R, K extends string> = ({ rows: ReadonlyArray<R>; groups?: never; } | { groups: ReadonlyArray<TableGroup<R>>; rows?: never; }) & { label: string; columns: ReadonlyArray<TableColumn<R>>; getRowId: (row: R) => K; selected: K | null; onSelect: (id: K) => void; sort?: TableSort | null; onSortChange?: (sort: TableSort) => void; onAction?: (id: K) => void; actionHint?: string; unavailable?: (row: R) => string | null | undefined; linksHint?: string; emptyLabel?: ReactNode; sortedLabel?: (header: string, direction: TableSortDirection) => string; className?: string; windowFrom?: number; ref?: Ref<TableHandle<K>>; };
 
 // src/components/tabs/Tabs.tsx
 type TabsProps<V extends string> = { label: string; items: ReadonlyArray<TabItem<V>>; value?: V; defaultValue?: V; onChange?: (value: V) => void; actions?: ReactNode; className?: string; panelClassName?: string; };
