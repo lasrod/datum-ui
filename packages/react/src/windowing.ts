@@ -106,6 +106,12 @@ type WindowOptions = {
   /** Each row's key, in order; a row's element carries it in `attribute`. */
   keys: ReadonlyArray<string>;
   attribute: string;
+  /**
+   * Where the rows are not the list's children carrying `attribute`, as in a table of several bodies (#425): the
+   * selector that finds them from the list, each one's key, and the first row's top in the viewport, were it not
+   * stuck. Keep all three stable (module level).
+   */
+  rows?: { select: string; keyOf: (row: Element) => string; top: (list: HTMLElement) => number };
   /** Rows rendered wherever the view is: the focused row and the Tab stop. */
   keep: ReadonlyArray<number>;
   /** For a tree: the rows a row is nested in, from its parent up. */
@@ -123,7 +129,7 @@ export type RowWindow = {
 };
 
 /** The rows in view of a list that renders only those (decisions/0043). */
-export function useRowWindow({ list, keys, attribute, keep, ancestors, enabled }: WindowOptions): RowWindow {
+export function useRowWindow({ list, keys, attribute, rows: found, keep, ancestors, enabled }: WindowOptions): RowWindow {
   // Each measured row's height, and their total. A row not yet measured is taken as the mean
   // of those that are, so the list's length, and its scrollbar, allow for rows that wrap.
   const heights = useRef(new Map<string, number>());
@@ -155,9 +161,8 @@ export function useRowWindow({ list, keys, attribute, keep, ancestors, enabled }
     const element = list.current;
     const { offsets: current, range: shown, enabled: on } = latest.current;
     if (!element || !current || !on) return;
-    const box = element.getBoundingClientRect();
-    const style = getComputedStyle(element);
-    const origin = box.top + element.clientTop + parseFloat(style.paddingTop || '0');
+    const origin = found ? found.top(element)
+      : element.getBoundingClientRect().top + element.clientTop + parseFloat(getComputedStyle(element).paddingTop || '0');
     let top = 0;
     let bottom = document.documentElement.clientHeight || window.innerHeight;
     for (let parent = element.parentElement; parent; parent = parent.parentElement) {
@@ -171,7 +176,7 @@ export function useRowWindow({ list, keys, attribute, keep, ancestors, enabled }
     if (shown && wanted.start === shown.start && wanted.end === shown.end) return;
     if (sync) flushSync(() => setView(next));
     else setView(next);
-  }, [list]);
+  }, [list, found]);
 
   // Each row rendered is measured, and again whenever it changes size. Where most of the rendered rows
   // measured before have changed size at once (density, zoom, fonts), every height is forgotten, since the
@@ -184,16 +189,17 @@ export function useRowWindow({ list, keys, attribute, keep, ancestors, enabled }
     const element = list.current;
     // A list that is not laid out (a hidden tab, a closed dock) has nothing to measure.
     if (!element || !latest.current.enabled || element.getClientRects().length === 0) return false;
-    const rows = [...element.querySelectorAll<HTMLElement>(`:scope > [${attribute}]`)];
+    const rows = [...element.querySelectorAll<HTMLElement>(found?.select ?? `:scope > [${attribute}]`)];
+    const keyOf = found?.keyOf ?? ((row: Element) => row.getAttribute(attribute)!);
     const sizes = rows.map((row) => row.getBoundingClientRect().height);
     if (!sizes.some((size) => size > 0)) return false;
     let changed = false;
-    if (mostMoved(rows.map((row) => heights.current.get(row.getAttribute(attribute)!)), sizes)) {
+    if (mostMoved(rows.map((row) => heights.current.get(keyOf(row))), sizes)) {
       forget();
       changed = true;
     }
     rows.forEach((row, i) => {
-      const key = row.getAttribute(attribute)!;
+      const key = keyOf(row);
       const before = heights.current.get(key);
       if (sizes[i]! > 0 && before !== sizes[i]) {
         total.current += sizes[i]! - (before ?? 0);
@@ -211,7 +217,7 @@ export function useRowWindow({ list, keys, attribute, keep, ancestors, enabled }
       observer.current?.unobserve(row);
     }
     return changed;
-  }, [list, attribute]);
+  }, [list, attribute, found]);
 
   useEffect(() => {
     const seen = observed.current;

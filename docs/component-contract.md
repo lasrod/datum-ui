@@ -175,7 +175,7 @@ title), `<input type=checkbox>`. Composite widgets follow the WAI-ARIA APG:
 | Search field | one; its × is none | Enter submits, ↓ goes to the results, Escape leaves, each once while held and none while an input method composes. ↑ on the first result goes back to it (`decisions/0093`) |
 | Select | one (the field) | Enter, Space, ↓ or ↑ open the list on the chosen option; ↑/↓, Home/End, PageUp/PageDown and typing a name move; Enter, Space or a click chooses; Escape closes and returns focus. On the closed field a typed name, ← and → choose at once (mirrored in RTL). An `unavailable` option stays in the list's order and says why; a `disabled` one is skipped (`decisions/0032-select.md`) |
 | Tree | one | ↑/↓ move and select, → opens a branch or goes to its first child, ← closes it or goes to the parent (mirrored in RTL), Home/End, `*` opens the siblings, typing a name moves to it. The mark toggles without selecting (`decisions/0019-tree.md`). Alt+↑ moves from a row to its part, such as the line into it, and selects it; Alt+↓ back to the row. The part takes the row's place at its level and position, named by the product, and the other keys act from it as from its row; a root, or a row with no part, ignores Alt+↑ (`decisions/0068`) |
-| Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action, or on an `unavailable` row its reason, said, and nothing else (`decisions/0071`). ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`). F2, or Enter on a row with no action, moves into the row's links; ←/→, Home/End along them; Escape or F2 back to the row (`decisions/0046`) |
+| Table | one (`role="grid"`, a row or a sortable heading) | ↑/↓ move and select a row, no wrap; Home/End and Ctrl+Home/End the ends; PageUp/PageDown a screenful; Enter the row's action, or on an `unavailable` row its reason, said, and nothing else (`decisions/0071`). ↑ from the first row goes to the sorted heading, ←/→ between the headings that sort (mirrored in RTL), Enter or Space sorts, ↓ returns (`decisions/0029-table.md`). F2, or Enter on a row with no action, moves into the row's links; ←/→, Home/End along them; Escape or F2 back to the row (`decisions/0046`). With `groups`, one Tab stop and the keys go through every group: a group's row takes the focus and is never selected, and Space and Enter do nothing there (`decisions/0095`) |
 | Section | one per header, then its toggletip's mark | Enter/Space toggle: a native `<details>`, or a heading holding a `<button aria-expanded>` (the APG accordion), which `Section` always renders. A mark after the title is beside the heading, never in it or the button: it never toggles, and Tab goes header, mark, body. Closed, the body is `hidden="until-found"`, so find in page opens it (`decisions/0041`) |
 | Disclosure list | one per row (native `<summary>`) | Enter or Space opens and closes; Tab goes on into an open row, then to the next (`decisions/0078`) |
 | Time-series chart | one per plot (`role="slider"`) | ←/→ step 1%, Shift or PageUp/Down 10%, Home/End, Escape leaves |
@@ -587,6 +587,30 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   select the row, show the reason at once and say it in a polite region, and run nothing; Enter goes no further.
   With no `onAction`, Enter goes into the row's links, as on any row. The row's links and buttons take
   `aria-disabled="false"`: they still open what they name.
+- **Rows in groups** (`groups`, `decisions/0095`, #425): records that stand in groups are one table with one heading
+  row, not a table per group. Each group is a body (`<tbody role="rowgroup">`) named by its first row, the group's
+  row: one `rowheader` across the columns (`scope="rowgroup"`, `aria-colspan`) that holds the heading and, at the
+  row's end, a count in whole words ("2 of 4 decided"), with a space between them in the page so the row reads with
+  the two apart.
+  - **A row among rows.** One row high, the row's type, the heading medium in `text.primary`, the count regular in
+    `text.secondary`, ruled as every row is. No fill and no hover: pressing it does nothing.
+  - **The keys.** One Tab stop. ↑/↓, Home, End, PageUp and PageDown go through every row of every group. A group's
+    row takes the focus, so it is read once on the way and an empty group is reached; it is never selected and has
+    no `aria-selected`. The selection stays where it was, and Space and Enter do nothing there and go no further.
+    The Tab stop is the selected record; with none, the first row, which is the first group's.
+  - **An empty group is kept**, as its row alone, and its count says it is empty. A `ListBox` leaves an empty
+    group out (`decisions/0048`); a register shows that the group exists and holds nothing.
+  - **The group's row sticks** under the heading row while its records scroll, and the next group's pushes it off.
+    It owns the rule under it, on the pixel the first record's rule would have; after an empty group there is one
+    rule, not two. A record brought into view, by a key or by `scrollToRow`, stops below both.
+  - **The heading is text.** It may be a node, for a `lang` or an emphasis, and holds no link or button. The table
+    takes no string of it: it has no typeahead, and the row's name is its content.
+  - **The product sorts within each group**; a heading reports the request, as before. Row ids are unique across
+    the groups.
+  - **Sideways.** Where the region is narrower than the columns' minimums the table scrolls sideways, and the
+    heading and its count scroll with it: the count is at the table's end, not the region's (#426).
+  - **Folding a group is not built.** The group's row is in the keys' order and takes Space and Enter, which leaves
+    room for it.
 - The heading row sticks in the region's scroller; the table has none of its own.
 
 ## A list whose items open something
@@ -726,6 +750,9 @@ the number; `Infinity` renders every row.
   `aria-rowcount` and `aria-rowindex`; a tree's rows already carry their level and position.
 - **A product brings a row into view** with `ref.scrollToRow(…)` (`TreeHandle`, `TableHandle`): no change of
   focus or selection. A change of `selected` does not scroll by itself.
+- **A table in groups** (`decisions/0095`) counts its groups' rows among its rows, in the threshold, in
+  `aria-rowcount` and in `aria-rowindex`. A body holds its own spacers; the groups wholly out of view are one hidden
+  body of one spacer; and the row of the group in view is always in the page, since it is the one that sticks.
 - **It needs a bounded scroller**, as a dock's body is; without one the window is the browser's viewport.
   Keep `nodes`, `rows` and `columns` stable between renders, as before.
 - **Plain HTML renders every row.** Windowing is React's behaviour; the markup and CSS are unchanged.

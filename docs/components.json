@@ -301,13 +301,14 @@
       "exports": ["Table", "TableList", "TableListItem"],
       "react": ["packages/react/src/components/table/Table.tsx", "packages/react/src/components/table/TableList.tsx"],
       "css": ["packages/css/src/components/table/table.css"],
-      "tests": ["packages/react/src/components/table/Table.test.tsx", "packages/react/src/components/table/TableList.test.tsx", "packages/react/src/windowing.test.tsx"],
-      "matrix": ["Table", "Table, several links in a cell", "Table, a (?) on every row", "Table, a row that is unavailable", "Table, a list in a cell"],
+      "tests": ["packages/react/src/components/table/Table.test.tsx", "packages/react/src/components/table/TableList.test.tsx", "packages/react/src/components/table/TableGroups.test.tsx", "packages/react/src/windowing.test.tsx"],
+      "matrix": ["Table", "Table, several links in a cell", "Table, a (?) on every row", "Table, a row that is unavailable", "Table, rows in groups", "Table, a list in a cell"],
       "html": [
-        { "in": "packages/css/examples/vanilla.html", "contains": "datum-table" }
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-table" },
+        { "in": "packages/css/examples/table-groups.html", "contains": "datum-table-group" }
       ],
       "contract": ["Table", "Long lists"],
-      "decisions": ["0029", "0043", "0046", "0056", "0069", "0071"],
+      "decisions": ["0029", "0043", "0046", "0056", "0069", "0071", "0095"],
       "keyboard": [
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: ↓ moves the focus and the selection together" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table: ↑ from the first row goes to the sorted heading" },
@@ -319,7 +320,13 @@
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table: PageUp moves a screenful" },
         { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table: an arrow key then continues from the focused row" },
         { "in": "packages/react/src/components/table/TableList.test.tsx", "label": "goes along every reference of the row in reading order, across cells, and back with Escape" },
-        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table list: F2 and End reach the last reference of the last row" }
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table list: F2 and End reach the last reference of the last row" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table groups: one Tab stop" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table groups: ↓ from a group" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table groups: Space and Enter on a group" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table groups: End goes to the last row, in view, and selects it" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "table groups: Home goes to the first row of any kind, and the selection stays" },
+        { "in": "apps/workbench/src/components/table/table.checks.mjs", "label": "long table groups: PageDown moves by screenfuls through the groups, and the row is in view" }
       ],
       "screenReaders": [
         { "reader": "VoiceOver", "version": "macOS 26.7.3", "browser": "Safari 27.2", "platform": "macOS 26.7.3", "datum": "0.6.4 and later changes", "date": "2026-12-30", "record": "docs/screen-readers/table-voiceover-2026-12-30.md",
