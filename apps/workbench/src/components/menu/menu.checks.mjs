@@ -265,6 +265,10 @@ export default async function menuChecks({ hash, check, open }) {
     });
     check(`icons (forced colours, ${theme} theme on a ${colorScheme} system): in a menu, a list, a select and a table they take their text's colour`,
       Object.values(icons).every((each) => each.count > 0 && each.wrong === 0), JSON.stringify(icons));
+    const arrows = await page.evaluate(() => [...document.querySelectorAll('.datum-table-heading:is([aria-sort="ascending"], [aria-sort="descending"]) .datum-table-sort-mark')]
+      .map((mark) => [getComputedStyle(mark).backgroundColor, getComputedStyle(mark.parentElement).color]));
+    check(`table (forced colours, ${theme} theme on a ${colorScheme} system): the sorted heading's arrow is drawn in its text's colour`,
+      arrows.length > 0 && arrows.every(([mark, words]) => mark === words), JSON.stringify(arrows.slice(0, 3)));
     await page.context().close();
   }
 }
