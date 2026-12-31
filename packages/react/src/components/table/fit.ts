@@ -19,7 +19,7 @@ const EDGES = 1.5;
 
 /** A length in rem. One that is in neither rem nor px is taken as the default minimum: the table then scrolls where that is short. */
 function inRem(length: string): number {
-  const [, number, unit] = /^\s*(\d*\.?\d+)(rem|px)\s*$/.exec(length) ?? [];
+  const [, number, unit] = /^(\d+(?:\.\d+)?|\.\d+)(rem|px)$/.exec(length.trim()) ?? [];
   if (number === undefined) return 6;
   return unit === 'px' ? Number(number) / 16 : Number(number);
 }
