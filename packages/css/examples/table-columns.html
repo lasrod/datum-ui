@@ -99,7 +99,9 @@
       const more = [at > 1 && 'start', past - at > 1 && 'end'].filter(Boolean).join(' ');
       if (past > 1 && more) table.setAttribute('data-more', more);
       else table.removeAttribute('data-more');
-      table.toggleAttribute('data-pinned', past > 1 && region.clientWidth - pin.offsetWidth >= 96);
+      // Less the room to the edge it takes while it stays, or staying would decide against itself.
+      const before = Math.min(0, parseFloat(getComputedStyle(pin).marginInlineStart) || 0);
+      table.toggleAttribute('data-pinned', past > 1 && region.clientWidth - pin.offsetWidth - before >= 96);
       table.style.setProperty('--datum-table-pin-size', `${pin.offsetWidth}px`);
       table.style.setProperty('--datum-table-head-size', `${head.offsetHeight}px`);
     };

@@ -43,8 +43,10 @@ sideways, to this issue.
 9. **Layers.** Each body is a layer under the heading row's, in groups or not. In it, from below: the cells, the name's
    cell, the focused row's ring, a group's row. The ring is drawn after the cells for that reason, on the same pixels.
 10. **A sort by a column that has left stays.** The order, and what was said of it, do not change with the width. The
-    heading went with its sort button and its arrow, so sorting by that column waits until it is back: a product whose
-    people sort by a column in a narrow pane gives it no `leaves`, or a low number, or offers the sort in a menu. ↑, ←
+    heading went with its sort button and its arrow, and nothing in the table then says or changes that order. At 200 %
+    zoom that is a function lost (WCAG 1.4.4). So a column people sort by has no `leaves`, unless the product offers the
+    same sort outside the table and shows the current one there, as the specimen's `Select` does. The table does not
+    enforce it: it cannot know what stands outside it. ↑, ←
     and → go along the headings that are there, and an empty table's Tab stop is one that never leaves.
 11. **Links and buttons.** One in a column that has left is reached by F2 in the second line; its twin is not. When a
     column leaves or comes back with the focus in it, the focus goes to its row, or to a heading that is there. A link
@@ -79,7 +81,11 @@ sideways, to this issue.
   and scrolls above it.
 - An engine that still gives an inline-size container layout containment, as CSS did before 2024, may not let the pane
   scroll to what overflows such a table. The engines tested do not.
-- `cell` is called twice for a column that may leave, so a cell that keeps state of its own keeps it in each place.
+- `cell` is called twice for a column that may leave, so a cell that keeps state of its own keeps it in each place, and
+  an `id` it writes would be in the page twice.
+- The gaps and edges are px and are counted as at a root of 16px. With a smaller root font size a column leaves a little
+  late, and the table scrolls until it does.
+- The focused row's tooltip for a cut cell that is scrolled out of view stands under the name, with the heading's name.
 - No screen reader has read it, and no touch device has scrolled it. Steps 18 to 20 of `screen-readers/scripts/table.md`
   are the listening.
 

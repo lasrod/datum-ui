@@ -613,8 +613,11 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
 - **Columns that do not fit** (`leaves`, `decisions/0096`, #426): the least important leave first, and what remains
   scrolls sideways.
   - **A column with `leaves` may leave**, the highest number first, once the columns up to it need more than the pane
-    has at their minimums. The `rowHeader` column never leaves. Give the columns people compare or sort by in a narrow
-    pane no `leaves`, or a low number.
+    has at their minimums. The `rowHeader` column never leaves. Give the columns people compare in a narrow pane no
+    `leaves`, or a low number.
+  - **A column people sort by does not leave**, unless the product offers the same sort outside the table and shows the
+    current one there, as a `Select` above it does. The heading takes its sort button and its arrow with it, so at 200 %
+    zoom the sort would be lost (WCAG 1.4.4).
   - **Its value goes to a second line** under the row's name: metadata size, `text.secondary`, its heading before it in
     hidden text. Each value is drawn and read once at any width. No sort button and no arrow go there. A sort by a
     column that has left stays, and the keys go along the headings that are there.

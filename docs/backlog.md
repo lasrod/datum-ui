@@ -81,8 +81,8 @@ By component. An item here is a gap, not a fault: build it when a product needs 
 - **Table** (`decisions/0029`, `decisions/0069`, `decisions/0071`): selecting several rows, resizing and reordering
   columns, a control in a cell with a key to reach it, editing, typeahead, a loading state, and cutting a path at its
   start or middle. A list in a cell is all in its row's name; a shorter one was raised in #261. A row that becomes unavailable with the focus on it does not say so.
-  Rows in groups (`decisions/0095`): folding a group is not built. Columns that do not fit (`decisions/0096`): a column
-  that has left cannot be sorted by until it is back. In forced colours the sorted heading's arrow is not drawn.
+  Rows in groups (`decisions/0095`): folding a group is not built. Columns that do not fit (`decisions/0096`): the table
+  offers no sort by a column that has left, so the product does, or the column stays. In forced colours the sorted heading's arrow is not drawn.
 - **Toggletip** (`decisions/0036`, `decisions/0041`): after a label that wraps, its mark takes a line of its own, except
   in a section's title. Beside a mark at a dock's end, its text can cross into the next dock.
 - **Tree** (`decisions/0019`, `decisions/0043`): selecting several, drag and drop, and renaming in the row. Find in page

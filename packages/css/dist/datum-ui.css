@@ -5722,6 +5722,11 @@
     padding-inline-start: calc(var(--datum-icon-size-small) + var(--datum-space-8));
   }
 
+  /* Links on two lines are 24px apart from middle to middle, so each can be pressed (WCAG 2.5.8). */
+  .datum-table-second:has(:is(a, button)) {
+    row-gap: var(--datum-space-8);
+  }
+
   .datum-table-value {
     display: inline-flex;
     gap: var(--datum-space-4);
@@ -6125,7 +6130,7 @@
     --_datum-table-row-surface: var(--datum-surface-panel);
   }
 
-  .datum-table[data-pinned] > .datum-table-body > .datum-table-row:not(.datum-table-empty):hover {
+  .datum-table[data-pinned] > .datum-table-body > .datum-table-row:not([aria-selected="true"], .datum-table-empty):hover {
     --_datum-table-row-surface: var(--datum-surface-hover);
   }
 
@@ -6225,8 +6230,12 @@
   }
 
   /* A heading, or a link in a cell, that takes the focus stops clear of the name's column and of the chevron. */
+  .datum-table[data-more] :is(.datum-table-heading > .datum-table-sort, .datum-table-cell :is(a, button), .datum-table-cell[data-truncate]) {
+    scroll-margin-inline-end: calc(var(--datum-icon-size-small) + 2 * var(--datum-space-4));
+  }
+
   .datum-table[data-pinned] :is(.datum-table-heading:not([data-pin]) > .datum-table-sort, .datum-table-cell:not([data-pin]) :is(a, button), .datum-table-cell[data-truncate]:not([data-pin])) {
-    scroll-margin-inline: var(--datum-table-pin-size, 0px) calc(var(--datum-icon-size-small) + 2 * var(--datum-space-4));
+    scroll-margin-inline-start: var(--datum-table-pin-size, 0px);
   }
 
   /* Unavailable (#298): the list's unavailable look, after the selected text so it holds there too. What a cell

@@ -1006,14 +1006,26 @@ export default async function tableChecks({ open, hash, check, windowState, long
     check('table fit: ←, →, Home and End go along the headings that are there', keys.join() === 'name,name,name,id,name', keys.join());
 
     // The focus in a column that leaves, or in the second line as the column comes back, is not lost.
-    const wide = pane('wide');
+    const wide = pane('sorted');
+    await wide.evaluate((el) => { el.style.inlineSize = '860px'; });
+    await frames();
     await wide.getByRole('button', { name: 'Updated' }).click();
     await wide.getByRole('button', { name: 'Updated' }).focus();
     await wide.evaluate((el) => { el.style.inlineSize = '560px'; });
     await frames();
     const heading = await onHeading();
     const order = await wide.evaluate((el) => el.querySelector('tbody [data-id]').dataset.id);
-    await wide.evaluate((el) => { el.style.inlineSize = '860px'; });
+    // The date's sort is offered above the table too, and says the order while the heading is gone.
+    const field = page.getByRole('button', { name: /^Updated, oldest first|Sort by/ }).filter({ hasText: 'Updated, oldest first' });
+    const said = { shown: await field.count(), headings: (await read(wide)).headings.join() };
+    await field.click();
+    await page.getByRole('option', { name: 'Updated, newest first' }).click();
+    await frames();
+    const newest = await wide.evaluate((el) => el.querySelector('tbody [data-id]').dataset.id);
+    check('table fit: a column that leaves and sorts is sorted from outside the table, which shows the order while its heading is gone', said.shown === 1 && !said.headings.includes('Updated') && newest === 'E1', JSON.stringify({ said, newest }));
+    // Where a heading takes its sort with it and nothing else offers it, the column may not leave (WCAG 1.4.4).
+    const lost = await page.evaluate(() => [...document.querySelectorAll('[data-table-fit]:not([data-table-fit="sorted"]) .datum-table-heading[data-below] .datum-table-sort')].length);
+    check('table fit: in the other examples no column that sorts may leave', lost === 0, String(lost));
     check('table fit: a heading that leaves with the focus passes it to one that stays, and the sort stays', heading === 'id' && order === 'E4', `${heading} ${order}`);
     const links = pane('links');
     await links.locator('[data-id="E1"]').focus();
@@ -1124,6 +1136,42 @@ export default async function tableChecks({ open, hash, check, windowState, long
     check('table fit: the focused row\'s ring is drawn over the name\'s cell and closed at the pane\'s start, on the selected surface',
       layers.focused && layers.ring === 'solid 2px' && layers.over && layers.start === '2px' && layers.same && layers.selected && layers.layer === 'isolate', JSON.stringify(layers));
 
+    // The pointer on the selected row: it keeps its surface, and so does the name's cell.
+    await scroll.locator('[aria-selected="true"] [data-pin]').hover();
+    const under = await scroll.locator('[aria-selected="true"]').evaluate((row) => ({ hover: row.matches(':hover'), pinned: row.closest('table').hasAttribute('data-pinned'), name: getComputedStyle(row.querySelector('[data-pin]')).backgroundColor, row: getComputedStyle(row).backgroundColor }));
+    check('table fit: the name\'s cell of a selected row keeps the row\'s surface under the pointer', under.hover && under.pinned && under.name === under.row, JSON.stringify(under));
+    await page.mouse.move(0, 0);
+    // At widths about where the name is let go, it stays or it does not: scrolling does not change it.
+    const flips = [];
+    for (const width of [284, 288, 292, 296, 300, 304]) {
+      await scroll.evaluate((el, w) => { el.style.inlineSize = `${w}px`; el.scrollLeft = 0; }, width);
+      await frames();
+      const states = new Set();
+      for (const to of [20, 40, 60, 80]) {
+        await slide(scroll, to);
+        states.add(await scroll.locator('table').evaluate((table) => table.hasAttribute('data-pinned')));
+      }
+      flips.push([width, [...states].join('/')]);
+    }
+    check('table fit: a narrow pane keeps the name or lets it go, and scrolling does not flip it', flips.every(([, s]) => !s.includes('/')) && new Set(flips.map(([, s]) => s)).size === 2, JSON.stringify(flips));
+    await scroll.evaluate((el) => { el.style.inlineSize = '560px'; el.scrollLeft = 0; });
+    await frames();
+    // A cut cell out of the pane: the focused row's tooltip stands under the name, in the pane, with the heading's name.
+    const cutPane = page.locator('[data-table-demo="live"]');
+    await cutPane.scrollIntoViewIfNeeded();
+    const was = await cutPane.evaluate((el) => { const before = el.style.inlineSize; el.style.inlineSize = '330px'; el.scrollLeft = 0; return before; });
+    await frames();
+    await cutPane.locator('tbody [tabindex="0"]').focus();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Home');
+    const cutTip = page.locator('.datum-tooltip:not(.wb-beside-chosen *)').filter({ hasText: 'Location: ' });
+    const tipSeen = await cutTip.first().waitFor({ timeout: 3000 }).then(() => true, () => false);
+    const tipAt = tipSeen ? await cutTip.first().boundingBox() : null;
+    const paneAt = await cutPane.boundingBox();
+    check('table fit: a cut cell that is out of the pane has its tooltip under the name, with its heading\'s name', tipSeen && tipAt.x >= paneAt.x - 1 && tipAt.x < paneAt.x + paneAt.width, JSON.stringify({ tipSeen, tipAt, paneAt }));
+    await page.keyboard.press('Escape');
+    await cutPane.evaluate((el, before) => { el.style.inlineSize = before; }, was);
+
     // Groups: the heading and its count stay in the pane, over the name's cell, and the head over all.
     const groups = pane('groups');
     await groups.scrollIntoViewIfNeeded();
@@ -1183,8 +1231,8 @@ export default async function tableChecks({ open, hash, check, windowState, long
     await stress.keyboard.press('End');
     await stress.waitForTimeout(200);
     const last = await state();
-    check('long table fit: as columns leave the rows grow, and the focused row keeps the focus, with no gap between rows',
-      after.index === before.index && after.row && after.height > before.height && after.total > before.total * 1.3 && after.meets && !after.blank && after.rendered < 60, JSON.stringify({ before, after }));
+    check('long table fit: as columns leave the rows grow, and the focused row keeps the focus and stays in view, with no gap between rows',
+      after.index === before.index && after.row && after.height > before.height && after.total > before.total * 1.3 && after.meets && after.inView && !after.blank && after.rendered < 60, JSON.stringify({ before, after }));
     check('long table fit: ↓ then goes on from it and End reaches the last row, in view', on.index === before.index + 1 && on.inView && last.index === 3001 && last.inView && last.meets, JSON.stringify({ on, last }));
     await stress.context().close();
 

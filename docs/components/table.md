@@ -206,7 +206,7 @@ sideways scroll. Without that script the region still scrolls, with no chevron a
 | `label`, `rows`, `getRowId` | The grid's name; the rows, in the order shown; each row's key |
 | `groups` | In place of `rows`: `{ id, heading, count?, rows }` each, in the order shown. A group with no rows is kept |
 | `columns` | Each with `id`, `header`, `cell`, `icon`, `width`, `share`, `minWidth`, `leaves`, `align`, `truncate`, `sortable`, `rowHeader`, `links` |
-| `columns[].leaves` | The column may leave when they do not fit, the highest number first; its value goes under the row's name |
+| `columns[].leaves` | The column may leave when they do not fit, the highest number first; its value goes under the row's name. Not a `sortable` one, unless the same sort is offered outside the table |
 | `selected`, `onSelect` | The selected row, kept by the product |
 | `sort`, `onSortChange`, `sortedLabel` | The sorted column and direction; a heading chosen; the words said (copy) |
 | `onAction`, `actionHint` | Enter or a double click on a row, and the words that say so (copy) |

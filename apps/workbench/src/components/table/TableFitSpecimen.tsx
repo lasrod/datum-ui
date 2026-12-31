@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { ExternalLink, Table, type TableColumn, type TableGroup, type TableSort } from '@assurance-forge/datum-react';
+import { ExternalLink, Select, Table, type TableColumn, type TableGroup, type TableSort } from '@assurance-forge/datum-react';
 import { COPY, useCopy } from '../../lib/copy';
 import { Block, Example } from '../../lib/specimen';
 
@@ -7,6 +7,7 @@ import { Block, Example } from '../../lib/specimen';
 type Item = { id: string; name: string; kind: string; size: string; status: string; date: string; path: string };
 type Words = {
   label: string; heads: Record<keyof Item, string>; tones: Record<string, 'success' | 'error'>; records: Item[];
+  by: string; orders: Record<string, string>;
   done: string; open: string; count: (n: number) => string; hint: string; opens: string;
 };
 const PATHS = ['https://ci.example.org/runs/0412', 'field/2026/q3/incidents.pdf', 'https://wiki.example.org/display/SAF/hazards'];
@@ -26,6 +27,7 @@ const EN: Words = {
     item('E7', 'Supplier declaration', 'Declaration', '12 kB', 'Not checked', '2026-10-14'),
     item('E8', 'Operating manual', 'Manual', '9 880 kB', 'Passed', '2026-09-02'),
   ],
+  by: 'Sort by', orders: { 'name ascending': 'Name, A to Z', 'name descending': 'Name, Z to A', 'id ascending': 'Identifier, first to last', 'id descending': 'Identifier, last to first', 'date descending': 'Updated, newest first', 'date ascending': 'Updated, oldest first' },
   done: 'Received', open: 'Waiting for the supplier', count: (n) => `${n} records`, hint: 'F2 moves to the row\'s links, Escape back', opens: '(opens in a new tab)',
 };
 const JA: Words = {
@@ -41,11 +43,15 @@ const JA: Words = {
     item('E7', 'サプライヤー宣言書', '宣言書', '12 kB', '未確認', '2026-10-14'),
     item('E8', '取扱説明書', '手引書', '9 880 kB', '合格', '2026-09-02'),
   ],
+  by: '並べ替え', orders: { 'name ascending': '名称、昇順', 'name descending': '名称、降順', 'id ascending': '識別子、昇順', 'id descending': '識別子、降順', 'date descending': '更新日、新しい順', 'date ascending': '更新日、古い順' },
   done: '受領済み', open: 'サプライヤー待ち', count: (n) => `${n}件`, hint: 'F2で行のリンクに移動、Escapeで行に戻る', opens: '（新しいタブで開く）',
 };
 
-/** The first of `leaves` to go is the highest: the date, the kind, the size, the status. */
-const columnsOf = (words: Words, leave: boolean): TableColumn<Item>[] => {
+/**
+ * The first of `leaves` to go is the highest: the date, the kind, the size, the status. The date sorts from its heading
+ * only where that never leaves, or where the same sort is offered outside the table too (`outside`).
+ */
+const columnsOf = (words: Words, leave: boolean, outside = false): TableColumn<Item>[] => {
   const goes = (order: number) => (leave ? order : undefined);
   return [
     { id: 'id', header: words.heads.id, cell: (r) => r.id, width: '4.5rem', className: 'datum-mono', sortable: true },
@@ -53,7 +59,7 @@ const columnsOf = (words: Words, leave: boolean): TableColumn<Item>[] => {
     { id: 'kind', header: words.heads.kind, cell: (r) => r.kind, minWidth: '6rem', leaves: goes(3) },
     { id: 'size', header: words.heads.size, cell: (r) => r.size, width: '5rem', align: 'end', leaves: goes(2) },
     { id: 'status', header: words.heads.status, cell: (r) => <span className="datum-status" data-tone={words.tones[r.status]}>{r.status}</span>, minWidth: '7rem', leaves: goes(1) },
-    { id: 'date', header: words.heads.date, cell: (r) => r.date, width: '6.5rem', leaves: goes(4), sortable: true },
+    { id: 'date', header: words.heads.date, cell: (r) => r.date, width: '6.5rem', leaves: goes(4), sortable: !leave || outside },
   ];
 };
 /** A cut address that leaves: whole in the second line, and a link in either place. */
@@ -61,6 +67,7 @@ const linkColumnsOf = (words: Words): TableColumn<Item>[] => [
   { id: 'name', header: words.heads.name, cell: (r) => r.name, share: 2, minWidth: '10rem', rowHeader: true, sortable: true },
   { id: 'path', header: words.heads.path, cell: (r) => <ExternalLink href={r.path} opensLabel={words.opens} onOpen={() => {}} />, minWidth: '9rem', truncate: true, links: true, leaves: 1 },
 ];
+const EN_OUTSIDE = columnsOf(EN, true, true), JA_OUTSIDE = columnsOf(JA, true, true);
 const EN_LEAVE = columnsOf(EN, true), EN_STAY = columnsOf(EN, false), EN_LINKS = linkColumnsOf(EN);
 const JA_LEAVE = columnsOf(JA, true), JA_STAY = columnsOf(JA, false), JA_LINKS = linkColumnsOf(JA);
 const collator = new Intl.Collator(undefined, { numeric: true });
@@ -73,7 +80,11 @@ const many = (): Item[] => Array.from({ length: 3000 }, (_, i) => {
   return { ...base, id: `E${i + 1}`, name: `${base.name} ${Math.floor(i / EN.records.length) + 1}` };
 });
 
-function FitTable({ words, columns, rows = words.records, grouped = false }: { words: Words; columns: TableColumn<Item>[]; rows?: ReadonlyArray<Item>; grouped?: boolean }) {
+function FitTable({ words, columns, rows = words.records, grouped = false, pane }: {
+  words: Words; columns: TableColumn<Item>[]; rows?: ReadonlyArray<Item>; grouped?: boolean;
+  /** The pane round the table, where the sort is offered above it too. */
+  pane?: (table: ReactNode) => ReactNode;
+}) {
   const [selected, setSelected] = useState<string | null>('E3');
   const [sort, setSort] = useState<TableSort | null>({ column: 'name', direction: 'ascending' });
   const shown = useMemo(() => sorted(rows, sort), [rows, sort]);
@@ -83,7 +94,15 @@ function FitTable({ words, columns, rows = words.records, grouped = false }: { w
     return [{ id: 'done', heading: words.done, count: words.count(rest.length), rows: rest }, { id: 'open', heading: words.open, count: words.count(waiting.length), rows: waiting }];
   }, [shown, words]);
   const common = { label: words.label, columns, getRowId: (r: Item) => r.id, selected, onSelect: setSelected, sort, onSortChange: setSort, linksHint: words.hint };
-  return grouped ? <Table {...common} groups={groups} /> : <Table {...common} rows={shown} />;
+  const table = grouped ? <Table {...common} groups={groups} /> : <Table {...common} rows={shown} />;
+  if (!pane) return table;
+  return (
+    <div style={{ display: 'grid', gap: 'var(--datum-space-8)', justifyItems: 'start' }}>
+      <Select label={words.by} options={Object.entries(words.orders).map(([value, label]) => ({ value, label }))} value={sort ? `${sort.column} ${sort.direction}` : null}
+        onChange={(value) => { const [column, direction] = value.split(' '); setSort({ column: column!, direction: direction as TableSort['direction'] }); }} />
+      {pane(table)}
+    </div>
+  );
 }
 
 /** A pane of one width that scrolls, as a dock's body does. `zoom` draws it larger in the same room, as the browser's zoom does. */
@@ -121,6 +140,10 @@ export function TableFitSpecimen({ fixture }: { fixture: string }) {
         <>
           <Example caption="The 860px pane at 200 % zoom: it has room for 430px, and is the narrow table">
             <Pane name="zoom" width="430px" zoom={2} {...pane}><FitTable words={words} columns={leave} rows={rows.slice(0, 4)} /></Pane>
+          </Example>
+          <Example caption="560px: the date has left and still sorts, from the field above, which shows the order at any width">
+            <FitTable words={words} columns={words === JA ? JA_OUTSIDE : EN_OUTSIDE} rows={rows.slice(0, 4)}
+              pane={(table) => <Pane name="sorted" width="560px" {...pane}>{table}</Pane>} />
           </Example>
           <Example caption="560px, and no column may leave: the table scrolls sideways and the name stays">
             <Pane name="scroll" width="560px" {...pane}><FitTable words={words} columns={stay} /></Pane>

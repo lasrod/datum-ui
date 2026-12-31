@@ -6,7 +6,7 @@ import { cx, ids as describedBy, isGiven, isRtl } from '../../internal';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../components/tooltip/Tooltip';
 import { REASON_DELAY, Said, useSaid } from '../../components/unavailable-with-a-reason/Reason';
 import { useRowWindow, WINDOW_FROM } from '../../windowing';
-import { isAway, tableFit, useSideways, type TableFit } from './fit';
+import { isAway, paneOf, tableFit, useSideways, type TableFit } from './fit';
 
 export { tableColumns } from './fit';
 
@@ -28,7 +28,9 @@ export type TableColumn<R> = {
    * The column may leave when the columns do not fit (#426, decisions/0096), and the highest number leaves first; equal
    * numbers leave together. Its value then stands in a second line under the row's name, with its heading in hidden
    * text. Without it the column never leaves; the `rowHeader` column never does. Where what remains still does not
-   * fit, the table scrolls sideways and the `rowHeader` column stays. Give the widths in rem.
+   * fit, the table scrolls sideways and the `rowHeader` column stays. Give the widths in rem. A `sortable` column takes
+   * its sort button and its arrow with it: let it leave only where the product offers the same sort, and shows the
+   * current one, outside the table. `cell` is called twice, so an `id` it writes would be in the page twice.
    */
   leaves?: number;
   /** `end` for numbers that are compared: they line up on their last digit. */
@@ -636,6 +638,18 @@ export function Table<R, K extends string>({
   // An unavailable row's tooltip (#298): its reason, then its cut cells, each labelled by its heading, under the
   // cell that names the row, so it stays put as the pointer crosses the row.
   const nameCell = (row: HTMLElement) => row.querySelector<HTMLElement>('[role="rowheader"]') ?? row.querySelector<HTMLElement>('[role="gridcell"]');
+  // Whether some of a cell shows in the pane, beside the name's cell where that stays.
+  const inPane = (cell: HTMLElement) => {
+    const table = ref.current;
+    if (!table?.hasAttribute('data-more')) return true;
+    const pane = paneOf(table);
+    const outer = pane === document.scrollingElement ? new DOMRect(0, 0, pane.clientWidth, pane.clientHeight) : pane.getBoundingClientRect();
+    const pinned = table.hasAttribute('data-pinned') && !cell.hasAttribute('data-pin') ? head.current?.querySelector('[data-pin]')?.getBoundingClientRect() : undefined;
+    const box = cell.getBoundingClientRect();
+    // What shows is before the name's cell or after it: what is under it does not.
+    const shows = (from: number, to: number) => Math.min(box.right, to) - Math.max(box.left, from) > 1;
+    return pinned ? shows(outer.left, pinned.left) || shows(pinned.right, outer.right) : shows(outer.left, outer.right);
+  };
   const showReason = (row: HTMLElement, source: 'hover' | 'focus', delay: number) => {
     const reason = reasons.get(row.dataset.id ?? '');
     const at = nameCell(row);
@@ -702,7 +716,10 @@ export function Table<R, K extends string>({
     if (reasons.has(row.dataset.id ?? '')) { showReason(row, 'focus', REASON_DELAY); return; }
     const cells = [...row.querySelectorAll<HTMLElement>('[data-truncate]')];
     const first = cells.find(cut);
-    if (first) show(first, cells, cells.filter(cut).length > 1, 'focus');
+    // A cut cell that a sideways scroll has out of view, or under the name's cell, has its text under the name (#426).
+    const name = nameCell(row);
+    if (first && name && !inPane(first)) show(name, cells, true, 'focus');
+    else if (first) show(first, cells, cells.filter(cut).length > 1, 'focus');
     else hide(true);
   };
 

@@ -66,8 +66,10 @@ export function isAway(element: Element): boolean {
 }
 
 /** The nearest scroller, which is what a sticky cell sticks to; the page's own where none is nearer. */
-function paneOf(table: HTMLElement): Element {
-  for (let parent = table.parentElement; parent && parent !== document.body && parent !== document.documentElement; parent = parent.parentElement) {
+export function paneOf(table: HTMLElement): Element {
+  // The body scrolls the page, and is no pane of its own, unless the root element says how it overflows itself.
+  const end = getComputedStyle(document.documentElement).overflowX === 'visible' ? document.body : document.documentElement;
+  for (let parent = table.parentElement; parent && parent !== end && parent !== document.documentElement; parent = parent.parentElement) {
     if (/auto|scroll|hidden|overlay/.test(getComputedStyle(parent).overflowX)) return parent;
   }
   return document.scrollingElement ?? document.documentElement;
@@ -108,13 +110,17 @@ export function useSideways(table: RefObject<HTMLTableElement | null>, head: Ref
       return;
     }
     if (element.getAttribute('data-more') !== sides) element.setAttribute('data-more', sides);
-    const pin = (heading.querySelector('[data-pin]')?.getBoundingClientRect().width ?? 0) / scale;
+    const name = heading.querySelector('[data-pin]');
+    const width = () => (name?.getBoundingClientRect().width ?? 0) / scale;
+    // Its width without the room to the pane's edge that it takes while it stays, or staying would decide against itself.
+    const pin = name ? width() + Math.min(0, parseFloat(getComputedStyle(name).marginInlineStart) || 0) : 0;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     element.toggleAttribute('data-pinned', pin > 0 && pane.clientWidth - pin >= ROOM * rem);
-    element.style.setProperty('--datum-table-pin-size', `${pin}px`);
+    element.style.setProperty('--datum-table-pin-size', `${width()}px`);
   }, [table, head]);
 
-  useLayoutEffect(measure, [measure, fit]);
+  // New columns can take the focused one away at the same width.
+  useLayoutEffect(() => { measure(); step.current(); }, [measure, fit]);
   useLayoutEffect(() => {
     const element = table.current;
     const heading = head.current;
