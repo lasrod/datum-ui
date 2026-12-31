@@ -281,10 +281,16 @@ export default async function consequencePopoverChecks({ hash, check, open, acti
       await page.keyboard.press('End');
       const cancel = ws.locator('.wb-diagram-bar-end .datum-button');
       await cancel.click();
-      await page.waitForTimeout(100);
-      const g = await page.evaluate(`(${regionGeometry})('.wb-diagram-workspace .datum-workspace-centre')`);
-      const problems = await ws.locator('.datum-workspace-dock[data-dock="bottom"]').boundingBox();
-      const a = await cancel.boundingBox();
+      // Firefox can move the page by 1px a moment after Problems has grown, and the question follows a frame later: it is
+      // read once it stands where it should, or as it is after a second.
+      let g, problems, a;
+      for (let i = 0; i < 10; i++) {
+        await page.waitForTimeout(100);
+        g = await page.evaluate(`(${regionGeometry})('.wb-diagram-workspace .datum-workspace-centre')`);
+        problems = await ws.locator('.datum-workspace-dock[data-dock="bottom"]').boundingBox();
+        a = await cancel.boundingBox();
+        if (g && Math.round(g.pop.top - (a.y + a.height)) === 4) break;
+      }
       check('consequence region: with Problems at its largest, Cancel review still asks under its control inside the diagram, clear of Problems',
         g && Math.round(g.pop.top - (a.y + a.height)) === 4 && g.pop.bottom <= g.region.bottom - 7.5 && g.pop.bottom < problems.y, JSON.stringify({ ...g, problems: problems.y }));
       // Asked again with the workspace lower in the window, then the window shortened under it.
