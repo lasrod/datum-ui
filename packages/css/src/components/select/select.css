@@ -282,6 +282,12 @@
   }
 
   @media (forced-colors: active) {
+    /* An icon with a colour of its own keeps it in forced colours, where words do not: it takes its text's (#434). */
+    .datum-select-value > svg,
+    .datum-select-option > svg {
+      color: inherit;
+    }
+
     .datum-select::after {
       border-color: CanvasText;
     }

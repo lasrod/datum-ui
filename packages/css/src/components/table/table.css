@@ -885,6 +885,11 @@
   }
 
   @media (forced-colors: active) {
+    /* An icon with a colour of its own keeps it in forced colours, where words do not: it takes its text's (#434). */
+    .datum-table-cell > svg {
+      color: inherit;
+    }
+
     .datum-table-body > .datum-table-row[aria-disabled="true"] {
       color: GrayText;
     }

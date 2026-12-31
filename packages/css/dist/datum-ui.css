@@ -3100,6 +3100,12 @@
   }
 
   @media (forced-colors: active) {
+    /* An icon with a colour of its own keeps it in forced colours, where words do not: it takes its text's (#434). */
+    .datum-select-value > svg,
+    .datum-select-option > svg {
+      color: inherit;
+    }
+
     .datum-select::after {
       border-color: CanvasText;
     }
@@ -5042,6 +5048,11 @@
   }
 
   @media (forced-colors: active) {
+    /* An icon with a colour of its own keeps it in forced colours, where words do not: it takes its text's (#434). */
+    .datum-list-item > svg {
+      color: inherit;
+    }
+
     .datum-list-item[aria-disabled="true"] {
       color: GrayText;
     }
@@ -6285,6 +6296,11 @@
   }
 
   @media (forced-colors: active) {
+    /* An icon with a colour of its own keeps it in forced colours, where words do not: it takes its text's (#434). */
+    .datum-table-cell > svg {
+      color: inherit;
+    }
+
     .datum-table-body > .datum-table-row[aria-disabled="true"] {
       color: GrayText;
     }
@@ -7201,6 +7217,11 @@
   }
 
   @media (forced-colors: active) {
+    /* An icon with a colour of its own keeps it in forced colours, where words do not: it takes its text's (#434). */
+    .datum-menu-item > svg {
+      color: inherit;
+    }
+
     .datum-menu-item:hover,
     .datum-menu-item:focus {
       outline: var(--datum-focus-width) solid Highlight;

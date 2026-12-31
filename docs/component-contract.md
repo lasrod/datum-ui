@@ -79,6 +79,8 @@ In forced-colours mode, every selected state adds a `Highlight` outline (a list'
 and box-shadows are removed. That outline would replace the focus ring, so a focused selection
 takes its own form (`4px double CanvasText`), and a current table row gets the outline too.
 Unavailable controls use `GrayText`.
+An icon with a `color` of its own takes its text's there (`color: inherit`) or a system colour: the browser replaces the
+colour of words, not an SVG's, so the theme's would stay on the system's ground (#434).
 
 Forced states in a matrix cover one control per container. Forcing focus on a whole list
 shows several focused rows at once, which cannot happen and hides the real state.
