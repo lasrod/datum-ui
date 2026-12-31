@@ -1217,14 +1217,31 @@ export default async function tableChecks({ open, hash, check, windowState, long
       const records = rows.filter((row) => row.dataset.id);
       const first = records.find((row) => row.getBoundingClientRect().bottom > box.top + 30);
       return { index: Number(active.getAttribute('aria-rowindex')), row: active.matches('[role="row"]'), rendered: records.length, second: active.querySelectorAll('.datum-table-value').length,
-        inView: r.top >= el.querySelector('thead').getBoundingClientRect().bottom - 0.5 && r.bottom <= box.top + el.clientHeight + 0.5, height: Math.round(first?.getBoundingClientRect().height ?? 0), total: el.scrollHeight,
+        // WebKit scrolls by whole pixels, so a row brought to an edge is less than one past it.
+        inView: r.top > el.querySelector('thead').getBoundingClientRect().bottom - 1 && r.bottom < box.top + el.clientHeight + 1,
+        past: [el.querySelector('thead').getBoundingClientRect().bottom - r.top, r.bottom - box.top - el.clientHeight].map((n) => Math.round(n * 100) / 100), height: Math.round(first?.getBoundingClientRect().height ?? 0), total: el.scrollHeight,
         meets: rows.every((row, i) => i === 0 || Math.abs(row.getBoundingClientRect().top - rows[i - 1].getBoundingClientRect().bottom) <= 0.5),
         blank: !first || first.getBoundingClientRect().top > box.top + 80 };
     });
     const before = await state();
-    await long.evaluate((el) => { el.style.inlineSize = '360px'; });
+    // Where the first row drawn is, each time the table has just brought the focused row back: the browser may paint then.
+    await long.evaluate((el) => {
+      const own = Element.prototype.scrollIntoView;
+      window.drawnFrom = { gaps: [], end: () => { Element.prototype.scrollIntoView = own; } };
+      Element.prototype.scrollIntoView = function scrollIntoView(...args) {
+        own.apply(this, args);
+        queueMicrotask(() => {
+          const top = el.getBoundingClientRect().top;
+          const first = [...el.querySelectorAll('tbody > tr')].find((row) => row.dataset.id && row.getBoundingClientRect().bottom > top + 30);
+          window.drawnFrom.gaps.push(first ? Math.round(first.getBoundingClientRect().top - top) : 9999);
+        });
+      };
+      el.style.inlineSize = '360px';
+    });
     await stress.waitForTimeout(200);
     const after = await state();
+    const gaps = await long.evaluate(() => { window.drawnFrom.end(); return window.drawnFrom.gaps; });
+    check('long table fit: as the focused row is brought back, the rows round it are drawn before the browser can paint', gaps.length > 0 && gaps.every((gap) => gap <= 80), JSON.stringify(gaps));
     await stress.keyboard.press('ArrowDown');
     await stress.waitForTimeout(100);
     const on = await state();
@@ -1234,13 +1251,43 @@ export default async function tableChecks({ open, hash, check, windowState, long
     check('long table fit: as columns leave the rows grow, and the focused row keeps the focus and stays in view, with no gap between rows',
       after.index === before.index && after.row && after.height > before.height && after.total > before.total * 1.3 && after.meets && after.inView && !after.blank && after.rendered < 60, JSON.stringify({ before, after }));
     check('long table fit: ↓ then goes on from it and End reaches the last row, in view', on.index === before.index + 1 && on.inView && last.index === 3001 && last.inView && last.meets, JSON.stringify({ on, last }));
-    // A focused row the person has scrolled away from is left there when the width changes.
-    await long.evaluate((el) => { el.scrollTop = 4000; });
+    // Scrolled at once after a key, by the scrollbar: the row the key went to is let go.
+    await stress.keyboard.press('Home');
+    await stress.keyboard.press('End');
+    await long.evaluate((el) => new Promise((done) => requestAnimationFrame(() => { el.scrollTop = 4000; done(); })));
     await stress.waitForTimeout(400);
+    const free = await long.evaluate((el) => el.scrollTop);
+    check('long table fit: a scroll right after a key is not undone', Math.abs(free - 4000) < 2000, String(free));
+    // A focused row the person has scrolled away from is left there when the width changes.
     await long.evaluate((el) => { el.style.inlineSize = '860px'; });
     await stress.waitForTimeout(400);
     const far = await long.evaluate((el) => ({ index: document.activeElement.getAttribute('aria-rowindex'), top: el.scrollTop, end: el.scrollHeight - el.clientHeight }));
     check('long table fit: a new width does not bring back a focused row that was scrolled away from', far.index === '3001' && far.top < far.end / 2, JSON.stringify(far));
+    // A scroll's event can come after a new width has moved the rows: the focused row was in view, and stays so.
+    await stress.keyboard.press('Home');
+    await stress.keyboard.press('PageDown');
+    await stress.keyboard.press('PageDown');
+    await stress.waitForTimeout(400);
+    const held = await state();
+    await long.evaluate((el) => { el.style.inlineSize = '360px'; el.getBoundingClientRect(); el.dispatchEvent(new Event('scroll')); });
+    await stress.waitForTimeout(400);
+    const late = await state();
+    check('long table fit: a scroll event that comes after the new width does not lose the focused row', held.inView && late.index === held.index && late.height > held.height && late.inView, JSON.stringify({ held, late }));
+    // Near the end, the table gets shorter as its rows are measured, and the browser moves the pane back to the new end.
+    const ends = [];
+    for (const ups of [1, 2, 4]) {
+      await long.evaluate((el) => { el.style.inlineSize = '860px'; });
+      await stress.waitForTimeout(300);
+      await stress.keyboard.press('End');
+      for (let i = 0; i < ups; i++) await stress.keyboard.press('PageUp');
+      await stress.waitForTimeout(300);
+      const from = await state();
+      await long.evaluate((el) => { el.style.inlineSize = '360px'; });
+      await stress.waitForTimeout(600);
+      const to = await state();
+      ends.push({ from: from.index, to: to.index, was: from.inView, inView: to.inView, past: to.past, blank: to.blank });
+    }
+    check('long table fit: near the end too, the focused row stays in view as columns leave', ends.every((e) => e.from === e.to && e.was && e.inView && !e.blank), JSON.stringify(ends));
     await stress.context().close();
 
     // Right to left, and forced colours.

@@ -268,18 +268,41 @@ export function Table<R, K extends string>({
     keep, ancestors: groupRow, enabled: entries.length > windowFrom });
   // The row a key went to in a long table, or that had the focus in view as the table's width changed. The rows drawn above it may turn out taller than was reckoned, as when columns
   // have just left (#426), and WebKit, which keeps no place in a scroller, then moves it out of view: it is brought back
-  // as they are measured.
+  // as they are measured, until something else scrolls the pane: a person who scrolls is not pulled back.
   const settling = useRef<string | null>(null);
-  const settled = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(settled.current), []);
+  const settled = useRef(0);
+  const heldAt = useRef(0);
+  const placeOf = () => (ref.current ? paneOf(ref.current).scrollTop : 0);
+  useEffect(() => () => { window.cancelAnimationFrame(settled.current); settling.current = null; }, []);
   useLayoutEffect(() => {
-    const element = settling.current === null ? null : rowElement(settling.current);
-    if (element && element === document.activeElement && !displacedFrom(element)) element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (settling.current === null) return;
+    const pane = ref.current ? paneOf(ref.current) : null;
+    // Rows lower than was reckoned make the table shorter, and the browser then moves the pane back to its new end:
+    // that is no person's scroll.
+    const cutShort = !!pane && pane.scrollTop < heldAt.current && pane.scrollTop >= pane.scrollHeight - pane.clientHeight - 1;
+    if (!cutShort && Math.abs(placeOf() - heldAt.current) > 1) { settling.current = null; return; }
+    const element = rowElement(settling.current);
+    if (element?.contains(document.activeElement) && !displacedFrom(element)) {
+      element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      const place = placeOf();
+      // The rows of the new place are drawn now, not at the scroll's event, a frame later.
+      if (Math.abs(place - heldAt.current) > 1) view.update();
+      heldAt.current = place;
+    }
   });
   const settle = (id: string) => {
     settling.current = id;
-    window.clearTimeout(settled.current);
-    settled.current = window.setTimeout(() => { settling.current = null; }, 200);
+    heldAt.current = placeOf();
+    window.cancelAnimationFrame(settled.current);
+    // For 200 ms and 12 frames: the rows are measured frame by frame, and a slow page draws few in that time.
+    const until = performance.now() + 200;
+    let frames = 12;
+    const next = () => {
+      frames -= 1;
+      if (frames > 0 || performance.now() < until) settled.current = window.requestAnimationFrame(next);
+      else settling.current = null;
+    };
+    settled.current = window.requestAnimationFrame(next);
   };
   // Whether the focused row is in view, read as it takes the focus and as anything scrolls: once the width has changed,
   // it is too late to ask. A row the person has scrolled away from is left there.
@@ -289,6 +312,8 @@ export function Table<R, K extends string>({
     const row = document.activeElement?.closest<HTMLElement>('.datum-table-body > [role="row"]');
     const table = ref.current;
     if (!row || !table?.contains(row)) { focusSeen.current = false; return; }
+    // A scroll's event can come once a new width has moved the rows, and before that width is answered: what was so stays.
+    if (width.current > 0 && table.clientWidth !== width.current) return;
     const box = row.getBoundingClientRect();
     let top = 0;
     let bottom = window.innerHeight;
@@ -319,6 +344,7 @@ export function Table<R, K extends string>({
     } else if (focus) focusRowInView(element);
     else element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (focus && view.slices) settle(id);
+    if (focus) readFocusSeen();
     view.update();
     return true;
   };
@@ -390,7 +416,7 @@ export function Table<R, K extends string>({
 
   // Which side the columns go on past the pane's edge. When a column leaves or comes back with the focus in it, the
   // focus goes to its row, or to another heading, before the browser drops it.
-  useSideways(ref, head, fit, () => {
+  useSideways(ref, head, fit, (resized) => {
     const active = document.activeElement;
     // A new width makes the rows taller or shorter: the focused one stays in view if it was.
     const now = ref.current?.clientWidth ?? 0;
@@ -399,8 +425,10 @@ export function Table<R, K extends string>({
     const held = changed && focusSeen.current && view.slices ? active?.closest<HTMLElement>('.datum-table-body > [role="row"]') : null;
     const key = held && ref.current?.contains(held) ? keyOfRow(held) : undefined;
     if (held && key && !displacedFrom(held)) {
-      settle(key);
       held.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      settle(key);
+      // Before the paint that follows, or it shows the row alone, with none drawn round it.
+      view.update(resized);
     }
     if (!(active instanceof HTMLElement) || !ref.current?.contains(active) || !isAway(active)) return;
     const row = active.closest<HTMLElement>('.datum-table-body [role="row"]');

@@ -124,8 +124,11 @@ export type RowWindow = {
   slices: RowSlice[] | null;
   /** The height, in pixels, of rows [start, end). */
   span: (start: number, end: number) => number;
-  /** Reads the view again, after something scrolled the list: renders the rows now in view. */
-  update: () => void;
+  /**
+   * Reads the view again, after something scrolled the list: renders the rows now in view. `now` renders them before
+   * it returns, for a ResizeObserver, after which the browser paints; not from an effect.
+   */
+  update: (now?: boolean) => void;
 };
 
 /** The rows in view of a list that renders only those (decisions/0043). */
@@ -264,6 +267,6 @@ export function useRowWindow({ list, keys, attribute, rows: found, keep, ancesto
   });
 
   const span = useCallback((start: number, end: number) => (offsets ? offsets[end]! - offsets[start]! : 0), [offsets]);
-  const update = useCallback(() => read(false), [read]);
+  const update = useCallback((now = false) => read(now), [read]);
   return { slices, span, update };
 }

@@ -83,7 +83,7 @@ const ROOM = 6;
  * not there while they fit. `data-pinned` says the name column stays, which it does where another column has room
  * beside it, and `--datum-table-pin-size` is its width, so a control brought into view stops clear of it.
  */
-export function useSideways(table: RefObject<HTMLTableElement | null>, head: RefObject<HTMLTableSectionElement | null>, fit: TableFit, onStep: () => void) {
+export function useSideways(table: RefObject<HTMLTableElement | null>, head: RefObject<HTMLTableSectionElement | null>, fit: TableFit, onStep: (resized: boolean) => void) {
   const seen = useRef<{ pane: Element; at: number } | null>(null);
   const step = useRef(onStep);
   step.current = onStep;
@@ -120,7 +120,7 @@ export function useSideways(table: RefObject<HTMLTableElement | null>, head: Ref
   }, [table, head]);
 
   // New columns can take the focused one away at the same width.
-  useLayoutEffect(() => { measure(); step.current(); }, [measure, fit]);
+  useLayoutEffect(() => { measure(); step.current(false); }, [measure, fit]);
   useLayoutEffect(() => {
     const element = table.current;
     const heading = head.current;
@@ -134,7 +134,7 @@ export function useSideways(table: RefObject<HTMLTableElement | null>, head: Ref
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => { measure(); step.current(); });
+      observer = new ResizeObserver(() => { measure(); step.current(true); });
       observer.observe(heading);
       observer.observe(paneOf(element));
     }
