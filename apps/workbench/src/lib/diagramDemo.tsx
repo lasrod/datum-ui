@@ -331,13 +331,16 @@ const EVIDENCE_PATHS: Record<string, string> = {
 
 type EvidenceRow = { id: string; ident: string; name: string; supports: string; path: string };
 
-/** The evidence register's columns, in the language shown. A web address in Location is a link (F2 from its row). */
+/**
+ * The evidence register's columns, in the language shown. A web address in Location is a link (F2 from its row).
+ * In a narrow dock the location leaves; the columns that sort stay (decisions/0096).
+ */
 function evidenceColumns(w: (typeof WORDS)['en'] | (typeof WORDS)['ja'], onOpen: (href: string) => void): TableColumn<EvidenceRow>[] {
   return [
     { id: 'ident', header: w.ident, cell: (r) => r.ident, width: '4.5rem', sortable: true, className: 'datum-mono' },
     { id: 'name', header: w.evidenceName, cell: (r) => r.name, share: 2, minWidth: '8rem', sortable: true, rowHeader: true },
     { id: 'supports', header: w.supports, cell: (r) => r.supports, width: '6rem', sortable: true, className: 'datum-mono' },
-    { id: 'path', header: w.location, cell: (r) => <ExternalLink href={r.path} mono opensLabel={w.opens} onOpen={onOpen} />, minWidth: '8rem', truncate: true, links: true },
+    { id: 'path', header: w.location, cell: (r) => <ExternalLink href={r.path} mono opensLabel={w.opens} onOpen={onOpen} />, minWidth: '8rem', leaves: 1, truncate: true, links: true },
   ];
 }
 

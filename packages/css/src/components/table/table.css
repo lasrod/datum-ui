@@ -130,6 +130,33 @@
  * list row and the rule unless set, so a page whose group headings wrap sets it on each body, as React does.
  * Windowed, a body holds its own spacers, and bodies wholly out of view are one body of one spacer, with
  * aria-hidden.
+ *
+ * Columns that do not fit (#426, decisions/0096). The least important leave first, and their values go to a second line
+ * under the row's name. The table says the widths at which they leave, in whole rem from 12 to 96, the widest first
+ * (data-below), and the tracks that remain below each (--datum-table-columns-<rem>); the heading and the cells of a
+ * column carry its own width, and so does its value in the second line. The width is what the columns up to and
+ * including it need: their minimums, 1rem between two and 1.5rem at the edges, rounded up. table-steps.css has the
+ * container queries, which take literal widths only, so no script and no page CSS is needed. The page holds each value
+ * twice and draws, and reads, one:
+ *
+ *   <table class="datum-table" role="grid" aria-label="Evidence" data-below="27"
+ *          style="--datum-table-columns: 5rem minmax(12rem, 2fr) 6.5rem; --datum-table-columns-27: 5rem minmax(12rem, 2fr)">
+ *     … <th class="datum-table-heading" role="columnheader" data-pin>Name</th>
+ *       <th class="datum-table-heading" role="columnheader" data-below="27">Updated</th> …
+ *     … <th class="datum-table-cell" role="rowheader" scope="row" data-pin><span class="datum-table-cell-text">Brake test
+ *         report</span><span class="datum-table-second"><span class="datum-table-value" data-below="27"><span
+ *         class="datum-visually-hidden">Updated: </span><span class="datum-table-value-text">2026-12-03</span></span></span></th>
+ *       <td class="datum-table-cell" role="gridcell" data-below="27"><span class="datum-table-cell-text">2026-12-03</span></td> …
+ *
+ * A table with data-below, or with groups, takes its pane's width and gives it none: a pane sized by its content needs
+ * a width of its own.
+ *
+ * Where what remains still does not fit, the pane scrolls sideways. The page then says on the table which side its
+ * columns go on past the pane's edge, as React does: data-more="end", "start end" or "start", and not at all while they
+ * fit. A chevron in the heading row says that more lie to the end. data-pinned keeps the name's column, which has
+ * data-pin on its heading and cells, in place, with a rule at its end once scrolled; leave it out where the pane has no
+ * room for another column beside it. --datum-table-pin-size is that column's width, so a link or a heading brought into
+ * view stops clear of it. A group's heading and count stay in the pane by CSS alone.
  */
 @layer datum.components {
   .datum-table {
@@ -141,6 +168,17 @@
     color: var(--datum-text-primary);
     font-size: var(--datum-type-control-size);
     line-height: var(--datum-type-control-line-height);
+  }
+
+  /* The container its columns leave by, and the width a group's heading and count keep to (#426). Such a table takes its
+   * pane's width, so its rows, not the table, are as wide as the columns need. The rest size themselves as before. */
+  .datum-table:is([data-below], :has(> .datum-table-body > .datum-table-group)) {
+    container: datum-table / inline-size;
+    min-inline-size: 0;
+  }
+
+  .datum-table:is([data-below], :has(> .datum-table-body > .datum-table-group)) > :is(.datum-table-head, .datum-table-body) {
+    min-inline-size: min-content;
   }
 
   .datum-table-head {
@@ -159,7 +197,8 @@
 
   .datum-table-row {
     display: grid;
-    grid-template-columns: var(--datum-table-columns, minmax(0, 1fr));
+    /* The first is table-steps.css's: the tracks that remain once a column has left. */
+    grid-template-columns: var(--_datum-table-tracks, var(--datum-table-columns, minmax(0, 1fr)));
     column-gap: var(--datum-space-16);
     align-items: start;
     padding-inline: var(--datum-space-12);
@@ -176,6 +215,7 @@
   /* Rows that wrap are where a rule is information: it says which cells are one record.
    * The later row owns it, so it is never doubled. A row after a spacer is a later row too. */
   .datum-table-body > :is(.datum-table-row:not(.datum-table-group), .datum-table-spacer) + .datum-table-row {
+    --_datum-table-rule: var(--datum-stroke-structural);
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
   }
 
@@ -191,7 +231,8 @@
    * surface covers those records. A group with no records has no rule under it: the next group's row owns that one. */
   .datum-table-group {
     position: sticky;
-    z-index: 1;
+    /* Over a pinned cell and a record's focus ring, which are layers of the same body (#426). */
+    z-index: 3;
     inset-block-start: var(--datum-table-head-size, calc(var(--datum-list-row-height) + var(--datum-stroke-structural)));
     background: var(--datum-surface-panel);
   }
@@ -229,6 +270,12 @@
    * row's end. A long heading wraps as a cell does, and the count keeps its line. */
   .datum-table-group-heading {
     grid-column: 1 / -1;
+    /* As wide as the pane, and in it: under a sideways scroll the heading and its count stay in view (#426). */
+    position: sticky;
+    inset-inline-start: var(--datum-space-12);
+    inline-size: calc(100cqi - 2 * var(--datum-space-12));
+    max-inline-size: 100%;
+    box-sizing: border-box;
     display: flex;
     justify-content: space-between;
     gap: var(--datum-space-16);
@@ -258,6 +305,80 @@
     font-weight: var(--datum-font-weight-regular);
     font-variant-numeric: tabular-nums;
     unicode-bidi: plaintext;
+  }
+
+  /* The values of the columns that have left (#426): a second line under the row's name, in the quiet metadata type,
+   * which wraps between values and then within one. It is empty, and takes no room, while every column is there. */
+  .datum-table-cell:has(> .datum-table-second) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .datum-table-cell:has(> .datum-table-second) > .datum-table-cell-text {
+    flex-basis: 0;
+  }
+
+  .datum-table-second {
+    /* The hidden labels are placed from here, inside the row. */
+    position: relative;
+    flex: 0 0 100%;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--datum-space-12);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    color: var(--datum-text-secondary);
+    font-family: var(--datum-font-family-ui);
+    font-size: var(--datum-type-metadata-size);
+    line-height: var(--datum-type-metadata-line-height);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* After an icon the second line starts where the name does. */
+  .datum-table-cell > :not(.datum-table-cell-text) ~ .datum-table-second {
+    padding-inline-start: calc(var(--datum-icon-size-small) + var(--datum-space-8));
+  }
+
+  /* Links on two lines are 24px apart from middle to middle, so each can be pressed (WCAG 2.5.8). */
+  .datum-table-second:has(:is(a, button)) {
+    row-gap: var(--datum-space-8);
+  }
+
+  .datum-table-value {
+    display: inline-flex;
+    gap: var(--datum-space-4);
+    min-inline-size: 0;
+  }
+
+  .datum-table-value[data-below] {
+    display: none;
+  }
+
+  .datum-table-value-text {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-break: strict;
+  }
+
+  .datum-table-value-text:lang(ja) {
+    word-break: auto-phrase;
+  }
+
+  .datum-table-value[data-align="end"] > .datum-table-value-text {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  .datum-table-value .datum-status {
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .datum-table-value > svg {
+    flex: none;
+    inline-size: var(--datum-icon-size-small);
+    block-size: var(--datum-icon-size-small);
   }
 
   /* Stands for rows the body does not render: their height, and nothing else. Never the
@@ -594,6 +715,146 @@
     box-shadow: inset calc(-1 * (var(--datum-focus-width) + var(--datum-stroke-active))) 0 0 var(--datum-selection-indicator);
   }
 
+  /* A sideways scroll (#426): data-more says which side the columns go on past the pane's edge. Each body is a layer
+   * under the heading row's, and in it the name's cell is over the cells that pass under it, the focused row's ring
+   * over that, and a group's row over both. */
+  .datum-table[data-more] > .datum-table-body {
+    isolation: isolate;
+  }
+
+  .datum-table[data-more] > .datum-table-body > .datum-table-row:not(.datum-table-group) {
+    position: relative;
+  }
+
+  .datum-table[data-more] > .datum-table-body > .datum-table-row:not(.datum-table-group):focus-visible {
+    outline: none;
+  }
+
+  /* The ring over the pinned cell, on the row's border box as the outline was, its rule included. */
+  .datum-table[data-more] > .datum-table-body > .datum-table-row:not(.datum-table-group):focus-visible::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: calc(-1 * var(--_datum-table-rule, 0px)) 0 0;
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+    pointer-events: none;
+  }
+
+  /* The name's column stays at the pane's start. Its box reaches the pane's edge, so its text keeps the row's 12px, and
+   * has the row's own surface, which the cells that pass under it do not show through. */
+  .datum-table[data-pinned] .datum-table-row {
+    --_datum-table-row-surface: var(--datum-surface-panel);
+  }
+
+  .datum-table[data-pinned] > .datum-table-body > .datum-table-row:not([aria-selected="true"], .datum-table-empty):hover {
+    --_datum-table-row-surface: var(--datum-surface-hover);
+  }
+
+  .datum-table[data-pinned] > .datum-table-body > .datum-table-row[aria-selected="true"] {
+    --_datum-table-row-surface: var(--datum-selection-surface);
+  }
+
+  .datum-table[data-pinned] .datum-table-row > [data-pin] {
+    position: sticky;
+    z-index: 1;
+    inset-inline-start: 0;
+    align-self: stretch;
+    margin-inline-start: calc(-1 * var(--datum-space-12));
+    padding-inline-start: var(--datum-space-12);
+    background: var(--_datum-table-row-surface);
+  }
+
+  .datum-table[data-pinned] .datum-table-cell[data-pin] {
+    align-content: start;
+  }
+
+  /* First lines stay level where another heading wraps. */
+  .datum-table[data-pinned] .datum-table-heading[data-pin] {
+    align-items: start;
+  }
+
+  /* Scrolled: one rule at its end, where the others pass under it. */
+  .datum-table[data-pinned][data-more~="start"] .datum-table-row > [data-pin]::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(-1 * var(--datum-stroke-structural));
+    border-inline-end: var(--datum-stroke-structural) solid var(--datum-line-divider);
+    pointer-events: none;
+  }
+
+  /* The row's start, with its selected edge and the start of its ring, has gone past the pane's edge, or is under this
+   * cell where the name comes first: the cell draws them. */
+  .datum-table[data-pinned] > .datum-table-body > .datum-table-row[aria-selected="true"] > [data-pin]:first-child::before,
+  .datum-table[data-pinned][data-more~="start"] > .datum-table-body > .datum-table-row:is([aria-selected="true"], :focus-visible) > [data-pin]::before,
+  .datum-table[data-more~="start"] .datum-table-group:focus-visible > .datum-table-group-heading::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-inline-start: var(--datum-stroke-active) solid var(--datum-selection-indicator);
+    pointer-events: none;
+  }
+
+  .datum-table[data-pinned][data-more~="start"] > .datum-table-body > .datum-table-row:focus-visible > [data-pin]::before {
+    border-inline-start: var(--datum-focus-width) solid var(--datum-focus-ring);
+  }
+
+  .datum-table[data-more~="start"] .datum-table-group:focus-visible > .datum-table-group-heading::before {
+    inset-inline-start: calc(-1 * var(--datum-space-12));
+    border-inline-start: var(--datum-focus-width) solid var(--datum-focus-ring);
+  }
+
+  /* Selected and focused: the edge just inside the ring. */
+  .datum-table[data-pinned] > .datum-table-body > .datum-table-row[aria-selected="true"]:focus-visible > [data-pin]:first-child::before,
+  .datum-table[data-pinned][data-more~="start"] > .datum-table-body > .datum-table-row[aria-selected="true"]:focus-visible > [data-pin]::before {
+    border-inline-start: var(--datum-focus-width) solid var(--datum-focus-ring);
+    inline-size: var(--datum-stroke-active);
+    background: var(--datum-selection-indicator);
+  }
+
+  /* More columns lie to the end: a chevron at the pane's edge in the heading row, over the heading that is cut there.
+   * On the headings' first line. The first is its ground, the second Lucide's chevron-right, under the ISC licence quoted in toggletip.css. */
+  .datum-table[data-more~="end"] > .datum-table-head::before,
+  .datum-table[data-more~="end"] > .datum-table-head::after {
+    --_datum-table-sign: calc(var(--datum-icon-size-small) + 2 * var(--datum-space-4));
+    --_datum-table-head-row: calc(var(--datum-table-head-size, calc(var(--datum-list-row-height) + var(--datum-stroke-structural))) - var(--datum-stroke-structural));
+    content: "";
+    display: block;
+    position: sticky;
+    z-index: 2;
+    inset-inline-end: 0;
+    inline-size: var(--_datum-table-sign);
+    block-size: var(--_datum-table-head-row);
+    margin-inline-start: auto;
+    background: var(--datum-surface-panel);
+    pointer-events: none;
+  }
+
+  .datum-table[data-more~="end"] > .datum-table-head::before {
+    margin-block-end: calc(-1 * var(--_datum-table-head-row));
+  }
+
+  .datum-table[data-more~="end"] > .datum-table-head::after {
+    margin-block-start: calc(-1 * var(--_datum-table-head-row));
+    background: var(--datum-text-secondary);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") 50% calc((var(--datum-list-row-height) - var(--datum-icon-size-small)) / 2) / var(--datum-icon-size-small) no-repeat;
+  }
+
+  .datum-table[data-more~="end"]:dir(rtl) > .datum-table-head::after {
+    scale: -1 1;
+  }
+
+  /* A heading, or a link in a cell, that takes the focus stops clear of the name's column and of the chevron. */
+  .datum-table[data-more] :is(.datum-table-heading > .datum-table-sort, .datum-table-cell :is(a, button), .datum-table-cell[data-truncate]) {
+    scroll-margin-inline-end: calc(var(--datum-icon-size-small) + 2 * var(--datum-space-4));
+  }
+
+  .datum-table[data-pinned] :is(.datum-table-heading:not([data-pin]) > .datum-table-sort, .datum-table-cell:not([data-pin]) :is(a, button), .datum-table-cell[data-truncate]:not([data-pin])) {
+    scroll-margin-inline-start: var(--datum-table-pin-size, 0px);
+  }
+
   /* Unavailable (#298): the list's unavailable look, after the selected text so it holds there too. What a cell
    * draws in a quieter colour, an icon, a list's mark or meta, takes the row's. Links and references keep theirs:
    * they still open what they name. */
@@ -601,7 +862,7 @@
     color: var(--datum-text-disabled);
   }
 
-  .datum-table-row[aria-disabled="true"] :is(.datum-table-cell > svg, .datum-table-list-mark, .datum-meta) {
+  .datum-table-row[aria-disabled="true"] :is(.datum-table-cell > svg, .datum-table-list-mark, .datum-meta, .datum-table-second) {
     color: inherit;
   }
 
@@ -615,6 +876,12 @@
 
   .datum-table-empty > .datum-table-cell {
     grid-column: 1 / -1;
+  }
+
+  .datum-table[data-more] .datum-table-empty > .datum-table-cell {
+    position: sticky;
+    inset-inline-start: var(--datum-space-12);
+    justify-self: start;
   }
 
   @media (forced-colors: active) {
@@ -634,6 +901,42 @@
 
     .datum-table-list-item:has(> .datum-reference[aria-current="true"])::before {
       border-inline-start-color: Highlight;
+    }
+
+    /* The outlines a pinned cell would cover are drawn over it, and their start on it (#426). */
+    .datum-table[data-more] > .datum-table-body > .datum-table-row[aria-selected="true"] {
+      outline: none;
+    }
+
+    .datum-table[data-more] > .datum-table-body > .datum-table-row[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      inset: calc(-1 * var(--_datum-table-rule, 0px)) 0 0;
+      outline: var(--datum-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--datum-focus-width));
+      pointer-events: none;
+    }
+
+    .datum-table[data-more] > .datum-table-body > .datum-table-row[aria-selected="true"]:focus-visible::after {
+      outline: 4px double CanvasText;
+      outline-offset: -4px;
+    }
+
+    .datum-table[data-pinned][data-more~="start"] > .datum-table-body > .datum-table-row[aria-selected="true"] > [data-pin]::before {
+      border-inline-start: var(--datum-focus-width) solid Highlight;
+    }
+
+    .datum-table[data-pinned][data-more~="start"] > .datum-table-body > .datum-table-row[aria-selected="true"]:focus-visible > [data-pin]::before {
+      inline-size: 0;
+      border-inline-start: 4px double CanvasText;
+      background: none;
+    }
+
+    /* A background is the page's own colour here, and a mask would show nothing. */
+    .datum-table[data-more~="end"] > .datum-table-head::after {
+      forced-color-adjust: none;
+      background: CanvasText;
     }
   }
 }

@@ -81,8 +81,10 @@ By component. An item here is a gap, not a fault: build it when a product needs 
 - **Table** (`decisions/0029`, `decisions/0069`, `decisions/0071`): selecting several rows, resizing and reordering
   columns, a control in a cell with a key to reach it, editing, typeahead, a loading state, and cutting a path at its
   start or middle. A list in a cell is all in its row's name; a shorter one was raised in #261. A row that becomes unavailable with the focus on it does not say so.
-  Rows in groups (`decisions/0095`): folding a group is not built; and where the region is narrower than the columns'
-  minimums, a group's heading and count scroll sideways with the table, so the count can be out of view (#426).
+  Rows in groups (`decisions/0095`): folding a group is not built. Columns that do not fit (`decisions/0096`): the table
+  offers no sort by a column that has left, so the product does, or the column stays. In forced colours the sorted heading's arrow is not drawn.
+  As columns leave a long table, its focused row is held in view for about 200 ms; a scroll of the page round the
+  table's own pane in that time, by touch or the scrollbar, is not told apart, and can be undone.
 - **Toggletip** (`decisions/0036`, `decisions/0041`): after a label that wraps, its mark takes a line of its own, except
   in a section's title. Beside a mark at a dock's end, its text can cross into the next dock.
 - **Tree** (`decisions/0019`, `decisions/0043`): selecting several, drag and drop, and renaming in the row. Find in page
@@ -112,6 +114,7 @@ status page lists these as pending for each component; #63 holds the work.
 | Arabic or Hebrew text | The checks lay out English and Japanese right to left. A `Select`'s Arabic list is checked; runs in other parts, and icons that point, are not |
 | Find and its results | No screen reader has read the search field, a manual list, `more` or a `<mark>`; and no real Japanese input method or Android keyboard has typed in it (`decisions/0093`) |
 | A table's rows in groups | No screen reader has read a group's row or its row group: steps 14 to 17 of the table's script (`decisions/0095`) |
+| A table whose columns have left, or that scrolls sideways | No screen reader has read the second line, and no touch device has scrolled it: steps 18 to 20 of the table's script (`decisions/0096`) |
 | Real operators | Whether a dock that scrolls suits long telemetry (`decisions/0008`) |
 
 ## The repository

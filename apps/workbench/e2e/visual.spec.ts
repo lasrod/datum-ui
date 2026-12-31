@@ -85,6 +85,9 @@ const blocks: Array<View & { title: string }> = [
   // Taller than the others: the whole block is in the window, so the image holds it.
   { page: 'components', title: 'Table, rows in groups', height: 2200 },
   { page: 'components', title: 'Table, rows in groups', theme: 'light', density: 'touch', locale: 'ja', height: 3200 },
+  // Columns that do not fit (#426): one table at three widths and at 200 % zoom, and the sideways scroll at rest.
+  { page: 'components', title: 'Table, columns that do not fit', height: 3000 },
+  { page: 'components', title: 'Table, columns that do not fit', theme: 'light', density: 'touch', locale: 'ja', height: 4300 },
   // A multi-line field in every state, short, past its limit, with a mark and a hint, invalid, and a label |
   // field grid (#50). Taller than 1000px at touch density.
   { page: 'components', title: 'Multi-line field', height: 1600 },

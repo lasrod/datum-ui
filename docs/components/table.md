@@ -14,6 +14,9 @@ use a list; for a hierarchy, a tree; for one object's properties, a property gri
 - With rows in groups (`decisions/0095`): a `.datum-table-body` per group, named by its first row, a
   `.datum-table-row.datum-table-group` whose one `.datum-table-group-heading` (`role="rowheader"`, across the columns)
   holds `.datum-table-group-text` and `.datum-table-group-count`.
+- For columns that do not fit (`decisions/0096`): `data-below` on the table, and on the headings, cells and values of the
+  columns that leave; `data-pin` on the name's heading and cells; and in the name's cell `.datum-table-second`, with a
+  `.datum-table-value` for each such column: its heading in hidden text, and `.datum-table-value-text`.
 - `.datum-table-cell`: a `role="gridcell"`, or the `role="rowheader"` that names the record, with its text in
   `.datum-table-cell-text`.
 - In a cell: links (`external-link.css`), a toggletip's mark, or a `.datum-table-list` of `.datum-table-list-item`s,
@@ -50,13 +53,20 @@ rows in view is [Long lists](../component-contract.md#long-lists). Its own:
   regular and secondary at the row's end. No hover and no selected look: it is never selected. Focused, it has the
   row's ring. It sticks under the heading row while its group scrolls, with the rule under it; a group with no
   records is its row alone.
+- **Narrow** (`data-below`, `decisions/0096`, #426): below each width a column's heading and cells go and its values stand
+  in the second line, in the metadata type and `text.secondary`, on the selected surface too.
+- **Scrolled sideways** (`data-more`, `data-pinned`): the name's column stays, with the row's own surface and a rule at its
+  end, and a chevron in the heading row while more columns lie to the end. A selected row's edge and the start of a
+  focus ring stay at the pane's start.
 - **Forced colours:** a selected row keeps an outline; an unavailable row is `GrayText`.
 
 The Table block on the Components page shows the rows' matrix and a long table with the stress fixture; "Table,
 several links in a cell", "Table, a (?) on every row" and "Table, a list in a cell" show what a cell may hold;
 "Table, a row that is unavailable" shows its matrix beside an available row's, and a live table; "Table, rows in
 groups" shows a group's row in each state, a group with none and a heading that wraps, and 3,000 rows in 60 groups
-with the stress fixture. The away-goal dialog on the Compositions page lists goals cited already, and "Work units in
+with the stress fixture; "Table, columns that do not fit" shows one table at three widths and at 200 % zoom, then the
+sideways scroll, in groups too, and a link that leaves, and 3,000 rows with the stress fixture. The Diagram workspace's
+evidence register lets its location and what it supports leave. The away-goal dialog on the Compositions page lists goals cited already, and "Work units in
 groups" there holds a register in groups beside its selected record.
 
 ## Keyboard
@@ -77,6 +87,9 @@ The APG grid, as rows: one Tab stop, and selection follows the focus.
 | Escape (row) | Closes a tooltip that shows, a reason too, and goes no further |
 | ↑ ↓, Home, End, PageUp, PageDown (rows in groups) | Through every row of every group; onto a group's row they move the focus and leave the selection |
 | Space, Enter (a group's row) | Nothing, and they go no further |
+| ← → (row, where the table scrolls sideways) | Scroll the pane, as the browser does |
+
+A heading whose column has left is passed over, and so are its links: F2 goes to the link in the second line.
 
 The Tab stop is the focused row while the focus is in the table, else the selected row, else the first, which in
 groups is the first group's row; an empty table's is its first sortable heading. When the focused row goes, the focus goes to the nearest row that remains,
@@ -97,6 +110,8 @@ never to the page's body, and only when it was in the table. A focused record th
 - **Rows in groups** (`decisions/0095`): each group is a row group named by its heading and count; its first row is
   a row with one row header across the columns (`aria-colspan`), with no `aria-selected`. The arrows stop on it, so
   focus mode reads the heading once at the boundary and reaches a group with no records.
+- **Columns that have left** (`decisions/0096`): each value is read once, in its cell or in the row's header after its
+  heading's name ("Brake test report Kind: Test report Updated: 2026-12-03"). No `aria-colcount`.
 - **A list in a cell:** a list a screen reader counts; a mark that means something is read by its meaning. Each
   reference is described by its item's marks and text, so moving along the references reads each item whole (#322).
   A stacked item (#330) changes the layout only: the reading order and the names stay.
@@ -109,7 +124,8 @@ never to the page's body, and only when it was in the table. A focused record th
   Rows in groups: `TableGroups.test.tsx` in jsdom, and the "table groups" checks of `table.checks.mjs` for the
   structure, the keys, the stuck row, right to left, forced colours, 3,000 rows in 60 groups, and Chromium's
   accessibility tree (a named row group per group).
-  `vanilla.mjs` checks the plain-HTML row, and `table-groups.html`. No real screen reader
+  Columns that do not fit: `TableFit.test.tsx`, and the "table fit" checks of `table.checks.mjs`.
+  `vanilla.mjs` checks the plain-HTML row, `table-groups.html` and `table-columns.html`. No real screen reader
   has heard it ([screen-reader-passes.md](../screen-reader-passes.md)). Open in `docs/backlog.md`: NVDA and VoiceOver
   on row focus and sorting, WebKit; multiple selection, resizing and reordering columns, a cell that holds a control,
   editing, a loading state; a `Table` row a context menu is opened on is not marked; a row that becomes unavailable
@@ -161,6 +177,26 @@ Rows in groups (`decisions/0095`) are a body per group, and need no script to st
 A page whose column headings or group headings wrap sets `--datum-table-head-size` on the table and
 `--datum-table-group-size` on each body, as that page does, so a record brought into view stops below both.
 
+Columns that do not fit (`decisions/0096`) leave by the stylesheet alone. For each step the table names a width in whole
+rem, from 12 to 96, and the tracks that remain below it; the column's heading, its cells and its value carry the width.
+The width is what the columns up to and including that one need: their minimums, 1rem between two and 1.5rem at the
+edges, rounded up. Here 5 + 12 + 6.5 + 2 + 1.5 = 27:
+
+```html
+<table class="datum-table" role="grid" aria-label="Evidence" data-below="27"
+       style="--datum-table-columns: 5rem minmax(12rem, 2fr) 6.5rem; --datum-table-columns-27: 5rem minmax(12rem, 2fr)">
+  …
+  <th class="datum-table-heading" role="columnheader" data-below="27">Updated</th>
+  …
+  <th class="datum-table-cell" role="rowheader" scope="row" data-pin><span class="datum-table-cell-text">Brake test
+    report</span><span class="datum-table-second"><span class="datum-table-value" data-below="27"><span
+    class="datum-visually-hidden">Updated: </span><span class="datum-table-value-text">2026-12-03</span></span></span></th>
+  <td class="datum-table-cell" role="gridcell" data-below="27"><span class="datum-table-cell-text">2026-12-03</span></td>
+```
+
+`packages/css/examples/table-columns.html` has three steps, and the script that sets `data-more` and `data-pinned` for a
+sideways scroll. Without that script the region still scrolls, with no chevron and with the name scrolling away.
+
 ## React
 
 `Table`, `TableList` and `TableListItem`, from `@assurance-forge/datum-react`:
@@ -169,7 +205,8 @@ A page whose column headings or group headings wrap sets `--datum-table-head-siz
 | --- | --- |
 | `label`, `rows`, `getRowId` | The grid's name; the rows, in the order shown; each row's key |
 | `groups` | In place of `rows`: `{ id, heading, count?, rows }` each, in the order shown. A group with no rows is kept |
-| `columns` | Each with `id`, `header`, `cell`, `icon`, `width`, `share`, `minWidth`, `align`, `truncate`, `sortable`, `rowHeader`, `links` |
+| `columns` | Each with `id`, `header`, `cell`, `icon`, `width`, `share`, `minWidth`, `leaves`, `align`, `truncate`, `sortable`, `rowHeader`, `links` |
+| `columns[].leaves` | The column may leave when they do not fit, the highest number first; its value goes under the row's name. Not a `sortable` one, unless the same sort is offered outside the table |
 | `selected`, `onSelect` | The selected row, kept by the product |
 | `sort`, `onSortChange`, `sortedLabel` | The sorted column and direction; a heading chosen; the words said (copy) |
 | `onAction`, `actionHint` | Enter or a double click on a row, and the words that say so (copy) |
@@ -190,6 +227,7 @@ A page whose column headings or group headings wrap sets `--datum-table-head-siz
 
 ## Records
 
+- `decisions/0096`: columns that do not fit leave for a second line, and what remains scrolls sideways (#426).
 - `decisions/0095`: a table's rows in groups, each under a row of its own, in one grid (#425).
 - `decisions/0071`: a table row that is unavailable says why, and stays selectable (#298).
 - `decisions/0069`: a list in a table cell, and the item the product has selected (#261).

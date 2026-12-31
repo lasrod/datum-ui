@@ -14,8 +14,18 @@ break the contract, and this file says how to migrate. See
   group; a group's row takes the focus and is never selected; a group with no records is kept. Past 200 rows only
   those in view are rendered, as before. Plain HTML: `packages/css/examples/table-groups.html`. No screen reader has
   read it (#63).
+- A column's `leaves` in `Table`: when the columns do not fit, the highest number leaves first, and its values go to a
+  second line under the row's name, each with its heading for a screen reader (#426, `decisions/0096`). At 200 % zoom too.
+  By the stylesheet alone, so plain HTML has it: `packages/css/examples/table-columns.html`. No screen reader has read it
+  (#63).
 - `MenuItem`'s `count`: a number at the item's end, in one column with the others, and part of the item's name (#428).
 - `Submenu`'s `unavailable` and `reason`: it keeps its place, opens nothing and says why, as an unavailable `MenuItem` does (#428).
+
+### Changed
+
+- Every `Table` that still does not fit its pane keeps the `rowHeader` column in place as it scrolls sideways, with a rule
+  at its end, and shows a chevron in the heading row while more columns lie that way (#426). Before, a scrollbar was the
+  only sign. There is nothing to change in a product. The focused row's ring is then drawn by `::after`, not by `outline`.
 
 ### Fixed
 

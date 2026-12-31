@@ -1,0 +1,434 @@
+/* The widths at which a table's columns leave (#426, decisions/0096), one step for every whole rem from 12 to 96.
+ *
+ * A container query compares with a literal width and cannot read a custom property, so each width a table may name in
+ * its data-below has its query here. Below the width the heading and the cells of the columns with that width go, their
+ * values in the second line come, and the rows take the tracks that remain. The widest is first, so the narrowest step
+ * that holds has the last word on the tracks. How a table names them is in table.css. scripts/table-steps.test.mjs holds
+ * this list to the widths React uses. */
+@layer datum.components {
+  @container datum-table (inline-size < 96rem) {
+    .datum-table[data-below~="96"] > * { --_datum-table-tracks: var(--datum-table-columns-96); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="96"] { display: none; }
+    .datum-table-value[data-below="96"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 95rem) {
+    .datum-table[data-below~="95"] > * { --_datum-table-tracks: var(--datum-table-columns-95); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="95"] { display: none; }
+    .datum-table-value[data-below="95"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 94rem) {
+    .datum-table[data-below~="94"] > * { --_datum-table-tracks: var(--datum-table-columns-94); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="94"] { display: none; }
+    .datum-table-value[data-below="94"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 93rem) {
+    .datum-table[data-below~="93"] > * { --_datum-table-tracks: var(--datum-table-columns-93); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="93"] { display: none; }
+    .datum-table-value[data-below="93"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 92rem) {
+    .datum-table[data-below~="92"] > * { --_datum-table-tracks: var(--datum-table-columns-92); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="92"] { display: none; }
+    .datum-table-value[data-below="92"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 91rem) {
+    .datum-table[data-below~="91"] > * { --_datum-table-tracks: var(--datum-table-columns-91); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="91"] { display: none; }
+    .datum-table-value[data-below="91"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 90rem) {
+    .datum-table[data-below~="90"] > * { --_datum-table-tracks: var(--datum-table-columns-90); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="90"] { display: none; }
+    .datum-table-value[data-below="90"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 89rem) {
+    .datum-table[data-below~="89"] > * { --_datum-table-tracks: var(--datum-table-columns-89); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="89"] { display: none; }
+    .datum-table-value[data-below="89"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 88rem) {
+    .datum-table[data-below~="88"] > * { --_datum-table-tracks: var(--datum-table-columns-88); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="88"] { display: none; }
+    .datum-table-value[data-below="88"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 87rem) {
+    .datum-table[data-below~="87"] > * { --_datum-table-tracks: var(--datum-table-columns-87); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="87"] { display: none; }
+    .datum-table-value[data-below="87"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 86rem) {
+    .datum-table[data-below~="86"] > * { --_datum-table-tracks: var(--datum-table-columns-86); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="86"] { display: none; }
+    .datum-table-value[data-below="86"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 85rem) {
+    .datum-table[data-below~="85"] > * { --_datum-table-tracks: var(--datum-table-columns-85); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="85"] { display: none; }
+    .datum-table-value[data-below="85"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 84rem) {
+    .datum-table[data-below~="84"] > * { --_datum-table-tracks: var(--datum-table-columns-84); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="84"] { display: none; }
+    .datum-table-value[data-below="84"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 83rem) {
+    .datum-table[data-below~="83"] > * { --_datum-table-tracks: var(--datum-table-columns-83); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="83"] { display: none; }
+    .datum-table-value[data-below="83"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 82rem) {
+    .datum-table[data-below~="82"] > * { --_datum-table-tracks: var(--datum-table-columns-82); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="82"] { display: none; }
+    .datum-table-value[data-below="82"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 81rem) {
+    .datum-table[data-below~="81"] > * { --_datum-table-tracks: var(--datum-table-columns-81); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="81"] { display: none; }
+    .datum-table-value[data-below="81"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 80rem) {
+    .datum-table[data-below~="80"] > * { --_datum-table-tracks: var(--datum-table-columns-80); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="80"] { display: none; }
+    .datum-table-value[data-below="80"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 79rem) {
+    .datum-table[data-below~="79"] > * { --_datum-table-tracks: var(--datum-table-columns-79); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="79"] { display: none; }
+    .datum-table-value[data-below="79"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 78rem) {
+    .datum-table[data-below~="78"] > * { --_datum-table-tracks: var(--datum-table-columns-78); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="78"] { display: none; }
+    .datum-table-value[data-below="78"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 77rem) {
+    .datum-table[data-below~="77"] > * { --_datum-table-tracks: var(--datum-table-columns-77); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="77"] { display: none; }
+    .datum-table-value[data-below="77"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 76rem) {
+    .datum-table[data-below~="76"] > * { --_datum-table-tracks: var(--datum-table-columns-76); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="76"] { display: none; }
+    .datum-table-value[data-below="76"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 75rem) {
+    .datum-table[data-below~="75"] > * { --_datum-table-tracks: var(--datum-table-columns-75); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="75"] { display: none; }
+    .datum-table-value[data-below="75"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 74rem) {
+    .datum-table[data-below~="74"] > * { --_datum-table-tracks: var(--datum-table-columns-74); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="74"] { display: none; }
+    .datum-table-value[data-below="74"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 73rem) {
+    .datum-table[data-below~="73"] > * { --_datum-table-tracks: var(--datum-table-columns-73); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="73"] { display: none; }
+    .datum-table-value[data-below="73"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 72rem) {
+    .datum-table[data-below~="72"] > * { --_datum-table-tracks: var(--datum-table-columns-72); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="72"] { display: none; }
+    .datum-table-value[data-below="72"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 71rem) {
+    .datum-table[data-below~="71"] > * { --_datum-table-tracks: var(--datum-table-columns-71); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="71"] { display: none; }
+    .datum-table-value[data-below="71"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 70rem) {
+    .datum-table[data-below~="70"] > * { --_datum-table-tracks: var(--datum-table-columns-70); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="70"] { display: none; }
+    .datum-table-value[data-below="70"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 69rem) {
+    .datum-table[data-below~="69"] > * { --_datum-table-tracks: var(--datum-table-columns-69); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="69"] { display: none; }
+    .datum-table-value[data-below="69"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 68rem) {
+    .datum-table[data-below~="68"] > * { --_datum-table-tracks: var(--datum-table-columns-68); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="68"] { display: none; }
+    .datum-table-value[data-below="68"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 67rem) {
+    .datum-table[data-below~="67"] > * { --_datum-table-tracks: var(--datum-table-columns-67); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="67"] { display: none; }
+    .datum-table-value[data-below="67"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 66rem) {
+    .datum-table[data-below~="66"] > * { --_datum-table-tracks: var(--datum-table-columns-66); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="66"] { display: none; }
+    .datum-table-value[data-below="66"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 65rem) {
+    .datum-table[data-below~="65"] > * { --_datum-table-tracks: var(--datum-table-columns-65); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="65"] { display: none; }
+    .datum-table-value[data-below="65"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 64rem) {
+    .datum-table[data-below~="64"] > * { --_datum-table-tracks: var(--datum-table-columns-64); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="64"] { display: none; }
+    .datum-table-value[data-below="64"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 63rem) {
+    .datum-table[data-below~="63"] > * { --_datum-table-tracks: var(--datum-table-columns-63); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="63"] { display: none; }
+    .datum-table-value[data-below="63"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 62rem) {
+    .datum-table[data-below~="62"] > * { --_datum-table-tracks: var(--datum-table-columns-62); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="62"] { display: none; }
+    .datum-table-value[data-below="62"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 61rem) {
+    .datum-table[data-below~="61"] > * { --_datum-table-tracks: var(--datum-table-columns-61); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="61"] { display: none; }
+    .datum-table-value[data-below="61"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 60rem) {
+    .datum-table[data-below~="60"] > * { --_datum-table-tracks: var(--datum-table-columns-60); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="60"] { display: none; }
+    .datum-table-value[data-below="60"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 59rem) {
+    .datum-table[data-below~="59"] > * { --_datum-table-tracks: var(--datum-table-columns-59); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="59"] { display: none; }
+    .datum-table-value[data-below="59"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 58rem) {
+    .datum-table[data-below~="58"] > * { --_datum-table-tracks: var(--datum-table-columns-58); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="58"] { display: none; }
+    .datum-table-value[data-below="58"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 57rem) {
+    .datum-table[data-below~="57"] > * { --_datum-table-tracks: var(--datum-table-columns-57); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="57"] { display: none; }
+    .datum-table-value[data-below="57"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 56rem) {
+    .datum-table[data-below~="56"] > * { --_datum-table-tracks: var(--datum-table-columns-56); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="56"] { display: none; }
+    .datum-table-value[data-below="56"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 55rem) {
+    .datum-table[data-below~="55"] > * { --_datum-table-tracks: var(--datum-table-columns-55); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="55"] { display: none; }
+    .datum-table-value[data-below="55"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 54rem) {
+    .datum-table[data-below~="54"] > * { --_datum-table-tracks: var(--datum-table-columns-54); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="54"] { display: none; }
+    .datum-table-value[data-below="54"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 53rem) {
+    .datum-table[data-below~="53"] > * { --_datum-table-tracks: var(--datum-table-columns-53); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="53"] { display: none; }
+    .datum-table-value[data-below="53"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 52rem) {
+    .datum-table[data-below~="52"] > * { --_datum-table-tracks: var(--datum-table-columns-52); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="52"] { display: none; }
+    .datum-table-value[data-below="52"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 51rem) {
+    .datum-table[data-below~="51"] > * { --_datum-table-tracks: var(--datum-table-columns-51); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="51"] { display: none; }
+    .datum-table-value[data-below="51"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 50rem) {
+    .datum-table[data-below~="50"] > * { --_datum-table-tracks: var(--datum-table-columns-50); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="50"] { display: none; }
+    .datum-table-value[data-below="50"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 49rem) {
+    .datum-table[data-below~="49"] > * { --_datum-table-tracks: var(--datum-table-columns-49); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="49"] { display: none; }
+    .datum-table-value[data-below="49"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 48rem) {
+    .datum-table[data-below~="48"] > * { --_datum-table-tracks: var(--datum-table-columns-48); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="48"] { display: none; }
+    .datum-table-value[data-below="48"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 47rem) {
+    .datum-table[data-below~="47"] > * { --_datum-table-tracks: var(--datum-table-columns-47); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="47"] { display: none; }
+    .datum-table-value[data-below="47"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 46rem) {
+    .datum-table[data-below~="46"] > * { --_datum-table-tracks: var(--datum-table-columns-46); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="46"] { display: none; }
+    .datum-table-value[data-below="46"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 45rem) {
+    .datum-table[data-below~="45"] > * { --_datum-table-tracks: var(--datum-table-columns-45); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="45"] { display: none; }
+    .datum-table-value[data-below="45"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 44rem) {
+    .datum-table[data-below~="44"] > * { --_datum-table-tracks: var(--datum-table-columns-44); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="44"] { display: none; }
+    .datum-table-value[data-below="44"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 43rem) {
+    .datum-table[data-below~="43"] > * { --_datum-table-tracks: var(--datum-table-columns-43); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="43"] { display: none; }
+    .datum-table-value[data-below="43"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 42rem) {
+    .datum-table[data-below~="42"] > * { --_datum-table-tracks: var(--datum-table-columns-42); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="42"] { display: none; }
+    .datum-table-value[data-below="42"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 41rem) {
+    .datum-table[data-below~="41"] > * { --_datum-table-tracks: var(--datum-table-columns-41); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="41"] { display: none; }
+    .datum-table-value[data-below="41"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 40rem) {
+    .datum-table[data-below~="40"] > * { --_datum-table-tracks: var(--datum-table-columns-40); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="40"] { display: none; }
+    .datum-table-value[data-below="40"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 39rem) {
+    .datum-table[data-below~="39"] > * { --_datum-table-tracks: var(--datum-table-columns-39); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="39"] { display: none; }
+    .datum-table-value[data-below="39"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 38rem) {
+    .datum-table[data-below~="38"] > * { --_datum-table-tracks: var(--datum-table-columns-38); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="38"] { display: none; }
+    .datum-table-value[data-below="38"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 37rem) {
+    .datum-table[data-below~="37"] > * { --_datum-table-tracks: var(--datum-table-columns-37); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="37"] { display: none; }
+    .datum-table-value[data-below="37"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 36rem) {
+    .datum-table[data-below~="36"] > * { --_datum-table-tracks: var(--datum-table-columns-36); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="36"] { display: none; }
+    .datum-table-value[data-below="36"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 35rem) {
+    .datum-table[data-below~="35"] > * { --_datum-table-tracks: var(--datum-table-columns-35); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="35"] { display: none; }
+    .datum-table-value[data-below="35"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 34rem) {
+    .datum-table[data-below~="34"] > * { --_datum-table-tracks: var(--datum-table-columns-34); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="34"] { display: none; }
+    .datum-table-value[data-below="34"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 33rem) {
+    .datum-table[data-below~="33"] > * { --_datum-table-tracks: var(--datum-table-columns-33); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="33"] { display: none; }
+    .datum-table-value[data-below="33"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 32rem) {
+    .datum-table[data-below~="32"] > * { --_datum-table-tracks: var(--datum-table-columns-32); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="32"] { display: none; }
+    .datum-table-value[data-below="32"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 31rem) {
+    .datum-table[data-below~="31"] > * { --_datum-table-tracks: var(--datum-table-columns-31); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="31"] { display: none; }
+    .datum-table-value[data-below="31"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 30rem) {
+    .datum-table[data-below~="30"] > * { --_datum-table-tracks: var(--datum-table-columns-30); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="30"] { display: none; }
+    .datum-table-value[data-below="30"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 29rem) {
+    .datum-table[data-below~="29"] > * { --_datum-table-tracks: var(--datum-table-columns-29); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="29"] { display: none; }
+    .datum-table-value[data-below="29"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 28rem) {
+    .datum-table[data-below~="28"] > * { --_datum-table-tracks: var(--datum-table-columns-28); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="28"] { display: none; }
+    .datum-table-value[data-below="28"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 27rem) {
+    .datum-table[data-below~="27"] > * { --_datum-table-tracks: var(--datum-table-columns-27); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="27"] { display: none; }
+    .datum-table-value[data-below="27"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 26rem) {
+    .datum-table[data-below~="26"] > * { --_datum-table-tracks: var(--datum-table-columns-26); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="26"] { display: none; }
+    .datum-table-value[data-below="26"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 25rem) {
+    .datum-table[data-below~="25"] > * { --_datum-table-tracks: var(--datum-table-columns-25); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="25"] { display: none; }
+    .datum-table-value[data-below="25"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 24rem) {
+    .datum-table[data-below~="24"] > * { --_datum-table-tracks: var(--datum-table-columns-24); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="24"] { display: none; }
+    .datum-table-value[data-below="24"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 23rem) {
+    .datum-table[data-below~="23"] > * { --_datum-table-tracks: var(--datum-table-columns-23); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="23"] { display: none; }
+    .datum-table-value[data-below="23"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 22rem) {
+    .datum-table[data-below~="22"] > * { --_datum-table-tracks: var(--datum-table-columns-22); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="22"] { display: none; }
+    .datum-table-value[data-below="22"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 21rem) {
+    .datum-table[data-below~="21"] > * { --_datum-table-tracks: var(--datum-table-columns-21); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="21"] { display: none; }
+    .datum-table-value[data-below="21"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 20rem) {
+    .datum-table[data-below~="20"] > * { --_datum-table-tracks: var(--datum-table-columns-20); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="20"] { display: none; }
+    .datum-table-value[data-below="20"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 19rem) {
+    .datum-table[data-below~="19"] > * { --_datum-table-tracks: var(--datum-table-columns-19); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="19"] { display: none; }
+    .datum-table-value[data-below="19"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 18rem) {
+    .datum-table[data-below~="18"] > * { --_datum-table-tracks: var(--datum-table-columns-18); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="18"] { display: none; }
+    .datum-table-value[data-below="18"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 17rem) {
+    .datum-table[data-below~="17"] > * { --_datum-table-tracks: var(--datum-table-columns-17); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="17"] { display: none; }
+    .datum-table-value[data-below="17"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 16rem) {
+    .datum-table[data-below~="16"] > * { --_datum-table-tracks: var(--datum-table-columns-16); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="16"] { display: none; }
+    .datum-table-value[data-below="16"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 15rem) {
+    .datum-table[data-below~="15"] > * { --_datum-table-tracks: var(--datum-table-columns-15); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="15"] { display: none; }
+    .datum-table-value[data-below="15"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 14rem) {
+    .datum-table[data-below~="14"] > * { --_datum-table-tracks: var(--datum-table-columns-14); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="14"] { display: none; }
+    .datum-table-value[data-below="14"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 13rem) {
+    .datum-table[data-below~="13"] > * { --_datum-table-tracks: var(--datum-table-columns-13); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="13"] { display: none; }
+    .datum-table-value[data-below="13"] { display: inline-flex; }
+  }
+  @container datum-table (inline-size < 12rem) {
+    .datum-table[data-below~="12"] > * { --_datum-table-tracks: var(--datum-table-columns-12); }
+    :is(.datum-table-heading, .datum-table-cell)[data-below="12"] { display: none; }
+    .datum-table-value[data-below="12"] { display: inline-flex; }
+  }
+}

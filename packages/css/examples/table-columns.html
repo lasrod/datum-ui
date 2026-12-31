@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Columns that do not fit</title>
+  <link rel="stylesheet" href="../../fonts/dist/datum-fonts.css">
+  <link rel="stylesheet" href="../dist/datum-ui.css">
+  <style>
+    /* The page's own: the region that scrolls. The table has no scroller of its own. */
+    .region { max-inline-size: 54rem; overflow: auto; border: 1px solid var(--datum-line-divider); border-radius: var(--datum-radius-structure); }
+  </style>
+</head>
+<!-- A table whose columns do not always fit, with no framework (docs/decisions/0096, #426). Make the window narrower: below
+     48rem of room the date leaves for the second line under the name, below 40rem the kind and below 33rem the size. That is
+     CSS alone, by the widths in data-below. Each width is what the columns up to it need: here 4.5 + 12 + 6 + 5 + 7 + 6.5rem of
+     minimums, 1rem between two and 1.5rem at the edges, 47.5rem, rounded up. The status never leaves, so below 27rem the
+     region scrolls sideways; which side the columns go on is this page's script, and so are the keys and the selection. -->
+<body data-datum data-datum-theme="light" style="background: var(--datum-surface-panel)">
+  <h1 class="datum-heading">Evidence</h1>
+  <div class="region">
+    <table class="datum-table" role="grid" aria-label="Evidence" id="evidence" data-below="48 40 33"
+           style="--datum-table-columns: 4.5rem minmax(12rem, 2fr) minmax(6rem, 1fr) 5rem minmax(7rem, 1fr) 6.5rem;
+                  --datum-table-columns-48: 4.5rem minmax(12rem, 2fr) minmax(6rem, 1fr) 5rem minmax(7rem, 1fr);
+                  --datum-table-columns-40: 4.5rem minmax(12rem, 2fr) 5rem minmax(7rem, 1fr);
+                  --datum-table-columns-33: 4.5rem minmax(12rem, 2fr) minmax(7rem, 1fr)">
+      <thead class="datum-table-head" role="rowgroup">
+        <tr class="datum-table-row" role="row">
+          <th class="datum-table-heading" role="columnheader">Identifier</th>
+          <th class="datum-table-heading" role="columnheader" data-pin>Name</th>
+          <th class="datum-table-heading" role="columnheader" data-below="40">Kind</th>
+          <th class="datum-table-heading" role="columnheader" data-below="33" data-align="end">Size</th>
+          <th class="datum-table-heading" role="columnheader">Status</th>
+          <th class="datum-table-heading" role="columnheader" data-below="48">Updated</th>
+        </tr>
+      </thead>
+      <tbody class="datum-table-body" role="rowgroup">
+        <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
+          <td class="datum-table-cell datum-mono" role="gridcell"><span class="datum-table-cell-text">E1</span></td>
+          <th class="datum-table-cell" role="rowheader" scope="row" data-pin><span class="datum-table-cell-text">Brake test report</span><span class="datum-table-second">
+            <span class="datum-table-value" data-below="40"><span class="datum-visually-hidden">Kind: </span><span class="datum-table-value-text">Test report</span></span>
+            <span class="datum-table-value" data-below="33" data-align="end"><span class="datum-visually-hidden">Size: </span><span class="datum-table-value-text">1&nbsp;204&nbsp;kB</span></span>
+            <span class="datum-table-value" data-below="48"><span class="datum-visually-hidden">Updated: </span><span class="datum-table-value-text">2026-12-03</span></span>
+          </span></th>
+          <td class="datum-table-cell" role="gridcell" data-below="40"><span class="datum-table-cell-text">Test report</span></td>
+          <td class="datum-table-cell" role="gridcell" data-below="33" data-align="end"><span class="datum-table-cell-text">1&nbsp;204&nbsp;kB</span></td>
+          <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text"><span class="datum-status" data-tone="success">Passed</span></span></td>
+          <td class="datum-table-cell" role="gridcell" data-below="48"><span class="datum-table-cell-text">2026-12-03</span></td>
+        </tr>
+        <tr class="datum-table-row" role="row" aria-selected="true" tabindex="0">
+          <td class="datum-table-cell datum-mono" role="gridcell"><span class="datum-table-cell-text">E2</span></td>
+          <th class="datum-table-cell" role="rowheader" scope="row" data-pin><span class="datum-table-cell-text">Field incident record</span><span class="datum-table-second">
+            <span class="datum-table-value" data-below="40"><span class="datum-visually-hidden">Kind: </span><span class="datum-table-value-text">Record</span></span>
+            <span class="datum-table-value" data-below="33" data-align="end"><span class="datum-visually-hidden">Size: </span><span class="datum-table-value-text">86&nbsp;kB</span></span>
+            <span class="datum-table-value" data-below="48"><span class="datum-visually-hidden">Updated: </span><span class="datum-table-value-text">2026-11-28</span></span>
+          </span></th>
+          <td class="datum-table-cell" role="gridcell" data-below="40"><span class="datum-table-cell-text">Record</span></td>
+          <td class="datum-table-cell" role="gridcell" data-below="33" data-align="end"><span class="datum-table-cell-text">86&nbsp;kB</span></td>
+          <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text"><span class="datum-status">In review</span></span></td>
+          <td class="datum-table-cell" role="gridcell" data-below="48"><span class="datum-table-cell-text">2026-11-28</span></td>
+        </tr>
+        <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
+          <td class="datum-table-cell datum-mono" role="gridcell"><span class="datum-table-cell-text">E3</span></td>
+          <th class="datum-table-cell" role="rowheader" scope="row" data-pin><span class="datum-table-cell-text">Hazard analysis</span><span class="datum-table-second">
+            <span class="datum-table-value" data-below="40"><span class="datum-visually-hidden">Kind: </span><span class="datum-table-value-text">Analysis</span></span>
+            <span class="datum-table-value" data-below="33" data-align="end"><span class="datum-visually-hidden">Size: </span><span class="datum-table-value-text">512&nbsp;kB</span></span>
+            <span class="datum-table-value" data-below="48"><span class="datum-visually-hidden">Updated: </span><span class="datum-table-value-text">2026-11-20</span></span>
+          </span></th>
+          <td class="datum-table-cell" role="gridcell" data-below="40"><span class="datum-table-cell-text">Analysis</span></td>
+          <td class="datum-table-cell" role="gridcell" data-below="33" data-align="end"><span class="datum-table-cell-text">512&nbsp;kB</span></td>
+          <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text"><span class="datum-status" data-tone="success">Passed</span></span></td>
+          <td class="datum-table-cell" role="gridcell" data-below="48"><span class="datum-table-cell-text">2026-11-20</span></td>
+        </tr>
+        <tr class="datum-table-row" role="row" aria-selected="false" tabindex="-1">
+          <td class="datum-table-cell datum-mono" role="gridcell"><span class="datum-table-cell-text">E4</span></td>
+          <th class="datum-table-cell" role="rowheader" scope="row" data-pin><span class="datum-table-cell-text">Tool qualification</span><span class="datum-table-second">
+            <span class="datum-table-value" data-below="40"><span class="datum-visually-hidden">Kind: </span><span class="datum-table-value-text">Certificate</span></span>
+            <span class="datum-table-value" data-below="33" data-align="end"><span class="datum-visually-hidden">Size: </span><span class="datum-table-value-text">48&nbsp;kB</span></span>
+            <span class="datum-table-value" data-below="48"><span class="datum-visually-hidden">Updated: </span><span class="datum-table-value-text">2026-06-30</span></span>
+          </span></th>
+          <td class="datum-table-cell" role="gridcell" data-below="40"><span class="datum-table-cell-text">Certificate</span></td>
+          <td class="datum-table-cell" role="gridcell" data-below="33" data-align="end"><span class="datum-table-cell-text">48&nbsp;kB</span></td>
+          <td class="datum-table-cell" role="gridcell"><span class="datum-table-cell-text"><span class="datum-status" data-tone="error">Failed</span></span></td>
+          <td class="datum-table-cell" role="gridcell" data-below="48"><span class="datum-table-cell-text">2026-06-30</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <script>
+    const table = document.getElementById('evidence');
+    const region = table.parentElement;
+    const head = table.querySelector('.datum-table-head');
+    const pin = head.querySelector('[data-pin]');
+
+    // Which side the columns go on past the region's edge. The name stays where another column has 6rem beside it.
+    const sides = () => {
+      const past = head.offsetWidth - region.clientWidth;
+      const at = Math.abs(region.scrollLeft);
+      const more = [at > 1 && 'start', past - at > 1 && 'end'].filter(Boolean).join(' ');
+      if (past > 1 && more) table.setAttribute('data-more', more);
+      else table.removeAttribute('data-more');
+      // Less the room to the edge it takes while it stays, or staying would decide against itself.
+      const before = Math.min(0, parseFloat(getComputedStyle(pin).marginInlineStart) || 0);
+      table.toggleAttribute('data-pinned', past > 1 && region.clientWidth - pin.offsetWidth - before >= 96);
+      table.style.setProperty('--datum-table-pin-size', `${pin.offsetWidth}px`);
+      table.style.setProperty('--datum-table-head-size', `${head.offsetHeight}px`);
+    };
+    region.addEventListener('scroll', sides, { passive: true });
+    const sizes = new ResizeObserver(sides);
+    sizes.observe(region);
+    sizes.observe(head);
+
+    // The rows are one Tab stop, and ↑ and ↓ move and select. ← and → are the region's own: they scroll it.
+    const rows = [...table.querySelectorAll('tbody [role="row"]')];
+    const goTo = (row) => {
+      for (const each of rows) {
+        each.setAttribute('aria-selected', String(each === row));
+        each.tabIndex = each === row ? 0 : -1;
+      }
+      row.focus({ preventScroll: true });
+      row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    table.addEventListener('keydown', (event) => {
+      const at = rows.indexOf(event.target);
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 }[event.key];
+      if (at < 0 || to === undefined) return;
+      event.preventDefault();
+      goTo(rows[Math.max(0, Math.min(rows.length - 1, to))]);
+    });
+    table.addEventListener('click', (event) => {
+      const row = event.target.closest('tbody [role="row"]');
+      if (row) goTo(row);
+    });
+  </script>
+</body>
+</html>

@@ -141,7 +141,7 @@ export function TableGroupsSpecimen({ fixture }: { fixture: string }) {
             <GroupedTable words={words} columns={ja ? JA_NARROW : EN_NARROW} start="FUN.1-1" />
           </div>
         </Example>
-        <Example caption="Nothing selected, in a region narrower than its columns: it scrolls sideways, and the count is at the table's end">
+        <Example caption="Nothing selected, in a region narrower than its columns: it scrolls sideways, and each group's heading and count stay in view">
           <div className="wb-surface" data-table-groups="narrow" lang={ja ? 'ja' : undefined} style={{ inlineSize: '100%', maxInlineSize: '17rem', padding: 0, overflow: 'auto' }}>
             <GroupedTable words={words} columns={ja ? JA_NARROW : EN_NARROW} start={null} />
           </div>

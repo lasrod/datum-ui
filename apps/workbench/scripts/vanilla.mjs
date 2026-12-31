@@ -18,6 +18,7 @@ import { fontChecks, workspaceChecks, sectionChecks, multiLineChecks } from './v
 import overlayChecks from './vanilla-overlays.mjs';
 import findChecks from './vanilla-find.mjs';
 import tableGroupsChecks from './vanilla-table-groups.mjs';
+import tableColumnsChecks from './vanilla-table-columns.mjs';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, resolve } from 'node:path';
@@ -95,6 +96,7 @@ if (args.out) await page.screenshot({ path: resolve(args.out, 'vanilla.png') });
 await run(overlayChecks, { url: url.replace('vanilla.html', 'overlays.html'), check, browser, errors });
 await run(findChecks, { url: url.replace('vanilla.html', 'find.html'), check, browser, errors });
 await run(tableGroupsChecks, { url: url.replace('vanilla.html', 'table-groups.html'), check, browser, errors });
+await run(tableColumnsChecks, { url: url.replace('vanilla.html', 'table-columns.html'), check, browser, errors });
 
 check('no console errors', errors.length === 0, errors.join('; '));
 

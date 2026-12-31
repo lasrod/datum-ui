@@ -33,6 +33,8 @@ A rule is information. Major regions are separated by the step from frame to pan
 
 Choose layout breakpoints when content stops fitting, and record the observed reason. Dense engineering work can use compact controls; touch and general-purpose workflows need larger targets. Density changes space and minimum size, not the meaning or identity of controls.
 
+**A table whose columns do not fit lets the least important leave first** (`decisions/0096-columns-that-do-not-fit.md`). A column says whether it may leave and in which order; it leaves once the columns up to it no longer fit at their minimum widths, and its value goes to a quiet second line under the row's name. The name never leaves. Where what remains still does not fit, the table scrolls sideways with the name in place, a 1px rule at the name's end once scrolled, and a chevron in the heading row while more columns lie that way. No column is cut without a sign of it. Zoom at 200 % acts as a narrow pane does.
+
 ## 3. Typography and quantities
 
 Use IBM Plex Sans for language and Plex Mono selectively for identifiers, code, and instrument readings. Tabular numerals can support aligned values without making every label monospaced. This is a starting recommendation, not a claim that a particular font creates uniqueness.

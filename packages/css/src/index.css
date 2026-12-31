@@ -33,6 +33,7 @@
 @import "./components/list/list.css";
 @import "./components/tree/tree.css";
 @import "./components/table/table.css";
+@import "./components/table/table-steps.css";
 @import "./components/popover/popover.css";
 @import "./components/menu/menu.css";
 @import "./components/menu-bar/menu-bar.css";
