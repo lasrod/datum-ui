@@ -923,4 +923,290 @@ export default async function tableChecks({ open, hash, check, windowState, long
     await fresh.context().close();
     await stress.context().close();
   }
+
+  // Columns that do not fit (#426, decisions/0096): they leave for a second line, and the rest scrolls sideways.
+  {
+    const page = await open(hash({ page: 'components' }));
+    const pane = (name) => page.locator(`[data-table-fit="${name}"]`);
+    const frames = (on = page) => on.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    // What is there: the headings and the second line's labels, and whether anything is past the pane's edge.
+    const read = (locator) => locator.evaluate((el) => {
+      const there = (node) => node.getClientRects().length > 0;
+      const edge = el.getBoundingClientRect().left + el.clientLeft + el.clientWidth * (el.getBoundingClientRect().width / el.offsetWidth);
+      const headings = [...el.querySelectorAll('.datum-table-heading')].filter(there);
+      // Every value of every record, and how often it is drawn: once, in its cell or in the second line under its heading's name.
+      const wrong = [];
+      const names = Object.fromEntries([...el.querySelectorAll('.datum-table-heading')].map((h) => [h.dataset.column, h.textContent.trim()]));
+      for (const row of el.querySelectorAll('tbody [data-id]')) {
+        const cells = [...row.querySelectorAll('.datum-table-cell[data-below]')];
+        const values = [...row.querySelectorAll('.datum-table-value')].filter(there);
+        for (const cell of cells) {
+          const label = `${names[cell.dataset.column]}: `;
+          const second = values.filter((v) => v.querySelector('.datum-visually-hidden').textContent === label);
+          const times = Number(there(cell)) + second.length;
+          if (times !== 1 || (second[0] && second[0].querySelector('.datum-table-value-text').textContent !== cell.querySelector('.datum-table-cell-text').textContent)) wrong.push(`${row.dataset.id} ${label}${times}`);
+        }
+      }
+      return {
+        headings: headings.map((h) => h.textContent.trim()), second: [...el.querySelector('tbody [data-id]').querySelectorAll('.datum-table-value')].filter(there).map((v) => v.firstElementChild.textContent.trim()),
+        over: el.scrollWidth - el.clientWidth, cut: headings.filter((h) => h.getBoundingClientRect().right > edge + 0.5).length, wrong, more: el.querySelector('table').getAttribute('data-more'),
+      };
+    });
+    const at = {};
+    for (const name of ['wide', 'medium', 'narrow', 'zoom']) at[name] = await read(pane(name));
+    check('table fit: where the columns fit, all are there and there is no second line', at.wide.headings.length === 6 && at.wide.second.length === 0, JSON.stringify(at.wide));
+    check('table fit: in a pane of 560px the date and the kind have left, for the second line',
+      at.medium.headings.join() === 'Identifier,Name,Size,Status' && at.medium.second.join() === 'Kind:,Updated:', JSON.stringify(at.medium));
+    check('table fit: in a pane of 360px the size and the status have too', at.narrow.headings.join() === 'Identifier,Name' && at.narrow.second.join() === 'Kind:,Size:,Status:,Updated:', JSON.stringify(at.narrow));
+    check('table fit: at 200 % zoom the table is as in a pane half as wide', at.zoom.headings.join() === at.narrow.headings.join() && at.zoom.second.join() === at.narrow.second.join(), JSON.stringify(at.zoom));
+    check('table fit: every value is drawn once, in its column or under its heading\'s name', Object.values(at).every((each) => each.wrong.length === 0), JSON.stringify(Object.values(at).map((each) => each.wrong.slice(0, 3))));
+    check('table fit: with the least important gone nothing is past the pane\'s edge', Object.values(at).every((each) => each.over <= 0 && each.cut === 0 && each.more === null), JSON.stringify(Object.values(at).map(({ over, cut, more }) => [over, cut, more])));
+    // Each step at its own width, 48, 40, 33 and 27rem, and nothing cut on either side of one.
+    const steps = [];
+    for (const rem of [48, 40, 33, 27]) {
+      for (const width of [rem * 16, rem * 16 - 1]) {
+        await pane('wide').evaluate((el, px) => { el.style.inlineSize = `${px}px`; }, width);
+        await frames();
+        const now = await read(pane('wide'));
+        steps.push(`${width}:${now.headings.length}${now.over > 0 || now.wrong.length ? ' cut' : ''}`);
+      }
+    }
+    check('table fit: a column leaves at the width the columns up to it need, and not before', steps.join() === '768:6,767:5,640:5,639:4,528:4,527:3,432:3,431:2', steps.join());
+    // Text at twice the size is a pane half as wide too.
+    await pane('wide').evaluate((el) => { el.style.inlineSize = '860px'; document.documentElement.style.fontSize = '200%'; });
+    await frames();
+    const larger = await read(pane('wide'));
+    await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+    await frames();
+    check('table fit: with the text at 200 % the columns leave as at a narrow width', larger.headings.join() === 'Identifier,Name' && larger.wrong.length === 0, JSON.stringify(larger));
+
+    // The name in Chromium's accessibility tree: each value once, after its heading's name.
+    if (engine === 'chromium') {
+      const cdp = await page.context().newCDPSession(page);
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+      const names = {};
+      for (const name of ['wide', 'narrow']) {
+        const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-table-fit="${name}"] [data-id="E1"]` });
+        const { nodes } = await cdp.send('Accessibility.queryAXTree', { nodeId });
+        names[name] = nodes.filter((n) => !n.ignored && ['rowheader', 'gridcell'].includes(n.role?.value)).map((n) => n.name?.value);
+      }
+      check('table fit: a screen reader is given each value once, in its cell or after its heading\'s name in the row\'s header',
+        names.wide.length === 6 && names.wide[1] === 'Brake test report' && names.narrow.length === 2
+        && names.narrow[1].replace(/[\s\u00a0]+/g, ' ').replace(/ :/g, ':') === 'Brake test report Kind: Test report Size: 1 204 kB Status: Passed Updated: 2026-12-03', JSON.stringify(names));
+    } else chromiumOnly(AX_TREE)('table fit: a screen reader is given each value once, in its cell or after its heading\'s name in the row\'s header');
+
+    // The headings' keys pass a heading that has left; the sort stays.
+    const onHeading = () => page.evaluate(() => document.activeElement?.closest('[role="columnheader"]')?.dataset.column ?? document.activeElement?.tagName);
+    await page.keyboard.press('Tab');
+    await pane('medium').locator('tbody [tabindex="0"]').focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowUp');
+    const keys = [await onHeading()];
+    for (const key of ['End', 'ArrowRight', 'Home', 'ArrowRight']) { await page.keyboard.press(key); keys.push(await onHeading()); }
+    check('table fit: ←, →, Home and End go along the headings that are there', keys.join() === 'name,name,name,id,name', keys.join());
+
+    // The focus in a column that leaves, or in the second line as the column comes back, is not lost.
+    const wide = pane('wide');
+    await wide.getByRole('button', { name: 'Updated' }).click();
+    await wide.getByRole('button', { name: 'Updated' }).focus();
+    await wide.evaluate((el) => { el.style.inlineSize = '560px'; });
+    await frames();
+    const heading = await onHeading();
+    const order = await wide.evaluate((el) => el.querySelector('tbody [data-id]').dataset.id);
+    await wide.evaluate((el) => { el.style.inlineSize = '860px'; });
+    check('table fit: a heading that leaves with the focus passes it to one that stays, and the sort stays', heading === 'id' && order === 'E4', `${heading} ${order}`);
+    const links = pane('links');
+    await links.locator('[data-id="E1"]').focus();
+    await page.keyboard.press('F2');
+    const link = await page.evaluate(() => ({ tag: document.activeElement.tagName, second: !!document.activeElement.closest('.datum-table-second'), seen: document.activeElement.getClientRects().length > 0 }));
+    check('table fit: F2 on a row goes to a link in the second line', link.tag === 'A' && link.second && link.seen, JSON.stringify(link));
+    await links.evaluate((el) => { el.style.inlineSize = '600px'; });
+    await frames();
+    const back = await page.evaluate(() => document.activeElement?.dataset?.id ?? document.activeElement?.tagName);
+    await page.keyboard.press('F2');
+    const cell = await page.evaluate(() => ({ tag: document.activeElement.tagName, cell: document.activeElement.closest('.datum-table-cell')?.dataset.column }));
+    await links.evaluate((el) => { el.style.inlineSize = '300px'; });
+    await frames();
+    const again = await page.evaluate(() => document.activeElement?.dataset?.id ?? document.activeElement?.tagName);
+    check('table fit: a link that goes with its column gives the focus to its row, both ways, and F2 finds it where it is now',
+      back === 'E1' && cell.tag === 'A' && cell.cell === 'path' && again === 'E1', JSON.stringify({ back, cell, again }));
+
+    // The floor. What is where, from the pane's start.
+    const floor = (locator) => locator.evaluate((el) => {
+      const table = el.querySelector('table');
+      const rtl = getComputedStyle(el).direction === 'rtl';
+      const outer = el.getBoundingClientRect();
+      const from = outer.left + el.clientLeft;
+      const to = from + el.clientWidth;
+      const at = (node) => { const r = node.getBoundingClientRect(); return rtl ? { start: Math.round(to - r.right), end: Math.round(to - r.left) } : { start: Math.round(r.left - from), end: Math.round(r.right - from) }; };
+      const name = el.querySelector('tbody [data-pin]');
+      const box = name.getBoundingClientRect();
+      const x = rtl ? to - 4 : from + 4;
+      const over = document.elementFromPoint(x, box.top + 6);
+      const sign = getComputedStyle(table.querySelector('thead'), '::after');
+      const rule = getComputedStyle(name, '::after');
+      const head = el.querySelector('.datum-table-heading[data-pin]');
+      return {
+        more: table.getAttribute('data-more'), pinned: table.hasAttribute('data-pinned'), scrolled: Math.abs(Math.round(el.scrollLeft)), room: el.clientWidth,
+        name: at(name), head: at(head), covers: name.contains(over), opaque: !/, 0\)$|transparent/.test(getComputedStyle(name).backgroundColor),
+        sign: sign.content !== 'none' && sign.position === 'sticky', rule: rule.content === 'none' ? 0 : parseFloat(rule.borderInlineEndWidth),
+        groups: [...el.querySelectorAll('.datum-table-group')].map((g) => ({ text: at(g.querySelector('.datum-table-group-text')).start, count: at(g.querySelector('.datum-table-group-count')).end })),
+      };
+    });
+    const slide = async (locator, to) => {
+      await locator.evaluate((el, x) => { el.scrollLeft = (getComputedStyle(el).direction === 'rtl' ? -1 : 1) * (x === 'end' ? el.scrollWidth : x); }, to);
+      await page.waitForTimeout(80);
+      return floor(locator);
+    };
+    const scroll = pane('scroll');
+    await scroll.scrollIntoViewIfNeeded();
+    const rest = await slide(scroll, 0);
+    const mid = await slide(scroll, 110);
+    const end = await slide(scroll, 'end');
+    check('table fit: while more columns lie to the end a chevron in the heading row says so, and at the end it goes', rest.more === 'end' && rest.sign && mid.more === 'start end' && mid.sign && end.more === 'start' && !end.sign, JSON.stringify([rest, mid, end]));
+    check('table fit: the name\'s column stays at the pane\'s start, heading and cells, over what passes under it',
+      [mid, end].every((each) => each.pinned && each.name.start === 0 && each.head.start === 0 && each.covers && each.opaque) && rest.name.start > 0, JSON.stringify([rest, mid, end]));
+    check('table fit: a 1px rule at the name\'s end once scrolled, and none before', rest.rule === 0 && mid.rule === 1 && end.rule === 1, JSON.stringify([rest.rule, mid.rule, end.rule]));
+    // The keys: a row's arrows keep the place sideways, → scrolls it as any region, and a heading stops clear of the name and the chevron.
+    await slide(scroll, 110);
+    await scroll.locator('tbody [tabindex="0"]').evaluate((row) => row.focus({ preventScroll: true }));
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    const kept = (await floor(scroll)).scrolled;
+    await slide(scroll, 0);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(400);
+    const pressed = (await floor(scroll)).scrolled;
+    check('table fit: ↑ and ↓ keep the place sideways, and → on a row scrolls the pane', kept === 110 && pressed > 20, `${kept} ${pressed}`);
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowUp');
+    const clear = async () => scroll.evaluate((el) => {
+      const r = document.activeElement.getBoundingClientRect();
+      const name = el.querySelector('.datum-table-heading[data-pin]');
+      const left = el.getBoundingClientRect().left;
+      const stuck = Math.abs(name.getBoundingClientRect().left - left) < 1 && !name.contains(document.activeElement);
+      const from = stuck ? name.getBoundingClientRect().right : left;
+      // The chevron's room, while there is one.
+      const edge = left + el.clientWidth - (el.querySelector('table').matches('[data-more~="end"]') ? 24 : 0);
+      const mids = [r.left + 3, r.right - 3].map((x) => document.elementFromPoint(x, r.top + r.height / 2));
+      return { column: document.activeElement.closest('th').dataset.column, seen: mids.every((node) => document.activeElement.contains(node)), clear: r.left >= from - 0.5 && r.right <= edge + 0.5 };
+    });
+    const stops = [];
+    // From where the last heading is partly in view, which a browser's own focus leaves cut.
+    await slide(scroll, 120);
+    for (const key of ['End', 'Home']) { await page.keyboard.press(key); await page.waitForTimeout(400); stops.push(await clear()); }
+    check('table fit: a heading reached by the keys is whole, clear of the name\'s column and of the chevron', stops.map((stop) => stop.column).join() === 'date,id' && stops.every((stop) => stop.seen && stop.clear), JSON.stringify(stops));
+
+    // Focus, selection and layers under a sideways scroll.
+    await page.keyboard.press('ArrowDown');
+    await slide(scroll, 110);
+    const layers = await scroll.evaluate(() => {
+      const row = document.activeElement;
+      const name = row.querySelector('[data-pin]');
+      const ring = getComputedStyle(row, '::after');
+      const start = getComputedStyle(name, '::before');
+      return { focused: row.matches('[role="row"]:focus-visible'), ring: `${ring.outlineStyle} ${ring.outlineWidth}`, over: Number(ring.zIndex) > Number(getComputedStyle(name).zIndex), start: start.borderInlineStartWidth, same: start.borderInlineStartColor === ring.outlineColor,
+        selected: getComputedStyle(name).backgroundColor === getComputedStyle(row).backgroundColor, layer: getComputedStyle(row.parentElement).isolation };
+    });
+    check('table fit: the focused row\'s ring is drawn over the name\'s cell and closed at the pane\'s start, on the selected surface',
+      layers.focused && layers.ring === 'solid 2px' && layers.over && layers.start === '2px' && layers.same && layers.selected && layers.layer === 'isolate', JSON.stringify(layers));
+
+    // Groups: the heading and its count stay in the pane, over the name's cell, and the head over all.
+    const groups = pane('groups');
+    await groups.scrollIntoViewIfNeeded();
+    const inPane = [];
+    for (const to of [0, 90, 'end']) {
+      const now = await slide(groups, to);
+      inPane.push(now.groups.every((g) => g.text === 12 && g.count === now.room - 12) ? 'in' : JSON.stringify(now.groups));
+    }
+    check('table fit: under a sideways scroll a group\'s heading and its count stay in the pane', inPane.join() === 'in,in,in', inPane.join());
+    const stacked = await groups.evaluate((el) => {
+      el.scrollLeft = 90;
+      const wrong = [];
+      for (let top = 0; top <= el.scrollHeight - el.clientHeight; top += 7) {
+        el.scrollTop = top;
+        const left = el.getBoundingClientRect().left;
+        const head = el.querySelector('thead');
+        const line = head.getBoundingClientRect();
+        for (const x of [6, 30, 206, 300]) {
+          if (!head.contains(document.elementFromPoint(left + x, line.top + line.height / 2))) wrong.push(`head ${top} ${x}`);
+          const stuck = [...el.querySelectorAll('.datum-table-group')].filter((g) => g.getBoundingClientRect().top <= line.bottom + 0.5).at(-1);
+          const r = stuck.getBoundingClientRect();
+          const y = Math.min(r.bottom, r.top + r.height / 2);
+          if (y > line.bottom && !stuck.contains(document.elementFromPoint(left + x, y))) wrong.push(`group ${top} ${x}`);
+        }
+      }
+      return wrong;
+    });
+    check('table fit: the headings are over a group\'s row, and a group\'s row over the name\'s cells that pass under it', stacked.length === 0, stacked.slice(0, 6).join('; '));
+
+    // A long table: rows change height as columns leave, and the focused row and the keys hold.
+    const stress = await open(hash({ page: 'components', fixture: 'stress' }));
+    const long = stress.locator('[data-table-fit="wide"]');
+    await long.scrollIntoViewIfNeeded();
+    await stress.keyboard.press('Tab');
+    await long.locator('tbody [tabindex="0"]').focus();
+    await stress.keyboard.press('PageDown');
+    await stress.keyboard.press('PageDown');
+    const state = () => long.evaluate((el) => {
+      const rows = [...el.querySelectorAll('tbody > tr')];
+      const active = document.activeElement;
+      const r = active.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      const records = rows.filter((row) => row.dataset.id);
+      const first = records.find((row) => row.getBoundingClientRect().bottom > box.top + 30);
+      return { index: Number(active.getAttribute('aria-rowindex')), row: active.matches('[role="row"]'), rendered: records.length, second: active.querySelectorAll('.datum-table-value').length,
+        inView: r.top >= el.querySelector('thead').getBoundingClientRect().bottom - 0.5 && r.bottom <= box.top + el.clientHeight + 0.5, height: Math.round(first?.getBoundingClientRect().height ?? 0), total: el.scrollHeight,
+        meets: rows.every((row, i) => i === 0 || Math.abs(row.getBoundingClientRect().top - rows[i - 1].getBoundingClientRect().bottom) <= 0.5),
+        blank: !first || first.getBoundingClientRect().top > box.top + 80 };
+    });
+    const before = await state();
+    await long.evaluate((el) => { el.style.inlineSize = '360px'; });
+    await stress.waitForTimeout(200);
+    const after = await state();
+    await stress.keyboard.press('ArrowDown');
+    await stress.waitForTimeout(100);
+    const on = await state();
+    await stress.keyboard.press('End');
+    await stress.waitForTimeout(200);
+    const last = await state();
+    check('long table fit: as columns leave the rows grow, and the focused row keeps the focus, with no gap between rows',
+      after.index === before.index && after.row && after.height > before.height && after.total > before.total * 1.3 && after.meets && !after.blank && after.rendered < 60, JSON.stringify({ before, after }));
+    check('long table fit: ↓ then goes on from it and End reaches the last row, in view', on.index === before.index + 1 && on.inView && last.index === 3001 && last.inView && last.meets, JSON.stringify({ on, last }));
+    await stress.context().close();
+
+    // Right to left, and forced colours.
+    const rtl = await open(hash({ page: 'components', dir: 'rtl' }));
+    const other = rtl.locator('[data-table-fit="scroll"]');
+    await other.scrollIntoViewIfNeeded();
+    await other.evaluate((el) => { el.scrollLeft = -110; });
+    const inGroups = rtl.locator('[data-table-fit="groups"]');
+    await inGroups.evaluate((el) => { el.scrollLeft = -90; });
+    await rtl.waitForTimeout(80);
+    const mirrored = await floor(other);
+    // The groups' pane may have its scrollbar at the left, which is not part of the room.
+    const mirroredGroups = await inGroups.evaluate((el) => {
+      const from = el.getBoundingClientRect().left + el.clientLeft;
+      return [...el.querySelectorAll('.datum-table-group')].map((g) => [Math.round(from + el.clientWidth - g.querySelector('.datum-table-group-text').getBoundingClientRect().right), Math.round(g.querySelector('.datum-table-group-count').getBoundingClientRect().left - from)].join());
+    });
+    check('table fit: right to left, the name stays at the right, and a group\'s heading and count in the pane',
+      mirrored.more === 'start end' && mirrored.name.start === 0 && mirrored.covers && mirrored.sign && mirrored.rule === 1 && mirroredGroups.every((each) => each === '12,12'), JSON.stringify({ mirrored, mirroredGroups }));
+    await rtl.context().close();
+    const forced = await open(hash({ page: 'components' }), { forcedColors: 'active' });
+    const drawn = forced.locator('[data-table-fit="scroll"]');
+    await drawn.scrollIntoViewIfNeeded();
+    await drawn.evaluate((el) => { el.scrollLeft = 110; });
+    await forced.waitForTimeout(80);
+    const colours = await drawn.evaluate((el) => {
+      const row = el.querySelector('tbody [aria-selected="true"]');
+      const sign = getComputedStyle(el.querySelector('thead'), '::after');
+      const outline = getComputedStyle(row, '::after');
+      return { sign: sign.backgroundColor, ground: getComputedStyle(el.querySelector('thead'), '::before').backgroundColor, outline: `${outline.outlineStyle} ${outline.outlineWidth}`, start: getComputedStyle(row.querySelector('[data-pin]'), '::before').borderInlineStartWidth,
+        rule: getComputedStyle(row.querySelector('[data-pin]'), '::after').borderInlineEndWidth };
+    });
+    check('table fit: in forced colours the chevron, the rule and the selected row\'s outline are drawn over the name\'s cell',
+      colours.sign !== colours.ground && colours.outline === 'solid 2px' && colours.start === '2px' && colours.rule === '1px', JSON.stringify(colours));
+    await forced.context().close();
+    await page.context().close();
+  }
 }

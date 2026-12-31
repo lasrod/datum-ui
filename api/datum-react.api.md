@@ -360,7 +360,7 @@ function Submenu(props: SubmenuProps): JSX.Element;
 
 function Table<R, K extends string>(props: TableProps<R, K>): JSX.Element;
 
-type TableColumn<R> = { id: string; header: string; cell: (row: R) => ReactNode; icon?: (row: R) => ReactNode; width?: string; share?: number; minWidth?: string; align?: "start" | "end"; truncate?: boolean; sortable?: boolean; rowHeader?: boolean; className?: string; links?: boolean; };
+type TableColumn<R> = { id: string; header: string; cell: (row: R) => ReactNode; icon?: (row: R) => ReactNode; width?: string; share?: number; minWidth?: string; leaves?: number; align?: "start" | "end"; truncate?: boolean; sortable?: boolean; rowHeader?: boolean; className?: string; links?: boolean; };
 
 function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, "width" | "share" | "minWidth">>): string;
 

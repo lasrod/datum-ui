@@ -118,3 +118,6 @@ the structure, the rules, the keys, the stuck row and the one that pushes it off
 tree is read in Chromium alone, and forced colours in Chromium and Firefox. Looked at in Chromium, in both themes,
 three densities, English and Japanese, 360px wide, right to left and forced colours. No screen reader has read it
 (`docs/screen-readers/scripts/table.md`, steps 14 to 17).
+
+- **Changed by #426.** Under a sideways scroll the heading and its count stay in the pane
+  (`decisions/0096-columns-that-do-not-fit.md`).

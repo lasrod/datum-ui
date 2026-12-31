@@ -72,6 +72,14 @@ on the Compositions page.
     **Expect:** each group's row met as one cell that spans the row, between the records, in order; the empty group met
     too. With `&fixture=stress`: End says the last row with its true number ("row 3001 of 3001"), and browse mode meets
     only the groups near the view (documented in decisions/0043 and 0095).
+18. **Do:** open "Table, columns that do not fit". In browse mode go along the first row of the 860px table, then of the
+    360px one. **Expect:** 860px: six cells, each value under its column's heading, and no second line. 360px: two cells,
+    "E1" and "Brake test report, Kind: Test report, Size: 1 204 kB, Status: Passed, Updated: 2026-12-03". **Listen for:**
+    a value read twice, or one missing; and whether the whole second line is repeated as the row's header on each cell.
+19. **Do:** in focus mode, Down through the 360px table. **Expect:** each row with its identifier, its name and the four
+    values with their names. Then Up from the first row. **Expect:** the Name heading, sorted ascending.
+20. **Do:** zoom the browser to 200 % with the 860px table read in focus mode. **Expect:** the focus stays on its row, and
+    the row now reads as in step 19.
 
 ## Results
 
@@ -100,3 +108,6 @@ Write what was said, word for word where it matters, then pass / fail.
 | 15 | | | | |
 | 16 | | | | |
 | 17 | | | | |
+| 18 | | | | |
+| 19 | | | | |
+| 20 | | | | |

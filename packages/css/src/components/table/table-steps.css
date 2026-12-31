@@ -3,8 +3,8 @@
  * A container query compares with a literal width and cannot read a custom property, so each width a table may name in
  * its data-below has its query here. Below the width the heading and the cells of the columns with that width go, their
  * values in the second line come, and the rows take the tracks that remain. The widest is first, so the narrowest step
- * that holds has the last word on the tracks. How a table names them is in table.css. fit.test.ts holds this list to
- * the widths React uses. */
+ * that holds has the last word on the tracks. How a table names them is in table.css. scripts/table-steps.test.mjs holds
+ * this list to the widths React uses. */
 @layer datum.components {
   @container datum-table (inline-size < 96rem) {
     .datum-table[data-below~="96"] > * { --_datum-table-tracks: var(--datum-table-columns-96); }

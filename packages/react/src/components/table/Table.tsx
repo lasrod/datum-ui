@@ -135,6 +135,15 @@ export const TABLE_CELL_WIDGETS = 'a[href], button';
 /** The row's links and buttons that are there: not those of a column that has left, nor its twin in the second line (#426). */
 const widgetsIn = (row: Element) => [...row.querySelectorAll<HTMLElement>(TABLE_CELL_WIDGETS)].filter((widget) => !isAway(widget));
 
+/**
+ * Focuses a link or a button in a row, and brings the whole of it into view: a browser leaves one that is partly in
+ * view, or under the name's column, where it is (#426). In a cut cell that is the cell, which shows its link itself (#135).
+ */
+function focusWidget(widget: HTMLElement | undefined) {
+  widget?.focus({ preventScroll: true });
+  (widget?.closest('[data-truncate]') ?? widget)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+}
+
 /** A group's row's key among the rows' ids: no id a product gives starts with this. */
 const GROUP_KEY = '\u0000';
 /** A row's key, from its element: a record's id, or its group's. */
@@ -255,6 +264,16 @@ export function Table<R, K extends string>({
   }, [groups, entries]);
   const view = useRowWindow({ list: groups ? ref : body, keys: ids, attribute: 'data-id', rows: groups ? GROUPED_ROWS : undefined,
     keep, ancestors: groupRow, enabled: entries.length > windowFrom });
+  // The row a key went to in a long table. The rows drawn above it may turn out taller than was reckoned, as when columns
+  // have just left (#426), and WebKit, which keeps no place in a scroller, then moves it out of view: it is brought back
+  // as they are measured.
+  const settling = useRef<string | null>(null);
+  const settled = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(settled.current), []);
+  useLayoutEffect(() => {
+    const element = settling.current === null ? null : rowElement(settling.current);
+    if (element && element === document.activeElement && !displacedFrom(element)) element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  });
   const reach = (id: string, focus: boolean) => {
     const element = rowElement(id);
     if (!element) return false;
@@ -269,6 +288,11 @@ export function Table<R, K extends string>({
       body.scrollIntoView({ block: 'start', inline: 'nearest' });
     } else if (focus) focusRowInView(element);
     else element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (focus && view.slices) {
+      settling.current = id;
+      window.clearTimeout(settled.current);
+      settled.current = window.setTimeout(() => { settling.current = null; }, 200);
+    }
     view.update();
     return true;
   };
@@ -381,7 +405,7 @@ export function Table<R, K extends string>({
   const toHeading = (column: string | undefined) => {
     if (column === undefined) return;
     lastHeading.current = column;
-    headingButton(column)?.focus();
+    focusRowInView(headingButton(column) ?? undefined);
   };
 
   // The rows a screenful holds: the nearest scroller's height below the heading row, and the group's row that
@@ -474,7 +498,7 @@ export function Table<R, K extends string>({
     } else if (event.key === 'F2') {
       // Into the row's links and buttons, the APG grid's way into a cell's widgets.
       const first = widgetsIn(row!)[0];
-      if (first) first.focus();
+      if (first) focusWidget(first);
       else handled = false;
     } else if (event.key === 'Enter') {
       if (event.repeat) return;
@@ -484,7 +508,7 @@ export function Table<R, K extends string>({
       const first = onAction ? null : widgetsIn(row!)[0];
       if (reasons.has(ids[current]!) && !first) { explain(ids[current] as K); event.preventDefault(); return; }
       if (onAction) act(ids[current] as K);
-      else if (first) first.focus();
+      else if (first) focusWidget(first);
       else {
         if (ids[current] !== selected) onSelect(ids[current] as K);
         handled = false;
@@ -504,10 +528,10 @@ export function Table<R, K extends string>({
     const current = indexOf.get(keyOfRow(row) ?? '');
     let handled = true;
     if (key === 'Escape' || key === 'F2') focusRowInView(row);
-    else if (key === 'ArrowRight') widgets[Math.min(widgets.length - 1, at + 1)]?.focus();
-    else if (key === 'ArrowLeft') widgets[Math.max(0, at - 1)]?.focus();
-    else if (key === 'Home') widgets[0]?.focus();
-    else if (key === 'End') widgets[widgets.length - 1]?.focus();
+    else if (key === 'ArrowRight') focusWidget(widgets[Math.min(widgets.length - 1, at + 1)]);
+    else if (key === 'ArrowLeft') focusWidget(widgets[Math.max(0, at - 1)]);
+    else if (key === 'Home') focusWidget(widgets[0]);
+    else if (key === 'End') focusWidget(widgets[widgets.length - 1]);
     else if (key === 'ArrowDown' && current !== undefined && !event.ctrlKey) moveTo(current + 1);
     else if (key === 'ArrowUp' && current !== undefined && !event.ctrlKey) up(current);
     else handled = false;
@@ -774,6 +798,7 @@ export function Table<R, K extends string>({
         aria-rowcount={view.slices ? entries.length + 1 : undefined}
         className={cx('datum-table', className)} data-below={fit.steps} style={fit.style}
         onKeyDown={onKeyDown}
+        onWheel={() => { settling.current = null; }}
         // The second click of a double click on a link opens nothing more: the first opened it (#122).
         onClickCapture={(event) => {
           if (event.detail > 1 && (event.target as Element).closest?.(TABLE_CELL_WIDGETS)) event.preventDefault();

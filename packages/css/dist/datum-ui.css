@@ -5522,14 +5522,14 @@
  * container queries, which take literal widths only, so no script and no page CSS is needed. The page holds each value
  * twice and draws, and reads, one:
  *
- *   <table class="datum-table" role="grid" aria-label="Evidence" data-below="26"
- *          style="--datum-table-columns: 5rem minmax(12rem, 2fr) 6.5rem; --datum-table-columns-26: 5rem minmax(12rem, 2fr)">
+ *   <table class="datum-table" role="grid" aria-label="Evidence" data-below="27"
+ *          style="--datum-table-columns: 5rem minmax(12rem, 2fr) 6.5rem; --datum-table-columns-27: 5rem minmax(12rem, 2fr)">
  *     … <th class="datum-table-heading" role="columnheader" data-pin>Name</th>
- *       <th class="datum-table-heading" role="columnheader" data-below="26">Updated</th> …
+ *       <th class="datum-table-heading" role="columnheader" data-below="27">Updated</th> …
  *     … <th class="datum-table-cell" role="rowheader" scope="row" data-pin><span class="datum-table-cell-text">Brake test
- *         report</span><span class="datum-table-second"><span class="datum-table-value" data-below="26"><span
+ *         report</span><span class="datum-table-second"><span class="datum-table-value" data-below="27"><span
  *         class="datum-visually-hidden">Updated: </span><span class="datum-table-value-text">2026-12-03</span></span></span></th>
- *       <td class="datum-table-cell" role="gridcell" data-below="26"><span class="datum-table-cell-text">2026-12-03</span></td> …
+ *       <td class="datum-table-cell" role="gridcell" data-below="27"><span class="datum-table-cell-text">2026-12-03</span></td> …
  *
  * A table with data-below, or with groups, takes its pane's width and gives it none: a pane sized by its content needs
  * a width of its own.
@@ -6220,7 +6220,7 @@
   }
 
   /* A heading, or a link in a cell, that takes the focus stops clear of the name's column and of the chevron. */
-  .datum-table[data-pinned] :is(.datum-table-heading:not([data-pin]) > .datum-table-sort, .datum-table-cell:not([data-pin]) :is(a, button)) {
+  .datum-table[data-pinned] :is(.datum-table-heading:not([data-pin]) > .datum-table-sort, .datum-table-cell:not([data-pin]) :is(a, button), .datum-table-cell[data-truncate]:not([data-pin])) {
     scroll-margin-inline: var(--datum-table-pin-size, 0px) calc(var(--datum-icon-size-small) + 2 * var(--datum-space-4));
   }
 
@@ -6314,8 +6314,8 @@
  * A container query compares with a literal width and cannot read a custom property, so each width a table may name in
  * its data-below has its query here. Below the width the heading and the cells of the columns with that width go, their
  * values in the second line come, and the rows take the tracks that remain. The widest is first, so the narrowest step
- * that holds has the last word on the tracks. How a table names them is in table.css. fit.test.ts holds this list to
- * the widths React uses. */
+ * that holds has the last word on the tracks. How a table names them is in table.css. scripts/table-steps.test.mjs holds
+ * this list to the widths React uses. */
 @layer datum.components {
   @container datum-table (inline-size < 96rem) {
     .datum-table[data-below~="96"] > * { --_datum-table-tracks: var(--datum-table-columns-96); }

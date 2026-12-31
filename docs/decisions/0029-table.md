@@ -124,3 +124,6 @@ and forced colours. The plain-HTML table (`vanilla.mjs`): its columns, its selec
 and the sort buttons as Tab stops. Looked at in both themes, compact and touch, English and Japanese, a
 narrow column, and in the Diagram workspace's bottom dock. Not checked: a real screen reader, Firefox and
 WebKit (Tauri's engine on macOS), and right to left beyond the selected edge.
+
+- **Changed by #426.** Columns may leave for a second line before the table scrolls sideways, and the name stays while it
+  does (`decisions/0096-columns-that-do-not-fit.md`).

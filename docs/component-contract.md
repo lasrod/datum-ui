@@ -607,10 +607,23 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
     takes no string of it: it has no typeahead, and the row's name is its content.
   - **The product sorts within each group**; a heading reports the request, as before. Row ids are unique across
     the groups.
-  - **Sideways.** Where the region is narrower than the columns' minimums the table scrolls sideways, and the
-    heading and its count scroll with it: the count is at the table's end, not the region's (#426).
+  - **Sideways.** Where the table scrolls sideways, the heading and its count stay in the region (`decisions/0096`).
   - **Folding a group is not built.** The group's row is in the keys' order and takes Space and Enter, which leaves
     room for it.
+- **Columns that do not fit** (`leaves`, `decisions/0096`, #426): the least important leave first, and what remains
+  scrolls sideways.
+  - **A column with `leaves` may leave**, the highest number first, once the columns up to it need more than the pane
+    has at their minimums. The `rowHeader` column never leaves. Give the columns people compare or sort by in a narrow
+    pane no `leaves`, or a low number.
+  - **Its value goes to a second line** under the row's name: metadata size, `text.secondary`, its heading before it in
+    hidden text. Each value is drawn and read once at any width. No sort button and no arrow go there. A sort by a
+    column that has left stays, and the keys go along the headings that are there.
+  - **The steps are container queries** at whole rem (`data-below`), so plain HTML has them without script, and zoom or
+    larger text acts as a narrow pane. The table takes its pane's width and gives it none.
+  - **The floor is a sideways scroll**, in every table: the name's column stays, with a 1px `line.divider` at its end
+    once scrolled, and a chevron in the heading row while more columns lie to the end. ← and → on a row scroll it. A
+    heading or a link the keys go to stops clear of the name and the chevron.
+  - **The focus is not lost** when its column leaves or comes back: it goes to the row, or to a heading that is there.
 - The heading row sticks in the region's scroller; the table has none of its own.
 
 ## A list whose items open something
