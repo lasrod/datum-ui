@@ -16,6 +16,8 @@ colour alone, and in forced colours by nothing. The same error was a circle with
 3. The cross is cut out, not drawn in a second colour, so it shows what is behind the mark in each theme, on a hovered
    button and in forced colours.
 4. No status mark is a diamond.
+5. A status is aligned with the text beside it by its words, not by its mark, so a mark's size moves nothing. By the mark,
+   an error's words would stand 1px from a success's, and its table row would be 1px shorter.
 
 ## Rejected
 

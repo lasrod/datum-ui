@@ -29,6 +29,8 @@ break the contract, and this file says how to migrate. See
 - The error mark of `Status`, `StatusBarButton` and `StatusBarMessage` is a circle with a cross cut out of it, no longer a
   filled diamond, which GSN uses for an undeveloped element (#433, `decisions/0097`). It is 10px, not 8px, so the words
   after it start 2px later. No markup or prop changes.
+- A `Status` beside other text, as in a table's cell, stands on the same line as that text. It stood on its mark, up to
+  2px lower, and could make its line 1 or 2px taller (#433).
 
 ### Fixed
 

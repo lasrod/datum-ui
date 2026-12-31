@@ -87,4 +87,21 @@ export default async function statusChecks({ hash, check, open }) {
       marks.every((m) => m.size === '10px 10px' && m.turned === 'none' && m.filled && m.shape.startsWith('path(evenodd') && m.shape.match(/[\d.]+/g).join(' ') === drawn), JSON.stringify(marks));
     await page.context().close();
   }
+
+  // --- Beside other text a status stands on its words, in every tone (#433) ---
+  {
+    const page = await open(hash({ page: 'components' }));
+    const off = await page.evaluate(() => ['12px/16px', '14px/20px', '16px/24px'].flatMap((size) => ['', 'success', 'warning', 'error', 'info'].map((tone) => {
+      const line = document.createElement('div');
+      line.style.font = `${size} "IBM Plex Sans"`;
+      line.innerHTML = `<span>Hx</span> <span class="datum-status"${tone && ` data-tone="${tone}"`}>Hx</span>`;
+      document.querySelector('[data-datum]').append(line);
+      const [text, status] = [...line.children].map((el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().top; });
+      const got = { size, tone: tone || 'neutral', off: status - text, height: line.getBoundingClientRect().height };
+      line.remove();
+      return got;
+    })));
+    check('status: beside other text its words are on the same line in every tone, and the line is no taller', off.every((each) => Math.abs(each.off) < 0.1 && Math.abs(each.height - parseFloat(each.size.split('/')[1])) < 0.1), JSON.stringify(off.filter((each) => Math.abs(each.off) >= 0.1)));
+    await page.context().close();
+  }
 }

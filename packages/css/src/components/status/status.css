@@ -13,7 +13,7 @@
     display: inline-grid;
     grid-auto-flow: column;
     align-content: center;
-    align-items: start;
+    align-items: baseline; /* Beside other text it stands on its words, whatever the size of its glyph (#433). */
     justify-content: start;
     gap: var(--datum-space-4);
     color: var(--datum-text-secondary);
@@ -35,6 +35,7 @@
   .datum-status::before {
     content: "";
     flex: none;
+    align-self: start;
     inline-size: 8px;
     block-size: 8px;
     background: currentColor;
