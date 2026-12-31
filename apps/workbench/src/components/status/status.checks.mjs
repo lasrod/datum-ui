@@ -102,6 +102,18 @@ export default async function statusChecks({ hash, check, open }) {
       return got;
     })));
     check('status: beside other text its words are on the same line in every tone, and the line is no taller', off.every((each) => Math.abs(each.off) < 0.1 && Math.abs(each.height - parseFloat(each.size.split('/')[1])) < 0.1), JSON.stringify(off.filter((each) => Math.abs(each.off) >= 0.1)));
+    const icon = await page.evaluate(() => {
+      const status = document.createElement('div');
+      status.style.font = '12px/16px "IBM Plex Sans"';
+      status.innerHTML = '<span class="datum-status" data-tone="success"><svg width="16" height="16" aria-hidden="true"></svg><span>Hx</span></span>';
+      document.querySelector('[data-datum]').append(status);
+      const box = status.firstElementChild.getBoundingClientRect();
+      const words = status.querySelector('span span').getBoundingClientRect();
+      const got = { height: box.height, down: words.top - box.top };
+      status.remove();
+      return got;
+    });
+    check('status: an icon before the words leaves them level with the glyph', Math.abs(icon.height - 16) < 0.1 && Math.abs(icon.down) < 0.6, JSON.stringify(icon));
     await page.context().close();
   }
 }
