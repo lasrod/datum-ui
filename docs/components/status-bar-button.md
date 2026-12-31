@@ -7,7 +7,7 @@ that only says is a [status](status.md); what just happened is the [status-bar m
 
 - `.datum-statusbar-button`: a native `<button>`, at least 24 by 24px, in the bar's type. A label that wraps takes a 24px
   row for each line, with the tone's shape on the first (#382).
-- `data-tone` (`warning`, `error`, `success`): the status glyph inside the target, as the first 8px of its content;
+- `data-tone` (`warning`, `error`, `success`): the status glyph inside the target, as the first 8px of its content (`error`: 10px);
   neutral draws none.
 - `.datum-statusbar-button-label`: the label, the state in words, underlined.
 - With a count: a `.datum-progress-track` rail (`progress-bar.css`), hidden from assistive technology, then

@@ -446,7 +446,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-action-result" }
       ],
       "contract": ["States", "Overlays"],
-      "decisions": ["0060"],
+      "decisions": ["0060", "0097"],
       "keyboard": { "none": "A label with a state mark; it takes no focus." },
       "screenReaders": []
     },
@@ -886,7 +886,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-statusbar-button" }
       ],
       "contract": ["Status bar"],
-      "decisions": ["0037"],
+      "decisions": ["0037", "0097"],
       "keyboard": [
         { "in": "apps/workbench/src/components/status-bar-button/status-bar.checks.mjs", "label": "status-bar button: Tab reaches it and Enter opens its popover" },
         { "in": "apps/workbench/src/components/status-bar-button/status-bar.checks.mjs", "label": "status-bar button: Escape closes it and returns focus" },
@@ -905,7 +905,7 @@
         { "in": "packages/css/examples/vanilla.html", "contains": "datum-statusbar-message" }
       ],
       "contract": ["Status bar"],
-      "decisions": ["0037", "0058"],
+      "decisions": ["0037", "0058", "0097"],
       "keyboard": [
         { "in": "apps/workbench/src/components/status-bar-button/status-bar.checks.mjs", "label": "status message: Undo is replaced by the next message, and focus moves to it" }
       ],

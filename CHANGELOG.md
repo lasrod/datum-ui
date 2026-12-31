@@ -26,6 +26,9 @@ break the contract, and this file says how to migrate. See
 - Every `Table` that still does not fit its pane keeps the `rowHeader` column in place as it scrolls sideways, with a rule
   at its end, and shows a chevron in the heading row while more columns lie that way (#426). Before, a scrollbar was the
   only sign. There is nothing to change in a product. The focused row's ring is then drawn by `::after`, not by `outline`.
+- The error mark of `Status`, `StatusBarButton` and `StatusBarMessage` is a circle with a cross cut out of it, no longer a
+  filled diamond, which GSN uses for an undeveloped element (#433, `decisions/0097`). It is 10px, not 8px, so the words
+  after it start 2px later. No markup or prop changes.
 
 ### Fixed
 

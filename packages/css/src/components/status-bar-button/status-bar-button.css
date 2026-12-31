@@ -23,7 +23,7 @@
   /* A standing state that opens its panel: as quiet as its neighbours, and still a
    * target. data-tone (warning, error, success) draws the status glyph inside the
    * target; without it the button is neutral and draws none. The glyph is the first
-   * 8px of the content, 4px before the label, as in .datum-status. */
+   * 8px of the content (an error's, 10px), 4px before the label, as in .datum-status. */
   .datum-statusbar-button {
     position: relative;
     display: inline-flex;
@@ -177,8 +177,12 @@
   }
 
   .datum-statusbar-button[data-tone="error"]::before {
-    rotate: 45deg;
-    scale: 0.85;
+    /* A circle with a cross cut out of it, as in status.css, and in the middle of the 24px row. */
+    /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the 10px is the mark's size, not a gap. */
+    margin-block-start: calc((24px - 10px) / 2);
+    inline-size: 10px;
+    block-size: 10px;
+    clip-path: path(evenodd, "M5 0A5 5 0 1 1 5 10A5 5 0 1 1 5 0ZM6.91 2.1L7.9 3.09L5.99 5L7.9 6.91L6.91 7.9L5 5.99L3.09 7.9L2.1 6.91L4.01 5L2.1 3.09L3.09 2.1L5 4.01Z");
   }
 
   @media (forced-colors: active) {

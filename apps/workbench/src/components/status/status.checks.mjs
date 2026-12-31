@@ -71,4 +71,18 @@ export default async function statusChecks({ hash, check, open }) {
     check(`status (${density}): wrapped, its glyph is on its first line in every tone, and no line is wider than its room`, at.length === 10 && at.every((s) => s.lines >= 2 && Math.abs(s.off) <= 1 && s.over <= 0), JSON.stringify(at));
     await page.context().close();
   }
+
+  // --- An error's mark: a circle with a cross cut out, the same in the three components (#433, decisions/0097) ---
+  for (const forcedColors of ['none', 'active']) {
+    const page = await open(hash({ page: 'components' }), { forcedColors });
+    const marks = await page.evaluate(() => ['.datum-status', '.datum-statusbar-button', '.datum-statusbar-message-text'].map((name) => {
+      const el = document.querySelector(`${name}[data-tone="error"]:not(:empty)`);
+      if (!el) return { name };
+      const mark = getComputedStyle(el, '::before');
+      return { name, size: `${mark.inlineSize} ${mark.blockSize}`, turned: mark.rotate, shape: mark.clipPath, filled: mark.backgroundColor !== 'rgba(0, 0, 0, 0)' };
+    }));
+    check(`status (forced colours ${forcedColors}): an error's mark is one 10px circle with a cross cut out, in a status, a button and a message`,
+      marks.every((m) => m.size === '10px 10px' && m.turned === 'none' && m.filled && m.shape.startsWith('path(evenodd') && m.shape === marks[0].shape), JSON.stringify(marks));
+    await page.context().close();
+  }
 }

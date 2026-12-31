@@ -7,7 +7,8 @@ that opens its panel is a [status-bar button](status-bar-button.md); what just h
 ## Anatomy
 
 - `.datum-status`: the words, after a glyph drawn by the CSS on its first line, in secondary text.
-- `data-tone`: `success` (a circle), `warning` (a triangle), `error` (a turned square), `info` (a bar); none is
+- `data-tone`: `success` (a circle), `warning` (a triangle), `error` (a circle with a cross
+  cut out, `decisions/0097`), `info` (a bar); none is
   neutral (a square). Each but neutral takes its status colour.
 - `.datum-action-row` and `.datum-action-result`: a button's row and its result beside it, a polite `role="status"`
   region in the page from the start; in a dialog's actions the result comes first, then the buttons in their row
