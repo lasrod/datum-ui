@@ -4,7 +4,15 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.6.7
+
+A table can hold its records in groups, and has an answer for columns that do not fit. An error's mark is
+no longer a diamond, and icons can be seen in forced colours. No product has to change its code. Three things look
+different after the upgrade: an error's mark, a table that scrolls sideways, and a row with a `Status`, which can be 1px
+shorter.
+
+No screen reader and no touch device has been tried on what is new here (#63). The release tag is `v0.6.7` and the npm
+dist-tag is `latest`.
 
 ### Added
 
