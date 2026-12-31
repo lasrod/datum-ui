@@ -6,6 +6,9 @@ import { cx, ids as describedBy, isGiven, isRtl } from '../../internal';
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_DELAY } from '../../components/tooltip/Tooltip';
 import { REASON_DELAY, Said, useSaid } from '../../components/unavailable-with-a-reason/Reason';
 import { useRowWindow, WINDOW_FROM } from '../../windowing';
+import { isAway, tableFit, useSideways, type TableFit } from './fit';
+
+export { tableColumns } from './fit';
 
 export type TableColumn<R> = {
   id: string;
@@ -21,6 +24,13 @@ export type TableColumn<R> = {
   share?: number;
   /** The narrowest a sharing column becomes. 6rem by default. */
   minWidth?: string;
+  /**
+   * The column may leave when the columns do not fit (#426, decisions/0096), and the highest number leaves first; equal
+   * numbers leave together. Its value then stands in a second line under the row's name, with its heading in hidden
+   * text. Without it the column never leaves; the `rowHeader` column never does. Where what remains still does not
+   * fit, the table scrolls sideways and the `rowHeader` column stays. Give the widths in rem.
+   */
+  leaves?: number;
   /** `end` for numbers that are compared: they line up on their last digit. */
   align?: 'start' | 'end';
   /** Cut to one line, for paths. Otherwise a cell wraps between words. */
@@ -122,10 +132,8 @@ const defaultSorted = (header: string, direction: TableSortDirection) => `Sorted
  */
 export const TABLE_CELL_WIDGETS = 'a[href], button';
 
-/** The grid's column tracks: a fixed width, or a share of the rest with a minimum. */
-export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, 'width' | 'share' | 'minWidth'>>): string {
-  return columns.map((column) => column.width ?? `minmax(${column.minWidth ?? '6rem'}, ${column.share ?? 1}fr)`).join(' ');
-}
+/** The row's links and buttons that are there: not those of a column that has left, nor its twin in the second line (#426). */
+const widgetsIn = (row: Element) => [...row.querySelectorAll<HTMLElement>(TABLE_CELL_WIDGETS)].filter((widget) => !isAway(widget));
 
 /** A group's row's key among the rows' ids: no id a product gives starts with this. */
 const GROUP_KEY = '\u0000';
@@ -197,7 +205,8 @@ export function Table<R, K extends string>({
   const ids = useMemo(() => entries.map((entry) => entry.key), [entries]);
   const indexOf = useMemo(() => new Map<string, number>(ids.map((id, index) => [id, index])), [ids]);
   const sortable = useMemo(() => columns.filter((column) => column.sortable && onSortChange), [columns, onSortChange]);
-  const tracks = useMemo(() => tableColumns(columns), [columns]);
+  // Where each column leaves when they do not fit, and the tracks that remain (#426).
+  const fit = useMemo(() => tableFit(columns), [columns]);
   // Each unavailable row's reason, by its id (#298).
   const reasons = useMemo(() => {
     const found = new Map<string, string>();
@@ -212,7 +221,8 @@ export function Table<R, K extends string>({
   const withinRow = within && 'row' in within && indexOf.has(within.row) ? within.row : null;
   const withinColumn = within && 'column' in within && sortable.some((c) => c.id === within.column) ? within.column : null;
   const rowStop = withinColumn !== null ? null : withinRow ?? (selected !== null && indexOf.has(selected) ? selected : ids[0] ?? null);
-  const headingStop = withinColumn ?? (rowStop === null ? sortable[0]?.id ?? null : null);
+  // The empty table's: one whose heading never leaves, since a heading that has left takes no focus.
+  const headingStop = withinColumn ?? (rowStop === null ? sortable.find((column) => !fit.below.has(column.id))?.id ?? null : null);
   // An empty table with no heading that sorts: its one row, which says so, is the stop.
   const emptyStop = ids.length === 0 && headingStop === null;
   const emptyRow = useRef<HTMLTableRowElement>(null);
@@ -325,6 +335,22 @@ export function Table<R, K extends string>({
     return () => observer.disconnect();
   }, []);
 
+  // The headings that sort and are there: a column that has left took its own with it (#426).
+  const headings = () => sortable.filter((column) => { const button = headingButton(column.id); return !!button && !isAway(button); });
+
+  // Which side the columns go on past the pane's edge. When a column leaves or comes back with the focus in it, the
+  // focus goes to its row, or to another heading, before the browser drops it.
+  useSideways(ref, head, fit, () => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !ref.current?.contains(active) || !isAway(active)) return;
+    const row = active.closest<HTMLElement>('.datum-table-body [role="row"]');
+    if (row) { row.focus({ preventScroll: true }); return; }
+    const other = headings()[0];
+    if (other) headingButton(other.id)?.focus({ preventScroll: true });
+    else if (ids.length > 0) focusRow(selected !== null && indexOf.has(selected) ? selected : ids[0]!);
+    else emptyRow.current?.focus();
+  });
+
   // A group's row takes the focus only: the selection stays where it was (decisions/0095).
   const moveTo = (index: number) => {
     const entry = entries[Math.max(0, Math.min(entries.length - 1, index))];
@@ -377,7 +403,10 @@ export function Table<R, K extends string>({
   // Up a row; from the first, to the sorted heading, else the last one chosen, else the first that sorts.
   const up = (current: number) => {
     if (current > 0) moveTo(current - 1);
-    else toHeading(sort && sortable.some((c) => c.id === sort.column) ? sort.column : lastHeading.current ?? sortable[0]?.id);
+    else {
+      const there = headings();
+      toHeading((there.find((c) => c.id === sort?.column) ?? there.find((c) => c.id === lastHeading.current) ?? there[0])?.id);
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
@@ -408,17 +437,18 @@ export function Table<R, K extends string>({
         else if (event.key === 'End') { event.preventDefault(); moveTo(ids.length - 1); }
         return;
       }
-      const at = sortable.findIndex((column) => column.id === heading.dataset.column);
+      const there = headings();
+      const at = there.findIndex((column) => column.id === heading.dataset.column);
       const rtl = isRtl(ref.current);
       const key = rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : event.key;
       let handled = true;
       if (key === 'ArrowDown') {
         const stop = rowStop ?? (selected !== null && indexOf.has(selected) ? selected : ids[0]);
         if (stop !== undefined && stop !== null) { focused.current = stop; focusRow(stop); }
-      } else if (key === 'ArrowRight') toHeading(sortable[at + 1]?.id);
-      else if (key === 'ArrowLeft') toHeading(sortable[at - 1]?.id);
-      else if (key === 'Home') toHeading(sortable[0]?.id);
-      else if (key === 'End') toHeading(sortable[sortable.length - 1]?.id);
+      } else if (key === 'ArrowRight') toHeading(there[at + 1]?.id);
+      else if (key === 'ArrowLeft') toHeading(there[at - 1]?.id);
+      else if (key === 'Home') toHeading(there[0]?.id);
+      else if (key === 'End') toHeading(there[there.length - 1]?.id);
       else handled = key === 'ArrowUp';
       if (handled) event.preventDefault();
       return;
@@ -443,7 +473,7 @@ export function Table<R, K extends string>({
       if (!event.repeat && ids[current] !== selected) onSelect(ids[current] as K);
     } else if (event.key === 'F2') {
       // Into the row's links and buttons, the APG grid's way into a cell's widgets.
-      const first = row!.querySelector<HTMLElement>(TABLE_CELL_WIDGETS);
+      const first = widgetsIn(row!)[0];
       if (first) first.focus();
       else handled = false;
     } else if (event.key === 'Enter') {
@@ -451,7 +481,7 @@ export function Table<R, K extends string>({
       // An unavailable row says why, and nothing else: neither the row's action nor, with none, a
       // default button of a dialog the table is in.
       // With no action, Enter still goes into the row's links and buttons, as on any row.
-      const first = onAction ? null : row!.querySelector<HTMLElement>(TABLE_CELL_WIDGETS);
+      const first = onAction ? null : widgetsIn(row!)[0];
       if (reasons.has(ids[current]!) && !first) { explain(ids[current] as K); event.preventDefault(); return; }
       if (onAction) act(ids[current] as K);
       else if (first) first.focus();
@@ -467,7 +497,7 @@ export function Table<R, K extends string>({
   // move along the row's widgets, without wrapping; ↑ and ↓ go back to the rows and move, as on the row. Enter,
   // Space and Tab are the widget's own: Tab leaves the table, Shift+Tab returns to the row.
   const onWidgetKey = (event: KeyboardEvent<HTMLTableElement>, row: HTMLElement, widget: HTMLElement) => {
-    const widgets = [...row.querySelectorAll<HTMLElement>(TABLE_CELL_WIDGETS)];
+    const widgets = widgetsIn(row);
     const at = widgets.indexOf(widget);
     const rtl = isRtl(ref.current);
     const key = rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : event.key;
@@ -694,7 +724,7 @@ export function Table<R, K extends string>({
     if (reason) described.push(<span key={reasonId} id={reasonId} hidden>{reason}</span>);
     return (
       <TableRow key={`r${id}`} id={id} row={entry.row} columns={columns} selected={id === selected}
-        tabbable={id === rowStop} rowIndex={rowIndex} onSelect={select} onAction={onAction ? act : undefined}
+        tabbable={id === rowStop} rowIndex={rowIndex} fit={fit} onSelect={select} onAction={onAction ? act : undefined}
         reason={reason} reasonId={reasonId} onExplain={explain} />
     );
   };
@@ -742,7 +772,7 @@ export function Table<R, K extends string>({
     <>
       <table ref={ref} role="grid" aria-label={label} aria-describedby={describedBy(onAction && actionHint && hintId, hasWidgets && linksHint && linksHintId)}
         aria-rowcount={view.slices ? entries.length + 1 : undefined}
-        className={cx('datum-table', className)} style={{ '--datum-table-columns': tracks } as CSSProperties}
+        className={cx('datum-table', className)} data-below={fit.steps} style={fit.style}
         onKeyDown={onKeyDown}
         // The second click of a double click on a link opens nothing more: the first opened it (#122).
         onClickCapture={(event) => {
@@ -806,6 +836,7 @@ export function Table<R, K extends string>({
               const direction = sort?.column === column.id ? sort.direction : 'none';
               return (
                 <th key={column.id} className="datum-table-heading" role="columnheader" data-column={column.id}
+                  data-below={fit.below.get(column.id)} data-pin={column.id === fit.name ? '' : undefined}
                   data-align={column.align === 'end' ? 'end' : undefined} aria-sort={sorts ? direction : undefined}>
                   {sorts ? (
                     <button type="button" className="datum-table-sort" tabIndex={column.id === headingStop ? 0 : -1}
@@ -930,6 +961,7 @@ type TableRowProps<R, K extends string> = {
   tabbable: boolean;
   /** 1-based, counting the heading row, when not every row is rendered. */
   rowIndex?: number;
+  fit: TableFit;
   onSelect: (id: K) => void;
   onAction?: (id: K) => void;
   /** Why the row cannot be acted on now (#298), and the id of the element that holds it. */
@@ -970,10 +1002,32 @@ const TableGroupRow = memo(function TableGroupRow({ id, heading, count, headingI
   );
 });
 
+/**
+ * The values of the columns that may leave, under the row's name (#426), in the columns' order. Each is shown while its
+ * column is away and is not in the page otherwise, by the same step in the CSS that shows and hides its cell.
+ */
+function SecondLine<R>({ row, columns, fit }: { row: R; columns: ReadonlyArray<TableColumn<R>>; fit: TableFit }) {
+  return (
+    <span className="datum-table-second">
+      {columns.map((column) => {
+        const at = fit.below.get(column.id);
+        const value = at === undefined ? undefined : column.cell(row);
+        // A record with no value there has no label either.
+        if (!isGiven(value) || value === '' || value === true) return null;
+        return (
+          <span key={column.id} className={cx('datum-table-value', column.className)} data-below={at} data-align={column.align === 'end' ? 'end' : undefined}>
+            <span className="datum-visually-hidden">{column.header}: </span>{column.icon?.(row)}<span className="datum-table-value-text">{value}</span>{' '}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 /** Whether an event began in the row, not in what a control in it drew elsewhere in the page: React passes it on from there too. */
 const inRow = (event: MouseEvent<HTMLElement>) => event.currentTarget.contains(event.target as Node);
 
-const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns, selected, tabbable, rowIndex, onSelect, onAction, reason, reasonId, onExplain }: TableRowProps<R, K>) {
+const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns, selected, tabbable, rowIndex, fit, onSelect, onAction, reason, reasonId, onExplain }: TableRowProps<R, K>) {
   // aria-disabled on a row reaches everything in it, so its links and buttons, which still open what they
   // name, say they are not disabled (#298).
   const own = useRef<HTMLTableRowElement>(null);
@@ -999,15 +1053,17 @@ const TableRow = memo(function TableRow<R, K extends string>({ id, row, columns,
         return (
           <Cell key={column.id} className={cx('datum-table-cell', column.className)} role={column.rowHeader ? 'rowheader' : 'gridcell'}
             scope={column.rowHeader ? 'row' : undefined} data-column={column.id} data-align={column.align === 'end' ? 'end' : undefined}
+            data-below={fit.below.get(column.id)} data-pin={column.id === fit.name ? '' : undefined}
             data-truncate={column.truncate ? '' : undefined}>
             {column.icon?.(row)}
             <span className="datum-table-cell-text">{column.cell(row)}</span>
+            {column.id === fit.name && fit.below.size > 0 ? <SecondLine row={row} columns={columns} fit={fit} /> : null}
           </Cell>
         );
       })}
     </tr>
   );
 }, (a, b) =>
-  a.id === b.id && a.row === b.row && a.columns === b.columns && a.selected === b.selected && a.tabbable === b.tabbable && a.rowIndex === b.rowIndex &&
+  a.id === b.id && a.row === b.row && a.columns === b.columns && a.selected === b.selected && a.tabbable === b.tabbable && a.rowIndex === b.rowIndex && a.fit === b.fit &&
   a.onSelect === b.onSelect && a.onAction === b.onAction && a.reason === b.reason && a.reasonId === b.reasonId && a.onExplain === b.onExplain,
 ) as <R, K extends string>(props: TableRowProps<R, K>) => ReactNode;
