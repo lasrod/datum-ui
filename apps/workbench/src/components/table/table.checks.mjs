@@ -745,6 +745,18 @@ export default async function tableChecks({ open, hash, check, windowState, long
     await page.waitForTimeout(60);
     const entered = await narrow.evaluate((el) => ({ scrollTop: el.scrollTop, group: document.activeElement?.dataset.group ?? null }));
     check('table groups: Tab into a scrolled table with nothing selected goes to the first group\'s row in its place', from.scrollTop > 20 && from.selected === 0 && entered.group === 'cov' && entered.scrollTop === 0, JSON.stringify({ from, entered }));
+    // The window loses the focus and gets it back while the group's row is stuck: the place that was read stays.
+    const kept = await narrow.evaluate((el) => {
+      const row = document.activeElement;
+      el.scrollTop = 50;
+      const real = document.hasFocus;
+      document.hasFocus = () => false;
+      row.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      document.hasFocus = real;
+      row.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      return { scrollTop: el.scrollTop, visible: row.matches(':focus-visible') };
+    });
+    check('table groups: the window\'s return to a stuck group\'s row scrolls nothing', kept.scrollTop === 50 && kept.visible, JSON.stringify(kept));
     await narrow.evaluate((el) => { el.style.blockSize = ''; el.previousElementSibling.remove(); });
 
     // The group as Chromium's accessibility tree has it.
@@ -860,6 +872,31 @@ export default async function tableChecks({ open, hash, check, windowState, long
     now = await state();
     check('long table groups: PageDown moves by screenfuls through the groups, and the row is in view', Number(now.index) > 40 && Number(now.index) < 140 && now.inView && now.meets, JSON.stringify(now));
     check('long table groups: the table\'s length is steady once its rows are seen', Math.abs(now.scrollHeight - settled) / settled < 0.02, `${now.scrollHeight} / ${settled}`);
+    // A screenful from a group's row whose own records are scrolled out of the page: more than a row, and not past what was in view.
+    await stress.keyboard.press('Home');
+    await stress.waitForTimeout(150);
+    await long.evaluate((el) => { el.scrollTop = 700; });
+    await stress.waitForTimeout(150);
+    await stress.keyboard.press('PageDown');
+    await stress.waitForTimeout(150);
+    const paged = await state();
+    check('long table groups: PageDown from a group\'s row whose records are out of the page still moves a screenful', Number(paged.index) > 6 && Number(paged.index) < 30 && paged.inView, JSON.stringify(paged));
+    // From the first record in view below the stuck row, a screenful down keeps a row in view: none is passed over unseen.
+    await stress.keyboard.press('Home');
+    await stress.waitForTimeout(150);
+    for (let i = 0; i < 8; i++) await stress.keyboard.press('ArrowDown');
+    const step = await long.evaluate((el) => {
+      const active = document.activeElement;
+      const group = active.parentElement.querySelector('.datum-table-group');
+      el.scrollTop += active.getBoundingClientRect().top - group.getBoundingClientRect().bottom;
+      const box = el.getBoundingClientRect();
+      const seen = [...el.querySelectorAll('tbody [data-id]')].filter((row) => row.getBoundingClientRect().bottom <= box.top + el.clientHeight + 0.5);
+      return { from: Number(active.getAttribute('aria-rowindex')), last: Number(seen.at(-1).getAttribute('aria-rowindex')) };
+    });
+    await stress.keyboard.press('PageDown');
+    await stress.waitForTimeout(150);
+    const to = Number((await state()).index);
+    check('long table groups: PageDown from the first record in view stops at one that was in view', to > step.from + 5 && to <= step.last, JSON.stringify({ ...step, to }));
     // Up by screenfuls through a group whose heading wraps: its row is rendered as the record is, and the record is below it.
     // In a page of its own, where no height is known yet.
     const fresh = await open(hash({ page: 'components', fixture: 'stress' }));

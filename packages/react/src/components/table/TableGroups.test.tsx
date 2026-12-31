@@ -356,6 +356,26 @@ describe('Table, a record that goes to another group', () => {
     expect(stops()).toEqual([row(/The tests match/)]);
   });
 
+  it('keeps the focus when its group gets another id', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Demo />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    rerender(<Demo groups={GROUPS.map((group, i) => (i === 0 ? { ...group, id: 'renamed' } : group))} />);
+    expect(row(/The tests match/)).toHaveFocus();
+  });
+
+  it('keeps the focus when the groups go and the records stay', async () => {
+    const user = userEvent.setup();
+    const columns = [{ id: 'text', header: 'Work unit', cell: (r: Unit) => r.text, rowHeader: true }];
+    const common = { label: 'Units', columns, getRowId: (r: Unit) => r.id, selected: 'c3', onSelect: () => {}, emptyLabel: 'None' };
+    const { rerender } = render(<Table {...common} groups={GROUPS} />);
+    await user.tab();
+    expect(row(/The tests match/)).toHaveFocus();
+    rerender(<Table {...common} rows={GROUPS.flatMap((group) => [...group.rows])} />);
+    expect(row(/The tests match/)).toHaveFocus();
+  });
+
   it('takes no focus when the table did not have it', () => {
     const { rerender } = render(<Demo start="c3" />);
     rerender(<Demo start="c3" groups={moved()} />);

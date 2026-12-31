@@ -145,6 +145,17 @@ const NO_ROWS: ReadonlyArray<number> = [];
 /** A row of the grid, in order: a record, or the heading of a group. `key` is the record's id, or the group's with GROUP_KEY. */
 type Entry<R> = { key: string; group: TableGroup<R>; row?: undefined } | { key: string; row: R; group?: undefined };
 
+/** The body of a group's row that is drawn away from its place: stuck, or pushed off by the next group's. Else null. */
+function displacedFrom(row: HTMLElement): HTMLElement | null {
+  const body = row.matches('.datum-table-group') ? row.parentElement : null;
+  return body && row.getBoundingClientRect().top - body.getBoundingClientRect().top > 0.5 ? body : null;
+}
+
+/** Tells a group's body the height of its row, with the rule under it and not the one above. */
+function sizeGroup(row: HTMLElement) {
+  row.parentElement?.style.setProperty('--datum-table-group-size', `${row.offsetHeight - row.clientTop}px`);
+}
+
 /**
  * A read-only table of records (WAI-ARIA grid, `decisions/0029-table.md`): one Tab stop.
  * Up and Down move and select a row, without wrapping; Home and End go to the first and
@@ -172,17 +183,6 @@ type Entry<R> = { key: string; group: TableGroup<R>; row?: undefined } | { key: 
  * and is read, and is never selected: the selection stays where it was, and Space and Enter do nothing there. The
  * Tab stop is the selected record; with none, the first row, which is the first group's.
  */
-/** The body of a group's row that is drawn away from its place: stuck, or pushed off by the next group's. Else null. */
-function displacedFrom(row: HTMLElement): HTMLElement | null {
-  const body = row.matches('.datum-table-group') ? row.parentElement : null;
-  return body && row.getBoundingClientRect().top - body.getBoundingClientRect().top > 0.5 ? body : null;
-}
-
-/** Tells a group's body the height of its row, with the rule under it and not the one above. */
-function sizeGroup(row: HTMLElement) {
-  row.parentElement?.style.setProperty('--datum-table-group-size', `${row.offsetHeight - row.clientTop}px`);
-}
-
 export function Table<R, K extends string>({
   label, columns, rows: records, groups, getRowId, selected, onSelect, sort = null, onSortChange, onAction, actionHint, unavailable,
   linksHint = 'F2 moves to the row\'s links, Escape back', emptyLabel = 'Nothing to list', sortedLabel = defaultSorted, className, windowFrom = WINDOW_FROM, ref: handle,
@@ -284,15 +284,17 @@ export function Table<R, K extends string>({
 
   // If new data removed the focused row, focus moves to the nearest row that remains, after it
   // and then before it, as they were drawn; else to the Tab stop. Never to <body>. A record that went to another
-  // group is drawn again there, and takes the focus back.
+  // group, or out of its group as the groups went, is drawn again there, and takes the focus back.
   const focused = useRef<string | null>(null);
+  // The row that had the focus when the window lost it: the window's return is no move to the row, and scrolls nothing.
+  const away = useRef<EventTarget | null>(null);
   const previousIds = useRef(ids);
   useLayoutEffect(() => {
     const id = focused.current;
     if (id === null) return;
     const active = document.activeElement;
     if (indexOf.has(id)) {
-      if (groups && (!active || active === document.body)) focusRow(id);
+      if (!active || active === document.body) focusRow(id);
       return;
     }
     if (active && active !== document.body && ref.current?.contains(active)) return;
@@ -364,8 +366,10 @@ export function Table<R, K extends string>({
     const height = box?.clientHeight ?? window.innerHeight;
     const element = rowElement(ids[from]!);
     const stuck = element?.parentElement?.querySelector<HTMLElement>(':scope > .datum-table-group')?.offsetHeight ?? 0;
-    // From a group's row, which may wrap, by its first record's height.
-    const by = element?.matches('.datum-table-group') ? element.nextElementSibling as HTMLElement | null ?? element : element;
+    // From a group's row, which may wrap, by a record's height: its first, or any that is rendered, never a spacer.
+    const by = element?.matches('.datum-table-group')
+      ? element.parentElement?.querySelector<HTMLElement>(':scope > [data-id]') ?? ref.current?.querySelector<HTMLElement>('.datum-table-body > [data-id]') ?? element
+      : element;
     const row = by?.offsetHeight || 1;
     return Math.max(1, Math.floor((height - (head.current?.offsetHeight ?? 0) - stuck) / row) - 1);
   };
@@ -748,6 +752,8 @@ export function Table<R, K extends string>({
         onPointerOut={onPointerOut}
         onFocus={(event) => {
           const target = event.target as HTMLElement;
+          const returned = away.current === target;
+          away.current = null;
           const heading = target.closest<HTMLElement>('[role="columnheader"]');
           if (heading?.dataset.column) { focused.current = null; setWithin({ column: heading.dataset.column }); return; }
           const row = target.closest<HTMLElement>('[role="row"]');
@@ -756,7 +762,7 @@ export function Table<R, K extends string>({
             // Tab from a heading or from outside to a group's row that is stuck: the browser scrolls to where it is
             // drawn, not to its place.
             const from = event.relatedTarget?.closest('.datum-table-body');
-            if (target === row && row.matches(':focus-visible') && !(from && ref.current?.contains(from))) {
+            if (!returned && target === row && row.matches(':focus-visible') && !(from && ref.current?.contains(from))) {
               displacedFrom(row)?.scrollIntoView({ block: 'start', inline: 'nearest' });
             }
             focused.current = key;
@@ -778,6 +784,7 @@ export function Table<R, K extends string>({
         }}
         onBlur={(event) => {
           const next = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+          away.current = !next && !document.hasFocus() ? event.target : null;
           // The focused row's tooltip, shown or waiting, goes with the focus.
           const own = pending.current;
           if (own?.source === 'focus' && !(next && own.anchor.closest('[role="row"]')?.contains(next))) hide(true);
