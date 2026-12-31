@@ -894,7 +894,7 @@
      * way, would not show. */
     .datum-table-heading:is([aria-sort="ascending"], [aria-sort="descending"]) .datum-table-sort-mark {
       forced-color-adjust: none;
-      background: CanvasText;
+      background: ButtonText; /* As the heading's words, which are a button's. */
     }
 
     .datum-table-body > .datum-table-row[aria-disabled="true"] {

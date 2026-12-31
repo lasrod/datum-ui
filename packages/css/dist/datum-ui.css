@@ -4395,6 +4395,11 @@
     background: currentColor;
   }
 
+  /* An icon a product puts before the words does not move them down from the glyph. */
+  .datum-status > svg {
+    align-self: start;
+  }
+
   /* What a button did, beside it, where the status bar cannot be seen, as in a modal dialog
    * (decisions/0060, #156). The live region is in the page from the start, empty, and takes what the row
    * leaves, so a result of one line moves nothing as it comes or goes. The same result again is a new element in it.
@@ -6306,7 +6311,7 @@
      * way, would not show. */
     .datum-table-heading:is([aria-sort="ascending"], [aria-sort="descending"]) .datum-table-sort-mark {
       forced-color-adjust: none;
-      background: CanvasText;
+      background: ButtonText; /* As the heading's words, which are a button's. */
     }
 
     .datum-table-body > .datum-table-row[aria-disabled="true"] {
