@@ -71,4 +71,37 @@ export default async function statusChecks({ hash, check, open }) {
     check(`status (${density}): wrapped, its glyph is on its first line in every tone, and no line is wider than its room`, at.length === 10 && at.every((s) => s.lines >= 2 && Math.abs(s.off) <= 1 && s.over <= 0), JSON.stringify(at));
     await page.context().close();
   }
+
+  // --- An error's mark: a circle with a cross cut out, the same in the three components (#433, decisions/0097) ---
+  // The path's numbers, since each engine spaces its text in its own way: the circle, then the cross.
+  const drawn = '5 0 5 5 0 1 1 5 10 5 5 0 1 1 5 0 6.91 2.1 7.9 3.09 5.99 5 7.9 6.91 6.91 7.9 5 5.99 3.09 7.9 2.1 6.91 4.01 5 2.1 3.09 3.09 2.1 5 4.01';
+  for (const forcedColors of ['none', 'active']) {
+    const page = await open(hash({ page: 'components' }), { forcedColors });
+    const marks = await page.evaluate(() => ['.datum-status', '.datum-statusbar-button', '.datum-statusbar-message-text'].map((name) => {
+      const el = document.querySelector(`${name}[data-tone="error"]:not(:empty)`);
+      if (!el) return { name };
+      const mark = getComputedStyle(el, '::before');
+      return { name, size: `${mark.inlineSize} ${mark.blockSize}`, turned: mark.rotate, shape: mark.clipPath, filled: mark.backgroundColor !== 'rgba(0, 0, 0, 0)' };
+    }));
+    check(`status${forcedColors === 'active' ? ' (forced colours)' : ''}: an error's mark is one 10px circle with a cross cut out, in a status, a button and a message`,
+      marks.every((m) => m.size === '10px 10px' && m.turned === 'none' && m.filled && m.shape.startsWith('path(evenodd') && m.shape.match(/[\d.]+/g).join(' ') === drawn), JSON.stringify(marks));
+    await page.context().close();
+  }
+
+  // --- Beside other text a status stands on its words, in every tone (#433) ---
+  {
+    const page = await open(hash({ page: 'components' }));
+    const off = await page.evaluate(() => ['12px/16px', '14px/20px', '16px/24px'].flatMap((size) => ['', 'success', 'warning', 'error', 'info'].map((tone) => {
+      const line = document.createElement('div');
+      line.style.font = `${size} "IBM Plex Sans"`;
+      line.innerHTML = `<span>Hx</span> <span class="datum-status"${tone && ` data-tone="${tone}"`}>Hx</span>`;
+      document.querySelector('[data-datum]').append(line);
+      const [text, status] = [...line.children].map((el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().top; });
+      const got = { size, tone: tone || 'neutral', off: status - text, height: line.getBoundingClientRect().height };
+      line.remove();
+      return got;
+    })));
+    check('status: beside other text its words are on the same line in every tone, and the line is no taller', off.every((each) => Math.abs(each.off) < 0.1 && Math.abs(each.height - parseFloat(each.size.split('/')[1])) < 0.1), JSON.stringify(off.filter((each) => Math.abs(each.off) >= 0.1)));
+    await page.context().close();
+  }
 }

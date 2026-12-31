@@ -574,6 +574,11 @@
   }
 
   @media (forced-colors: active) {
+    /* An icon with a colour of its own keeps it in forced colours, where words do not: it takes its text's (#434). */
+    .datum-list-item > svg {
+      color: inherit;
+    }
+
     .datum-list-item[aria-disabled="true"] {
       color: GrayText;
     }

@@ -245,4 +245,30 @@ export default async function menuChecks({ hash, check, open }) {
       open2.left && before === '-45deg' && turned === '135deg' && (await mark()) === '-45deg', JSON.stringify({ open2, before, turned }));
     await page.context().close();
   }
+
+  // --- An icon with a colour of its own takes its text's in forced colours (#434) ---
+  // The system's scheme is the other than the theme's: there the theme's own colour is the hardest to see.
+  for (const [theme, colorScheme] of [['dark', 'light'], ['light', 'dark']]) {
+    const page = await open(hash({ page: 'components', theme }), { forcedColors: 'active', colorScheme });
+    // One of each as plain HTML, since no select or table on the page has an icon; and those that are on the page.
+    const icons = await page.evaluate(() => {
+      const names = ['datum-menu-item', 'datum-list-item', 'datum-select-value', 'datum-select-option', 'datum-table-cell'];
+      const samples = document.createElement('div');
+      samples.innerHTML = names.map((name) => `<div class="${name}"><svg aria-hidden="true"></svg><span>Words</span></div>`).join('');
+      document.querySelector('[data-datum]').append(samples);
+      const found = Object.fromEntries(names.map((name) => {
+        const all = [...document.querySelectorAll(`.${name} > svg`)];
+        return [name, { count: all.length, wrong: all.filter((icon) => getComputedStyle(icon).color !== getComputedStyle(icon.parentElement).color).length }];
+      }));
+      samples.remove();
+      return found;
+    });
+    check(`icons (forced colours, ${theme} theme on a ${colorScheme} system): in a menu, a list, a select and a table they take their text's colour`,
+      Object.values(icons).every((each) => each.count > 0 && each.wrong === 0), JSON.stringify(icons));
+    const arrows = await page.evaluate(() => [...document.querySelectorAll('.datum-table-heading:is([aria-sort="ascending"], [aria-sort="descending"]) .datum-table-sort-mark')]
+      .map((mark) => [getComputedStyle(mark).backgroundColor, getComputedStyle(mark.parentElement).color]));
+    check(`table (forced colours, ${theme} theme on a ${colorScheme} system): the sorted heading's arrow is drawn in its text's colour`,
+      arrows.length > 0 && arrows.every(([mark, words]) => mark === words), JSON.stringify(arrows.slice(0, 3)));
+    await page.context().close();
+  }
 }

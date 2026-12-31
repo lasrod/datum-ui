@@ -81,6 +81,9 @@ In forced-colours mode, every selected state adds a `Highlight` outline (a list'
 and box-shadows are removed. That outline would replace the focus ring, so a focused selection
 takes its own form (`4px double CanvasText`), and a current table row gets the outline too.
 Unavailable controls use `GrayText`.
+An SVG icon with a `color` of its own takes its text's there (`color: inherit`) or a system colour: the browser replaces
+the colour of words, not an SVG's, so the theme's would stay on the system's ground (#434). A glyph drawn as a mask over a
+background needs `forced-color-adjust: none` and a system colour, or it takes the ground's colour and is not seen.
 
 Forced states in a matrix cover one control per container. Forcing focus on a whole list
 shows several focused rows at once, which cannot happen and hides the real state.
@@ -1084,7 +1087,10 @@ in its flexible middle, what just happened (`decisions/0037-status-bar-button-in
   24px. Measured on a bar with a status, a progress button, a toned button and two items at the end: 24px
   at 1280px wide, 48px at 520px and 72px at 320px. A single row sits where it always did. The one exception is a button whose own label is longer than the bar: the label wraps
   inside the button at the metadata line height, so keep a label shorter than the narrowest bar.
-- **A state that only says** is a `Status`: a shape and words, never colour alone.
+- **A state that only says** is a `Status`: a shape and words, never colour alone. The shapes are a circle (success), a
+  triangle (warning), a bar (info), a square (neutral) and a circle with a cross cut out of it (error). The
+  button and the message draw the same shape for each tone they have, and none without a tone. An error is never a diamond, which GSN uses for an undeveloped element
+  (`decisions/0097-an-errors-mark.md`).
 - **A state that opens its panel** is a `StatusBarButton` (`.datum-statusbar-button`), a native button, at
   least 24px wide. At rest a 1px line in `line.control` runs under its label only, 3px under the baseline:
   the control-boundary colour marks the text as a control.

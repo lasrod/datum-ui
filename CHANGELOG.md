@@ -26,9 +26,17 @@ break the contract, and this file says how to migrate. See
 - Every `Table` that still does not fit its pane keeps the `rowHeader` column in place as it scrolls sideways, with a rule
   at its end, and shows a chevron in the heading row while more columns lie that way (#426). Before, a scrollbar was the
   only sign. There is nothing to change in a product. The focused row's ring is then drawn by `::after`, not by `outline`.
+- The error mark of `Status`, `StatusBarButton` and `StatusBarMessage` is a circle with a cross cut out of it, no longer a
+  filled diamond, which GSN uses for an undeveloped element (#433, `decisions/0097`). It is 10px, not 8px, so the words
+  after it start 2px later. No markup or prop changes.
+- A `Status` beside other text, as in a table's cell, stands on the same line as that text. It stood on its mark, up to
+  2px lower, and could make its line 1 or 2px taller (#433).
 
 ### Fixed
 
+- In forced colours an icon in a menu item, a list item, a select and a table cell takes its text's colour. It kept the
+  theme's, which could be hard to see on the system's ground (#434).
+- In forced colours the arrow of a table's sorted heading is drawn. It had the ground's colour, so it was not seen.
 - `Tree`, `Table`, `Workspace` and `ListBox` give their `ref` one handle for the component's life, also where the `ref`
   is written inline. A new one made a product that keeps the handle in state render without end (#424).
 - The release waits until npm serves each package's tarball, not only until it shows the version. 0.6.6's check after
