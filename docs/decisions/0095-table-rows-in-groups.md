@@ -34,6 +34,9 @@ empty group left out. A table's rows are read with their columns, scroll under a
    is `position: sticky` inside its own body. It owns the rule under it, which stays with it as records pass beneath,
    on the pixel the first record's rule would have. A later group's row owns the rule above it; stuck, or brought into
    view, that rule goes under the heading row's own, so there is one rule and the headings' text stops at one place.
+   Each group's body is a layer of its own (`isolation`), under the heading row's: in it the group's row is over
+   whatever a cell positions, such as a link, and never over the column headings, with the focus or without. Its focus
+   ring is drawn between its rules, so none of it goes under the heading row's.
    A group with no records has no rule under it, so the next group's is the only one. A long heading wraps as a
    cell does, in Japanese between phrases; the count keeps its line.
 6. **A group's row is a stop of the arrow keys, and is never selected.** ↑/↓, Home, End, Ctrl+Home, Ctrl+End, PageUp
@@ -56,7 +59,9 @@ empty group left out. A table's rows are read with their columns, scroll under a
    (`--datum-table-head-size`). Plain HTML has one list row and its rule for each unless the page sets them.
    A group's row that is stuck, or pushed off by the next group's, is drawn away from its place, and a browser asked
    to show it scrolls to where it is drawn. So React brings its body to the start instead, which is where the row
-   belongs: Home from the end of a long group shows the group's start.
+   belongs: Home from the end of a long group shows the group's start, and so does Tab into a scrolled table whose stop
+   is that row. PageUp and PageDown leave the stuck row's height out of a screenful.
+   A focused record that new data puts in another group keeps the focus there.
 10. **Past the window threshold** (`decisions/0043`) the groups' rows count as rows: in `windowFrom`, in
     `aria-rowcount` and `aria-rowindex`. A body holds spacers for its own rows left out. The groups wholly out of
     view are one body with `aria-hidden` and one spacer, so the page holds only the groups in view, however many

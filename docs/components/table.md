@@ -80,7 +80,7 @@ The APG grid, as rows: one Tab stop, and selection follows the focus.
 
 The Tab stop is the focused row while the focus is in the table, else the selected row, else the first, which in
 groups is the first group's row; an empty table's is its first sortable heading. When the focused row goes, the focus goes to the nearest row that remains,
-never to the page's body, and only when it was in the table.
+never to the page's body, and only when it was in the table. A focused record that goes to another group keeps it.
 
 ## Assistive technology
 

@@ -129,7 +129,7 @@
  * view stops below both, by --datum-table-group-size, the group's row's height with its rule, on the body: one
  * list row and the rule unless set, so a page whose group headings wrap sets it on each body, as React does.
  * Windowed, a body holds its own spacers, and bodies wholly out of view are one body of one spacer, with
- * role="presentation" and aria-hidden.
+ * aria-hidden.
  */
 @layer datum.components {
   .datum-table {
@@ -179,12 +179,19 @@
     border-block-start: var(--datum-stroke-structural) solid var(--datum-line-divider);
   }
 
+  /* Each group is a layer of its own, under the heading row's: in it the group's row is over whatever a record's cell
+   * positions, such as a link or a list's item, and never over the column headings. */
+  .datum-table-body:has(> .datum-table-group) {
+    isolation: isolate;
+  }
+
   /* A group's row (#425, decisions/0095): a row among rows, ruled as every row is. It sticks under the heading
    * row while its group scrolls, inside its own body, so the next group's pushes it off; so it owns the rule under
    * it, which stays with it as records pass beneath, on the pixel the first record's rule would have. The panel's
    * surface covers those records. A group with no records has no rule under it: the next group's row owns that one. */
   .datum-table-group {
     position: sticky;
+    z-index: 1;
     inset-block-start: var(--datum-table-head-size, calc(var(--datum-list-row-height) + var(--datum-stroke-structural)));
     background: var(--datum-surface-panel);
   }
@@ -209,11 +216,6 @@
 
   .datum-table-head + .datum-table-body:has(> .datum-table-group) {
     scroll-margin-block-start: var(--datum-table-head-size, calc(var(--datum-list-row-height) + var(--datum-stroke-structural)));
-  }
-
-  /* Its ring is whole there: over the heading row's rule, not under it. */
-  .datum-table-body ~ .datum-table-body > .datum-table-group:focus-visible {
-    z-index: 2;
   }
 
   /* A record brought into view stops below the group's row too. */
@@ -562,6 +564,20 @@
   .datum-table-row:focus-visible {
     outline: var(--datum-focus-width) solid var(--datum-focus-ring);
     outline-offset: calc(-1 * var(--datum-focus-width));
+  }
+
+  /* A group's row has its ring between its rules, not over them: stuck, the one above it is under the heading row. */
+  .datum-table-group:focus-visible {
+    outline: none;
+  }
+
+  .datum-table-group:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    outline: var(--datum-focus-width) solid var(--datum-focus-ring);
+    outline-offset: calc(-1 * var(--datum-focus-width));
+    pointer-events: none;
   }
 
   /* Selected and focused: one rectangle, the edge just inside the ring. */

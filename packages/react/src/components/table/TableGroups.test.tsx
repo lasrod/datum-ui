@@ -336,3 +336,29 @@ describe('Table, rows in groups, windowed', () => {
     expect(screen.getByRole('grid')).not.toHaveAttribute('aria-rowcount');
   });
 });
+
+describe('Table, a record that goes to another group', () => {
+  const moved = (): TableGroup<Unit>[] => [
+    { ...GROUPS[0]!, rows: GROUPS[0]!.rows.filter((r) => r.id !== 'c3') },
+    GROUPS[1]!,
+    { ...GROUPS[2]!, rows: [...GROUPS[2]!.rows, GROUPS[0]!.rows[2]!] },
+  ];
+
+  it('keeps the focus, in the group it went to', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Demo />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(row(/The tests match/)).toHaveFocus();
+    rerender(<Demo groups={moved()} />);
+    expect(row(/The tests match/)).toHaveFocus();
+    expect(row(/The tests match/).closest('tbody')).toBe(screen.getByRole('rowgroup', { name: /^ATE_FUN\.1/ }));
+    expect(stops()).toEqual([row(/The tests match/)]);
+  });
+
+  it('takes no focus when the table did not have it', () => {
+    const { rerender } = render(<Demo start="c3" />);
+    rerender(<Demo start="c3" groups={moved()} />);
+    expect(document.body).toHaveFocus();
+  });
+});

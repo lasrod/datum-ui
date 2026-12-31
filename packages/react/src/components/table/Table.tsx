@@ -172,6 +172,17 @@ type Entry<R> = { key: string; group: TableGroup<R>; row?: undefined } | { key: 
  * and is read, and is never selected: the selection stays where it was, and Space and Enter do nothing there. The
  * Tab stop is the selected record; with none, the first row, which is the first group's.
  */
+/** The body of a group's row that is drawn away from its place: stuck, or pushed off by the next group's. Else null. */
+function displacedFrom(row: HTMLElement): HTMLElement | null {
+  const body = row.matches('.datum-table-group') ? row.parentElement : null;
+  return body && row.getBoundingClientRect().top - body.getBoundingClientRect().top > 0.5 ? body : null;
+}
+
+/** Tells a group's body the height of its row, with the rule under it and not the one above. */
+function sizeGroup(row: HTMLElement) {
+  row.parentElement?.style.setProperty('--datum-table-group-size', `${row.offsetHeight - row.clientTop}px`);
+}
+
 export function Table<R, K extends string>({
   label, columns, rows: records, groups, getRowId, selected, onSelect, sort = null, onSortChange, onAction, actionHint, unavailable,
   linksHint = 'F2 moves to the row\'s links, Escape back', emptyLabel = 'Nothing to list', sortedLabel = defaultSorted, className, windowFrom = WINDOW_FROM, ref: handle,
@@ -237,10 +248,13 @@ export function Table<R, K extends string>({
   const reach = (id: string, focus: boolean) => {
     const element = rowElement(id);
     if (!element) return false;
+    // Its group's row may have been rendered with it just now, and not measured yet: the record stops below it.
+    const group = element.parentElement?.querySelector<HTMLElement>(':scope > .datum-table-group');
+    if (group) sizeGroup(group);
     // A group's row that is stuck, or pushed off by the next group's, is drawn away from its place, and the browser
     // would scroll to where it is drawn. Its body starts where the row belongs, so the body is brought to the start.
-    const body = element.matches('.datum-table-group') ? element.parentElement : null;
-    if (body && element.getBoundingClientRect().top - body.getBoundingClientRect().top > 0.5) {
+    const body = displacedFrom(element);
+    if (body) {
       if (focus) element.focus({ preventScroll: true });
       body.scrollIntoView({ block: 'start', inline: 'nearest' });
     } else if (focus) focusRowInView(element);
@@ -269,13 +283,18 @@ export function Table<R, K extends string>({
   useImperativeHandle(handle, () => stable, [stable]);
 
   // If new data removed the focused row, focus moves to the nearest row that remains, after it
-  // and then before it, as they were drawn; else to the Tab stop. Never to <body>.
+  // and then before it, as they were drawn; else to the Tab stop. Never to <body>. A record that went to another
+  // group is drawn again there, and takes the focus back.
   const focused = useRef<string | null>(null);
   const previousIds = useRef(ids);
   useLayoutEffect(() => {
     const id = focused.current;
-    if (id === null || indexOf.has(id)) return;
+    if (id === null) return;
     const active = document.activeElement;
+    if (indexOf.has(id)) {
+      if (groups && (!active || active === document.body)) focusRow(id);
+      return;
+    }
     if (active && active !== document.body && ref.current?.contains(active)) return;
     if (active && active !== document.body) { focused.current = null; return; }
     const before = previousIds.current;
@@ -320,8 +339,7 @@ export function Table<R, K extends string>({
     if (!row || typeof ResizeObserver === 'undefined') return;
     groupSizes.current ??= new ResizeObserver((changed) => {
       for (const { target } of changed) {
-        const element = target as HTMLElement;
-        if (element.isConnected) element.parentElement?.style.setProperty('--datum-table-group-size', `${element.offsetHeight - element.clientTop}px`);
+        if (target.isConnected) sizeGroup(target as HTMLElement);
       }
     });
     groupSizes.current.observe(row);
@@ -338,14 +356,18 @@ export function Table<R, K extends string>({
     headingButton(column)?.focus();
   };
 
-  // The rows a screenful holds: the nearest scroller's height below the heading row, by the
-  // focused row's height, less one so a row stays in view across the move.
+  // The rows a screenful holds: the nearest scroller's height below the heading row, and the group's row that
+  // sticks under it, by the focused row's height, less one so a row stays in view across the move.
   const pageRows = (from: number) => {
     let box: HTMLElement | null = ref.current?.parentElement ?? null;
     while (box && box.scrollHeight <= box.clientHeight) box = box.parentElement;
     const height = box?.clientHeight ?? window.innerHeight;
-    const row = rowElement(ids[from]!)?.offsetHeight || 1;
-    return Math.max(1, Math.floor((height - (head.current?.offsetHeight ?? 0)) / row) - 1);
+    const element = rowElement(ids[from]!);
+    const stuck = element?.parentElement?.querySelector<HTMLElement>(':scope > .datum-table-group')?.offsetHeight ?? 0;
+    // From a group's row, which may wrap, by its first record's height.
+    const by = element?.matches('.datum-table-group') ? element.nextElementSibling as HTMLElement | null ?? element : element;
+    const row = by?.offsetHeight || 1;
+    return Math.max(1, Math.floor((height - (head.current?.offsetHeight ?? 0) - stuck) / row) - 1);
   };
 
   // Up a row; from the first, to the sorted heading, else the last one chosen, else the first that sorts.
@@ -731,6 +753,12 @@ export function Table<R, K extends string>({
           const row = target.closest<HTMLElement>('[role="row"]');
           const key = row ? keyOfRow(row) : undefined;
           if (row && key) {
+            // Tab from a heading or from outside to a group's row that is stuck: the browser scrolls to where it is
+            // drawn, not to its place.
+            const from = event.relatedTarget?.closest('.datum-table-body');
+            if (target === row && row.matches(':focus-visible') && !(from && ref.current?.contains(from))) {
+              displacedFrom(row)?.scrollIntoView({ block: 'start', inline: 'nearest' });
+            }
             focused.current = key;
             setWithin({ row: key });
             if (pending.current && !row.contains(pending.current.anchor)) hide(true);

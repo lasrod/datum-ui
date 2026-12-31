@@ -680,6 +680,23 @@ export default async function tableChecks({ open, hash, check, windowState, long
       return { covers: group.contains(top), alpha: getComputedStyle(group).backgroundColor };
     });
     check('table groups: the stuck row covers the records that pass under it', cover.covers && !/, 0\)$|transparent/.test(cover.alpha), JSON.stringify(cover));
+    // What a cell positions, as a link and a list's item are, passes under it too.
+    const over = await live.evaluate((el) => {
+      const texts = [...el.querySelectorAll('.datum-table-cell-text')];
+      texts.forEach((text) => { text.style.position = 'relative'; });
+      const group = el.querySelector('.datum-table-group');
+      const wrong = [];
+      const before = el.scrollTop;
+      for (const y of [28, 36, 44, 52, 60]) {
+        el.scrollTop = y;
+        const box = group.getBoundingClientRect();
+        for (let x = box.left + 14; x < box.right - 14; x += 12) if (!group.contains(document.elementFromPoint(x, box.top + box.height / 2))) wrong.push(`${y}: ${Math.round(x - box.left)}`);
+      }
+      el.scrollTop = before;
+      texts.forEach((text) => { text.style.position = ''; });
+      return wrong;
+    });
+    check('table groups: the stuck row covers positioned content in the records under it, as a link is', over.length === 0, over.slice(0, 8).join('; '));
     const pushed = [];
     for (const top of [90, 100, 110, 120, 160, 200]) {
       await live.evaluate((el, y) => { el.scrollTop = y; }, top);
@@ -691,6 +708,44 @@ export default async function tableChecks({ open, hash, check, windowState, long
       if (top === 200 && !(now.stuck?.id === 'fun' && Math.abs(stuckAt - (now.head.bottom - 1)) <= 0.5)) pushed.push(`200: ${JSON.stringify(now.stuck)}`);
     }
     check('table groups: the next group\'s row pushes the stuck one off and sticks in its place, its rule under the heading row\'s', pushed.length === 0, pushed.join('; '));
+
+    // A focused group's row that scrolls away goes under the column headings, not over them.
+    await grid.locator('[tabindex="0"]').focus();
+    await page.keyboard.press('End');
+    for (let i = 0; i < 12 && !await page.evaluate(() => document.activeElement?.dataset.group === 'ind'); i++) await page.keyboard.press('ArrowUp');
+    const leaving = await live.evaluate((el) => {
+      const row = el.querySelector('[data-group="ind"]');
+      const head = el.querySelector('.datum-table-head');
+      const wrong = [];
+      let crossed = 0;
+      for (let y = 0; y <= el.scrollHeight - el.clientHeight; y += 4) {
+        el.scrollTop = y;
+        const h = head.getBoundingClientRect();
+        const r = row.getBoundingClientRect();
+        if (r.top > h.bottom - 6 || r.bottom < h.top) continue;
+        crossed += 1;
+        if (!head.contains(document.elementFromPoint(h.left + h.width / 2, h.bottom - 4))) wrong.push(y);
+      }
+      return { focused: document.activeElement === row, crossed, wrong };
+    });
+    check('table groups: a focused group\'s row that scrolls away goes under the column headings', leaving.focused && leaving.crossed > 0 && leaving.wrong.length === 0, JSON.stringify(leaving));
+
+    // Tab into a table that is scrolled, with nothing selected: its one Tab stop, the first group's row, is drawn stuck; the view goes to its place.
+    const narrow = page.locator('[data-table-groups="narrow"]');
+    await narrow.scrollIntoViewIfNeeded();
+    await narrow.evaluate((el) => {
+      el.style.blockSize = '9rem';
+      el.insertAdjacentHTML('beforebegin', '<button type="button" data-before-table>Before</button>');
+      el.previousElementSibling.focus();
+      el.scrollTop = 50;
+    });
+    const from = await narrow.evaluate((el) => ({ scrollTop: el.scrollTop, selected: el.querySelectorAll('tbody [aria-selected="true"]').length }));
+    // Past the headings that sort.
+    for (let i = 0; i < 4 && !await page.evaluate(() => document.activeElement?.matches('tbody [role="row"]')); i++) await page.keyboard.press('Tab');
+    await page.waitForTimeout(60);
+    const entered = await narrow.evaluate((el) => ({ scrollTop: el.scrollTop, group: document.activeElement?.dataset.group ?? null }));
+    check('table groups: Tab into a scrolled table with nothing selected goes to the first group\'s row in its place', from.scrollTop > 20 && from.selected === 0 && entered.group === 'cov' && entered.scrollTop === 0, JSON.stringify({ from, entered }));
+    await narrow.evaluate((el) => { el.style.blockSize = ''; el.previousElementSibling.remove(); });
 
     // The group as Chromium's accessibility tree has it.
     if (engine === 'chromium') {
@@ -805,6 +860,30 @@ export default async function tableChecks({ open, hash, check, windowState, long
     now = await state();
     check('long table groups: PageDown moves by screenfuls through the groups, and the row is in view', Number(now.index) > 40 && Number(now.index) < 140 && now.inView && now.meets, JSON.stringify(now));
     check('long table groups: the table\'s length is steady once its rows are seen', Math.abs(now.scrollHeight - settled) / settled < 0.02, `${now.scrollHeight} / ${settled}`);
+    // Up by screenfuls through a group whose heading wraps: its row is rendered as the record is, and the record is below it.
+    // In a page of its own, where no height is known yet.
+    const fresh = await open(hash({ page: 'components', fixture: 'stress' }));
+    const freshLong = fresh.locator('[data-table-groups="live"]');
+    await freshLong.scrollIntoViewIfNeeded();
+    await freshLong.getByRole('grid').locator('[tabindex="0"]').focus();
+    for (let i = 0; i < 16; i++) await fresh.keyboard.press('PageDown');
+    const hidden = [];
+    const passed = new Set();
+    for (let i = 0; i < 14; i++) {
+      await fresh.keyboard.press('PageUp');
+      await fresh.waitForTimeout(60);
+      const step = await freshLong.evaluate((el) => {
+        const active = document.activeElement;
+        const group = active.parentElement.querySelector('.datum-table-group');
+        const r = active.getBoundingClientRect();
+        const top = active === group ? el.querySelector('.datum-table-head').getBoundingClientRect().bottom - 1 : group.getBoundingClientRect().bottom;
+        return { index: active.getAttribute('aria-rowindex'), group: group.dataset.group, under: top - r.top, below: r.bottom - el.getBoundingClientRect().bottom };
+      });
+      passed.add(step.group);
+      if (step.under > 0.5 || step.below > 0.5) hidden.push(JSON.stringify(step));
+    }
+    check('long table groups: PageUp into a group whose heading wraps shows the record below it', hidden.length === 0 && passed.has('g3'), hidden.join('; ') || [...passed].join());
+    await fresh.context().close();
     await stress.context().close();
   }
 }
