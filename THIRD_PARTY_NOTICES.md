@@ -1,7 +1,7 @@
 # Third-party material
 
-DATUM's own work is under the [DATUM Licence](LICENSE). The material below belongs to others and
-keeps its own licence, which the DATUM Licence does not change.
+DATUM's own work is under the [Apache License 2.0](LICENSE). The material below belongs to others and
+keeps its own licence, which DATUM's does not change.
 
 ## Shipped in DATUM's packages
 

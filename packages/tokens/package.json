@@ -2,7 +2,7 @@
   "name": "@assurance-forge/datum-tokens",
   "version": "0.6.7",
   "description": "DATUM design tokens (DTCG-style JSON) and generated CSS, TypeScript and Dear ImGui outputs.",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/lasrod/datum-ui.git",

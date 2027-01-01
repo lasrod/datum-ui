@@ -4,6 +4,14 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+### Changed
+
+- DATUM is under the Apache License 2.0, in place of the DATUM Licence 1.0, so any product may use it (`decisions/0098`).
+  The packages and the plugin name `Apache-2.0` in `license` and carry its text; `@assurance-forge/datum-fonts` stays under
+  the SIL Open Font License 1.1. A product that ships DATUM replaces the DATUM Licence in its notices with this one.
+
 ## 0.6.7
 
 A table can hold its records in groups, and has an answer for columns that do not fit. An error's mark is
