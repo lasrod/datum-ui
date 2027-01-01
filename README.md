@@ -8,9 +8,8 @@ author's other tools (Simulation Studio, its geodata viewer and the Structured T
 use it too, and their screens appear here as specimens. This repository is where UI elements are
 designed, tested in combination, and proven before they go into those products.
 
-The source is public so that Assurance Forge can be built, tested and released in the open.
-**DATUM is not a general-purpose library.** Its [licence](#licence) allows its use only as part of
-Assurance Forge or a modified version of it.
+DATUM is open source under the [Apache License 2.0](#licence), so any product may use it. It is
+designed for the products above: their needs decide what is built and what changes.
 
 ## What is here
 
@@ -72,11 +71,14 @@ pnpm accept         # interaction, plain-HTML consumer, axe and visual compariso
 
 ## Licence
 
-DATUM is under the [DATUM Licence](LICENSE), which is not an open-source licence. You may use,
-copy, modify and redistribute DATUM **as part of Assurance Forge, or a modified version of
-Assurance Forge**, including for commercial work, and to develop and test those. Any other use,
-including DATUM's components, styles, tokens or agents in another product, needs a separate
-licence from the author: ask in an issue.
+Copyright 2026 Jesper Brännström. DATUM is under the [Apache License 2.0](LICENSE), the
+`datum-ui-experts` plugin included. You may use, modify and redistribute it in any product,
+commercial or not, on the licence's conditions: among them, pass on the licence, keep the notices
+and mark the files you changed. It gives no right to the names DATUM or Assurance Forge beyond
+saying where the work comes from.
+
+Versions up to 0.6.7 were published under the DATUM Licence 1.0, and their packages still carry it
+([decision 0098](docs/decisions/0098-apache-2-0.md)).
 
 Assurance Forge itself is MIT-licensed; the DATUM inside it keeps this licence. The IBM Plex fonts
 in `@assurance-forge/datum-fonts` are under the SIL Open Font License 1.1; see

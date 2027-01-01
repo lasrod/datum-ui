@@ -1,8 +1,8 @@
 # Contributing
 
 DATUM is the design system of [Assurance Forge](https://github.com/lasrod/assurance-forge). Its
-source is public so that Assurance Forge can be built, tested and released in the open. It is
-not a general-purpose library; see [LICENSE](LICENSE) for what it may be used for.
+source is open under the [Apache License 2.0](LICENSE), and any product may use it. What is built
+here follows the needs of Assurance Forge and its author's other tools.
 
 ## Issues: welcome
 
@@ -24,5 +24,4 @@ a state matrix, a composition, and visual baselines (see `CLAUDE.md` and
 
 ## Working in the repository
 
-If you are changing DATUM for a modified Assurance Forge, which the licence allows, the README
-explains how to run the workbench and the checks. `pnpm check` and `pnpm accept` must pass.
+If you are changing your own copy of DATUM, which the licence allows, the README explains how to run the workbench and the checks. `pnpm check` and `pnpm accept` must pass.

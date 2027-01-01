@@ -70,7 +70,7 @@ function checkIsolation(dir, label) {
     check(`${label}: @assurance-forge/datum-${name} resolves inside the consumer, at ${version}`, file.startsWith(realpathSync(dir)) && !file.startsWith(root) && own.version === version, file.slice(realpathSync(dir).length));
     const licensed = name === 'fonts'
       ? own.license === 'OFL-1.1' && existsSync(join(file, 'dist/LICENSE-ibm-plex-sans.txt'))
-      : own.license === 'SEE LICENSE IN LICENSE' && existsSync(join(file, 'LICENSE')) && readFileSync(join(file, 'LICENSE'), 'utf8').startsWith('DATUM Licence');
+      : own.license === 'Apache-2.0' && existsSync(join(file, 'LICENSE')) && readFileSync(join(file, 'LICENSE'), 'utf8').trimStart().startsWith('Apache License');
     check(`${label}: @assurance-forge/datum-${name} carries its licence`, licensed, own.license);
   }
   for (const lock of ['pnpm-lock.yaml', 'package-lock.json']) {

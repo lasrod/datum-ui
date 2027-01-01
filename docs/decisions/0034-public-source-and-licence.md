@@ -1,6 +1,6 @@
 # 0034 — Public source under a licence tied to Assurance Forge
 
-**Status:** accepted, 5 December 2026. The repository is public. The owner decided not to have
+**Status:** accepted, 5 December 2026; its licence superseded by [0098](0098-apache-2-0.md), 2 January 2027. The repository is public. The owner decided not to have
 `LICENSE` reviewed by a lawyer, and accepts the open questions below.
 
 ## Context
@@ -60,3 +60,6 @@ public, and the steps.
 - Assurance Forge then changes as issue #38 lists: a normal dependency, CI builds and browser
   tests, attested releases, and an SBOM that names DATUM.
 - Assurance Forge installs DATUM from npm, as `@assurance-forge/datum-*` ([0035](0035-npm-scope.md)).
+
+- **Changed by [0098](0098-apache-2-0.md).** DATUM is under the Apache License 2.0, in place of the DATUM
+  Licence 1.0 (items 1 and 2). The fonts' licence, the kept history and the rule on outside pull requests stand.

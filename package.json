@@ -2,7 +2,7 @@
   "name": "datum-ui",
   "private": true,
   "description": "DATUM: shared design language, tokens, components and UI expert agents for Simulation Studio and sibling products.",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/lasrod/datum-ui.git"

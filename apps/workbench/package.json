@@ -3,7 +3,7 @@
   "version": "0.6.7",
   "private": true,
   "description": "DATUM workbench: every component in every state, compositions, and product screen mock-ups.",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/lasrod/datum-ui.git",

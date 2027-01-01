@@ -38,7 +38,7 @@ use.
   `packages/css/dist/*`, `packages/fonts/dist/*`, `packages/charts/dist/*`, `packages/quantity/dist/*`, and
   `plugins/datum-ui-experts/skills/datum-contract/reference/*`, `plugins/datum-ui-experts/LICENSE`,
   `docs/component-status.md` and `api/*.api.md`.
-- `LICENSE` covers everything the author wrote here (`docs/decisions/0034`). Third-party material
+- `LICENSE` (Apache-2.0) covers everything the author wrote here (`docs/decisions/0098`). Third-party material
   keeps its own licence and is listed in `THIRD_PARTY_NOTICES.md`; add any new one there.
 - Every component works as plain HTML plus `@assurance-forge/datum-css`, because the geodata viewer has
   no framework. React adds behaviour only. Numerical rules live in `@assurance-forge/datum-quantity`, never in
