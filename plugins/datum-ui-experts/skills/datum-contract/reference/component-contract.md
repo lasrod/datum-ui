@@ -629,7 +629,7 @@ Records in rows under named columns, read-only (`Table`, `.datum-table`, `decisi
   - **The steps are container queries** at whole rem (`data-below`), so plain HTML has them without script, and zoom or
     larger text acts as a narrow pane. The table takes its pane's width and gives it none.
   - **The floor is a sideways scroll**, in every table: the name's column stays, with a 1px `line.divider` at its end
-    once scrolled, and a chevron in the heading row while more columns lie to the end. ← and → on a row scroll it. A
+    once scrolled, 8px after its text (#437), and a chevron in the heading row while more columns lie to the end. ← and → on a row scroll it. A
     heading or a link the keys go to stops clear of the name and the chevron.
   - **The focus is not lost** when its column leaves or comes back: it goes to the row, or to a heading that is there.
 - The heading row sticks in the region's scroller; the table has none of its own.

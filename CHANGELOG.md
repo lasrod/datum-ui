@@ -4,13 +4,23 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.6.8
+
+DATUM is open source: any product may use it, under the Apache License 2.0. A table scrolled sideways keeps its name's
+text apart from what passes under it. A product that uses the components as they are has no code to change; its notices
+name the new licence. The release tag is `v0.6.8` and the npm dist-tag is `latest`.
 
 ### Changed
 
 - DATUM is under the Apache License 2.0, in place of the DATUM Licence 1.0, so any product may use it (`decisions/0098`).
   The packages and the plugin name `Apache-2.0` in `license` and carry its text; `@assurance-forge/datum-fonts` stays under
   the SIL Open Font License 1.1. A product that ships DATUM replaces the DATUM Licence in its notices with this one.
+
+### Fixed
+
+- `Table` scrolled sideways: the text of the column kept in place ends 8px before the rule, where a name that wraps could
+  touch the text passing under it (#437). Nothing else moves. A plain page that sets `data-pinned` with the script of
+  `packages/css/examples/table-columns.html` takes its new lines, which leave out the margin at the name's end too.
 
 ## 0.6.7
 

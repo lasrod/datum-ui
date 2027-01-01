@@ -1079,6 +1079,22 @@ export default async function tableChecks({ open, hash, check, windowState, long
     check('table fit: the name\'s column stays at the pane\'s start, heading and cells, over what passes under it',
       [mid, end].every((each) => each.pinned && each.name.start === 0 && each.head.start === 0 && each.covers && each.opaque) && rest.name.start > 0, JSON.stringify([rest, mid, end]));
     check('table fit: a 1px rule at the name\'s end once scrolled, and none before', rest.rule === 0 && mid.rule === 1 && end.rule === 1, JSON.stringify([rest.rule, mid.rule, end.rule]));
+    // The room after the name (#437): 8px to the rule, out of the gap, so its text has the width it has unpinned.
+    await slide(scroll, 110);
+    const gap = await scroll.evaluate((el) => {
+      const table = el.querySelector('table');
+      const cells = [...el.querySelectorAll('[data-pin]')];
+      const text = (cell) => { const s = getComputedStyle(cell); return cell.getBoundingClientRect().width - parseFloat(s.paddingInlineStart) - parseFloat(s.paddingInlineEnd); };
+      const room = cells.map((cell) => parseFloat(getComputedStyle(cell).paddingInlineEnd));
+      const stuck = cells.map(text);
+      const rows = [...el.querySelectorAll('tr')].map((row) => row.offsetHeight);
+      table.removeAttribute('data-pinned');
+      const free = cells.map(text);
+      const same = [...el.querySelectorAll('tr')].every((row, i) => row.offsetHeight === rows[i]);
+      table.setAttribute('data-pinned', '');
+      return { room: [...new Set(room)], moved: Math.max(...stuck.map((width, i) => Math.abs(width - free[i]))), same };
+    });
+    check('table fit: 8px stand between the name\'s text and the rule at its end, and its text and rows are as they were', gap.room.join() === '8' && gap.moved < 0.1 && gap.same, JSON.stringify(gap));
     // A heading row made taller, as by a heading that wraps: the name's heading is stretched to cover what passes under it.
     const level = await scroll.evaluate((el) => {
       const other = el.querySelector('.datum-table-heading[data-column="date"]');
