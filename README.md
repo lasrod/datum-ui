@@ -29,7 +29,7 @@ docs/               Design spec, component contract, integration guide, decision
 
 ## Packages
 
-Versioned as one, on npm under `@assurance-forge` (`docs/decisions/0013`). Version 0.6.7.
+Versioned as one, on npm under `@assurance-forge` (`docs/decisions/0013`). Version 0.6.8.
 
 | Package | What it is |
 | --- | --- |

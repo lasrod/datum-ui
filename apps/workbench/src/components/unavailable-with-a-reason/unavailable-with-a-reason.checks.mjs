@@ -161,8 +161,10 @@ export default async function unavailableWithAReasonChecks({ hash, studio, check
 
     // A menu: chosen, the reason shows beside it, level with the item; the menu stays; Escape in order.
     const menuDemo = page.locator('.wb-block', { has: page.getByRole('heading', { name: 'Menu', exact: true }) });
-    await menuDemo.scrollIntoViewIfNeeded();
     const actions = menuDemo.getByRole('button', { name: 'Actions' });
+    // The button, not its block, which is taller than the window: WebKit scrolls to what takes the focus a moment later,
+    // and a menu opened before that is placed at a button out of view.
+    await actions.scrollIntoViewIfNeeded();
     await actions.focus();
     await page.keyboard.press('Enter');
     // What there is as the item takes focus, kept by the page itself: the tip comes 300ms later, and a slow machine

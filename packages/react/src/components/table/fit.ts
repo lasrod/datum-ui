@@ -112,8 +112,10 @@ export function useSideways(table: RefObject<HTMLTableElement | null>, head: Ref
     if (element.getAttribute('data-more') !== sides) element.setAttribute('data-more', sides);
     const name = heading.querySelector('[data-pin]');
     const width = () => (name?.getBoundingClientRect().width ?? 0) / scale;
-    // Its width without the room to the pane's edge that it takes while it stays, or staying would decide against itself.
-    const pin = name ? width() + Math.min(0, parseFloat(getComputedStyle(name).marginInlineStart) || 0) : 0;
+    // Its width without the room at each side that it takes while it stays, or staying would decide against itself.
+    const taken = (margin: string) => Math.min(0, parseFloat(margin) || 0);
+    const style = name ? getComputedStyle(name) : null;
+    const pin = style ? width() + taken(style.marginInlineStart) + taken(style.marginInlineEnd) : 0;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     element.toggleAttribute('data-pinned', pin > 0 && pane.clientWidth - pin >= ROOM * rem);
     element.style.setProperty('--datum-table-pin-size', `${width()}px`);

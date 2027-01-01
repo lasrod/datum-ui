@@ -99,3 +99,7 @@ as columns go and come, the floor, its layers, groups, 3,000 rows, and right to 
 Chromium alone, and forced colours in Chromium and Firefox. The plain page is checked with script off and on
 (`vanilla-table-columns.mjs`). Looked at in Chromium in both themes, compact and touch, English and Japanese, right to
 left and in forced colours, beside the prototype.
+
+- **Changed by #437.** The name's column takes 8px of the 16px after it while it stays, so its text ends 8px before the
+  rule and does not touch what passes under it. Its text keeps its width, and no row grows. Whether the name stays is
+  still decided by its column's width: a page that sets `data-pinned` itself leaves out the margins at both sides.

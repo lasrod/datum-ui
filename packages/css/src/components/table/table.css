@@ -742,7 +742,8 @@
   }
 
   /* The name's column stays at the pane's start. Its box reaches the pane's edge, so its text keeps the row's 12px, and
-   * has the row's own surface, which the cells that pass under it do not show through. */
+   * has the row's own surface, which the cells that pass under it do not show through. At its end it takes 8px of the
+   * 16px between columns, so its text and what passes under it do not read as one (#437), and no text moves. */
   .datum-table[data-pinned] .datum-table-row {
     --_datum-table-row-surface: var(--datum-surface-panel);
   }
@@ -760,8 +761,8 @@
     z-index: 1;
     inset-inline-start: 0;
     align-self: stretch;
-    margin-inline-start: calc(-1 * var(--datum-space-12));
-    padding-inline-start: var(--datum-space-12);
+    margin-inline: calc(-1 * var(--datum-space-12)) calc(-1 * var(--datum-space-8));
+    padding-inline: var(--datum-space-12) var(--datum-space-8);
     background: var(--_datum-table-row-surface);
   }
 

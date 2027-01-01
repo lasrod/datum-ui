@@ -56,7 +56,7 @@ rows in view is [Long lists](../component-contract.md#long-lists). Its own:
 - **Narrow** (`data-below`, `decisions/0096`, #426): below each width a column's heading and cells go and its values stand
   in the second line, in the metadata type and `text.secondary`, on the selected surface too.
 - **Scrolled sideways** (`data-more`, `data-pinned`): the name's column stays, with the row's own surface and a rule at its
-  end, and a chevron in the heading row while more columns lie to the end. A selected row's edge and the start of a
+  end, 8px after its text, and a chevron in the heading row while more columns lie to the end. A selected row's edge and the start of a
   focus ring stay at the pane's start.
 - **Forced colours:** a selected row keeps an outline; an unavailable row is `GrayText`.
 
