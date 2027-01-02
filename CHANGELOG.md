@@ -4,7 +4,10 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.6.10
+
+A mark that something has just arrived, for a count or a tag that changes while a person looks elsewhere. Nothing that was
+there changes. The release tag is `v0.6.10` and the npm dist-tag is `latest`.
 
 ### Added
 
