@@ -10,7 +10,7 @@ break the contract, and this file says how to migrate. See
 
 - `ArrivalMark` and `.datum-arrival` (#446, `decisions/0099`): the ground of a count or a tag fades once when it changes.
   Nothing when it is first shown, several changes within a second are one, and there is none with reduced motion or in
-  forced colours. It is not seen on the frame in the light theme, and is faint on a selected row.
+  forced colours. It shows on a panel, a selected row and a status bar.
 - The token `motion.duration.arrival`, 480 ms.
 
 ## 0.6.9
