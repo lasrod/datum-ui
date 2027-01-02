@@ -5,12 +5,12 @@
   "method": "WCAG relative luminance and contrast ratio; opaque exact 8-bit sRGB; unrounded ratios used for pass/fail",
   "scope": "Only the explicitly listed foreground/background pairs and uses. No complete component, state, interaction, or WCAG conformance claim.",
   "source_sha256": {
-    "base": "adbb25fe9f40277eada67a7b91b54794b74176dd1e2639d7e18bfa6d16e6574b",
+    "base": "7e1ea91c9211bdbbd2ce0f60fec4af810a2c8be1026adebb0d26a40e148ab11c",
     "light": "761b3473803d04726737edad6c0c1a0ee68433b3450988c2f64cbe24676e9717",
     "dark": "46f5655ee47ed973ebd2bb74c3aa54439b9753ad81f9cbbd0a191f16604c72c8",
     "blue.palette": "c96e8d8a6741a8040ae689ffffce9c7522700de6df38f87c8c839d7957e7b54f"
   },
-  "base_token_count": 87,
+  "base_token_count": 88,
   "semantic_token_count_per_theme": 29,
   "themes": {
     "light": [

@@ -59,6 +59,7 @@
       --datum-motion-duration-quick: 0ms;
       --datum-motion-duration-standard: 0ms;
       --datum-motion-duration-layout: 0ms;
+      --datum-motion-duration-arrival: 0ms;
     }
   }
 

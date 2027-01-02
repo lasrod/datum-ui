@@ -16,6 +16,10 @@ type AnchoredTooltipTarget = { id: string; rect: AnchorRect; };
 
 type AnchorRect = { x: number; y: number; width: number; height: number; };
 
+function ArrivalMark(props: ArrivalMarkProps): JSX.Element;
+
+type ArrivalMarkProps = ClassAttributes<HTMLSpanElement> & HTMLAttributes<HTMLSpanElement> & { value: string | number; };
+
 function Button(props: ButtonProps): JSX.Element;
 
 type ButtonProps = (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { variant?: ButtonVariant; loading?: boolean; pressed?: boolean; unavailable?: boolean; reason?: string; } & { icon?: ReactNode; children: ReactNode; iconOnly?: false; wrap?: boolean; }) | (Omit<DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>, "children"> & { variant?: ButtonVariant; loading?: boolean; pressed?: boolean; unavailable?: boolean; reason?: string; } & { icon: ReactNode; iconOnly: true; 'aria-label': string; children?: never; wrap?: never; });

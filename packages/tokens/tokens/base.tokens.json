@@ -803,6 +803,12 @@
           "value": 240,
           "unit": "ms"
         }
+      },
+      "arrival": {
+        "$value": {
+          "value": 480,
+          "unit": "ms"
+        }
       }
     },
     "ease": {

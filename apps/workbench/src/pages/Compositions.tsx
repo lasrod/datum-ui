@@ -1,3 +1,4 @@
+import { ArrivalDemo } from '../components/arrival-mark/ArrivalDemo';
 import { FindDemo } from '../components/search-field/FindDemo';
 import { CaretDemo } from '../components/field/CaretDemo';
 import { useState } from 'react';
@@ -115,6 +116,10 @@ export function CompositionsPage() {
             ? <span>車は<ChangedText change="removed" spokenLabel="削除：">18 m</ChangedText> <ChangedText change="added" spokenLabel="追加：">21 m</ChangedText>で停止しました。</span>
             : <span>The car stopped in <ChangedText change="removed" spokenLabel="Removed:">18 m</ChangedText> <ChangedText change="added" spokenLabel="Added:">21 m</ChangedText>.</span>}
         </div>
+      </Block>
+
+      <Block title="Findings that arrive" id="findings-that-arrive" group="Editing and review" note="A count in a list marks that it has just changed. The selected row keeps its surface, and nothing in the row moves. The buttons stand in for what would file a finding.">
+        <ArrivalDemo />
       </Block>
 
       <Block title="Quantity group" id="quantity-group" group="Editing and review" note="Metres, degrees and km/h in one group: positive, negative, zero and missing, read-only and editable, pending and invalid. Labels share a start, values an end, and units a column sized for the group. The second copy is a narrow panel, where the label stacks over the value and those relationships hold. Edit any field: nothing around it moves.">

@@ -213,7 +213,14 @@ export async function statusBarChecks({ url, page, check, axCheck, axOf }) {
   // The popover's toggle event, which sets aria-expanded, is queued after the change.
   await page.waitForTimeout(100);
   const opened = await bar();
-  await page.locator('#tiles-more').click();
+  const arrived = await page.evaluate(async () => {
+    const count = document.getElementById('tiles-count');
+    const at = () => count.getAnimations().map((a) => a.effect.getComputedTiming().duration).join();
+    const first = at();
+    document.getElementById('tiles-more').click();
+    return { first, then: at() };
+  });
+  check('a count that changes has the arrival mark, and had none at first (decisions/0099)', arrived.first === '' && arrived.then === '480', JSON.stringify(arrived));
   await page.waitForTimeout(100);
   const loaded = await bar();
   check('a status-bar button is expanded while its popover is open, and takes focus back', opened.expanded === 'true' && loaded.expanded === 'false' && loaded.focus === 'tiles-button', JSON.stringify({ opened: opened.expanded, loaded }));

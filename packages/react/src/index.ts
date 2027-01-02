@@ -102,6 +102,7 @@ export {
 } from './components/workspace/Workspace';
 export { CodeBlock, type CodeBlockProps } from './components/code-block/CodeBlock';
 export { MarkedText, type MarkedTextPiece, type MarkedTextProps } from './components/marked-text/MarkedText';
+export { ArrivalMark, type ArrivalMarkProps } from './components/arrival-mark/ArrivalMark';
 export { ChangedText, type ChangedTextProps } from './components/changed-text/ChangedText';
 export { DocumentBlock, type DocumentBlockProps } from './components/document-block/DocumentBlock';
 export { Disclosure, DisclosureList, type DisclosureListProps, type DisclosureProps } from './components/disclosure-list/DisclosureList';

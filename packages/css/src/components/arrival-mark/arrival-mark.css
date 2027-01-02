@@ -1,0 +1,38 @@
+/* Arrival mark (#446, decisions/0099): an inline text whose ground fades once when something has just arrived.
+ *
+ *   <span class="datum-arrival">3 findings</span>
+ *
+ * Set data-arrived on it when its text changes, not when it is first shown, and take it off after a second. A
+ * change while it is there starts nothing, so several within a second are one. React's ArrivalMark does this.
+ */
+@layer datum.components {
+  /* The ground goes 2px past the text on every side, so no letter touches its edge. That ring is a shadow, which takes no
+   * room: with padding and a negative margin, Firefox breaks a count in a list's row over two lines. The ring's corner is
+   * the control radius, so the text's own is that less the ring. */
+  .datum-arrival {
+    --_tint: color-mix(in srgb, var(--datum-text-primary) 16%, transparent);
+    border-radius: calc(var(--datum-radius-control) - var(--datum-optical-offset-2));
+  }
+
+  /* Colour alone: nothing moves or changes size. Asked for, not taken away, so with reduced motion or forced
+   * colours there is no mark at all, and the words carry it. */
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .datum-arrival[data-arrived] {
+      animation: datum-arrival var(--datum-motion-duration-arrival) var(--datum-motion-ease-standard);
+    }
+  }
+
+  /* A tint of the text's colour over whatever is behind, so it shows as well on a selected row and on the frame as on a
+   * panel. No surface token does. */
+  @keyframes datum-arrival {
+    from {
+      background-color: var(--_tint);
+      box-shadow: 0 0 0 var(--datum-optical-offset-2) var(--_tint);
+    }
+
+    to {
+      background-color: transparent;
+      box-shadow: 0 0 0 var(--datum-optical-offset-2) transparent;
+    }
+  }
+}
