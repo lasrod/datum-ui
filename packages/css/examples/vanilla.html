@@ -644,7 +644,7 @@
       <span class="datum-progress-track" aria-hidden="true"><span class="datum-progress-fill" id="tiles-fill" style="--datum-progress: 75.8%"></span></span>
       <span class="datum-statusbar-button-count">
         <span class="datum-statusbar-button-sizer" aria-hidden="true">240 of 240 loaded</span>
-        <span id="tiles-count">182 of 240 loaded</span>
+        <span class="datum-arrival" id="tiles-count">182 of 240 loaded</span>
       </span>
     </button>
     <div class="datum-popover" popover id="tiles-detail" role="dialog" aria-label="Tiles"
@@ -748,7 +748,12 @@
     let tiles = 182;
     const showTiles = () => {
       document.getElementById('tiles-fill').style.setProperty('--datum-progress', `${(100 * tiles) / TILES}%`);
-      document.getElementById('tiles-count').textContent = `${tiles} of ${TILES} loaded`;
+      const count = document.getElementById('tiles-count');
+      count.textContent = `${tiles} of ${TILES} loaded`;
+      // It has just changed (decisions/0099): one mark for every change within a second, and none when it is first shown.
+      if (count.hasAttribute('data-arrived')) return;
+      count.setAttribute('data-arrived', '');
+      setTimeout(() => count.removeAttribute('data-arrived'), 1000);
     };
     document.getElementById('tiles-more').addEventListener('click', () => {
       const more = Math.min(20, TILES - tiles);

@@ -79,6 +79,7 @@ your reader orders name, role, state and description, which the others rely on.
 | 42 | [changed-text.md](changed-text.md) | Proposed changes in prose and tables |
 | 43 | [search-field.md](search-field.md) | Find, with its results |
 | 44 | [marked-text.md](marked-text.md) | What a search found, in a result |
+| 45 | [arrival-mark.md](arrival-mark.md) | A count that has just changed |
 
 A component that is still **draft** in `docs/component-status.md` needs its missing evidence as well: a record is worth
 keeping, but does not promote it.

@@ -484,6 +484,21 @@
       "screenReaders": []
     },
     {
+      "name": "Arrival mark",
+      "exports": ["ArrivalMark"],
+      "react": ["packages/react/src/components/arrival-mark/ArrivalMark.tsx"],
+      "css": ["packages/css/src/components/arrival-mark/arrival-mark.css"],
+      "tests": ["packages/react/src/components/arrival-mark/ArrivalMark.test.tsx"],
+      "matrix": ["Arrival mark"],
+      "html": [
+        { "in": "packages/css/examples/vanilla.html", "contains": "datum-arrival" }
+      ],
+      "contract": ["Arrival mark"],
+      "decisions": ["0099"],
+      "keyboard": { "none": "Inline text in a sentence or a row." },
+      "screenReaders": []
+    },
+    {
       "name": "Marked text",
       "exports": ["MarkedText"],
       "react": ["packages/react/src/components/marked-text/MarkedText.tsx"],

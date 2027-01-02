@@ -1,0 +1,30 @@
+/* Arrival mark (#446, decisions/0099): an inline text whose ground fades once when something has just arrived.
+ *
+ *   <span class="datum-arrival">3 findings</span>
+ *
+ * Set data-arrived on it when its text changes, not when it is first shown, and take it off after a second. A
+ * change while it is there starts nothing, so several within a second are one. React's ArrivalMark does this.
+ */
+@layer datum.components {
+  .datum-arrival {
+    border-radius: var(--datum-radius-control);
+  }
+
+  /* Colour alone: nothing moves or changes size. Asked for, not taken away, so with reduced motion or forced
+   * colours there is no mark at all, and the words carry it. */
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .datum-arrival[data-arrived] {
+      animation: datum-arrival var(--datum-motion-duration-arrival) var(--datum-motion-ease-standard);
+    }
+  }
+
+  @keyframes datum-arrival {
+    from {
+      background-color: var(--datum-surface-pressed);
+    }
+
+    to {
+      background-color: transparent;
+    }
+  }
+}

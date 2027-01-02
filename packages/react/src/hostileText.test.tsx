@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as datum from './index';
 
 const {
-  AnchoredTooltip, Button, ChangedText, ChartGroup, Checkbox, ChoiceField, CodeBlock, CommitBar, ConsequencePopover, ContextMenu,
+  AnchoredTooltip, ArrivalMark, Button, ChangedText, ChartGroup, Checkbox, ChoiceField, CodeBlock, CommitBar, ConsequencePopover, ContextMenu,
   DatumRoot, Dialog, Disclosure, DisclosureList, DocumentBlock, DownloadLink, ExternalLink, Field, FieldAction, FieldCommand,
   FieldLabel, FieldMenu, LanguageLabel, ListBox, MarkedText, Menu, MenuBar, MenuBarMenu, MenuItem, MenuSection, Notice, Panel,
   Popover, ProgressBar, PropertyGrid, PropertyRow, QuantityField, QuantityRow, Radio, RadioGroup, RadioList, Rail, ReadOnlyField,
@@ -32,6 +32,7 @@ const openMenu = (within: ReactElement) => ({ show: within, press: 'trigger' });
 /** `press` names the control that opens what the component keeps shut. */
 const CASES: Record<string, ReactElement | { show: ReactElement; press: string }> = {
   AnchoredTooltip: <AnchoredTooltip open anchorRect={rect} text={X} lead={X} />,
+  ArrivalMark: <ArrivalMark value={X}>{X}</ArrivalMark>,
   Button: <><Button reason={X} unavailable title={X}>{X}</Button><Button icon={X} iconOnly aria-label={X} /></>,
   ChangedText: <ChangedText change="added" spokenLabel={X}>{X}</ChangedText>,
   ChartGroup: <ChartGroup timeContext={{ latestLabel: X, inspectedLabel: X, time: 0, formatTime: () => X }}>{X}</ChartGroup>,

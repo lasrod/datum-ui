@@ -1259,6 +1259,23 @@ semibold with a solid 1px underline and no fill, so it is not taken for a select
 list's description or detail it has the primary text colour. Nothing is added to the text: a row's name is the plain
 text. Keep the spaces in the pieces. Never use it for emphasis, for a link or for a change.
 
+## Arrival mark
+
+Something has just arrived: the ground of a count or a tag fades once, over 480 ms, when it changes while a person looks
+elsewhere (`ArrivalMark`, `.datum-arrival`, `decisions/0099`). It says that something came, never that work goes on.
+
+- **On an inline text,** not on a row or a region. Nothing moves or changes size.
+- **Once for a change,** and never when it is first shown. Several changes within a second are one. In plain HTML, set
+  `data-arrived` when the text changes, unless it is there, and take it off after a second.
+- **`value` is what arrives.** Any change of it marks, a fall too: where only more is an arrival, give the number that
+  have come so far. Show the part once the first value is known, and give it a `key` of its subject, so that another
+  subject's count is not an arrival.
+- **Not for a reading that changes all the time,** such as telemetry.
+- **The words carry it.** There is no mark with reduced motion or in forced colours, and nothing is announced: where it
+  must be heard, say what came in a polite region.
+- **It is clear on a panel or a canvas.** It is not seen on the frame in light, where a status bar is, and is faint on a
+  selected row.
+
 ## Document block
 
 A long text to read, such as a licence, as it was given (`DocumentBlock`, `.datum-document-block`, `decisions/0079`). A

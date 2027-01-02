@@ -30,6 +30,7 @@ export const foundations = {
   "icon.size.large": "24px",
   "icon.size.medium": "20px",
   "icon.size.small": "16px",
+  "motion.duration.arrival": "480ms",
   "motion.duration.instant": "0ms",
   "motion.duration.layout": "240ms",
   "motion.duration.quick": "100ms",

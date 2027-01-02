@@ -38,6 +38,7 @@ import markedTextChecks from '../src/components/marked-text/marked-text.checks.m
 import choiceFieldChecks from '../src/components/choice-field/choice-field.checks.mjs';
 import codeBlockChecks from '../src/components/code-block/code-block.checks.mjs';
 import disclosureListChecks from '../src/components/disclosure-list/disclosure-list.checks.mjs';
+import arrivalMarkChecks from '../src/components/arrival-mark/arrival-mark.checks.mjs';
 import changedTextChecks from '../src/components/changed-text/changed-text.checks.mjs';
 import documentBlockChecks from '../src/components/document-block/document-block.checks.mjs';
 import fieldChecks from '../src/components/field/field.checks.mjs';
@@ -250,7 +251,7 @@ const SECONDS = {
   contextMenuChecks: 14, anchoredTooltipChecks: 29, tableChecks: 89, selectChecks: 41, buttonChecks: 29,
   subjectCommitAndReferenceChecks: 9, overlayJourneys: 67, quantityChecks: 6, dialogChecks: 34, statusChecks: 34,
   noticeChecks: 20, toggletipChecks: 58, externalLinkChecks: 25, downloadLinkChecks: 13, listChecks: 123,
-  reorderChecks: 8, fieldChecks: 123, caretChecks: 7, codeBlockChecks: 15, changedTextChecks: 12,
+  reorderChecks: 8, fieldChecks: 123, caretChecks: 7, codeBlockChecks: 15, changedTextChecks: 12, arrivalMarkChecks: 12,
   documentBlockChecks: 10, disclosureListChecks: 26, choiceFieldChecks: 21, consequencePopoverChecks: 29,
   statusBarChecks: 17, unavailableWithAReasonChecks: 46, panelAndSectionChecks: 17, segmentedControlChecks: 21,
   radioChecks: 42, menuChecks: 19, rtlAndForcedColoursChecks: 60, narrowWindowChecks: 49, exampleIndexChecks: 20,
@@ -304,6 +305,8 @@ const FAMILIES = [
   [caretChecks, { hash, check, open, engine }],
   [codeBlockChecks, { hash, check, open }],
   [changedTextChecks, { hash, check, open }],
+  // --- Arrival mark: once for a change, never at first, none in reduced motion or forced colours (decisions/0099) ---
+  [arrivalMarkChecks, { hash, check, open, engine }],
   [documentBlockChecks, { hash, check, open }],
   [disclosureListChecks, { hash, check, open, active }],
   [choiceFieldChecks, { hash, check, open }],
