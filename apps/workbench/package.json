@@ -1,6 +1,6 @@
 {
   "name": "@assurance-forge/datum-workbench",
-  "version": "0.6.8",
+  "version": "0.6.9",
   "private": true,
   "description": "DATUM workbench: every component in every state, compositions, and product screen mock-ups.",
   "license": "Apache-2.0",
