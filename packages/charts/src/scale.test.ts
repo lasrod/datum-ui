@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decimalsFor, formatClock, formatNumber, nearestIndex, niceDomain, niceStep, stableDomain, ticksFor, timeStep } from './scale';
+import { decimalsFor, formatClock, formatNumber, nearestIndex, niceDomain, niceStep, stableDomain, stepsIn, ticksFor, timeStep } from './scale';
 
 describe('scale', () => {
   it('picks 1-2-5 steps', () => {
@@ -34,6 +34,15 @@ describe('scale', () => {
     expect(ticksFor(-1.4, -1.1, 3).values).toEqual([-1.4, -1.3, -1.2, -1.1]);
     expect(decimalsFor(0.5)).toBe(1);
     expect(decimalsFor(5)).toBe(0);
+  });
+
+  it('gives no ticks for numbers too large to step through, where a loop would never end', () => {
+    for (const [lo, hi] of [[1e17, 1e17 + 16], [-1e308, 1e308], [0, Infinity], [-Infinity, 0], [Number.NaN, 1]] as const) {
+      expect(ticksFor(lo, hi, 4).values.length).toBeLessThan(20);
+    }
+    expect(stepsIn(1767312000000000000 - 20, 1767312000000000000, 5)).toEqual([]);
+    expect(stepsIn(0, 1e11, 3600)).toEqual([]); // more than any plot could show
+    expect(stepsIn(-7, 11, 5)).toEqual([-5, 0, 5, 10]);
   });
 
   it('chooses readable time steps', () => {

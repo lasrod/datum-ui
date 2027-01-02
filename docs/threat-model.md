@@ -21,19 +21,20 @@ a product that its author never wrote or reviewed.
 
 | Threat | Defence |
 | --- | --- |
-| A change reaches master unchecked | A ruleset on master requires the CI checks (`secrets`, `check`, `browser`, `release`, `workflows`, `sbom`) and blocks force pushes and deletion. Branches are deleted on merge. The checks in Firefox and WebKit run too, and are required to release, not to merge ([releasing.md](releasing.md)). |
+| A change reaches master unchecked | A ruleset on master requires the CI checks (`secrets`, `check`, `coverage`, `browser`, `release`, `workflows`, `sbom`, `dependencies`, `sign-off`) and a clean CodeQL result, takes a change only through a pull request, and blocks force pushes and deletion. Branches are deleted on merge. The checks in Firefox and WebKit run too, and are required to release, not to merge ([releasing.md](releasing.md)). |
 | A release goes out that failed in one browser | `release.yml` asks for the tagged commit's CI on master and refuses unless every job passed, in Chromium, Firefox and WebKit (`scripts/release-tested.mjs`, #380). |
 | A tag is moved to other code after it is published | A ruleset on `v*` tags blocks moving or deleting them. |
-| Any tag publishes | `release.yml` refuses a tag that is not on master, one that does not name the version in `package.json`, and one that is not an annotated tag whose signature GitHub verified. The `npm` environment deploys only from `v*` tags. |
-| A release goes out that no person approved | The `npm` environment requires the maintainer's approval before the publish job runs. An agent never approves a deployment. |
+| Any tag publishes | `release.yml` refuses a tag that is not on master, one that does not name the version in `package.json`, and one that is not an annotated tag whose signature GitHub verified. These checks stop mistakes: they are in the tagged commit's own copy of the workflow, so whoever can push a tag could leave them out. The approval does not depend on them. The `npm` environment deploys only from `v*` tags. |
+| A release goes out that no person approved | The `npm` environment requires the maintainer's approval before the publish job runs. An agent never approves a deployment: that is a rule agents follow, and GitHub does not enforce it. |
 | A stolen npm token publishes | No token is stored: each package trusts `release.yml` in the `npm` environment, and nothing else. |
-| What is published differs from what was checked | The publish job publishes the tarballs `release:verify` installed in clean consumers, downloaded from the job that built them, and builds nothing. Before it writes, it checks each tarball against the manifest, and the manifest against the tagged commit (`scripts/release-publish.mjs`, #379). |
+| What is published differs from what was checked | The publish job publishes the tarballs the `pack` job made and the `verify` job installed in clean projects, and builds nothing. Before it writes, it checks the manifest against the hash `pack` gave, each tarball against the manifest, and the manifest against the tagged commit (`scripts/release-publish.mjs`, #379). |
 | A release that stopped part way is finished with other bytes | A version npm already has must have the same integrity as the tarball here, and a file on the GitHub release the same SHA-256; any other stops the run, and so does a registry that does not answer. Nothing there is replaced. |
 | What npm serves is not what was published | After publication a job that cannot publish installs the six exact versions, has npm verify their signatures and attestations, and checks that each one's provenance names this repository, workflow, tag, commit and tarball. |
 | A changed action runs in a workflow | Every action is pinned to a commit, with its version in a comment. Dependabot proposes updates weekly. |
 | A compromised release of a dependency or action is taken up | Dependabot proposes a version only once it is 7 days old, by when most are found and pulled; security updates do not wait. The lockfile pins each package's integrity hash. |
 | A workflow is written unsafely | zizmor checks every workflow in CI (the `workflows` job): unpinned actions, persisted credentials, cache poisoning, template injection, excessive permissions. Any finding fails it. |
 | A cache poisons a release | The release jobs use no cache: they install what the lockfile names. |
+| Code outside the lockfile changes a release | Installing the packages as a product would brings in the newest Vite, Next and React. Only the `verify` job runs them, after the tarballs are handed over, and it can change only its own copy. |
 | The job holding the publishing identity runs something unvetted | It installs nothing: it runs the npm that its exact Node version ships, and checks the version. |
 | A tool that describes a release tampers with it | The SBOM is made in a job of its own, which never sees the tarballs. |
 | A checkout leaves a token for later steps | Every checkout sets `persist-credentials: false`. Jobs have read-only permissions unless they need more, and say why. |
@@ -49,7 +50,7 @@ a product that its author never wrote or reviewed.
 
 A product may show text it did not write, such as a safety case's statements or a file's names. DATUM's
 React components render every text prop and child as text, never as HTML, and no component writes HTML
-from a string: ESLint refuses the ways to do it. Three components take a URL:
+from a string: ESLint refuses the ways to do it, and a test gives every component markup to show. Three components take a URL:
 
 - **`Toggletip`'s `link.href`** must be relative, or use http, https, mailto or the page's own scheme
   (`safeHref`, exported); any other, such as `javascript:` or `data:`, is left out, with a warning in the console.
@@ -57,6 +58,16 @@ from a string: ESLint refuses the ways to do it. Three components take a URL:
   out in the same way.
 - **`ExternalLink`'s `href`** opens only as http or https, or a scheme the product gives (`externalHref`); any other
   shows as text.
+
+**Numbers and long text** must not hang the page. A chart draws no ticks for numbers too large to step through, and
+leaves out a time or a reference that is not finite. A number field refuses text longer than any number.
+
+**What a product passes on is its own.** Props a component does not know go to its element, `dangerouslySetInnerHTML`
+among them, so a product never spreads a record it did not write into a component. A style value that could start
+another declaration, such as a chart's height, is left out, since a server writes styles as text.
+
+**Misleading text** is shown as given: a name can hold look-alike letters, or characters that turn the direction of the
+text. Only the address an `ExternalLink` shows is guarded against them.
 
 React 19 blocks `javascript:` URLs too; these lists do not rely on it.
 
@@ -75,7 +86,7 @@ itself, as it would any other markup.
 - **The same, from the release alone:** `gh attestation verify <file> --repo lasrod/datum-ui --bundle datum-ui.intoto.jsonl`,
   with the attestation attached to each release after 0.6.8.
 - **Who released it:** the tag is signed by the maintainer, [@lasrod](https://github.com/lasrod), and GitHub shows it as
-  verified. The provenance must name `lasrod/datum-ui`, `.github/workflows/release.yml` and that tag.
+  verified, with the name of the account. The workflow checks that it is verified, not whose it is. The provenance must name `lasrod/datum-ui`, `.github/workflows/release.yml` and that tag.
 - **The tarballs against `manifest.json`** attached alongside them, which names the commit and each
   tarball's SHA-256.
 
@@ -83,7 +94,7 @@ itself, as it would any other markup.
 
 - A compromise of GitHub, npm or the maintainer's account.
 - The products that install DATUM: their own build, hosting and content handling.
-- Denial of service: DATUM serves nothing.
+- Denial of service against a server: DATUM serves nothing.
 - Development tools that never ship, beyond keeping them free of known advisories.
 
 ## Decided by the owner
@@ -104,6 +115,13 @@ On 27 December 2026 (#380):
   down ([releasing.md](releasing.md)).
 - **What a merge requires does not change.** The three engines are required at publication instead.
 
+On 2 January 2027 (#440):
+
+- **Master takes a change only through a pull request,** with the `dependencies`, `coverage` and `sign-off` jobs passed and
+  no CodeQL alert, besides the jobs required before. No approval is asked for: the maintainer cannot approve their own.
+- **The remaining risk is accepted.** One maintainer holds every key and reviews changes selectively, and no second person
+  reviews them. What is relied on instead is in [GOVERNANCE.md](../GOVERNANCE.md#checks-in-place-of-a-second-person).
+
 npm's `latest` dist-tag, which a plain install takes, was 0.4.0-rc.2 until 0.4.0, the first release without a
 suffix. `next` stays at 0.4.0-rc.14, the last candidate: do not install from it.
 
@@ -111,9 +129,9 @@ suffix. `next` stays at 0.4.0-rc.14, the last candidate: do not install from it.
 
 From the first run on master (9 December 2026), each with its reason. Findings are in code scanning.
 
-- **Code-Review (0):** one maintainer, so changes are merged without a second person's approval. Agents
-  review in their place, and the maintainer approves each merge.
-- **Branch-Protection (3):** master requires the CI checks and blocks force pushes and deletion, but no
+- **Code-Review (0):** one maintainer, so changes are merged without a second person's approval. The maintainer
+  reviews selectively and approves each merge, and agents review too.
+- **Branch-Protection (3):** master requires a pull request and the CI checks, and blocks force pushes and deletion, but no
   approving review, for the same reason: a sole maintainer cannot approve their own pull request. Releases
   need the maintainer's approval instead, on the `npm` environment.
 - **Maintained (0):** the repository is under 90 days old. It clears itself.

@@ -26,8 +26,11 @@ How this repository handles dependencies, findings, secrets and access. How to r
 | CodeQL: medium or lower | 60 days | CodeQL |
 | A workflow finding, any | Before the merge | `workflows` (zizmor) |
 
-CodeQL, `dependencies`, `coverage` and `sign-off` report on every pull request, but master's ruleset does not require them yet: until it
-does, the maintainer reads them before merging.
+**The fonts** are checked another way, since their sources are development dependencies and only their bytes ship:
+`pnpm fonts:check` compares the bytes with the locked packages, and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)
+gives their licence.
+
+Master's ruleset has required CodeQL with no open alert, `dependencies`, `coverage` and `sign-off` since 2 January 2027, with no bypass.
 
 **A finding that does not affect DATUM** is dismissed where it was raised, with the reason. If the component ships
 beside DATUM, the release also says so in an [OpenVEX](https://openvex.dev) file. None has needed one. What to do about

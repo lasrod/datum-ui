@@ -4,7 +4,7 @@
 var MINUS_SIGN = "\u2212";
 var THIN_SPACE = "\u2009";
 function formatNumber(value, decimals) {
-  const text = Math.abs(value).toFixed(decimals);
+  const text = Math.abs(value).toFixed(Math.min(decimals, 100));
   const negative = value < 0 && Number(text) !== 0;
   const [int = "0", frac] = text.split(".");
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, THIN_SPACE);
@@ -46,15 +46,20 @@ function smallerStep(step) {
   return (f === 1 ? 0.5 : f === 2 ? 1 : 2) * power;
 }
 var onStep = (value, step) => Math.abs(value / step - Math.round(value / step)) < 1e-6;
+var MOST_STEPS = 1e3;
+function stepsIn(lo, hi, step, slack = 0) {
+  const first = Math.ceil(lo / step - slack);
+  const last = Math.floor(hi / step + slack);
+  if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || last - first >= MOST_STEPS) return [];
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => (first + i) * step);
+}
 function ticksFor(lo, hi, ticks) {
   const base = niceStep((hi - lo) / Math.max(1, ticks));
   const endsOn = (step2) => onStep(lo, step2) && onStep(hi, step2);
   let step = base;
   while (!endsOn(step) && (hi - lo) / smallerStep(step) <= ticks * 2) step = smallerStep(step);
   if (!endsOn(step)) step = base;
-  const values = [];
-  for (let i = Math.ceil(lo / step - 1e-9); i * step <= hi + step * 1e-9; i++) values.push(roundTo(i * step, step));
-  return { values, step };
+  return { values: stepsIn(lo, hi, step, 1e-9).map((value) => roundTo(value, step)), step };
 }
 function timeStep(span, ticks) {
   const rough = span / Math.max(1, ticks);
@@ -329,6 +334,9 @@ function createTimeSeriesChart(plot, initial) {
   function windowSeconds() {
     return options.window ?? 20;
   }
+  function finiteReferences() {
+    return (options.references ?? []).filter((ref) => Number.isFinite(ref.value));
+  }
   function inspect(at) {
     const last = times[times.length - 1];
     if (last === void 0) return null;
@@ -389,7 +397,7 @@ function createTimeSeriesChart(plot, initial) {
           }
         }
       }
-      for (const ref of options.references ?? []) {
+      for (const ref of finiteReferences()) {
         lo = Math.min(lo, ref.value);
         hi = Math.max(hi, ref.value);
       }
@@ -409,7 +417,7 @@ function createTimeSeriesChart(plot, initial) {
     g.direction = "ltr";
     g.textBaseline = "middle";
     const tickLabels = yTicks.values.map((v) => formatNumber(v, tickDecimals));
-    const natural = Math.ceil(Math.max(...tickLabels.map((s) => g.measureText(s).width))) + 8;
+    const natural = Math.ceil(Math.max(0, ...tickLabels.map((s) => g.measureText(s).width))) + 8;
     if (natural !== ownGutter) {
       ownGutter = natural;
       options.onGutter?.(natural);
@@ -429,8 +437,7 @@ function createTimeSeriesChart(plot, initial) {
       g.lineTo(x1, y);
     }
     const tStep = timeStep(span, Math.max(2, Math.floor((x1 - x0) / 72)));
-    const timeTicks = [];
-    for (let i = Math.ceil(t0 / tStep); i * tStep <= t1; i++) timeTicks.push(i * tStep);
+    const timeTicks = stepsIn(t0, t1, tStep);
     g.stroke();
     if (d0 < 0 && d1 > 0) {
       g.strokeStyle = style.axis;
@@ -464,7 +471,7 @@ function createTimeSeriesChart(plot, initial) {
       }
     }
     g.strokeStyle = style.text;
-    for (const ref of options.references ?? []) {
+    for (const ref of finiteReferences()) {
       const y = crisp(yOf(ref.value));
       g.setLineDash([]);
       g.strokeStyle = style.surface;
@@ -631,6 +638,7 @@ function createTimeSeriesChart(plot, initial) {
   }
   const api = {
     push(t, sample) {
+      if (!Number.isFinite(t)) return;
       const last = times[times.length - 1];
       if (last !== void 0 && t < last) api.clear();
       if (last !== void 0 && t === last) return;
@@ -639,7 +647,8 @@ function createTimeSeriesChart(plot, initial) {
       trim();
       invalidate();
     },
-    setSamples(samples) {
+    setSamples(given) {
+      const samples = given.filter((s) => Number.isFinite(s.t));
       times = samples.map((s) => s.t);
       values = options.series.map((_, i) => samples.map((s) => s.values[i] ?? Number.NaN));
       yDomain = null;

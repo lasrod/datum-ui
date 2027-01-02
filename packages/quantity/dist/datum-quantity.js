@@ -6,6 +6,7 @@ function toQuantityValue(value) {
   return typeof value === "number" ? { state: "value", value } : value;
 }
 var MAX_SIGNIFICANT_DIGITS = 15;
+var MAX_LENGTH = 400;
 var MINUS = /[−ー‐‑–]/g;
 var FORMAT_CHARACTERS = /[​-‏‪-‮⁠﻿]/g;
 var SPACES = /[\s   　]+/g;
@@ -23,6 +24,7 @@ function parseQuantity(input, def) {
   const unit = def.unit.normalize("NFKC");
   if (unit && text.endsWith(unit)) text = text.slice(0, -unit.length).trimEnd();
   if (text === "") return { kind: "incomplete" };
+  if (text.length > MAX_LENGTH) return { kind: "rejected", code: "number" };
   if (text.includes(",")) return { kind: "rejected", code: "comma" };
   const plain = VALUE.test(text);
   if (plain || GROUPED.test(text)) {
@@ -51,7 +53,7 @@ function typedDigits(text, def) {
 var MINUS_SIGN = "\u2212";
 var THIN_SPACE = "\u2009";
 function formatNumber(value, decimals) {
-  const text = Math.abs(value).toFixed(decimals);
+  const text = Math.abs(value).toFixed(Math.min(decimals, 100));
   const negative = value < 0 && Number(text) !== 0;
   const [int = "0", frac] = text.split(".");
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, THIN_SPACE);

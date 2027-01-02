@@ -186,6 +186,7 @@ export function ExternalLink({
     <TooltipTrigger delay={TOOLTIP_DELAY} closeDelay={TOOLTIP_CLOSE_DELAY} isDisabled={inCell || (!differs && !cut)}>
       <Focusable>
         <a
+          {...rest}
           ref={setRef}
           href={href}
           target="_blank"
@@ -205,7 +206,6 @@ export function ExternalLink({
             event.preventDefault();
             onOpen(href, event);
           }}
-          {...rest}
         >
           {lang === undefined ? shown : <span lang={lang} style={{ display: 'inline' }}>{shown}</span>}
           <span className="datum-visually-hidden">{gap}{opensLabel}</span>

@@ -9,7 +9,7 @@ const THIN_SPACE = ' ';
  * never −0.000.
  */
 export function formatNumber(value: number, decimals: number): string {
-  const text = Math.abs(value).toFixed(decimals);
+  const text = Math.abs(value).toFixed(Math.min(decimals, 100)); // the most toFixed takes
   const negative = value < 0 && Number(text) !== 0;
   const [int = '0', frac] = text.split('.');
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, THIN_SPACE);

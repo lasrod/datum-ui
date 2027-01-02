@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
+import { cssValue } from '../../internal';
 import type { TableColumn } from './Table';
 
 // What a table does when its columns do not fit (#426, decisions/0096): columns leave, then the rest scrolls sideways.
@@ -7,7 +8,7 @@ type Fits = Pick<TableColumn<unknown>, 'id' | 'width' | 'share' | 'minWidth' | '
 
 /** The grid's column tracks: a fixed width, or a share of the rest with a minimum. */
 export function tableColumns(columns: ReadonlyArray<Pick<TableColumn<unknown>, 'width' | 'share' | 'minWidth'>>): string {
-  return columns.map((column) => column.width ?? `minmax(${column.minWidth ?? '6rem'}, ${column.share ?? 1}fr)`).join(' ');
+  return columns.map((column) => cssValue(column.width) ?? `minmax(${cssValue(column.minWidth) ?? '6rem'}, ${column.share ?? 1}fr)`).join(' ');
 }
 
 /** The widths table-steps.css has a step at: every whole rem between these. A container query cannot read a custom property. */

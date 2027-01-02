@@ -27,7 +27,7 @@ let world;
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'datum-release-test-'));
   // `tarballs`: the bytes served, by file. `notYet`: how many times each tarball is still answered with 404.
-  world = { npm: {}, tarballs: {}, notYet: 0, asked: {}, github: null, status: 200, published: [], uploaded: [] };
+  world = { npm: {}, tarballs: {}, notYet: 0, asked: {}, github: null, draft: false, status: 200, published: [], uploaded: [] };
   server = createServer((request, response) => {
     if (world.status !== 200) return response.writeHead(world.status).end('{}');
     if (request.url.startsWith('/tarballs/')) {
@@ -73,7 +73,9 @@ const go = (options = {}) => publish({
   npm: { publish: (path, tag) => world.published.push(put(path, tag)) },
   github: {
     assets: () => world.github,
-    create: (how) => { world.created = how; world.github = {}; },
+    create: (how) => { world.created = how; world.github = {}; world.draft = true; },
+    isDraft: () => world.draft,
+    finish: () => { world.finishedWith = Object.keys(world.github); world.draft = false; },
     upload: (paths) => paths.forEach((path) => { world.uploaded.push(basename(path)); world.github[basename(path)] = sha256(readFileSync(path)); }),
   },
   ...options,
@@ -86,6 +88,9 @@ test('nothing published yet: all six go up, dependencies first, then the GitHub 
   assert.deepEqual(world.published, PACKAGES);
   assert.deepEqual(world.uploaded.sort(), readdirSync(dir).sort());
   assert.deepEqual(world.created, { prerelease: false });
+  // Published with every file already there: GitHub's immutable releases take none afterwards.
+  assert.deepEqual(world.finishedWith.sort(), readdirSync(dir).sort());
+  assert.equal(world.draft, false);
 });
 
 test('all published with the same bytes: nothing is written again', async () => {
@@ -104,6 +109,16 @@ test('stopped part way: only what is missing goes up', async () => {
   assert.deepEqual(world.published, PACKAGES.slice(2));
   assert.ok(!world.uploaded.includes('manifest.json') && world.uploaded.length === 7);
   assert.equal(world.created, undefined);
+});
+
+test('stopped with every file up and the release still a draft: it is published', async () => {
+  const packages = pack();
+  for (const each of packages) put(join(dir, each.file), 'latest');
+  world.github = Object.fromEntries(readdirSync(dir).map((file) => [file, sha256(readFileSync(join(dir, file)))]));
+  world.draft = true;
+  await go();
+  nothingWritten();
+  assert.equal(world.draft, false);
 });
 
 test('run again: the attestation there is left, though this run signed another', async () => {

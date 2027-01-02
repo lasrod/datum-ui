@@ -22,7 +22,7 @@ import {
   type Sample,
   type TimeSeriesChart as ChartApi,
 } from '@assurance-forge/datum-charts';
-import { cx } from '../../internal';
+import { cssValue, cx } from '../../internal';
 
 /* --- Time context --------------------------------------------------------- */
 
@@ -391,7 +391,7 @@ export function TimeSeriesChart({
           ))}
         </span>
       </figcaption>
-      <div ref={plotRef} className="datum-chart-plot" style={fill ? undefined : { '--datum-chart-height': height } as CSSProperties}>
+      <div ref={plotRef} className="datum-chart-plot" style={fill ? undefined : { '--datum-chart-height': cssValue(height) } as CSSProperties}>
         {hasData ? null : <span className="datum-chart-empty">{emptyLabel}</span>}
       </div>
     </figure>

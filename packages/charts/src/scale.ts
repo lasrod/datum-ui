@@ -56,6 +56,21 @@ function smallerStep(step: number): number {
 
 const onStep = (value: number, step: number) => Math.abs(value / step - Math.round(value / step)) < 1e-6;
 
+/** More than any plot has room for. */
+const MOST_STEPS = 1000;
+
+/**
+ * The multiples of `step` inside [lo, hi], and a hair outside with `slack`. None where there are too many to draw, or
+ * the numbers are too large to step through: past 2^53 adding 1 changes nothing, and a loop would never end.
+ */
+export function stepsIn(lo: number, hi: number, step: number, slack = 0): number[] {
+  const first = Math.ceil(lo / step - slack);
+  const last = Math.floor(hi / step + slack);
+  if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || last - first >= MOST_STEPS) return [];
+  // From the index, so floating-point error does not accumulate.
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => (first + i) * step);
+}
+
 /**
  * Multiples of a nice step inside [lo, hi], with the step used. When the ends
  * are whole steps of a finer scale (a fitted domain is), the step shrinks until
@@ -68,10 +83,7 @@ export function ticksFor(lo: number, hi: number, ticks: number): { values: numbe
   // At most about twice the asked-for density; an odd fixed domain keeps the base step.
   while (!endsOn(step) && (hi - lo) / smallerStep(step) <= ticks * 2) step = smallerStep(step);
   if (!endsOn(step)) step = base;
-  const values: number[] = [];
-  // Index-based so floating-point error does not accumulate across ticks.
-  for (let i = Math.ceil(lo / step - 1e-9); i * step <= hi + step * 1e-9; i++) values.push(roundTo(i * step, step));
-  return { values, step };
+  return { values: stepsIn(lo, hi, step, 1e-9).map((value) => roundTo(value, step)), step };
 }
 
 /** Time ticks: whole seconds or minutes, at most about `ticks` of them. */

@@ -31,6 +31,7 @@ how to install and build it.
 | [threat-model.md](threat-model.md) | What DATUM trusts, what could go wrong between this repository and a product that installs it, and the defence for each. |
 | [architecture.md](architecture.md) | How the packages fit together, who acts on them, and where each interface is described. |
 | [assurance-case.md](assurance-case.md) | Why a product can rely on DATUM's security: the claim, the argument, the trust boundaries and the evidence. |
+| [security/](security/) | The security case as an argument (`assurance.sacm`, for Assurance Forge), its evidence, and the security reviews. |
 | [security-practices.md](security-practices.md) | How dependencies, findings, secrets and access are handled, and how soon a finding is fixed. |
 | [roadmap.md](roadmap.md) | What DATUM means to do until the end of 2027, and what it will not do. |
 | [history/](history/) | The first draft (v0.1.0) and the research it rested on, kept as they were. Superseded by the documents above. |
