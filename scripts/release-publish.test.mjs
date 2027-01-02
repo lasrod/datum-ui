@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { PACKAGES, checkProvenance, distTagOf, integrityOf, publish, readRelease } from './release-publish.mjs';
+import { PACKAGES, checkProvenance, distTagOf, integrityOf, publish, readRelease, verifyPublished } from './release-publish.mjs';
 
 const COMMIT = 'a'.repeat(40);
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -243,4 +243,69 @@ test('provenance names the repository, the workflow, the tag, the commit and the
   assert.throws(() => checkProvenance('x', attest({ repository: 'https://github.com/other/name' }), about), /repository/);
   assert.throws(() => checkProvenance('x', attest({}, 'b'.repeat(40)), about), /commit/);
   assert.throws(() => checkProvenance('x', attest(), { ...about, integrity: integrityOf(Buffer.from('other')) }), /bytes/);
+});
+
+// What `verify` sees: a registry that answers 404 for each package's attestations `late` times, and npm's own check,
+// which gives each of `audits` in turn. `tamper` changes the commit that one package's provenance names.
+async function verifyWith({ late = 0, audits = [{ status: 0, output: '' }], tamper, status = 200, attempts = 4 } = {}) {
+  const bytes = Buffer.from('tarball');
+  const asked = {};
+  const said = { installs: 0, audits: 0, asked, log: [] };
+  const get = async (url) => {
+    const name = PACKAGES.find((each) => url.endsWith(`/-/npm/v1/attestations/${each.replaceAll('/', '%2F')}@1.2.3`));
+    asked[name] = (asked[name] ?? 0) + 1;
+    if (status !== 200) return new Response('{}', { status });
+    if (asked[name] <= late) return new Response('{}', { status: 404 });
+    const payload = { subject: [{ digest: { sha512: createHash('sha512').update(bytes).digest('hex') } }],
+      predicate: { buildDefinition: { externalParameters: { workflow: { repository: 'https://github.com/owner/name', path: '.github/workflows/release.yml', ref: 'refs/tags/v1.2.3' } },
+        resolvedDependencies: [{ digest: { gitCommit: name === tamper ? 'b'.repeat(40) : COMMIT } }] } } };
+    return Response.json({ attestations: [{ predicateType: 'https://slsa.dev/provenance/v1', bundle: { dsseEnvelope: { payload: Buffer.from(JSON.stringify(payload)).toString('base64') } } }] });
+  };
+  const npm = {
+    install(cwd) {
+      said.installs += 1;
+      writeFileSync(join(cwd, 'package-lock.json'), JSON.stringify({ packages: Object.fromEntries(PACKAGES.map((name) => [`node_modules/${name}`, { version: '1.2.3', integrity: integrityOf(bytes) }])) }));
+    },
+    audit: () => audits[Math.min(said.audits++, audits.length - 1)],
+  };
+  said.error = await verifyPublished({ tag: 'v1.2.3', commit: COMMIT, repo: 'owner/name', npm, registry: 'https://registry.test', fetch: get, log: (line) => said.log.push(line), attempts, wait: 1 })
+    .then(() => null, (error) => error.message);
+  return said;
+}
+const AUDIT_404 = { status: 1, output: 'npm error code E404\nnpm error 404 Not Found - GET https://registry.npmjs.org/-/npm/v1/attestations/@assurance-forge%2fdatum-react@1.2.3 - Not found' };
+
+test('what npm serves is checked once when it is all there', async () => {
+  const said = await verifyWith();
+  assert.equal(said.error, null);
+  assert.deepEqual([said.installs, said.audits, Object.values(said.asked)], [1, 1, [1, 1, 1, 1, 1, 1]]);
+});
+
+test('npm serves the attestations only after a while: the check waits for them', async () => {
+  const said = await verifyWith({ late: 2 });
+  assert.equal(said.error, null);
+  assert.deepEqual(Object.values(said.asked), [3, 3, 3, 3, 3, 3]);
+});
+
+test('npm\'s own check finds an attestation missing, as for 0.6.9: it is asked again', async () => {
+  const said = await verifyWith({ audits: [AUDIT_404, AUDIT_404, { status: 0, output: '' }] });
+  assert.deepEqual([said.error, said.audits], [null, 3]);
+});
+
+test('attestations that never come fail at the limit', async () => {
+  assert.match((await verifyWith({ late: 99 })).error, /does not serve its attestations yet/);
+  const said = await verifyWith({ audits: [AUDIT_404] });
+  assert.match(said.error, /does not serve an attestation yet/);
+  assert.equal(said.audits, 4);
+});
+
+test('a bad signature, wrong provenance or a registry that fails ends the check at once', async () => {
+  const bad = await verifyWith({ audits: [{ status: 1, output: '1 package has an invalid registry signature' }, { status: 0, output: '' }] });
+  assert.match(bad.error, /audit signatures failed/);
+  assert.equal(bad.audits, 1);
+  const wrong = await verifyWith({ tamper: PACKAGES[0] });
+  assert.match(wrong.error, /commit/);
+  assert.deepEqual([wrong.asked[PACKAGES[0]], wrong.audits], [1, 0]);
+  const failing = await verifyWith({ status: 503 });
+  assert.match(failing.error, /answered 503/);
+  assert.equal(failing.asked[PACKAGES[0]], 1);
 });

@@ -127,7 +127,8 @@ On 2 January 2027 (#440):
   reviews them. What is relied on instead is in [GOVERNANCE.md](../GOVERNANCE.md#checks-in-place-of-a-second-person).
 - **That one login can push a release tag and approve its release is accepted** (F2 of the
   [security review](security/review-2027-01-02.md)), since there is one maintainer.
-- **The faults the review found in 0.6.8 count as vulnerabilities:** they are fixed in 0.6.9 and published in an advisory.
+- **The faults the review found in 0.6.8 count as vulnerabilities:** they are fixed in 0.6.9 and published in
+  [an advisory](https://github.com/lasrod/datum-ui/security/advisories/GHSA-fx3c-8v9f-3h67).
 - **Time limits:** a fault in DATUM's own code is fixed within 14 days if high or critical, else 60, and made known at most 30
   days after the release with the fix ([security-practices.md](security-practices.md#when-a-finding-must-be-fixed)).
 

@@ -69,7 +69,7 @@
       </taggedValue>
       <description xmi:id="description_4">
         <content>
-          <value lang="en" content="Version: the six npm packages as they will be released in 0.6.9. They are not published yet, and 0.6.8 still has the faults the security review found." />
+          <value lang="en" content="Version: the six npm packages as released in 0.6.9. 0.6.8 and earlier still have faults the security review found." />
         </content>
       </description>
     </argumentElement>
@@ -990,7 +990,7 @@
       </taggedValue>
       <description xmi:id="description_56">
         <content>
-          <value lang="en" content="Release 0.6.8 went through an earlier form of the release path. The present form runs first at 0.6.9." />
+          <value lang="en" content="Release 0.6.8 went through an earlier form of the release path. 0.6.9 was the first through the present form." />
         </content>
       </description>
     </argumentElement>
@@ -1060,11 +1060,30 @@
       </taggedValue>
       <description xmi:id="description_60">
         <content>
-          <value lang="en" content="The limits date from 2 January 2027. The first faults under them are those of release 0.6.8, fixed for 0.6.9 and not released or published yet." />
+          <value lang="en" content="The limits date from 2 January 2027. The first faults under them, those of release 0.6.8, were fixed in 0.6.9 and made known the same day. One case does not show that the limits are kept." />
         </content>
       </description>
     </argumentElement>
     <argumentElement xmi:type="sacm:AssertedContext" xmi:id="asserted_context_15" source="artifact_reference_30" target="claim_19">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_31" referencedArtifactElement="resource_21">
+      <name />
+      <taggedValue xmi:id="tagged_value_10">
+        <content>
+          <value content="Sn21" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_61">
+        <content>
+          <value lang="en" content="Release 0.6.9: its run, and the check of what npm serves, which failed in the run and passed when run again by hand." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_23" source="artifact_reference_31" target="claim_17">
       <name />
     </argumentElement>
   </argumentPackage>
@@ -1188,6 +1207,12 @@
       <name />
       <location>
         <value lang="en" content="evidence.md#checking-a-release" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_21">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#release-069" />
       </location>
     </artifactElement>
   </artifactPackage>
