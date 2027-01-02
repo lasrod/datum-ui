@@ -6,6 +6,7 @@ Why DATUM's packages can be relied on, as an argument with its evidence, and the
 | --- | --- |
 | [assurance.sacm](assurance.sacm) | The argument, in GSN, held as SACM 2.3. Open it in Assurance Forge |
 | [evidence.md](evidence.md) | What each Solution of the argument rests on, one section each |
+| [repeat-build-0.6.8.md](repeat-build-0.6.8.md) | Release 0.6.8 packed again, with the hashes |
 | [review-2027-01-02.md](review-2027-01-02.md) | The first security review: what was found, and what became of it |
 
 The same case in prose is [assurance-case.md](../assurance-case.md), and the threats are in the

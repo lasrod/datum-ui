@@ -10,13 +10,15 @@ Faults found by the first security review (`docs/security/`) are fixed: content 
 product that uses the components as they are has no code to change. How the repository is kept is written down and
 checked further, for the OpenSSF Best Practices badge.
 
-### Fixed
+### Security
+
+Faults in 0.6.8 and earlier, found by the first security review. An advisory is published with this release.
 
 - `TimeSeriesChart` and `createTimeSeriesChart`: a time, value or reference that is infinite, or too large to count in
   steps (such as a time in nanoseconds), hung the page until it ran out of memory. Such an axis now has no ticks, and a
   sample or reference that is not finite is left out.
-- `QuantityField` and `parseQuantity`: text of tens of thousands of characters took seconds to refuse. Over 400 characters is
-  now refused at once. A draft with more than 100 decimals no longer throws.
+- `QuantityField` and `parseQuantity`: text of tens of thousands of characters took seconds to refuse. Text longer
+  than a number can be is now refused at once. A draft with more than 100 decimals no longer throws.
 - `ExternalLink`: `rel` and `target` that arrive in a spread object no longer replace its own.
 - `TimeSeriesChart`'s `height` and `Table`'s column widths: a value holding `;`, `{` or `}` is left out. On a server it could
   start a style of its own.
@@ -33,6 +35,7 @@ checked further, for the OpenSSF Best Practices badge.
 
 ### Documentation
 
+- `docs/integration.md` says how to show content your product did not write.
 - New: `GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, and in `docs/` the architecture, a security assurance case, the security
   practices and a roadmap. `SECURITY.md` says how a report is handled and when a version stops getting fixes.
 

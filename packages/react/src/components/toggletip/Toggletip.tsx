@@ -281,6 +281,7 @@ function Tip({ word, children, variant = 'info', label, warningLabel = 'Warning'
               <div ref={caret} className="datum-toggletip-caret" aria-hidden="true" />
               <p className="datum-toggletip-text">{warning ? <HelpLead lead={warningLead} /> : null}{children}</p>
               {link ? (link.href !== undefined
+                // eslint-disable-next-line no-restricted-syntax -- `safeHref` has checked it, above.
                 ? (href ? <a className="datum-toggletip-link" href={href} onClick={followLink}>{link.label}</a> : null)
                 : <button type="button" className="datum-toggletip-link" onClick={followLink}>{link.label}</button>) : null}
             </FocusScope>

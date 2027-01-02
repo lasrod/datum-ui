@@ -56,6 +56,8 @@ export const MAX_SIGNIFICANT_DIGITS = 15;
 
 /** Longer than the plain text of any double (326 characters). The patterns below take seconds on tens of thousands. */
 const MAX_LENGTH = 400;
+/** Before normalising, which takes seconds on tens of thousands of combining marks. Leaves room for group spaces and a unit. */
+const MAX_TYPED_LENGTH = 1000;
 
 const MINUS = /[−ー‐‑–]/g;
 const FORMAT_CHARACTERS = /[​-‏‪-‮⁠﻿]/g;
@@ -82,6 +84,7 @@ function significantDigits(digits: string) {
 }
 
 export function parseQuantity(input: string, def: Pick<QuantityDef, 'unit'>): Parsed {
+  if (input.trim().length > MAX_TYPED_LENGTH) return { kind: 'rejected', code: 'number' };
   let text = normalize(input);
   // A pasted read-only row carries its unit.
   const unit = def.unit.normalize('NFKC');

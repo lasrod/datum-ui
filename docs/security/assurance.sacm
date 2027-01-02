@@ -69,7 +69,7 @@
       </taggedValue>
       <description xmi:id="description_4">
         <content>
-          <value lang="en" content="Version: the six npm packages at release 0.6.8, and the repository's checks at the commit each Solution links." />
+          <value lang="en" content="Version: the six npm packages as they will be released in 0.6.9. They are not published yet, and 0.6.8 still has the faults the security review found." />
         </content>
       </description>
     </argumentElement>
@@ -107,7 +107,7 @@
       </taggedValue>
       <description xmi:id="description_7">
         <content>
-          <value lang="en" content="A product that writes DATUM's markup as plain HTML escapes the content it puts there." />
+          <value lang="en" content="A product that writes DATUM's markup as plain HTML escapes the content it puts there, and allows only safe schemes in its links." />
         </content>
       </description>
     </argumentElement>
@@ -145,11 +145,11 @@
       </taggedValue>
       <description xmi:id="description_9">
         <content>
-          <value lang="en" content="Argument over the threats, the trust boundaries, the design, later faults and the risk that remains." />
+          <value lang="en" content="Argument that each threat identified is countered by what a package does not do, at a trust boundary, by the design or after release, and that the risk left over is accepted." />
         </content>
       </description>
     </argumentElement>
-    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_5" assertionDeclaration="needsSupport">
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_5">
       <name />
       <taggedValue xmi:id="tagged_value_11">
         <content>
@@ -161,14 +161,14 @@
       </taggedValue>
       <description xmi:id="description_10">
         <content>
-          <value lang="en" content="The threats to DATUM are identified, and the threat model is kept current." />
+          <value lang="en" content="The threats found by the threat model and one security review are stated, with what the two did not cover." />
         </content>
       </description>
     </argumentElement>
-    <argumentElement xmi:type="sacm:AssertedInference" xmi:id="asserted_inference_1" reasoning="argument_reasoning_1" source="claim_5 claim_6 claim_7 claim_8 claim_9" target="claim_1">
+    <argumentElement xmi:type="sacm:AssertedInference" xmi:id="asserted_inference_1" reasoning="argument_reasoning_1" source="claim_5 claim_6 claim_7 claim_8 claim_9 claim_21 claim_28" target="claim_1">
       <name />
     </argumentElement>
-    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_6" assertionDeclaration="needsSupport">
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_6">
       <name />
       <taggedValue xmi:id="tagged_value_12">
         <content>
@@ -180,11 +180,11 @@
       </taggedValue>
       <description xmi:id="description_11">
         <content>
-          <value lang="en" content="Each trust boundary is guarded." />
+          <value lang="en" content="Each trust boundary has a guard that stops what would break a security requirement (C2)." />
         </content>
       </description>
     </argumentElement>
-    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_7" assertionDeclaration="needsSupport">
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_7">
       <name />
       <taggedValue xmi:id="tagged_value_13">
         <content>
@@ -196,11 +196,11 @@
       </taggedValue>
       <description xmi:id="description_12">
         <content>
-          <value lang="en" content="The design applies secure design principles and counters the common weaknesses that apply to it." />
+          <value lang="en" content="The design applies secure design principles, with separation of privilege met in part." />
         </content>
       </description>
     </argumentElement>
-    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_8" assertionDeclaration="needsSupport">
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_8">
       <name />
       <taggedValue xmi:id="tagged_value_14">
         <content>
@@ -216,7 +216,7 @@
         </content>
       </description>
     </argumentElement>
-    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_9" assertionDeclaration="needsSupport">
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_9">
       <name />
       <taggedValue xmi:id="tagged_value_15">
         <content>
@@ -232,5 +232,963 @@
         </content>
       </description>
     </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_5">
+      <name />
+      <taggedValue xmi:id="tagged_value_16">
+        <content>
+          <value content="C4" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_15">
+        <content>
+          <value lang="en" content="Trust boundaries: the table in docs/assurance-case.md, &quot;Trust boundaries&quot;." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedContext" xmi:id="asserted_context_8" source="artifact_reference_5" target="claim_6">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArgumentReasoning" xmi:id="argument_reasoning_2">
+      <name />
+      <taggedValue xmi:id="tagged_value_17">
+        <content>
+          <value content="S2" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_16">
+        <content>
+          <value lang="en" content="Argument over what crosses each boundary: a product's content, dependencies, pull requests, changes to master and releases." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_10">
+      <name />
+      <taggedValue xmi:id="tagged_value_19">
+        <content>
+          <value content="G7" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_17">
+        <content>
+          <value lang="en" content="Text a product gives a React component is shown, not run as code." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedInference" xmi:id="asserted_inference_2" reasoning="argument_reasoning_2" source="claim_10 claim_12 claim_13 claim_14 claim_15 claim_16 claim_17 claim_22 claim_23 claim_24 claim_25 claim_26 claim_27" target="claim_6">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_11" assertionDeclaration="assumed">
+      <name />
+      <taggedValue xmi:id="tagged_value_20">
+        <content>
+          <value content="A4" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_18">
+        <content>
+          <value lang="en" content="A product does not spread a record it did not write into a component's props." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedContext" xmi:id="asserted_context_9" source="claim_11" target="claim_10">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_6" referencedArtifactElement="resource_1">
+      <name />
+      <taggedValue xmi:id="tagged_value_21">
+        <content>
+          <value content="Sn1" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_19">
+        <content>
+          <value lang="en" content="Hostile text tests." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_1" source="artifact_reference_6" target="claim_10">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_7" referencedArtifactElement="resource_2">
+      <name />
+      <taggedValue xmi:id="tagged_value_22">
+        <content>
+          <value content="Sn2" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_20">
+        <content>
+          <value lang="en" content="Lint rules against HTML from strings, and CodeQL." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_2" source="artifact_reference_7" target="claim_10">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_12">
+      <name />
+      <taggedValue xmi:id="tagged_value_23">
+        <content>
+          <value content="G8" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_21">
+        <content>
+          <value lang="en" content="A link DATUM draws opens only an allowed scheme." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_8" referencedArtifactElement="resource_3">
+      <name />
+      <taggedValue xmi:id="tagged_value_24">
+        <content>
+          <value content="Sn3" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_22">
+        <content>
+          <value lang="en" content="Link address tests." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_3" source="artifact_reference_8" target="claim_12">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_13">
+      <name />
+      <taggedValue xmi:id="tagged_value_25">
+        <content>
+          <value content="G9" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_23">
+        <content>
+          <value lang="en" content="The number grammar makes of any typed text a finite number, a request for more, or a refusal." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_9" referencedArtifactElement="resource_4">
+      <name />
+      <taggedValue xmi:id="tagged_value_26">
+        <content>
+          <value content="Sn4" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_24">
+        <content>
+          <value lang="en" content="Number grammar tests." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_4" source="artifact_reference_9" target="claim_13">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_14">
+      <name />
+      <taggedValue xmi:id="tagged_value_27">
+        <content>
+          <value content="G10" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_25">
+        <content>
+          <value lang="en" content="Extreme numbers and long text, of the kinds the security review found, do not hang or crash a component." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_10" referencedArtifactElement="resource_5">
+      <name />
+      <taggedValue xmi:id="tagged_value_28">
+        <content>
+          <value content="Sn5" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_26">
+        <content>
+          <value lang="en" content="Extreme value tests." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_5" source="artifact_reference_10" target="claim_14">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_15">
+      <name />
+      <taggedValue xmi:id="tagged_value_29">
+        <content>
+          <value content="G11" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_27">
+        <content>
+          <value lang="en" content="A dependency that products install enters only pinned, audited and under an allowed licence." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_11" referencedArtifactElement="resource_6">
+      <name />
+      <taggedValue xmi:id="tagged_value_30">
+        <content>
+          <value content="Sn6" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_28">
+        <content>
+          <value lang="en" content="Dependency controls." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_6" source="artifact_reference_11" target="claim_15">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_16">
+      <name />
+      <taggedValue xmi:id="tagged_value_31">
+        <content>
+          <value content="G12" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_29">
+        <content>
+          <value lang="en" content="Code in a pull request cannot publish a package, and from a fork it cannot write to the repository." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_12" referencedArtifactElement="resource_7">
+      <name />
+      <taggedValue xmi:id="tagged_value_32">
+        <content>
+          <value content="Sn7" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_30">
+        <content>
+          <value lang="en" content="Workflow permissions and their check." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_7" source="artifact_reference_12" target="claim_16">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_17">
+      <name />
+      <taggedValue xmi:id="tagged_value_33">
+        <content>
+          <value content="G13" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_31">
+        <content>
+          <value lang="en" content="What a release publishes to npm was built from its signed tag's commit." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_13" referencedArtifactElement="resource_8">
+      <name />
+      <taggedValue xmi:id="tagged_value_34">
+        <content>
+          <value content="Sn8" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_32">
+        <content>
+          <value lang="en" content="Release path and its tests." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_8" source="artifact_reference_13" target="claim_17">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_14" referencedArtifactElement="resource_9">
+      <name />
+      <taggedValue xmi:id="tagged_value_35">
+        <content>
+          <value content="Sn9" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_33">
+        <content>
+          <value lang="en" content="Release 0.6.8: its run, and the tarballs packed again." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_9" source="artifact_reference_14" target="claim_17">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_15" referencedArtifactElement="resource_10">
+      <name />
+      <taggedValue xmi:id="tagged_value_36">
+        <content>
+          <value content="Sn10" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_34">
+        <content>
+          <value lang="en" content="Threat model." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_10" source="artifact_reference_15" target="claim_5">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_16" referencedArtifactElement="resource_11">
+      <name />
+      <taggedValue xmi:id="tagged_value_37">
+        <content>
+          <value content="Sn11" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_35">
+        <content>
+          <value lang="en" content="Security review of 2 January 2027, made by an AI agent." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_11" source="artifact_reference_16" target="claim_5">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_17" referencedArtifactElement="resource_12">
+      <name />
+      <taggedValue xmi:id="tagged_value_38">
+        <content>
+          <value content="Sn12" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_36">
+        <content>
+          <value lang="en" content="Design principles, each with how it is met." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_12" source="artifact_reference_17" target="claim_7">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_18" referencedArtifactElement="resource_13">
+      <name />
+      <taggedValue xmi:id="tagged_value_39">
+        <content>
+          <value content="Sn13" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_37">
+        <content>
+          <value lang="en" content="Common weaknesses, each with its counter." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_13" source="artifact_reference_18" target="claim_28">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_18">
+      <name />
+      <taggedValue xmi:id="tagged_value_40">
+        <content>
+          <value content="G14" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_38">
+        <content>
+          <value lang="en" content="There is a private way to report a fault, a search for known ones, and a time limit to fix each kind and to make it known." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedInference" xmi:id="asserted_inference_3" source="claim_18" target="claim_8">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_19" referencedArtifactElement="resource_14">
+      <name />
+      <taggedValue xmi:id="tagged_value_41">
+        <content>
+          <value content="Sn14" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_39">
+        <content>
+          <value lang="en" content="Security policy, weekly audit and time limits." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_14" source="artifact_reference_19" target="claim_18">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_19" assertionDeclaration="needsSupport">
+      <name />
+      <taggedValue xmi:id="tagged_value_42">
+        <content>
+          <value content="G15" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_40">
+        <content>
+          <value lang="en" content="The time limits to fix a fault and to make it known are kept." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedInference" xmi:id="asserted_inference_4" source="claim_19" target="claim_8">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_20">
+      <name />
+      <taggedValue xmi:id="tagged_value_43">
+        <content>
+          <value content="C5" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_41">
+        <content>
+          <value lang="en" content="The remaining risk: one maintainer holds every key, can push a release tag and approve its release with one login, and reviews changes selectively. No second person reviews them." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedContext" xmi:id="asserted_context_10" source="artifact_reference_20" target="claim_9">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_21" referencedArtifactElement="resource_15">
+      <name />
+      <taggedValue xmi:id="tagged_value_44">
+        <content>
+          <value content="Sn15" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_42">
+        <content>
+          <value lang="en" content="The maintainer's decisions of 2 January 2027." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_15" source="artifact_reference_21" target="claim_9">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_20" assertionDeclaration="assumed">
+      <name />
+      <taggedValue xmi:id="tagged_value_45">
+        <content>
+          <value content="A5" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_43">
+        <content>
+          <value lang="en" content="An agent session that has the maintainer's access does not push a release tag or approve a release." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedContext" xmi:id="asserted_context_11" source="claim_20" target="claim_1">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_21">
+      <name />
+      <taggedValue xmi:id="tagged_value_46">
+        <content>
+          <value content="G16" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_44">
+        <content>
+          <value lang="en" content="DATUM's own code opens no connection, stores nothing and runs no script when installed." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_22" referencedArtifactElement="resource_16">
+      <name />
+      <taggedValue xmi:id="tagged_value_47">
+        <content>
+          <value content="Sn16" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_45">
+        <content>
+          <value lang="en" content="Lint rules and tests of what a package does not do." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_16" source="artifact_reference_22" target="claim_21">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_23">
+      <name />
+      <taggedValue xmi:id="tagged_value_48">
+        <content>
+          <value content="C6" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_46">
+        <content>
+          <value lang="en" content="Allowed schemes: each component's list in docs/threat-model.md, &quot;Content from outside&quot;. A product can add to ExternalLink's." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedContext" xmi:id="asserted_context_12" source="artifact_reference_23" target="claim_12">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_22">
+      <name />
+      <taggedValue xmi:id="tagged_value_49">
+        <content>
+          <value content="G17" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_47">
+        <content>
+          <value lang="en" content="A chart height or column width given as data cannot add a style of its own to a server's page." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_24" referencedArtifactElement="resource_17">
+      <name />
+      <taggedValue xmi:id="tagged_value_50">
+        <content>
+          <value content="Sn17" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_48">
+        <content>
+          <value lang="en" content="Style value tests." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_17" source="artifact_reference_24" target="claim_22">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_23">
+      <name />
+      <taggedValue xmi:id="tagged_value_51">
+        <content>
+          <value content="G18" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_49">
+        <content>
+          <value lang="en" content="A page opened by ExternalLink cannot reach the product's page, whatever props the link is given." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_25" referencedArtifactElement="resource_18">
+      <name />
+      <taggedValue xmi:id="tagged_value_52">
+        <content>
+          <value content="Sn18" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_50">
+        <content>
+          <value lang="en" content="Link attribute tests." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_18" source="artifact_reference_25" target="claim_23">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_24">
+      <name />
+      <taggedValue xmi:id="tagged_value_53">
+        <content>
+          <value content="G19" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_51">
+        <content>
+          <value lang="en" content="A dependency that builds or tests DATUM is pinned and audited each week, except those a release is tried with, which never run beside its tarballs." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_19" source="artifact_reference_11" target="claim_24">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_25">
+      <name />
+      <taggedValue xmi:id="tagged_value_54">
+        <content>
+          <value content="G20" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_52">
+        <content>
+          <value lang="en" content="A change enters master only through a pull request that passed the required checks and that the maintainer merged." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_26" referencedArtifactElement="resource_19">
+      <name />
+      <taggedValue xmi:id="tagged_value_55">
+        <content>
+          <value content="Sn19" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_53">
+        <content>
+          <value lang="en" content="Master's ruleset, the secret scan and the rule on outside code." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_20" source="artifact_reference_26" target="claim_25">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_26">
+      <name />
+      <taggedValue xmi:id="tagged_value_56">
+        <content>
+          <value content="G21" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_54">
+        <content>
+          <value lang="en" content="A release goes out only with the approval of the maintainer's account, and with no stored token." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_21" source="artifact_reference_13" target="claim_26">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_27">
+      <name />
+      <taggedValue xmi:id="tagged_value_57">
+        <content>
+          <value content="C7" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_55">
+        <content>
+          <value lang="en" content="One login can both push a release tag and approve its release (security review, F2). An administrator can bypass the approval in an emergency." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedContext" xmi:id="asserted_context_13" source="artifact_reference_27" target="claim_26">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_28">
+      <name />
+      <taggedValue xmi:id="tagged_value_58">
+        <content>
+          <value content="C8" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_56">
+        <content>
+          <value lang="en" content="Release 0.6.8 went through an earlier form of the release path. The present form runs first at 0.6.9." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedContext" xmi:id="asserted_context_14" source="artifact_reference_28" target="claim_17">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_27">
+      <name />
+      <taggedValue xmi:id="tagged_value_59">
+        <content>
+          <value content="G22" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_57">
+        <content>
+          <value lang="en" content="A product can check where a release came from and what it was made with." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_29" referencedArtifactElement="resource_20">
+      <name />
+      <taggedValue xmi:id="tagged_value_60">
+        <content>
+          <value content="Sn20" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_58">
+        <content>
+          <value lang="en" content="Provenance, attestation and bill of materials, and how to check them." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedEvidence" xmi:id="asserted_evidence_22" source="artifact_reference_29" target="claim_27">
+      <name />
+    </argumentElement>
+    <argumentElement xmi:type="sacm:Claim" xmi:id="claim_28">
+      <name />
+      <taggedValue xmi:id="tagged_value_61">
+        <content>
+          <value content="G23" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_59">
+        <content>
+          <value lang="en" content="Each common weakness identified as applying to DATUM has a counter." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:ArtifactReference" xmi:id="artifact_reference_30">
+      <name />
+      <taggedValue xmi:id="tagged_value_62">
+        <content>
+          <value content="C9" />
+        </content>
+        <key>
+          <value content="assuranceForge.gsn.identifier" />
+        </key>
+      </taggedValue>
+      <description xmi:id="description_60">
+        <content>
+          <value lang="en" content="The limits date from 2 January 2027. The first faults under them are those of release 0.6.8, fixed for 0.6.9 and not released or published yet." />
+        </content>
+      </description>
+    </argumentElement>
+    <argumentElement xmi:type="sacm:AssertedContext" xmi:id="asserted_context_15" source="artifact_reference_30" target="claim_19">
+      <name />
+    </argumentElement>
   </argumentPackage>
+  <artifactPackage xmi:id="artifact_package_1">
+    <name lang="en" content="Evidence" />
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_1">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#hostile-text" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_2">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#no-html-from-strings" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_3">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#link-addresses" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_4">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#number-grammar" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_5">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#extreme-values" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_6">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#dependency-controls" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_7">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#workflow-permissions" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_8">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#release-path" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_9">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#release-068" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_10">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#threat-model" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_11">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#security-review" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_12">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#design-principles" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_13">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#common-weaknesses" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_14">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#response-to-faults" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_15">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#accepted-risk" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_16">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#what-a-package-does-not-do" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_17">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#style-values-and-link-attributes" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_18">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#style-values-and-link-attributes" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_19">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#changes-to-master" />
+      </location>
+    </artifactElement>
+    <artifactElement xmi:type="sacm:Resource" xmi:id="resource_20">
+      <name />
+      <location>
+        <value lang="en" content="evidence.md#checking-a-release" />
+      </location>
+    </artifactElement>
+  </artifactPackage>
 </sacm:AssuranceCasePackage>

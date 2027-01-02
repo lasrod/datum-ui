@@ -2,6 +2,7 @@
 // outside"). Each component gets markup that would run if it were read as HTML, in every place that takes text, and must
 // show it as the text it is. ESLint refuses the known ways to make HTML from a string; this looks at what is drawn.
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { isValidElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as datum from './index';
@@ -111,6 +112,10 @@ const ran = () => (globalThis as { ran?: number }).ran;
 const shown = () => [...document.body.querySelectorAll('*')].filter((element) =>
   [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.includes(X))
   || [...element.attributes].some(({ value }) => value.includes(X)) || (element as HTMLInputElement).value === X).length;
+const expectNoneRan = () => {
+  expect(document.querySelectorAll('[data-hostile], script, iframe, [onerror]')).toHaveLength(0);
+  expect(ran()).toBeUndefined();
+};
 
 describe('markup in a product\'s text', () => {
   beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(no); });
@@ -131,8 +136,22 @@ describe('markup in a product\'s text', () => {
       expect(shown()).toBeGreaterThan(shut);
     }
     expect(shown()).toBeGreaterThan(0);
-    expect(document.querySelectorAll('[data-hostile], script, iframe, [onerror]')).toHaveLength(0);
-    expect(ran()).toBeUndefined();
+    expectNoneRan();
+  });
+
+  it('a Tooltip shows it as text once it opens', async () => {
+    render(CASES.Tooltip as ReactElement);
+    await userEvent.tab();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(X);
+    expectNoneRan();
+  });
+
+  it('a Field shows a suggestion as text once its list opens', async () => {
+    render(<Field label="Status" suggestions={[X]} />);
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('option')).toHaveTextContent(X);
+    expectNoneRan();
   });
 
   it('every component the package exports has a case', () => {

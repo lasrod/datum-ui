@@ -741,6 +741,17 @@ describe('text longer than any number', () => {
     expect(performance.now() - started).toBeLessThan(200);
   });
 
+  it('is refused before it is normalised, which is slow for many combining marks', () => {
+    const marks = `1${'\u0301\u0323'.repeat(40_000)}`;
+    const started = performance.now();
+    expect(parseQuantity(marks, def)).toEqual({ kind: 'rejected', code: 'number' });
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+
+  it('does not count the space around a number', () => {
+    expect(parseQuantity(`${' '.repeat(2000)}12.5${' '.repeat(2000)}`, def)).toMatchObject({ kind: 'value', value: 12.5 });
+  });
+
   it('does not refuse the longest text a stored value has', () => {
     expect(parseQuantity(exactText(Number.MIN_VALUE), def)).toMatchObject({ kind: 'value', value: Number.MIN_VALUE });
   });

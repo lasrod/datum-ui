@@ -38,6 +38,8 @@ licence allows. [docs/development.md](docs/development.md) says how to install, 
   `.editorconfig`. CI enforces all of them with no warning allowed, and an exception is made on its line, with its reason.
 - **A rule that changes** has a decision record ([docs/decisions/](docs/decisions/)).
 - **What a product can see** is in the changelog.
+- **The threat model is read again** when a change alters what a component accepts from a product, or the way to a release.
+  The pull request says what was changed in [docs/threat-model.md](docs/threat-model.md), or that nothing was.
 
 ## Sign-off
 

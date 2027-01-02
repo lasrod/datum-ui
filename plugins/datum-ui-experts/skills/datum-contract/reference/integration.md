@@ -62,6 +62,22 @@ it from the outermost. A surface that reads `tokens.ts` takes `palettes.blue` wh
    vanilla viewer, gets the same plots (`decisions/0006-time-series-charts.md`). ImGui
    keeps its own `PlotLines`, coloured from the header.
 
+## Content your product did not write
+
+A case's statements, a file's names or a server's answer may hold anything. What DATUM does about it, and what stays
+yours:
+
+- **In React, give it as text or as a child.** It is shown as text, never as HTML.
+- **Never spread such a record into a component's props.** An unknown prop goes to the element, `dangerouslySetInnerHTML`
+  and event handlers among them. Name each prop you pass.
+- **In plain HTML, escape it yourself,** in text and in attributes.
+- **Check a link's scheme in plain HTML.** Escaping does not help: `javascript:` holds nothing to escape. Allow `http:`,
+  `https:` and what else you need, and leave the link out otherwise. In React, `Toggletip`, `DownloadLink` and
+  `ExternalLink` do this; for a link of your own, use `safeHref`.
+- **If you widen `ExternalLink`'s `schemes`,** what the new scheme can start is yours to judge.
+
+The [threat model](threat-model.md#content-from-outside) says what is defended and what is not.
+
 ## How to adopt, step by step
 
 These steps apply to any web product.

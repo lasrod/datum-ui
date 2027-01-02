@@ -32,7 +32,7 @@
     "coverage": "vitest run --coverage",
     "licences:check": "node scripts/licence-check.mjs",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
-    "scripts:test": "node --test scripts/table-steps.test.mjs scripts/accept.test.mjs scripts/release-publish.test.mjs scripts/release-tested.test.mjs scripts/audit-report.test.mjs scripts/licence-check.test.mjs scripts/sign-off-check.test.mjs scripts/badge-answers.test.mjs scripts/component-evidence.test.mjs apps/workbench/scripts/families.test.mjs apps/workbench/scripts/styles.test.mjs",
+    "scripts:test": "node --test scripts/table-steps.test.mjs scripts/accept.test.mjs scripts/release-publish.test.mjs scripts/release-tested.test.mjs scripts/audit-report.test.mjs scripts/licence-check.test.mjs scripts/sign-off-check.test.mjs scripts/badge-answers.test.mjs scripts/component-evidence.test.mjs scripts/content-lint.test.mjs apps/workbench/scripts/families.test.mjs apps/workbench/scripts/styles.test.mjs",
     "docs:check": "node scripts/docs-check.mjs && node scripts/badge-answers.mjs",
     "check": "pnpm tokens:check && pnpm fonts:check && pnpm css:check && pnpm css:lint && pnpm lint && pnpm format:check && pnpm docs:check && pnpm registry:check && pnpm api:check && pnpm plugin:check && pnpm typecheck && pnpm scripts:test && pnpm test",
     "quantity:bundle": "pnpm --filter @assurance-forge/datum-quantity build",

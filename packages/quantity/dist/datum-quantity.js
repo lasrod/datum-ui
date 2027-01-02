@@ -7,6 +7,7 @@ function toQuantityValue(value) {
 }
 var MAX_SIGNIFICANT_DIGITS = 15;
 var MAX_LENGTH = 400;
+var MAX_TYPED_LENGTH = 1e3;
 var MINUS = /[−ー‐‑–]/g;
 var FORMAT_CHARACTERS = /[​-‏‪-‮⁠﻿]/g;
 var SPACES = /[\s   　]+/g;
@@ -20,6 +21,7 @@ function significantDigits(digits) {
   return digits.replace(".", "").replace(/^[+-]?0*/, "").length;
 }
 function parseQuantity(input, def) {
+  if (input.trim().length > MAX_TYPED_LENGTH) return { kind: "rejected", code: "number" };
   let text = normalize(input);
   const unit = def.unit.normalize("NFKC");
   if (unit && text.endsWith(unit)) text = text.slice(0, -unit.length).trimEnd();
