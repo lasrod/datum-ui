@@ -19,7 +19,7 @@ npm or the maintainer's account.
 
 ## What a product can expect
 
-- React components show every text as text, and a link goes only to a scheme on its list.
+- React components show every text they are given to show as text, and a link goes only to a scheme on its list.
 - No package opens a connection, stores anything, or runs a script when installed.
 - Every release is signed, names the commit it was made from, and lists what it was made with.
 
@@ -45,11 +45,13 @@ attacker's script.
   (`packages/react/src/links.property.test.tsx`).
 - **A typed number is read by one strict grammar.** For any text it gives a finite number, asks for more, or refuses
   (`packages/quantity/src/quantity.property.test.ts`).
+- **Markup stays text.** A test gives every component markup that would run, in each place it takes text
+  (`packages/react/src/hostileText.test.tsx`).
 - **CodeQL** reads each change for cross-site scripting and other known weaknesses.
 
 ## 2. What is served is what was built
 
-- **The path from a tag to npm** takes only a signed tag on master whose commit passed every check, and a person's
+- **The path from a tag to npm** takes only a signed tag on master whose commit passed every check that runs on master, and a person's
   approval. Each threat to it has its defence in the [threat model](threat-model.md#threats-and-their-defences).
 - **Anyone can check it:** npm provenance, an attestation and a bill of materials
   ([how](threat-model.md#how-to-check-a-release)).
@@ -63,8 +65,8 @@ attacker's script.
 - **Dependencies are few and pinned,** and watched each week ([security-practices.md](security-practices.md)).
 - **No secret is in the repository:** the whole history is scanned on each change.
 
-**What is weak here:** one person holds every key, and no second person reads a change. Checks and agents stand in for
-that review. They are not the same.
+**What is weak here:** one person holds every key. The maintainer reviews changes selectively, and no second person does.
+Required checks and agents' reviews cover more, and do not replace a second person.
 
 ## 4. Faults are fixed
 
@@ -92,10 +94,11 @@ Saltzer and Schroeder's, as they apply to a UI library and its release:
 | Weakness | Counter |
 | --- | --- |
 | Cross-site scripting (CWE-79) | Part 1 |
-| Open redirect and misleading links (CWE-601, CWE-1007) | `ExternalLink` shows the address it opens, its host in ASCII, and refuses a user name before the host |
-| A link that reaches its opener (CWE-1022) | `rel="noopener noreferrer"` |
+| Open redirect and misleading links (CWE-601, CWE-1007) | `ExternalLink` shows the address it opens, as its text or in a tooltip, its host in ASCII, and refuses a user name before the host |
+| A link that reaches its opener (CWE-1022) | `ExternalLink` opens a new tab with `rel="noopener noreferrer"`, and nothing passed to it changes that. The other links open none |
 | Improper input validation (CWE-20) | The number grammar and the lists of schemes |
-| Slow regular expressions (CWE-1333) | CodeQL looks for them |
+| Slow regular expressions (CWE-1333) | CodeQL looks for them, and a number field refuses text over 400 characters before it reads it |
+| Work without end (CWE-400, CWE-835) | A chart counts its ticks before it makes them |
 | Vulnerable or malicious dependencies (CWE-1395, CWE-506) | Part 3 |
 | Secrets in the source (CWE-798) | Part 3 |
 | Code injected into a workflow (CWE-94) | zizmor; values reach scripts through the environment |

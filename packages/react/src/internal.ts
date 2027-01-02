@@ -26,6 +26,14 @@ export function assignRefs<T>(node: T | null, ...refs: Array<AnyRef<T>>): () => 
   return () => { for (const each of undo) each(); };
 }
 
+/**
+ * A CSS value that cannot end its declaration and start another. A server writes styles into the page as text, where
+ * a browser sets each property alone (docs/threat-model.md, "Content from outside").
+ */
+export function cssValue(value: string | undefined): string | undefined {
+  return value === undefined || /[;{}]/.test(value) ? undefined : value;
+}
+
 /** A space-separated id list for `aria-describedby`, or undefined when there is none. */
 export function ids(...parts: Array<string | false | null | undefined>): string | undefined {
   return parts.filter(Boolean).join(' ') || undefined;

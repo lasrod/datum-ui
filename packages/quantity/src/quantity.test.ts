@@ -13,6 +13,7 @@ import {
   type QuantityDef,
   type QuantityValue,
 } from './index';
+import { exactText } from './format';
 import { typedDigits } from './parse';
 
 const metres: QuantityDef = { unit: 'm', displayDecimals: 3, min: -6, max: 6, step: 0.1 };
@@ -728,5 +729,23 @@ describe('whole quantities (#172)', () => {
   it('says a bound with no unit without a gap, and asks for no unit', () => {
     expect(describeQuantityProblem(quantityProblem('501', count)!)).toBe('Enter 500 or less.');
     expect(describeQuantityProblem(quantityProblem('12 km', { ...count, integer: undefined })!)).toBe('Enter a number without a unit.');
+  });
+});
+
+describe('text longer than any number', () => {
+  const def = { unit: 'm', displayDecimals: 3, step: 0.1 };
+
+  it('is refused at once, not after seconds', () => {
+    const started = performance.now();
+    expect(parseQuantity(`${'1'.repeat(40_000)}!`, def)).toEqual({ kind: 'rejected', code: 'number' });
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+
+  it('does not refuse the longest text a stored value has', () => {
+    expect(parseQuantity(exactText(Number.MIN_VALUE), def)).toMatchObject({ kind: 'value', value: Number.MIN_VALUE });
+  });
+
+  it('shows more decimals than a number can be written with', () => {
+    expect(formatNumber(0, 101)).toBe(`0.${'0'.repeat(100)}`);
   });
 });

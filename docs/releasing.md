@@ -7,8 +7,8 @@ How a version of DATUM reaches npm, what stops it, and what to do when it stops.
 
 | When | What must pass | Enforced by |
 | --- | --- | --- |
-| Before a merge to master | `secrets`, `workflows`, `sbom`, `check`, `release`, and `browser` (Chromium) | The ruleset on master |
-| Before publication | All of those on master at the tagged commit, and `browser-engines` in Firefox and WebKit | `release.yml`, the `tested` job |
+| Before a merge to master | `secrets`, `workflows`, `sbom`, `check`, `coverage`, `release`, `browser` (Chromium), `dependencies`, `sign-off`, and CodeQL with no alert, on a pull request | The ruleset on master |
+| Before publication | Every CI job on master at the tagged commit (`dependencies` and `sign-off` run on pull requests only), and `browser-engines` in Firefox and WebKit | `release.yml`, the `tested` job |
 | Before publication | A person's approval | The `npm` environment |
 | After publication | npm serves the six packages, signed, with provenance that names this repository, workflow, tag and commit | `release.yml`, the `published` job |
 
@@ -33,6 +33,8 @@ the same: read them before merging, since a failure there stops the next release
 - **`tested` failed:** a CI job on master failed or has not ended. Wait for it, or run it again if the failure was the
   runner's. Then choose **Re-run failed jobs** in the release run. A real failure needs a fix and a new version, as a
   pushed tag cannot move.
+- **`verify` failed:** the packages do not install or build in a clean project. If a new version of Vite, Next or React
+  is the cause, fix it in a new version.
 - **`publish` failed part way:** choose **Re-run failed jobs**. The same tarballs are used, what npm already has is
   compared and left, and the rest is published. **Re-run all jobs** packs the tarballs again. They should have the same bytes,
   as packing is repeatable after 0.6.8, but a changed runner could still make others.

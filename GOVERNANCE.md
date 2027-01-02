@@ -1,8 +1,8 @@
 # Governance
 
-One person maintains DATUM and decides. AI agents do much of the design, engineering and review, under that person's
-account and direction. No second person reviews a change, and [Checks in place of a second person](#checks-in-place-of-a-second-person)
-says what is relied on instead.
+One person maintains DATUM: directs the work, decides, reviews changes selectively, and approves every merge and release.
+AI agents do much of the design and engineering under that direction, and review too. There is no second maintainer, and
+[Checks in place of a second person](#checks-in-place-of-a-second-person) says what is relied on instead.
 
 ## Decisions
 
@@ -20,7 +20,7 @@ says what is relied on instead.
 
 | Role | Who | Does | May not |
 | --- | --- | --- | --- |
-| Maintainer | Jesper Brännström ([@lasrod](https://github.com/lasrod)) | Decides; answers issues; merges; signs each release tag and approves its publication; receives vulnerability and conduct reports | |
+| Maintainer | Jesper Brännström ([@lasrod](https://github.com/lasrod)) | Directs the work and decides; reviews changes selectively; answers issues; approves each merge; signs each release tag and approves its publication; receives vulnerability and conduct reports | |
 | Reporter | Anyone | Opens issues | Have a pull request merged: outside code is not taken ([CONTRIBUTING.md](CONTRIBUTING.md)) |
 | Agents | The `datum-ui-experts` and general coding agents, in sessions the maintainer runs | Design, build, test and review, by `CLAUDE.md` and the contract | Approve a release, or change what the contract does not settle |
 | Dependabot | GitHub | Proposes dependency and action updates | Merge |
@@ -39,8 +39,10 @@ authentication on, and it is taken away when the work ends. Nobody has been gran
 
 ## Checks in place of a second person
 
-- **Required checks on master:** types, unit tests, lint, the browser checks in Chromium, a trial release installed in
-  clean projects, a secret scan, and a check of the workflows ([docs/releasing.md](docs/releasing.md)).
+- **The maintainer's own review,** of the changes that need it: not of every line.
+- **Required checks on master,** through a pull request: types, unit tests and their coverage, lint, CodeQL, the
+  browser checks in Chromium, a trial release installed in clean projects, a secret scan, and checks of new
+  dependencies, sign-offs and the workflows ([docs/releasing.md](docs/releasing.md)).
 - **More before a release:** the same browser checks in Firefox and WebKit, and the maintainer's approval.
 - **Review by agents** that did not write the change: a design reviewer and an accessibility auditor. They are not
   people, and their review is not counted as a person's.

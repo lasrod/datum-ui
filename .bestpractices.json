@@ -281,10 +281,10 @@
   "osps_gv_01_02_justification": "https://github.com/lasrod/datum-ui/blob/master/GOVERNANCE.md#roles",
   "osps_gv_03_02_status": "Met",
   "osps_gv_03_02_justification": "https://github.com/lasrod/datum-ui/blob/master/CONTRIBUTING.md#what-a-change-must-meet",
-  "osps_le_01_01_status": "?",
-  "osps_le_01_01_justification": "Answer once master's ruleset requires the sign-off job.",
+  "osps_le_01_01_status": "Met",
+  "osps_le_01_01_justification": "Every commit of a pull request must carry its author's DCO sign-off: the sign-off job checks it, and the ruleset on master requires the job: https://github.com/lasrod/datum-ui/rules/28937086",
   "osps_qa_03_01_status": "Met",
-  "osps_qa_03_01_justification": "The ruleset on master requires six jobs, with no bypass: https://github.com/lasrod/datum-ui/rules/28937086",
+  "osps_qa_03_01_justification": "The ruleset on master requires nine jobs and a clean CodeQL result, with no bypass: https://github.com/lasrod/datum-ui/rules/28937086",
   "osps_qa_06_01_status": "Met",
   "osps_qa_06_01_justification": "The required check and browser jobs run the unit tests and the browser checks: https://github.com/lasrod/datum-ui/blob/master/.github/workflows/ci.yml",
   "osps_sa_01_01_status": "Met",
@@ -335,10 +335,10 @@
   "osps_vm_05_01_justification": "Limits for advisories and for licences: https://github.com/lasrod/datum-ui/blob/master/docs/security-practices.md#when-a-finding-must-be-fixed",
   "osps_vm_05_02_status": "Met",
   "osps_vm_05_02_justification": "What must be fixed before a release: https://github.com/lasrod/datum-ui/blob/master/docs/security-practices.md#when-a-finding-must-be-fixed",
-  "osps_vm_05_03_status": "?",
-  "osps_vm_05_03_justification": "Answer once master's ruleset requires the dependencies job.",
+  "osps_vm_05_03_status": "Met",
+  "osps_vm_05_03_justification": "The dependencies job refuses a pull request that adds a dependency with a known high or critical advisory or malware, and the ruleset on master requires it: https://github.com/lasrod/datum-ui/rules/28937086",
   "osps_vm_06_01_status": "Met",
   "osps_vm_06_01_justification": "Limits by severity for CodeQL and zizmor: https://github.com/lasrod/datum-ui/blob/master/docs/security-practices.md#when-a-finding-must-be-fixed",
-  "osps_vm_06_02_status": "?",
-  "osps_vm_06_02_justification": "Answer once master's ruleset requires CodeQL."
+  "osps_vm_06_02_status": "Met",
+  "osps_vm_06_02_justification": "The ruleset on master refuses a pull request with an open CodeQL alert: https://github.com/lasrod/datum-ui/rules/28937086"
 }

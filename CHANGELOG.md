@@ -6,8 +6,20 @@ break the contract, and this file says how to migrate. See
 
 ## Unreleased
 
-No component changes. How the repository is kept is written down and checked further, for the OpenSSF Best Practices
-badge.
+Faults found by the first security review (`docs/security/`) are fixed: content could hang a chart or a number field. A
+product that uses the components as they are has no code to change. How the repository is kept is written down and
+checked further, for the OpenSSF Best Practices badge.
+
+### Fixed
+
+- `TimeSeriesChart` and `createTimeSeriesChart`: a time, value or reference that is infinite, or too large to count in
+  steps (such as a time in nanoseconds), hung the page until it ran out of memory. Such an axis now has no ticks, and a
+  sample or reference that is not finite is left out.
+- `QuantityField` and `parseQuantity`: text of tens of thousands of characters took seconds to refuse. Over 400 characters is
+  now refused at once. A draft with more than 100 decimals no longer throws.
+- `ExternalLink`: `rel` and `target` that arrive in a spread object no longer replace its own.
+- `TimeSeriesChart`'s `height` and `Table`'s column widths: a value holding `;`, `{` or `}` is left out. On a server it could
+  start a style of its own.
 
 ### Changed
 
@@ -15,6 +27,9 @@ badge.
   listed its dependencies in an order that varied.
 - A release carries its attestation as a file, `datum-ui.intoto.jsonl`, so its tarballs can be checked from the release alone
   (`docs/threat-model.md`).
+- A release is packed and verified in separate jobs, so the newest Vite, Next and React, which verifying installs, never
+  run beside the tarballs that are published.
+- A GitHub release is made as a draft and published once its files are on it, so GitHub can then lock them.
 
 ### Documentation
 

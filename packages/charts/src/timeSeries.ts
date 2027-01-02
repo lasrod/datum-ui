@@ -12,7 +12,7 @@ import {
   formatClock,
   formatNumber,
   nearestIndex,
-  stableDomain,
+  stableDomain, stepsIn,
   ticksFor,
   timeStep,
 } from './scale';
@@ -282,6 +282,11 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     return options.window ?? 20;
   }
 
+  /** The references that have a place on the axis. */
+  function finiteReferences() {
+    return (options.references ?? []).filter((ref) => Number.isFinite(ref.value));
+  }
+
   /** The sample a cursor points at, or null when there is no data. */
   function inspect(at: Cursor): Inspection | null {
     const last = times[times.length - 1];
@@ -346,7 +351,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
           if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
         }
       }
-      for (const ref of options.references ?? []) { lo = Math.min(lo, ref.value); hi = Math.max(hi, ref.value); }
+      for (const ref of finiteReferences()) { lo = Math.min(lo, ref.value); hi = Math.max(hi, ref.value); }
       if (!Number.isFinite(lo)) { lo = 0; hi = 1; }
       yDomain = stableDomain(yDomain, lo, hi, targetTicks, options.includeZero);
     }
@@ -364,7 +369,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     g.direction = 'ltr';
     g.textBaseline = 'middle';
     const tickLabels = yTicks.values.map((v) => formatNumber(v, tickDecimals));
-    const natural = Math.ceil(Math.max(...tickLabels.map((s) => g.measureText(s).width))) + 8;
+    const natural = Math.ceil(Math.max(0, ...tickLabels.map((s) => g.measureText(s).width))) + 8;
     if (natural !== ownGutter) {
       ownGutter = natural;
       options.onGutter?.(natural);
@@ -383,8 +388,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     g.beginPath();
     for (const v of yTicks.values) { const y = crisp(yOf(v)); g.moveTo(x0, y); g.lineTo(x1, y); }
     const tStep = timeStep(span, Math.max(2, Math.floor((x1 - x0) / 72)));
-    const timeTicks: number[] = [];
-    for (let i = Math.ceil(t0 / tStep); i * tStep <= t1; i++) timeTicks.push(i * tStep);
+    const timeTicks = stepsIn(t0, t1, tStep);
     g.stroke();
 
     // Zero baseline, when it is inside the domain.
@@ -427,7 +431,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
     // References: dashed, and the dash says what kind. Their labels are in the HTML
     // legend, where they cannot collide with the data.
     g.strokeStyle = style.text;
-    for (const ref of options.references ?? []) {
+    for (const ref of finiteReferences()) {
       const y = crisp(yOf(ref.value));
       // A reference can lie on a value rule, which would fill its gaps and hide the dash.
       g.setLineDash([]);
@@ -599,6 +603,7 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
 
   const api: TimeSeriesChart = {
     push(t, sample) {
+      if (!Number.isFinite(t)) return; // no place on the time axis
       const last = times[times.length - 1];
       if (last !== undefined && t < last) api.clear(); // time ran backwards: a restart
       if (last !== undefined && t === last) return;
@@ -607,7 +612,8 @@ export function createTimeSeriesChart(plot: HTMLElement, initial: TimeSeriesOpti
       trim();
       invalidate();
     },
-    setSamples(samples) {
+    setSamples(given) {
+      const samples = given.filter((s) => Number.isFinite(s.t));
       times = samples.map((s) => s.t);
       values = options.series.map((_, i) => samples.map((s) => s.values[i] ?? Number.NaN));
       yDomain = null;

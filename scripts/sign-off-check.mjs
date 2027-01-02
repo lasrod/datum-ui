@@ -1,5 +1,6 @@
 // Every commit of a pull request carries its author's sign-off, by which they certify the Developer Certificate of
-// Origin (CONTRIBUTING.md, "Sign-off"). Merge commits add nothing of their own and are left out.
+// Origin (CONTRIBUTING.md, "Sign-off"). Merge commits are left out: GitHub's
+// own, from "Update branch", carry none. What one changes by hand is not checked here, and is in the pull request's diff.
 //
 //   node scripts/sign-off-check.mjs --base <sha> --head <sha>
 import { spawnSync } from 'node:child_process';

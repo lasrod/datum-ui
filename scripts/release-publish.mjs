@@ -136,7 +136,9 @@ export function compareAssets(dir, assets) {
 
 /**
  * Publishes what is missing. `npm.publish(path, distTag)` uploads one tarball; `github.assets()` is the release's files
- * by name and SHA-256, or null with no release; `github.create()` and `github.upload(paths)` write to it.
+ * by name and SHA-256, or null with no release, and `github.isDraft()` whether it is still a draft. `github.create()`
+ * makes a draft, `github.upload(paths)` adds to it and `github.finish()` publishes it: in that order, because GitHub's
+ * immutable releases take no file once they are published.
  */
 export async function publish({ dir, tag, commit, npm, github, registry, fetch: get, log = console.log, attempts = 60, wait = 15_000 }) {
   const release = readRelease(dir, { tag, commit });
@@ -179,6 +181,7 @@ export async function publish({ dir, tag, commit, npm, github, registry, fetch: 
   if (!assets) github.create({ prerelease: distTag === 'next' });
   const lacking = compareAssets(dir, assets ?? {});
   if (lacking.length) github.upload(lacking.map((file) => join(dir, file)));
+  if (github.isDraft()) github.finish();
   log(`GitHub release ${tag}: ${lacking.length ? `added ${lacking.join(', ')}` : 'every file was there already'}.`);
 }
 
@@ -233,18 +236,27 @@ function run(command, args, cwd, capture = false) {
 
 /** The GitHub release, through `gh`. */
 const githubRelease = (repo, tag) => ({
-  assets() {
-    const { status, stdout, stderr } = run('gh', ['api', `repos/${repo}/releases/tags/${tag}`], undefined, true);
-    if (status !== 0) {
-      if (/HTTP 404/.test(stderr)) return null;
-      throw new Error(`GitHub did not say what release ${tag} holds: ${stderr.trim()}`);
-    }
-    // One GitHub has no digest of matches nothing, so it stops the run rather than being taken as right.
-    return Object.fromEntries(JSON.parse(stdout).assets.map((each) => [each.name, each.digest?.replace('sha256:', '') ?? 'no digest']));
+  /** From the list, which holds drafts too: GitHub does not find a draft by its tag. */
+  find() {
+    const { status, stdout, stderr } = run('gh', ['api', '--paginate', '--slurp', `repos/${repo}/releases`], undefined, true);
+    if (status !== 0) throw new Error(`GitHub did not say what release ${tag} holds: ${stderr.trim()}`);
+    const found = JSON.parse(stdout).flat().filter((each) => each.tag_name === tag);
+    if (found.length > 1) throw new Error(`GitHub has ${found.length} releases of ${tag}: delete the draft that is not wanted, and run this again.`);
+    return found[0] ?? null;
   },
-  create: ({ prerelease }) => run('gh', ['release', 'create', tag, '--repo', repo, '--verify-tag', '--generate-notes', ...(prerelease ? ['--prerelease'] : [])]),
+  isDraft() {
+    return this.find()?.draft === true;
+  },
+  assets() {
+    const release = this.find();
+    if (!release) return null;
+    // One GitHub has no digest of matches nothing, so it stops the run rather than being taken as right.
+    return Object.fromEntries(release.assets.map((each) => [each.name, each.digest?.replace('sha256:', '') ?? 'no digest']));
+  },
+  create: ({ prerelease }) => run('gh', ['release', 'create', tag, '--repo', repo, '--draft', '--verify-tag', '--generate-notes', ...(prerelease ? ['--prerelease'] : [])]),
   // Never --clobber: a file that is there was compared, and is left.
   upload: (paths) => run('gh', ['release', 'upload', tag, '--repo', repo, ...paths]),
+  finish: () => run('gh', ['release', 'edit', tag, '--repo', repo, '--draft=false']),
 });
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

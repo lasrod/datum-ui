@@ -54,6 +54,9 @@ export type Parsed =
 /** More significant digits than this cannot round-trip through a double. */
 export const MAX_SIGNIFICANT_DIGITS = 15;
 
+/** Longer than the plain text of any double (326 characters). The patterns below take seconds on tens of thousands. */
+const MAX_LENGTH = 400;
+
 const MINUS = /[−ー‐‑–]/g;
 const FORMAT_CHARACTERS = /[​-‏‪-‮⁠﻿]/g;
 const SPACES = /[\s   　]+/g;
@@ -85,6 +88,7 @@ export function parseQuantity(input: string, def: Pick<QuantityDef, 'unit'>): Pa
   if (unit && text.endsWith(unit)) text = text.slice(0, -unit.length).trimEnd();
 
   if (text === '') return { kind: 'incomplete' };
+  if (text.length > MAX_LENGTH) return { kind: 'rejected', code: 'number' };
   if (text.includes(',')) return { kind: 'rejected', code: 'comma' };
   const plain = VALUE.test(text);
   if (plain || GROUPED.test(text)) {
