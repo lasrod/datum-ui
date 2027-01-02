@@ -135,8 +135,8 @@ Shows that a change enters master only through a pull request whose checks passe
 
 ## Release path
 
-Shows how a release is made so that what is published is what was packed. The split of `pack` and `verify`, and the
-manifest's hash, run first at the release after 0.6.8.
+Shows how a release is made so that what is published is what was packed. The split of `pack` and `verify`, the
+manifest's hash and the draft GitHub release ran first for [0.6.9](https://github.com/lasrod/datum-ui/actions/runs/53251662520).
 
 - `.github/workflows/release.yml`: `tested`, `pack`, `verify`, `publish`, `published`.
 - `scripts/release-publish.mjs`, `scripts/release-tested.mjs` and their tests, run by `pnpm scripts:test`.
@@ -155,6 +155,18 @@ Shows that a product can check where a release came from and what it was made wi
 - [threat-model.md](../threat-model.md#how-to-check-a-release): the commands, for npm's packages and GitHub's files.
 - `.github/workflows/release.yml`: the provenance, the attestation and the bill of materials, `datum-ui.cdx.json`. The
   attestation is among the files of each release after 0.6.8.
+
+## Release 0.6.9
+
+Shows that what npm serves as 0.6.9 was built from the signed tag's commit, on the present release path.
+
+- [The release run](https://github.com/lasrod/datum-ui/actions/runs/53251662520), at `9ca53df`. `tested`, `pack`, `verify`, `sbom` and `publish` passed.
+- Its `published` job failed at its first attempt: npm did not serve the attestation of `datum-react` yet. The same check, run
+  by hand minutes later on 2 January 2027, passed: npm's signatures, and provenance that names this repository, tag and
+  commit, for all six. The check now waits for npm, and still fails at once on a wrong answer (`scripts/release-publish.test.mjs`).
+- [The GitHub release](https://github.com/lasrod/datum-ui/releases/tag/v0.6.9) is immutable. Its six tarballs have the same
+  SHA-512 as npm's, compared the same day.
+- It was not packed again on another machine. That was done for 0.6.8, below.
 
 ## Release 0.6.8
 
@@ -182,7 +194,8 @@ of the CWE Top 25 were left out and why.
 
 Shows that there is a way to report a fault in private, a weekly search, and a limit to fix each kind and to make it known.
 The limits to answer a report date from 5 December 2026 and the rest from 2 January 2027, so nothing shows yet that they
-are kept. The first test of them is the faults of 0.6.8, fixed for 0.6.9, which is not released yet.
+are kept over time. The first faults under them, those of 0.6.8, were found, fixed in 0.6.9 and made known in
+[an advisory](https://github.com/lasrod/datum-ui/security/advisories/GHSA-fx3c-8v9f-3h67) on 2 January 2027: within the limits, and one case only.
 
 - [SECURITY.md](../../SECURITY.md): private reports, answered within 7 days.
 - [security-practices.md](../security-practices.md): "When a finding must be fixed".

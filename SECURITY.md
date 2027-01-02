@@ -29,8 +29,8 @@ ships, so a fix reaches its users through an Assurance Forge release.
    the versions affected and what a product should do.
 
 Every vulnerability found in DATUM is published there, whoever found it. The first are those the
-[security review of 2 January 2027](docs/security/review-2027-01-02.md) found in 0.6.8. They are fixed for 0.6.9, and their
-advisory is published with that release.
+[security review of 2 January 2027](docs/security/review-2027-01-02.md) found in 0.6.8. They are fixed in 0.6.9 and described in
+[GHSA-fx3c-8v9f-3h67](https://github.com/lasrod/datum-ui/security/advisories/GHSA-fx3c-8v9f-3h67).
 
 How dependencies, findings and secrets are handled is in [docs/security-practices.md](docs/security-practices.md), and how
 to check a release in [docs/threat-model.md](docs/threat-model.md#how-to-check-a-release).

@@ -50,7 +50,8 @@ the same: read them before merging, since a failure there stops the next release
 - **A dist-tag names another version:** the packages are out, and the GitHub release is not made. Set it with
   `npm dist-tag add <package>@<version> latest`, then re-run the failed jobs.
 - **`published` failed:** the version is out. Read which check failed. Where the source or commit is not this release's,
-  treat it as a compromise. npm can take some minutes to serve attestations: run the job again first.
+  treat it as a compromise. npm can take some minutes to serve attestations. The job waits up to
+  ten for them: if it says they are not served yet, run it again later.
 
 ## Going round a rule
 

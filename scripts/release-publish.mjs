@@ -203,26 +203,59 @@ export function checkProvenance(name, attestations, { version, integrity, tag, c
   if (wrong.length) throw new Error(`${name}@${version}'s provenance is of something else: ${wrong.map(([what, [is, want]]) => `${what} ${is}, not ${want}`).join('; ')}`);
 }
 
+/** npm does not serve something yet: worth asking for again, unlike an answer that is wrong. */
+class NotServedYet extends Error {}
+
+/** Runs `step` again while npm does not serve what it asks for, up to the limit. Any other failure ends it at once. */
+async function onceServed(step, { attempts, wait, log }) {
+  for (let i = 1; ; i += 1) {
+    try {
+      return await step();
+    } catch (error) {
+      if (!(error instanceof NotServedYet) || i >= attempts) throw error;
+      log(`${error.message}. Asking again.`);
+      await new Promise((done) => setTimeout(done, wait));
+    }
+  }
+}
+
+/** One package's attestations. A 404 is "not yet"; any other answer but a good one is a failure. */
+async function attestationsOf(name, version, { registry, fetch: get }) {
+  const response = await get(`${registry}/-/npm/v1/attestations/${name.replaceAll('/', '%2F')}@${version}`, { signal: AbortSignal.timeout(30_000) });
+  if (response.status === 404) throw new NotServedYet(`${name}@${version}: npm does not serve its attestations yet`);
+  if (!response.ok) throw new Error(`${name}@${version}: npm answered ${response.status} for its attestations`);
+  return (await response.json()).attestations;
+}
+
+/** npm's own check, in an installed project. Only a 404 for an attestation is "not yet": a bad signature is not. */
+function auditSignatures(npm, dir) {
+  const { status, output } = npm.audit(dir);
+  if (status === 0) return;
+  if (/\bE404\b/.test(output) && /\/-\/npm\/v1\/attestations\//.test(output)) throw new NotServedYet('npm audit signatures: npm does not serve an attestation yet');
+  throw new Error(`npm audit signatures failed (exit ${status})`);
+}
+
 /**
  * What npm serves after publication: installs the six exact versions in an empty project, has npm check their
  * signatures and attestations, and reads what each one's provenance names. Apart from the byte comparison above.
+ * npm can serve a version before its attestations, as for 0.6.9: they are given ten minutes.
  */
-async function verifyPublished({ tag, commit, repo }) {
+export async function verifyPublished({ tag, commit, repo, npm, registry = NPM, fetch: get = fetch, log = console.log, attempts = 40, wait = 15_000 }) {
   const version = tag.slice(1);
+  const limit = { attempts, wait, log };
   const dir = mkdtempSync(join(tmpdir(), 'datum-published-'));
   try {
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ private: true, dependencies: Object.fromEntries(PACKAGES.map((name) => [name, version])) }));
-    run('npm', ['install', '--ignore-scripts', '--no-fund', '--no-audit', `--registry=${NPM}`], dir);
-    run('npm', ['audit', 'signatures', `--registry=${NPM}`], dir);
+    npm.install(dir);
     const { packages } = JSON.parse(readFileSync(join(dir, 'package-lock.json'), 'utf8'));
     for (const name of PACKAGES) {
       const installed = packages[`node_modules/${name}`];
       if (installed?.version !== version) throw new Error(`${name} was installed at ${installed?.version}, not ${version}`);
-      const response = await fetch(`${NPM}/-/npm/v1/attestations/${name.replaceAll('/', '%2F')}@${version}`, { signal: AbortSignal.timeout(30_000) });
-      if (!response.ok) throw new Error(`${name}@${version}: npm answered ${response.status} for its attestations`);
-      checkProvenance(name, (await response.json()).attestations, { version, integrity: installed.integrity, tag, commit, repo });
-      console.log(`${name}@${version}: signed, with provenance from ${repo} at ${commit.slice(0, 7)}`);
+      const attestations = await onceServed(() => attestationsOf(name, version, { registry, fetch: get }), limit);
+      checkProvenance(name, attestations, { version, integrity: installed.integrity, tag, commit, repo });
     }
+    await onceServed(() => auditSignatures(npm, dir), limit);
+    for (const name of PACKAGES) log(`${name}@${version}: signed, with provenance from ${repo} at ${commit.slice(0, 7)}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -267,7 +300,16 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     if (mode === 'publish') {
       await publish({ ...args, dir: resolve(args.dir), github: githubRelease(args.repo, args.tag),
         npm: { publish: (path, distTag) => run('npm', ['publish', path, '--access', 'public', '--tag', distTag, '--provenance']) } });
-    } else if (mode === 'verify') await verifyPublished(args);
+    } else if (mode === 'verify') {
+      await verifyPublished({ ...args, npm: {
+        install: (cwd) => run('npm', ['install', '--ignore-scripts', '--no-fund', '--no-audit', `--registry=${NPM}`], cwd),
+        audit(cwd) {
+          const { status, stdout, stderr } = run('npm', ['audit', 'signatures', `--registry=${NPM}`], cwd, true);
+          const output = `${stdout}${stderr}`;
+          console.log(output.trim());
+          return { status, output };
+        } } });
+    }
     else throw new Error('Say publish or verify.');
   } catch (error) {
     console.error(error.message);
