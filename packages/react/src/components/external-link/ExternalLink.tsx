@@ -188,6 +188,7 @@ export function ExternalLink({
         <a
           {...rest}
           ref={setRef}
+          // eslint-disable-next-line no-restricted-syntax -- `externalHref` has checked it, above.
           href={href}
           target="_blank"
           rel="noopener noreferrer"

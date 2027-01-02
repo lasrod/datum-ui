@@ -87,6 +87,7 @@ export function DownloadLink({
         className={cx('datum-button', 'datum-download-link', className)}
         data-variant={variant && variant !== 'secondary' ? variant : undefined}
         data-icon-only={iconOnly ? '' : undefined}
+        // eslint-disable-next-line no-restricted-syntax -- `mayDownload` has checked it, above.
         href={unavailable ? undefined : href}
         download={unavailable ? undefined : fileName}
         role={unavailable ? 'link' : undefined}

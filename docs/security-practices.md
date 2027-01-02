@@ -24,6 +24,9 @@ How this repository handles dependencies, findings, secrets and access. How to r
 | A licence not on the list, in what products install | The change is not merged | `pnpm licences:check` in `check` |
 | CodeQL: high or critical | Before the merge; on master, 14 days and before the next release | CodeQL |
 | CodeQL: medium or lower | 60 days | CodeQL |
+| A fault in DATUM's own code, reported or found: high or critical | Released within 14 days of being confirmed | The maintainer |
+| The same, medium or lower | Released within 60 days | The maintainer |
+| A fixed vulnerability, made known in an advisory | At most 30 days after the release with the fix | The maintainer |
 | A workflow finding, any | Before the merge | `workflows` (zizmor) |
 
 **The fonts** are checked another way, since their sources are development dependencies and only their bytes ship:

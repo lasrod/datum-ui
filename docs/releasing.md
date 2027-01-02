@@ -21,7 +21,8 @@ the same: read them before merging, since a failure there stops the next release
 ## Checklist
 
 1. On a branch: the new version in every `package.json` and the plugin, and in the installation examples; the
-   changelog's `Unreleased` section under the version. Then `pnpm check`, and `pnpm accept`.
+   changelog's `Unreleased` section under the version. Read the [threat model](threat-model.md) against what changed since the
+   last release, and say in the pull request what was found. Then `pnpm check`, and `pnpm accept`.
 2. Merge it, and wait for every CI job on master to pass, Firefox and WebKit included.
 3. Tag that commit, signed, and push the tag: `git tag -s v<version> -m "v<version>"`, `git push origin v<version>`.
 4. `release.yml` checks the tag and CI's results, packs the tarballs and installs them in clean consumers. Read those

@@ -10,8 +10,9 @@ Say what is affected (package, component or script, and version or commit), how 
 and what an attacker could do with it. A proof of concept helps.
 
 DATUM has one maintainer. Expect an acknowledgement within 7 days, and an assessment with a plan
-within 30. A fix is released, and the advisory published with credit to you unless you prefer
-otherwise, once Assurance Forge has a release that carries it.
+within 30. A fault rated high or critical is fixed and released within 14 days of being confirmed, and any other within 60.
+The advisory is published, with credit to you unless you prefer otherwise, once Assurance Forge has a release that carries
+the fix, and at most 30 days after DATUM's own.
 
 ## Supported versions
 
@@ -27,7 +28,9 @@ ships, so a fix reaches its users through an Assurance Forge release.
 4. A [GitHub advisory](https://github.com/lasrod/datum-ui/security/advisories) is published, with a CVE where one is due,
    the versions affected and what a product should do.
 
-Every vulnerability found in DATUM is published there, whoever found it. None has been so far.
+Every vulnerability found in DATUM is published there, whoever found it. The first are those the
+[security review of 2 January 2027](docs/security/review-2027-01-02.md) found in 0.6.8. They are fixed for 0.6.9, and their
+advisory is published with that release.
 
 How dependencies, findings and secrets are handled is in [docs/security-practices.md](docs/security-practices.md), and how
 to check a release in [docs/threat-model.md](docs/threat-model.md#how-to-check-a-release).

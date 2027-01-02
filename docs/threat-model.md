@@ -29,9 +29,11 @@ a product that its author never wrote or reviewed.
 | A stolen npm token publishes | No token is stored: each package trusts `release.yml` in the `npm` environment, and nothing else. |
 | What is published differs from what was checked | The publish job publishes the tarballs the `pack` job made and the `verify` job installed in clean projects, and builds nothing. Before it writes, it checks the manifest against the hash `pack` gave, each tarball against the manifest, and the manifest against the tagged commit (`scripts/release-publish.mjs`, #379). |
 | A release that stopped part way is finished with other bytes | A version npm already has must have the same integrity as the tarball here, and a file on the GitHub release the same SHA-256; any other stops the run, and so does a registry that does not answer. Nothing there is replaced. |
+| The files of a GitHub release are replaced later | Releases are immutable since 2 January 2027: GitHub locks the files and the tag once one is published. 0.6.8 and earlier are not covered. |
 | What npm serves is not what was published | After publication a job that cannot publish installs the six exact versions, has npm verify their signatures and attestations, and checks that each one's provenance names this repository, workflow, tag, commit and tarball. |
 | A changed action runs in a workflow | Every action is pinned to a commit, with its version in a comment. Dependabot proposes updates weekly. |
 | A compromised release of a dependency or action is taken up | Dependabot proposes a version only once it is 7 days old, by when most are found and pulled; security updates do not wait. The lockfile pins each package's integrity hash. |
+| A pull request gives itself a token that writes | One from a fork cannot: GitHub holds it to reading. One from a branch of this repository can, by editing a workflow, and zizmor stops its merge but not its run. Only the maintainer's account can push a branch. Such a run finds no stored secret, and cannot publish: the `npm` environment takes only `v*` tags, with an approval. |
 | A workflow is written unsafely | zizmor checks every workflow in CI (the `workflows` job): unpinned actions, persisted credentials, cache poisoning, template injection, excessive permissions. Any finding fails it. |
 | A cache poisons a release | The release jobs use no cache: they install what the lockfile names. |
 | Code outside the lockfile changes a release | Installing the packages as a product would brings in the newest Vite, Next and React. Only the `verify` job runs them, after the tarballs are handed over, and it can change only its own copy. |
@@ -50,7 +52,8 @@ a product that its author never wrote or reviewed.
 
 A product may show text it did not write, such as a safety case's statements or a file's names. DATUM's
 React components render every text prop and child as text, never as HTML, and no component writes HTML
-from a string: ESLint refuses the ways to do it, and a test gives every component markup to show. Three components take a URL:
+from a string: ESLint refuses the ways to do it, and a test gives every component markup to show. Three components draw an address, and ESLint refuses a fourth that
+does not say how it checks one:
 
 - **`Toggletip`'s `link.href`** must be relative, or use http, https, mailto or the page's own scheme
   (`safeHref`, exported); any other, such as `javascript:` or `data:`, is left out, with a warning in the console.
@@ -72,7 +75,8 @@ text. Only the address an `ExternalLink` shows is guarded against them.
 React 19 blocks `javascript:` URLs too; these lists do not rely on it.
 
 Plain HTML has no such checks: a product that builds DATUM's markup from untrusted content escapes it
-itself, as it would any other markup.
+itself, as it would any other markup, and checks the scheme of each link, which escaping does not
+([integration.md](integration.md#content-your-product-did-not-write)).
 
 ## How to check a release
 
@@ -121,6 +125,11 @@ On 2 January 2027 (#440):
   no CodeQL alert, besides the jobs required before. No approval is asked for: the maintainer cannot approve their own.
 - **The remaining risk is accepted.** One maintainer holds every key and reviews changes selectively, and no second person
   reviews them. What is relied on instead is in [GOVERNANCE.md](../GOVERNANCE.md#checks-in-place-of-a-second-person).
+- **That one login can push a release tag and approve its release is accepted** (F2 of the
+  [security review](security/review-2027-01-02.md)), since there is one maintainer.
+- **The faults the review found in 0.6.8 count as vulnerabilities:** they are fixed in 0.6.9 and published in an advisory.
+- **Time limits:** a fault in DATUM's own code is fixed within 14 days if high or critical, else 60, and made known at most 30
+  days after the release with the fix ([security-practices.md](security-practices.md#when-a-finding-must-be-fixed)).
 
 npm's `latest` dist-tag, which a plain install takes, was 0.4.0-rc.2 until 0.4.0, the first release without a
 suffix. `next` stays at 0.4.0-rc.14, the last candidate: do not install from it.
