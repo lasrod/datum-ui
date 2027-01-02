@@ -106,6 +106,16 @@ test('stopped part way: only what is missing goes up', async () => {
   assert.equal(world.created, undefined);
 });
 
+test('run again: the attestation there is left, though this run signed another', async () => {
+  const packages = pack();
+  for (const each of packages) put(join(dir, each.file), 'latest');
+  writeFileSync(join(dir, 'datum-ui.intoto.jsonl'), '{"signed":"again"}');
+  world.github = Object.fromEntries(readdirSync(dir).map((file) => [file, sha256(readFileSync(join(dir, file)))]));
+  world.github['datum-ui.intoto.jsonl'] = sha256(Buffer.from('{"signed":"first"}'));
+  await go();
+  nothingWritten();
+});
+
 test('npm has one of them with other bytes: it stops before anything is published', async () => {
   pack();
   world.npm[PACKAGES[5]] = { versions: { '1.2.3': integrityOf(Buffer.from('other')) }, tags: { latest: '1.2.3' } };

@@ -7,6 +7,7 @@ release/
 *.tsbuildinfo
 .DS_Store
 test-results/
+coverage/
 playwright-report/
 # Generated token output IS committed (packages/tokens/dist, packages/css/dist):
 # consumers that cannot run the build (ImGui, the geodata viewer) read it directly.

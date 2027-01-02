@@ -10,7 +10,7 @@ export default tseslint.config(
   {
     ignores: [
       '**/node_modules/**', '**/dist/**', '**/pkg/**', '.claude/**', 'plugins/**',
-      'apps/workbench/test-results/**', 'apps/workbench/playwright-report/**',
+      'apps/workbench/test-results/**', 'apps/workbench/playwright-report/**', 'coverage/**',
     ],
   },
   js.configs.recommended,
@@ -49,6 +49,23 @@ export default tseslint.config(
     rules: {
       // A name starting with `_` is unused on purpose: a prop taken out of a rest object, so it is not passed on.
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
+    },
+  },
+  {
+    // What a product gives a component is shown as text, never read as HTML or run (docs/threat-model.md).
+    files: ['packages/*/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+      'no-script-url': 'error',
+      'no-restricted-syntax': ['error',
+        { selector: 'JSXAttribute[name.name="dangerouslySetInnerHTML"]', message: 'DATUM renders text as text.' },
+        { selector: 'Property[key.name="dangerouslySetInnerHTML"]', message: 'DATUM renders text as text.' },
+        { selector: 'AssignmentExpression[left.property.name=/^(innerHTML|outerHTML|srcdoc)$/]', message: 'DATUM renders text as text.' },
+        { selector: 'CallExpression[callee.property.name=/^(insertAdjacentHTML|createContextualFragment|setHTMLUnsafe)$/]', message: 'DATUM renders text as text.' },
+      ],
     },
   },
   {

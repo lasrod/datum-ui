@@ -10,8 +10,9 @@ import { pathToFileURL } from 'node:url';
 /**
  * Every job of ci.yml, as GitHub names them. A new job is added here, or a release does not wait for it. The three
  * parts of a browser's checks are not here: that browser's job passes only when they all did (docs/decisions/0090).
+ * Nor are `dependencies` and `sign-off`, which compare a pull request with master and so run on nothing else.
  */
-export const REQUIRED = ['secrets', 'workflows', 'sbom', 'check', 'release', 'browser', 'browser-engines (firefox)', 'browser-engines (webkit)'];
+export const REQUIRED = ['secrets', 'workflows', 'sbom', 'check', 'coverage', 'release', 'browser', 'browser-engines (firefox)', 'browser-engines (webkit)'];
 
 /**
  * What is wrong with a commit's CI: one line per fault, none when it can be released. `runs` are the runs of ci.yml

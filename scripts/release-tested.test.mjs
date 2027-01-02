@@ -33,5 +33,8 @@ test('it asks for every job ci.yml has', () => {
   // The parts of a browser job are not asked for by name: a required job needs them, and fails unless all passed.
   const needed = [...jobs.matchAll(/^ {2}([\w-]+):\n([\s\S]*?)(?=^ {2}[\w-]+:$|(?![\s\S]))/gm)].filter(([, , body]) => /if: always\(\)/.test(body))
     .flatMap(([, , body]) => [...body.matchAll(/needs\.([\w-]+)\.result/g)].map((each) => each[1]));
-  assert.deepEqual(names.filter((name) => !(name.endsWith('-parts') && needed.includes(name))).sort(), [...REQUIRED].sort());
+  // These compare a pull request with master: a push to master has nothing to compare.
+  const onPullRequests = [...jobs.matchAll(/^ {2}([\w-]+):\n {4}if: github\.event_name == 'pull_request'$/gm)].map(([, name]) => name);
+  assert.deepEqual(onPullRequests, ['dependencies', 'sign-off']);
+  assert.deepEqual(names.filter((name) => !onPullRequests.includes(name) && !(name.endsWith('-parts') && needed.includes(name))).sort(), [...REQUIRED].sort());
 });

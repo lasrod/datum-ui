@@ -1,6 +1,7 @@
 # DATUM UI
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/lasrod/datum-ui/badge)](https://scorecard.dev/viewer/?uri=github.com/lasrod/datum-ui)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19157/badge)](https://www.bestpractices.dev/projects/19157)
 
 DATUM is the design system of [Assurance Forge](https://github.com/lasrod/assurance-forge): its
 tokens, styles, components, charts and fonts, and the UI expert agents that work to its rules. Its
@@ -84,4 +85,5 @@ Assurance Forge itself is MIT-licensed; the DATUM inside it keeps this licence. 
 in `@assurance-forge/datum-fonts` are under the SIL Open Font License 1.1; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Issues are welcome, outside pull requests are not
 taken ([CONTRIBUTING.md](CONTRIBUTING.md)), and vulnerabilities are reported privately
-([SECURITY.md](SECURITY.md)).
+([SECURITY.md](SECURITY.md)). Who decides is in [GOVERNANCE.md](GOVERNANCE.md), and what comes next in
+[docs/roadmap.md](docs/roadmap.md).

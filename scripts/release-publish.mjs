@@ -123,10 +123,13 @@ export async function comparePublished({ version, packages }, options) {
   return packages.map((each, i) => ({ ...each, published: version in states[i].integrity, tarball: states[i].tarball[version], tags: states[i].tags }));
 }
 
-/** Which files the GitHub release lacks. Throws where it has one with other bytes. `assets`: name to SHA-256. */
+/**
+ * Which files the GitHub release lacks. Throws where it has one with other bytes. `assets`: name to SHA-256. The
+ * attestation is the exception: each run signs again, so its bytes differ, and the one there is of the same tarballs.
+ */
 export function compareAssets(dir, assets) {
   const files = readdirSync(dir).sort();
-  const conflicts = files.filter((file) => file in assets && assets[file] !== hash('sha256', readFileSync(join(dir, file)), 'hex'));
+  const conflicts = files.filter((file) => !file.endsWith('.intoto.jsonl') && file in assets && assets[file] !== hash('sha256', readFileSync(join(dir, file)), 'hex'));
   if (conflicts.length) throw new Error(`The GitHub release has other bytes, which are left as they are: ${conflicts.join(', ')}.`);
   return files.filter((file) => !(file in assets));
 }

@@ -9,8 +9,10 @@ Requires Node 22+, pnpm 10 and Python 3.9+.
 
 ```sh
 pnpm install
+pnpm --filter @assurance-forge/datum-workbench exec playwright install  # the browsers pnpm accept drives
 pnpm dev            # workbench at http://localhost:5180
 pnpm check          # types, tests, lint, docs, CSS lint, and the generated files and plugin copies
+pnpm coverage       # how much of the shipped packages the unit tests run, against a floor
 pnpm accept         # interaction, vanilla consumer, axe and visual comparison in a real browser (Chromium)
 pnpm accept --engine firefox  # the same in Firefox, or webkit, without the visual comparison
 pnpm accept --part 1/3        # a third of it, as each machine in CI runs (decisions/0090)
@@ -82,6 +84,16 @@ node apps/workbench/scripts/interact.mjs [--engine firefox]
 Every check runs in the engine given, Chromium by default. One only Chromium can make (a CDP trace of a task's
 length, Chromium's own accessibility tree) prints `skip` with why in the others, and so do the checks of forced
 colours in WebKit. A defect known in one engine and not fixed yet is listed in the script's `KNOWN`, with why.
+
+## When tests run
+
+`pnpm check` and `pnpm accept` run before a change is proposed. CI runs them again on every pull request and every push to
+master, with `pnpm coverage`, and the browser checks in Firefox and WebKit too. What must pass to merge and to release is in
+[releasing.md](releasing.md).
+
+Some unit tests are property tests (`*.property.test.ts`): fast-check makes the input, and a failure prints the smallest case
+that shows it. Add that case by name to the unit tests before the fix. They cover the number grammar and the addresses a
+link may open, where a product's outside content arrives.
 
 ## Change the design
 
