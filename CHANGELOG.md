@@ -4,11 +4,11 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
-## Unreleased
+## 0.6.9
 
 Faults found by the first security review (`docs/security/`) are fixed: content could hang a chart or a number field. A
 product that uses the components as they are has no code to change. How the repository is kept is written down and
-checked further, for the OpenSSF Best Practices badge.
+checked further, for the OpenSSF Best Practices badge. The release tag is `v0.6.9` and the npm dist-tag is `latest`.
 
 ### Security
 
