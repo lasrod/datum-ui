@@ -7,8 +7,8 @@
 // because a manifest that names a commit must describe that commit.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -66,9 +66,23 @@ const out = resolve(root, 'release', version);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
+// Each is packed from a copy whose manifest already names the version in place of `workspace:*`. pnpm fills those in
+// at once and writes them in the order they finish, so the same commit gave other bytes from one run to the next.
+const staging = resolve(root, 'release', 'staging');
+function staged(name) {
+  const dir = resolve(staging, name);
+  cpSync(resolve(root, 'packages', name), dir, { recursive: true, filter: (from) => basename(from) !== 'node_modules' });
+  const own = JSON.parse(readFileSync(resolve(dir, 'package.json'), 'utf8'));
+  for (const [each, range] of Object.entries(own.dependencies ?? {})) if (range === 'workspace:*') own.dependencies[each] = version;
+  // Nobody who installs a package uses these, and pnpm leaves them in as it finds them.
+  for (const [each, range] of Object.entries(own.devDependencies ?? {})) if (range.startsWith('workspace:')) own.devDependencies[each] = version;
+  writeFileSync(resolve(dir, 'package.json'), `${JSON.stringify(own, null, 2)}\n`);
+  return dir;
+}
+
+rmSync(staging, { recursive: true, force: true });
 const packed = PACKAGES.map((name) => {
-  const dir = resolve(root, 'packages', name);
-  text('pnpm', ['pack', '--pack-destination', out], dir);
+  text('pnpm', ['pack', '--pack-destination', out], staged(name));
   const file = readdirSync(out).find((entry) => entry.startsWith(`assurance-forge-datum-${name}-`));
   return {
     name: `@assurance-forge/datum-${name}`,
@@ -78,6 +92,8 @@ const packed = PACKAGES.map((name) => {
     sha256: sha256(resolve(out, file)),
   };
 });
+
+rmSync(staging, { recursive: true, force: true });
 
 const pluginDir = resolve(root, PLUGIN);
 const walk = (dir) => readdirSync(dir, { withFileTypes: true })

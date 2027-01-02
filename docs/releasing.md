@@ -34,7 +34,8 @@ the same: read them before merging, since a failure there stops the next release
   runner's. Then choose **Re-run failed jobs** in the release run. A real failure needs a fix and a new version, as a
   pushed tag cannot move.
 - **`publish` failed part way:** choose **Re-run failed jobs**. The same tarballs are used, what npm already has is
-  compared and left, and the rest is published. **Re-run all jobs** packs new tarballs, whose bytes can differ.
+  compared and left, and the rest is published. **Re-run all jobs** packs the tarballs again. They should have the same bytes,
+  as packing is repeatable after 0.6.8, but a changed runner could still make others.
 - **"npm has … with other bytes":** nothing was written by this run. A version on npm cannot be replaced, so find out where
   those bytes came from before anything else. If this project's workflow did not publish them, treat it as a
   compromise: see [SECURITY.md](../SECURITY.md). Otherwise release a new version.

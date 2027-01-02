@@ -62,6 +62,7 @@ use.
   data stays plain, and a control with nothing behind it says why.
 - Run heavy work one at a time. Several agents with browsers and builds have made this machine
   unresponsive.
+- Commit with `git commit -s`, as the maintainer: CI refuses a commit without its author's sign-off (`CONTRIBUTING.md`).
 - Delegate to the `datum-ui-experts` agents where they fit:
   - designing a workflow: `ui-interaction-designer`
   - building a component: `ui-component-engineer`

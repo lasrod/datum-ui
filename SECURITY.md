@@ -15,8 +15,22 @@ otherwise, once Assurance Forge has a release that carries it.
 
 ## Supported versions
 
-Before 1.0 only the latest release gets security fixes. Assurance Forge pins the DATUM version it
+Before 1.0 only the latest release gets security fixes, and it gets them until the next one is out. From then on the
+earlier version gets none: the way to a fix is to upgrade, and the changelog says how. Assurance Forge pins the DATUM version it
 ships, so a fix reaches its users through an Assurance Forge release.
+
+## How a report is handled
+
+1. The maintainer acknowledges it, tries to reproduce it, and says whether it is accepted and how severe it is.
+2. The fix is made in a private fork, with a test that fails without it.
+3. It is released as a new version, whose changelog names it under **Security**.
+4. A [GitHub advisory](https://github.com/lasrod/datum-ui/security/advisories) is published, with a CVE where one is due,
+   the versions affected and what a product should do.
+
+Every vulnerability found in DATUM is published there, whoever found it. None has been so far.
+
+How dependencies, findings and secrets are handled is in [docs/security-practices.md](docs/security-practices.md), and how
+to check a release in [docs/threat-model.md](docs/threat-model.md#how-to-check-a-release).
 
 ## What is in scope
 

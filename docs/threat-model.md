@@ -41,6 +41,7 @@ a product that its author never wrote or reviewed.
 | A secret is committed | gitleaks scans the whole history in CI. Secret scanning and push protection are on. |
 | A shipped dependency has a known advisory | `pnpm audit --prod` fails CI. Dependabot alerts and security updates are on. |
 | A build or test tool has a known advisory | `audit.yml` audits every dependency each week and reports the two scopes apart (#381). [releasing.md](releasing.md) says what to do about one. |
+| A change brings in a dependency with a known advisory, or malware | On a pull request the `dependencies` job refuses one that is high or critical, whether it ships or only builds DATUM. |
 | A flaw in DATUM's own code | CodeQL scans each change. |
 | Content from a product's documents runs as script | See below. |
 
@@ -48,7 +49,7 @@ a product that its author never wrote or reviewed.
 
 A product may show text it did not write, such as a safety case's statements or a file's names. DATUM's
 React components render every text prop and child as text, never as HTML, and no component writes HTML
-from a string. Three components take a URL:
+from a string: ESLint refuses the ways to do it. Three components take a URL:
 
 - **`Toggletip`'s `link.href`** must be relative, or use http, https, mailto or the page's own scheme
   (`safeHref`, exported); any other, such as `javascript:` or `data:`, is left out, with a warning in the console.
@@ -71,6 +72,10 @@ itself, as it would any other markup.
   repository's: every package the lockfile resolves, development tools included, and the workflows' actions.
   It is a superset of what the packages ship. One per package, of only what it ships, waits on `pnpm sbom`
   (pnpm 12).
+- **The same, from the release alone:** `gh attestation verify <file> --repo lasrod/datum-ui --bundle datum-ui.intoto.jsonl`,
+  with the attestation attached to each release after 0.6.8.
+- **Who released it:** the tag is signed by the maintainer, [@lasrod](https://github.com/lasrod), and GitHub shows it as
+  verified. The provenance must name `lasrod/datum-ui`, `.github/workflows/release.yml` and that tag.
 - **The tarballs against `manifest.json`** attached alongside them, which names the commit and each
   tarball's SHA-256.
 
@@ -112,9 +117,8 @@ From the first run on master (9 December 2026), each with its reason. Findings a
   approving review, for the same reason: a sole maintainer cannot approve their own pull request. Releases
   need the maintainer's approval instead, on the `npm` environment.
 - **Maintained (0):** the repository is under 90 days old. It clears itself.
-- **SAST (5):** CodeQL scans each change, but not the commits made before it was turned on. It rises as
-  new commits replace them in the window Scorecard reads.
-- **CII-Best-Practices (0), Fuzzing (0):** not taken up for a UI library. Fuzzing has little to find in
-  components that render text as text.
-- **Signed-Releases:** not scored yet, since no release had attached files signed or attested when it ran.
-  Tags are signed and verified, and releases carry npm provenance and a GitHub attestation of their files.
+- **SAST:** 5 in the first run, 10 on 1 January 2027.
+- **CII-Best-Practices (0), Fuzzing (0):** first accepted, and taken up on 2 January 2027. The answers for the badge are in
+  `.bestpractices.json`. Property tests (fast-check) cover the number grammar and the addresses a link may open.
+- **Signed-Releases (0):** Scorecard looks for a signature among a release's files, and the attestation was kept by GitHub
+  alone. It is attached to each release after 0.6.8, and the score rises as such releases replace the older ones it reads.

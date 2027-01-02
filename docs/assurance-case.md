@@ -1,0 +1,101 @@
+# Security assurance case
+
+Why a product can rely on DATUM's security, as a claim, the argument for it and the evidence. The threats one by one
+are in the [threat model](threat-model.md). Read again at each change to what a component accepts or to the release
+path; last on 2 January 2027.
+
+## The claim
+
+**Using a published DATUM package does not give an attacker a way into a product that follows the
+[integration notes](integration.md).** It rests on four parts, each argued below:
+
+1. What a product shows through a component is not run as code.
+2. What npm serves is what this repository's source builds.
+3. The source holds only what the maintainer chose to put there.
+4. A fault that is found is fixed and made known.
+
+It does not cover what the product does around a component, markup a product writes by hand, or a compromise of GitHub,
+npm or the maintainer's account.
+
+## What a product can expect
+
+- React components show every text as text, and a link goes only to a scheme on its list.
+- No package opens a connection, stores anything, or runs a script when installed.
+- Every release is signed, names the commit it was made from, and lists what it was made with.
+
+It can **not** expect DATUM to check its data's meaning, escape its own HTML, or protect a page that already runs an
+attacker's script.
+
+## Trust boundaries
+
+| Boundary | What crosses | Guard |
+| --- | --- | --- |
+| A product's content to a component | Text, addresses, numbers that the product may not have written | Rendered as text; lists of allowed schemes; one grammar for numbers |
+| A dependency's author to this repository | Code that runs in builds or ships beside DATUM | The lockfile's hashes, seven days' wait, audits, the list of licences |
+| A pull request to CI | Code that is not reviewed yet | Read-only tokens, no secrets |
+| CI to npm | The tarballs | A signed tag, a person's approval, a job that builds nothing and holds no stored token |
+| npm to a product | The packages | HTTPS, hashes, signatures and provenance |
+
+## 1. Content is not run
+
+- **No component makes HTML from a string.** ESLint refuses `dangerouslySetInnerHTML`, `innerHTML` and the like, `eval`
+  and script addresses in the packages' source (`eslint.config.mjs`).
+- **A link goes only to an allowed scheme.** `safeHref`, `externalHref` and `DownloadLink` each hold a list of what may
+  open, not of what may not. Property tests try made-up addresses and hidden `javascript:` ones
+  (`packages/react/src/links.property.test.tsx`).
+- **A typed number is read by one strict grammar.** For any text it gives a finite number, asks for more, or refuses
+  (`packages/quantity/src/quantity.property.test.ts`).
+- **CodeQL** reads each change for cross-site scripting and other known weaknesses.
+
+## 2. What is served is what was built
+
+- **The path from a tag to npm** takes only a signed tag on master whose commit passed every check, and a person's
+  approval. Each threat to it has its defence in the [threat model](threat-model.md#threats-and-their-defences).
+- **Anyone can check it:** npm provenance, an attestation and a bill of materials
+  ([how](threat-model.md#how-to-check-a-release)).
+- **The build repeats.** On 2 January 2027 the release was packed in two separate copies of the repository on one
+  Windows machine, and the six tarballs were the same byte for byte.
+
+## 3. The source is what the maintainer chose
+
+- **Master takes a change only when the required checks pass,** and refuses a force push.
+- **No outside code is merged,** and nobody else can write to the repository ([GOVERNANCE.md](../GOVERNANCE.md)).
+- **Dependencies are few and pinned,** and watched each week ([security-practices.md](security-practices.md)).
+- **No secret is in the repository:** the whole history is scanned on each change.
+
+**What is weak here:** one person holds every key, and no second person reads a change. Checks and agents stand in for
+that review. They are not the same.
+
+## 4. Faults are fixed
+
+- **Reports are private,** answered within 7 days and assessed within 30 ([SECURITY.md](../SECURITY.md)).
+- **Known advisories** in what products install stop a change; the rest are looked for each week.
+- **A fix comes with a test** that fails without it ([CONTRIBUTING.md](../CONTRIBUTING.md)).
+
+## Design principles
+
+Saltzer and Schroeder's, as they apply to a UI library and its release:
+
+| Principle | How it is met |
+| --- | --- |
+| Economy of mechanism | One grammar for numbers, and no server, store or network code |
+| Fail-safe defaults | A scheme not on the list does not open; a registry that does not answer stops a release |
+| Complete mediation | Each address is checked when it is drawn; each tarball is compared before it is published |
+| Open design | Source, rules, decisions and workflows are public; nothing depends on hiding them |
+| Separation of privilege | A release needs a signed tag and an approval |
+| Least privilege | Workflow tokens read only, and each that writes says why; the publishing job installs nothing |
+| Least common mechanism | The bill of materials is made away from the tarballs; release jobs share no cache |
+| Psychological acceptability | The safe way is the default: a product gets text and checked links without asking |
+
+## Common weaknesses, and what counters them
+
+| Weakness | Counter |
+| --- | --- |
+| Cross-site scripting (CWE-79) | Part 1 |
+| Open redirect and misleading links (CWE-601, CWE-1007) | `ExternalLink` shows the address it opens, its host in ASCII, and refuses a user name before the host |
+| A link that reaches its opener (CWE-1022) | `rel="noopener noreferrer"` |
+| Improper input validation (CWE-20) | The number grammar and the lists of schemes |
+| Slow regular expressions (CWE-1333) | CodeQL looks for them |
+| Vulnerable or malicious dependencies (CWE-1395, CWE-506) | Part 3 |
+| Secrets in the source (CWE-798) | Part 3 |
+| Code injected into a workflow (CWE-94) | zizmor; values reach scripts through the environment |

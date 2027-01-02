@@ -4,6 +4,23 @@ All DATUM packages, the plugin and the workbench share one version. Before 1.0 a
 break the contract, and this file says how to migrate. See
 [`docs/decisions/0013-distribution.md`](docs/decisions/0013-distribution.md) for the policy.
 
+## Unreleased
+
+No component changes. How the repository is kept is written down and checked further, for the OpenSSF Best Practices
+badge.
+
+### Changed
+
+- A release's tarballs are the same, byte for byte, when the same commit is packed again. `@assurance-forge/datum-react`
+  listed its dependencies in an order that varied.
+- A release carries its attestation as a file, `datum-ui.intoto.jsonl`, so its tarballs can be checked from the release alone
+  (`docs/threat-model.md`).
+
+### Documentation
+
+- New: `GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, and in `docs/` the architecture, a security assurance case, the security
+  practices and a roadmap. `SECURITY.md` says how a report is handled and when a version stops getting fixes.
+
 ## 0.6.8
 
 DATUM is open source: any product may use it, under the Apache License 2.0. A table scrolled sideways keeps its name's

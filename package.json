@@ -29,9 +29,11 @@
     "css:lint": "stylelint \"packages/css/src/**/*.css\"",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "lint": "eslint . --report-unused-disable-directives",
-    "scripts:test": "node --test scripts/table-steps.test.mjs scripts/accept.test.mjs scripts/release-publish.test.mjs scripts/release-tested.test.mjs scripts/audit-report.test.mjs scripts/component-evidence.test.mjs apps/workbench/scripts/families.test.mjs apps/workbench/scripts/styles.test.mjs",
-    "docs:check": "node scripts/docs-check.mjs",
+    "coverage": "vitest run --coverage",
+    "licences:check": "node scripts/licence-check.mjs",
+    "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
+    "scripts:test": "node --test scripts/table-steps.test.mjs scripts/accept.test.mjs scripts/release-publish.test.mjs scripts/release-tested.test.mjs scripts/audit-report.test.mjs scripts/licence-check.test.mjs scripts/sign-off-check.test.mjs scripts/badge-answers.test.mjs scripts/component-evidence.test.mjs apps/workbench/scripts/families.test.mjs apps/workbench/scripts/styles.test.mjs",
+    "docs:check": "node scripts/docs-check.mjs && node scripts/badge-answers.mjs",
     "check": "pnpm tokens:check && pnpm fonts:check && pnpm css:check && pnpm css:lint && pnpm lint && pnpm format:check && pnpm docs:check && pnpm registry:check && pnpm api:check && pnpm plugin:check && pnpm typecheck && pnpm scripts:test && pnpm test",
     "quantity:bundle": "pnpm --filter @assurance-forge/datum-quantity build",
     "packages:build": "node scripts/build-packages.mjs",
@@ -53,12 +55,14 @@
   "version": "0.6.8",
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
     "stylelint": "^18.2.0",
-    "typescript-eslint": "^8.77.0"
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -119,10 +119,16 @@ jobs:
       # Anyone can check a downloaded tarball or the SBOM came from this workflow at this tag:
       # gh attestation verify <file> --repo lasrod/datum-ui (docs/threat-model.md).
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest
         with:
           subject-path: |
             release/*/*.tgz
             release/*/datum-ui.cdx.json
+      # Beside the files it speaks for, so they can be checked from the release alone.
+      - name: The attestation goes with them
+        run: cp "$BUNDLE" "release/${GITHUB_REF_NAME#v}/datum-ui.intoto.jsonl"
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
       # Trusted publishing needs npm 11.5.1 or later. One exact Node, and so the npm it ships (11.21.3), so the
       # job that holds the publishing identity installs nothing and runs the npm chosen here, not whichever is
       # newest that day. No cache, as above.
